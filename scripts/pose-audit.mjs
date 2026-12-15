@@ -141,8 +141,8 @@ export function audit(p) {
       errors.add('mouth gap')
     if (grips.length !== (p.both ? 2 : Number(!!p.right) + Number(!!p.left))) errors.add('unsupported grip')
     const expected = { ...api.catalog(p).defaults, ...p.appearance }
-    // Frozen portraits without a trim selection must still reproduce their original gold edging.
-    if ('outfit' in p.appearance && !('trimColor' in p.appearance)) expected.trimColor = 'gold'
+    // Frozen portraits without a trim selection must still reproduce their original pigments.
+    if ('outfit' in p.appearance && !('trimColor' in p.appearance)) delete expected.trimColor
     if (JSON.stringify(api.normalizeAppearance(p)) !== JSON.stringify(expected)) errors.add('unsupported option')
     return errors
   }

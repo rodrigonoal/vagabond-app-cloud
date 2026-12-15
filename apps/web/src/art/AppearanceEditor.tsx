@@ -242,7 +242,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                 <strong>
                   {title}{' '}
                   <small>
-                    {optionName(selected)}
+                    {field === 'trimColor' && !appearance.trimColor ? 'Original' : optionName(selected)}
                   </small>
                 </strong>
                 {values.map((value) => {
@@ -301,6 +301,19 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     </button>
                   )
                 })}
+                {field === 'trimColor' && (
+                  <button
+                    type="button"
+                    aria-pressed={!appearance.trimColor}
+                    onClick={() => {
+                      const original = { ...appearance }
+                      delete original.trimColor
+                      change({ appearance: original })
+                    }}
+                  >
+                    Original
+                  </button>
+                )}
               </div>
             )
           })}

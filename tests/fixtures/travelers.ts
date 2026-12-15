@@ -14,7 +14,6 @@ export const travelers = [
       outfit: 'traveler',
       fabric: 'pine',
       beard: 'none',
-      trimColor: 'gold',
     },
   },
   {
@@ -40,7 +39,6 @@ export const travelers = [
       outfit: 'overcoat',
       fabric: 'rust',
       beard: 'none',
-      trimColor: 'gold',
       hornColor: 'walnut',
       tailColor: 'element',
       spineColor: 'ivory',
@@ -59,7 +57,6 @@ export const travelers = [
       outfit: 'waistcoat',
       fabric: 'walnut',
       beard: 'none',
-      trimColor: 'gold',
     },
   },
   {
@@ -75,7 +72,6 @@ export const travelers = [
       outfit: 'habit',
       fabric: 'pine',
       beard: 'none',
-      trimColor: 'gold',
     },
   },
   {
@@ -91,7 +87,6 @@ export const travelers = [
       outfit: 'silk',
       fabric: 'crimson',
       beard: 'none',
-      trimColor: 'gold',
     },
   },
 ] as const

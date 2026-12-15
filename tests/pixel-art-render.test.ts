@@ -162,13 +162,55 @@ test('all offered options leave distinct pixels on their intended base', () => {
     }
 }, 20000)
 
-test('trim swatches apply only on garments with gold edging and leave the lightning intact', () => {
-  expect(hasTrim({ ancestry: 'goblin' }, 'habit')).toBe(false)
+test('every outfit has a visible accent independent of the main fabric', () => {
+  for (const { id: ancestry } of ancestries) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const p = { ancestry, gender }
+      const { options, defaults } = catalog(p)
+      for (const outfit of options.outfit) {
+        const name = [ancestry, gender, outfit].join(' ')
+        const appearance = { ...defaults, outfit, fabric: 'indigo', trimColor: 'lime' } as const
+        const base = raster({ ...p, appearance })
+        const accent = raster({ ...p, appearance: { ...appearance, trimColor: 'crimson' } })
+        const cloth = raster({ ...p, appearance: { ...appearance, fabric: 'azure' } })
+        expect(hasTrim(p, outfit), name).toBe(true)
+        // Catch tiny fittings and accents fully hidden behind a beard or a sleeve.
+        expect(base.filter((v, i) => v !== accent[i]).length, name).toBeGreaterThanOrEqual(30)
+        expect(base.some((v, i) => v !== cloth[i]), name).toBe(true)
+        expect(base.every((v, i) => v === accent[i] || v === cloth[i]), name).toBe(true)
+      }
+    }
+  }
+})
+
+test('Kobold and Human scarves change across the folds while the gold buckle and clasp stay fixed', () => {
+  const hardware = ['#ce691a', '#f99c2d', '#ffd460']
+  for (const ancestry of ['kobold', 'human']) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const p = { ancestry, gender }
+      const original = normalizeAppearance(p, { outfit: 'scarf' })
+      for (const east of [false, true]) {
+        const source = raster({ ...p, appearance: original }, east)
+        const red = raster({ ...p, appearance: { ...original, trimColor: 'crimson' } }, east)
+        const ice = raster({ ...p, appearance: { ...original, trimColor: 'ice' } }, east)
+        expect(red.filter((v, i) => v !== ice[i]).length).toBeGreaterThan(200)
+        expect(source.some((v) => hardware.includes(v))).toBe(true)
+        expect(source.every((v, i) => !hardware.includes(v) || (red[i] === v && ice[i] === v))).toBe(true)
+        // The mouths use the same red pigment as the scarf.
+        const aboveScarf = (headroom + (ancestry === 'kobold' ? 56 : 45)) * 96
+        expect(red.slice(0, aboveScarf)).toEqual(ice.slice(0, aboveScarf))
+        expect(source.every((v, i) => i < aboveScarf || v !== '#d6484d' || red[i] !== ice[i])).toBe(true)
+      }
+    }
+  }
+})
+
+test('garment accents leave the lightning intact', () => {
   const p = { ancestry: 'spark-kindled', gender: 'masculine' as const, right: 'sword' as const }
   const { defaults } = catalog(p)
   expect(hasTrim(p, defaults.outfit)).toBe(true)
   for (const east of [false, true]) {
-    const gold = raster(p, east)
+    const gold = raster({ ...p, appearance: { ...defaults, trimColor: 'gold' } }, east)
     const jade = raster({ ...p, appearance: { ...defaults, trimColor: 'jade' } }, east)
     const changes = gold.flatMap((c, i) => c !== jade[i] ? [c] : [])
     expect(changes.length).toBeGreaterThan(0)

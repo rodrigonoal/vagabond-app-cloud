@@ -21,13 +21,15 @@ As 126 armaduras são trajes completos. Continuam cosméticas. Há 96 peças de 
 
 ## Seleções iniciais e personalização
 
-A revisão de acabamento manteve os 42 visuais e mudou apenas a cor dos detalhes da roupa em 28 deles. [Oeste](review/catalog/west-accents.png) e [leste](review/catalog/east-accents.png) mostram o resultado ao criar o personagem ou restaurar o padrão. As fichas personalizadas conservam a escolha salva. Os trajes salvos antes do seletor de acabamento mantêm o dourado. As demais pranchas e capturas documentam a revisão original.
+A revisão manteve as roupas e os traços dos 42 visuais iniciais. Em 34 deles, mudou a cor de um detalhe da roupa. [Oeste](review/catalog/west-accents.png) e [leste](review/catalog/east-accents.png) mostram o resultado ao criar o personagem ou restaurar o padrão.
+
+O acabamento varia conforme a roupa. Nos [lenços de Kobolds e humanos](review/catalog/scarves.png), a cor acompanha as dobras e as pontas, enquanto a fivela continua dourada. As colunas mostram carmesim, gelo, jade e ameixa. Outros trajes usam a capa, a gola, a faixa ou o bordado. A opção **Original** recupera as cores ilustradas da peça e mantém as outras escolhas. Fichas com uma cor de acabamento salva usam essa cor na nova área. Fichas anteriores ao seletor mantêm as cores originais. As demais pranchas e capturas documentam a revisão original.
 
 Usei 32 das referências como 16 pares iniciais. As cores foram aproximadas visualmente com a paleta do jogo. Orc, Kobold, Centauro, Harpia e Slime mantiveram suas escolhas padrão. A última Raijin com mecha branca é uma opção adicional. Os cinco [viajantes](../../../tests/fixtures/travelers.ts) podem ser montados no editor comum. As combinações iniciais dos jogadores ficam separadas das escolhas do bestiário e das aparências personalizadas já salvas.
 
 - [Infernais](review/catalog/west-horns.png) têm três formatos de chifre para cada penteado. A cor dos chifres é independente, e a cauda acompanha a pele. O [recorte antigo](review/fiend/selector-before.png) cortava as pontas dos três formatos. O [novo enquadramento](review/fiend/feminine-editor.png) deixa a cabeça inteira visível.
 - [Ifrites](review/flame-kindled/all.png) têm novas cristas e encaixes de cabeça. [Raijin](review/spark-kindled/all.png) têm silhuetas mais leves e trajes inspirados em tempestades. A [mecha branca](review/travelers/spark-kindled.png) preserva a curva sobre o rosto, com olho e faíscas redesenhados. Há 11 cores de raio.
-- Os olhos têm 15 opções, incluindo preto. O acabamento dos trajes com detalhes dourados tem 14 opções. As [bordas dos casacos](review/fiend/edging-after.png) mudam por inteiro. As [garras das Harpias](review/harpy/talons-after.png) mantêm a cor. Os [espinhos da cauda do Draconato](review/draken/spines.png) têm controle próprio.
+- Os olhos têm 15 opções, incluindo preto. O acabamento tem 14 cores e a opção Original. As [bordas dos casacos](review/fiend/edging-after.png) mudam por inteiro. As [garras das Harpias](review/harpy/talons-after.png) mantêm a cor. Os [espinhos da cauda do Draconato](review/draken/spines.png) têm controle próprio.
 - O retrato do cabeçalho abre a imagem e a edição da miniatura. Na ausência de uma foto, o cabeçalho mostra a miniatura. A mesa mantém cada orientação salva e inicia novos monstros a oeste e novos heróis, aliados e invocações a leste.
 
 ## Verificação

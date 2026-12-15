@@ -477,7 +477,7 @@
       accents: 'Visuais iniciais',
       defaults: 'Acabamento anterior',
       horns: 'Chifres',
-      trim: 'Acabamento',
+      trim: 'Acabamento · revisão original',
       'crops-before': 'Detalhes anteriores',
       heads: 'Cabeças',
       armor: 'Armaduras',
@@ -506,6 +506,7 @@
       west: 'Coleção · Oeste',
       east: 'Coleção · Leste',
       compare: 'Antes e depois',
+      scarves: 'Lenços de Kobolds e humanos',
       travelers: 'Os cinco viajantes',
       ...names,
     }
@@ -527,6 +528,8 @@
           ...(id === 'compare' ? [] : ['extra', 'horns', 'trim', 'trials']),
         ])
           add('review/catalog/' + id + '-' + part, labels[part])
+      } else if (id === 'scarves') {
+        add('review/catalog/scarves', 'Carmesim, gelo, jade e ameixa')
       } else if (id === 'travelers') {
         add('review/travelers/travelers', 'Na mesa')
         for (const part of ['spark-kindled', 'draken', 'orc', 'goblin', 'elf'])

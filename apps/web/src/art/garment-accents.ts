@@ -1,0 +1,320 @@
+import type { Origin } from '@vagabond/domain/appearance'
+import { harpyTalons } from './fitting'
+import type { Tile } from './miniature'
+
+// Coordinates are inclusive, on the isolated source plate before fitting.
+// Slots 0–7 are civilian, 8–13 armored and 14 the additional traveler outfit.
+// Keep the belt hardware out of the accent even when the hem uses the same keys.
+type Box = [left: number, top: number, right: number, bottom: number]
+type Slots<T> = Partial<Record<Origin, Partial<Record<number, T>>>>
+
+// prettier-ignore
+const buckles: Slots<Box> = {
+  elf: {
+    0: [25, 26, 34, 33], 1: [28, 25, 36, 32], 3: [22, 22, 38, 27],
+    4: [23, 24, 32, 30], 5: [28, 20, 35, 26], 7: [24, 20, 34, 25],
+  },
+  dwarf: {
+    0: [23, 24, 35, 33], 1: [24, 22, 33, 30], 2: [22, 21, 31, 29],
+    4: [28, 21, 39, 29], 5: [25, 20, 36, 28], 6: [24, 19, 34, 27],
+  },
+  goblin: {
+    0: [23, 26, 34, 34], 1: [25, 24, 35, 31], 2: [22, 23, 32, 31],
+    4: [22, 24, 33, 32], 5: [29, 26, 40, 33], 6: [24, 24, 34, 31], 7: [23, 25, 33, 32],
+  },
+  halfling: {
+    0: [20, 29, 30, 37], 1: [23, 24, 33, 31], 2: [25, 26, 34, 33],
+    4: [17, 22, 26, 29], 5: [22, 20, 31, 28], 6: [24, 20, 33, 27],
+  },
+  orc: {
+    0: [29, 24, 42, 31], 2: [28, 25, 40, 32],
+    4: [26, 20, 36, 25], 5: [27, 19, 37, 25], 6: [26, 19, 36, 25], 7: [26, 20, 36, 25],
+  },
+  fiend: {
+    0: [19, 27, 28, 34], 1: [18, 23, 27, 30], 2: [20, 21, 28, 28],
+    4: [18, 25, 27, 31], 5: [15, 23, 30, 28], 6: [20, 20, 28, 26], 7: [17, 22, 27, 27],
+  },
+  draken: {
+    0: [18, 20, 27, 26], 1: [18, 22, 26, 27], 2: [12, 21, 22, 28], 3: [17, 21, 27, 27],
+    4: [14, 19, 23, 25], 5: [16, 19, 24, 25], 6: [12, 19, 21, 25], 7: [15, 19, 24, 24],
+  },
+  kobold: {
+    1: [20, 24, 29, 31], 2: [20, 25, 29, 32], 3: [20, 25, 29, 32],
+    5: [18, 22, 27, 29], 6: [18, 21, 27, 27], 7: [19, 22, 27, 28],
+  },
+  grimalkin: {
+    0: [22, 33, 32, 40], 1: [21, 32, 30, 38], 2: [24, 32, 31, 38], 3: [20, 26, 30, 32],
+    4: [21, 28, 29, 34], 5: [22, 28, 30, 34], 6: [19, 27, 28, 34], 7: [18, 22, 28, 29],
+  },
+  lepus: {
+    0: [21, 27, 29, 35], 1: [18, 22, 27, 29], 2: [19, 25, 28, 32],
+    4: [18, 25, 25, 31], 5: [16, 22, 24, 27], 6: [18, 22, 25, 27],
+  },
+  centaur: {
+    0: [13, 23, 20, 28], 1: [11, 21, 21, 28], 2: [13, 22, 20, 27], 3: [10, 21, 19, 28],
+    4: [12, 20, 20, 27], 5: [10, 20, 19, 27], 6: [11, 20, 19, 27], 7: [9, 20, 18, 26],
+    8: [26, 26, 32, 29], 9: [25, 26, 31, 29], 10: [26, 26, 31, 29], 11: [26, 25, 31, 28], 12: [26, 24, 31, 27],
+  },
+  harpy: { 2: [29, 29, 34, 34], 3: [26, 27, 33, 32] },
+  changeling: {
+    0: [25, 28, 35, 35], 1: [22, 25, 31, 31], 2: [22, 28, 31, 35], 3: [23, 27, 32, 33],
+    4: [20, 20, 29, 29], 5: [20, 17, 28, 24], 6: [18, 23, 26, 26], 7: [20, 21, 30, 26],
+  },
+  golem: {
+    0: [24, 25, 34, 33], 1: [23, 20, 34, 28], 2: [24, 23, 33, 31],
+    4: [18, 24, 36, 33], 5: [21, 22, 36, 28], 6: [30, 22, 39, 28],
+  },
+  'flame-kindled': {
+    0: [22, 24, 32, 32], 3: [25, 22, 35, 30],
+    4: [19, 24, 28, 32], 5: [18, 22, 30, 26], 7: [18, 23, 31, 29],
+  },
+  'water-kindled': {
+    2: [24, 24, 35, 29], 3: [21, 20, 31, 26],
+    4: [18, 24, 29, 29], 6: [24, 21, 36, 28], 7: [19, 21, 28, 26],
+  },
+  'acid-kindled': {
+    0: [23, 23, 35, 32],
+    4: [19, 19, 33, 24], 5: [17, 17, 27, 26], 6: [17, 18, 29, 25], 7: [15, 19, 24, 27],
+  },
+  'air-kindled': {
+    0: [20, 25, 29, 31], 1: [24, 26, 35, 32], 2: [20, 25, 28, 31], 3: [19, 25, 28, 31],
+    4: [18, 15, 30, 19], 6: [17, 17, 29, 22],
+  },
+  'frost-kindled': {
+    0: [22, 29, 33, 36], 2: [20, 29, 30, 37], 3: [21, 31, 31, 38],
+    4: [21, 23, 30, 30], 5: [20, 23, 30, 29], 6: [24, 25, 35, 30], 7: [21, 22, 28, 26],
+  },
+  'spark-kindled': {
+    0: [15, 20, 23, 25], 1: [19, 21, 26, 26], 2: [18, 19, 25, 25], 3: [17, 21, 24, 26],
+    4: [18, 18, 24, 23], 5: [16, 20, 23, 24], 6: [15, 19, 22, 24], 7: [15, 18, 21, 23],
+  },
+  human: {
+    0: [22, 30, 32, 37], 1: [22, 27, 32, 35], 3: [22, 29, 31, 36],
+    4: [18, 26, 27, 32], 5: [22, 23, 32, 31], 6: [21, 20, 29, 26],
+  },
+}
+
+// The six armor plates share a native frame, but have different waist heights.
+// Each pair is the first and last row of the closure. An absent pair means no buckle.
+// prettier-ignore
+const armorBelts: Partial<Record<Origin, Array<[number, number] | null>>> = {
+  elf: [[34, 38], [35, 39], [35, 39], [28, 31], [28, 31], [28, 31]],
+  dwarf: [[42, 45], [42, 46], null, [38, 42], [38, 42], [38, 42]],
+  goblin: [[45, 48], [45, 48], [46, 48], [39, 41], [39, 41], [39, 41]],
+  halfling: [[44, 47], [44, 47], [44, 47], [41, 44], [41, 44], [41, 44]],
+  orc: [[38, 43], null, null, [31, 35], null, [33, 38]],
+  draken: [[35, 38], [35, 38], [37, 40], [32, 35], [32, 35], [32, 35]],
+  kobold: [[41, 45], [42, 45], [42, 45], [39, 42], [39, 42], [40, 42]],
+  grimalkin: [[42, 45], [42, 45], [42, 44], [35, 37], [35, 37], [35, 37]],
+  lepus: [[43, 45], [43, 45], [42, 45], [38, 39], [38, 39], [38, 40]],
+  harpy: [[39, 42]],
+  changeling: [[36, 39], [36, 40]],
+  'flame-kindled': [[36, 40], [38, 41], [37, 41], [31, 33], [30, 32], [31, 34]],
+  'water-kindled': [[40, 42], [38, 41], [37, 43], [31, 33], [31, 34], [33, 36]],
+  'acid-kindled': [[40, 42], [40, 42], [43, 46], [34, 36], [34, 36], [36, 38]],
+  'air-kindled': [[38, 40], [38, 40], [38, 40], [29, 31], [29, 31], [30, 31]],
+  'frost-kindled': [[38, 41], [40, 43], [40, 43], [33, 36], [34, 37], [34, 37]],
+  'spark-kindled': [[33, 36], [33, 36], [33, 36], [34, 37], [30, 33], [29, 32]],
+  human: [[38, 42], [37, 40], null, [34, 38], [35, 38], [35, 38]],
+}
+
+// Map the illustrated material from dark to light. Keep shadow, midtone and
+// highlight separate. Regions further restrict pigments shared by other pieces.
+const inks = {
+  trim: ['D', 'E', 'F'],
+  scarf: ['kA', 'lB', 'C'],
+  silk: ['5f6gkA', 'lB', 'C'],
+  cord: ['h7', '8', 'I'],
+  violet: ['Y', 'Z', 'ab'],
+  leather: ['5f', '6g', 'h78'],
+  fleece: ['I', 'J9', 'GK'],
+  cape: ['U', 'V', 'WX'],
+  cloth: ['o', 'pq', 'r'],
+  steel: ['L', 'M', 'NO'],
+}
+type Material = keyof typeof inks
+type Selection = Material | [Material, ...Box[]]
+// Unlisted plates use the illustrated trim (gold, plus ochre on older coats).
+const materials: Slots<Selection> = {
+  elf: {
+    0: ['cloth', [0, 0, 63, 22], [38, 23, 63, 39]],
+    1: 'fleece',
+    4: ['cloth', [0, 0, 63, 21], [38, 22, 63, 41]],
+    5: 'fleece',
+    14: 'fleece',
+  },
+  dwarf: {
+    0: ['cloth', [0, 0, 63, 15], [11, 16, 50, 24]],
+    2: ['leather', [0, 0, 63, 19], [38, 20, 63, 38]],
+    4: ['cloth', [0, 0, 63, 16], [13, 17, 50, 24]],
+    8: ['cloth', [0, 34, 95, 39]],
+    9: ['cloth', [0, 30, 95, 40]],
+    10: ['steel', [0, 21, 35, 48], [55, 21, 95, 48]],
+  },
+  goblin: {
+    0: ['silk', [0, 0, 63, 25]],
+    2: ['leather', [0, 0, 63, 22], [35, 22, 63, 42]],
+    3: 'fleece',
+    4: 'violet',
+    6: ['leather', [0, 0, 63, 22], [35, 22, 63, 43]],
+    7: 'fleece',
+    8: 'leather',
+    9: 'leather',
+    10: 'leather',
+    11: ['leather', [0, 0, 95, 51], [45, 52, 95, 58]],
+    12: ['leather', [0, 0, 95, 51], [45, 52, 95, 58]],
+    13: 'leather',
+    14: ['cord', [36, 41, 53, 54]],
+  },
+  halfling: {
+    0: ['silk', [0, 0, 63, 23], [54, 24, 63, 26]],
+    1: ['leather', [0, 0, 63, 41]],
+    4: ['silk', [0, 0, 63, 16], [47, 17, 63, 37]],
+    5: ['leather', [0, 0, 63, 44]],
+    8: 'scarf',
+    9: 'cape',
+    10: 'fleece',
+    11: 'scarf',
+    12: 'cape',
+    13: 'fleece',
+  },
+  orc: {
+    0: 'fleece',
+    1: ['leather', [0, 0, 75, 18]],
+    2: 'fleece',
+    3: ['silk', [0, 0, 77, 20]],
+    4: 'fleece',
+    5: ['leather', [0, 0, 75, 17]],
+    6: 'fleece',
+    7: ['silk', [0, 0, 68, 16]],
+    8: 'fleece',
+    9: 'fleece',
+    10: 'fleece',
+    11: 'fleece',
+    12: 'fleece',
+    13: 'fleece',
+    14: ['leather', [34, 38, 63, 51]],
+  },
+  draken: { 2: 'fleece', 6: 'fleece' },
+  kobold: {
+    0: 'leather',
+    1: ['silk', [0, 0, 47, 22], [30, 23, 44, 34]],
+    3: 'fleece',
+    5: ['silk', [0, 0, 46, 8], [0, 9, 26, 18], [35, 9, 51, 36]],
+    7: 'fleece',
+  },
+  grimalkin: { 0: ['cloth', [0, 0, 63, 31]], 4: ['cloth', [0, 0, 63, 23]] },
+  lepus: { 0: 'scarf', 1: 'leather', 4: 'scarf', 5: 'leather', 8: 'scarf', 11: 'scarf' },
+  centaur: {
+    0: ['cloth', [0, 0, 39, 16]],
+    1: 'leather',
+    3: 'fleece',
+    4: ['cloth', [0, 0, 39, 12]],
+    5: 'leather',
+    7: 'fleece',
+  },
+  harpy: {
+    0: ['cloth', [19, 8, 42, 19], [37, 20, 45, 39]],
+    4: ['cloth', [19, 10, 35, 20]],
+    8: 'fleece',
+    9: 'fleece',
+    10: 'fleece',
+    11: 'fleece',
+    12: 'fleece',
+    13: 'fleece',
+  },
+  changeling: {
+    5: 'fleece',
+    8: 'fleece',
+    9: ['cloth', [0, 24, 95, 37]],
+    10: ['steel', [22, 31, 31, 36], [63, 32, 74, 37]],
+    11: 'fleece',
+    12: 'fleece',
+    13: 'fleece',
+  },
+  golem: {
+    0: ['cloth', [0, 0, 63, 15]],
+    4: ['cloth', [0, 0, 63, 22]],
+    8: ['leather', [0, 0, 95, 36]],
+    9: 'steel',
+    10: ['steel', [0, 0, 95, 22], [0, 30, 27, 34], [66, 30, 95, 34]],
+    11: ['leather', [0, 0, 95, 34]],
+    12: 'steel',
+    13: ['steel', [0, 0, 95, 25], [0, 27, 29, 30], [64, 27, 95, 30]],
+  },
+  'flame-kindled': {
+    0: ['scarf', [0, 0, 63, 23], [37, 0, 63, 25]],
+    4: ['scarf', [0, 0, 63, 14], [0, 32, 63, 49]],
+    8: 'scarf',
+  },
+  'frost-kindled': { 0: 'fleece', 3: 'fleece', 4: 'fleece', 6: 'fleece' },
+  'spark-kindled': {
+    0: ['cloth', [0, 0, 63, 14]],
+    1: 'fleece',
+    4: ['cloth', [0, 0, 63, 14]],
+    5: 'fleece',
+    14: 'fleece',
+  },
+  human: {
+    0: ['silk', [0, 0, 63, 25], [54, 26, 63, 28]],
+    1: 'leather',
+    3: 'cape',
+    4: ['silk', [0, 0, 63, 21], [43, 22, 63, 24]],
+    5: ['leather', [0, 0, 63, 43]],
+    8: 'scarf',
+    9: ['cloth', [0, 0, 95, 36]],
+    11: 'fleece',
+    12: 'scarf',
+  },
+}
+
+function contains([left, top, right, bottom]: Box, x: number, y: number) {
+  return x >= left && x <= right && y >= top && y <= bottom
+}
+
+const accents = new WeakMap<Tile, Tile>()
+
+export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: string) {
+  const entry = materials[id]?.[slot] ?? 'trim'
+  const [material, ...areas]: [Material, ...Box[]] = typeof entry === 'string' ? [entry] : entry
+  const belt = buckles[id]?.[slot]
+  const armorBelt = armorBelts[id]?.[slot - 8]
+  const ochre = material === 'trim' && slot < 8 && (id === 'fiend' || id === 'changeling' || id === 'harpy')
+  // The last five slots of the miniature palette hold three accent shades and two legacy ochres.
+  const shades = new Map<number, number>()
+  inks[material].forEach((group, i) => {
+    for (const key of group) shades.set(alphabet.indexOf(key), 73 + i)
+  })
+  if (ochre) {
+    shades.set(7, 76)
+    shades.set(8, 77)
+  }
+  // Share untouched rows with the original. Masks are compiled once, before fitting.
+  const tinted = tile.slice()
+  let painted = false
+  for (const [y, row] of tile.entries()) {
+    if (id === 'harpy' && (y >= harpyTalons[slot] || (slot >= 8 && y > 31))) continue
+    for (const [x, pigment] of row.entries()) {
+      const tone = shades.get(pigment)
+      if (tone === undefined) continue
+      if (belt && contains(belt, x, y)) continue
+      // The light barding also has a buckle on the flank.
+      if (id === 'centaur' && (slot === 8 || slot === 11) && x >= 53 && y >= 36) continue
+      if (armorBelt && y >= armorBelt[0] && y <= armorBelt[1] && x >= 35 && x <= 52) continue
+      if (areas.length && !areas.some((box) => contains(box, x, y))) continue
+      if (id === 'harpy' && slot === 7 && y >= 38 && x >= 24) continue
+      if (tinted[y] === row) tinted[y] = row.slice()
+      tinted[y][x] = tone
+      painted = true
+    }
+  }
+  if (painted) accents.set(tile, tinted)
+}
+
+export function hasAccent(tile: Tile) {
+  return accents.has(tile)
+}
+
+export function accented(tile: Tile) {
+  return accents.get(tile) ?? tile
+}

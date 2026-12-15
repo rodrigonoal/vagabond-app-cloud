@@ -28,7 +28,9 @@ test('all identities have compatible defaults, including legacy and changed iden
   expect(validateBackupChoices(buyer)).not.toHaveProperty('appearance')
   const appearance = { hair: 'braids', skin: 'retired', beard: 'trim', fabric: 'rose', outfit: 'robe', eyes: 123 }
   const parsed = validateBackupChoices({ ...buyer, ancestry: 'golem', appearance })
-  expect(parsed?.appearance).toEqual({ ...catalog({ ancestry: 'golem' }).defaults, fabric: 'rose', outfit: 'robe' })
+  const legacy = catalog({ ancestry: 'golem' }).defaults
+  delete legacy.trimColor
+  expect(parsed?.appearance).toEqual({ ...legacy, fabric: 'rose', outfit: 'robe' })
   expect(validateBackupChoices({ ...buyer, appearance, unknown: 1 })).toBeUndefined()
 })
 
@@ -45,16 +47,16 @@ test('curated looks apply on first use and reset, preserving explicit saved opti
   })
 })
 
-test('new garment accents preserve saved trim, legacy gold and bestiary colors', () => {
+test('new garment accents preserve saved trim, original pigments and bestiary colors', () => {
   for (const { id: ancestry } of ancestries) {
     for (const gender of ['masculine', 'feminine'] as const) {
       const identity = { ancestry, gender }
       const { trimColor, ...legacy } = catalog(identity).defaults
-      expect(normalizeAppearance(identity, legacy)).toEqual({ ...legacy, trimColor: 'gold' })
+      expect(normalizeAppearance(identity, legacy)).toEqual(legacy)
       for (const color of ['gold', 'azure', trimColor])
         expect(normalizeAppearance(identity, { ...legacy, trimColor: color })).toEqual({ ...legacy, trimColor: color })
       const npc = catalog(identity, 'bestiary').defaults
-      expect(normalizeAppearance(identity, npc).trimColor).toBe('gold')
+      expect(normalizeAppearance(identity, npc).trimColor).toBeUndefined()
     }
   }
 })

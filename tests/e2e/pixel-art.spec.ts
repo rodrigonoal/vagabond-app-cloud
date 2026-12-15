@@ -361,6 +361,31 @@ test('Draken horn and tail swatches independently update the miniature', async (
   expect(await raster(preview)).toEqual(original)
 })
 
+test('Kobold and Human scarf accents persist after saving the miniature', async ({ page }, info) => {
+  await page.goto('/#ficha')
+  const editor = page.locator('.look-editor')
+  const preview = editor.locator('.look-preview canvas')
+  const accent = editor.getByRole('group', { name: 'Acabamento', exact: true })
+  for (const ancestry of ['kobold', 'human']) {
+    await chooseCatalog(page, 'ancestry', ancestry)
+    await openMiniature(page)
+    await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
+    await editor.getByRole('group', { name: 'Roupa', exact: true }).getByTitle('Lenço', { exact: true }).click()
+    await accent.getByTitle('Carmesim').click()
+    const red = await raster(preview)
+    await accent.getByTitle('Gelo').click()
+    const ice = await raster(preview)
+    expect(ice).not.toEqual(red)
+    await preview.screenshot({ path: info.outputPath(ancestry + '-scarf.png') })
+    await saveMiniature(page)
+    await page.reload()
+    await openMiniature(page)
+    await expect(accent.getByTitle('Gelo')).toHaveAttribute('aria-pressed', 'true')
+    expect(await raster(preview)).toEqual(ice)
+    await page.keyboard.press('Escape')
+  }
+})
+
 test('Infernal colors, horn styles and Raijin lightning persist independently', async ({ page }) => {
   await page.goto('/#ficha')
   const editor = page.locator('.look-editor')
@@ -894,6 +919,8 @@ test('builds the five travelers in the portrait editor and places their saved mi
       await expect(button).toHaveAttribute('aria-pressed', 'true')
     }
     const preview = editor.locator('.look-preview canvas')
+    // These five portraits use the original illustrated garment pigments.
+    await editor.getByRole('group', { name: 'Acabamento' }).getByRole('button', { name: 'Original' }).click()
     await preview.screenshot({ path: info.outputPath(ancestry + '.png') })
     const saved = await raster(preview)
     await saveMiniature(page)

@@ -1,4 +1,5 @@
-import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, harpyTalons, rearLocks } from './fitting'
+import { accented, hasAccent, registerAccent } from './garment-accents'
+import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -44,7 +45,8 @@ import equipment from './atlas/extras.txt?raw'
 // Indexed raster plates. Each group of rows is a tightly trimmed component.
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
 // carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
-// and reptilian tail scales (62..64), horns (65..67) and horn shine (68). There is no RGB-based mask inference.
+// tail scales (62..64), horns and shine (65..68), lightning (69) and spines (70..72).
+// Slots 73..77 are reserved for registered garment accents.
 const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~[]+'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
@@ -174,39 +176,25 @@ const plates: Record<Origin, Tile[]> = {
   human: plate(human),
   elf: plate(elf),
 }
-// Reserve the gold keys only on garment plates. A face, a held item or a
-// tail can use the same pigments without taking the chosen trim color.
-// Older coats also use warm ochres for the same edging.
-const trimmed = new WeakSet<Tile>()
-function registerTrim(tile: Tile, ochre = false, hem = tile.length) {
-  for (const row of tile.slice(0, hem)) {
-    for (let x = 0; x < row.length; x++) {
-      const key = row[x]
-      if (key >= 13 && key <= 15) row[x] = 73 + key - 13
-      else if (ochre && (key === 7 || key === 8)) row[x] = 76 + key - 7
-      else continue
-      trimmed.add(tile)
-    }
-  }
+// Keep the original plates for portraits saved before garment colors were selectable.
+for (const id of Object.keys(plates) as Origin[]) {
+  for (const [slot, tile] of plates[id].slice(8, 16).entries()) registerAccent(tile, id, slot, digits)
+  const first = armorRows[id][0]
+  for (let i = 0; i < 6; i++) registerAccent(armored[first + i], id, 8 + i, digits)
+  const extra = extensions[id]
+  if (extra) registerAccent(alternateBodies[extra[0]], id, 14, digits)
+  for (const [slot, cuff] of Object.entries(farCuff[id] ?? {}))
+    if (cuff.lining) registerAccent(plates[id][cuff.lining[0]], id, Number(slot), digits)
 }
-for (const [id, tiles] of Object.entries(plates)) {
-  const first = armorRows[id as Origin][0]
-  for (let slot = 0; slot < 14; slot++) {
-    const tile = slot < 8 ? tiles[8 + slot] : armored[first + slot - 8]
-    const ochre = slot < 8 && (id === 'changeling' || id === 'harpy' || id === 'fiend')
-    registerTrim(tile, ochre, id === 'harpy' ? harpyTalons[slot] : undefined)
-  }
-}
-for (const tile of alternateBodies) registerTrim(tile)
 
 export function hasTrim(identity: Identity, outfit: Appearance['outfit']) {
   const { id, feminine, options } = catalog(identity)
   const slot = options.outfit.indexOf(outfit)
   if (slot < 0) return false
-  if (slot < 4) return trimmed.has(plates[id][8 + Number(feminine) * 4 + slot])
-  if (slot < 7) return trimmed.has(armored[armorRows[id][0] + Number(feminine) * 3 + slot - 4])
+  if (slot < 4) return hasAccent(plates[id][8 + Number(feminine) * 4 + slot])
+  if (slot < 7) return hasAccent(armored[armorRows[id][0] + Number(feminine) * 3 + slot - 4])
   const extra = extensions[id]
-  return !!extra && trimmed.has(alternateBodies[extra[0]])
+  return !!extra && hasAccent(alternateBodies[extra[0]])
 }
 // The coats include their tails. When a new hand covers the coat,
 // retain the terminal contour and restore the short section behind the hip.
@@ -746,16 +734,17 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
     }
+    const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {
       const [panel, x, y] = cuff.lining
-      const lining = tiles[panel]
+      const lining = garment(tiles[panel])
       draw(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
     }
     bodyPass = true
-    if (!clothes && weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
+    if (!clothes && weight < 0) draw(garment(tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
     else {
       const body = clothes ? alternateBodies[clothes[0]] : armored[row[0] + armorSlot]
-      draw(body, 0, 30, body[0].length, body.length, 0, 0, 0)
+      draw(garment(body), 0, 30, body[0].length, body.length, 0, 0, 0)
     }
   }
   bodyPass = false
