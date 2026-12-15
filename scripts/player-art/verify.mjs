@@ -56,10 +56,14 @@ test('gesture plates and their briefs replay from the illustrated masters',async
   assert.deepEqual(proofs,ledger.delivery.gestures)
 })
 
-test('lifting a paw keeps the original fur rim on all Grimalkin garments', async () => {
+for (const ancestry of ['grimalkin', 'lepus'])
+test('lifting a paw keeps the original tail rim on every garment • ' + ancestry, async () => {
   const { api, render } = await import('../sprite-render.mjs')
   for (const gender of ['masculine', 'feminine']) {
-    const p = { ancestry: 'grimalkin', gender }
+    const p = { ancestry, gender }
+    const fur = ancestry === 'grimalkin'
+      ? (v, n) => n % 96 > 62 && v >= 55 && v <= 57
+      : (v, n) => n % 96 > 60 && n > 72 * 96 && v >= 16 && v <= 19
     const { defaults, options } = api.catalog(p)
     for (const outfit of options.outfit) {
       function exposed(gear) {
@@ -71,7 +75,7 @@ test('lifting a paw keeps the original fur rim on all Grimalkin garments', async
           pixel(x,y) { if (layer === 'body') grid[y * 96 + x] = pigment },
         })
         return grid.flatMap((v,n) =>
-          n % 96 > 62 && v >= 55 && v <= 57 && [1,-1,96,-96].some(d => grid[n + d] === undefined)
+          fur(v, n) && [1,-1,96,-96].some(d => grid[n + d] === undefined)
             ? [n] : [])
       }
       const idle = new Set(exposed({}))

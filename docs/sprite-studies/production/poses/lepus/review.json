@@ -1,0 +1,15 @@
+{
+  "ancestry": "lepus",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "a55b3fec260e3ae41693c3a5d0d63d2c585e9d103459ba51a0af70a0295f866e",
+  "errors": {},
+  "notes": [
+    "The shorter arms sit just below the scarf and keep both long and folded ears clear. In the first fitting the far wrist cut a straight line through the cream puffball on four civilian cuts. Retained the original two shared rows beneath the lifted paw. Compare puff0.png and puff1.png. The rerun keeps the curved edge on both bases and every suit."
+  ],
+  "browser": "  1 passed (46.1s)",
+  "expanded": "lepus 5302 x2 ok",
+  "frozen": "lepus 1608 x2 ok",
+  "environment": "  1 passed (30.2s)"
+}

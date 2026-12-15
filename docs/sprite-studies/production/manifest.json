@@ -809,11 +809,11 @@
         "Six fitted courier suits with separate hocks, broad feet and cream tails. Measured each cuff against the white puff in coal fur and rose cloth with bow, axe, sword and staff. Compare civil-before/after and armor-before/after for the exposed tails.",
         "Kept the original ear silhouettes. Register a raised staff outside the hanging ear on heads 3 and 7. See ears-before and ears-after with both civilian and heavy outfits."
       ],
-      "appearancesEachFacing": 5050,
+      "appearancesEachFacing": 5302,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 7444176
+        "changedPixels": 7288356
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -823,7 +823,8 @@
         "hashes": "refinement/lepus/hashes.json.gz"
       },
       "precision": "precision/lepus/inspection.json",
-      "readability": "readability/lepus/readability.json"
+      "readability": "readability/lepus/readability.json",
+      "poses": "poses/lepus/review.json"
     },
     "acid-kindled": {
       "status": "reviewed",
@@ -903,10 +904,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 139106,
+    "appearancesEachFacing": 139358,
     "colors": {
       "renders": 331152,
-      "changedPixels": 157969956
+      "changedPixels": 157814136
     },
     "precision": {
       "guide": "precision/README.md",
