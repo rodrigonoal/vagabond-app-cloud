@@ -1,4 +1,4 @@
-import { insetEyes, rearLocks } from './fitting'
+import { farCuff, insetEyes, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import {
@@ -92,6 +92,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'human': [[23,70,69,69],[23,69,68,69],[23,69,71,69],[25,67,66,67],[24,68,68,68],[25,67,66,67]],
   'centaur': [[14,56,46,57],[14,56,45,57],[14,57,44,57],[16,55,46,55],[17,54,45,55],[17,54,45,55]],
   'harpy': [[27,71,68,71],[26,70,67,70],[26,70,67,70],[30,65,64,65],[30,65,63,65],[29,65,64,65]],
   'changeling': [[24,70,69,70],[24,70,69,70],[24,70,69,70],[26,66,68,66],[26,66,67,66],[25,67,68,67]],
@@ -492,7 +493,6 @@ const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Li
   'flame-kindled': ['arch', 'raised', 'arch', 'round', 'raised', 'round', 'sharp', 'arch'],
   'air-kindled': ['arch', 'raised', 'arch', 'round', 'arch', 'round', 'round', 'arch'],
   'frost-kindled': ['raised', 'arch', 'narrow', 'sharp', 'arch', 'round', 'open', 'arch'],
-  human: ['round', 'open', 'raised', 'sharp', 'round', 'round', 'open', 'raised'],
 }
 const hoop = ['.020.', '02.10', '01.10', '01.20', '.0120', '..00.']
 
@@ -624,7 +624,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     frame: { horse, bird, tail, span, h, cx, offset: neckOffset },
   } = pose
   b.pose?.(pose)
+  const cuff = !clothes && weight < 0 ? farCuff[id]?.[slot] : undefined
+  const drapeX = cuff === undefined ? Infinity : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
   const hideHand = (i: number, j: number, value: number) => {
+    if (i + 0.5 >= drapeX) return false
     // Preserve the scales, tail and feathers behind the old glove.
     if (
       i > pose.far.x &&
@@ -669,6 +672,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   if (!headOnly) {
     const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
     if (!anchors && tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
+    if (cuff && (p.both || p.left)) {
+      const [panel, x, y] = cuff.lining
+      const lining = tiles[panel]
+      draw(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
+    }
     bodyPass = true
     if (!clothes && weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
     else {

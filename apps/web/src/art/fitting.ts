@@ -205,13 +205,13 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   human: [
     [48, 55, 64, 51, 43, 44, 59, 45],
-    [48, 55, 63, 51, 44, 43, 59, 45],
-    [50, 55, 59, 51, 44, 42, 59, 45],
-    [49, 55, 48, 51, 46, 35, 59, 38],
+    [46.5, 61, 59, 54, 43, 43, 61, 50],
+    [46, 61, 56, 56, 43, 43, 61, 51],
+    [46, 61, 46, 48, 41, 42, 61, 50],
     [47, 52, 60, 51, 44, 41, 59, 42],
-    [49, 52, 63, 51, 45, 38, 60, 41],
-    [49, 52, 62, 51, 45, 38, 60, 41],
-    [53, 52, 70, 51, 43, 39, 58, 42],
+    [48, 62, 60, 48, 44, 47, 60, 53],
+    [50.5, 61, 55, 48, 43, 46, 60, 53],
+    [56.5, 61, 67, 56, 43, 45, 59, 51],
   ],
   elf: [
     [47, 51, 67, 45, 45, 40, 64, 40],
@@ -335,7 +335,15 @@ export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>
   centaur: { 2: [30, 57], 4: [28, 37], 6: [29, 56] },
 }
 
+// Exclusive end of a removable far glove, measured in the original
+// civilian plate. The cloak continues past the wrist and must stay intact.
+type Cuff = { edge: number; lining: [slot: number, x: number, y: number] }
+export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
+  human: { 3: { edge: 55, lining: [16, 53, 67] } },
+}
+
 export const concealed: Partial<Record<Origin, string[][]>> = {
+  'human': [['crop'],['crop']],
   'harpy': [['sweep'],['sweep']],
   'spark-kindled': [['crop','tied'],['crop','tied']],
   halfling: [['crop', 'tied'], ['crop', 'braids']],

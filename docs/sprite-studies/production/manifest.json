@@ -320,7 +320,39 @@
       "browser": "passed"
     },
     "human": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/human.png",
+      "sha256": {
+        "source": "43126ea7ac119383c2c4d9e8c40f903807ded6425a3ef21e16c93391b413da66",
+        "brief": "321a13682a6c0e703d00b4d8aa818bf20448df3c0af2acced65acd1667b3197f",
+        "armor": "c30a226ca7b0e12ea5b8df056e4b70de34ed459278235e3c437a98df6250c621",
+        "couriersSource": "c7ff643d8160b88462d90b3f0cab4b021e757f04108cfbceeae1860ec86982f9",
+        "couriersBrief": "091e955b7527a219d41e3d3a14cad429e22f7543d87986749a2730de92e13791",
+        "headsSource": "2fdd57c14dfc4ad54117602c895aea6cda17d8af6c7dcf02b0630ad6daf45237",
+        "headsBrief": "99df78dec9e217d42d8a8300faf53c7f906c1b8f8b6338994865f702b76d819e",
+        "heads": "9871e3e2c80c4b494dd0a59fd28b13eff8b30f7ba27949d4894ead1b1732b150",
+        "civilian": "f0f2dc90a4cfae74b36eff309c797c85c0e4b52ae13d8e62b226ade7cfe3a816",
+        "cloakSource": "118e58ae20fcac3b0a8d76de022c72a26ac01f47f687a50e7b95312c57101517",
+        "cloakBrief": "0a235109f1e316d88707b508c43fb3656dfbdc681d8fb467082d4b17e8fe0c6e",
+        "cloak": "218e933401c365589c65a25e707c5c7dea50b6fe2323e6e1743a84bcec9ccc21",
+        "facialHairSource": "bae1ab73b3face5a4f6f7902acbce46ca55f046174bc51b7c77558f09b3d16ad",
+        "facialHairBrief": "6c4f71b9da61735a85874876321e7e3e64df907e9471625ad81e832d190bc475",
+        "facialHair": "08e5d62549107eb3489dcd6bd407a01a1a72f6882e674d861383fcbd6ea91d4a"
+      },
+      "evidence": "review/human/",
+      "notes": [
+        "Kept original two crops and all human civilian silhouettes. Restored dyed hair tips and ink in the cropped bob, uncovered arms from the original sheet, and removed the stamps. Reillustrated the six other heads with curls, a true undercut, a bald brow, tied hair and a plaited crown. Rejected the identical expressions of the first feminine trio in favor of a separate row.",
+        "Replaced all six generic armors including 35 invalid bytes on the heavy pair. Matched 16 new beards to the four jaw lines.",
+        "The equipped coat lost an outer section of the cloak and had a rectangular hole under the lifted hand. Registered the far cuff and a separately illustrated lining. Compare coat-gap.png and coat-proof.png for crop and coat without equipment, axe in both hands, left sword and shield mirrored."
+      ],
+      "appearancesEachFacing": 4842,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10440,
+        "changedPixels": 4959085
+      },
+      "regressions": "58 passed",
+      "browser": "passed"
     },
     "air-kindled": {
       "status": "pending"

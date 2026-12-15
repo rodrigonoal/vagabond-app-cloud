@@ -139,6 +139,23 @@ const cells = extract(master, {
         return r < 111 ? 'w' : r < 147 ? 'x' : r < 197 ? 'y' : 'z'
       return null
     }
+    if (id === 'human') {
+      if (cloth) return g < 119 ? 'o' : g < 127 ? 'q' : 'r'
+      if (
+        v > 0.345 &&
+        v < 0.67 &&
+        (u < 0.236 || u > 0.62) &&
+        r > 198 &&
+        g > 122 &&
+        b > 96 &&
+        r - g > 47 &&
+        g - b < 62
+      )
+        return g > 185 ? 'v' : 'u'
+      if (r > 196 && g > 133 && b < g * 0.63) return 'F'
+      if (r > 140 && g < 100 && b > g && r > b * 1.6) return r > 192 ? 'B' : 'A'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (
@@ -319,8 +336,10 @@ if (id === 'dwarf') {
   put(id, 0, heads)
   put(id, 16, beards)
 }
+let revisedHeads
 if (recipe.portraits) {
   const heads = portraits(id, recipe.portraits, src, readTiles(id), result)
+  revisedHeads = heads
   write(join(staging, 'faces.txt'), serialize(heads))
   put(id, 0, heads)
 }
@@ -328,6 +347,7 @@ if (recipe.rekey) {
   // Review corrections refer to local indexed runs in previously fitted
   // plates. Neither transparency nor placement may change.
   const current = readTiles(id)
+  if (revisedHeads) current.splice(0, 8, ...revisedHeads)
   for (const [slot, edits] of Object.entries(recipe.rekey)) {
     const lines = current[slot].split('\n')
     for (const [x, y, old, keys] of edits) {
@@ -344,10 +364,37 @@ if (recipe.rekey) {
   }
   if (Object.keys(recipe.rekey).some((n) => Number(n) < 8)) {
     write(join(staging, 'faces.txt'), serialize(current.slice(0, 8)))
-    result.faces = sha(serialize(current.slice(0, 8)))
+    if (revisedHeads) result.heads = sha(serialize(current.slice(0, 8)))
+    else result.faces = sha(serialize(current.slice(0, 8)))
   }
   write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
   result.civilian = sha(serialize(current.slice(8, 16)))
+}
+if (recipe.lining) {
+  const {
+    width,
+    crop: [x, y, w, h],
+  } = recipe.lining
+  const master = src('-cloak.png')
+  const [cape] = extract(master, {
+    columns: 1,
+    rows: 1,
+    ratio: (_, W) => width / W,
+    color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
+    material: (i, u, v, r, g, b) => (g > r && g > b ? (g > 112 ? 'V' : 'U') : '0'),
+  })
+  const panel = cape
+    .split('\n')
+    .slice(y, y + h)
+    .map((l) => l.slice(x, x + w))
+    .join('\n')
+  if (panel.includes('.') || panel.split('\n').length !== h || panel.indexOf('\n') !== w)
+    throw Error('Missing cape lining')
+  check([panel])
+  put(id, 16, [panel])
+  result.cloakSource = sha(master)
+  result.cloakBrief = sha(src('-cloak.md').toString('utf8').replaceAll('\r', ''))
+  result.cloak = sha(panel)
 }
 if (recipe.beards) {
   // The cutouts are illustrated individually, in head order. A jaw

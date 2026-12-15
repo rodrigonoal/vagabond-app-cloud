@@ -50,6 +50,19 @@ test('all published profiles have ink and transparent breathing room', () => {
   }
 })
 
+test('lifting the far hand reveals the lining of the human coat in either facing', () => {
+  const base = { ancestry: 'human', gender: 'masculine' } as const
+  const appearance = normalizeAppearance(base, { hair: 'crop', outfit: 'coat' })
+  for (const gear of [{ right: 'axe', both: true }, { left: 'sword' }] as const) {
+    for (const east of [false, true]) {
+      const grid = raster({ ...base, appearance, ...gear }, east)
+      for (let y = 71; y <= 78; y++) {
+        for (let x = 65; x <= 68; x++) expect(grid[(headroom + y) * 96 + (east ? 95 - x : x)]).toBeTruthy()
+      }
+    }
+  }
+})
+
 test('ancestries remain distinct with matching colors, clothes and armor', () => {
   const silhouettes = new Set<string>()
   for (const { id: ancestry } of ancestries) {
