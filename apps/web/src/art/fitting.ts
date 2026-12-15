@@ -332,6 +332,7 @@ export const insetEyes = new Set<Origin>([
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
   harpy: { 4: [37, 36], 5: [31, 44] },
+  centaur: { 2: [30, 57], 4: [28, 37], 6: [29, 56] },
 }
 
 export const concealed: Partial<Record<Origin, string[][]>> = {

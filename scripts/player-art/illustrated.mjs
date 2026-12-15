@@ -126,6 +126,19 @@ const cells = extract(master, {
       if (r > 215 && g > 144 && b < g * 0.6) return 'F'
       return null
     }
+    if (id === 'centaur') {
+      if (cloth) return g < 125 ? 'o' : g < 151 ? 'q' : 'r'
+      const hand = v > 0.277 && v < 0.451 && (u < 0.17 || (u > 0.38 && u < 0.57))
+      if (hand && r > 145 && g > 78 && b > 67 && g - b < 47 && r > g * 1.14) return r > 208 ? 'u' : 't'
+      if (r > 195 && g > 128 && b < g * 0.65) return g > 185 ? 'F' : 'E'
+      const light = i === 0 || i === 3
+      const straps =
+        light && u > 0.457 && u < 0.756 && v > (i === 0 ? 0.563 : 0.541) && v < (i === 0 ? 0.667 : 0.644)
+      const leg = v > 0.627 || (v > 0.423 && u > 0.545)
+      if (!straps && (leg || u > 0.642) && r > 64 && r > g * 1.27 && r > b * 1.2)
+        return r < 111 ? 'w' : r < 147 ? 'x' : r < 197 ? 'y' : 'z'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (
@@ -328,6 +341,10 @@ if (recipe.rekey) {
     check([tile])
     put(id, Number(slot), [tile])
     current[slot] = tile
+  }
+  if (Object.keys(recipe.rekey).some((n) => Number(n) < 8)) {
+    write(join(staging, 'faces.txt'), serialize(current.slice(0, 8)))
+    result.faces = sha(serialize(current.slice(0, 8)))
   }
   write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
   result.civilian = sha(serialize(current.slice(8, 16)))

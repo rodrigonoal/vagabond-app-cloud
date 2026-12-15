@@ -3,6 +3,7 @@ const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sl
 export function audit(p) {
   const errors = new Set(),
     top = new Uint8Array(96 * api.portraitHeight),
+    hands = new Set(),
     skin = new Uint8Array(96 * api.portraitHeight)
   const eye = [],
     marks = [],
@@ -43,6 +44,10 @@ export function audit(p) {
         return
       }
       const n = (y + api.headroom) * 96 + x
+      if (p.ancestry === 'centaur') {
+        if (layer === 1 && index >= 55 && index <= 57) hands.add(n)
+        if (layer === 2 && hands.has(n)) errors.add('hair over hand')
+      }
       if (layer === 2) {
         if (top[n] === 1 && Math.abs(x - pose.neck[0]) < 9) overlap++
         if (index === 54) eye.push(n)

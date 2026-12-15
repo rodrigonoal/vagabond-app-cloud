@@ -217,7 +217,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                 : field === 'hair'
                   ? 13
                   : field === 'beard'
-                    ? 27
+                    ? id === 'centaur' ? 22 : 27
                     : 20
             const selected = appearance[field] ?? values[0]
             return (
