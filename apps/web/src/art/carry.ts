@@ -75,7 +75,7 @@ type Stance = {
   ready: Point
   heavy: Point
 }
-export const stances: Partial<Record<Origin, Stance>> = {
+export const stances: Record<Origin, Stance> = {
   dwarf: {
     sleeve: 36,
     size: 0.91,
