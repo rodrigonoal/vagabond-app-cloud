@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { sceneryDraft } from '../../packages/domain/src/gm-scenery'
 import type { GmSceneryId } from '../../packages/domain/src/gm-scenery'
-import { gmBackup, gmStorageKey } from '../../packages/domain/src/gm-table'
+import { gmBackup, gmStorageKey, gmSurfaces } from '../../packages/domain/src/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { selectChoice } from './selection'
 import { enableGmAccount } from './account-navigation'
@@ -225,4 +225,70 @@ test('dark mobile catalog, placement and zoom', async ({ context, page }, info) 
   await page.getByRole('button', { name:'Aumentar zoom', exact:true }).click()
   await expect.poll(async () => (await log.boundingBox())!.width).toBeGreaterThan(width)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+})
+
+test('furnished guildhall and crypt at tabletop scale', async ({ context, page }, info) => {
+  await enableGmAccount(context)
+  const { table, encounter } = presentationFixture()
+  delete encounter.underlay
+  delete encounter.gridStyle
+  encounter.surface = 'wood'
+  encounter.columns = 12
+  encounter.rows = 8
+  encounter.overlays = []
+  encounter.enemies[0].profileId = 'skeleton'
+  encounter.enemies[0].name = 'Ossos'
+  const props: [GmSceneryId, number, number][] = [
+    ['bookshelf', 0, 1], ['cabinet', 2, 1], ['fireplace', 4, 1], ['bed', 0, 3],
+    ['table', 3, 5], ['chair', 2, 5], ['chair', 5, 5], ['bench', 3, 6], ['counter', 0, 6],
+    ['sarcophagus', 9, 3], ['statue', 8, 1], ['altar', 9, 1], ['statue', 11, 1], ['rubble', 11, 6],
+  ]
+  encounter.tokens = [
+    { id: 33, name: '', kind: 'object', symbol: 'box', color: 'ink', surface: 'stone', x: 7, y: 0, width: 5, height: 8 },
+    { id: 34, name: '', kind: 'object', symbol: 'wall', color: 'ink', x: 7, y: 0, height: 4 },
+    { id: 35, name: '', kind: 'object', symbol: 'wall', color: 'ink', x: 7, y: 5, height: 3 },
+    { id: 36, name: '', kind: 'object', symbol: 'door', color: 'ink', x: 7, y: 4 },
+    ...props.map(([id, x, y], i) => ({...sceneryDraft(id), id: 6+i, x, y})),
+    { ...encounter.tokens[0], x: 4, y: 3, facing: 'east' },
+    { ...encounter.tokens[1], x: 9, y: 5, facing: 'west' },
+  ]
+  await page.addInitScript(({key, value}) => localStorage.setItem(key, value), {key:gmStorageKey, value:gmBackup(table)})
+  await page.setViewportSize({width:1440, height:1200})
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(2, {timeout: 20000})
+  await expect(grid.locator('.gm-prop-art')).toHaveCount(props.length)
+  await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
+  await grid.screenshot({path:info.outputPath('guildhall.png')})
+  const hero = grid.locator('[data-token="1"]')
+  await hero.press('ArrowDown')
+  await expect(hero).toHaveAttribute('data-y','4')
+  const tableProp = grid.locator('[data-prop=table]')
+  await tableProp.press('ArrowLeft')
+  await expect(tableProp).toHaveAttribute('data-x','2')
+})
+
+test('all eight ground materials as aligned rectangular patches', async ({ context, page }, info) => {
+  await enableGmAccount(context)
+  const { table, encounter } = presentationFixture()
+  delete encounter.underlay
+  delete encounter.gridStyle
+  encounter.columns = 16
+  encounter.rows = 8
+  encounter.overlays = []
+  encounter.tokens = gmSurfaces.map((surface,i) => ({
+    id: i+1, x: (i%4)*4, y: Math.floor(i/4)*4, width: 4, height: 4,
+    kind: 'object', symbol: 'box', color: 'ink', name: '', surface,
+  }))
+  await page.addInitScript(({key, value}) => localStorage.setItem(key, value), {key:gmStorageKey, value:gmBackup(table)})
+  await page.setViewportSize({width:1440, height:1200})
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('[data-paving]')).toHaveCount(8, {timeout: 20000})
+  await grid.locator('[data-paving]').evaluateAll(markers => Promise.all(markers.map(marker => {
+    const image = new Image()
+    image.src = '/environment/' + marker.getAttribute('data-paving') + '.png'
+    return image.decode()
+  })))
+  await grid.screenshot({path:info.outputPath('floors.png')})
 })

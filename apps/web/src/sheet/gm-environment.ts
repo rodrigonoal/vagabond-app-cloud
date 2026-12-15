@@ -2,6 +2,8 @@ import type { GmEncounter, GmSurface, GmToken } from '@vagabond/domain/gm-table'
 
 export const groundNames: Record<GmSurface, [string, string]> = {
   grass: ['Grama', 'Grass'], dirt: ['Terra', 'Dirt'],
+  sand: ['Areia', 'Sand'], snow: ['Neve', 'Snow'],
+  wood: ['Madeira', 'Wood'], water: ['Água', 'Water'],
   stone: ['Pedra', 'Stone'], cobblestone: ['Calçamento', 'Cobblestone'],
 }
 export function groundStyle({ underlay, grid, surface }: Pick<GmEncounter, 'underlay' | 'grid' | 'surface'>) {

@@ -21,6 +21,18 @@ function prop(source: string, category: Category, name: [string, string], native
 }
 
 export const gmScenery = {
+  table: prop('guildhall', 'interior', ['Mesa', 'Table'], [88, 57], 1.65, 1.56, [2, 1]),
+  chair: prop('guildhall', 'interior', ['Cadeira', 'Chair'], [41, 54], .58, .54),
+  bench: prop('guildhall', 'interior', ['Banco', 'Bench'], [88, 40], 1.6, 1.56, [2, 1]),
+  counter: prop('guildhall', 'interior', ['Balcão', 'Bar counter'], [100, 76], 1.92, 1.83, [2, 1]),
+  bed: prop('guildhall', 'interior', ['Cama', 'Bed'], [76, 67], 1.48, 1.4, [2, 1]),
+  bookshelf: prop('guildhall', 'interior', ['Estante', 'Bookshelf'], [73, 90], 1.36, 1.32, [2, 1]),
+  cabinet: prop('guildhall', 'interior', ['Armário', 'Cabinet'], [73, 88], 1.02, .94),
+  fireplace: prop('guildhall', 'interior', ['Lareira', 'Fireplace'], [88, 79], 1.67, 1.64, [2, 1]),
+  sarcophagus: prop('guildhall', 'ruins', ['Sarcófago', 'Sarcophagus'], [96, 58], 1.85, 1.8, [2, 1]),
+  statue: prop('guildhall', 'ruins', ['Estátua', 'Statue'], [63, 88], 1, .95),
+  altar: prop('guildhall', 'ruins', ['Altar', 'Altar'], [90, 82], 1.51, 1.47, [2, 1]),
+  rubble: prop('guildhall', 'ruins', ['Entulho', 'Rubble'], [62, 37], .94, .94),
   pillar: prop('vault', 'ruins', ['Pilar', 'Stone pillar'], [55, 86], .82, .78),
   barrel: prop('vault', 'ruins', ['Barril', 'Barrel'], [53, 58], .65, .56),
   chest: prop('vault', 'ruins', ['Baú', 'Treasure chest'], [64, 52], .85, .8),

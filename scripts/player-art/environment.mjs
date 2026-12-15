@@ -58,6 +58,11 @@ function surfaces(sheet, names, columns) {
         }
       }
     }
+    for (let i = 0; i < side; i++) {
+      const pixel = (x, y) => data.readUInt32LE(4 * (y * side + x))
+      if (pixel(i, 0) !== pixel(i, side - 1) || pixel(0, i) !== pixel(side - 1, i))
+        throw Error('Seam in ' + name)
+    }
     plate(sheet, name, png)
   })
 }
@@ -89,6 +94,11 @@ function objects(sheet, columns, entries) {
     plate(sheet, entries[i][0], png)
   })
 }
+objects('guildhall', 4, [
+  ['table', 88], ['chair', 54], ['bench', 88], ['counter', 100],
+  ['bed', 76], ['bookshelf', 90], ['cabinet', 88], ['fireplace', 88],
+  ['sarcophagus', 96], ['statue', 88], ['altar', 90], ['rubble', 62],
+])
 objects('vault', 3, [
   ['wall', 64], ['cap', 64], ['broken', 64],
   ['pillar', 86], ['barrel', 58], ['chest', 64],
@@ -97,6 +107,7 @@ objects('vault', 3, [
 objects('woodland', 3, [
   ['oak', 130], ['pine', 128], ['bush', 64], ['boulder', 64], ['log', 96], ['stump', 54],
 ])
+surfaces('surfaces', ['sand', 'snow', 'wood', 'water'], 2)
 surfaces('masonry', ['stone', 'cobblestone'], 2)
 surfaces('meadow', ['grass', 'dirt'], 2)
 save('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'))

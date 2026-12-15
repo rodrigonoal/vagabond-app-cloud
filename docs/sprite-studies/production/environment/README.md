@@ -37,3 +37,7 @@ The illustrated vault provides cap, face, broken block, pillar, barrel, chest, c
 - [ ] Keep decorative selection independent of the validated geometry, enemy and deployment streams. Verify density invariance and reproduction including orientations. Explain deterministic fallbacks.
 - [ ] Verify Encontro completo, Só mapa, Só inimigos and Copiar mapa atual, preservation options, saved props and editability.
 - [ ] For every preset review actual GM Desk renders of small, medium and large layouts across seeds. Retest the same seeds after improvements. Include mixed sizes, sight, deployment, entrances, diagonal paths, distances, overlap checks and broad seeded regression tests.
+
+## Guildhall and surfaces
+
+Used the woodland and vault masters with the three canonical references. The 12 guildhall plates retain the chair slats, table openings, books, hearth and separate altar flame. The wood and stone sides of [the room](review/guildhall.png) show the same actor scale and an open passage. Tested moving both the hero and the table. [Floor swatches](review/floors.png) show the eight painted surfaces on the combat grid. The packer compares opposite edges pixel by pixel after registration.

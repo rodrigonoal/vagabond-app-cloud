@@ -1,4 +1,70 @@
 {
+  "guildhall": {
+    "source": "0e98972ae3469875bc2a949e9c1d8832149cae055e31196e133f7e3c8cca4b04",
+    "prompt": "e205499be0aa0b74f6d960654462a063adb82343ffa58d18059fd28071970b9a",
+    "plates": {
+      "table": {
+        "width": 88,
+        "height": 57,
+        "sha": "02ff492169d8aa4b743ea507ec97ef1ee06d6139205ec5f809e9fe79203befe9"
+      },
+      "chair": {
+        "width": 41,
+        "height": 54,
+        "sha": "2379cc47ae6370b62278385316a0693ccadb2643e2bf1b9b3bb4be717340eae6"
+      },
+      "bench": {
+        "width": 88,
+        "height": 40,
+        "sha": "2d88143d23838dcf7ba8b6e9e65f4bc4a2b2c21976ae355dd0da61ebcb750a0f"
+      },
+      "counter": {
+        "width": 100,
+        "height": 76,
+        "sha": "085323299687f6fa69fe7dc7030b878e032248ef0f3a5c2b2e20a44abef93d52"
+      },
+      "bed": {
+        "width": 76,
+        "height": 67,
+        "sha": "1035ee5e68da8158e20d974e95f506dbc4630d4b2fe474ef1948fee5896b6a79"
+      },
+      "bookshelf": {
+        "width": 73,
+        "height": 90,
+        "sha": "125b80c0f9ed401b58c8d4d5acd1b6f1fdcea7844c8d764cd59fb0ac353f784f"
+      },
+      "cabinet": {
+        "width": 73,
+        "height": 88,
+        "sha": "34826792a8df9998cbe567fbd034be45958f90881ad3d74b0eab38409d497adb"
+      },
+      "fireplace": {
+        "width": 88,
+        "height": 79,
+        "sha": "d07d0a401f0c096d8407ce67521c400abde62fc52123960245c208049d15a7e2"
+      },
+      "sarcophagus": {
+        "width": 96,
+        "height": 58,
+        "sha": "93c08128236efd564582324b411fef67d3cfb8a9fcb78b21b098995e15715ba6"
+      },
+      "statue": {
+        "width": 63,
+        "height": 88,
+        "sha": "520c92ab937df7bbc6409c6aad485100e8c6d693510de9f95b7517b79768a8c1"
+      },
+      "altar": {
+        "width": 90,
+        "height": 82,
+        "sha": "25e45ea9193bba6849f90bedd281ad0a1df7f2ed763dc3af1e51420bc93312d5"
+      },
+      "rubble": {
+        "width": 62,
+        "height": 37,
+        "sha": "29fa1ca60cc8db1b7953f85d2bb22e02eebcb6195c8c200f27c53f2dade136ed"
+      }
+    }
+  },
   "vault": {
     "source": "3682fa57e102c57d2f8bcc44e2f6b54d8721061b32f1772949e0cd2adbe82825",
     "prompt": "99625bf41c91a36dd3d657eea864a3be0c35bb87fd602dcb6e3b4182cc816624",
@@ -83,6 +149,32 @@
         "width": 54,
         "height": 34,
         "sha": "03d3b8466e5135e6bc6c0ce00cb41bde6556633a368af2a26907da0fd8a7ff0c"
+      }
+    }
+  },
+  "surfaces": {
+    "source": "69b65c9cf3b061dd4273902afbdbf48653a7634f847fbe3fab2297f964f3f6fa",
+    "prompt": "5d04e0a9968648487f4eb8a13ed5402d67d6a435732d60536aae7d4a2273357f",
+    "plates": {
+      "sand": {
+        "width": 96,
+        "height": 96,
+        "sha": "99c0ec6a320cc941a770a65494eaa5f7329780d97aab70cfb00cd5dd37d43e35"
+      },
+      "snow": {
+        "width": 96,
+        "height": 96,
+        "sha": "bdbda83c12516c438184fb394ba415b3c5304ff86c3b7b0b806a8acae84ed053"
+      },
+      "wood": {
+        "width": 96,
+        "height": 96,
+        "sha": "d9e909a769cb882be158f1b6b3bca57e4f66a5c91ceba322bec225065bb19e66"
+      },
+      "water": {
+        "width": 96,
+        "height": 96,
+        "sha": "1b268ea3572e988209ad442d3dff4e56ca90dd0370c96276f5d526b8793a8bc7"
       }
     }
   },
