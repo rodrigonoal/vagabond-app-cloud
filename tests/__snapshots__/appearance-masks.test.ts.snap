@@ -42,11 +42,11 @@ exports[`reviewed recolor masks for beards 1`] = `
 
 exports[`reviewed recolor masks for centaur 1`] = `
 {
-  "dye": "cfb9843a58a4117300d9",
+  "dye": "d05fe5364595b9cd76a2",
   "eyes": "d2285fcdb78a1229fd74",
   "fabric": "50c117592607c4013146",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "37949a7121fff5e261ae",
+  "skin": "869aa519123631b24fd3",
 }
 `;
 
