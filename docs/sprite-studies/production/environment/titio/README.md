@@ -1,6 +1,6 @@
 # Titio do Doce · Ilha do Farol
 
-[Baixar a mesa](titio-do-doce.json) · [Bestiário ilustrado em PDF](../../../../bestiary/titio/bestiario.pdf) · [Miniaturas e fichas](../../../../bestiary/titio/README.md) · [Comparar cenários](../composition/index.html) · [Novos ambientes e revisão visual](production.md) · [Como criar ambientes](../expedition/pipeline.md)
+[Baixar a mesa](titio-do-doce.json) · [Antes e depois dos 29 mapas](comparar.html) · [Bestiário ilustrado em PDF](../../../../bestiary/titio/bestiario.pdf) · [Miniaturas e fichas](../../../../bestiary/titio/README.md) · [Comparar cenários](../composition/index.html) · [Novos ambientes e revisão visual](production.md) · [Como criar ambientes](../expedition/pipeline.md)
 
 **Importe em uma mesa vazia e isolada.** O comando **Substituir mesa** troca todos os dados da mesa atual. Para testar, use um perfil separado do navegador sem sincronização com a campanha. O arquivo precisa da versão do Codex que contém este pacote de cenários.
 
@@ -14,6 +14,12 @@
 | [![Baía](map-1-1.png)](map-1-1.png) | [![Farol](map-1-4.png)](map-1-4.png) |
 | **Grande Hangar** | **Salão da Grande Festa** |
 | [![Hangar](map-1-15.png)](map-1-15.png) | [![Salão](map-1-18.png)](map-1-18.png) |
+
+## Objetos e terreno difícil
+
+A coleção contém 25 novos objetos. Em **Ferramentas do mapa → Objetos do mapa**, procure por **molhado** para encontrar **Poça de água** e **Neve derretida**. Cada uma ocupa duas casas de terreno difícil. A passagem continua aberta. Essas casas não permitem nadar. O inspetor permite mudar a regra ou remover a peça.
+
+Na Marcenaria, passe entre as camas pelos brinquedos quebrados ou contorne a bancada. No dormitório, os biombos separam os beliches da escrivaninha. Na Casa das Caldeiras, use o espaço entre as tubulações e a grade. As novas peças fazem parte desta cópia da mesa. As mesas salvas anteriormente conservam a disposição antiga.
 
 ## Guia de encontros
 

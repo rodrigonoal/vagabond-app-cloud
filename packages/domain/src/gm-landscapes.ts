@@ -54,6 +54,13 @@ export function camp({ columns: w, rows: h, shape, detail, pick, place, region }
     if (detail() < 0.7 && y < hearth) place('sacks', x < fire ? x : x + 1, y + 1)
   }
   place('stump', fire + (east ? -2 : 2), hearth + 3)
+  // Keep the fire visible between the log seats. Bedding lies in the tent aprons.
+  place('cookpot', fire - 1, hearth, 'free')
+  place('firewood', fire + 2, hearth + 1, 'free')
+  for (const [x, y] of pitches.slice(0, 2)) {
+    if (place('bedroll', x, y + 1, 'free', x > fire)) break
+  }
+  place(snow ? 'slush' : 'puddle', low ? 1 : w - 3, low ? left : right)
   region(
     (x, y) =>
       Math.abs(y - trail(x)) <= Number(x % 4 !== 1) ||
@@ -121,6 +128,12 @@ export function cavern({ columns: w, rows: h, shape, detail, pick, place, passag
   place('crystal', 1, north[1])
   place('stalagmite', w - 2, north[w - 2])
   place('amethyst', neck - 2, north[neck - 2])
+  // Use the inner bank when the outer lip abuts the cutaway.
+  if (!place('slush', far, center + 2)) place('slush', far + (wide ? -1 : 1), center + 2)
+  place('flotsam', lake + 1, south[lake + 1] - 1, 'difficult', wide)
+  place('scree', lake, center - 2, 'free')
+  place('crystal', lake + 1, north[lake + 1], 'free', true)
+  place('rubble', neck + 2, north[neck + 2], 'difficult')
   place('scree', neck + 2, south[neck + 2] - 1, 'free')
   region(
     (x, y) => Math.hypot((x - lake - 1.5) * 0.8, y - center) < 2.5 || Math.hypot(x - far - 1, y - center) < 2.2,
@@ -175,6 +188,17 @@ export function vessel({ columns: w, rows: h, shape, detail, pick, place, region
     place('sacks', mast - 1, upper + 2)
     if (detail() < 0.7) place('crate', fore + 1, upper + 2)
   }
+  // Keep a working lane between the capstan and hatch, even on a narrow deck.
+  place('reel', 5, cy - 1)
+  place('coil', 5, cy, 'free')
+  place('puddle', w - 7, cy + 1)
+  place(fishing ? 'fishTub' : 'barrel', 4, cy + 2)
+  place('coil', w - 4, cy, 'free', true)
+  if (fishing) place('fishTub', w - 6, cy - 1)
+  else {
+    place('ledger', 4, upper + 1, 'free')
+    place('trolley', aft ? 5 : fore - 1, cy + reach - 1, 'solid', aft)
+  }
   region(water, 'sea', 'water', () => 'hull')
 }
 
@@ -225,6 +249,12 @@ export function harbour({ columns: w, rows: h, shape, pick, place, region, passa
     place('bollard', landing, quay + 2)
     place('creel', landing, quay + 1)
   } else if (w > 18) place('floes', Math.floor(w / 2) - 1, quay, 'free')
+  place('trolley', left + 5, 2)
+  place('fishTub', left, quay + 1)
+  place('puddle', left + 1, quay + 2)
+  place('reel', right + width - 1, quay + 1)
+  place('coil', right + width - 1, quay + 2, 'free')
+  place('slush', right - 3, 3)
   region(water, 'sea', 'water', (x, y) => (y === shore(x) ? 'ice-shelf' : 'wharf'))
   region((x, y) => y < shore(x), 'frost', undefined)
 }
@@ -270,6 +300,12 @@ export function street({ columns: w, rows: h, shape, detail, pick, place, row, r
   place('snow-stall', annex, h - 3, 'solid', !west)
   place(pick({ crate: 1, sacks: 2 }), annex + Number(west), h - 2)
   place('bench', west ? w - 4 : 2, h - 3)
+  place('flour', shop + Number(west), 4)
+  place('fishTub', annex + Number(!west), h - 2)
+  place('trolley', yard, 5, 'difficult', west)
+  place('firewood', west ? w - 3 : 1, h - 2, 'free')
+  place('slush', north, cross)
+  place('puddle', annex, h - 4)
   if (detail() < 0.65) place('drift', yard, 2, 'free')
   region(
     (x, y) =>

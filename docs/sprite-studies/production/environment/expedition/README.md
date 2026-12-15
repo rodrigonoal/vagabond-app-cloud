@@ -1,6 +1,6 @@
 # A rota do norte
 
-[Four playable benchmark encounters](northern-route.json) · [Approved tavern](../refinement/README.md) · [Production guide](pipeline.md)
+[Four playable benchmark encounters](northern-route.json) · [Current furnishings and terrain](../furnishing/README.md) · [Approved tavern](../refinement/README.md) · [Production guide](pipeline.md)
 
 Use the backup in a separate test desk. Restoring a GM Desk backup can replace the current desk. To keep your current roster, open **Mesa → Encontros → Gerar encontro tático**. Select **Ambiente**, choose a preset and enter a number in **Semente e reprodução**. Choose **Gerar prévia → Criar novo encontro → Diorama**. The initial view is **Tática**. The two views share movement, footprints and save data.
 
@@ -14,7 +14,7 @@ Use the backup in a separate test desk. Restoring a GM Desk backup can replace t
 
 ## Review at gameplay scale
 
-Each link opens an actual GM Desk capture. The first is the curated encounter in the backup. The other five vary terrain, props or deployment. All four v2 benchmarks use seed 32, medium size, standard distance and automatic arrival. Bran, Fia and Nim have appearance seeds 84, 85 and 86. Fia uses the feminine human sprite. Each group faces a bandit, archer and thug. Seed 106 replaces the thug with a young dragon occupying four squares.
+Each link opens an actual GM Desk capture. The first is the curated encounter in the backup. The other five vary terrain, props or deployment. All four v3 benchmarks use seed 32, medium size, standard distance and automatic arrival. Bran, Fia and Nim have appearance seeds 84, 85 and 86. Fia uses the feminine human sprite. Each group faces a bandit, archer and thug. Seed 106 replaces the thug with a young dragon occupying four squares.
 
 | Environment | Encounter | Benchmark and five variations |
 | --- | --- | --- |

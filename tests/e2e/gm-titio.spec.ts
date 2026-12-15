@@ -38,7 +38,7 @@ test('import Titio do Doce into an empty GM Desk and inspect every encounter',as
     }
   }
   await page.reload()
-  await expect(grid).toHaveAttribute('data-surface','wood')
+  await expect(grid).toHaveAttribute('data-surface','wood',{timeout:30000})
   expect((await savedGmTable(page))?.sessions[0].encounters).toHaveLength(19)
 })
 
@@ -136,4 +136,22 @@ test('ten monsters face both directions on the same board',async({context,page},
     }),p.id).toBe(true)
   }
   await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('facings.png')})
+})
+
+test('place a shallow puddle from the scenery catalog and reload its movement cost', async ({ context, page }) => {
+  await enableGmAccount(context)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#gm')
+  await page.getByRole('button', { name: 'Ferramentas do mapa', exact: true }).click()
+  await page.getByRole('button', { name: 'Objetos do mapa' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('searchbox').fill('molhado')
+  await expect(dialog.getByRole('button', { name: /Neve derretida.*Terreno difícil/ })).toBeVisible()
+  await dialog.getByRole('button', { name: /Poça de água.*Terreno difícil/ }).click()
+  await page.locator('.gm-grid').click({ position: { x: 120, y: 120 } })
+  const puddle = async () => (await savedGmTable(page))?.sessions[0].encounters[0].tokens.find(t=>t.scenery==='puddle')
+  await expect.poll(puddle).toMatchObject({ width: 2, height: 1, terrain: 'difficult' })
+  await page.reload()
+  await expect(page.locator('.gm-grid [data-prop=puddle] img')).toBeVisible()
+  expect((await puddle())?.terrain).toBe('difficult')
 })

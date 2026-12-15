@@ -6,8 +6,9 @@ import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/sr
 import { generateGmTacticalDraft } from '../../packages/domain/src/gm-tactical-draft'
 import { gmAreaCoverage } from '../../packages/domain/src/gm-area-geometry'
 import { enableGmAccount } from './account-navigation'
+import { recipeIds } from '../../packages/domain/src/gm-environment-recipes'
 
-for (const environment of ['woodlandCamp', 'iceCave', 'sailingShip', 'frozenDocks', 'snowStreet'] as const) {
+for (const environment of recipeIds) {
   test('study ' + environment, async ({ page, context }, info) => {
     test.setTimeout(180000)
     await enableGmAccount(context)
@@ -48,6 +49,7 @@ for (const environment of ['woodlandCamp', 'iceCave', 'sailingShip', 'frozenDock
         await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(populated ? 6 : 0)
         await page.getByRole('button', { name: 'Diorama', exact: true }).click()
         await page.getByRole('button', { name: 'Ajustar e centralizar mapa' }).click()
+        await expect(grid).toHaveAttribute('data-diorama', /.+/)
         await grid.locator('img').evaluateAll((imgs: HTMLImageElement[]) => Promise.all(imgs.map((el) => el.decode())))
         await page
           .locator('.gm-map-scroll')

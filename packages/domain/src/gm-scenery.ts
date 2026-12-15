@@ -4,6 +4,7 @@ type Category = 'winter' | 'coast' | 'wilderness' | 'ruins' | 'interior' | 'camp
 type Pair = readonly [number, number]
 
 export type SceneryDetails = {
+  terrain?: 'difficult'
   layer?: 'floor' | 'span' | 'face'
   tags?: string
   season?: string
@@ -39,7 +40,37 @@ const harbor = (name: [string,string], native: Pair, width: number, footprint: P
 const winter = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string, extra?: SceneryDetails) =>
   prop('frostfair','winter',name,native,width,width*.92,footprint,[.5,1],{tags,season:'winter',...extra})
 const facade = { connects:'west east' }
+const keepsake = (category: Category, name: [string,string], native: Pair, width: number, cells: number, tags: string) =>
+  prop('keepsakes',category,name,native,width,width*.92,[cells,1],[.5,1],{tags})
+const quarters = (category: Category, name: [string,string], native: Pair, width: number, cells: number, tags: string, extra?: SceneryDetails) =>
+  prop('quarters',category,name,native,width,width*.9,[cells,1],[.5,1],{tags,...extra})
+const wetPatch = {layer:'floor',terrain:'difficult'} as const
 export const gmScenery = {
+  pipes: keepsake('interior',['Tubos de cobre','Copper pipes'],[90,42],2.08,2,'caldeira cano boiler factory'),
+  valve: keepsake('interior',['Válvula','Valve'],[35,72],.68,1,'registro cano boiler pipe factory'),
+  gauge: keepsake('interior',['Manômetro','Pressure gauge'],[76,68],1.53,2,'caldeira cano boiler pipe factory'),
+  letters: keepsake('interior',['Cartas de Natal','Christmas letters'],[42,52],.75,1,'correio carta mailbox mail'),
+  cookies: keepsake('interior',['Leite e biscoitos','Milk and cookies'],[62,43],1.12,1,'bolacha mesa doce table treat'),
+  toyHeap: keepsake('winter',['Brinquedos quebrados','Broken toys'],[80,46],1.64,2,'urso oficina entulho workshop clutter'),
+  openTrunk: keepsake('interior',['Baú de roupas','Clothes trunk'],[56,56],.86,1,'roupa aberto dormitory luggage'),
+  flotsam: keepsake('coast',['Destroços na neve','Snowy flotsam'],[80,63],1.54,2,'madeira naufrágio wreck timber'),
+  pierLamp: keepsake('coast',['Lampião do cais','Pier lantern'],[39,65],.68,1,'porto luz dock light'),
+  screen: quarters('interior',['Biombo','Folding screen'],[88,75],1.85,2,'divisória privacidade partition dormitory'),
+  coatStand: quarters('interior',['Cabideiro','Coat stand'],[50,70],.86,1,'agasalho roupas cloak clothing'),
+  washstand: quarters('interior',['Lavatório','Washstand'],[60,53],.96,1,'água bacia toalha basin towel'),
+  firewood: quarters('camp',['Lenheiro','Firewood rack'],[64,45],1.25,2,'lenha madeira logs fireplace'),
+  toyBench: quarters('interior',['Bancada de brinquedos','Toy workbench'],[90,82],1.55,2,'marcenaria oficina cavalo carpenter workshop'),
+  reel: quarters('coast',['Carretel de cabo','Cable reel'],[60,48],1.02,1,'corda navio rope winch dock ship'),
+  linen: quarters('interior',['Cesto de roupa','Linen basket'],[46,38],.72,1,'lavanderia mantas blankets laundry'),
+  flour: quarters('interior',['Saco de farinha','Flour sack'],[42,44],.65,1,'despensa cozinha padaria kitchen bakery pantry'),
+  cookpot: quarters('camp',['Panela no tripé','Cooking tripod'],[64,58],1.1,1,'fogueira acampamento food camp pot'),
+  trolley: quarters('coast',['Carrinho de barris','Keg trolley'],[92,69],1.72,2,'carga armazém barril dock warehouse cargo'),
+  fishTub: quarters('coast',['Tina de peixes','Fish tub'],[50,46],.82,1,'pesca banca porto catch fishing market'),
+  ledger: quarters('interior',['Escrivaninha','Ledger desk'],[80,66],1.48,2,'livro registros escritório office book'),
+  puddle: quarters('interior',['Poça de água','Puddle'],[96,59],1.95,2,'molhado difícil lama wet spill difficult',wetPatch),
+  slush: quarters('winter',['Neve derretida','Slush'],[96,58],1.95,2,'gelo molhado poça difícil ice wet difficult',{...wetPatch,season:'winter'}),
+  coil: quarters('coast',['Corda enrolada','Rope coil'],[50,34],.9,1,'cabo porto navio dock ship',{layer:'floor'}),
+  bedroll: quarters('camp',['Saco de dormir','Bedroll'],[76,40],1.85,2,'manta cama tenda tent sleep',{layer:'floor'}),
   iceEdge: prop('returns','winter',['Parede de gelo lateral','Icy rock return'],[41,112],1.2,1,[1,3],[.5,1],
     {tags:'cave ice cliff edge',season:'winter',connects:'north south',layer:'floor'}),
   fallenSail: prop('returns','coast',['Vela rasgada','Torn sail'],[154,47],5.3,5,[5,1],[.5,1],
@@ -176,5 +207,6 @@ export const isScenery = (id: unknown): id is GmSceneryId =>
 
 export function sceneryDraft(scenery: GmSceneryId) {
   const [width, height] = gmScenery[scenery].footprint
-  return { scenery, name: '', kind: 'object', color: 'ink', symbol: 'box', width, height } satisfies Omit<GmToken, 'id' | 'x' | 'y'>
+  const terrain = gmScenery[scenery].terrain
+  return { scenery, name: '', kind: 'object', color: 'ink', symbol: 'box', width, height, ...(terrain && { terrain }) } satisfies Omit<GmToken, 'id' | 'x' | 'y'>
 }

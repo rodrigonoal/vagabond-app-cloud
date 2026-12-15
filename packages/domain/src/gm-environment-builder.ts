@@ -55,12 +55,12 @@ export function planEnvironment(columns: number, rows: number, seed: number, pro
     let roll = detail()*ids.reduce((sum,id)=>sum+weights[id]!,0)
     return ids.find(id=>(roll-=weights[id]!)<0) ?? ids[0]
   }
-  function place(id: GmSceneryId, x: number, y: number, role: 'solid'|'free'|'difficult' = 'solid',
+  function place(id: GmSceneryId, x: number, y: number, role: 'solid'|'free'|'difficult' = gmScenery[id].terrain ?? 'solid',
     mirrored=false, size?: readonly [number,number]) {
     const [width,height] = size ?? gmScenery[id].footprint
     return add({...sceneryDraft(id), x,y,width,height,mirrored,
       ...(gmScenery[id].bed==='sea' ? {terrain:'water'} as const : role==='solid' ? {terrain:'wall',mapRole:'obstacle'} as const :
-        role==='difficult' ? {terrain:'difficult'} as const : {})})
+        role==='difficult' ? {terrain:'difficult'} as const : {terrain:undefined})})
   }
   function ground(surface: GmSurface, x: number,y: number,width: number,height: number, terrain?: 'water'|'difficult') {
     return add({kind:'object',name:'',symbol:terrain==='water'?'waves':'box',color:'blue',surface,terrain,x,y,width,height})

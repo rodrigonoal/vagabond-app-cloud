@@ -2,9 +2,11 @@
 
 [GM guide and archive](README.md) · [Recipe contract](../expedition/pipeline.md) · [Approved tavern](../refinement/seed-32.png)
 
+See the [current furnishing and terrain review](../furnishing/README.md) for updated recipes, props, comparison sheets and verification.
+
 ## Seeded environments
 
-The shared [registry](../../../../../packages/domain/src/gm-environment-recipes.ts) supplies the five v1 presets to **Gerar encontro tático**. Each row opens the benchmark followed by five variations in the 1720 × 1180 desktop viewport at fit zoom. The party faces a bandit, archer and thug. A young dragon takes the last slot for seed 106.
+The shared [registry](../../../../../packages/domain/src/gm-environment-recipes.ts) supplies the five v2 presets to **Gerar encontro tático**. Each row opens the benchmark followed by five variations in the 1720 × 1180 desktop viewport at fit zoom. The party faces a bandit, archer and thug. A young dragon takes the last slot for seed 106.
 
 | Environment | Key | Minimum | Gameplay captures |
 | --- | --- | --- | --- |
@@ -63,7 +65,7 @@ npm run build
 
 A new read-only Codex session received “Design a frozen sea cave preset for the encounter generator” with a request for a short inventory check, no edits and no role or skill names. It dispatched `diorama_environment_builder`, which followed the four skills, found the registered `seaCave` recipe and checked the 120 × 83 grotto plate with a 2 × 2 footprint. The CLI recorded both the spawn and the completed child task. An ephemeral run had selected the same role but could not load its temporary thread record and used the instructions directly. Use a standard fresh session to verify actual delegation.
 
-## Revised winter pack
+## Previous winter pack before the furnishing pass
 
 The current archive contains 19 main boards, six optional settings and four views of Promessas Cumpridas. The import review opened each board, moved a large swimmer, edited a cliff and checked the ten Portuguese profiles in the library and their miniatures in both directions. The print review compared the ten pages of selectable text against the profile entries. The corrected eight-arm Embrulhadora replaces the first illustration in the library, play view and printed bestiary.
 

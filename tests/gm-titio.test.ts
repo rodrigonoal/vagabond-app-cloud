@@ -12,6 +12,7 @@ import { gmBackup,readGmBackup,isGmEncounter } from '@vagabond/domain/gm-table'
 import type { GmEncounter,GmToken } from '@vagabond/domain/gm-table'
 import { gmFootprintCells,gmFootprintsOverlap,gmFootprintHasCell } from '@vagabond/domain/gm-grid'
 import { gmMovementCells,gmMovementGuide,gmParticipantMovement,gmTerrainAt } from '@vagabond/domain/gm-movement'
+import { judgeGmEnvironment } from '@vagabond/domain/gm-encounter-layout'
 import { composeEnvironment } from '@vagabond/domain/gm-environment-builder'
 import { environmentRecipes } from '@vagabond/domain/gm-environment-recipes'
 import { winterTable } from './fixtures/gm-titio'
@@ -160,4 +161,33 @@ test('the wreck has four navigable plans with the west breach, central hatches a
   }
   for(const hero of d.tokens.filter(t=>t.heroId))expect(wet(d.tokens,hero.x,hero.y)).toBe(true)
   expect(d.tokens.filter(t=>t.scenery==='chest')).toHaveLength(4)
+})
+
+test('wet patches slow walkers without blocking movement or becoming swimming lanes', () => {
+  const seen = new Set<string>()
+  for (const board of table.sessions.flatMap(s=>s.encounters)) {
+    const actors = board.tokens.filter(t=>t.kind!=='object')
+    for (const patch of board.tokens.filter(t=>t.scenery==='puddle'||t.scenery==='slush')) {
+      seen.add(patch.scenery!)
+      expect(patch).toMatchObject({ width: 2, height: 1, terrain: 'difficult' })
+      expect(actors.some(t=>gmFootprintsOverlap(t,patch)),board.name).toBe(false)
+      const walker = { ...patch, id: -1, width: 1 }
+      for (const at of gmFootprintCells(patch)) {
+        expect(wet(board.tokens,at.x,at.y),board.name).toBe(false)
+        expect(gmTerrainAt(board.tokens,walker,at,{ movementMode:'walk', treadsLightly:false })).toEqual({wall:false,difficult:true})
+        expect(gmTerrainAt(board.tokens,walker,at,{ movementMode:'fly', treadsLightly:false }).difficult).toBe(false)
+      }
+    }
+  }
+  expect(seen).toEqual(new Set(['puddle','slush']))
+})
+
+test('furnishings leave every non-wall cell connected on the 29 boards', () => {
+  for (const board of table.sessions.flatMap(session => session.encounters)) {
+    const blocked = new Set(board.tokens.filter(t=>t.terrain==='wall')
+      .flatMap(token => gmFootprintCells(token).map(({ x,y }) => y*board.columns+x)))
+    const tiles = Array.from({ length:board.rows*board.columns }, (_,i) =>
+      blocked.has(i) ? {terrain:'wall' as const} : {})
+    expect(judgeGmEnvironment(board,tiles,'lightRoom').connected,board.name).toBe(true)
+  }
 })

@@ -1,6 +1,6 @@
 # Woodland campsite
 
-The current [v2 study](../composition/README.md) compares both seasons and the original clearing. Select **Acampamento nevado** in the tactical generator to switch to snow.
+See the [v3 campsite study](../furnishing/ls-woodlandCamp.png) and the [snowy version](../titio/map-2-4.png). The [v2 study](../composition/README.md) records the original clearing. Select **Acampamento nevado** in the tactical generator to switch to snow.
 
 ## First version
 

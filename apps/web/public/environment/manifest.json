@@ -1,4 +1,141 @@
 {
+  "keepsakes": {
+    "source": "60a4421923520ffa371d85adc9377cef00a3bd7952d01c7fec9dd5d97ff3dbb2",
+    "prompt": "68bb2eca5f65975c22be1d75e7b9b8a8c868b06063626a4c7a9fac250d082c7b",
+    "plates": {
+      "pipes": {
+        "width": 90,
+        "height": 42,
+        "sha": "4ef6e184feb4706a97c9feff773e2d5d3ea9800f6212e8bbb584286eec8cc96b"
+      },
+      "valve": {
+        "width": 35,
+        "height": 72,
+        "sha": "13c69359535d752f70b135d7d8f209bfa352a025824770d4f0bc0a434da2c1dc"
+      },
+      "gauge": {
+        "width": 76,
+        "height": 68,
+        "sha": "6543c056cd83e9210f6b82759748d1ff4cd4cae60e9d87dbbf49820ec5c9d44d"
+      },
+      "letters": {
+        "width": 42,
+        "height": 52,
+        "sha": "502538a8e58bd50c9fdf8a2e4fb2cca3d4c029ab3aff4cb5e908e4c093e124fe"
+      },
+      "cookies": {
+        "width": 62,
+        "height": 43,
+        "sha": "b9c788601bc789534ca409210a9bc9d19a3220cf1674a67ddc9f853d03b27bed"
+      },
+      "toyHeap": {
+        "width": 80,
+        "height": 46,
+        "sha": "84cbba5c4d3187076fbe65d9f35a3c98a4f582a168a30cd115535ecaaf933ed4"
+      },
+      "openTrunk": {
+        "width": 56,
+        "height": 56,
+        "sha": "eb648ddb6362f77c5edac35034d408e7bc8dd17f59f2f47a8a249d57d1ca467a"
+      },
+      "flotsam": {
+        "width": 80,
+        "height": 63,
+        "sha": "3d155632ca371e5d418890da15af10b95fd87a657c1268beb19a3580657fac4a"
+      },
+      "pierLamp": {
+        "width": 39,
+        "height": 65,
+        "sha": "59da269f79238d250f567931a92f248a43a3a47c5fab8e3b7844e3024aa856dc"
+      }
+    }
+  },
+  "quarters": {
+    "source": "a9b9b1d9a20eae51867dd0b2e78032d44dc21970c9f6adb44f1578de8d8a08a6",
+    "prompt": "cf694e8879c2ac88a85b518878abf966ac4ac7fc00ddddaf1cd1dbc14599fab8",
+    "plates": {
+      "screen": {
+        "width": 88,
+        "height": 75,
+        "sha": "cdf341727074e837e126726bd816c620c2ea46678482080fc18b1f8103767ea2"
+      },
+      "coatStand": {
+        "width": 50,
+        "height": 70,
+        "sha": "dc3b1261889ae53140519655a5317a8d77117bc6fa30c02d884dd20969adb048"
+      },
+      "washstand": {
+        "width": 60,
+        "height": 53,
+        "sha": "afd7116f6d3ebf9c835253b5eca35992d8fda19292d6c2aed0d50b96e97910a6"
+      },
+      "firewood": {
+        "width": 64,
+        "height": 45,
+        "sha": "0adcda3dc555427897b77a7213a700fc314202465722228fc814704e3d807413"
+      },
+      "toyBench": {
+        "width": 90,
+        "height": 82,
+        "sha": "75fbed3b4609ad2a4798276e7cdc11294f8c2090ed42a7fdf838669608f28e2e"
+      },
+      "reel": {
+        "width": 60,
+        "height": 48,
+        "sha": "03497d4678f3438e7137e27c69c77051b878a82d1aff007d05d2f497bfc7be6e"
+      },
+      "linen": {
+        "width": 46,
+        "height": 38,
+        "sha": "282ea67d8ce91cccb7abaa53af01cdc316474d531ae3de7143e9f2445a19f208"
+      },
+      "flour": {
+        "width": 42,
+        "height": 44,
+        "sha": "2be79a796b0563b540001c6561818a7a9b79286b1b8e642c8aec734232e3e435"
+      },
+      "cookpot": {
+        "width": 64,
+        "height": 58,
+        "sha": "efe13c7aa1a571bc9b3c46b89e5b30acf2c5c2a99a8900f353ed4ffeb6db6aaa"
+      },
+      "trolley": {
+        "width": 92,
+        "height": 69,
+        "sha": "49cddadfeca8f6a3b2a39e289aec50ecba78c4a42c4f3ff74e17b3756298e557"
+      },
+      "fishTub": {
+        "width": 50,
+        "height": 46,
+        "sha": "ca52c0fa0f9026117d980abb3265b4d4e51db2b13569e685b8107e9f80a8eccc"
+      },
+      "ledger": {
+        "width": 80,
+        "height": 66,
+        "sha": "ad6411894e63f78e63a06877f8aa1702cb5c4efd5314a1fdd4ff5559024decc9"
+      },
+      "puddle": {
+        "width": 96,
+        "height": 59,
+        "sha": "7d98b3a85325814adddfc6623ee9fed9184201c6f00a56d03bf36522e05f3475"
+      },
+      "slush": {
+        "width": 96,
+        "height": 58,
+        "sha": "2c7b34070a8466b5ff5081020aa196d12a70af1b7d294af447028ac70e945903"
+      },
+      "coil": {
+        "width": 50,
+        "height": 34,
+        "sha": "8544d7de9cfc4d4928dd90f829dc4b7fff2d3a633321662e111abec62a9c9e27"
+      },
+      "bedroll": {
+        "width": 76,
+        "height": 40,
+        "sha": "a8c3ed5e3bb016babe08ed2d0375d383e0bfdf2d0f2cade1b984b21d7ad38150"
+      }
+    }
+  },
   "taproom": {
     "source": "214a03c4f50cdc5ad1b9490034308f8346b415869198dd8f7b11c2ba04ad9b9a",
     "prompt": "fdbd2154903d9af058b76a4ee9159382b442dea8ee928edf9c4da4de9e405fe6",

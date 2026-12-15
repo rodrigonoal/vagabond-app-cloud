@@ -113,6 +113,17 @@ function objects(sheet, columns, entries) {
     plate(sheet, entries[i][0], png)
   })
 }
+objects('keepsakes', 3, [
+  ['pipes', 90], ['valve', 72], ['gauge', 76],
+  ['letters', 52], ['cookies', 62], ['toyHeap', 80],
+  ['openTrunk', 56], ['flotsam', 80], ['pierLamp', 65],
+])
+objects('quarters', 4, [
+  ['screen', 88], ['coatStand', 70], ['washstand', 60], ['firewood', 64],
+  ['toyBench', 90], ['reel', 60], ['linen', 46], ['flour', 44],
+  ['cookpot', 64], ['trolley', 92], ['fishTub', 50], ['ledger', 80],
+  ['puddle', 96], ['slush', 96], ['coil', 50], ['bedroll', 76],
+])
 objects('taproom', 3, [
   ['oak-bay', 116], ['oak-window', 116], ['oak-post', 88],
   ['seat-side', 40], ['seat-back', 40], ['feast-end', 74],

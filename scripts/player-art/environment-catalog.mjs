@@ -12,6 +12,14 @@ const sets = {
   tavern: 'taproom sills inn',
 }
 const groups = {
+  'factory boiler workshop': 'pipes valve gauge toyHeap',
+  'dormitory tavern christmas': 'cookies letters openTrunk',
+  'coast ship dock': 'flotsam pierLamp',
+  'home dormitory tavern': 'screen coatStand washstand linen ledger',
+  'warehouse workshop pantry': 'flour toyBench trolley',
+  'coast ship dock fishing': 'reel coil fishTub trolley',
+  'camp woodland': 'bedroll firewood cookpot',
+  'wet difficult terrain': 'puddle slush',
   'coast lighthouse castle': 'lighthouse beacon rampart lancet portal stoneSteps winch belfry tether',
   'christmas market workshop tavern': 'yule firGifts candySack confection kettle pantry garland fountain mantle yuleGoat',
   'coast cave shore dock': 'crag strand snowRock eddy creel',
