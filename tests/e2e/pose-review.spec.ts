@@ -45,6 +45,13 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
               hair: options.hair[Number(reference.split(',')[Math.floor(i / 3)])],
               hornShape: options.hornShape![i % 3],
               hornColor: 'ice',
+              skin: 'rose',
+              dye: 'coal',
+              eyes: 'sun',
+              detail: 'rings',
+              outfit: 'heavy-armor',
+              fabric: 'moss',
+              trimColor: 'jade',
             }
           : {
               ...defaults,

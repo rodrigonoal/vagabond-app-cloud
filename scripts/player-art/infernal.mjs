@@ -2,6 +2,45 @@ import { extract } from './index-atlas.mjs'
 import { check } from './indices.mjs'
 import { sha, serialize } from './archive.mjs'
 
+// The last female haircut alone had both horns completely behind the hair.
+// Separate its near horn at the original painted contour, then register the
+// complete illustrated replacement on the temple. The far horn, locks and
+// facial landmarks stay at their native coordinates.
+function temple(src, crowns, fit, result) {
+  const png = src('-temple.png')
+  result.templeSource = sha(png)
+  result.templeBrief = sha(src('-temple.md').toString('utf8').replaceAll('\r', ''))
+  const horns = extract(png, {
+    columns: 3,
+    rows: 1,
+    ratio: (i, w) => fit[i].width / w,
+    material: (_i, _u, _v, r, g, b) => (b < 90 ? '0' : g > 137 ? '&' : g > 64 ? '^' : '%'),
+    color: () => '0',
+  })
+  check(horns)
+  for (const [i, horn] of horns.entries()) {
+    const { x, y, mirror, matte } = fit[i]
+    const rows = crowns[i + 3].split('\n').map((line) => [...line])
+    for (const [top, bottom, left, right] of matte)
+      for (let j = top; j <= bottom; j++)
+        for (let k = left; k <= right; k++) {
+          if (!'.0%^&'.includes(rows[j][k])) throw Error('Horn matte touches hair or face')
+          rows[j][k] = '.'
+        }
+    for (const [j, line] of horn.split('\n').entries()) {
+      for (const [k, key] of [...line].entries()) {
+        if (key === '.') continue
+        const localX = x + (mirror ? line.length - 1 - k : k)
+        const old = rows[y + j]?.[localX]
+        if (!old || !'.0wxyzF%^&'.includes(old))
+          throw Error('Horn placement outside temple ' + [i, localX, y + j, old])
+        rows[y + j][localX] = key
+      }
+    }
+    crowns[i + 3] = rows.map((r) => r.join('')).join('\n')
+  }
+}
+
 // Two further complete sets of illustrated heads. The artist marked the horn
 // material in blue so the junction with the russet hair survives reduction.
 export function infernal(src, recipe, result, reviewedKeys) {
@@ -37,6 +76,7 @@ export function infernal(src, recipe, result, reviewedKeys) {
       return '0'
     },
   })
+  if (recipe.temple) temple(src, crowns, recipe.temple, result)
   result.crownsSource = sha(source)
   result.crownsBrief = sha(src('-crowns.md').toString('utf8').replaceAll('\r', ''))
   plates[10] = crowns[2]

@@ -47,6 +47,18 @@ test('all eight Harpy clothes and six suits fit the same asymmetric wing sweep a
     expect(rise(true)-rise(false)).toBeGreaterThan(20)
   }
 })
+test('tied Fiend horns meet the near temple in front of the tie on all three heads', () => {
+  const tiles = readFileSync('apps/web/src/art/atlas/fiend.txt', 'utf8').replaceAll('\r', '').trim().split('\n\n')
+  for (const [slot, depth] of [[7, 26], [23, 26], [31, 28]]) {
+    const rows = tiles[slot].split('\n')
+    const near = rows.map(row => row.slice(25, 43))
+    expect(near.findLastIndex(row => /[%^&]/.test(row))).toBe(depth)
+    expect(near.slice(depth - 4, depth).every(row => /[%^&]{3}/.test(row))).toBe(true)
+    expect(tiles[slot].match(/F/g)?.length).toBeGreaterThanOrEqual(10)
+    expect(rows.slice(depth + 1).some(row => /[%^&]/.test(row))).toBe(false)
+  }
+})
+
 // Freeze reviewed channel membership separately from pigment values. Editing a
 // fixed color or its shading should never require a new mask snapshot.
 for (const name of [

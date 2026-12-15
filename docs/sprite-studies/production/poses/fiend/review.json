@@ -1,0 +1,16 @@
+{
+  "ancestry": "fiend",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "694c3345909358fe328a68bfbbc4f9b8429734d7d2559d5e55624d533b1054c8",
+  "errors": {},
+  "notes": [
+    "The leading hand reaches past the long locks and the other stays close to the short jacket, ahead of the tail. The raised elbow and lower diagonal carry both leave the fangs visible. Compared both facings and every outfit against 207aad1.",
+    "See horns/README.md for the tied female temple correction, including three live editor controls and the paired map. Only atlas heads 7, 23 and 31 differ."
+  ],
+  "browser": "  1 passed (51.0s)",
+  "expanded": "fiend 10204 x2 ok",
+  "frozen": "fiend 1624 x2 ok",
+  "environment": "  1 passed (30.1s)"
+}

@@ -234,13 +234,13 @@
         66,
         57
       ],
-      "plate": "0e4b296dd01a8674031860e92b616af57bc41a6a7ab65d5cb7ce4cad55228a2d",
-      "mask": "f8a717a7f19f04bb4a63f60c39d652ba22e82c5ab5ec6189ced6c702112c6625",
+      "plate": "87765cbde8f0eb97239218177b0e84ec24d983596d17abf03c718e6181ec7ee6",
+      "mask": "091d983ca34ca03937a43ff43e6ac16a468855671b800929e383a26a38e154c0",
       "counts": {
-        "outline": 1042,
-        "horn": 496,
-        "hair": 1049,
-        "fixed": 37,
+        "outline": 1035,
+        "horn": 567,
+        "hair": 849,
+        "fixed": 21,
         "skin": 318,
         "eye": 9
       },
@@ -773,13 +773,13 @@
         60,
         61
       ],
-      "plate": "7aa880fde21d56e58ebeaee212596cce51e96cf7aa1583ea9c3495ec77424bff",
-      "mask": "f7649745683072231a341267eeb2d9b5c6bf6176010f43aaa347c59c2df6181f",
+      "plate": "cdbb807fc63667c268035553831c0dc824a3fb2f2b84b3eb0e5606006c5fabd4",
+      "mask": "93f674aef19cb0eb5646d6b92b59bfcbec0cc2294a0873af3df2f2f9cc4e1814",
       "counts": {
-        "outline": 907,
-        "horn": 288,
-        "hair": 885,
-        "fixed": 30,
+        "outline": 871,
+        "horn": 331,
+        "hair": 858,
+        "fixed": 13,
         "skin": 270,
         "eye": 6
       },
@@ -957,13 +957,13 @@
         62,
         58
       ],
-      "plate": "44d7fd96a59e4084c91e0a28f945a86bdf520cd04905963bcc62da98eda3352b",
-      "mask": "7be8139a2f2be078bec1b1edab5d30407e68bf10f688a3091db30925f1f54306",
+      "plate": "fda9dcabfb6f8641297deb4e74fdf56a269c952bed11d051e580a4e7706db791",
+      "mask": "98019943f8070ceb2d2563013a89fa739b1729beebd1672d9cf384ae8e099eb1",
       "counts": {
-        "outline": 958,
-        "horn": 305,
-        "hair": 915,
-        "fixed": 34,
+        "outline": 942,
+        "horn": 394,
+        "hair": 815,
+        "fixed": 15,
         "skin": 286,
         "eye": 8
       },

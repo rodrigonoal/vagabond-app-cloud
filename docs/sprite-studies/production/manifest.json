@@ -330,16 +330,18 @@
         "source": "4bd0fccbb80a501b93a281025129b45e8e843f706b8ef7b7e746e762ed920ecd",
         "brief": "7f99e65ee9ce41cb2bec0d0a065e5cbf622c5ffe281707641d4a108f10321410",
         "armor": "116e5c9f91341a1475431b91c450c15a6d82140929e851128e87497634b43aca",
+        "templeSource": "2a8ea3118e61374441fe4cc6d348f960ea3552ba9b958e05fea64180fa7a5c5f",
+        "templeBrief": "3ed32afb6dc2af96679ea50a9d031d743e29a9f459d850e973e69347bd577291",
         "crownsSource": "c5fe0df88bcad350f5162f1a600f23a2e544adf75caa298c522f21830dda2bde",
         "crownsBrief": "6633203cf23850ad28b10c9b27ec872fecacf84ebc9d90542362ca8fb3c3d56e",
         "hornsSource": "bd4da80d6fc733357fd37ef2a4815bddd8b8a5b82fa7a19030e6345561e3d373",
         "hornsBrief": "251773fd8d06b28c15390b8a861f6f78d0dbbc4c623edec134e7cbae202de397",
-        "horns": "582fe6d5cedc8e48ca350ffaee332415b7f97f3a95e8756c7b12b1b3315d9845",
+        "horns": "3fe562b99fae38ca5007530e5c5664e0267f2684eb96b50b83bd50da7553c74a",
         "crestSource": "b289213c105c24dca5086edaeba32bc9e31c4af88a997fd4613407fbdfd84609",
         "crestBrief": "e4a983ea82cb13d7ab0d82b0523d584f51e3a4f9642b2f7b60512d1b48db2d4f",
         "headsSource": "dd937d622ac834d387e6ae2226422ae1f90aee48ecc34192b70ae75d4a0043ba",
         "headsBrief": "0b2645cfa4d9d875bc8c240c80d4042cbe0366dd4ee28a242c0b3a0149412e63",
-        "heads": "349b31dbffdb20d79e5a50906acf92b0416e14f8022be22cc7fc61740ad05b2c",
+        "heads": "bfbe0cc70e81ac4f273f52969cfd47af81cb832e17ee091ac2ce04eba4d88be4",
         "civilian": "5d59e0d7af7adff5aa06335951a373933431af096216a65223edcc72e34d20c9",
         "facialHairSource": "3a02d125ebfd80b429e1effd9bbe575a1e82a2be8eb876b67e22e918ba1add7a",
         "facialHairBrief": "1482d372e76ac8a46ad72c12f860ad6c0c3c5b9068282c3e4cf6832d36ec3001",
@@ -357,11 +359,11 @@
         "A gold to jade pair exposed ochre stitching on the older civilian coats. Include those two keys in the garment edging while keeping skin and horns independent. See edging-before and edging-after.",
         "The editor cropped horn tips as if they were facial marks. Keep the whole head in each button. Compare selector-before to feminine-editor. The browser test checks all 24 silhouettes against their actual button bounds."
       ],
-      "appearancesEachFacing": 9749,
+      "appearancesEachFacing": 10204,
       "seedsPerGender": 256,
       "colors": {
         "renders": 29880,
-        "changedPixels": 12088521
+        "changedPixels": 12018206
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -373,7 +375,9 @@
         "hashes": "refinement/fiend/hashes.json.gz"
       },
       "precision": "precision/fiend/inspection.json",
-      "readability": "readability/fiend/readability.json"
+      "readability": "readability/fiend/readability.json",
+      "silhouetteBaseline": "207aad1",
+      "poses": "poses/fiend/review.json"
     },
     "changeling": {
       "status": "reviewed",
@@ -882,10 +886,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 135690,
+    "appearancesEachFacing": 136145,
     "colors": {
       "renders": 325040,
-      "changedPixels": 150017487
+      "changedPixels": 149947172
     },
     "precision": {
       "guide": "precision/README.md",
