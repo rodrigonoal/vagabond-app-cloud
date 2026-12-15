@@ -47,6 +47,24 @@ test('all eight Harpy clothes and six suits fit the same asymmetric wing sweep a
     expect(rise(true)-rise(false)).toBeGreaterThan(20)
   }
 })
+test('Acid hairstyles, separate legs and both visible fists share the skin palette', () => {
+  const slime = plate(readFileSync('apps/web/src/art/atlas/acid-kindled.txt', 'utf8'))
+  const armor = plate(readFileSync('apps/web/src/art/atlas/armored.txt', 'utf8')).slice(96, 102)
+  for (const head of slime.slice(0, 8)) {
+    expect(head.some(row => row.includes(56)) && head.some(row => row.includes(55))).toBe(true)
+    expect(head.some(row => row.some(c => c >= 58 && c <= 61))).toBe(false)
+  }
+  for (const [i, body] of slime.slice(8).concat(armor).entries()) {
+    for (const side of [0, 1]) {
+      const area = (start: number, end: number) => body.slice(start, end)
+        .some(row => row.slice(side * 48, side * 48 + 48).includes(56))
+      expect(area(30, 43), 'fist ' + i).toBe(true)
+      expect(area(52, 61), 'foot ' + i).toBe(true)
+    }
+    expect(body.slice(56, 61).every(row => row[48] === 255), 'stance ' + i).toBe(true)
+  }
+})
+
 test('tied Fiend horns meet the near temple in front of the tie on all three heads', () => {
   const tiles = readFileSync('apps/web/src/art/atlas/fiend.txt', 'utf8').replaceAll('\r', '').trim().split('\n\n')
   for (const [slot, depth] of [[7, 26], [23, 26], [31, 28]]) {

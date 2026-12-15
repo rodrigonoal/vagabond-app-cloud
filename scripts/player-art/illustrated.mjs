@@ -7,6 +7,7 @@ import { tempest } from './tempest.mjs'
 import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
 import { updraft, garment } from './updraft.mjs'
+import { gel, resin } from './resin.mjs'
 import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
@@ -233,12 +234,7 @@ const cells = extract(master, {
       if (v < 0.38 && r > 119 && r > g * 1.7 && r > b * 1.2) return r > 172 ? 'B' : 'A'
       return null
     }
-    if (id === 'acid-kindled') {
-      if (cloth) return g < 117 ? 'o' : g < 130 ? 'q' : 'r'
-      if (g > 79 && g > b * 1.35 && g > r * 0.995 && r > 64) return g > 230 ? 'v' : g > 197 ? 'u' : 't'
-      if (r > 196 && g > 133 && b < g * 0.63) return 'F'
-      return null
-    }
+    if (recipe.resin) return gel(false, u, v, r, g, b, 8 + i)
     if (id === 'water-kindled') {
       if (cloth) return g < 108 ? 'o' : g < 127 ? 'q' : 'r'
       if (g > 79 && g > b * 1.35 && g > r * 0.995 && r > 64) return g > 230 ? 'v' : g > 197 ? 'u' : 't'
@@ -523,6 +519,12 @@ if (recipe.updraft) {
   write(join(staging, 'clothes.txt'), serialize(clothes))
   write(join(staging, 'wings.txt'), serialize(wings))
   put(id, 8, [...clothes, ...wings])
+}
+if (recipe.resin) {
+  const tiles = resin(src, recipe.resin, result, reviewedKeys, align)
+  write(join(staging, 'faces.txt'), serialize(tiles.slice(0, 8)))
+  write(join(staging, 'clothes.txt'), serialize(tiles.slice(8)))
+  put(id, 0, tiles)
 }
 let revisedHeads
 if (recipe.portraits) {

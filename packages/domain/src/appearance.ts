@@ -23,6 +23,10 @@ export const palette = {
   teal: ['#243954', '#287b80', '#6bc6ae'],
   indigo: ['#342b67', '#6253ad', '#b098ef'],
   lime: ['#548039', '#a2cc49', '#f1f89c'],
+  emerald: ['#145443', '#20ad70', '#a0fca2'],
+  amber: ['#9b4828', '#ed8b26', '#ffe875'],
+  coral: ['#9a3459', '#fb727e', '#ffcab0'],
+  amethyst: ['#583585', '#ab6ae7', '#f4bcff'],
   pine: ['#183739', '#26614c', '#539666'],
   rust: ['#5b2833', '#a4422e', '#e97946'],
   crimson: ['#851c39', '#e32b3c', '#ff7152'],
@@ -117,7 +121,7 @@ const bases = {
   'air-kindled': base(['bronze', ...natural, 'pearl'], 'curls', 'azure', 'pearl'),
   'frost-kindled': base(['sand', ...natural, 'ice', 'pearl'], 'crest', 'indigo', 'ice'),
   'spark-kindled': base(['bronze', ...natural], 'crop', 'indigo', 'coal'),
-  'acid-kindled': base(['lime', 'moss', 'jade', 'teal'], 'drop', 'coal', 'jade'),
+  'acid-kindled': base(['lime', 'moss', 'jade', 'teal', 'emerald', 'amber', 'coral', 'amethyst'], 'drop', 'coal', 'jade'),
 }
 export type Origin = keyof typeof bases
 export function originId(id: string): Origin {

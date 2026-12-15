@@ -78,9 +78,9 @@ const fittings: Record<Origin, Fittings> = {
     sparks: [10, 'eye', 2, 9, 10],
   },
   'acid-kindled': {
-    spots: [9, 'eye', 10, 5, 10],
-    jewel: [13, 'eye', 11, 2],
-    sparks: [12, 'eye', 12, -8, 9],
+    spots: [9, 'eye', 5, 5, 7],
+    jewel: [13, 'eye', 8, 3],
+    sparks: [12, 'eye', 8, -8, 8],
   },
   'water-kindled': {
     spots: [9, 'eye', 9, 1, 9],

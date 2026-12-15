@@ -1,0 +1,18 @@
+{
+  "ancestry": "acid-kindled",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "f5b3d4a1dd8f903a3a482e7a544649d8e6f65e39cf2b1f78a07c81731b9b8aae",
+  "errors": {},
+  "notes": [
+    "The old master has a broad undifferentiated jaw and a continuous puddle. The original armor brief requested squat joined feet. The approved Water comparison in pilot.png uses the new tapered jaw, swept and tied resin locks, separate legs and a split robe at the same scale.",
+    "The four illustrated sheets are resin, facets, alchemists and crucible. They replace only Acid heads 0–7, outfits 8–15 and armor 96–101. Ordinary and armored bodies keep their native cut and use the same jaw socket. Each head keeps its saved identity. The skin ramp carries all eight gel hues through the full figure, including tied locks and visible fingers.",
+    "The arm fits use light sleeves on the robe, a compact raised grip and a longer forward reach for paired grips. Preserved the two trailing scarf hems and the heavy cloak beneath the lifted arm. Fixed belt fittings and bracer studs separately from the cowl and tabard.",
+    "Measured the near eye independently of the mass of hair. An early jewel overlapped the iris by one pixel on four heads. Moved the jewel two pixels toward the temple. The opening in the tied lock and the spaces between bracers and hips are intentional."
+  ],
+  "browser": "  1 passed (59.0s)",
+  "expanded": "acid-kindled 5318 x2 ok",
+  "frozen": "acid-kindled 1610 x2 ok",
+  "environment": "  1 passed (36.4s)"
+}

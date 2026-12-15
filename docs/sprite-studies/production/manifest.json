@@ -822,24 +822,30 @@
     },
     "acid-kindled": {
       "status": "reviewed",
-      "source": "illustrated/acid-kindled.png",
+      "source": "illustrated/acid-kindled-crucible.png",
       "sha256": {
-        "source": "ec4da557c3a3961ac527e79f0b0d61cf5f90e9b3019d469157704390ba020e02",
-        "brief": "60495eb8f633c9ef3dd0c155672c89b5dd24726b474a77d7c39cec6ada63b4ce",
-        "armor": "09565a05529e32c70f3900f361bf6db48e81031788f92a6b6ba0a140500c87cf",
-        "faces": "2bafe67a9a7102745a8ece8ae9f2ee27c4a79b7757a9b464e32e16bedcc7419d",
-        "civilian": "9728057c0d5218a27415c3925f16f061ce0f905fe1358fb2978979915207a07b"
+        "source": "06c88bc23a27abaa2df985484086b6166efa54605aa3336a7dfaf649d4b4711b",
+        "brief": "b4489f0ee9d785eebcd9a06d1c6857f7109d67ced1d2ea4971d945e5622ae629",
+        "armor": "2f412a31f94616e198847bf961087cebfc198d8c69d12e1c43b3c2016e0d9fcd",
+        "resinSource": "c6224f1eea7528764fa361a8f8b19e46262d15b766a7880b6d6b0f20dd8dfe47",
+        "resinBrief": "377cf494ee6aee02a6ac54baaa7f4d77f3c7db38c285cb7016ea4f5c32c6d9a5",
+        "facetsSource": "1ab1403e6ad5194d1dbf6a99f602eac241181f74fabd52337305aa0347f29431",
+        "facetsBrief": "2304464f943b41b0a51e5378747cd6f4cd2564a2b9b5806add9b3acba6d75be0",
+        "alchemistsSource": "f7bce26e12dbb362493150a6577122bb26f3065403208c18cf958d69c3078b57",
+        "alchemistsBrief": "6e27f2053da21883c3548fdc6309d5fc90f643c3283a32b4111257bd5ee9595d",
+        "heads": "d0033cc738a7d3ee9f64e8fc34485a3bbe8e3a002bdac2d5f1c0cef752b39ab0",
+        "civilian": "deb4857e9ebe3ce554a59a4562264ee93c8bf497f06439dfe5677875069d125c"
       },
       "evidence": "review/acid-kindled/",
       "notes": [
         "Preserved the eight original droplet faces and eight robe outlines. Voted gold irises separately from lime, removed the stray eye flecks on the swirl, and separated teal panels and outline from gold and skin.",
         "Illustrated six suits with continuous wavy puddles, tapered and broad postures. Compare staff-before/after with feminine swirl and vest. Civil-equipped and civil-adjusted show the far scarf, satchel and hems with raised arms in jade, rose and azure."
       ],
-      "appearancesEachFacing": 5032,
+      "appearancesEachFacing": 5318,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 8576,
-        "changedPixels": 9222271
+        "renders": 14688,
+        "changedPixels": 16169300
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -849,7 +855,9 @@
         "hashes": "refinement/acid-kindled/hashes.json.gz"
       },
       "precision": "precision/acid-kindled/inspection.json",
-      "readability": "readability/acid-kindled/readability.json"
+      "readability": "readability/acid-kindled/readability.json",
+      "silhouetteBaseline": "207aad1",
+      "poses": "poses/acid-kindled/review.json"
     },
     "water-kindled": {
       "status": "reviewed",
@@ -890,10 +898,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 138312,
+    "appearancesEachFacing": 138598,
     "colors": {
-      "renders": 325040,
-      "changedPixels": 151317859
+      "renders": 331152,
+      "changedPixels": 158264888
     },
     "precision": {
       "guide": "precision/README.md",

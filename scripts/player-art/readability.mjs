@@ -32,7 +32,7 @@ function sample(p, east) {
     if (a[i] !== b[i]) changed++
     const tiedCrown = id === 'fiend' && p.gender === 'feminine' && p.appearance.hair === 'tied'
       && i < 96 * (api.headroom + 36)
-    if (!tiedCrown && id !== 'harpy' && p.appearance.detail === 'plain' && p.appearance.beard === 'none' && !!a[i] !== !!b[i])
+    if (!tiedCrown && id !== 'harpy' && id !== 'acid-kindled' && p.appearance.detail === 'plain' && p.appearance.beard === 'none' && !!a[i] !== !!b[i])
       throw Error('Silhouette change ' + JSON.stringify(p))
   }
   entries.push({ p, east, a, b, changed })

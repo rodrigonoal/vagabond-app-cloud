@@ -29,6 +29,12 @@ Check anatomical attachments per hairstyle and attachment variant. Select the af
 
 Check the head with the approved body at the same scale as its motion reference. Register the neck at the jaw, then inspect the angle of the brow, plume roots, loose locks and the ends of braids. Preserve the differences between cuts. Compare identical and contrasting hair and wing colors in flight, both facings, every garment and armor weight and every facial accessory. Keep the approved body and wing drawings fixed while fitting the head. See the [Harpy comparison](../../../docs/sprite-studies/production/poses/harpy/glide.png).
 
+## Elemental and nonhuman anatomy
+
+Approve one pair of heads and bodies beside an accepted peer at equal scale before extending a redesign. For living gel, compare the skull and jaw to Water Kindled independently of the outer hair. Keep a viscous edge, one broad gleam and an attached drop. Mark recessed faces with a darker value of the same element. Use the skin ramp for locks, fingers and both separated feet. Inspect the neck opening, independent leg silhouettes under every skirt, exposed elbows when lifting a hand, and the negative space inside tied locks. Keep metal hardware out of the scarf and cloth masks.
+
+For a reptilian face, trace the brow, each visible iris, nostril, snout tip, cheek, jaw and horn roots. Keep muzzle projection, scales and teeth. Compare the angle of the jaw at each collar with the original on the same body. Use the opposite base as a preservation control. Check every marking against the unmarked irises pixel by pixel and inspect the nose ring and tail with contrasting skin and cloth in both facings.
+
 ## Verify and record
 
 Follow the commands and release checklist in the workflow. Review all source indices and mask boundaries. Run `node scripts/player-art/masks.mjs <ancestry>` and inspect each detached color against the original. Correct material keys only where justified. Check the full palette cross product, all compatible heads, beards, gear and seeded stress cases. Inspect equal-size before and after pairs with light and dark skin, clothing and hair.

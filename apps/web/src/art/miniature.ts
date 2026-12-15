@@ -111,7 +111,7 @@ type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number, far
 const wrists: Partial<Record<Origin, Wrists[]>> = {
   harpy: [[32,61,62,63],[32,61,61,62],[32,61,62,63],[32,59,60,61],[34,59,61,61],[32,59,60,61]],
   'water-kindled': [[25,69,70,69],[25,69,70,69],[24,69,70,69],[27,64,67,65],[27,64,68,65],[26,64,68,65]],
-  'acid-kindled': [[21,71,72,71],[21,71,72,71],[21,71,72,71],[26,65,69,65],[25,65,69,66],[25,66,69,66]],
+  'acid-kindled': [[27,68,69,68],[26,68,70,68],[27,69,70,69],[30,64,66,64],[29,64,66,64],[29,64,66,64]],
   'lepus': [[24,73,65,71],[25,72,67,71],[25,72,68,72],[28,68,64,68],[29,68,67,68],[29,68,66,68]],
   'grimalkin': [[24,73,71,73],[24,73,71,73],[24,73,71,73],[26,66,67,66],[26,66,66,66],[25,66,67,66]],
   'kobold': [[27,72,66,73],[26,72,66,73],[26,72,66,73],[27,70,66,70],[27,70,67,70],[27,70,67,70]],
@@ -152,7 +152,7 @@ const armorRows: Record<Origin, [number, number, number, number]> = {
   golem: [78, 0, 2, 3],
   'flame-kindled': [84, 2, 0, 3],
   'water-kindled': [90, 3, 0, 1],
-  'acid-kindled': [96, 1, 3, 0],
+  'acid-kindled': [96, 1, 0, 3],
   'air-kindled': [102, 2, 0, 3],
   'frost-kindled': [108, 3, 0, 2],
   'spark-kindled': [114, 1, 3, 0],
@@ -847,7 +847,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     }
     bodyPass = true
     if (!clothes && weight < 0) {
-      if (bird) drawBody(garment(tiles[8 + slot]), 0, 30, 96, 62, 0, 0, 0)
+      if (bird || id === 'acid-kindled') drawBody(garment(tiles[8 + slot]), 0, 30, 96, 62, 0, 0, 0)
       else drawBody(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
     } else {
       const body = tailless ? withoutTail[clothes ? 14 : 8 + armorSlot]

@@ -108,6 +108,10 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   teal: 'Turquesa',
   indigo: 'Índigo',
   lime: 'Lima',
+  emerald: 'Esmeralda',
+  amber: 'Âmbar',
+  coral: 'Coral',
+  amethyst: 'Ametista',
   crop: 'Curto',
   sweep: 'Longo',
   curls: 'Cachos',
@@ -147,6 +151,10 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    id === 'acid-kindled' && value === 'drop' ? t('Mecha de gel', 'Swept gel') :
+    id === 'acid-kindled' && value === 'swirl' ? t('Cachos viscosos', 'Viscous curls') :
+    id === 'acid-kindled' && value === 'crown' ? t('Franja derretida', 'Melting fringe') :
+    id === 'acid-kindled' && value === 'foam' ? t('Capuz de gel', 'Gel hood') :
     id === 'spark-kindled' && value === 'paint' ? t('Marca de raio', 'Lightning bolt') :
     id === 'frost-kindled' && value === 'paint' ? t('Estrela de gelo', 'Frost star') :
     id === 'golem' && value === 'paint' ? t('Runa', 'Rune') :
