@@ -541,13 +541,14 @@
       "evidence": "review/lepus/",
       "notes": [
         "All eight heads and eight civilian silhouettes preserved. Separated four flecks of fur from iris dye and seven gold eye pixels from fur and fixed pigment.",
-        "Six fitted courier suits with separate hocks, broad feet and cream tails. Measured each cuff against the white puff in coal fur and rose cloth with bow, axe, sword and staff. Compare civil-before/after and armor-before/after for the exposed tails."
+        "Six fitted courier suits with separate hocks, broad feet and cream tails. Measured each cuff against the white puff in coal fur and rose cloth with bow, axe, sword and staff. Compare civil-before/after and armor-before/after for the exposed tails.",
+        "Kept the original ear silhouettes. Register a raised staff outside the hanging ear on heads 3 and 7. See ears-before and ears-after with both civilian and heavy outfits."
       ],
       "appearancesEachFacing": 4786,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10456,
-        "changedPixels": 7289139
+        "changedPixels": 7387169
       },
       "regressions": "59 passed",
       "browser": "passed"
