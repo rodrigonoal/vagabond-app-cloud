@@ -1,8 +1,27 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { collections } from '@vagabond/domain/appearance'
+import { concealed } from '../apps/web/src/art/fitting'
+import { collections, catalog, type Origin } from '@vagabond/domain/appearance'
 import { plate } from '../apps/web/src/art/miniature'
+
+test('rejects unknown pigments before converting atlas cells to bytes', () => {
+  expect([...plate('0.s')[0][0]]).toEqual([0, 255, 54])
+  for (const key of ['-', '=']) expect(() => plate(key)).toThrow('Invalid atlas pigment')
+})
+
+test('visible eyes belong to the illustrated head, concealed eyes stay unpainted', () => {
+  for (const ancestry of Object.keys(collections) as Origin[]) {
+    const tiles = plate(readFileSync('apps/web/src/art/atlas/' + ancestry + '.txt', 'utf8'))
+    for (const [row, gender] of (['masculine', 'feminine'] as const).entries()) {
+      const hair = catalog({ ancestry, gender }).options.hair
+      hair.slice(0, 4).forEach((style, col) => {
+        const hidden = concealed[ancestry]?.[row]?.includes(style)
+        expect(tiles[row * 4 + col].some((line) => line.includes(54)), ancestry + ' ' + style).toBe(!hidden)
+      })
+    }
+  }
+})
 
 // Freeze reviewed channel membership separately from pigment values. Editing a
 // fixed color or its shading should never require a new mask snapshot.

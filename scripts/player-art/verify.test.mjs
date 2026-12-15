@@ -43,8 +43,8 @@ test('production ledger has all playable ancestries', () => {
   assert.deepEqual(Object.keys(ledger.ancestries).sort(), [...ancestryIds].sort())
 })
 for (const [id, entry] of Object.entries(ledger.ancestries)) {
-  if (entry.status !== 'reviewed') continue
   test('registered pieces replay from the illustrated master • ' + id, () => {
+    assert.equal(entry.status, 'reviewed')
     execFileSync(process.execPath, [join(root, 'scripts/player-art/illustrated.mjs'), id, '--check'])
     const actual = JSON.parse(
       readFileSync(join(root, 'test-results-art/candidates', id, 'hashes.json'), 'utf8')

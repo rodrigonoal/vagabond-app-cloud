@@ -54,7 +54,16 @@ export function plate(raw: string) {
   return raw
     .trim()
     .split(/\r?\n\r?\n/)
-    .map((tile) => tile.split(/\r?\n/).map((row) => Uint8Array.from(row, (c) => digits.indexOf(c))))
+    .map((tile) => tile.split(/\r?\n/).map((row) => Uint8Array.from(row, pigment)))
+}
+
+// Only the atlas transparency key may become 255. An unknown pigment would
+// otherwise wrap from -1 to 255 and silently punch a hole in the plate.
+function pigment(key: string) {
+  if (key === '.') return 255
+  const index = digits.indexOf(key)
+  if (index < 0) throw new Error('Invalid atlas pigment ' + key)
+  return index
 }
 export type Tile = Uint8Array[]
 const props = plate(weapons),
