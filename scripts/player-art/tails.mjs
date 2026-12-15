@@ -15,8 +15,8 @@ for (const gender of ['masculine', 'feminine']) {
       hair: options.hair[i % options.hair.length],
       ...(ancestry === 'draken'
         ? { dye: 'pearl', hornColor: 'jade', spineColor: 'lime', tailColor: 'azure' }
-        : {}),
-      skin: options.skin.includes('jade') ? 'jade' : options.skin.at(-1),
+        : { tailColor: 'plum' }),
+      skin: ancestry === 'draken' ? 'jade' : 'azure',
       trimColor: 'ice',
       fabric: 'crimson',
       eyes: 'black',

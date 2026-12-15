@@ -270,11 +270,11 @@ exports[`reviewed recolor masks for journey-heads 1`] = `
 exports[`reviewed recolor masks for kobold 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
-  "eyes": "fe8cd6a4e3119418234a",
+  "eyes": "a44d9c993d63c8240b73",
   "fabric": "d673ff2c2452cc9ac9bb",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "c4c2bb234870a767fbba",
-  "skin": "81dca2cad5cb8ff685dd",
+  "skin": "ec2101f3ac0b5145d407",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
