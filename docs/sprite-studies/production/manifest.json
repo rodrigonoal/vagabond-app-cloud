@@ -276,7 +276,7 @@
       "sha256": {
         "source": "e30627bbe930a0db13d7accb6202d4c6876f76904aae8f79bf4166818ada392e",
         "brief": "83f8c56d8a365074ab6c042a311f1b290d8ff037249cdc6063b7f942ee9aefd8",
-        "armor": "fd6495fa97a9246d8d943cdcfbe968a9e960b0a7b4df80dc0e42f02982ef8708",
+        "armor": "7eb5e13a1634401e288b932c28def22c168f634c7c8dbc69f18af09478d61b76",
         "cropsSource": "f4f09e5c57e28aec84fcb53d7bef0d1c1aa264ef841d7dbce772590be170b9d1",
         "cropsBrief": "a4598ebc77d32e94aeff64c34d0790b23c952cfcb40368659c2dcf5f197b3f43",
         "hillsSource": "6ad0d2fa63d19edeee42de14dd122c6a18b2a69a1eb3a575c518439c40cf2017",
@@ -284,7 +284,7 @@
         "headsSource": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
         "heads": "370ce46550b97913541cac9a81eb847b8215a8177ae902ddd5e01e505270e4df",
-        "civilian": "2df9dacf739c426382661d938e99f4999801c6452e95a36722665d43dbbd6e83",
+        "civilian": "f70a51a1033923025b56e9484c7289f7acf45f007be6eb45255993575dd4c5fa",
         "facialHairSource": "aa67c058ddaf3d50d60877e1751240c6577540c3fcf1dc42c7e51e81ea2c785a",
         "facialHairBrief": "ff5dbf01539bcb7af0469c7c25feb88f00284ef429f2d1e3cd2ab89096db86af",
         "facialHair": "0cf1fdebc0cfc467e373bb969fc5ced187bd9c754708e3b568f5b0772d37b11c"
@@ -301,7 +301,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 4131383
+        "changedPixels": 4131175
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -858,7 +858,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 135949508
+      "changedPixels": 135949300
     },
     "precision": {
       "guide": "precision/README.md",
