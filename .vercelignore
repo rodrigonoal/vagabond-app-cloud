@@ -1,0 +1,22 @@
+# Inputs for npm ci, typecheck, the API bundle and the Vite client.
+/*
+!/api
+!/apps
+!/packages
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vitest.config.ts
+!/vercel.json
+!/scripts
+/scripts/*
+!/scripts/build-api.mjs
+
+# Generated locally or rebuilt by npm run build.
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.env*
+**/*.log
+**/*.tsbuildinfo
+/packages/server/runtime.mjs

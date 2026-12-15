@@ -57,3 +57,15 @@ supabase/.temp/
 supabase/.branches/
 
 /packages/server/runtime.mjs
+
+# Offline art exports and intermediate review sheets. Keep approved masters in illustrated/.
+/docs/sprite-studies/production/**/candidates/
+/docs/sprite-studies/production/**/scratch/
+/docs/sprite-studies/production/**/captures/
+/docs/sprite-studies/production/**/exports/
+/docs/sprite-studies/**/*.psd
+/docs/sprite-studies/**/*.aseprite
+/scripts/player-art/.cache/
+/.vercel-output/
+*.tar
+*.zip
