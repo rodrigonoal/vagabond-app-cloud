@@ -80,7 +80,7 @@ const extensions: Partial<Record<Origin, [plate: number, face: number, dx: numbe
   'goblin': [3,0,-35,-47,1],
   'orc': [2,3,-35,-53,1],
   'draken': [1,5,-32,-53,5],
-  'spark-kindled': [0, 4, -34, -48, 5],
+  'spark-kindled': [0, 4, -34, -55, 5],
 }
 const extensionSockets: Partial<Record<Origin, [number, number, number, number, number, number, number?]>> = {
   draken: [32, 37, 33, 43, 48, 44],
@@ -494,7 +494,6 @@ const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Li
   'flame-kindled': ['arch', 'raised', 'arch', 'round', 'raised', 'round', 'sharp', 'arch'],
   'air-kindled': ['arch', 'raised', 'arch', 'round', 'arch', 'round', 'round', 'arch'],
   'frost-kindled': ['raised', 'arch', 'narrow', 'sharp', 'arch', 'round', 'open', 'arch'],
-  'spark-kindled': ['sharp', 'raised', 'sharp', 'low', 'arch', 'round', 'raised', 'arch'],
   human: ['round', 'open', 'raised', 'sharp', 'round', 'round', 'open', 'raised'],
 }
 const hoop = ['.020.', '02.10', '01.10', '01.20', '.0120', '..00.']

@@ -213,12 +213,12 @@ exports[`reviewed recolor masks for journey-bodies 1`] = `
 
 exports[`reviewed recolor masks for journey-heads 1`] = `
 {
-  "dye": "d4c2975b081db91a2caa",
-  "eyes": "0d02499fb190dd957fee",
+  "dye": "4a5979e78b5de85851e9",
+  "eyes": "d2b82a4d062aeee71ea7",
   "fabric": "29cded68fe1abd9bbe58",
   "horns": "a2acec03fe3b410b1885",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "8036b2c3c030e2da4748",
+  "skin": "30c56f15ea4b06a57071",
 }
 `;
 
@@ -264,11 +264,11 @@ exports[`reviewed recolor masks for props 1`] = `
 
 exports[`reviewed recolor masks for spark-kindled 1`] = `
 {
-  "dye": "12fe206eaa8f315ac28c",
-  "eyes": "e3b0c44298fc1c149afb",
+  "dye": "1cbacfae3ff9e89e445e",
+  "eyes": "d21f0ece2c6239ba49d1",
   "fabric": "4cb8f45ec3b118b17fc9",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "3ac9bffc96dc8bcc5684",
+  "skin": "bb623e03eaa1afd3405a",
 }
 `;
 

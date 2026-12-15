@@ -6,30 +6,32 @@
   "reviewPasses": [],
   "ancestries": {
     "spark-kindled": {
-      "status": "refinement requested",
+      "status": "reviewed",
       "source": "illustrated/spark-kindled.png",
       "sha256": {
         "source": "5fa830ad7697ae7c0b755f95c4b0ced27dfeee5d58b7b005f348d53ea6f85175",
         "brief": "880f6728779dcfd8653c74e0c9fb4c9ac035082c5758d56b3cb226cb05f30082",
         "armor": "5c0878a0040df15ca2ad5d59350827d4c67daa421859a469a0cf9f9171844bf4",
-        "head": "8fe2b564a3a68b92494480adf3f72238094193940b96ee214791ea560343064f",
-        "clothes": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc"
+        "head": "88db13e4ad0cd8ee3beeb02035aad01164a3d8047e284c40db8c6d3fbcb79567",
+        "clothes": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc",
+        "headsSource": "7bb4221f3576af6e29a49afca142732634726c99dd79c01e3eb3bad2ec667b65",
+        "headsBrief": "617aa0990e5daa63e54705303b29963d88fc67a24192ffabeba4b60993c7bbda",
+        "heads": "9d7810e43da1d31b1649d040cebc2740e1e07d7ab146892091a6f6777e5aa342"
       },
       "evidence": "review/spark-kindled/",
       "notes": [
-        "Retained all eight heads and eight civilian outfits, including the original lightning hair silhouettes.",
-        "Replaced the circular curl and repeated belt drafts with the illustrated white lock, extracted patch and windblown cloak. The six new armor plates follow the crossed sash of the original haori.",
-        "Separated cream cloth from skin before color reduction. Registered left and right hands from the new crops. Reserved the last output pixel for the existing ink contour after the ground-contact test caught a one-pixel error."
+        "Kept the approved traveler curl and white lock. Recovered three lightning accents directly from the original fourth-index head and registered the visible eye in the crop. Matched the previous neck and eyepatch position.",
+        "Preserved four fringe hairstyles without adding an iris below them. The updated crests and braids open the face on two cuts per base.",
+        "Restored the original uncovered arm and leg areas as skin on the civilian outfits. Retained the new illustrated armor, wrist and ground registrations."
       ],
       "appearancesEachFacing": 5437,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10524,
-        "changedPixels": 2741006
+        "changedPixels": 3422666
       },
       "regressions": "57 passed",
-      "browser": "passed",
-      "followUp": "Return the small lightning accents without changing the approved face and white lock."
+      "browser": "passed"
     },
     "draken": {
       "status": "refinement requested",

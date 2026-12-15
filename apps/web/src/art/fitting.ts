@@ -195,13 +195,13 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   'spark-kindled': [
     [48, 54, 72, 48, 46, 48, 60, 48],
-    [53, 54, 72, 48, 44, 46, 59, 47],
+    [50.5, 61, 55, 61, 45, 47, 59, 49],
     [54, 54, 72, 48, 45, 47, 59, 48],
-    [56, 55, 72, 48, 44, 45, 59, 47],
+    [54, 62, 58, 61, 45, 48, 59, 50],
     [51, 59, 71, 54, 44, 45, 59, 46],
-    [51, 57, 71, 54, 44, 45, 59, 46],
+    [49, 63, 62, 58, 48, 48, 62, 48],
     [53, 60, 71, 54, 44, 45, 59, 46],
-    [52, 64, 71, 54, 44, 45, 59, 46],
+    [50, 71, 54, 67, 45, 48, 59, 50],
   ],
   human: [
     [48, 55, 64, 51, 43, 44, 59, 45],
@@ -329,5 +329,6 @@ export const insetEyes = new Set<Origin>([
 
 /** Reviewed source heads where the fringe intentionally hides both eyes. */
 export const concealed: Partial<Record<Origin, string[][]>> = {
+  'spark-kindled': [['crop','tied'],['crop','tied']],
   halfling: [['crop', 'tied'], ['crop', 'braids']],
 }

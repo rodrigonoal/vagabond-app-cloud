@@ -37,6 +37,13 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 57 && r > g * 1.14 && r > b * 1.15) return r < 111 ? 'w' : r < 148 ? 'x' : r < 199 ? 'y' : 'z'
         return null
       }
+      if (id === 'spark-kindled') {
+        if (iris) return 's'
+        if (g > 123 && r > 190 && b < g * 0.47) return 'F'
+        if (r > 222 && g > 126 && b > 115 && g - b < 54) return g > 201 ? 'v' : 'u'
+        if (r > 55 && r > g * 1.14 && r > b * 1.08) return r < 111 ? 'w' : r < 151 ? 'x' : r < 207 ? 'y' : 'z'
+        return null
+      }
       if (id === 'halfling') {
         if (iris) return 's'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'
