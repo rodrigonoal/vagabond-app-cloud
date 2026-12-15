@@ -480,7 +480,7 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
   ],
 }
 
-export function catalog({ ancestry, gender }: Identity) {
+export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'bestiary' = 'player') {
   const id = originId(ancestry)
   const body = bases[id]
   const feminine = gender === 'feminine'
@@ -517,10 +517,10 @@ export function catalog({ ancestry, gender }: Identity) {
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
-    trimColor: 'gold',
+    ...(preset === 'player' && { trimColor: 'gold' }),
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element', spineColor: 'ivory' }),
-    ...(id === 'fiend' && { hornShape: 'ram', hornColor: 'slate' }),
+    ...(id === 'fiend' && preset === 'player' && { hornShape: 'ram', hornColor: 'slate' }),
     ...(scaled && { tailColor: 'skin' }),
     skin: body.skins[0],
     hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
@@ -542,11 +542,16 @@ export function catalog({ ancestry, gender }: Identity) {
   if (!hair.includes(defaults.hair)) defaults.hair = hair[0]
   if (!options.dye.includes(defaults.dye)) defaults.dye = options.dye[0]
   if (!collection.marks.includes(defaults.detail)) defaults.detail = 'plain'
-  Object.assign(defaults, initialLooks[id]?.[Number(feminine)])
+  // Named bestiary figures keep their registered looks when player presets change.
+  if (preset === 'player') Object.assign(defaults, initialLooks[id]?.[Number(feminine)])
   return { id, body, feminine, options, defaults }
 }
-export function normalizeAppearance(identity: Identity, raw: unknown = identity.appearance): Appearance {
-  const { defaults, options } = catalog(identity)
+export function normalizeAppearance(
+  identity: Identity,
+  raw: unknown = identity.appearance,
+  preset: 'player' | 'bestiary' = 'player'
+): Appearance {
+  const { defaults, options } = catalog(identity, preset)
   if (raw && typeof raw === 'object') {
     for (const key of Object.keys(options) as (keyof Appearance)[]) {
       let value = (raw as Record<string, unknown>)[key]

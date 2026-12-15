@@ -33,7 +33,7 @@ function folk(
   gear: Omit<Loadout, 'armor'> = {},
   helm = false
 ) {
-  const portrait = { ancestry, appearance: normalizeAppearance({ ancestry }, look), ...gear }
+  const portrait = { ancestry, appearance: normalizeAppearance({ ancestry }, look, 'bestiary'), ...gear }
   for (const id of ids.split(' ')) figures.set(id, { portrait, helm })
 }
 
@@ -48,7 +48,7 @@ folk('pit-fiend', 'fiend', { fabric: 'coal', outfit: 'heavy-armor' }, { right: '
 folk('brownie', 'halfling', { fabric: 'moss' }, { right: 'knife' })
 folk('doppelganger', 'changeling', {})
 folk('golem-stone stone-colossus', 'golem', { hair: 'rune', fabric: 'moss' })
-folk('living-statue-rock', 'golem', { hair: 'mask', eyes: 'copper', detail: 'sparks' })
+folk('living-statue-rock', 'golem', { hair: 'mask', eyes: 'sun', detail: 'sparks' })
 folk('golem-clay', 'golem', { skin: 'bronze' })
 folk('living-statue-crystal', 'golem', { skin: 'ice', hair: 'crown', detail: 'jewel' }, { right: 'spear' })
 folk('living-statue-iron', 'golem', { skin: 'stone', outfit: 'medium-armor' }, { right: 'sword' })

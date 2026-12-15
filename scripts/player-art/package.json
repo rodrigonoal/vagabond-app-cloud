@@ -6,6 +6,6 @@
     "pngjs": "7.0.0"
   },
   "scripts": {
-    "test": "node --test verify.test.mjs"
+    "test": "node --test verify.mjs"
   }
 }
