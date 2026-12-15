@@ -27,22 +27,22 @@
     "heads": {
       "columns": 8,
       "rows": 42,
-      "sha256": "a008b6d33cecab8b986d0aeb0b6e2824edc2759eb2d93dc285de7f7870d1ef90"
+      "sha256": "d1c333a847976f9f76e9b8af9adf0bd1f22e40e2de902df2738ba32ed837f255"
     },
     "outfits": {
       "columns": 8,
       "rows": 42,
-      "sha256": "926e9f5b9db5d137aa0992fab3bc36a74b180685d04b7fa94406eeaadb40f1dc"
+      "sha256": "55f6dfd9d050d433e518dad19eee347c1978d1f1fc95cc08bb46091710b87fef"
     },
     "armor": {
       "columns": 6,
       "rows": 42,
-      "sha256": "7fb5523572f17808686a3a1194c510e478e943076f9a59ba901139e3a5e3016a"
+      "sha256": "a067d6daeb410f7ae4eb20b1c9867121a5ec8852214c51033c12a7762545e4f7"
     },
     "beards": {
       "columns": 7,
       "rows": 56,
-      "sha256": "069ffaae9be0b8d561ce7f4ddef41b1d8845271e325d8c39a401412cacc7f844"
+      "sha256": "0693c75b04e4c303f44b9f8fb6de29a9d9737f36b51c1f930ec116aed83aa4f9"
     }
   }
 }

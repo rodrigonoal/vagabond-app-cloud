@@ -7,7 +7,7 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "326cfa6",
+      "revision": "8ddf629",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1194,
@@ -18,7 +18,7 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "326cfa6",
+      "revision": "8ddf629",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1194,
@@ -895,6 +895,14 @@
       "source": "916b183951d0b0f3aa32979552e84d395fb82a41ad64f34a2021d1812350b362",
       "brief": "4981db093b3c5e0a87c394ce3c41654195934cefa0c73d8ba7615ba62e01498c",
       "atlas": "b18cc12bcd5459d8bc9373f035e5d4e4d38d41c8c4c3fcdb03e0c48e4b5054f5"
+    },
+    "readability": {
+      "guide": "readability/README.md",
+      "baseline": "4cb074a",
+      "diorama": "0a243fd",
+      "pairs": 2658,
+      "width": 56,
+      "height": 70
     }
   }
 }

@@ -10,6 +10,7 @@ const id = process.argv[2]
 if (!ancestryIds.includes(id)) throw Error('Expected one playable ancestry')
 const dir = out + '/' + id + '/'
 mkdirSync(dir, { recursive: true })
+const revision = process.env.ART_BASELINE_REVISION ?? '4cb074a'
 const baseline = process.env.ART_BASELINE ?? 'test-results-art/readability/baseline'
 process.env.ART_SOURCE = baseline + '/apps/web/src/art'
 process.env.ART_APPEARANCE = baseline + '/packages/domain/src/appearance.ts'
@@ -87,5 +88,5 @@ write(dir + 'pairs.png', image)
 write(dir + 'pairs.json.gz', gzipSync(JSON.stringify(entries.map(({ p, east, changed }) => ({ p, east, changed })))))
 console.log(id, entries.length, 'pairs', signals, weak.slice(0, 10))
 write(dir + 'readability.json', JSON.stringify({
-  baseline: '4cb074a', pairs: entries.length, width: W, height: H, signals, weak, sha256: sha(image),
+  baseline: revision, pairs: entries.length, width: W, height: H, signals, weak, sha256: sha(image),
 }, null, 2) + '\n')

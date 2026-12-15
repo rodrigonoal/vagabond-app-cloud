@@ -63,6 +63,9 @@ supabase/.branches/
 /docs/sprite-studies/production/**/scratch/
 /docs/sprite-studies/production/**/captures/
 /docs/sprite-studies/production/**/exports/
+# The reviewed defaults already contain these identical accent previews.
+/docs/sprite-studies/production/refinement/catalog/west-accents.png
+/docs/sprite-studies/production/refinement/catalog/east-accents.png
 /docs/sprite-studies/**/*.psd
 /docs/sprite-studies/**/*.aseprite
 /scripts/player-art/.cache/

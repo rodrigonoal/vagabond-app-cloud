@@ -81,7 +81,7 @@
     }
   </style>
   <nav>
-    <a href="precision/README.md">Inspeção</a><a href="review.md">Revisão</a><a href="source-comparison.html">Investigação</a
+    <a href="readability/README.md">Leitura no mapa</a><a href="precision/README.md">Inspeção</a><a href="review.md">Revisão</a><a href="source-comparison.html">Investigação</a
     ><a href="workflow.md">Produção</a><a href="manifest.json">Registro</a
     ><a href="../v2/assets/C-art.png">Estudo C</a>
   </nav>
@@ -594,13 +594,22 @@
         const archive = 'Arquivo · '
         const currentPage = (part, title = labels[part]) => add('precision/' + id + '/' + part, title)
         currentPage('all')
-        currentPage('compare', 'Antes e depois · mesma escala')
+        add('readability/' + id + '/pairs', 'Antes e depois · escala do mapa')
+        for (const [part, label] of [['tavern', 'Taverna'], ['field', 'Neve'], ['cave', 'Caverna']])
+          add('readability/' + id + '/' + part, 'Diorama · ' + label)
+        if (['halfling', 'fiend', 'centaur'].includes(id))
+          add('illustrated/' + id + '-jaws', 'Originais · barbas')
+        if (id === 'harpy') {
+          currentPage('masculine-wings', 'Cor das asas · base masculina')
+          currentPage('feminine-wings', 'Cor das asas · base feminina')
+        }
+        currentPage('compare', 'Arquivo · anatomia e cor')
         currentPage('contrast', 'Cores e poses')
         currentPage('heads-masks', 'Máscaras das cabeças')
         currentPage('garments-masks', 'Máscaras dos trajes')
         if (['centaur', 'changeling', 'fiend', 'halfling', 'harpy', 'human'].includes(id))
           currentPage('beards-masks', 'Máscaras das barbas')
-        if (['grimalkin', 'harpy', 'human', 'kobold', 'spark-kindled'].includes(id))
+        if (['grimalkin', 'halfling', 'harpy', 'human', 'kobold', 'spark-kindled'].includes(id))
           currentPage('accessories-masks', 'Máscaras dos acessórios')
         if (id === 'human') currentPage('shared-masks', 'Acessórios comuns')
         if (id === 'spark-kindled') currentPage('patch', 'Tapa-olho · todos os penteados')
@@ -686,7 +695,7 @@
       }
       const same = catalog
         ? previous.replace(/^refinement\/catalog\/\w+-/, 'refinement/catalog/' + id + '-')
-        : previous.replace(/^(precision|review|refinement)\/[^/]+\//, '$1/' + id + '/')
+        : previous.replace(/^(precision|readability|review|refinement)\/[^/]+\//, '$1/' + id + '/')
       if (Array.from(page.options).some((option) => option.value === same)) page.value = same
       show()
     }
@@ -741,6 +750,8 @@
               : 'Cada linha reúne as duas bases. ') + Object.values(names).join(' · ')
       } else {
         caption.textContent = entries[id] + ' · ' + part
+        if (page.value.endsWith('/pairs'))
+          key.textContent = 'Cada par mostra a mesma ficha antes (4cb074a) à esquerda e depois à direita. Em 1×, cada miniatura ocupa 56 × 70 pixels.'
       }
       if (!keepPosition) image.closest('figure').scrollTo(0, 0)
     }

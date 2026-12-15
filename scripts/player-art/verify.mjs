@@ -162,20 +162,30 @@ test('every fabric and accent pixel belongs to a connected region', async () => 
 
 test('the revised halves of the map comparisons replay at gameplay scale', async () => {
   const { api, render } = await import('../sprite-render.mjs')
+  const approved = ledger.delivery.readability
+  let pairs = 0
   for (const [id, entry] of Object.entries(ledger.ancestries)) {
     const dir = dirname(entry.readability)
     const file = (name) => readFileSync(join(sources, '..', dir, name))
     const report = JSON.parse(file('readability.json'))
+    assert.equal(report.baseline, approved.baseline)
     assert.deepEqual(report.weak, [], id)
     assert.deepEqual(Object.keys(report.signals).sort(), api.catalog({ ancestry: id }).options.detail.slice(1).sort(), id)
     assert.ok(Object.values(report.signals).every((count) => count >= 8), id)
     const cases = loadCases(join(dir, 'pairs.json.gz'))
     assert.equal(cases.length, report.pairs)
+    pairs += cases.length
+    for (const gender of ['masculine', 'feminine']) for (const east of [false, true]) {
+      const appearances = cases.filter(c => c.east === east && c.p.gender === gender).map(c => c.p.appearance)
+      const { options } = api.catalog({ ancestry: id, gender })
+      for (const field of ['hair', 'outfit', 'beard', 'detail'])
+        assert.deepEqual(new Set(appearances.map(a => a[field])), new Set(options[field]), id + ' ' + field)
+    }
     const bytes = file('pairs.png')
     assert.equal(sha(bytes), report.sha256)
     const png = PNG.sync.read(bytes)
     const { width, height } = report
-    assert.deepEqual([width, height], [56, 70])
+    assert.deepEqual([width, height], [approved.width, approved.height])
     assert.deepEqual([png.width, png.height], [12 * width, Math.ceil(cases.length / 6) * height])
     for (const scene of ['tavern', 'field', 'cave']) assert.ok(PNG.sync.read(file(scene + '.png')).width > 0)
     for (const [i, { p, east }] of cases.entries()) {
@@ -195,6 +205,7 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
       }
     }
   }
+  assert.equal(pairs, approved.pairs)
 })
 
 test('short beards preserve the smile and moustaches cover the lip completely', async () => {

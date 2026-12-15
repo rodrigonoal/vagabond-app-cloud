@@ -4,9 +4,9 @@
 
 ## Revisão de anatomia e cor
 
-A [galeria](gallery.html) mostra as miniaturas da revisão `326cfa6`. Cada ancestralidade abre com os penteados e trajes disponíveis. Para comparar os pixels com a versão `0724b5b`, selecione **Antes e depois · mesma escala**. Cada par mostra o visual anterior à esquerda e o atual à direita. As pranchas das etapas anteriores estão marcadas como **Arquivo**.
+A [galeria](gallery.html) reúne as 21 ancestralidades. Selecione **Antes e depois · escala do mapa** em **1×** para comparar a mesma ficha em `4cb074a` à esquerda e na versão refinada à direita. O [relatório de leitura no mapa](readability/README.md) inclui as pranchas, os originais, as máscaras e a reprodução dos testes. A opção **Arquivo · anatomia e cor** mantém as comparações da etapa anterior.
 
-Conferimos 679 peças e suas máscaras nas 21 ancestralidades. Os testes cobriram 134.447 combinações em cada direção, 307.240 renderizações de paleta e 131.880 combinações de tecido e acabamento. As duas revisões visuais finais incluíram 1.194 exemplos em cada direção. A [guia de inspeção](precision/README.md) explica a diferença entre as verificações de pixels e as pranchas selecionadas para inspeção visual.
+Conferimos 693 peças e suas máscaras nas 21 ancestralidades. Os testes cobriram 134.445 combinações em cada direção, 325.040 renderizações de paleta e 131.880 combinações de tecido e acabamento. As duas revisões visuais finais incluíram 1.194 exemplos em cada direção. A [guia de inspeção](precision/README.md) explica a diferença entre as verificações de pixels e as pranchas selecionadas para inspeção visual.
 
 | Conferência | Evidência |
 | --- | --- |

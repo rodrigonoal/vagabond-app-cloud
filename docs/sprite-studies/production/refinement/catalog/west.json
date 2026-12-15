@@ -27,47 +27,47 @@
     "heads": {
       "columns": 8,
       "rows": 21,
-      "sha256": "f9b22f9567d7aecd4e3974da5bf307539e3b32417184473258bf04c342aeebcf"
+      "sha256": "4b36b224611f34c30ff7ad1add26b58c4374d574c8b785f432851a8444e98305"
     },
     "outfits": {
       "columns": 8,
       "rows": 21,
-      "sha256": "0d4f9b9155b117bf6a089809ad05950258492d2e159abbcdd5c1886ca9a8b1b0"
+      "sha256": "728458ceca2c9fe61b4c4e8491c075780ef0b4d287d1ffc8d9f6d11f22dcdf24"
     },
     "armor": {
       "columns": 6,
       "rows": 21,
-      "sha256": "019166453aefbb2e89a6e924cf7a4bbb1973eb766518acaa2b2e41c1e4a088ac"
+      "sha256": "61c7e37b15cf63917fc206ef95cda6bf2dc0b8c812baee2ef09d57546d7b7623"
     },
     "extra": {
       "columns": 8,
       "rows": 5,
-      "sha256": "e91e9feab1aeaaa8f9125167575025b1d09abd413150c5985d8ca1e3fa490b67"
+      "sha256": "1ef5d1bd8e4e4c8c45543a2fc6721b062fdffd35a3dd8e45ac8b361c86b8f3c6"
     },
     "trials": {
       "columns": 8,
       "rows": 21,
-      "sha256": "e227eff46701d09da71530c9efb35047c8e8e145eb954311c980a7a766be7fab"
+      "sha256": "c2bc208b4d1afeb70468bf1ea177b41e08a49bd1b30faa3a943d9c2968eabef9"
     },
     "trim": {
       "columns": 15,
       "rows": 21,
-      "sha256": "0961f8b9eadcbe6d0c09e65495ec19584e871845a3c0e2d5350507608c1c46be"
+      "sha256": "caa2ee377263131d1ab993417b3934e9879d4824b5e2ce70ec177c9a7ee9cb4c"
     },
     "defaults": {
       "columns": 6,
       "rows": 7,
-      "sha256": "2e52e32736fb4dc61b010fc3419c50e557c221bad1238a21d6292a38804abc68"
+      "sha256": "3dff537811957b0484b112c61618d09ea49e6598b11bb3a59f8cdd67c3c41cc2"
     },
     "horns": {
       "columns": 9,
       "rows": 6,
-      "sha256": "5729298a7b73a3dc47c810043b287361ad607e911f8cbc227d38c1be2f6c17e7"
+      "sha256": "2eded625e5b28638aae5a472ab5d55cd31d8c0d82c7913c69b82092a62627681"
     },
     "beards": {
       "columns": 7,
       "rows": 28,
-      "sha256": "5868d231c821eb224944fb789b29aad2e560339bcc88f44b029da319d94b6bcf"
+      "sha256": "e93f67f25f79774050b3eb49ff5f690d864142d561a9f3e07517d15cdfc01073"
     }
   }
 }

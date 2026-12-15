@@ -22,7 +22,7 @@ Em `contrast.png` cada linha segue uma roupa. As quatro primeiras colunas mostra
 
 ## Cobertura da revisão
 
-O inventário registra 232 cabeças, 314 trajes e variantes de corpo, 96 barbas, 17 acessórios específicos e 20 peças comuns. As peças comuns aparecem uma vez, em [Humano](human/shared-masks.png). O verificador confere as assinaturas das peças e exige que cada posição dos arquivos de jogador apareça uma única vez. Os arquivos de criaturas têm um [registro próprio](../../../bestiary/manifest.json).
+O inventário registra 232 cabeças, 314 trajes e variantes de corpo, 96 barbas, 17 acessórios específicos, [14 marcas e adornos](halfling/accessories-masks.png) e 20 peças comuns. As peças comuns aparecem uma vez, em [Humano](human/shared-masks.png). O verificador confere as assinaturas das peças e exige que cada posição dos arquivos de jogador apareça uma única vez. Os arquivos de criaturas têm um [registro próprio](../../../bestiary/manifest.json).
 
 Em cada pasta, `all.png` percorre penteados e trajes. Nas pastas de Infernal e Draconato, as pranchas de chifres mostram também as variações de cada rosto. As combinações completas com cores, poses e equipamento são verificadas por programa. As capturas do editor e da mesa reproduzem exemplos selecionados. Na mesa, confira as duas direções.
 
