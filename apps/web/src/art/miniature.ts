@@ -92,6 +92,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number, farSleeve?: [x: number, y: number]]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'water-kindled': [[25,69,70,69],[25,69,70,69],[24,69,70,69],[27,64,67,65],[27,64,68,65],[26,64,68,65]],
   'acid-kindled': [[21,71,72,71],[21,71,72,71],[21,71,72,71],[26,65,69,65],[25,65,69,66],[25,66,69,66]],
   'lepus': [[24,73,65,71],[25,72,67,71],[25,72,68,72],[28,68,64,68],[29,68,67,68],[29,68,66,68]],
   'grimalkin': [[24,73,71,73],[24,73,71,73],[24,73,71,73],[26,66,67,66],[26,66,66,66],[25,66,67,66]],

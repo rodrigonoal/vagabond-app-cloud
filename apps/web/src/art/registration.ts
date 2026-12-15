@@ -531,6 +531,7 @@ export function registration(id: Origin, head: number, slot: number, tile: Uint8
     sy = (sourceH * scale) / H
   const X = (x: number) => Math.round(ax + (x - ax) * sx) + dx
   const Y = (y: number) => Math.round(chin + (y - chin) * sy) + dy
+  const liquid = id === 'acid-kindled' || id === 'water-kindled'
   const originX = X(hx - w / 2),
     originY = Y(bottom - H)
   const reach = Math.min(1.05, Math.max(0.78, (r - l) / 47))
@@ -552,10 +553,10 @@ export function registration(id: Origin, head: number, slot: number, tile: Uint8
       eyeY: Y(ey),
       sideX: X(sideX),
       sideY: Y(sideY),
-      // The droplets are all part of the face contour, including the side lobes.
-      left: id === 'acid-kindled' ? originX : X(left),
-      top: id === 'acid-kindled' ? originY : Y(crown),
-      right: id === 'acid-kindled' ? originX + fw - 1 : X(right),
+      // The fins and droplets are part of the foreground contour.
+      left: liquid ? originX : X(left),
+      top: liquid ? originY : Y(crown),
+      right: liquid ? originX + fw - 1 : X(right),
       chin: Y(chin),
       noseX: X(nx),
       noseY: Y(ny),

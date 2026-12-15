@@ -24,9 +24,9 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "8a558cb520db3cb674b2",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "a17d026b6e0c71e3598e",
+  "fabric": "b74daf9324b1089eb7c1",
   "scales": "b79b12cdd58a376a2d55",
-  "skin": "107e52249d730c4159c6",
+  "skin": "8e0c1dc7553bddb844b6",
 }
 `;
 
@@ -275,9 +275,9 @@ exports[`reviewed recolor masks for spark-kindled 1`] = `
 exports[`reviewed recolor masks for water-kindled 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
-  "eyes": "e8d2f2fa7a180992bd68",
-  "fabric": "091fb95fd34b7032f144",
+  "eyes": "7af5d74f5595eb9f20f3",
+  "fabric": "31030e8dff5f1645ebc7",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "bbdf3c076328f4c8b854",
+  "skin": "330eb177fdb390f4af7b",
 }
 `;

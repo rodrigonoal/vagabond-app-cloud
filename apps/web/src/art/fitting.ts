@@ -331,6 +331,7 @@ export const insetEyes = new Set<Origin>([
 // Origins of rear locks, in the unscaled head plate. Only the tucked
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
+  'water-kindled': { 7: [37, 54] },
   'frost-kindled': { 6: [36, 44], 7: [0, 55] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
   harpy: { 4: [37, 36], 5: [31, 44] },
