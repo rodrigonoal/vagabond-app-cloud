@@ -7,23 +7,23 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "243bff6",
+      "revision": "1d771d5",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1167,
-      "report": "review/catalog/west.json",
-      "config": "review/catalog/west.json.gz",
+      "report": "refinement/catalog/west.json",
+      "config": "refinement/catalog/west.json.gz",
       "newDefects": 0
     },
     {
       "pass": 2,
       "facing": "east",
-      "revision": "243bff6",
+      "revision": "1d771d5",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1167,
-      "report": "review/catalog/east.json",
-      "config": "review/catalog/east.json.gz",
+      "report": "refinement/catalog/east.json",
+      "config": "refinement/catalog/east.json.gz",
       "newDefects": 0
     }
   ],
@@ -63,11 +63,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 12700,
-        "changedPixels": 3444208
+        "changedPixels": 3450539
       },
       "regressions": "63 passed",
       "browser": "passed",
-      "config": "review/spark-kindled/config.json.gz"
+      "config": "refinement/spark-kindled/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/spark-kindled/hashes.json.gz"
+      }
     },
     "draken": {
       "status": "reviewed",
@@ -171,11 +175,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11884,
-        "changedPixels": 5745634
+        "changedPixels": 5876440
       },
       "regressions": "59 passed",
       "browser": "passed",
-      "config": "review/goblin/config.json.gz"
+      "config": "refinement/goblin/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/goblin/hashes.json.gz"
+      }
     },
     "elf": {
       "status": "reviewed",
@@ -235,15 +243,19 @@
         "Separated the nose ink from beard dye, kept the temple highlights and ear shadows on different channels, reviewed all 28 beard previews and rechecked arm and equipment contact.",
         "Retain the gold bands and leather seams. The shaded fingers inside both cuffs had fixed brown pigments in each armor weight. Match them to the complexion. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 5108,
+      "appearancesEachFacing": 6884,
       "seedsPerGender": 256,
       "colors": {
         "renders": 12232,
-        "changedPixels": 5834218
+        "changedPixels": 5834478
       },
       "regressions": "61 passed",
       "browser": "passed",
-      "config": "review/dwarf/config.json.gz"
+      "config": "refinement/dwarf/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/dwarf/hashes.json.gz"
+      }
     },
     "halfling": {
       "status": "reviewed",
@@ -533,11 +545,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11800,
-        "changedPixels": 3174432
+        "changedPixels": 3167204
       },
       "regressions": "62 passed",
       "browser": "passed",
-      "config": "review/air-kindled/config.json.gz"
+      "config": "refinement/air-kindled/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/air-kindled/hashes.json.gz"
+      }
     },
     "flame-kindled": {
       "status": "reviewed",
@@ -566,11 +582,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 13384,
-        "changedPixels": 4476535
+        "changedPixels": 4482112
       },
       "regressions": "61 passed",
       "browser": "passed",
-      "config": "review/flame-kindled/config.json.gz"
+      "config": "refinement/flame-kindled/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/flame-kindled/hashes.json.gz"
+      }
     },
     "frost-kindled": {
       "status": "reviewed",
@@ -627,11 +647,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 12148796
+        "changedPixels": 12166710
       },
       "regressions": "58 passed",
       "browser": "passed",
-      "config": "review/golem/config.json.gz"
+      "config": "refinement/golem/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/golem/hashes.json.gz"
+      }
     },
     "kobold": {
       "status": "reviewed",
@@ -692,11 +716,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 10295351
+        "changedPixels": 10273251
       },
       "regressions": "61 passed",
       "browser": "passed",
-      "config": "review/grimalkin/config.json.gz"
+      "config": "refinement/grimalkin/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/grimalkin/hashes.json.gz"
+      }
     },
     "lepus": {
       "status": "reviewed",
@@ -718,11 +746,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 7448791
+        "changedPixels": 7476832
       },
       "regressions": "59 passed",
       "browser": "passed",
-      "config": "review/lepus/config.json.gz"
+      "config": "refinement/lepus/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/lepus/hashes.json.gz"
+      }
     },
     "acid-kindled": {
       "status": "reviewed",
@@ -743,11 +775,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 8576,
-        "changedPixels": 9240246
+        "changedPixels": 9230106
       },
       "regressions": "59 passed",
       "browser": "passed",
-      "config": "review/acid-kindled/config.json.gz"
+      "config": "refinement/acid-kindled/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/acid-kindled/hashes.json.gz"
+      }
     },
     "water-kindled": {
       "status": "reviewed",
@@ -769,11 +805,15 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 7048,
-        "changedPixels": 4396816
+        "changedPixels": 4382776
       },
       "regressions": "61 passed",
       "browser": "passed",
-      "config": "review/water-kindled/config.json.gz"
+      "config": "refinement/water-kindled/config.json.gz",
+      "regression": {
+        "baseline": "ea9886a",
+        "hashes": "refinement/water-kindled/hashes.json.gz"
+      }
     }
   },
   "delivery": {
@@ -782,10 +822,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 121531,
+    "appearancesEachFacing": 123307,
     "colors": {
       "renders": 274988,
-      "changedPixels": 129241681
+      "changedPixels": 129377102
     }
   }
 }

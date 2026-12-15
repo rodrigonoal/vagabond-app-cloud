@@ -41,6 +41,9 @@
       background: #141622;
       border-bottom: 1px solid #525065;
     }
+    [hidden] {
+      display: none;
+    }
     select,
     button {
       display: block;
@@ -94,6 +97,7 @@
         <option value="3">3×</option>
       </select></label
     >
+    <button id="swap" type="button" hidden>Ver anterior</button>
     <a id="open">Abrir PNG</a>
   </form>
   <p id="caption"></p>
@@ -473,11 +477,45 @@
       ],
     }
 
+    // The first sheet in each row is paired at the same scale with before.png.
+    const revised = {
+      human: ['beards', 'coal', 'copper'],
+      changeling: ['beards', 'coal', 'jade'],
+      fiend: ['beards', 'upright', 'swept', 'gm-upright', 'gm-swept', 'copper'],
+      centaur: ['faces', 'beards', 'beards-before', 'copper', 'pearl', 'mask-after'],
+      orc: ['faces', 'kin', 'braids', 'crest', 'crop', 'tied', 'mask-after', 'sockets-feminine'],
+      harpy: ['all', 'flight-test', 'faces', 'beards', 'pearl', 'mask-after'],
+      draken: ['all', 'faces', 'tails', 'tails-before', 'mask-before', 'mask-after', 'sockets-feminine'],
+      kobold: ['all', 'eyes', 'eyes-before', 'faces', 'tails', 'tails-before', 'mask-before', 'mask-after', 'sockets-feminine'],
+      elf: ['faces', 'mask-after'],
+      halfling: ['faces', 'mask-after', 'beards', 'copper'],
+      'frost-kindled': ['faces', 'mask-after'],
+    }
     const labels = {
+      faces: 'Rostos',
+      kin: 'Orcs lado a lado',
+      braids: 'Tranças',
+      crest: 'Crista',
+      crop: 'Corte curto',
+      tied: 'Cabelo preso',
+      copper: 'Barbas em cobre',
+      jade: 'Barbas em jade',
+      coal: 'Barbas em carvão',
+      pearl: 'Barbas em pérola',
+      upright: 'Barbas e chifres altos',
+      swept: 'Barbas e chifres para trás',
+      'gm-upright': 'Chifres altos na mesa',
+      'gm-swept': 'Chifres para trás na mesa',
+      'flight-test': 'Asas e punhos',
+      tails: 'Caudas e equipamento',
+      'tails-before': 'Caudas anteriores',
+      eyes: 'Íris e cristas',
+      'eyes-before': 'Íris e cristas anteriores',
+      'sockets-feminine': 'Detalhes femininos',
       accents: 'Visuais iniciais',
-      defaults: 'Acabamento anterior',
+      defaults: 'Visuais iniciais',
       horns: 'Chifres',
-      trim: 'Acabamento · revisão original',
+      trim: 'Acabamentos',
       'crops-before': 'Detalhes anteriores',
       heads: 'Cabeças',
       armor: 'Armaduras',
@@ -505,12 +543,13 @@
     const entries = {
       west: 'Coleção · Oeste',
       east: 'Coleção · Leste',
-      compare: 'Antes e depois',
+      compare: 'Comparação histórica',
       scarves: 'Lenços de Kobolds e humanos',
       travelers: 'Os cinco viajantes',
       ...names,
     }
     for (const [id, label] of Object.entries(entries)) group.add(new Option(label, id))
+    const swap = document.querySelector('#swap')
     function options() {
       const id = group.value
       const previous = page.value
@@ -519,15 +558,14 @@
       const catalog = ['west', 'east', 'compare'].includes(id)
       if (catalog) {
         for (const part of [
-          'accents',
-          ...(id === 'compare' ? [] : ['defaults']),
+          id === 'compare' ? 'accents' : 'defaults',
           'heads',
           'outfits',
           'armor',
           'beards',
           ...(id === 'compare' ? [] : ['extra', 'horns', 'trim', 'trials']),
         ])
-          add('review/catalog/' + id + '-' + part, labels[part])
+          add((id === 'compare' ? 'review' : 'refinement') + '/catalog/' + id + '-' + part, labels[part])
       } else if (id === 'scarves') {
         add('review/catalog/scarves', 'Carmesim, gelo, jade e ameixa')
       } else if (id === 'travelers') {
@@ -552,9 +590,15 @@
           'mask-after',
           'inspect',
         ]
+        const archive = revised[id] ? 'Arquivo · ' : ''
+        const title = (part) => part === 'outfits' ? 'Equipamentos' : labels[part]
+        if (revised[id]) {
+          const [current, ...others] = revised[id]
+          const pages = new Set([current, 'before', ...others, ...main.slice(0, 8).filter((key) => key !== 'beards')])
+          for (const part of pages) add('refinement/' + id + '/' + part, title(part))
+        }
         for (const part of main) {
-          if (files[id].includes(part))
-            add('review/' + id + '/' + part, part === 'outfits' ? 'Equipamentos' : labels[part])
+          if (files[id].includes(part)) add('review/' + id + '/' + part, archive + title(part))
         }
         add('source/' + id, 'Original')
         add('illustrated/' + id, 'Ilustração de armadura')
@@ -605,8 +649,8 @@
         }
       }
       const same = catalog
-        ? previous.replace(/^review\/catalog\/\w+-/, 'review/catalog/' + id + '-')
-        : previous.replace(/^review\/[^/]+\//, 'review/' + id + '/')
+        ? previous.replace(/^refinement\/catalog\/\w+-/, 'refinement/catalog/' + id + '-')
+        : previous.replace(/^(review|refinement)\/[^/]+\//, '$1/' + id + '/')
       if (Array.from(page.options).some((option) => option.value === same)) page.value = same
       show()
     }
@@ -615,12 +659,22 @@
       image.style.maxWidth = factor ? 'none' : '100%'
       image.style.width = factor ? image.naturalWidth * factor + 'px' : 'auto'
     }
-    function show() {
+    function show(keepPosition = false) {
       const id = group.value
       const part = page.selectedOptions[0].text
       const key = document.querySelector('#key')
       const caption = document.querySelector('#caption')
       const url = page.value + '.png'
+      const earlier = page.value.endsWith('-before') || page.value.endsWith('/before')
+      const target = earlier
+        ? page.value.replace(/-before$/, '').replace(/\/before$/, '/' + revised[id]?.[0])
+        : page.value.endsWith('/' + revised[id]?.[0]) ? 'refinement/' + id + '/before' : page.value + '-before'
+      swap.hidden = !page.value.startsWith('refinement/') || !Array.from(page.options).some((o) => o.value === target)
+      swap.textContent = earlier ? 'Ver atual' : 'Ver anterior'
+      swap.onclick = () => {
+        page.value = target
+        show(true)
+      }
       image.src = url
       image.alt = entries[id] + ' · ' + part
       document.querySelector('#open').href = url
@@ -652,12 +706,14 @@
       } else {
         caption.textContent = entries[id] + ' · ' + part
       }
-      image.closest('figure').scrollTo(0, 0)
+      if (!keepPosition) image.closest('figure').scrollTo(0, 0)
     }
     image.addEventListener('load', resize)
     zoom.addEventListener('change', resize)
     group.addEventListener('change', options)
-    page.addEventListener('change', show)
+    page.addEventListener('change', () => show())
+    const start = location.hash.slice(1)
+    if (Object.hasOwn(entries, start)) group.value = start
     options()
   </script>
 </html>

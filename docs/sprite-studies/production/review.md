@@ -1,15 +1,37 @@
 # Revisão das miniaturas de jogadores
 
-[Galeria local](gallery.html) · [42 visuais iniciais](review/catalog/west-accents.png) · [Acabamentos antes e depois](review/catalog/compare-accents.png) · [Cinco viajantes na mesa](review/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
+[Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](review/catalog/compare-accents.png) · [Cinco viajantes na mesa](review/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
 
-A galeria permite alternar a orientação, a ancestralidade e a escala. Para conferir um encaixe, abra a mesma prancha nas duas orientações. Em **Antes e depois**, a prancha **Visuais iniciais** mostra cada dupla anterior à esquerda e a nova à direita. Nas pranchas de redesenho, a primeira linha de cada par mostra a versão `1ce387f` e a segunda mostra a revisão na mesma escala. As colunas seguem a ordem dos itens em cada versão.
+## Refinamento de rostos e encaixes
 
-| Peças | Antes e depois | Oeste | Leste |
+Abra [a galeria](gallery.html#changeling) e selecione a ancestralidade. **Ver anterior** e **Ver atual** alternam as duas versões na mesma escala, mantendo a posição da imagem. A primeira prancha compara a base `ea9886a` com a revisão `1d771d5`. As opções **Arquivo** e **Comparação histórica** preservam os estudos anteriores.
+
+| Ancestralidade | Comparação | O que conferir |
+| --- | --- | --- |
+| Dúplice | [Antes](refinement/changeling/before.png) · [Agora](refinement/changeling/beards.png) | O limite superior das barbas acompanha a curva sob a máscara. Veja também [carvão](refinement/changeling/coal.png) e [jade](refinement/changeling/jade.png). |
+| Humano | [Antes](refinement/human/before.png) · [Agora](refinement/human/beards.png) | Quatro cortes por mandíbula, incluindo bigodes curtos e assimétricos. |
+| Infernal | [Antes](refinement/fiend/before.png) · [Agora](refinement/fiend/beards.png) | As barbas curtas mostram a presa inteira. Confira também os chifres [altos](refinement/fiend/upright.png) e [para trás](refinement/fiend/swept.png). |
+| Centauro | [Cabeças](refinement/centaur/faces.png) · [Barbas anteriores](refinement/centaur/beards-before.png) · [Barbas atuais](refinement/centaur/beards.png) | Oito cabeças novas com um par de orelhas equinas. Os corpos e as armaduras continuam iguais. |
+| Orc | [Antes](refinement/orc/before.png) · [Pares na mesma paleta](refinement/orc/kin.png) | Examine a mandíbula e as duas presas nas [tranças](refinement/orc/braids.png), na [crista](refinement/orc/crest.png), no [corte curto](refinement/orc/crop.png) e no [cabelo preso](refinement/orc/tied.png). |
+| Harpia | [Antes](refinement/harpy/before.png) · [Agora](refinement/harpy/all.png) · [Punhos e asas](refinement/harpy/flight-test.png) | Seis cabeças e oito corpos com roupas civis novos. Mantivemos o cabelo curto feminino, as tranças, as armaduras e as barbas. |
+| Elfo | [Antes](refinement/elf/before.png) · [Agora](refinement/elf/faces.png) | Dois cortes longos em nova escala. Lyria conserva cabelo e traje. |
+| Boreal | [Antes](refinement/frost-kindled/before.png) · [Agora](refinement/frost-kindled/faces.png) | As duas últimas cabeças antigas ganharam olhos e sorrisos desenhados na ilustração. |
+| Hobbit | [Antes](refinement/halfling/before.png) · [Agora](refinement/halfling/faces.png) | Corte curto e trança, com as [barbas existentes](refinement/halfling/beards.png). |
+| Draconato | [Antes](refinement/draken/tails-before.png) · [Agora](refinement/draken/tails.png) | Presas e chifres, cauda sob o punho erguido e acabamento separado das unhas. |
+| Kobold | [Antes](refinement/kobold/eyes-before.png) · [Agora](refinement/kobold/eyes.png) | Íris pretas e claras, bordas das cristas e cores do focinho. |
+
+Na [comparação das peças e dos casos](refinement/scope.json), 24.101 dos 34.088 casos de referência mantiveram os mesmos pixels nas duas orientações. Os 9.987 restantes pertencem aos conjuntos revisados. Nenhuma das dez ancestralidades preservadas mudou. Os 804 casos masculinos de Orc e os rostos sem barba de Humanos, Infernais e Dúplices também permaneceram intactos.
+
+A matriz ampliada cobriu **123.307 configurações por orientação** e a verificação de cores fez **274.988 renderizações**. Os testes conferem contato com a mandíbula, olhos livres, posição das presas, roupas, equipamento e simetria entre as duas direções. As duas passagens visuais cobriram 1.167 miniaturas cada, incluindo os [visuais iniciais](refinement/catalog/west-defaults.png), as [barbas em repouso](refinement/catalog/west-beards.png) e [com equipamento](refinement/catalog/east-beards.png). O [registro](manifest.json) identifica a entrada e as assinaturas de cada combinação. As imagens do editor e da mesa ficam em cada pasta revisada.
+
+Na cópia isolada de `1d771d5`, o aplicativo compilou com o aviso de tamanho dos pacotes do Vite. Os 3.639 testes em 52 arquivos passaram. A verificação das fontes, das peças e da galeria passou nos 51 testes. No navegador, 236 seleções do editor coincidiram com os pixels das 472 miniaturas correspondentes na mesa. O teste de barbas também compara os 64 desenhos sem as margens transparentes para identificar a reutilização de uma peça em outro rosto.
+
+| Peças | Estudo histórico | Oeste | Leste |
 | --- | --- | --- | --- |
-| Cabeças | [Comparar](review/catalog/compare-heads.png) | [Oeste](review/catalog/west-heads.png) | [Leste](review/catalog/east-heads.png) |
-| Roupas | [Comparar](review/catalog/compare-outfits.png) | [Oeste](review/catalog/west-outfits.png) | [Leste](review/catalog/east-outfits.png) |
-| Armaduras | [Comparar](review/catalog/compare-armor.png) | [Oeste](review/catalog/west-armor.png) | [Leste](review/catalog/east-armor.png) |
-| Barbas | [Comparar](review/catalog/compare-beards.png) | [Oeste](review/catalog/west-beards.png) | [Leste](review/catalog/east-beards.png) |
+| Cabeças | [Comparar](review/catalog/compare-heads.png) | [Oeste](refinement/catalog/west-heads.png) | [Leste](refinement/catalog/east-heads.png) |
+| Roupas | [Comparar](review/catalog/compare-outfits.png) | [Oeste](refinement/catalog/west-outfits.png) | [Leste](refinement/catalog/east-outfits.png) |
+| Armaduras | [Comparar](review/catalog/compare-armor.png) | [Oeste](refinement/catalog/west-armor.png) | [Leste](refinement/catalog/east-armor.png) |
+| Barbas | [Comparar](review/catalog/compare-beards.png) | [Oeste](refinement/catalog/west-beards.png) | [Leste](refinement/catalog/east-beards.png) |
 
 ## O que mudou na produção
 
@@ -19,7 +41,7 @@ O [fluxo recuperado](workflow.md) usa as ilustrações aprovadas como referênci
 
 As 126 armaduras são trajes completos. Continuam cosméticas. Há 96 peças de barba e bigode para seis ancestralidades, desenhadas para o respectivo maxilar. Os Anões têm 24 cabeças masculinas com barba ou bigode integrados, além das quatro opções sem barba. As mechas que caem atrás dos ombros ficam separadas das que passam sobre o rosto ou a gola.
 
-## Seleções iniciais e personalização
+## Histórico das seleções iniciais e da personalização
 
 A revisão manteve as roupas e os traços dos 42 visuais iniciais. Em 34 deles, mudou a cor de um detalhe da roupa. [Oeste](review/catalog/west-accents.png) e [leste](review/catalog/east-accents.png) mostram o resultado ao criar o personagem ou restaurar o padrão.
 
@@ -32,7 +54,7 @@ Usei 32 das referências como 16 pares iniciais. As cores foram aproximadas visu
 - Os olhos têm 15 opções, incluindo preto. O acabamento tem 14 cores e a opção Original. As [bordas dos casacos](review/fiend/edging-after.png) mudam por inteiro. As [garras das Harpias](review/harpy/talons-after.png) mantêm a cor. Os [espinhos da cauda do Draconato](review/draken/spines.png) têm controle próprio.
 - O retrato do cabeçalho abre a imagem e a edição da miniatura. Na ausência de uma foto, o cabeçalho mostra a miniatura. A mesa mantém cada orientação salva e inicia novos monstros a oeste e novos heróis, aliados e invocações a leste.
 
-## Verificação
+## Histórico da primeira verificação
 
 A revisão considerou 111.947 configurações em cada direção, incluindo pelo menos 256 combinações com sementes fixas por ancestralidade e base. A verificação de cor executou 274.988 renderizações. Esses números incluem as matrizes programáticas. A inspeção visual usou pranchas de comparação, ampliações e capturas do aplicativo. Cada pasta em [review](review/) traz os parâmetros em `config.json.gz`, as duas capturas do editor e a mesa.
 
@@ -54,6 +76,9 @@ npm run build
 node_modules/.bin/vitest run --exclude "tests/e2e/**" --maxWorkers=3 --testTimeout=60000 --hookTimeout=60000
 npm --prefix scripts/player-art test
 node scripts/player-art/illustrated.mjs fiend --check
+$env:ART_REVIEW = 'test-results-art/production/legacy'
+$env:FAST_REVIEW = '1'
+node scripts/registration-review.mjs
 $env:ART_REVIEW = 'test-results-art/production/final'
 $env:EXPANDED_REVIEW = '1'
 node scripts/registration-review.mjs
@@ -62,6 +87,20 @@ node scripts/player-art/catalog.mjs compare
 node scripts/player-art/catalog.mjs west
 node scripts/player-art/catalog.mjs east
 Remove-Item Env:EXPANDED_REVIEW
+Remove-Item Env:FAST_REVIEW
+node scripts/player-art/orc-review.mjs
+node scripts/player-art/flight.mjs
+node scripts/player-art/tails.mjs draken
+node scripts/player-art/tails.mjs kobold
+$env:VAGABOND_FACE_REVIEW = 'human,changeling,fiend,centaur,frost-kindled,elf,halfling,orc,harpy,draken,kobold'
+node_modules/.bin/playwright test miniature-review.spec.ts --workers=1 --timeout=120000
+$env:VAGABOND_FACE_REVIEW = 'fiend'
+foreach ($shape in 'swept','upright') {
+    $env:VAGABOND_HORN_REVIEW = $shape
+    node_modules/.bin/playwright test miniature-review.spec.ts --workers=1 --timeout=120000
+}
+Remove-Item Env:VAGABOND_FACE_REVIEW
+Remove-Item Env:VAGABOND_HORN_REVIEW
 node_modules/.bin/playwright test pixel-art.spec.ts gm-encounter-generation.spec.ts gm-tactical-assistance.spec.ts --workers=1 --timeout=120000
 node_modules/.bin/playwright test cloud-library.spec.ts -g 'frames and keeps a local portrait' --workers=1 --timeout=120000
 $env:VAGABOND_ART_CASE = (Get-Content -Raw docs/sprite-studies/production/review/catalog/west.json | ConvertFrom-Json).order -join ','
@@ -69,4 +108,4 @@ node_modules/.bin/playwright test pixel-art.spec.ts -g 'ancestry art review' --w
 Remove-Item Env:VAGABOND_ART_CASE
 ```
 
-O [registro](manifest.json) relaciona cada ancestralidade às decisões visuais e às assinaturas dos arquivos. Para reproduzir uma célula da galeria, descompacte o JSON correspondente em `review/catalog`. Escolha a prancha, a linha e a coluna em `cells`. Cada entrada guarda a seleção e o equipamento usados por [catalog.mjs](../../../scripts/player-art/catalog.mjs).
+O [registro](manifest.json) relaciona cada ancestralidade às decisões visuais e às assinaturas dos arquivos. Para reproduzir uma célula da galeria, descompacte o JSON correspondente em `refinement/catalog` para as orientações atuais ou em `review/catalog` para a comparação histórica. Escolha a prancha, a linha e a coluna em `cells`. Cada entrada guarda a seleção e o equipamento usados por [catalog.mjs](../../../scripts/player-art/catalog.mjs).

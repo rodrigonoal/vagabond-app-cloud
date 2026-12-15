@@ -1,0 +1,73 @@
+{
+  "order": [
+    "elf",
+    "dwarf",
+    "goblin",
+    "halfling",
+    "orc",
+    "fiend",
+    "draken",
+    "kobold",
+    "grimalkin",
+    "lepus",
+    "centaur",
+    "harpy",
+    "changeling",
+    "golem",
+    "flame-kindled",
+    "water-kindled",
+    "acid-kindled",
+    "air-kindled",
+    "frost-kindled",
+    "spark-kindled",
+    "human"
+  ],
+  "mode": "east",
+  "layout": {
+    "heads": {
+      "columns": 8,
+      "rows": 21,
+      "sha256": "48b91c7642cbdc5f3050d3d7aaf4258511bd39cebbc0a325facff37bd66354a2"
+    },
+    "outfits": {
+      "columns": 8,
+      "rows": 21,
+      "sha256": "ea0eb90b0431b0f38a083d473887caf24c1fbb3111b3a0444e9c41fe68882e47"
+    },
+    "armor": {
+      "columns": 6,
+      "rows": 21,
+      "sha256": "5b058b72f03851182dd0420e05704992d704192ecf040810d478df4af2308953"
+    },
+    "extra": {
+      "columns": 8,
+      "rows": 5,
+      "sha256": "9e5b16a0065af14cfb72c3014261c6ef07815a25d23549478d34fee62a34066e"
+    },
+    "trials": {
+      "columns": 8,
+      "rows": 21,
+      "sha256": "44385dab50b9e2c33e475a46867eb7d85362df3efeff97eb0fb97f7bf69d8112"
+    },
+    "trim": {
+      "columns": 15,
+      "rows": 21,
+      "sha256": "e288fc02d4016b46b88b74b7b4ff00146077f7fc3eab611a6469a5094eed2e1b"
+    },
+    "defaults": {
+      "columns": 6,
+      "rows": 7,
+      "sha256": "379feb47ef923e494e85c68e7745be36e49519c4d3e4f705d8667fbd04a2a86a"
+    },
+    "horns": {
+      "columns": 8,
+      "rows": 3,
+      "sha256": "e766f7bf3323dba00e3d6a9ed8d7479d05c864e91dd2ba21980b6b948a9821b0"
+    },
+    "beards": {
+      "columns": 7,
+      "rows": 28,
+      "sha256": "33faece0ef736837c308959cc6848ab1b11ba93c71933dcb44a8ac5753606011"
+    }
+  }
+}

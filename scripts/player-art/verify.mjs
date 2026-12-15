@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { PNG } from 'pngjs'
 import { ancestryIds, manifest, original, root, sha, sources, style } from './archive.mjs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { check, inspect } from './indices.mjs'
 import { indexSheet } from './index-atlas.mjs'
 
@@ -64,6 +64,22 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
     }
     assert.equal(Object.values(cases).flat().length, entry.appearancesEachFacing)
     assert.equal(entry.browser, 'passed')
+    const review = entry.refinement ?? entry.regression
+    if (review) {
+      const hashes = loadCases(review.hashes)
+      assert.deepEqual(Object.keys(hashes), Object.keys(cases))
+      for (const [name, group] of Object.entries(cases)) {
+        assert.equal(hashes[name].length, group.length, name)
+        assert.ok(hashes[name].every((digest) => /^[\da-f]{20}$/.test(digest)))
+      }
+    }
+    if (entry.refinement) {
+      const size = (file) => {
+        const { width, height } = PNG.sync.read(readFileSync(join(sources, '..', entry.evidence, file)))
+        return [width, height]
+      }
+      assert.deepEqual(size('before.png'), size(entry.refinement.comparison))
+    }
     for (const evidence of [
       'review',
       'all',
@@ -78,6 +94,28 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
     }
   })
 }
+
+test('each fitted beard is distinct even without its mouth offsets', () => {
+  const tiles = readFileSync(join(root, 'apps/web/src/art/atlas/beards.txt'), 'utf8')
+    .trim().replaceAll('\r', '').split('\n\n')
+  const seen = new Map()
+  for (const id of ['human', 'changeling', 'fiend', 'centaur']) {
+    const { beards } = JSON.parse(readFileSync(join(sources, '../illustrated', id + '.json')))
+    assert.equal(beards.fits.length, 4)
+    for (const [head, fits] of beards.fits.entries()) {
+      assert.equal(fits.length, 4)
+      for (const cut of fits.keys()) {
+        const label = [id, head, cut].join(' ')
+        const rows = tiles[beards.start + head * 4 + cut].split('\n').filter((s) => /[^.]/.test(s))
+        assert.ok(rows.length, label)
+        const left = Math.min(...rows.map((s) => s.search(/[^.]/)))
+        const ink = rows.map((s) => s.slice(left).replace(/\.+$/, '')).join('\n')
+        assert.ok(!seen.has(ink), label + ' reuses the drawing for ' + seen.get(ink))
+        seen.set(ink, label)
+      }
+    }
+  }
+})
 
 test('catalog inputs and images match both reviews and the historical comparison', () => {
   const { reviewPasses, delivery } = ledger
@@ -117,7 +155,7 @@ test('catalog inputs and images match both reviews and the historical comparison
       const name = mode + '-' + part + '.png'
       assert.equal(pages[part].length, rows, name)
       assert.equal(Math.max(...pages[part].map((r) => r.cells.length)), columns, name)
-      assert.equal(sha(readFileSync(join(sources, '../review/catalog', name))), sha256, name)
+      assert.equal(sha(readFileSync(join(sources, '..', dirname(pass.report), name))), sha256, name)
     }
   }
 })
