@@ -34,10 +34,10 @@
       "sha256": {
         "tempestSource": "13037166f15e2af91709de91476e1cd869f1053de971a9671b86ca0b481407cb",
         "tempestBrief": "4395708b5fcacf343a0eda5911d6aec9db7973c7715a01c5fa0e16cac4b2c33e",
-        "civilian": "1e4578fbcc92a03a0ba3d90020052d00b6f30a46303f9f5ab4c19ebcc44e75c3",
+        "civilian": "474bc5a3d567b5bddfffae3a4173eb260be2cfb849de7cad341c6cfd6cf468bf",
         "source": "5fa830ad7697ae7c0b755f95c4b0ced27dfeee5d58b7b005f348d53ea6f85175",
         "brief": "880f6728779dcfd8653c74e0c9fb4c9ac035082c5758d56b3cb226cb05f30082",
-        "armor": "a9b2846c5313e965523c6740f7f0cf9a6b4c7b58e11b1654d1b7e83c6be60cef",
+        "armor": "05a29f8e8fb73021b0c3326aa7da1dd9ff1cfd2567067fc3e120299d474692d9",
         "head": "3b6d2e3127e75e13f9fe352c7f78f7156e57d4ddfdd225980e4300d99170fcdf",
         "clothes": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc",
         "thunderSource": "f52d4c26703d1bfaf2a0e0d51b7b216ee5aef547296236e83a1fe312a5366549",
@@ -63,7 +63,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 12700,
-        "changedPixels": 3440860
+        "changedPixels": 3440392
       },
       "regressions": "63 passed",
       "browser": "passed",
@@ -72,7 +72,8 @@
         "baseline": "ea9886a",
         "hashes": "refinement/spark-kindled/hashes.json.gz"
       },
-      "precision": "precision/spark-kindled/inspection.json"
+      "precision": "precision/spark-kindled/inspection.json",
+      "readability": "readability/spark-kindled/readability.json"
     },
     "draken": {
       "status": "reviewed",
@@ -876,7 +877,7 @@
     "appearancesEachFacing": 134445,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149180383
+      "changedPixels": 149179915
     },
     "precision": {
       "guide": "precision/README.md",

@@ -527,8 +527,6 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
   }
 }
 
-const hoop = ['.020.', '02.10', '01.10', '01.20', '.0120', '..00.']
-
 // Painted details are constrained to the selected cheek and its indexed
 // skin pixels. Anatomical landmarks move with the complete fitted head.
 function features(
@@ -540,7 +538,7 @@ function features(
   tile: Tile,
   head: number,
 ) {
-  const { eyeX: x, eyeY: y, sideX, sideY } = f
+  const { eyeX: x, eyeY: y } = f
   const exposed = (i: number, j: number) => {
     if (i < f.left || i >= f.right || j < f.top || j >= f.chin) return false
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
@@ -549,8 +547,6 @@ function features(
   }
   const allowed = (i: number, j: number) => (Math.abs(x - i) > 2 || Math.abs(y - j) > 2) && exposed(i, j)
   b.layer?.('detail')
-  const cheek = (rows: string, colors: string[]) =>
-    b.stamp(f.cheekX - 2, f.cheekY - 2, rows, colors, false, allowed)
   if (a.detail === 'eyepatch') {
     const fit = id === 'spark-kindled' ? raijinPatch[Number(head >= 4)][a.hair] : undefined
     const width = eyeCover[0].length
@@ -585,12 +581,7 @@ function features(
     const { tile, x, y, w, h } = mark
     painter(b, { 5: shade, 10: shade })(tile, x, y, w, h, 0, 0, 0, false,
       (u, v) => !allowed(x + Math.floor(u * w), y + Math.floor(v * h)))
-  } else if (!mark && a.detail === 'sparks')
-    b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
-  if (!region && !mark && a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
-  if (!mark && a.detail === 'freckles') cheek('11..1/...1/..1/1...1', [fixed[0], fixed[5]])
-  if (!mark && a.detail === 'scar') cheek('...10/..10/..10/.10/10', [fixed[5], fixed[19]])
-  if (!mark && a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01', [fixed[0], fixed[10]])
+  }
   if (a.beard !== 'none' && a.beard !== 'braided' && a.beard !== 'forked') {
     b.layer?.('beard')
     const row = beardRows[id]
@@ -604,9 +595,6 @@ function features(
     draw(mark.tile, mark.x, mark.y, mark.w, mark.h, 0, 0, 0)
     return mark
   }
-  if (!mark && a.detail === 'jewel')
-    b.stamp(x + 8, y - 10, '..0/.020/02*20/01110/.010/..0', [fixed[0], fixed[13], fixed[15]])
-  if (!mark && a.detail === 'rings') b.stamp(sideX - 2, sideY - 2, hoop.join('/'), [fixed[0], fixed[13], fixed[15]])
 }
 export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = false) {
   const { id, feminine, options } = catalog(p)
@@ -851,9 +839,6 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       if (i >= x && i < x + w && j >= y && j < y + h &&
         tile[Math.floor((j - y + .5) * tile.length / h)][Math.floor((i - x + .5) * tile[0].length / w)] !== 255)
         return true
-    } else if (!helmet && a.detail === 'rings') {
-      const metal = hoop[j - f.sideY + 2]?.[i - f.sideX + 2]
-      if (metal && metal !== '.') return true
     }
     if (j > f.chin) return false
     // The tips of the ears extend beyond the cheeks. Trailing hair

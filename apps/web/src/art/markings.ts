@@ -7,72 +7,72 @@ type Socket = [design: number, anchor: Anchor, dx: number, dy: number, width?: n
 // Anchors measured against the actual iris on ram, upright and swept sets.
 // The bob hides the ear, so the ring follows its visible side lock.
 const infernalHoops = [[20,7], [19,7], [17,6], [19,6], [19,5], [14,6], [18,6], [17,5]]
-type Set = Partial<Record<Appearance['detail'], Socket>>
+type Fittings = Partial<Record<Appearance['detail'], Socket>>
 // Native offsets follow the painted head, including alternate hairstyles.
 // Numbers index the isolated accessories in illustrated/hill-tokens.png.
-const fittings: Partial<Record<Origin, Set>> = {
-  'fiend': {
+const fittings: Record<Origin, Fittings> = {
+  fiend: {
     paint: [6, 'eye', 6, 2, 8],
     scar: [8, 'eye', 5, 1],
   },
-  'centaur': {
+  centaur: {
     freckles: [9, 'eye', 1, 3, 8],
     paint: [5, 'eye', 2, 4, 8],
   },
-  'human': {
+  human: {
     freckles: [9, 'eye', 7, 4, 7],
     scar: [8, 'eye', 5, 1],
     paint: [4, 'eye', 5, 2, 7],
     jewel: [3, 'side', 0, 2],
   },
-  'dwarf': {
+  dwarf: {
     freckles: [9, 'nose', 1, -3],
     scar: [8, 'eye', 6, -1, 7],
     rings: [1, 'side', 0, 2],
   },
-  'changeling': {
+  changeling: {
     sparks: [12, 'eye', 8, -16],
     paint: [11, 'eye', -3, -7, 7],
     jewel: [13, 'side', -2, 3],
   },
-  'harpy': {
+  harpy: {
     jewel: [3, 'side', 0, 2],
     paint: [6, 'eye', 8, 1, 6],
     freckles: [9, 'eye', -5, 1, 6],
   },
-  'elf': {
+  elf: {
     jewel: [0, 'side', 0, 3],
     rings: [1, 'side', 0, 3],
     paint: [6, 'eye', 0, 5, 8],
   },
-  'orc': {
+  orc: {
     scar: [8, 'eye', 9, 1, 8],
     paint: [4, 'eye', 9, 3, 9],
     rings: [1, 'side', 0, 3],
   },
-  'goblin': {
+  goblin: {
     scar: [8, 'eye', 4, 8, 7],
     paint: [5, 'eye', 4, 5, 8],
     rings: [1, 'side', 0, 3],
   },
-  'kobold': {
+  kobold: {
     scar: [8, 'eye', -13, -3, 10],
     rings: [1, 'nose', 0, 4],
   },
-  'draken': {
+  draken: {
     paint: [9, 'eye', 0, 6, 9],
     scar: [8, 'eye', -7, 4, 8],
     rings: [1, 'side', 0, 3],
   },
-  'grimalkin': {
+  grimalkin: {
     rings: [1, 'side', 1, 0],
     jewel: [3, 'side', 1, 1],
   },
-  'lepus': {
+  lepus: {
     rings: [1, 'side', 4, 1],
     paint: [6, 'eye', 7, 4, 8],
   },
-  'golem': {
+  golem: {
     paint: [6, 'eye', 3, 9, 14],
     jewel: [13, 'eye', 17, 11, 8],
     sparks: [10, 'eye', 2, 9, 10],
@@ -102,6 +102,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     paint: [6, 'eye', 4, 7, 9],
     jewel: [2, 'side', 0, 2],
   },
+  'spark-kindled': {
+    sparks: [12, 'eye', 6, -20, 9],
+    paint: [7, 'eye', 5, 3, 7],
+    jewel: [3, 'side', 0, 3],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -109,7 +114,12 @@ const fittings: Partial<Record<Origin, Set>> = {
   },
 }
 
-const feminine: Partial<Record<Origin, Set>> = {
+const feminine: Partial<Record<Origin, Fittings>> = {
+  'spark-kindled': {
+    sparks: [12, 'eye', 9, -15, 9],
+    paint: [7, 'eye', -7, -1, 7],
+    jewel: [13, 'side', 1, 0, 6],
+  },
   'flame-kindled': { sparks: [12, 'eye', 9, -11, 9], paint: [6, 'eye', 3, 6, 9] },
   'frost-kindled': { paint: [10, 'eye', 3, 6, 8], freckles: [9, 'eye', 3, 6, 8] },
   'air-kindled': { sparks: [12, 'eye', 6, -13, 9], freckles: [9, 'eye', 3, 6, 8] },
@@ -128,7 +138,11 @@ const feminine: Partial<Record<Origin, Set>> = {
 }
 
 // A few locks conceal the normal attachment point on just one cut.
-const byCut: Partial<Record<Origin, Record<number, Set>>> = {
+const byCut: Partial<Record<Origin, Record<number, Fittings>>> = {
+  'spark-kindled': {
+    5: { jewel: [13, 'side', 1, 2, 6] },
+    7: { jewel: [13, 'side', 2, 0, 6] },
+  },
   'air-kindled': {
     6: { sparks: [12, 'eye', 5, -13, 9], freckles: [9, 'eye', 2, 6, 8] },
   },
