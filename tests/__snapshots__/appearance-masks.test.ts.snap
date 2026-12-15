@@ -220,12 +220,12 @@ exports[`reviewed recolor masks for halfling 1`] = `
 
 exports[`reviewed recolor masks for harpy 1`] = `
 {
-  "dye": "18528c62dc46d220fda2",
-  "eyes": "bba12c5825f3755df59e",
-  "fabric": "a0f93ac749581dde900b",
+  "dye": "9b789538f63ae21f8a90",
+  "eyes": "d67ae10e59b15298ccd4",
+  "fabric": "3a0fab17d8dea161ae2d",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "7a5daa3f66ed02f9acff",
+  "skin": "0f012f1c73dce191c282",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

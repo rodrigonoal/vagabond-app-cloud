@@ -114,14 +114,14 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [34.5, 45, 51, 43, 32, 32, 39, 13],
   ],
   harpy: [
-    [58, 63, 64, 42, 43, 50, 57, 52],
-    [49.5, 61, 61, 50, 43, 51, 57, 52],
-    [48.5, 61, 61, 59, 42, 51, 56, 53],
-    [46, 61, 60, 54, 43, 50, 57, 52],
+    [54, 61, 60, 43, 42, 49, 54, 51],
+    [48, 61, 56, 51, 43, 49, 56, 50],
+    [50, 61, 56, 55, 43, 49, 55, 50],
+    [46.5, 61, 57, 55, 43, 48, 56, 50],
     [48, 65, 62, 48, 43, 51, 60, 53],
-    [48, 68, 60, 59, 43, 51, 58, 53],
+    [47, 63, 58, 55, 43, 48, 56, 50],
     [45.5, 75, 57, 59, 43, 50, 58, 54],
-    [47, 64, 60, 51, 44, 52, 58, 56],
+    [47, 61, 58, 54, 43, 48, 57, 51],
   ],
   changeling: [
     [51, 61, 58, 56, 47, 47, 59, 49],
@@ -270,8 +270,8 @@ export const bodies: Record<Origin, [Body, Body]> = {
     [78, 55, 32, 0, 0, 0, 0],
   ],
   harpy: [
-    [90, 46, 48, 0, 0, 0, 0],
-    [88, 47, 48, 0, 0, 0, 0],
+    [90, 53, 48, 0, 0, 0, 0],
+    [88, 54, 48, 0, 0, 0, 0],
   ],
   changeling: [
     [59, 47, 48, 0, 0, 0, 0],
@@ -351,7 +351,7 @@ export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>
   'water-kindled': { 7: [37, 54] },
   'frost-kindled': { 6: [36, 44], 7: [0, 57] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
-  harpy: { 4: [37, 36], 5: [31, 44] },
+  harpy: { 0: [34, 36], 4: [37, 36], 5: [35, 44], 6: [0, 56] },
   orc: { 4: [0, 62], 5: [34, 54] },
   centaur: { 2: [25, 45], 4: [27, 38], 6: [21, 43] },
 }
@@ -374,7 +374,7 @@ export const habitCuffs = {
 
 // First row of exposed Harpy talons in each body and armor plate.
 // Their yellow highlights share the same source pigments as garment trim.
-export const harpyTalons = [40, 40, 41, 41, 43, 42, 41, 42, 51, 50, 51, 51, 50, 49]
+export const harpyTalons = [41, 41, 41, 41, 40, 40, 40, 40, 51, 50, 51, 51, 50, 49]
 
 // The cuff edge is measured in the original civilian tile. The hem and
 // the optional panel beneath the lifted hand use native pose coordinates.

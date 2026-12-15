@@ -375,19 +375,24 @@
         "source": "a4ce555f8664007bf62f91f74bd140ffbe7b6303e4b3671ef0844241c57c7d23",
         "brief": "694a2f759ea1b46d9ebe08f4e645be54354813a7e6042113fbd547494edbd81c",
         "armor": "673bbc2fa0e9b1aeaaf37131cf4c1ee88005fde644d1e57b9d24b25dee76e8a9",
+        "aerieSource": "9920f0b1461567a4a3e9b8a9145d900c7c935752ccca1c8f0836fd25b045158f",
+        "aerieBrief": "6c4c3d3cdd599189305c6c0c367d4c8d42d9fed31ba9a81ca5144fa71c66850a",
+        "covertsSource": "bca7f4c5b5331e20136237f93c75e8a22836ed67748f2f66aa99cef48dd7cf13",
+        "covertsBrief": "6951fdeaf68006810f03b1ad0aa05f07487eec7e3b5c347b16a2522f52b80622",
+        "civilian": "2c980cf1ee2f65accb67dba148acf7eca4385b06ad113fff989e53eee10fe032",
+        "coverts": "b91279f4ccee8756fc98d2d3f1bab8fbf6297879c738cee55cc2de62f4641dd0",
         "cropsSource": "26450124c8f5b366321b02edf811da40f63a35b2320ea2850f0dc444e1820cde",
         "cropsBrief": "2b694fc50d87585fb8866c6179129f37e91ab4c128daa2f2a1b50339d880676c",
-        "flightSource": "1403498471f4137023c3b72f2a4490e0e059a610b82ae9ca9096915e21788f5e",
-        "flightBrief": "6bf515489b07d1960342695e6999047defcbf83dfa539ec178c28ca25c3fda74",
+        "plumesSource": "8cfbd6ce29606aa428f7e7a5aa228db48d0ea8dd3f591670e8d81d9344f92dad",
+        "plumesBrief": "3a462932eea2c594c17d3af7e676fc46ad39c1432c939da85761875cfaba4901",
         "headsSource": "b337f08e45b16d64e7f95173577d9bdd89f519aff5ad847aa27391c9c96ec71e",
         "headsBrief": "11df58c9a1eaa8ca1ae2aa0d1aa239b12ae3f56e63b81d62f46cc0958df8c853",
-        "heads": "db864e50e695273bcfa9c184595ef97a1d1e5fcdf3b2f0525d360930b3ee9596",
-        "civilian": "a5104cc5f8b4fc8da43d52cce477031a42fbe98230bdce0cfd772b0c3d1a5144",
+        "heads": "d7c6298b85e7a053106a987bba347e880e6528f61f9e3acda913c40d4dbe0cfd",
         "facialHairSource": "bd486cf9a824dbe520dde252a68cf46f15a746a2075d78209f2c9d84026b3201",
         "facialHairBrief": "66c61fb95d33ae476a8049e5e7b80eae24edb1e2c8ae1cb13ecc3ff3ddbcc9a5",
         "facialHair": "5ed40960aef8aa0fe6ce671773d7e5164cb3f473a38b918b2532ab891c4cfaf6"
       },
-      "evidence": "review/harpy/",
+      "evidence": "refinement/harpy/",
       "notes": [
         "Kept the two original swept fringes and eight civilian silhouettes, including the recovered far talons. Illustrated the six exposed faces with their own tiny green eyes, pin, tiara and feather crests. Separated the far locks from the collar on the two long feminine cuts and left the bound braids in front.",
         "Corrected wing dye leaking onto fingers, robe and mantle trim. Rejected the first armored hem because it hid the rear talon. The second complete illustrated set has two planted feet on every outfit. Rejected a beard sheet with extra scalp hair and fitted 16 feather-shaped replacements.",
@@ -396,15 +401,21 @@
         "Both windswept cuts open over the iris. Replaced the trial masculine sweep after comparison with the tuft at map size. The lower flight feathers and middle part now separate the two profiles. See crops-before and tuft-trial.",
         "Gold and jade trim exposed a shared pigment on all fourteen pairs of talons. Keep the original talons below the measured hems and classify the ochre embroidery above them. Check talons-before and talons-after."
       ],
-      "appearancesEachFacing": 5094,
+      "appearancesEachFacing": 6278,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 3909611
+        "changedPixels": 3889427
       },
-      "regressions": "64 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/harpy/config.json.gz"
+      "config": "refinement/harpy/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "all.png",
+        "notes": "Six illustrated faces and eight new civilian plates. Preserve the bob, braids, existing facial hair and armor. Tuck just the braid tips behind the fists. Independent crests, ivory feathers and skin. Separate wing coverts under raised hands. Compare flight-test.png for all fourteen outfits and check both grips.",
+        "hashes": "refinement/harpy/hashes.json.gz"
+      }
     },
     "centaur": {
       "status": "reviewed",
@@ -759,10 +770,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 120347,
+    "appearancesEachFacing": 121531,
     "colors": {
       "renders": 274988,
-      "changedPixels": 129179220
+      "changedPixels": 129159036
     }
   }
 }

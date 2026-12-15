@@ -700,10 +700,19 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         value === 11)
     )
       return false
-    if (bird && value >= 58 && value <= 61) return false
+    // A Harpy raises a hand in front of the wing. Retain the wing
+    // and mantle around the fist, including their dark outlines.
+    if (bird) {
+      const lifted = (hand: Hand) => {
+        const dx = Math.abs(i - hand.x), dy = Math.abs(j - hand.y)
+        if (value >= 55 && value <= 57) return dx < 12 && dy < 10
+        return dx <= 5 && dy <= 5 && dx + dy <= 8 && value === 0
+      }
+      return (!!(p.both || p.right) && lifted(pose.near)) || (!!(p.both || p.left) && lifted(pose.far))
+    }
     const held = (hand: Hand) => {
       const outer = (i - hand.x) * (hand === pose.near ? -1 : 1)
-      const edge = id === 'grimalkin' ? 96 : tail || bird || horse ? 7 : 96
+      const edge = id === 'grimalkin' ? 96 : tail || horse ? 7 : 96
       const radius = id === 'golem' ? 11 : 8 * pose.reach
       const dy = Math.abs(j - hand.y)
       const bevel = Math.max(0, dy - radius * 0.52)
@@ -737,6 +746,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (!anchors && tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
+    }
+    if (bird) {
+      if (p.both || p.right) draw(tiles[16], pose.near.x, pose.near.y, 20, 19, 0, 0.5, 0.5)
+      if (p.both || p.left) draw(tiles[17], pose.far.x, pose.far.y, 20, 19, 0, 0.5, 0.5)
     }
     const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {

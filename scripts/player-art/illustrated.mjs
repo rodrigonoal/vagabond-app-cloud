@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { tempest } from './tempest.mjs'
 import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
+import { aerie } from './aerie.mjs'
 import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
@@ -476,6 +477,12 @@ if (id === 'dwarf') {
   put(id, 0, heads)
   put(id, 16, beards)
 }
+if (recipe.aerie) {
+  const { clothes, lining } = aerie(src, recipe.aerie, result)
+  write(join(staging, 'clothes.txt'), serialize(clothes))
+  write(join(staging, 'coverts.txt'), serialize(lining))
+  put(id, 8, [...clothes, ...lining])
+}
 let revisedHeads
 if (recipe.portraits) {
   const heads = portraits(id, recipe.portraits, src, readTiles(id), result)
@@ -507,8 +514,10 @@ if (recipe.rekey) {
     if (revisedHeads) result.heads = sha(serialize(current.slice(0, 8)))
     else result.faces = sha(serialize(current.slice(0, 8)))
   }
-  write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
-  result.civilian = sha(serialize(current.slice(8, 16)))
+  if (!recipe.aerie) {
+    write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
+    result.civilian = sha(serialize(current.slice(8, 16)))
+  }
 }
 // Verify and install the final reviewed masks, including any small corrections.
 if (revisedHeads) put(id, 0, revisedHeads)

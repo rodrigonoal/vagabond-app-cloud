@@ -45,8 +45,11 @@ export function audit(p) {
         return
       }
       const n = (y + api.headroom) * 96 + x
-      if (p.ancestry === 'centaur') {
-        if (layer === 1 && index >= 55 && index <= 57) hands.add(n)
+      if (p.ancestry === 'centaur' || p.ancestry === 'harpy') {
+        if (layer === 1 && index >= 55 && index <= 57) {
+          if (p.ancestry === 'harpy' && (p.both || (p.left && p.right))) errors.add('resting hand under grip')
+          hands.add(n)
+        }
         if (layer === 2 && hands.has(n)) errors.add('hair over hand')
       }
       if (layer === 2) {

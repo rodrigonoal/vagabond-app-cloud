@@ -85,6 +85,26 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 56 && r > g * 1.14 && r > b * 1.05) return r < 111 ? 'w' : r < 151 ? 'x' : r < 207 ? 'y' : 'z'
         return null
       }
+      if (id === 'harpy' && i >= 10) {
+        if (iris) return 's'
+        const crown = i === 13 && v < 0.33 && u > 0.2 && u < 0.77 && (v < 0.29 || u > 0.65)
+        const diadem = i === 15 && v > 0.24 && v < 0.45 && u > 0.23 && u < 0.695 && (v > 0.30 || u > 0.37)
+        if (crown || diadem) {
+          if (b > 97 && b > r * 1.25) return 'R'
+          if (r > 181 && g > 93 && b < g * 0.78) return g > 176 ? 'F' : 'E'
+        }
+        if (i === 14 && u > 0.6 && u < 0.76 && v > 0.4 && v < 0.57 && r > 185 && g > 94 && b < g * 0.78)
+          return g > 178 ? 'F' : 'E'
+        const plume = (i === 14 && (u > 0.58 || v < 0.32) && v < 0.65) || (i === 15 && v < 0.56)
+        if (plume && r > 177 && g > 164 && b > 130 && g - b < 64)
+          return g > 210 ? 'K' : 'J'
+        if (v > 0.40 && r > 211 && g > 132 && b > 100 && g - b < 55)
+          return g > 205 ? 'v' : g > 151 ? 'u' : 't'
+        if (u > 0.42 && u < 0.77 && v > 0.575 && v < 0.84 && r > 179 && g > 97 && b > 75 && g - b < 44)
+          return 't'
+        if (r > 56 && r > g * 1.11 && r > b * 1.07) return r < 112 ? 'w' : r < 150 ? 'x' : r < 201 ? 'y' : 'z'
+        return '0'
+      }
       if (id === 'harpy') {
         if (iris) return 's'
         if ((i === 3 || i === 5) && v < 0.59 && r > 170 && b > 132 && g > 150 && g - b < 48)

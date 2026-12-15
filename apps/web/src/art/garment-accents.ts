@@ -55,7 +55,7 @@ const buckles: Slots<Box> = {
     4: [12, 20, 20, 27], 5: [10, 20, 19, 27], 6: [11, 20, 19, 27], 7: [9, 20, 18, 26],
     8: [26, 26, 32, 29], 9: [25, 26, 31, 29], 10: [26, 26, 31, 29], 11: [26, 25, 31, 28], 12: [26, 24, 31, 27],
   },
-  harpy: { 2: [29, 29, 34, 34], 3: [26, 27, 33, 32] },
+  harpy: { 2: [41, 22, 49, 28], 3: [41, 22, 49, 28], 6: [40, 22, 48, 27] },
   changeling: {
     0: [25, 28, 35, 35], 1: [22, 25, 31, 31], 2: [22, 28, 31, 35], 3: [23, 27, 32, 33],
     4: [20, 20, 29, 29], 5: [20, 17, 28, 24], 6: [18, 23, 26, 26], 7: [20, 21, 30, 26],
@@ -214,8 +214,10 @@ const materials: Slots<Selection> = {
     7: 'fleece',
   },
   harpy: {
-    0: ['cloth', [19, 8, 42, 19], [37, 20, 45, 39]],
-    4: ['cloth', [19, 10, 35, 20]],
+    0: 'cape',
+    1: ['fleece', [20, 0, 70, 19]],
+    4: 'cape',
+    5: ['fleece', [20, 0, 68, 20]],
     8: 'fleece',
     9: 'fleece',
     10: 'fleece',
@@ -279,7 +281,7 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
   const [material, ...areas]: [Material, ...Box[]] = typeof entry === 'string' ? [entry] : entry
   const belt = buckles[id]?.[slot]
   const armorBelt = armorBelts[id]?.[slot - 8]
-  const ochre = material === 'trim' && slot < 8 && (id === 'fiend' || id === 'changeling' || id === 'harpy')
+  const ochre = material === 'trim' && slot < 8 && (id === 'fiend' || id === 'changeling')
   // The last five slots of the miniature palette hold three accent shades and two legacy ochres.
   const shades = new Map<number, number>()
   inks[material].forEach((group, i) => {
@@ -302,7 +304,7 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
       if (id === 'centaur' && (slot === 8 || slot === 11) && x >= 53 && y >= 36) continue
       if (armorBelt && y >= armorBelt[0] && y <= armorBelt[1] && x >= 35 && x <= 52) continue
       if (areas.length && !areas.some((box) => contains(box, x, y))) continue
-      if (id === 'harpy' && slot === 7 && y >= 38 && x >= 24) continue
+      if (id === 'harpy' && slot === 7 && y >= 37 && x >= 34 && x <= 54) continue
       if (tinted[y] === row) tinted[y] = row.slice()
       tinted[y][x] = tone
       painted = true
