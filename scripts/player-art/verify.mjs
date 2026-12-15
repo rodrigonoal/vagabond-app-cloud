@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { PNG } from 'pngjs'
 import { ancestryIds, manifest, original, root, sha, sources, style } from './archive.mjs'
 import { join } from 'node:path'
@@ -39,6 +40,10 @@ test('unconverted armor pigments must fail before decoding', () => {
 })
 
 const ledger = JSON.parse(readFileSync(join(sources, '../manifest.json'), 'utf8'))
+function loadCases(file) {
+  return JSON.parse(gunzipSync(readFileSync(join(sources, '..', file))))
+}
+
 test('production ledger has all playable ancestries', () => {
   assert.deepEqual(Object.keys(ledger.ancestries).sort(), [...ancestryIds].sort())
 })
@@ -51,6 +56,13 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
     )
     assert.deepEqual(actual, entry.sha256)
     assert.ok(entry.seedsPerGender >= 256)
+    const cases = loadCases(entry.config)
+    for (const gender of ['masculine', 'feminine']) {
+      const seeded = cases[gender + '-seeded']
+      assert.equal(seeded.length, entry.seedsPerGender)
+      assert.ok(seeded.every((p) => p.ancestry === id && p.gender === gender))
+    }
+    assert.equal(Object.values(cases).flat().length, entry.appearancesEachFacing)
     assert.equal(entry.browser, 'passed')
     for (const evidence of [
       'review',
@@ -66,3 +78,46 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
     }
   })
 }
+
+test('catalog inputs and images match both reviews and the historical comparison', () => {
+  const { reviewPasses, delivery } = ledger
+  assert.deepEqual(
+    reviewPasses.map((pass) => pass.facing),
+    ['west', 'east']
+  )
+  const total = Object.values(ledger.ancestries).reduce((n, item) => n + item.appearancesEachFacing, 0)
+  assert.equal(total, delivery.appearancesEachFacing)
+  for (const pass of [
+    ...reviewPasses,
+    {
+      facing: 'compare',
+      report: delivery.beforeAfter,
+      config: delivery.beforeAfterConfig,
+    },
+  ]) {
+    const { order, mode, layout } = JSON.parse(readFileSync(join(sources, '..', pass.report), 'utf8'))
+    assert.equal(mode, pass.facing)
+    assert.deepEqual([...order].sort(), [...ancestryIds].sort())
+    const pages = loadCases(pass.config)
+    assert.deepEqual(Object.keys(pages).sort(), Object.keys(layout).sort())
+    if (mode !== 'compare') {
+      assert.equal(pass.newDefects, 0)
+      assert.deepEqual(
+        pages.heads.map((row) => row.cells[0].ancestry),
+        order
+      )
+      assert.equal(
+        Object.values(pages)
+          .flat()
+          .reduce((n, r) => n + r.cells.length, 0),
+        pass.cells
+      )
+    }
+    for (const [part, { rows, columns, sha256 }] of Object.entries(layout)) {
+      const name = mode + '-' + part + '.png'
+      assert.equal(pages[part].length, rows, name)
+      assert.equal(Math.max(...pages[part].map((r) => r.cells.length)), columns, name)
+      assert.equal(sha(readFileSync(join(sources, '../review/catalog', name))), sha256, name)
+    }
+  }
+})

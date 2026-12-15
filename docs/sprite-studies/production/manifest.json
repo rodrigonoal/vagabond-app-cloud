@@ -3,7 +3,30 @@
   "source": "source/manifest.json",
   "audit": "source-comparison.html",
   "reference": "../v2/assets/C-art.png",
-  "reviewPasses": [],
+  "reviewPasses": [
+    {
+      "pass": 1,
+      "facing": "west",
+      "revision": "243bff6",
+      "status": "reviewed",
+      "ancestries": 21,
+      "cells": 1167,
+      "report": "review/catalog/west.json",
+      "config": "review/catalog/west.json.gz",
+      "newDefects": 0
+    },
+    {
+      "pass": 2,
+      "facing": "east",
+      "revision": "243bff6",
+      "status": "reviewed",
+      "ancestries": 21,
+      "cells": 1167,
+      "report": "review/catalog/east.json",
+      "config": "review/catalog/east.json.gz",
+      "newDefects": 0
+    }
+  ],
   "ancestries": {
     "spark-kindled": {
       "status": "reviewed",
@@ -43,7 +66,8 @@
         "changedPixels": 3444208
       },
       "regressions": "63 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/spark-kindled/config.json.gz"
     },
     "draken": {
       "status": "reviewed",
@@ -66,14 +90,15 @@
         "At identical scale the tied hair, pointed ear and horn read better when the tall crystal passes between the ear and ponytail. See ears-before and ears-after. Removed two skin keys from the light leather hem, one from the horn and two from the long locks.",
         "Independent three-tone spine mask on all 15 tails. Compare ivory, lime and ice on plum scales in spines.png. Claws and cuffs retain their own colors."
       ],
-      "appearancesEachFacing": 5981,
+      "appearancesEachFacing": 6113,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 18892,
-        "changedPixels": 6624829
+        "renders": 19844,
+        "changedPixels": 6725163
       },
       "regressions": "61 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/draken/config.json.gz"
     },
     "orc": {
       "status": "reviewed",
@@ -100,14 +125,15 @@
         "Kept the rustic cream shirt and waistcoat intact. Painted eight outfits with hides, wrapped cloth, bone toggles and broad straps and six distinct armor bodies with asymmetrical iron guards, fur, leather wraps or heavy plate.",
         "Separated eye gold from the hair pin. Verified the full hand and collar masks, fitted both new long styles independently, and rebuilt all five travelers from saved choices in Chromium."
       ],
-      "appearancesEachFacing": 5845,
+      "appearancesEachFacing": 6152,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10788,
-        "changedPixels": 6568231
+        "renders": 12384,
+        "changedPixels": 6610467
       },
       "regressions": "57 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/orc/config.json.gz"
     },
     "goblin": {
       "status": "reviewed",
@@ -127,14 +153,15 @@
         "The first extraction placed the inner ear crease in the cloth channel. Reassigned it to skin and verified the hood can change color without affecting the ears.",
         "Preserved all illustrated Goblin designs. Independent review found a hood stitch and cloth patch following dye. Compare hood-before/after in sun and pearl. Protected the ears and switched the hanging sleeve at the painted seam when a wrist lifts. Compare cowl with habit in cuffs-before/after."
       ],
-      "appearancesEachFacing": 5418,
+      "appearancesEachFacing": 5706,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10456,
-        "changedPixels": 5694029
+        "renders": 11884,
+        "changedPixels": 5745634
       },
       "regressions": "59 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/goblin/config.json.gz"
     },
     "elf": {
       "status": "reviewed",
@@ -155,14 +182,15 @@
         "Keep the approved wavy blonde traveler, silk scarf and six suits. Keep both original concealed sweeps and the eight leaf, mantle and formal suits. Six illustrated open faces with their own painted irises replace stamped features. See pre-benchmark-all and all at the same scale.",
         "Separated the ponytail and rear locks from the cheek, restored the shadowed mantle and protected the ears. Compare mantles-before/after in rose and ear-before/after for waves and silk. The far crystal now clears the tip of the ear."
       ],
-      "appearancesEachFacing": 5445,
+      "appearancesEachFacing": 5729,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 13972,
-        "changedPixels": 4953956
+        "renders": 15400,
+        "changedPixels": 5057848
       },
       "regressions": "59 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/elf/config.json.gz"
     },
     "dwarf": {
       "status": "reviewed",
@@ -185,14 +213,15 @@
         "Separated the nose ink from beard dye, kept the temple highlights and ear shadows on different channels, reviewed all 28 beard previews and rechecked arm and equipment contact.",
         "Retain the gold bands and leather seams. The shaded fingers inside both cuffs had fixed brown pigments in each armor weight. Match them to the complexion. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 4842,
+      "appearancesEachFacing": 5108,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 11056,
-        "changedPixels": 5747525
+        "renders": 12232,
+        "changedPixels": 5834218
       },
       "regressions": "61 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/dwarf/config.json.gz"
     },
     "halfling": {
       "status": "reviewed",
@@ -226,7 +255,8 @@
         "changedPixels": 4065980
       },
       "regressions": "62 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/halfling/config.json.gz"
     },
     "fiend": {
       "status": "reviewed",
@@ -258,7 +288,8 @@
         "Reopened the silhouette comparison against Dwarf and Orc. In curls and high ponytail, tuck only the trailing section behind the pauldron. Keep horns, ear and inner coil in front. Compare locks-before/after in heavy armor.",
         "Replaced the cut-off crest with a complete illustrated face. Reclassified both ram horns and hair seams. Sixteen new individually illustrated heads add upright and swept horns for all eight cuts. Inspect horns.png against ram-before.png.",
         "All civilian and armored tails now follow skin tone, including the area behind a raised arm. Checked all three horn silhouettes, jaw variants, iris, marks and equipment.",
-        "A gold to jade pair exposed ochre stitching on the older civilian coats. Include those two keys in the garment edging while keeping skin and horns independent. See edging-before and edging-after."
+        "A gold to jade pair exposed ochre stitching on the older civilian coats. Include those two keys in the garment edging while keeping skin and horns independent. See edging-before and edging-after.",
+        "The editor cropped horn tips as if they were facial marks. Keep the whole head in each button. Compare selector-before to feminine-editor. The browser test checks all 24 silhouettes against their actual button bounds."
       ],
       "appearancesEachFacing": 6197,
       "seedsPerGender": 256,
@@ -267,7 +298,8 @@
         "changedPixels": 11953367
       },
       "regressions": "65 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/fiend/config.json.gz"
     },
     "changeling": {
       "status": "reviewed",
@@ -290,14 +322,15 @@
         "Fitted sixteen compact facial hair styles below the mask. Moved face paint on two exposed foreheads when it disappeared behind a moustache (masculine-pairs 44 and 16 others).",
         "Dwarf and Orc review. The trailing curl of feminine sweep crossed the upper arm in heavy armor. Recess its lower length behind the shoulder and retain the framing curls and white streak. See locks-before and locks-after in both facings."
       ],
-      "appearancesEachFacing": 4849,
+      "appearancesEachFacing": 5120,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 15192,
-        "changedPixels": 4622665
+        "renders": 16368,
+        "changedPixels": 4689313
       },
       "regressions": "59 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/changeling/config.json.gz"
     },
     "harpy": {
       "status": "reviewed",
@@ -334,7 +367,8 @@
         "changedPixels": 3909611
       },
       "regressions": "64 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/harpy/config.json.gz"
     },
     "centaur": {
       "status": "reviewed",
@@ -356,14 +390,15 @@
         "Painted six sets of torso armor and fitted horse barding with the high foreleg, all four hooves and the flowing tail. Fitted 16 facial hair cuts. Moved freckles up one pixel for tied hair after masculine-pairs 33 and centered the editor thumbnails on the shorter jaw.",
         "Two isolated skin points inside the mane changed with the face. Keep the hair highlight continuous on heads 1 and 7. Preserve the ears and the original equine silhouette. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 4827,
+      "appearancesEachFacing": 5094,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10272,
-        "changedPixels": 2636961
+        "renders": 11448,
+        "changedPixels": 2711338
       },
       "regressions": "59 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/centaur/config.json.gz"
     },
     "human": {
       "status": "reviewed",
@@ -402,7 +437,8 @@
         "changedPixels": 5048526
       },
       "regressions": "62 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/human/config.json.gz"
     },
     "air-kindled": {
       "status": "reviewed",
@@ -433,7 +469,8 @@
         "changedPixels": 3174432
       },
       "regressions": "62 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/air-kindled/config.json.gz"
     },
     "flame-kindled": {
       "status": "reviewed",
@@ -458,14 +495,15 @@
         "All six flame guard suits have red cuffs and ruby clasps. The replacement of the heavy dancer retires eight invalid keys. Checked all 56 hand positions and both facings.",
         "Replaced the two tall old crests with open faces and compact flames measured at the common chin height. Compare crests-before and review. Keep the requested tied fire and twin flames."
       ],
-      "appearancesEachFacing": 4972,
+      "appearancesEachFacing": 5096,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 12600,
-        "changedPixels": 4347185
+        "renders": 13384,
+        "changedPixels": 4476535
       },
       "regressions": "61 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/flame-kindled/config.json.gz"
     },
     "frost-kindled": {
       "status": "reviewed",
@@ -485,14 +523,15 @@
         "Registered six new winter suits with the snowflake clasp, asymmetric pelt, leather, mail and plate. Aligned the wide cuff on the masculine ranger. Compare ranger and ranger-after with crest and light armor.",
         "The masculine mantle already concealed the far hand. Preserved the entire lower edge under lifted arms. Compare mantle-before and mantle-after with sweep and mantle. In both sets poses include empty hands, both on axe, staff and shield."
       ],
-      "appearancesEachFacing": 4816,
+      "appearancesEachFacing": 5082,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 12152,
-        "changedPixels": 4382460
+        "renders": 13328,
+        "changedPixels": 4439764
       },
       "regressions": "58 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/frost-kindled/config.json.gz"
     },
     "golem": {
       "status": "reviewed",
@@ -509,14 +548,15 @@
         "Kept the original eight heads and eight bodies pixel for pixel in silhouette. Restored lamp masks, including each tiny far eye, by reading lime stone and yellow separately at source resolution. Recovered gold and dark outlines on the crown, gems and clothing.",
         "The six stone guard suits keep exposed joints, fists and feet with asymmetric sashes, curved guards and an inset plate. The second cuff in the masculine row initially recolored the tops of the fists as metal. Compare medium and medium-after with crown and medium armor on both facings."
       ],
-      "appearancesEachFacing": 4776,
+      "appearancesEachFacing": 5038,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 8928,
-        "changedPixels": 12028116
+        "renders": 10104,
+        "changedPixels": 12148796
       },
       "regressions": "58 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/golem/config.json.gz"
     },
     "kobold": {
       "status": "reviewed",
@@ -537,14 +577,15 @@
         "New smith and scout armors replace the original generic plates including 128 invalid keys. Added one painted tail root per armor to expose behind lifted arms.",
         "Compare armor-before, armor-draft and armor-after. Both bases have azure scales, moss tail and rose fabric with empty hands, bow, axe, sword and staff. The last pass removed the cuff seam from the painted section and covered the feminine hip."
       ],
-      "appearancesEachFacing": 4882,
+      "appearancesEachFacing": 5160,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 9656,
-        "changedPixels": 5816215
+        "renders": 10832,
+        "changedPixels": 5892100
       },
       "regressions": "59 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/kobold/config.json.gz"
     },
     "grimalkin": {
       "status": "reviewed",
@@ -566,14 +607,15 @@
         "Kept the gold edge and fabric below the far paw on both court hems. Compare court and gown before and after, masculine sides and feminine curls.",
         "Separate the tips of the masculine paws from leather shades inside the knuckles on all three illustrated suits. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 4786,
+      "appearancesEachFacing": 5050,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10456,
-        "changedPixels": 10186873
+        "renders": 11632,
+        "changedPixels": 10295351
       },
       "regressions": "61 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/grimalkin/config.json.gz"
     },
     "lepus": {
       "status": "reviewed",
@@ -591,14 +633,15 @@
         "Six fitted courier suits with separate hocks, broad feet and cream tails. Measured each cuff against the white puff in coal fur and rose cloth with bow, axe, sword and staff. Compare civil-before/after and armor-before/after for the exposed tails.",
         "Kept the original ear silhouettes. Register a raised staff outside the hanging ear on heads 3 and 7. See ears-before and ears-after with both civilian and heavy outfits."
       ],
-      "appearancesEachFacing": 4786,
+      "appearancesEachFacing": 5050,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10456,
-        "changedPixels": 7387169
+        "renders": 11632,
+        "changedPixels": 7448791
       },
       "regressions": "59 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/lepus/config.json.gz"
     },
     "acid-kindled": {
       "status": "reviewed",
@@ -615,14 +658,15 @@
         "Preserved the eight original droplet faces and eight robe outlines. Voted gold irises separately from lime, removed the stray eye flecks on the swirl, and separated teal panels and outline from gold and skin.",
         "Illustrated six suits with continuous wavy puddles, tapered and broad postures. Compare staff-before/after with feminine swirl and vest. Civil-equipped and civil-adjusted show the far scarf, satchel and hems with raised arms in jade, rose and azure."
       ],
-      "appearancesEachFacing": 4770,
+      "appearancesEachFacing": 5032,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 7400,
-        "changedPixels": 9091633
+        "renders": 8576,
+        "changedPixels": 9240246
       },
       "regressions": "59 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/acid-kindled/config.json.gz"
     },
     "water-kindled": {
       "status": "reviewed",
@@ -640,14 +684,27 @@
         "Illustrated the six reef suits with independent bare feet and offset hems. Fins stay in front of tall props. Only the low trailing curl of the feminine swirl tucks behind the shoulder. See civil and armor equipped vs adjusted in ice, rose and sun.",
         "Compare the original foam edge on head 6. Restore its two shaded keys at 25,28 and 12,32 instead of tinting them with the skin. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 4762,
+      "appearancesEachFacing": 5024,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 5872,
-        "changedPixels": 4217893
+        "renders": 7048,
+        "changedPixels": 4396816
       },
       "regressions": "61 passed",
-      "browser": "passed"
+      "browser": "passed",
+      "config": "review/water-kindled/config.json.gz"
+    }
+  },
+  "delivery": {
+    "gallery": "gallery.html",
+    "review": "review.md",
+    "beforeAfter": "review/catalog/compare.json",
+    "beforeAfterConfig": "review/catalog/compare.json.gz",
+    "travelers": "review/travelers/travelers.png",
+    "appearancesEachFacing": 111947,
+    "colors": {
+      "renders": 274988,
+      "changedPixels": 127308504
     }
   }
 }
