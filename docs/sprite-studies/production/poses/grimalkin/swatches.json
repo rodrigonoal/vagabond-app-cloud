@@ -1,0 +1,41 @@
+{
+  "baseline": "f815b9b7",
+  "samples": {
+    "honey": {
+      "pixels": 766,
+      "changed": 0,
+      "original": 1.75,
+      "revised": 1.75
+    },
+    "pearl": {
+      "pixels": 766,
+      "changed": 0,
+      "original": 2.68,
+      "revised": 2.68
+    },
+    "umber": {
+      "pixels": 766,
+      "changed": 0,
+      "original": 6.3,
+      "revised": 6.3
+    },
+    "coal": {
+      "pixels": 766,
+      "changed": 0,
+      "original": 8.51,
+      "revised": 8.51
+    },
+    "stone": {
+      "pixels": 766,
+      "changed": 766,
+      "original": 1.08,
+      "revised": 7.07
+    },
+    "copper": {
+      "pixels": 766,
+      "changed": 0,
+      "original": 5.8,
+      "revised": 5.8
+    }
+  }
+}

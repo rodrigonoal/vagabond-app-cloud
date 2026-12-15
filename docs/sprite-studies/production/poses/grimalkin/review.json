@@ -6,10 +6,11 @@
   "sha256": "719ce380acc1dd6d74a79953215dbde734c77ed9b8149dd4dd11f30c0f2e291f",
   "errors": {},
   "notes": [
-    "Raised near wrist and a tucked far grip leave space for the curled tail. The old civilian backing lost ink at the lower curl. Registered the matching illustrated Grimalkin tail sections under all eight civilian outfits, including the long coat, and fitted all fourteen wrist clearances to the paw rows. Confirmed matching paw colors and an intact curl in both directions."
+    "Raised near wrist and a tucked far grip leave space for the curled tail. The old civilian backing lost ink at the lower curl. Registered the matching illustrated Grimalkin tail sections under all eight civilian outfits, including the long coat, and fitted all fourteen wrist clearances to the paw rows. Confirmed matching paw colors and an intact curl in both directions.",
+    "Changed only the optional stone tabby stripes. Compared against the original shadow at index 55 on all eight heads. The 766 stripe pixels now match the cream muzzle. The other five coats, unmarked portraits and outlines are unchanged."
   ],
-  "browser": "  1 passed (35.4s)",
+  "browser": "  1 passed (44.6s)",
   "expanded": "grimalkin 5302 x2 ok",
   "frozen": "grimalkin 1608 x2 ok",
-  "environment": "  1 passed (23.7s)"
+  "environment": "  1 passed (34.0s)"
 }

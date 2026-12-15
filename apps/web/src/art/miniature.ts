@@ -362,7 +362,9 @@ function features(
   const region = contrastingSkin(id, a, head, tile)
   const light = !(id === 'golem' && a.skin === 'stone') && parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
   const highContrast = a.detail === 'paint' || id === 'lepus' || id === 'golem'
-  const shade = highContrast ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
+  let shade = highContrast ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
+  // The tabby pattern replaces the shadow (55), well below the stone midtone.
+  if (a.detail === 'spots' && id === 'grimalkin' && a.skin === 'stone') shade = fixed[16]
   if (region) {
     const left = f.x - f.w / 2, top = f.bottom - f.H
     b.index?.(highContrast ? 10 : 5)

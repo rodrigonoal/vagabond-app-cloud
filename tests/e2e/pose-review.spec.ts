@@ -56,8 +56,9 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           : {
               ...defaults,
               ...(ancestry === 'acid-kindled' && i >= 4 ? { skin: options.skin[i] } : {}),
+              ...(ancestry === 'grimalkin' ? { skin: 'stone', detail: 'spots' } : {}),
               outfit: ancestry === 'halfling' && i === 1 ? 'scarf' : options.outfit[i % options.outfit.length],
-              hair: options.hair[(['harpy', 'acid-kindled', 'kobold'].includes(ancestry) ? Math.floor(i / 2) : i) % options.hair.length],
+              hair: options.hair[(['harpy', 'acid-kindled', 'kobold', 'grimalkin'].includes(ancestry) ? Math.floor(i / 2) : i) % options.hair.length],
             },
         purchases: items.map((id) => ({ id, quantity: 1 })),
         weapons: items.map((item, k) => ({

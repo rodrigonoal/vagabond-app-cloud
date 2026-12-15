@@ -83,7 +83,9 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           const actual = tone === p.appearance[key] ? original : render(probe)
           const pale = !(ancestry === 'golem' && tone === 'stone') && ((values[1] >> 8) & 255) >= 122
           for (const [n, k] of offsets) {
-            if (k === -5) expected[n] = pale ? 0x6c3e42 : 0xf6b576
+            if (k === -5 && ancestry === 'grimalkin' && tone === 'stone' && p.appearance.detail === 'spots')
+              expected[n] = 0xfff0bb
+            else if (k === -5) expected[n] = pale ? 0x6c3e42 : 0xf6b576
             else if (k === -10) expected[n] = pale ? 0x973044 : 0xfff0bb
             else expected[n] = values[k % values.length]
           }
@@ -115,6 +117,17 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
             if (options.wingColor) compare({ ...id, appearance: { ...appearance, wingColor: 'ice' } }, ['dye', 'wingColor'])
             compare({ ...id, appearance }, beard === 'none' ? Object.keys(bands) : ['dye', 'skin'])
           }
+    // Check adaptive skin ink, visible irises, facial hair and accessories
+    // against every facial palette on each cut, jaw and horn combination.
+    if (process.env.ART_CHECK_MARKS)
+      for (const hornShape of options.hornShape ?? [undefined])
+        for (const hair of options.hair)
+          for (const beard of options.beard)
+            for (const detail of options.detail) {
+              if (detail === 'plain') continue
+              const appearance = { ...defaults, hair, beard, detail, hornShape }
+              compare({ ...id, appearance }, ['skin', 'dye', 'eyes', 'lightningColor', 'hornColor'])
+            }
     // Full grip matrix includes both hands, all outfits and armor.
     for (const p of cases[gender + '-grips'])
       for (const outfit of new Set([p.appearance.outfit, ...options.outfit.slice(4)])) {
