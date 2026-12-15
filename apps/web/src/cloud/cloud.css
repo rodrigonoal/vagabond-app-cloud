@@ -214,7 +214,32 @@
 .hero-inspection-meta { display: flex; flex-wrap: wrap; gap: .3rem .6rem; margin: .3rem 0 0; color: var(--muted); }
 .hero-inspection-meta span { color: var(--accent); font-weight: 650; }
 .hero-sheet-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
-.portrait-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-bottom: .75rem; }
+.portrait-dialog .MuiDialog-paper:not(.MuiDialog-paperFullScreen) { max-inline-size: 53rem; }
+.portrait-dialog.play-dialog .play-dialog-heading { padding-block: .4rem; gap: .8rem; }
+.portrait-dialog .play-dialog-heading h2 { flex: 1; font-size: clamp(1.35rem, 3vw, 1.7rem); }
+.portrait-modes { display: flex; gap: .35rem; }
+.portrait-dialog .portrait-modes button { padding: .3rem .75rem; }
+.portrait-miniature .MuiDialog-paper:not(.MuiDialog-paperFullScreen) { block-size: 30.5rem; }
+.portrait-dialog.portrait-miniature .MuiDialogContent-root {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  min-block-size: 0;
+  scrollbar-gutter: auto;
+}
+.portrait-dialog .hero-portrait-error { padding: .35rem .8rem; }
+@media (max-width: 39rem) and (min-height: 28rem), (max-width: 32rem) {
+  .portrait-dialog.play-dialog .play-dialog-heading { flex-wrap: wrap; gap: 0; padding: 0 .75rem .4rem; }
+  .portrait-modes { order: 1; inline-size: 100%; }
+  .portrait-dialog .portrait-modes button { flex: auto; padding-inline: .35rem; }
+  .portrait-miniature .MuiDialogActions-root button { flex: 1; }
+}
+@media (max-height: 44rem) {
+  .portrait-dialog.play-dialog .MuiDialogActions-root { padding-block: .25rem; }
+}
+@media (max-height: 32rem) {
+  .portrait-dialog.play-dialog .play-dialog-heading { padding-block: .15rem; }
+}
 .hero-portrait-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -261,7 +286,15 @@
   border-radius: .3rem;
   background: transparent;
 }
-.character-heading .hero-portrait { width: 5.75rem; border-color: var(--border); }
+.character-heading .character-portrait-display { width: 5.75rem; }
+.character-heading .hero-portrait { width: 100%; border-color: var(--border); }
+.character-portrait-display > .pixel-sprite { display: block; width: 100%; height: auto; }
+.character-portrait-display > .pixel-sprite ~ .character-portrait-button .character-portrait-edit {
+  top: -.25rem;
+  bottom: auto;
+  width: 1.25rem;
+  height: 1.25rem;
+}
 .character-portrait-display:focus-within .hero-portrait { border-color: var(--accent); }
 .character-portrait-edit {
   position: absolute;
@@ -284,7 +317,7 @@
   .heroes-sign-in { margin-top: 1rem; }
 }
 @media (max-width: 44rem), (max-width: 70rem) and (pointer: coarse) {
-  .character-heading .hero-portrait { width: clamp(4.75rem, 22.5vw, 5.5rem); }
+  .character-heading .character-portrait-display { width: clamp(4.75rem, 22.5vw, 5.5rem); }
 }
 @media (max-width: 32rem) {
   .hero-portrait-editor { gap: .65rem; }

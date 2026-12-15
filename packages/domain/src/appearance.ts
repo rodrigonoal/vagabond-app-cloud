@@ -49,9 +49,10 @@ export type Appearance = {
   spineColor?: Color | 'ivory'
   trimColor?: Color
   lightningColor?: Color
-  hornShape?: 'ram' | 'upright' | 'swept'
+  hornShape?: 'ram' | 'upright' | 'swept' | 'curved' | 'forked'
+  tailStyle?: 'spined' | 'tailless'
   hornColor?: Color | 'ivory'
-  tailColor?: Color | 'element' | 'skin'
+  tailColor?: Color | 'element'
   hair:
     | (typeof hairStyles)[number]
     | 'hood'
@@ -414,6 +415,18 @@ function look(
   return { hair, outfit, skin, dye, eyes, fabric, beard, detail: 'plain', ...(hornColor && { hornColor }) }
 }
 const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appearance>]>> = {
+  'orc': [
+    look('crest', 'vest', 'stone', 'copper', 'crimson', 'copper'),
+    look('crop', 'scarf', 'moss', 'coal', 'sun', 'rust'),
+  ],
+  'centaur': [
+    look('crop', 'vest', 'bronze', 'coal', 'teal', 'walnut'),
+    look('tied', 'robe', 'sand', 'pearl', 'azure', 'pine'),
+  ],
+  'harpy': [
+    look('tuft', 'robe', 'honey', 'plum', 'teal', 'teal'),
+    look('crest', 'mantle', 'umber', 'coal', 'teal', 'pearl'),
+  ],
   'dwarf': [
     look('crop', 'mantle', 'sand', 'copper', 'moss', 'pine', 'full'),
     look('tied', 'vest', 'honey', 'sun', 'teal', 'indigo'),
@@ -431,8 +444,8 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
     look('tied', 'court', 'pearl', 'indigo', 'moss', 'pine'),
   ],
   'goblin': [
-    look('hood', 'habit', 'moss', 'umber', 'sun', 'coal'),
-    look('hood', 'vest', 'jade', 'coal', 'sun', 'indigo'),
+    look('hood', 'vest', 'moss', 'umber', 'sun', 'plum'),
+    look('tied', 'mantle', 'jade', 'sun', 'sun', 'copper'),
   ],
   'golem': [
     look('crown', 'vest', 'stone', 'copper', 'ice', 'copper'),
@@ -480,6 +493,31 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
   ],
 }
 
+// Garment accents for the two starting looks, masculine then feminine.
+const initialTrim: Record<Origin, [Color, Color]> = {
+  elf: ['pearl', 'rose'],
+  dwarf: ['gold', 'ice'],
+  goblin: ['copper', 'copper'],
+  halfling: ['pearl', 'rose'],
+  orc: ['gold', 'indigo'],
+  fiend: ['crimson', 'ice'],
+  draken: ['azure', 'gold'],
+  kobold: ['crimson', 'crimson'],
+  grimalkin: ['jade', 'pearl'],
+  lepus: ['crimson', 'teal'],
+  centaur: ['teal', 'gold'],
+  harpy: ['pearl', 'pearl'],
+  changeling: ['jade', 'gold'],
+  golem: ['gold', 'azure'],
+  'flame-kindled': ['rose', 'gold'],
+  'water-kindled': ['teal', 'pearl'],
+  'acid-kindled': ['plum', 'indigo'],
+  'air-kindled': ['pearl', 'azure'],
+  'frost-kindled': ['azure', 'ice'],
+  'spark-kindled': ['pearl', 'gold'],
+  human: ['jade', 'gold'],
+}
+
 export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'bestiary' = 'player') {
   const id = originId(ancestry)
   const body = bases[id]
@@ -501,11 +539,11 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
       hornColor: ['slate', 'ivory', ...drakenColors, 'walnut'] as const,
     }),
     ...(id === 'draken' && {
+      hornShape: ['curved', 'ram', 'forked'] as const,
+      tailStyle: ['spined', 'tailless'] as const,
       hornColor: ['ivory', ...drakenColors, 'walnut'] as const,
       spineColor: ['ivory', ...drakenColors, 'walnut'] as const,
-    }),
-    ...((id === 'draken' || scaled) && {
-      tailColor: [scaled ? 'skin' : 'element', ...drakenColors, 'moss'] as const,
+      tailColor: ['element', ...drakenColors, 'moss'] as const,
     }),
     skin: [...new Set(body.skins)],
     hair: extraHair ? [...hair, extraHair] : hair,
@@ -517,11 +555,10 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
-    ...(preset === 'player' && { trimColor: 'gold' }),
+    ...(preset === 'player' && { trimColor: initialTrim[id][Number(feminine)] }),
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
-    ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element', spineColor: 'ivory' }),
+    ...(id === 'draken' && { hornShape: 'curved', hornColor: 'ivory', tailStyle: 'spined', tailColor: 'element', spineColor: 'ivory' }),
     ...(id === 'fiend' && preset === 'player' && { hornShape: 'ram', hornColor: 'slate' }),
-    ...(scaled && { tailColor: 'skin' }),
     skin: body.skins[0],
     hair: feminine ? alternateHair[id] ?? body.hair : body.hair,
     dye: body.dye,
@@ -553,6 +590,8 @@ export function normalizeAppearance(
 ): Appearance {
   const { defaults, options } = catalog(identity, preset)
   if (raw && typeof raw === 'object') {
+    // Older saved outfits and registered bestiary portraits predate the trim selector.
+    if (preset === 'player' && 'outfit' in raw && (!('trimColor' in raw) || raw.trimColor === undefined)) delete defaults.trimColor
     for (const key of Object.keys(options) as (keyof Appearance)[]) {
       let value = (raw as Record<string, unknown>)[key]
       if (typeof value === 'string' && !(options[key] as readonly string[]).includes(value)) {
@@ -587,7 +626,6 @@ export function normalizeAppearance(
   }
   return defaults
 }
-
 // Each fabric has a small harmonized set of accents. Seed mixing keeps
 // adjacent seeds independent even for the first choice.
 const accents: Partial<Record<Color, Color[]>> = {
@@ -626,6 +664,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
   const scales = {
     ...(o.lightningColor && { lightningColor: pick(o.lightningColor) }),
     ...(o.hornShape && { hornShape: pick(o.hornShape) }),
+    ...(o.tailStyle && { tailStyle: pick(o.tailStyle) }),
     ...(o.hornColor && { hornColor: pick(o.hornColor) }),
     ...(o.spineColor && { spineColor: pick(o.spineColor) }),
     ...(o.tailColor && { tailColor: pick(o.tailColor) }),

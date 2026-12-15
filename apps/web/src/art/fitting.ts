@@ -1,4 +1,4 @@
-import type { Origin } from '@vagabond/domain/appearance'
+import type { Appearance, Origin } from '@vagabond/domain/appearance'
 
 // Pixel coordinates in the 96px canvas. Hair, ears and horns are integral to each
 // head, so they move with its bottom center. The side anchor seats rings.
@@ -34,24 +34,24 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [51, 60, 72, 48, 46, 46, 68, 51],
   ],
   halfling: [
-    [48, 65, 64, 52, 47, 52, 61, 53],
+    [48, 64, 54, 51, 46, 48, 60, 55],
     [47.5, 61, 51, 48, 45, 46, 63, 51],
     [48, 62, 52, 49, 43, 47, 61, 55],
     [47.5, 61, 55, 48, 45, 46, 63, 51],
     [47.5, 61, 55, 42, 46, 47, 63, 52],
     [50.5, 61, 61, 41, 46, 47, 63, 53],
     [47, 62, 54, 48, 44, 47, 62, 55],
-    [49, 78, 57, 61, 44, 48, 59, 50],
+    [47.5, 72, 55, 57, 45, 45, 60, 51],
   ],
   orc: [
     [48.5, 61, 59, 66, 48, 39, 69, 40],
     [48.5, 61, 53, 45, 47, 39, 67, 42],
     [45.5, 61, 63, 53, 46, 39, 69, 41],
     [49, 61, 54, 43, 47, 40, 67, 43],
-    [45.5, 76, 67, 71, 49, 40, 64, 44],
-    [44.5, 61, 53, 55, 46, 42, 65, 44],
-    [45.5, 61, 63, 56, 47, 40, 64, 44],
-    [51.5, 63, 65, 62, 46, 41, 65, 41],
+    [45.5, 77, 63, 72, 48, 37, 67, 45],
+    [47, 72, 64, 71, 47, 41, 66, 44],
+    [43.5, 62, 65, 57, 49, 40, 66, 43],
+    [48.5, 70, 63, 66, 46, 43, 66, 46],
   ],
   fiend: [
     [50, 61, 64, 54, 42, 45, 66, 49],
@@ -61,7 +61,7 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [49, 66, 68, 59, 44, 46, 65, 47],
     [48.5, 62, 61, 53, 42, 46, 57, 47],
     [51, 74, 64, 67, 41, 46, 63, 47],
-    [54.5, 63, 71, 58, 41, 47, 62, 48],
+    [52, 63, 66, 57, 41, 47, 62, 47],
   ],
   draken: [
     [46, 61, 62, 55, 45, 47, 66, 49],
@@ -104,24 +104,24 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [50, 62, 70, 40, 48, 48, 61, 35],
   ],
   centaur: [
-    [35, 46, 51, 40, 33, 37, 47, 39],
-    [37, 46, 51, 40, 32, 38, 46, 40],
-    [35, 58, 51, 49, 32, 37, 46, 39],
-    [35, 46, 51, 40, 31, 37, 46, 38],
-    [35, 49, 49, 40, 31, 37, 46, 39],
-    [37, 49, 49, 40, 31, 37, 45, 39],
-    [35, 58, 49, 49, 32, 36, 46, 39],
-    [35, 46, 49, 40, 32, 35, 46, 37],
+    [35, 45, 54, 45, 33, 31, 40, 12],
+    [38.5, 45, 49, 45, 33, 31, 40, 12],
+    [35.5, 54, 45, 53, 32, 31, 42, 12],
+    [37.5, 45, 47, 47, 32, 31, 41, 13],
+    [38.5, 48, 59, 46, 31, 32, 39, 12],
+    [37, 47, 48, 49, 32, 31, 37, 13],
+    [36, 56, 46, 56, 32, 31, 42, 10],
+    [34.5, 45, 51, 43, 32, 32, 39, 13],
   ],
   harpy: [
-    [58, 63, 64, 42, 43, 50, 57, 52],
-    [49.5, 61, 61, 50, 43, 51, 57, 52],
-    [48.5, 61, 61, 59, 42, 51, 56, 53],
-    [46, 61, 60, 54, 43, 50, 57, 52],
+    [54, 61, 60, 43, 42, 49, 54, 51],
+    [48, 61, 56, 51, 43, 49, 56, 50],
+    [50, 61, 56, 55, 43, 49, 55, 50],
+    [46.5, 61, 57, 55, 43, 48, 56, 50],
     [48, 65, 62, 48, 43, 51, 60, 53],
-    [48, 68, 60, 59, 43, 51, 58, 53],
+    [47, 63, 58, 55, 43, 48, 56, 50],
     [45.5, 75, 57, 59, 43, 50, 58, 54],
-    [47, 64, 60, 51, 44, 52, 58, 56],
+    [47, 61, 58, 54, 43, 48, 57, 51],
   ],
   changeling: [
     [51, 61, 58, 56, 47, 47, 59, 49],
@@ -184,14 +184,14 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [60, 64, 72, 54, 41, 48, 56, 51],
   ],
   'frost-kindled': [
-    [46, 55, 61, 51, 46, 46, 61, 47],
+    [45.5, 54, 61, 55, 40, 38, 58, 44],
     [45.5, 61, 59, 60, 40, 44, 58, 50],
     [46, 61, 58, 59, 41, 45, 61, 50],
     [48, 61, 56, 60, 40, 44, 60, 50],
     [47.5, 76, 55, 70, 41, 45, 59, 50],
     [50.5, 65, 61, 63, 42, 45, 61, 49],
     [47.5, 65, 65, 58, 41, 46, 58, 51],
-    [51, 65, 61, 54, 45, 46, 60, 46],
+    [47.5, 64, 55, 66, 41, 37, 56, 43],
   ],
   'spark-kindled': [
     [45.5, 62, 57, 60, 44, 49, 57, 49],
@@ -214,11 +214,11 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [56.5, 61, 67, 56, 43, 45, 59, 51],
   ],
   elf: [
-    [47, 51, 67, 45, 45, 40, 64, 40],
+    [47, 49, 58, 49, 43, 34, 59, 36],
     [47, 62, 60, 50, 42, 49, 57, 50],
     [50, 61, 56, 46, 43, 49, 57, 49],
     [50, 61, 54, 52, 43, 49, 60, 49],
-    [47, 49, 66, 44, 45, 37, 63, 36],
+    [52.5, 49, 59, 47, 43, 32, 61, 33],
     [46, 61, 56, 45, 42, 49, 55, 50],
     [49, 73, 52, 52, 43, 51, 60, 49],
     [54.5, 64, 61, 50, 43, 50, 60, 50],
@@ -270,8 +270,8 @@ export const bodies: Record<Origin, [Body, Body]> = {
     [78, 55, 32, 0, 0, 0, 0],
   ],
   harpy: [
-    [90, 46, 48, 0, 0, 0, 0],
-    [88, 47, 48, 0, 0, 0, 0],
+    [90, 53, 48, 0, 0, 0, 0],
+    [88, 54, 48, 0, 0, 0, 0],
   ],
   changeling: [
     [59, 47, 48, 0, 0, 0, 0],
@@ -330,22 +330,54 @@ export const earClearance: Partial<Record<Origin, { angle: number; pivot?: numbe
 // Native iris coordinates and, where needed, the trailing lock on each
 // illustrated horn variant. A full portrait keeps the hairline continuous.
 export const infernalFaces: [number, number, [number, number]?][] = [
-  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45], [23,42,[47,36]],
-  [20,39], [25,37], [21,42], [21,38], [28,43,[49,47]], [25,40], [20,43], [22,42,[47,38]],
+  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45], [20,46,[43,37]],
+  [20,39], [25,37], [21,43], [21,38], [28,43,[49,47]], [25,40], [20,43], [21,44,[45,34]],
 ]
 
-// Origins of rear locks, in the unscaled head plate. Only the tucked
-// lock falls behind the collar. The near curl and bound plaits stay in front.
+// Mouth relative to the painted iris on the upright and swept sets.
+// The separate portraits have different smiles even with their eyes aligned.
+export const infernalMouth: Record<number, [number, number]> = {
+  0: [1, 8], 1: [1, 7], 2: [1, 6], 3: [1, 7],
+  8: [2, 7], 9: [1, 7], 10: [3, 6], 11: [1, 6],
+}
+
+// Draken complete crown variants. Each tuple is the center of the iris,
+// the earring socket and, if needed, the start of the rear hair layer.
+// Four male heads, four female heads and the traveling ringlets per sheet.
+// prettier-ignore
+export const drakenFaces: [number, number, number, number, [number, number]?][] = [
+  [28,38,47,41], [24,45,43,48,[51,19]], [28,47,48,50], [30,36,49,39],
+  [28,35,48,39,[0,51]], [28,32,45,36], [27,41,46,45,[44,47]], [27,36,46,39], [29,37,52,40,[41,45]],
+  [29,43,47,46], [24,45,42,48,[48,21]], [25,47,43,50], [28,41,47,44],
+  [27,38,47,41,[0,53]], [27,35,45,38], [26,42,45,46,[43,48]], [28,39,47,42], [30,39,52,43,[41,48]],
+]
+
+// Top left in each Raijin head, with the original painted cup
+// on the near iris and its strap rising toward the far temple.
+export const raijinPatch: Partial<Record<Appearance['hair'], [number, number]>>[] = [
+  { crop: [9, 40], crest: [4, 41], tied: [2, 38], braids: [1, 40] },
+  { crop: [9, 37], crest: [12, 36], tied: [1, 35], braids: [4, 37], streak: [10, 38] },
+]
+
+// Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
-  fiend: { 4: [51, 43], 7: [49, 34] },
+  fiend: { 4: [51, 43], 7: [44, 32] },
   changeling: { 4: [35, 42] },
-  draken: { 1: [52, 18], 6: [53, 19] },
-  elf: { 0: [36, 46], 4: [38, 42], 7: [39, 38] },
+  draken: { 1: [52, 18], 4: [0, 56], 6: [0, 58] },
+  elf: { 0: [32, 41], 4: [30, 35], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
-  'frost-kindled': { 6: [36, 44], 7: [0, 55] },
+  'frost-kindled': { 6: [36, 44], 7: [0, 57] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
-  harpy: { 4: [37, 36], 5: [31, 44] },
-  centaur: { 2: [30, 57], 4: [28, 37], 6: [29, 56] },
+  harpy: { 0: [34, 36], 4: [37, 36], 5: [35, 44], 6: [0, 56] },
+  orc: { 4: [0, 62], 5: [34, 54] },
+  centaur: { 2: [25, 45], 4: [27, 38], 6: [21, 43] },
+}
+
+// Extra cuts share face landmarks with other heads. Follow the lower edge
+// of the ear, the turn of the jaw and the underside of the chin on the mane.
+type LockSteps = Partial<Record<Appearance['hair'], [left: number, top: number][]>>
+export const extraLocks: Partial<Record<Origin, LockSteps>> = {
+  orc: { braids: [[41, 51]], ringlets: [[40, 52], [35, 60], [0, 65]] },
 }
 
 // The last fur row above a Grimalkin paw separates it from the tail.
@@ -364,9 +396,8 @@ export const habitCuffs = {
   farStart: [57, 56, 55, 55, 55, 55, 55, 55, 55, 55, 55, 56, 56, 57, 58, 60, 63, 64],
 }
 
-// First row of exposed Harpy talons in each body and armor plate.
-// Their yellow highlights share the same source pigments as garment trim.
-export const harpyTalons = [40, 40, 41, 42, 48, 47, 48, 48, 51, 50, 51, 51, 50, 49]
+// Civilian hems share gold with Harpy talons. Armor has separate blue trim.
+export const harpyTalons = [41, 41, 41, 41, 40, 40, 39, 42]
 
 // The cuff edge is measured in the original civilian tile. The hem and
 // the optional panel beneath the lifted hand use native pose coordinates.
@@ -397,8 +428,5 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
 
 /** Reviewed source heads where the fringe intentionally hides both eyes. */
 export const concealed: Partial<Record<Origin, string[][]>> = {
-  elf: [['sweep'], ['sweep']],
-  'frost-kindled': [['sweep'],['tips']],
   'flame-kindled': [['sweep'],[]],
-  halfling: [['crop'], ['braids']],
 }

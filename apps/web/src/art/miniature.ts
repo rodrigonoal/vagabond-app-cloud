@@ -1,4 +1,5 @@
-import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, harpyTalons, rearLocks } from './fitting'
+import { accented, hasAccent, registerAccent } from './garment-accents'
+import { armorRoots, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -44,7 +45,8 @@ import equipment from './atlas/extras.txt?raw'
 // Indexed raster plates. Each group of rows is a tightly trimmed component.
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
 // carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
-// and reptilian tail scales (62..64), horns (65..67) and horn shine (68). There is no RGB-based mask inference.
+// tail scales (62..64), horns and shine (65..68), lightning (69) and spines (70..72).
+// Slots 73..77 are reserved for registered garment accents.
 const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~[]+'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
@@ -96,7 +98,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
   draken: [32, 37, 33, 43, 48, 44],
   goblin: [37, 28, 42, 34, 57, 36],
   elf: [30, 36, 34, 41, 46, 38],
-  orc: [24, 43, 35, 48, 44, 44, 22],
+  orc: [24, 43, 35, 48, 44, 44],
 }
 // Native wrist centers measured on the indexed outfit. The seventh
 // row, when present, belongs to the extra civilian outfit.
@@ -113,7 +115,6 @@ const wrists: Partial<Record<Origin, Wrists[]>> = {
   'air-kindled': [[27,71,66,71],[27,71,68,72],[27,71,65,71],[29,62,65,63],[29,63,65,63],[29,63,64,63]],
   'human': [[23,70,69,69],[23,69,68,69],[23,69,71,69],[25,67,66,67],[24,68,68,68],[25,67,66,67]],
   'centaur': [[14,56,46,57],[14,56,45,57],[14,57,44,57],[16,55,46,55],[17,54,45,55],[17,54,45,55]],
-  'harpy': [[27,71,68,71],[26,70,67,70],[26,70,67,70],[30,65,64,65],[30,65,63,65],[29,65,64,65]],
   'changeling': [[24,70,69,70],[24,70,69,70],[24,70,69,70],[26,66,68,66],[26,66,67,66],[25,67,68,67]],
   'fiend': [[26,71,66,71],[26,71,67,71],[26,71,67,71],[28,67,65,67],[28,67,64,66],[27,67,64,67]],
   'halfling': [[26,75,66,75],[26,75,66,75],[26,75,67,75],[28,72,66,72],[28,72,66,72],[28,73,66,72]],
@@ -174,39 +175,29 @@ const plates: Record<Origin, Tile[]> = {
   human: plate(human),
   elf: plate(elf),
 }
-// Reserve the gold keys only on garment plates. A face, a held item or a
-// tail can use the same pigments without taking the chosen trim color.
-// Older coats also use warm ochres for the same edging.
-const trimmed = new WeakSet<Tile>()
-function registerTrim(tile: Tile, ochre = false, hem = tile.length) {
-  for (const row of tile.slice(0, hem)) {
-    for (let x = 0; x < row.length; x++) {
-      const key = row[x]
-      if (key >= 13 && key <= 15) row[x] = 73 + key - 13
-      else if (ochre && (key === 7 || key === 8)) row[x] = 76 + key - 7
-      else continue
-      trimmed.add(tile)
-    }
-  }
+const drakenHorns = plates.draken.slice(16, 34)
+const withoutTail = plates.draken.slice(34, 49)
+withoutTail.forEach((tile, slot) => registerAccent(tile, 'draken', slot, digits))
+
+// Keep the original plates for portraits saved before garment colors were selectable.
+for (const id of Object.keys(plates) as Origin[]) {
+  for (const [slot, tile] of plates[id].slice(8, 16).entries()) registerAccent(tile, id, slot, digits)
+  const first = armorRows[id][0]
+  for (let i = 0; i < 6; i++) registerAccent(armored[first + i], id, 8 + i, digits)
+  const extra = extensions[id]
+  if (extra) registerAccent(alternateBodies[extra[0]], id, 14, digits)
+  for (const [slot, cuff] of Object.entries(farCuff[id] ?? {}))
+    if (cuff.lining) registerAccent(plates[id][cuff.lining[0]], id, Number(slot), digits)
 }
-for (const [id, tiles] of Object.entries(plates)) {
-  const first = armorRows[id as Origin][0]
-  for (let slot = 0; slot < 14; slot++) {
-    const tile = slot < 8 ? tiles[8 + slot] : armored[first + slot - 8]
-    const ochre = slot < 8 && (id === 'changeling' || id === 'harpy' || id === 'fiend')
-    registerTrim(tile, ochre, id === 'harpy' ? harpyTalons[slot] : undefined)
-  }
-}
-for (const tile of alternateBodies) registerTrim(tile)
 
 export function hasTrim(identity: Identity, outfit: Appearance['outfit']) {
   const { id, feminine, options } = catalog(identity)
   const slot = options.outfit.indexOf(outfit)
   if (slot < 0) return false
-  if (slot < 4) return trimmed.has(plates[id][8 + Number(feminine) * 4 + slot])
-  if (slot < 7) return trimmed.has(armored[armorRows[id][0] + Number(feminine) * 3 + slot - 4])
+  if (slot < 4) return hasAccent(plates[id][8 + Number(feminine) * 4 + slot])
+  if (slot < 7) return hasAccent(armored[armorRows[id][0] + Number(feminine) * 3 + slot - 4])
   const extra = extensions[id]
-  return !!extra && trimmed.has(alternateBodies[extra[0]])
+  return !!extra && hasAccent(alternateBodies[extra[0]])
 }
 // The coats include their tails. When a new hand covers the coat,
 // retain the terminal contour and restore the short section behind the hip.
@@ -557,8 +548,20 @@ function features(
   b.layer?.('detail')
   const cheek = (rows: string, colors: string[]) =>
     b.stamp(f.cheekX - 2, f.cheekY - 2, rows, colors, false, allowed)
-  if (a.detail === 'eyepatch')
-    draw(eyeCover, x - 13, y - 8, eyeCover[0].length, eyeCover.length, 0, 0, 0)
+  if (a.detail === 'eyepatch') {
+    const fit = id === 'spark-kindled' ? raijinPatch[Number(head >= 4)][a.hair] : undefined
+    const width = eyeCover[0].length
+    if (fit) {
+      const [left, top] = fit
+      const height = eyeCover.length
+      draw(eyeCover, f.x - f.w / 2 + left, f.bottom - f.H + top, width, height,
+        0, 0, 0, true, (u, v) => {
+          // Keep the strap behind locks, the white streak and the sparks.
+          const value = tile[top + Math.floor(v * height)][left + Math.floor(u * width)]
+          return value < 54 || value > 57
+        })
+    } else draw(eyeCover, x - 13, y - 8, width, eyeCover.length, 0, 0, 0)
+  }
   if (a.detail === 'sparks')
     b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
   if (a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
@@ -589,7 +592,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     hair = palette[a.dye]
   const fire = id === 'flame-kindled'
   const tailColor =
-    id === 'fiend' || a.tailColor === 'skin'
+    id === 'fiend' || id === 'kobold'
       ? a.skin
       : a.tailColor && a.tailColor !== 'element'
         ? a.tailColor
@@ -631,7 +634,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const variant = id === 'dwarf' && a.beard !== 'none' ? 16 + 4 * (beards.indexOf(a.beard) - 1) : 0
   const source = tiles[variant + head]
   const hornSet = a.hornShape === 'upright' ? head : a.hornShape === 'swept' ? head + 8 : undefined
-  const headTile = hornSet !== undefined ? tiles[16 + hornSet] : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
+  const crown = id === 'draken' && (a.hornShape === 'ram' || a.hornShape === 'forked')
+    ? (a.hornShape === 'ram' ? 0 : 9) + (cut ? 8 : head)
+    : undefined
+  const headTile = crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
+    : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
   const slot = clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
@@ -640,7 +647,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     const [ex, ey] = infernalFaces[hornSet]
     const w = headTile[0].length, H = headTile.length
     const f = pose.face
-    pose.face = { ...f, x: f.eyeX - ex + w / 2, bottom: f.eyeY - ey + H, w, H }
+    const mouth = infernalMouth[hornSet]
+    pose.face = {
+      ...f, x: f.eyeX - ex + w / 2, bottom: f.eyeY - ey + H, w, H,
+      ...(mouth && { mouthX: f.eyeX + mouth[0], mouthY: f.eyeY + mouth[1] }),
+    }
   }
   const anchors = wrists[id]?.[clothes ? 6 : weight < 0 ? -1 : Number(feminine) * 3 + weight]
   if (anchors) {
@@ -667,6 +678,15 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       })
     }
   }
+  if (crown !== undefined) {
+    const [ex, ey, earX, earY] = drakenFaces[crown]
+    const w = headTile[0].length, H = headTile.length
+    const left = pose.face.eyeX - ex, top = pose.face.eyeY - ey
+    Object.assign(pose.face, {
+      x: left + w / 2, bottom: top + H, w, H, sideX: left + earX, sideY: top + earY,
+    })
+  }
+  const tailless = id === 'draken' && a.tailStyle === 'tailless'
   const {
     foot,
     frame: { horse, bird, tail, span, h, cx, offset: neckOffset },
@@ -695,6 +715,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       const base = root[2] === undefined ? 62 : 55
       if (i > pose.far.x && behind >= base && behind <= base + 2) return true
     }
+    // The Draken tail curves inward below the wrist, past the hand center.
+    if (id === 'draken' && value >= 62 && value <= 72) return false
     // A wide fur cuff can extend above the old hand when the arm lifts.
     const sleeve = anchors?.[4]
     if (sleeve && (p.both || p.left) && i >= sleeve[0] && j >= sleeve[1] && j <= pose.far.y) return true
@@ -708,10 +730,19 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         value === 11)
     )
       return false
-    if (bird && value >= 58 && value <= 61) return false
+    // A Harpy raises a hand in front of the wing. Retain the wing
+    // and mantle around the fist, including their dark outlines.
+    if (bird) {
+      const lifted = (hand: Hand) => {
+        const dx = Math.abs(i - hand.x), dy = Math.abs(j - hand.y)
+        if (value >= 55 && value <= 57) return dx < 12 && dy < 10
+        return dx <= 5 && dy <= 5 && dx + dy <= 8 && value === 0
+      }
+      return (!!(p.both || p.right) && lifted(pose.near)) || (!!(p.both || p.left) && lifted(pose.far))
+    }
     const held = (hand: Hand) => {
       const outer = (i - hand.x) * (hand === pose.near ? -1 : 1)
-      const edge = id === 'grimalkin' ? 96 : tail || bird || horse ? 7 : 96
+      const edge = id === 'grimalkin' || tailless ? 96 : tail || horse ? 7 : 96
       const radius = id === 'golem' ? 11 : 8 * pose.reach
       const dy = Math.abs(j - hand.y)
       const bevel = Math.max(0, dy - radius * 0.52)
@@ -728,10 +759,16 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   // Lay long locks behind the shoulders. Keep the fringe, jaw and ears
   // in front of the collar even on outfits with a higher neckline.
   const { x, bottom, w, H, chin } = pose.face
-  const tucked = hornSet !== undefined ? infernalFaces[hornSet][2] : !cut && !plait && rearLocks[id]?.[head]
-  const longHair = !headOnly && !helmet && (tucked || (cut && id !== 'goblin'))
+  const tucked = hornSet !== undefined ? infernalFaces[hornSet][2] : rearLocks[id]?.[head]
+  const rear = crown !== undefined ? drakenFaces[crown][4] : tucked
+  const locks = extra && crown === undefined ? extraLocks[id]?.[a.hair] : rear && [rear]
+  const longHair = !headOnly && !helmet && (locks || (cut && id !== 'goblin'))
   const back = (u: number, v: number) => {
-    if (tucked) return u * headTile[0].length >= tucked[0] && v * headTile.length >= tucked[1]
+    if (locks) {
+      for (const [left, top] of locks)
+        if (u * headTile[0].length >= left && v * headTile.length >= top) return true
+      return false
+    }
     const dx = x - w / 2 + u * w - pose.neck[0]
     return bottom - H + v * H >= chin + (Math.abs(dx) < (extensionSockets[id]?.[6] ?? 11) ? 3 : -2)
   }
@@ -742,20 +779,27 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   b.layer?.('body')
   if (!headOnly) {
     const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
-    if (!anchors && tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
+    if (!anchors && tail && !tailless && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
     }
+    if (bird) {
+      if (p.both || p.right) draw(tiles[16], pose.near.x, pose.near.y, 20, 19, 0, 0.5, 0.5)
+      if (p.both || p.left) draw(tiles[17], pose.far.x, pose.far.y, 20, 19, 0, 0.5, 0.5)
+    }
+    const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {
       const [panel, x, y] = cuff.lining
-      const lining = tiles[panel]
+      const lining = garment(tiles[panel])
       draw(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
     }
     bodyPass = true
-    if (!clothes && weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
-    else {
-      const body = clothes ? alternateBodies[clothes[0]] : armored[row[0] + armorSlot]
-      draw(body, 0, 30, body[0].length, body.length, 0, 0, 0)
+    if (!clothes && weight < 0) {
+      draw(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
+    } else {
+      const body = tailless ? withoutTail[clothes ? 14 : 8 + armorSlot]
+        : clothes ? alternateBodies[clothes[0]] : armored[row[0] + armorSlot]
+      draw(garment(body), 0, 30, body[0].length, body.length, 0, 0, 0)
     }
   }
   bodyPass = false

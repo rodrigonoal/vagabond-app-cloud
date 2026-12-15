@@ -1,3 +1,6 @@
+import { useId, useState } from 'react'
+import Tab from '@mui/material/Tab'
+import Tabs from '@mui/material/Tabs'
 import { Dices, RotateCcw } from 'lucide-react'
 import {
   catalog,
@@ -9,7 +12,6 @@ import {
 import type { Appearance, Color } from '@vagabond/domain/appearance'
 import { useT } from '../sheet/language'
 import type { SheetProps } from '../sheet/PeopleSheet'
-import { headroom } from './pixels'
 import { hasTrim } from './miniature'
 import { Sprite } from './Sprite'
 
@@ -19,6 +21,7 @@ const labels: Record<keyof Appearance, [string, string]> = {
   hornShape: ['Formato dos chifres', 'Horn shape'],
   hornColor: ['Cor dos chifres', 'Horn color'],
   spineColor: ['Espinhos da cauda', 'Tail spines'],
+  tailStyle: ['Cauda', 'Tail'],
   tailColor: ['Cor da cauda', 'Tail color'],
   skin: ['Pele', 'Skin'],
   hair: ['Cabelo', 'Hair'],
@@ -33,10 +36,12 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   gold: 'Dourado',
   black: 'Preto',
   slate: 'Ardósia',
+  curved: 'Curvos',
+  spined: 'Com cauda',
+  tailless: 'Sem cauda',
   ram: 'Enrolados',
   upright: 'Altos',
   swept: 'Para trás',
-  skin: 'Seguir escamas',
   pine: 'Pinho',
   rust: 'Ferrugem',
   crimson: 'Carmesim',
@@ -127,65 +132,75 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   spots: 'Manchas',
   sparks: 'Centelhas',
 }
+
+const categories = {
+  head: ['hair', 'dye', 'skin', 'eyes', 'beard', 'detail'],
+  outfit: ['outfit', 'fabric', 'trimColor'],
+  details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor'],
+} as const satisfies Record<string, readonly (keyof Appearance)[]>
+type Category = keyof typeof categories
+
 export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const t = useT()
   const { options, id } = catalog(state)
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    id === 'draken' && value === 'forked' ? t('Bifurcados', 'Forked') :
     id === 'dwarf' && value === 'trim' ? t('Arredondada', 'Rounded') :
     id === 'dwarf' && value === 'stubble' ? t('Curta e densa', 'Short and thick') :
     id === 'orc' && value === 'ringlets'
       ? t('Juba selvagem', 'Wild mane')
-      : t(names[value], value === 'skin' ? 'Match scales' : value.replace('-armor', ' armor'))
-  const fields: (keyof Appearance)[] = [
-    'skin',
-    'eyes',
-    'hair',
-    'outfit',
-    'dye',
-    'fabric',
-    'trimColor',
-    'beard',
-    'detail',
-    'lightningColor',
-    'hornShape',
-    'hornColor',
-    'tailColor',
-    'spineColor',
-  ]
+      : t(names[value], value.replace('-armor', ' armor'))
+  const tabId = useId()
+  const [category, setCategory] = useState<Category>('head')
+  const titles = {
+    head: t('Cabeça', 'Head'),
+    outfit: t('Roupa', 'Outfit'),
+    details: t('Detalhes', 'Details'),
+  }
+  const available = (field: keyof Appearance) => {
+    if ((options[field]?.length ?? 0) < 2) return false
+    if (appearance.tailStyle === 'tailless' && (field === 'spineColor' || field === 'tailColor')) return false
+    if (field === 'trimColor') return hasTrim(state, appearance.outfit)
+    if (field === 'dye' && appearance.hair === 'bare' && appearance.beard === 'none')
+      return id === 'centaur' || id === 'harpy' || id === 'air-kindled'
+    return true
+  }
+  const tabs = (Object.keys(categories) as Category[]).filter((key) => categories[key].some(available))
+  const active = tabs.includes(category) ? category : tabs[0]
   const shuffle = () =>
     change({ appearance: randomAppearance(state, Math.floor(Math.random() * 4294967296)) })
   return (
     <div className="look-editor">
       <div className="look-preview">
-        <Sprite portrait={{ ...sheet.sprite, appearance }} />
-          <div className="look-actions">
-            <button type="button" className="text-button" onClick={shuffle}>
-              <Dices size={16} />
-              {t('Sortear', 'Randomize')}
-            </button>
-            <button type="button" className="text-button" onClick={() => change({ appearance: undefined })}>
-              <RotateCcw size={15} />
-              {t('Restaurar padrão', 'Reset to default')}
-            </button>
-          </div>
+        <div className="look-stage">
+          <Sprite portrait={{ ...sheet.sprite, appearance }} />
+        </div>
+        <div className="look-actions">
+          <button type="button" onClick={shuffle}>
+            <Dices size={16} aria-hidden="true" />
+            {t('Sortear', 'Randomize')}
+          </button>
+          <button type="button" onClick={() => change({ appearance: undefined })}>
+            <RotateCcw size={16} aria-hidden="true" />
+            {t('Restaurar padrão', 'Reset to default')}
+          </button>
+        </div>
       </div>
-      <div className="look-options">
-          {fields.map((field) => {
+      <div className="look-controls">
+        <Tabs className="look-tabs" variant="fullWidth" selectionFollowsFocus
+          aria-label={t('Aparência', 'Appearance')} value={active}
+          onChange={(_, key: Category) => setCategory(key)}>
+          {tabs.map((key) => (
+            <Tab disableRipple key={key} value={key} label={titles[key]} id={`${tabId}-${key}`} aria-controls={tabId} />
+          ))}
+        </Tabs>
+        <div className="look-options" role="tabpanel" key={active} id={tabId} aria-labelledby={`${tabId}-${active}`}
+          data-category={active}>
+          {categories[active].map((field) => {
             const values = options[field]
-            if (
-              !values ||
-              (field === 'trimColor' && !hasTrim(state, appearance.outfit)) ||
-              values.length < 2 ||
-              (field === 'dye' &&
-                appearance.hair === 'bare' &&
-                appearance.beard === 'none' &&
-                id !== 'centaur' &&
-                id !== 'harpy' &&
-                id !== 'air-kindled')
-            )
-              return null
+            if (!values || !available(field)) return null
             const title =
               field === 'skin' && id === 'kobold'
                 ? t('Escamas', 'Scales')
@@ -216,33 +231,14 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                                         : field === 'dye' && id === 'flame-kindled'
                                           ? t('Chama', 'Flame')
                                           : t(...labels[field])
-            const koboldDetail = field === 'detail' && id === 'kobold'
-            const dwarfBeard = field === 'beard' && id === 'dwarf'
             const headOption = field === 'hair' || field === 'hornShape'
-            const scale = koboldDetail ? 5 : headOption ? 1.4 : dwarfBeard || field === 'outfit' ? 2 : 3
-            const focusX = koboldDetail
-              ? 27
-              : id === 'centaur' && field !== 'outfit'
-                ? 16
-                : field === 'outfit' || headOption
-                  ? 24
-                  : 22
-            const focusY = koboldDetail
-              ? 22
-              : field === 'outfit'
-                ? 35
-                : headOption
-                  ? 13
-                  : field === 'beard'
-                    ? id === 'centaur' ? 22 : 27
-                    : 20
             const selected = appearance[field] ?? values[0]
             return (
-              <div key={field} role="group" aria-label={title} className="look-row">
+              <div key={field} role="group" aria-label={title} className="look-row" data-field={field}>
                 <strong>
                   {title}{' '}
                   <small>
-                    {optionName(selected)}
+                    {field === 'trimColor' && !appearance.trimColor ? 'Original' : optionName(selected)}
                   </small>
                 </strong>
                 {values.map((value) => {
@@ -261,11 +257,9 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     value === 'ivory'
                       ? '#ffd5a0'
                     : field === 'lightningColor' && Object.hasOwn(palette, value) ? palette[value as Color][2]
-                      : value === 'skin'
-                        ? palette[appearance.skin][1]
-                        : value === 'element'
-                          ? palette[tailPalette(sheet.sprite.element)][1]
-                          : Object.hasOwn(palette, value) && palette[value as Color][1]
+                      : value === 'element'
+                        ? palette[tailPalette(sheet.sprite.element)][1]
+                        : Object.hasOwn(palette, value) && palette[value as Color][1]
                   return (
                     <button
                       type="button"
@@ -275,36 +269,42 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                       aria-label={name}
                       onClick={() => change({ appearance: { ...appearance, [field]: value } })}
                     >
-                      {color ? (
+                      {field === 'tailStyle' ? name : color ? (
                         <i style={{ backgroundColor: color }} />
                       ) : (
                         <span className="look-sample" data-crop={field}>
-                          <span
-                            style={{
-                              width: 48 * scale,
-                              left: 36 - focusX * scale,
-                              top: 33 - (focusY + headroom / 2) * scale,
+                          <Sprite
+                            sample={field}
+                            portrait={{
+                              ancestry: state.ancestry,
+                              gender: state.gender,
+                              element: sheet.sprite.element,
+                              appearance: next,
                             }}
-                          >
-                            <Sprite
-                              hairOnly={headOption}
-                              portrait={{
-                                ancestry: state.ancestry,
-                                gender: state.gender,
-                                element: sheet.sprite.element,
-                                appearance: next,
-                              }}
-                            />
-                          </span>
+                          />
                         </span>
                       )}
                     </button>
                   )
                 })}
+                {field === 'trimColor' && (
+                  <button
+                    type="button"
+                    aria-pressed={!appearance.trimColor}
+                    onClick={() => {
+                      const original = { ...appearance }
+                      delete original.trimColor
+                      change({ appearance: original })
+                    }}
+                  >
+                    Original
+                  </button>
+                )}
               </div>
             )
           })}
         </div>
+      </div>
     </div>
   )
 }
