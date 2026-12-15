@@ -170,11 +170,11 @@
       "sha256": {
         "source": "ffc8ee5f99d3693d55080aef81e27f2eb90f46fadeb1576231762b7541335cba",
         "brief": "503303a833e288e7cdcbf34a35d963955b90de0dc0af3e53385ef38baaa6a678",
-        "armor": "23158e34cacbe6dcfc09e96cc4c773f5022fd4dbeacf9b62b7a10e583bacb24c",
+        "armor": "d5476f205376b764473efe06050375d0cb782fe4fb1229dd092531025cdf339d",
         "head": "f319d220ef0031a3d73d5ba1a174431bdabee824fc706338946ec0aa605b315c",
-        "clothes": "bae7e95097da7838aded89c444c7a7f7060f9096dd57effbe585e7c139fc7517",
+        "clothes": "0bb4d657effa15d179684685fe2bddea1c8bec1ee28656a04ab89140790b9dc7",
         "faces": "1dc92ff698da77d226569cfed06beee225c14fa84577e58db54bf8b81fd9c403",
-        "civilian": "05419eae6247944c15bf9b91f17909cfd62b7bc0fe588a0e78065971045ee402"
+        "civilian": "9b74104c3cd3d2d9b9cf705dcdb81410fb23d10b521710d722fb2e02709be98e"
       },
       "evidence": "review/goblin/",
       "notes": [
@@ -186,7 +186,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11884,
-        "changedPixels": 5877829
+        "changedPixels": 5877530
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -195,7 +195,8 @@
         "baseline": "ea9886a",
         "hashes": "refinement/goblin/hashes.json.gz"
       },
-      "precision": "precision/goblin/inspection.json"
+      "precision": "precision/goblin/inspection.json",
+      "readability": "readability/goblin/readability.json"
     },
     "elf": {
       "status": "reviewed",
@@ -865,7 +866,7 @@
     "appearancesEachFacing": 134445,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149176393
+      "changedPixels": 149176094
     },
     "precision": {
       "guide": "precision/README.md",
