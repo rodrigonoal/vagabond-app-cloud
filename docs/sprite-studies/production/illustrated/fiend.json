@@ -138,6 +138,13 @@
       64,
       70
     ],
-    "columns": 4
+    "columns": 4,
+    "replacements": [
+      {
+        "slot": 7,
+        "file": "ponytail",
+        "width": 71
+      }
+    ]
   }
 }

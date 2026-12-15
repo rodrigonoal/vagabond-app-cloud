@@ -6,7 +6,7 @@ import { sha, serialize, original } from './archive.mjs'
 export function portraits(id, spec, src, installed, result) {
   const { slots, widths, columns, smiles } = spec
   const master = src('-heads.png')
-  const plates = extract(master, {
+  const options = {
     columns,
     rows: 2,
     ratio: (i, w) => widths[i] / w,
@@ -18,7 +18,7 @@ export function portraits(id, spec, src, installed, result) {
         if (iris) return 's'
         if (r > 204 && g > 194 && b > 184 && b > r * 0.84) return 'K'
         if (
-          v > (i === 3 ? 0.526 : i === 7 ? 0.5 : 0.35) &&
+          v > (i === 3 ? 0.526 : i === 7 ? 0.542 : 0.35) &&
           r > 194 &&
           g > 109 &&
           b > 87 &&
@@ -41,7 +41,15 @@ export function portraits(id, spec, src, installed, result) {
       }
       throw Error('No approved face keys for ' + id)
     },
-  })
+  }
+  const plates = extract(master, options)
+  for(const {slot,file,width} of spec.replacements || []){
+    const sheet=src('-'+file+'.png')
+    const [part]=extract(sheet,{...options,columns:1,rows:1,ratio:(_,w)=>width/w,material:(_, ...args)=>options.material(slot,...args)})
+    plates[slot]=part
+    result[file+'Source']=sha(sheet)
+    result[file+'Brief']=sha(src('-'+file+'.md').toString('utf8').replaceAll('\r',''))
+  }
   const heads = installed.slice(0, 8)
   for (const [i, n] of slots.entries()) if (n !== null) heads[n] = plates[i]
   if (smiles) {
