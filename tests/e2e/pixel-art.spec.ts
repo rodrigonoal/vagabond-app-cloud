@@ -784,3 +784,97 @@ if (reviewAncestry)
       .evaluate((el: HTMLElement) => el.click())
     await grid.screenshot({ path: info.outputPath('gm.png') })
   })
+test('builds the five travelers in the portrait editor and places their saved miniatures on the GM map', async ({
+  page,
+  context,
+}, info) => {
+  test.setTimeout(150000)
+  await enableGmAccount(context)
+  await page.setViewportSize({ width: 1550, height: 1090 })
+  await page.goto('/#ficha')
+  const table = party()
+  let encounter = table.sessions[0].encounters[0]
+  const editor = page.locator('.look-editor')
+  for (const [i, { ancestry, gender, choices, appearance }] of travelers.entries()) {
+    await chooseCatalog(page, 'ancestry', ancestry)
+    await page
+      .locator('.gender-choice')
+      .getByText(gender === 'feminine' ? 'Feminino' : 'Masculino')
+      .click()
+    await expect(editor).toHaveCount(0)
+    await openMiniature(page)
+    const groups = [
+      'Pele',
+      ancestry === 'goblin' ? 'Capuz e cabelo' : 'Cabelo',
+      'Cor do cabelo',
+      'Marcas',
+      'Roupa',
+      'Tecido',
+      'Olhos',
+      'Cor dos chifres',
+      'Cor da cauda',
+    ]
+    for (const [index, name] of choices.entries()) {
+      const button = editor
+        .getByRole('group', { name: groups[index], exact: true })
+        .getByTitle(name, { exact: true })
+      await button.click()
+      await expect(button).toHaveAttribute('aria-pressed', 'true')
+    }
+    const preview = editor.locator('.look-preview canvas')
+    await preview.screenshot({ path: info.outputPath(ancestry + '.png') })
+    const saved = await raster(preview)
+    await saveMiniature(page)
+    await page.reload()
+    await openMiniature(page)
+    expect(await raster(preview)).toBe(saved)
+    await page.keyboard.press('Escape')
+    const draft = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices
+    )
+    const state = validateBackupChoices(draft)!
+    expect(state).toMatchObject({ ancestry, gender, appearance })
+    expect(state.appearance).toEqual(appearance)
+    const hero = table.heroes[i],
+      id = 15 + i
+    const sheet = deriveCharacter({
+      ...state,
+      heroClass: hero.heroClass,
+      ...(ancestry === 'goblin' && {
+        purchases: [{ id: 'staff', quantity: 1 }],
+        weapons: [{ item: 'staff', copy: 1, grip: '2h', hand: 'right' }],
+      }),
+    })
+    if (ancestry === 'goblin') expect(sheet.sprite.right).toBe('staff')
+    table.heroes.push({
+      ...hero,
+      id,
+      name: ancestry,
+      ancestry,
+      combat: { ...hero.combat!, sprite: sheet.sprite },
+    })
+    encounter.heroIds.push(id)
+    encounter = gmPlaceSizedParticipant(encounter, { type: 'hero', id }, { x: 1 + i, y: 1 })
+  }
+  table.sessions[0].encounters[0] = encounter
+  await page.evaluate(
+    ({ key, value }) => {
+      localStorage.setItem(key, value)
+      localStorage.setItem(
+        'vagabond-gm-map-labels',
+        JSON.stringify({ health: false, conditions: false, names: false })
+      )
+    },
+    { key: gmStorageKey, value: gmBackup(table) }
+  )
+  await page.goto('/#gm')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(19, { timeout: 15000 })
+  for (let i = 0; i < 5; i++)
+    await expect(grid.locator('[data-token="' + (15 + i) + '"]')).toHaveAttribute('data-facing', 'east')
+  await page
+    .getByRole('button', { name: 'Restaurar zoom', exact: true })
+    .first()
+    .evaluate((el: HTMLElement) => el.click())
+  await grid.screenshot({ path: info.outputPath('travelers.png') })
+})

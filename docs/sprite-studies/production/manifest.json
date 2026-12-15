@@ -104,7 +104,28 @@
       "browser": "passed"
     },
     "elf": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/elf.png",
+      "sha256": {
+        "source": "01bc003d0ab9b4e83d47551c65a59c40e6885d6ad88f903698ae3d178e255559",
+        "brief": "243990616911e62757b6c76c21335f87358d57943bcbdaeb7b8198873fe2bd07",
+        "armor": "01ec069a0ec527937acfbc9df7b0fcd01c95d8efa336f1f6fefebc002b604f96",
+        "head": "5e5eadfb910e9b1f94c6e5f70cb4dfbab62bef2aba5c08ff60d627c1518e73f4",
+        "clothes": "ce9db61f713d45e75eccadb0052ac0c62a184b985f051653bd18499d02f4e44a"
+      },
+      "evidence": "review/elf/",
+      "notes": [
+        "The original civilian hems and all eight hair silhouettes are intact. The new cloak-free travel outfit has a separate silk scarf mask. The ring is registered to the lower ear, with a single painted iris.",
+        "The source returned blonde hair instead of the requested chestnut key. The initial peach threshold caught golden shadow in the fringe and locks. Adjusted the material thresholds and checked the silhouette under contrasting dyes."
+      ],
+      "appearancesEachFacing": 5445,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 13972,
+        "changedPixels": 4462213
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
     },
     "dwarf": {
       "status": "pending"

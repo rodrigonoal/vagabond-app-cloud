@@ -24,7 +24,10 @@ const cells = extract(master, {
   columns: 3,
   span: recipe.span,
   rows: extension === undefined ? 2 : 3,
-  ratio: (i, w, h) => (i === 6 || i === 7 ? (i===7 && recipe.braidWidth ? recipe.braidWidth : headWidth) / w : heights[i === 8 ? 6 : i] / h),
+  ratio: (i, w, h) =>
+    i === 6 || i === 7
+      ? (i === 7 && recipe.braidWidth ? recipe.braidWidth : headWidth) / w
+      : heights[i === 8 ? 6 : i] / h,
   color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
   material(i, u, v, r, g, b) {
     const head = i === 6 || i === 7
@@ -32,40 +35,89 @@ const cells = extract(master, {
     const peach = r > 192 && g > 122 && r > b + 56 && g > b + 17 && b > 99 && g < 210 && b > g * 0.7
     const cloth = g > 43 && g > r * 1.22 && b > r * 1.12 && g > b * 0.75
     if (id === 'draken') {
-      if(head){
-        if(v<.41 && (u>.56 || ((u<.24&&v<.29 || u<.44&&v<.215))) && r>177 && g>131 && r>b+20)
-          return g>222?'*':g>201?'&':g>168?'^':'%'
-        if(v>.44 && u>.35 && u<.56 && r<95 && b>g && g>50 && b>r*1.3)return g<96?'0':'s'
-        if(u>.65 && u<.87 && v>.49 && v<.68 && r>138 && r>g*1.25 && g>80)return g>212?'v':g>150?'u':'t'
-        if(v>.38 && v<.82 && u>.225 && u<.88 && r>201 && g>114 && r>g*1.08)return r>246&&g>212?'v':g>168?'u':'t'
-        if(r>54 && r>g*1.12 && r>b*1.04)return r<95?'w':r<127?'x':r<180?'y':'z'
+      if (head) {
+        if (
+          v < 0.41 &&
+          (u > 0.56 || (u < 0.24 && v < 0.29) || (u < 0.44 && v < 0.215)) &&
+          r > 177 &&
+          g > 131 &&
+          r > b + 20
+        )
+          return g > 222 ? '*' : g > 201 ? '&' : g > 168 ? '^' : '%'
+        if (v > 0.44 && u > 0.35 && u < 0.56 && r < 95 && b > g && g > 50 && b > r * 1.3)
+          return g < 96 ? '0' : 's'
+        if (u > 0.65 && u < 0.87 && v > 0.49 && v < 0.68 && r > 138 && r > g * 1.25 && g > 80)
+          return g > 212 ? 'v' : g > 150 ? 'u' : 't'
+        if (v > 0.38 && v < 0.82 && u > 0.225 && u < 0.88 && r > 201 && g > 114 && r > g * 1.08)
+          return r > 246 && g > 212 ? 'v' : g > 168 ? 'u' : 't'
+        if (r > 54 && r > g * 1.12 && r > b * 1.04) return r < 95 ? 'w' : r < 127 ? 'x' : r < 180 ? 'y' : 'z'
         return null
       }
-      if(u>.56 && r>95 && r>g*1.8 && b>g*.88)return r>207?'#':r>160?'@':'!'
-      if((u<.158 || (u>.578 && u<.81)) && v>.355 && v<.65 && r>82 && r>g*1.19 && g>b*.72 && g<126 && b>40)
-        return r<142?'t':'u'
-      if(peach && (v>.61 || u>.75 || i===8))return '9'
+      if (u > 0.56 && r > 95 && r > g * 1.8 && b > g * 0.88) return r > 207 ? '#' : r > 160 ? '@' : '!'
+      if (
+        (u < 0.158 || (u > 0.578 && u < 0.81)) &&
+        v > 0.355 &&
+        v < 0.65 &&
+        r > 82 &&
+        r > g * 1.19 &&
+        g > b * 0.72 &&
+        g < 126 &&
+        b > 40
+      )
+        return r < 142 ? 't' : 'u'
+      if (peach && (v > 0.61 || u > 0.75 || i === 8)) return '9'
     }
     if (id === 'orc') {
-      if(g>62 && g>b*1.52 && g>r*.94 && (head || i===8 || u<.27 || u>.72))return g>208?'v':g>149?'u':'t'
-      if(head){
-        if(r>183 && g>134 && b<g*.62)return v<.64?'s':'F'
-        if(u>.20 && u<.61 && v>.57 && v<.80 && r>132 && g>90 && b>68)return r>235?'K':'J'
-        if(i===7 && u>.57 && v<.5 && r>53 && g<90 && b<105)return 'x'
-        if(r>49 && r>g*1.15 && r>b*.98)return r<96?'w':r<127?'x':r<170?'y':'z'
+      if (g > 62 && g > b * 1.52 && g > r * 0.94 && (head || i === 8 || u < 0.27 || u > 0.72))
+        return g > 208 ? 'v' : g > 149 ? 'u' : 't'
+      if (head) {
+        if (r > 183 && g > 134 && b < g * 0.62) return v < 0.64 ? 's' : 'F'
+        if (u > 0.2 && u < 0.61 && v > 0.57 && v < 0.8 && r > 132 && g > 90 && b > 68)
+          return r > 235 ? 'K' : 'J'
+        if (i === 7 && u > 0.57 && v < 0.5 && r > 53 && g < 90 && b < 105) return 'x'
+        if (r > 49 && r > g * 1.15 && r > b * 0.98) return r < 96 ? 'w' : r < 127 ? 'x' : r < 170 ? 'y' : 'z'
         return null
       }
-      if(cloth)return g<86?'o':g<118?'q':'r'
-      if(peach)return 'J'
+      if (cloth) return g < 86 ? 'o' : g < 118 ? 'q' : 'r'
+      if (peach) return 'J'
     }
     if (id === 'goblin') {
-      if(head && r>206&&g>140&&b<71)return 's'
-      if(g>57&&g>r*.94&&g>b*1.35)return g>211?'v':g>150?'u':'t'
-      if(head && b>r*1.08&&r>44&&r>g*1.12)return r<84?'o':r<117?'q':'r'
-      if(head && r>53 && r>g*1.18&&r>b*1.07)return r<95?'w':r<135?'x':r<175?'y':'z'
-      if(head)return u>.7&&g>40&&g>r*1.14?'t':null
-      if(cloth)return g<125?'o':g<145?'q':'r'
-      if(r>201&&g>130&&b<g*.65)return 'F'
+      if (head && r > 206 && g > 140 && b < 71) return 's'
+      if (g > 57 && g > r * 0.94 && g > b * 1.35) return g > 211 ? 'v' : g > 150 ? 'u' : 't'
+      if (head && b > r * 1.08 && r > 44 && r > g * 1.12) return r < 84 ? 'o' : r < 117 ? 'q' : 'r'
+      if (head && r > 53 && r > g * 1.18 && r > b * 1.07)
+        return r < 95 ? 'w' : r < 135 ? 'x' : r < 175 ? 'y' : 'z'
+      if (head) return u > 0.7 && g > 40 && g > r * 1.14 ? 't' : null
+      if (cloth) return g < 125 ? 'o' : g < 145 ? 'q' : 'r'
+      if (r > 201 && g > 130 && b < g * 0.65) return 'F'
+      return null
+    }
+    if (id === 'elf') {
+      if (head) {
+        if (r < 68 && g > 59 && b > 59 && g > r * 1.6 && u > 0.27 && u < 0.51) return g > 90 ? 's' : '0'
+        if (
+          v > 0.34 &&
+          v < 0.75 &&
+          u > 0.23 &&
+          u < 0.97 &&
+          r > 185 &&
+          ((b > 139 && g < 220 && g - b < 51) || (r > 212 && r - g > 57 && g > 110 && b > 80 && g - b < 51))
+        )
+          return g > 209 ? 'v' : g > 150 ? 'u' : 't'
+        if (r > 107 && r > g * 1.04 && g > b * 1.12)
+          return g > 220 ? 'z' : g > 156 ? 'y' : g > 122 ? 'x' : 'w'
+        return null
+      }
+      if (cloth) return g < 103 ? 'o' : g < 144 ? 'q' : 'r'
+      if (
+        peach &&
+        g < 194 &&
+        v > (i === 1 ? 0.45 : i === 4 ? 0.36 : 0.33) &&
+        v < 0.652 &&
+        (u < 0.22 || u > 0.53)
+      )
+        return g < 162 ? 't' : 'u'
+      if (r > 202 && g > 140 && b < g * 0.65) return 'F'
       return null
     }
     if (head) {
@@ -149,7 +201,7 @@ function put(key, start, tiles) {
     throw Error('Source drift in ' + key)
 }
 put('armored', row, fitted.slice(0, 6))
-if(id==='orc')put('orc',16,[cells[7]])
+if (id === 'orc') put('orc', 16, [cells[7]])
 if (id === 'spark-kindled') {
   // Trim only the patch and strap from the illustrated second head.
   const patch = cells[7]

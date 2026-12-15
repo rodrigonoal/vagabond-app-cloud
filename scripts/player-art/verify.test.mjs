@@ -1,8 +1,9 @@
+import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
-import { ancestryIds, manifest, original, sha, sources, style } from './archive.mjs'
+import { ancestryIds, manifest, original, root, sha, sources, style } from './archive.mjs'
 import { join } from 'node:path'
 import { check, inspect } from './indices.mjs'
 import { indexSheet } from './index-atlas.mjs'
@@ -36,3 +37,32 @@ test('unconverted armor pigments must fail before decoding', () => {
   assert.throws(() => check(['00\n0']), /ragged plate/)
   check(['0.!@#%^&*'])
 })
+
+const ledger = JSON.parse(readFileSync(join(sources, '../manifest.json'), 'utf8'))
+test('production ledger has all playable ancestries', () => {
+  assert.deepEqual(Object.keys(ledger.ancestries).sort(), [...ancestryIds].sort())
+})
+for (const [id, entry] of Object.entries(ledger.ancestries)) {
+  if (entry.status !== 'reviewed') continue
+  test('registered pieces replay from the illustrated master • ' + id, () => {
+    execFileSync(process.execPath, [join(root, 'scripts/player-art/illustrated.mjs'), id, '--check'])
+    const actual = JSON.parse(
+      readFileSync(join(root, 'test-results-art/candidates', id, 'hashes.json'), 'utf8')
+    )
+    assert.deepEqual(actual, entry.sha256)
+    assert.ok(entry.seedsPerGender >= 256)
+    assert.equal(entry.browser, 'passed')
+    for (const evidence of [
+      'review',
+      'all',
+      'plates',
+      'outfits',
+      'gm',
+      'masculine-editor',
+      'feminine-editor',
+    ]) {
+      const screenshot = readFileSync(join(sources, '..', entry.evidence, evidence + '.png'))
+      assert.ok(PNG.sync.read(screenshot).width > 0)
+    }
+  })
+}

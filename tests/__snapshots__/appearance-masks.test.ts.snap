@@ -24,9 +24,9 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "b23c6e15422b3a3f35a6",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "7bcb617af7443a47a71a",
+  "fabric": "da79e2a95f0e4585d0f5",
   "scales": "d8a38c92e909e161943a",
-  "skin": "7a72f6df61ac5d37d435",
+  "skin": "0da032864ad2e9519866",
 }
 `;
 
@@ -205,20 +205,20 @@ exports[`reviewed recolor masks for journey-bodies 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "d45e2c4b168db5a16d02",
+  "fabric": "2e66415933a7f0dab315",
   "scales": "03b1d81a2bcb0c76cf00",
-  "skin": "f22f7568017420b75ee0",
+  "skin": "aa3c7194aa49169f364d",
 }
 `;
 
 exports[`reviewed recolor masks for journey-heads 1`] = `
 {
-  "dye": "05b88c9a37ae62fab39f",
-  "eyes": "4ed6a20ccefd465bf19d",
+  "dye": "d4c2975b081db91a2caa",
+  "eyes": "0d02499fb190dd957fee",
   "fabric": "29cded68fe1abd9bbe58",
   "horns": "a2acec03fe3b410b1885",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "6f56445b1cd1d718bb8a",
+  "skin": "8036b2c3c030e2da4748",
 }
 `;
 

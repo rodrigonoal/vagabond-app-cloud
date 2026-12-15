@@ -169,6 +169,8 @@ type Collection = {
 }
 export const collections: Record<Origin, Collection> = {
   elf: {
+    extraHair: { feminine: 'waves' },
+    extraClothes: { feminine: 'silk' },
     hair: [
       ['sweep', 'crop', 'braids', 'tied'],
       ['sweep', 'crop', 'braids', 'tied'],
