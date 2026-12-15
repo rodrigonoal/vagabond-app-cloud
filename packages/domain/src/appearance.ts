@@ -27,6 +27,7 @@ export const palette = {
   rust: ['#5b2833', '#a4422e', '#e97946'],
   crimson: ['#851c39', '#e32b3c', '#ff7152'],
   walnut: ['#47283a', '#844436', '#be7650'],
+  gold: ['#ce691a', '#f99c2d', '#ffd460'],
   slate: ['#302942', '#534463', '#88769a'],
   black: ['#05050b', '#080810', '#26263b'],
   midnight: ['#191931', '#2c273e', '#565070'],
@@ -45,6 +46,7 @@ export type Appearance = {
   dye: Color
   eyes: Color
   fabric: Color
+  lightningColor?: Color
   hornShape?: 'ram' | 'upright' | 'swept'
   hornColor?: Color | 'ivory'
   tailColor?: Color | 'element' | 'skin'
@@ -413,6 +415,9 @@ export function catalog({ ancestry, gender }: Identity) {
   const hair = collection.hair[Number(feminine)]
   const beard = !feminine && chin.includes(id) ? (id === 'dwarf' ? beards : shortList) : (['none'] as const)
   const options = {
+    ...(id === 'spark-kindled' && {
+      lightningColor: ['gold', 'ice', 'pearl', 'azure', 'jade', 'lime', 'rose', 'crimson', 'plum', 'ginger', 'indigo'] as const,
+    }),
     ...(id === 'fiend' && {
       hornShape: ['ram', 'upright', 'swept'] as const,
       hornColor: ['slate', 'ivory', ...drakenColors, 'walnut'] as const,
@@ -433,6 +438,7 @@ export function catalog({ ancestry, gender }: Identity) {
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
+    ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
     ...(id === 'draken' && { hornColor: 'ivory', tailColor: 'element' }),
     ...(id === 'fiend' && { hornShape: 'ram', hornColor: 'slate' }),
     ...(scaled && { tailColor: 'skin' }),
@@ -532,6 +538,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
   )
   const outfit = pick(o.outfit.filter((v) => !(v === 'scarf' && (fabric === 'rose' || beard === 'full'))))
   const scales = {
+    ...(o.lightningColor && { lightningColor: pick(o.lightningColor) }),
     ...(o.hornShape && { hornShape: pick(o.hornShape) }),
     ...(o.hornColor && { hornColor: pick(o.hornColor) }),
     ...(o.tailColor && { tailColor: pick(o.tailColor) }),

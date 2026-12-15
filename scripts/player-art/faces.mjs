@@ -44,7 +44,7 @@ export function portraits(id, spec, src, installed, result) {
       }
       if (id === 'spark-kindled') {
         if (iris) return 's'
-        if (g > 123 && r > 190 && b < g * 0.47) return 'F'
+        if (g > 123 && r > 190 && b < g * 0.47) return v < 0.62 ? '~' : 'F'
         if (r > 222 && g > 126 && b > 115 && g - b < 54) return g > 201 ? 'v' : 'u'
         if (r > 55 && r > g * 1.14 && r > b * 1.08) return r < 111 ? 'w' : r < 151 ? 'x' : r < 207 ? 'y' : 'z'
         return null
@@ -221,16 +221,22 @@ export function portraits(id, spec, src, installed, result) {
   }
   const heads = installed.slice(0, 8)
   for (const [i, n] of slots.entries()) if (n !== null) heads[n] = plates[i]
-  for (const {file,targets,widths} of spec.additions || []) {
+  for (const { file, targets, widths, rows = 1 } of spec.additions || []) {
     const sheet = src('-' + file + '.png')
     const pieces = extract(sheet, {
-      ...options, columns: targets.length, rows: 1,
+      ...options,
+      columns: targets.length / rows,
+      rows,
       ratio: (i, w) => widths[i] / w,
-      material: (i,...args) => options.material(8 + i,...args),
+      material: (i, ...args) => options.material(8 + i, ...args),
     })
-    for (const [i,n] of targets.entries()) heads[n] = pieces[i]
+    for (const [i, n] of targets.entries()) heads[n] = pieces[i]
     result[file + 'Source'] = sha(sheet)
-    result[file + 'Brief'] = sha(src('-' + file + '.md').toString('utf8').replaceAll('\r',''))
+    result[file + 'Brief'] = sha(
+      src('-' + file + '.md')
+        .toString('utf8')
+        .replaceAll('\r', '')
+    )
   }
   if (smiles) {
     const canonical = original(id)

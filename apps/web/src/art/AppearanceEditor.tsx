@@ -13,6 +13,7 @@ import { headroom } from './pixels'
 import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
+  lightningColor: ['Cor dos raios', 'Lightning color'],
   hornShape: ['Formato dos chifres', 'Horn shape'],
   hornColor: ['Cor dos chifres', 'Horn color'],
   tailColor: ['Cor da cauda', 'Tail color'],
@@ -26,6 +27,7 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  gold: 'Dourado',
   black: 'Preto',
   slate: 'Ardósia',
   ram: 'Enrolados',
@@ -142,6 +144,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
     'fabric',
     'beard',
     'detail',
+    'lightningColor',
     'hornShape',
     'hornColor',
     'tailColor',
@@ -250,6 +253,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                   const color =
                     value === 'ivory'
                       ? '#ffd5a0'
+                    : field === 'lightningColor' && Object.hasOwn(palette, value) ? palette[value as Color][2]
                       : value === 'skin'
                         ? palette[appearance.skin][1]
                         : value === 'element'

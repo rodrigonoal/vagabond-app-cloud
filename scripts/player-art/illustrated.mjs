@@ -2,16 +2,16 @@
 // Every opaque pixel comes from the source PNG. Never synthesize a silhouette.
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { tempest } from './tempest.mjs'
 import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
 import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
 import { check, alphabet } from './indices.mjs'
-import { ancestryIds, serialize, root, sha, original } from './archive.mjs'
+import { ancestryIds, serialize, root, sha } from './archive.mjs'
 const [id, mode] = process.argv.slice(2)
 if (!ancestryIds.includes(id)) throw Error('Provide an ancestry id')
-const originalSheet = original(id)
 const dir = join(root, 'docs/sprite-studies/production/illustrated')
 const src = (ext) => read(join(dir, id + ext))
 const recipe = JSON.parse(src('.json'))
@@ -379,41 +379,13 @@ const cells = extract(master, {
     return null
   },
 })
-// Keep the approved white curl at the same registration. Recover three
-// little bolts from the original Raijin rather than repainting her hair.
-if (recipe.accents) {
-  const { source, pad, crops } = recipe.accents
-  const rows = originalSheet[source].split('\n')
-  const width = cells[6].indexOf('\n')
-  const output = [...Array(pad).fill('.'.repeat(width)), ...cells[6].split('\n')].map((s) => [...s])
-  for (const [left, top, w, h, dx, dy, size] of crops) {
-    const yellow = (x, y) => x >= left && x < left + w && y >= top && y < top + h && 'EF'.includes(rows[y][x])
-    for (let j = 0; j < Math.round(h * size); j++)
-      for (let i = 0; i < Math.round(w * size); i++) {
-        const x = left + Math.floor((i + 0.5) / size),
-          y = top + Math.floor((j + 0.5) / size)
-        const c = rows[y]?.[x]
-        if (!c || c === '.' || 'wxyz'.includes(c)) continue
-        if (
-          yellow(x, y) ||
-          [
-            [-1, 0],
-            [1, 0],
-            [0, -1],
-            [0, 1],
-          ].some(([u, v]) => yellow(x + u, y + v))
-        )
-          output[dy + j][dx + i] = c
-      }
-  }
-  // Preserve the single visible iris from the approved traveler at native size.
-  for (const [x, y, keys] of recipe.accents.visibleIris) {
-    for (const [i, c] of [...keys].entries()) {
-      if (!'tuv'.includes(output[y][x + i])) throw Error('Raijin eye outside face')
-      output[y][x + i] = c
-    }
-  }
-  cells[6] = output.map((r) => r.join('')).join('\n')
+const storm = {}
+if (recipe.tempest) {
+  const parts = tempest(src, recipe.tempest, storm)
+  write(join(staging, 'clothes.txt'), serialize(parts.slice(0, 8)))
+  put(id, 8, parts.slice(0, 8))
+  cells.splice(0, 7, ...parts.slice(8, 15))
+  write(join(staging, 'storm.txt'), serialize(parts.slice(14)))
 }
 const additional = recipe.clan && clan(src, cells, recipe)
 if (additional) {
@@ -461,6 +433,7 @@ for (const [slot, edits] of Object.entries(recipe.armorKeys || {})) {
 }
 const result = {
   ...additional?.result,
+  ...storm,
   source: sha(master),
   brief: sha(brief),
   armor: sha(serialize(fitted.slice(0, 6))),

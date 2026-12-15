@@ -194,13 +194,13 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [51, 65, 61, 54, 45, 46, 60, 46],
   ],
   'spark-kindled': [
-    [48, 54, 72, 48, 46, 48, 60, 48],
+    [45.5, 62, 57, 60, 44, 49, 57, 49],
     [50.5, 61, 55, 61, 45, 47, 59, 49],
-    [54, 54, 72, 48, 45, 47, 59, 48],
+    [56, 62, 64, 57, 43, 50, 56, 51],
     [54, 62, 58, 61, 45, 48, 59, 50],
-    [51, 59, 71, 54, 44, 45, 59, 46],
+    [46.5, 64, 59, 59, 44, 49, 58, 51],
     [49, 63, 62, 58, 48, 48, 62, 48],
-    [53, 60, 71, 54, 44, 45, 59, 46],
+    [56.5, 65, 65, 58, 43, 49, 56, 52],
     [50, 71, 54, 67, 45, 48, 59, 50],
   ],
   human: [
@@ -302,8 +302,8 @@ export const bodies: Record<Origin, [Body, Body]> = {
     [61, 46, 48, 0, 0, 0, 0],
   ],
   'spark-kindled': [
-    [67, 44, 48, 0, 0, 0, 0],
-    [61, 46, 48, 0, 0, 0, 0],
+    [49, 48, 48, 0, 0, 0, 0],
+    [46, 50, 48, 0, 0, 0, 0],
   ],
   human: [
     [62, 44, 48, 1, 0, 0, 0],
@@ -317,12 +317,13 @@ export const bodies: Record<Origin, [Body, Body]> = {
 
 // Extend the foreground to the pointed ear. Hold a tall crystal beyond
 // its tip, measuring the angle and optional pivot at the native grip.
-export const earClearance: Partial<Record<Origin, { angle: number; pivot?: number; curl?: [number, number] }>> = {
+export const earClearance: Partial<Record<Origin, { angle: number; pivot?: number; nearAngle?: number; curl?: [number, number] }>> = {
   goblin: { angle: 0.32, pivot: 0.88 },
   halfling: { angle: 0.3 },
   lepus: { angle: 0.32, pivot: 0.86 },
   elf: { angle: 0.32, curl: [45, 40] },
   fiend: { angle: 0.32 },
+  'spark-kindled': { angle: 0.38, nearAngle: 0.50, curl: [50, 29] },
   draken: { angle: 0.35, curl: [61, 27] },
 }
 
@@ -395,6 +396,5 @@ export const concealed: Partial<Record<Origin, string[][]>> = {
   'air-kindled': [['curls'],['curls']],
   'human': [['crop'],['crop']],
   'harpy': [['sweep'],['sweep']],
-  'spark-kindled': [['crop','tied'],['crop','tied']],
   halfling: [['crop', 'tied'], ['crop', 'braids']],
 }

@@ -45,7 +45,7 @@ import equipment from './atlas/extras.txt?raw'
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
 // carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
 // and reptilian tail scales (62..64), horns (65..67) and horn shine (68). There is no RGB-based mask inference.
-const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*'
+const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
     .split(' ')
@@ -89,9 +89,10 @@ const extensions: Partial<Record<Origin, [plate: number, face: number, dx: numbe
   'goblin': [3,0,-35,-47,1],
   'orc': [2,3,-29,-62,1],
   'draken': [1,5,-32,-53,5],
-  'spark-kindled': [0, 4, -34, -55, 5],
+  'spark-kindled': [0, 4, -30, -57, 5],
 }
 const extensionSockets: Partial<Record<Origin, [number, number, number, number, number, number, number?]>> = {
+  'spark-kindled': [28, 46, 33, 50, 44, 48, 12],
   draken: [32, 37, 33, 43, 48, 44],
   goblin: [37, 28, 42, 34, 57, 36],
   elf: [30, 36, 34, 41, 46, 38],
@@ -121,7 +122,7 @@ const wrists: Partial<Record<Origin, Wrists[]>> = {
   'goblin': [[26,75,66,75],[26,75,67,75],[26,75,67,75],[28,70,64,70],[28,70,64,71],[28,70,65,71],[27,74,63,73]],
   'orc': [[18,73,75,73],[17,73,75,73],[17,73,75,73],[21,66,71,66],[22,67,72,67],[21,67,72,67],[17,71,75,71]],
   'draken': [[22,69,66,69],[22,69,67,70],[22,69,67,69],[24,65,64,67],[23,65,64,68],[24,65,65,68],[23,65,65,67]],
-  'spark-kindled': [[23,70,70,70],[22,70,71,71],[21,70,71,70],[25,64,68,64],[25,64,68,64],[24,64,68,63],[24,69,65,69]],
+  'spark-kindled': [[30,66,65,67],[30,67,65,66],[30,66,66,66],[31,66,64,65],[30,65,65,65],[30,64,65,64],[24,69,65,69]],
 }
 const armored = plate(armorArt)
 // Complete, native-size bodies. Each ancestry has three outfits per base,
@@ -477,7 +478,9 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
     // corner separately, including off-center grips on ranged items.
     const pivot = flip ? 1 - u : u
     // Angle the tall crystal out past the ear while retaining the same pivot.
-    const theta = clearance?.angle ?? angle * side
+    const outward = side === -1 && ['axe', 'staff', 'sword', 'spear', 'hammer'].includes(item)
+      ? earClearance[id]?.nearAngle : undefined
+    const theta = clearance?.angle ?? (outward ?? angle) * side
     const xs: number[] = [],
       ys: number[] = []
     for (const a of [-pivot * w, (1 - pivot) * w])
@@ -576,6 +579,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       ...palette[tailColor],
       ...horn,
       fixed[16],
+      palette[a.lightningColor ?? 'gold'][2],
     ],
     (i, j, value) => (bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j)),
   )
@@ -618,6 +622,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (sockets) {
       const [ex, ey, cx, cy, sx, sy] = sockets
       Object.assign(pose.face, {
+        ...(id === 'spark-kindled' && { left: originX + 14, right: originX + 46, top: originY + 33 }),
         eyeX: originX + ex, eyeY: originY + ey,
         cheekX: originX + cx, cheekY: originY + cy,
         sideX: originX + sx, sideY: originY + sy,

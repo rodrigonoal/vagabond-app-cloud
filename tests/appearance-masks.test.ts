@@ -40,6 +40,7 @@ for (const name of [
     const channels = {
       fabric: [50, 53],
       eyes: [54, 54],
+      lightning: [69, 69],
       skin: [55, 57],
       dye: [58, name === 'flame-kindled' ? 60 : 61],
       scales: [62, 64],
@@ -72,6 +73,7 @@ for (const name of [
           expect(channel).toBe('dye')
         } else {
           if (channel === 'horns') expect(['draken', 'fiend'].includes(owner) && head).toBe(true)
+          if (channel === 'lightning') expect(owner === 'spark-kindled' && head).toBe(true)
           if (channel === 'eyes') expect(head).toBe(true)
           if (channel === 'fabric' && head)
             expect(owner === 'goblin' && (name === 'journey-heads' ? slot === 3 : slot === 0 || slot === 4)).toBe(true)

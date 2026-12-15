@@ -9,7 +9,8 @@ const rgb = (s) => parseInt(s.slice(1), 16)
 const colors = Object.fromEntries(Object.entries(api.palette).map(([k, v]) => [k, v.map(rgb)]))
 const bands = {
   skin: [55, 56, 57],
-  eyes: [54, 69],
+  eyes: [54],
+  lightningColor: [69],
   fabric: [50, 51, 52, 53],
   dye: [58, 59, 60, 61],
   hornColor: [65, 66, 67],
@@ -19,7 +20,8 @@ function shades(id, key, tone) {
   const c = colors[tone]
   if (key === 'hornColor' && tone === 'ivory') return [0xc7855e, 0xf6b576, 0xffd5a0]
   if (key === 'tailColor' && tone === 'element') return colors.rose
-  if (key === 'eyes') return [c[1], c[2]]
+  if (key === 'eyes') return [c[1]]
+  if (key === 'lightningColor') return [c[2]]
   if (key === 'fabric') return [c[0], c[1], c[1], c[2]]
   if (key === 'dye') return id === 'flame-kindled' ? [...c, 0xfff0bb] : [c[0], ...c]
   return c
@@ -50,7 +52,7 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
                 ? -1
                 : color === api.palette[p.appearance.eyes][1]
                   ? 54
-                  : 69
+                  : -1
               : slot
         },
       })
