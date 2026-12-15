@@ -82,6 +82,19 @@ test('lifting the far hand reveals the lining of the human coat in either facing
   }
 })
 
+test('lifting the Raijin arm preserves both the inner lining and the tip of the travel cloak', () => {
+  const base = { ancestry: 'spark-kindled', gender: 'feminine' } as const
+  const appearance = normalizeAppearance(base, { hair: 'streak', outfit: 'traveler' })
+  for (const gear of [{ right: 'bow', both: true }, { left: 'staff' }, { left: 'shield' }] as const) {
+    for (const east of [false, true]) {
+      const grid = raster({ ...base, appearance, ...gear }, east)
+      for (const [left, right, y] of [[63, 71, 72], [73, 89, 68]]) {
+        for (let x = left; x <= right; x++) expect(grid[(headroom + y) * 96 + (east ? 95 - x : x)]).toBeTruthy()
+      }
+    }
+  }
+})
+
 test('ancestries remain distinct with matching colors, clothes and armor', () => {
   const silhouettes = new Set<string>()
   for (const { id: ancestry } of ancestries) {

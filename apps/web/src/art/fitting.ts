@@ -368,6 +368,9 @@ export const habitCuffs = {
 // the optional panel beneath the lifted hand use native pose coordinates.
 type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
+  // Slot 14 is the additional illustrated costume, already at native scale.
+  // The trailing tip of the travel cloak lies beyond its cream sleeve.
+  'spark-kindled': { 14: { edge: 72, lining: [16, 58, 63] } },
   // The sleeve and far hand are completely under this windblown mantle.
   elf: { 0: { edge: 0 }, 4: { edge: 0 } },
   'air-kindled': { 7: { edge: 0 } },

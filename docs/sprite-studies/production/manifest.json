@@ -21,7 +21,10 @@
         "thunderBrief": "7b66599a51955e217c247821dbfa87e6f4ee67ee834827dec840e0b085c627c7",
         "headsSource": "7bb4221f3576af6e29a49afca142732634726c99dd79c01e3eb3bad2ec667b65",
         "headsBrief": "617aa0990e5daa63e54705303b29963d88fc67a24192ffabeba4b60993c7bbda",
-        "heads": "5a69c031611b119a6cd05823cff0b791acee9da762f18d87369d56fefa66489e"
+        "heads": "5a69c031611b119a6cd05823cff0b791acee9da762f18d87369d56fefa66489e",
+        "cloakSource": "3f9416807348448189e6cbab26dba4415277e9f80c2195a37955a10b06b4ac5d",
+        "cloakBrief": "dd47bbe386508581a93cd76634ff6b28183e97e6779e4e8bb7090221833bf968",
+        "cloak": "1c3736b4b839e426dcceaf6c46888071fccd6e09769ad312209d2bb257a53ecb"
       },
       "evidence": "review/spark-kindled/",
       "notes": [
@@ -30,15 +33,16 @@
         "Restored the original uncovered arm and leg areas as skin on the civilian outfits. Retained the new illustrated armor, wrist and ground registrations.",
         "Two pixels in the light leather belt of suit 3 responded to skin changes. Return both to leather shading. Retain the approved white curl and sparks. Compare mask-before and mask-after with mask.json.",
         "Supersedes the interim traveler correction above. Tempest supplies eight lean courier outfits, six complete suits, an open eye and broad lightning painted together with the white curl. Thunder replaces the other four outdated faces. Removed the earlier composited sparks and iris recipe. Keep the approved green cloak.",
-        "Separate lightning pigment on all nine heads. Re-register wrists, chin, cheek and locks. Compare grips-before and grips-after for the old prop overlap and lightning.png for selective dye."
+        "Separate lightning pigment on all nine heads. Re-register wrists, chin, cheek and locks. Compare grips-before and grips-after for the old prop overlap and lightning.png for selective dye.",
+        "East extra row five revealed a loose cloak tip at the raised wrist. Preserve the edge at x 72, with a matching illustrated lining behind the sleeve. See cloak-before and cloak-after for the two facings with shield, staff and bow."
       ],
-      "appearancesEachFacing": 5691,
+      "appearancesEachFacing": 5821,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 11748,
-        "changedPixels": 3364492
+        "renders": 12700,
+        "changedPixels": 3444208
       },
-      "regressions": "61 passed",
+      "regressions": "63 passed",
       "browser": "passed"
     },
     "draken": {

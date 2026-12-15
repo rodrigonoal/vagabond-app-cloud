@@ -668,8 +668,12 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   } = pose
   b.pose?.(pose)
   const armorSlot = Number(feminine) * 3 + weight
-  const cuff = !clothes ? farCuff[id]?.[weight < 0 ? slot : 8 + armorSlot] : undefined
-  const drapeX = cuff?.edge === undefined ? Infinity : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
+  const cuff = farCuff[id]?.[clothes ? 14 : weight < 0 ? slot : 8 + armorSlot]
+  const drapeX = cuff?.edge === undefined
+    ? Infinity
+    : clothes
+      ? cuff.edge
+      : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : undefined
   const section = root && (p.both || p.left) ? tiles[16 + armorSlot] : undefined
   const hideHand = (i: number, j: number, value: number) => {

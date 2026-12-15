@@ -552,7 +552,10 @@ if (recipe.lining) {
     rows: 1,
     ratio: (_, W) => width / W,
     color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
-    material: (i, u, v, r, g, b) => (g > r && g > b ? (g > 112 ? 'V' : 'U') : '0'),
+    material: (i, u, v, r, g, b) => {
+      if (id === 'spark-kindled') return g > 80 ? 'q' : b > 58 ? 'P' : '0'
+      return g > r && g > b ? (g > 112 ? 'V' : 'U') : '0'
+    },
   })
   const panel = cape
     .split('\n')
