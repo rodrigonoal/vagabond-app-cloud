@@ -1,0 +1,16 @@
+{
+  "ancestry": "flame-kindled",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "fb626ef26e9ae01d418c267726a756360c860ba25c4cee56b5937789b7896ac8",
+  "errors": {},
+  "notes": [
+    "The high crest and swept flame trail stay clear above a short raised lead wrist. Kept the braced hand lower on the crossed gear and the sleeve close to the robe.",
+    "The first wrist cut exposed the embroidered edge of the long coats. Matched each far cuff to the original garment. Removed the last red and gold strip under the shoulder on all three masculine armor weights, confirmed at the greatshield in the editor and both GM facings."
+  ],
+  "browser": "  1 passed (33.5s)",
+  "expanded": "flame-kindled 5344 x2 ok",
+  "frozen": "flame-kindled 1608 x2 ok",
+  "environment": "  1 passed (23.1s)"
+}

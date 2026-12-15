@@ -453,7 +453,7 @@ export const concealed: Partial<Record<Origin, string[][]>> = {
 // Each outline starts with y, followed by the first x of the resting
 // fist to remove on successive rows. Preserve the edge of the stone
 // shoulder, the hem of the garment and the top of each foot.
-export const golemCuffs = [
+const golemCuffs = [
   [61, 80, 79, 74, 71, 70, 69, 66, 64, 64, 64, 64, 64, 64, 65, 66, 67, 67, 68, 70, 71],
   [61, 81, 79, 74, 72, 70, 67, 64, 64, 63, 64, 64, 63, 64, 64, 65, 66, 68, 70, 71, 72],
   [60, 79, 78, 75, 73, 70, 67, 64, 63, 62, 62, 62, 62, 62, 63, 64, 65, 66, 67, 68, 71, 72],
@@ -470,7 +470,7 @@ export const golemCuffs = [
   [59, 77, 70, 67, 64, 62, 62, 62, 62, 61, 63, 64, 62, 64, 67],
 ]
 // The diamond border and the hem of the split coat extend behind the hand.
-export const changelingCuffs = [
+const changelingCuffs = [
   [62, 68, 67, 66, 65, 65, 65, 65, 65, 65, 65, 65, 65, 66, 66, 68, 68],
   [68, 66, 65, 65, 64, 64, 64, 64, 65, 66, 66],
   [62, 68, 67, 66, 65, 65, 65, 65, 65, 65, 66, 66, 66, 66, 66, 68, 68],
@@ -486,3 +486,25 @@ export const changelingCuffs = [
   [57, 68, 66, 65, 64, 63, 62, 61, 61, 61, 61, 61, 62, 63, 64],
   [57, 68, 66, 65, 64, 63, 62, 61, 61, 61, 61, 61, 62, 63, 64],
 ] as const
+
+export const raisedCuffs: Partial<Record<Origin, readonly (readonly number[] | null)[]>> = {
+  golem: golemCuffs,
+  changeling: changelingCuffs,
+  // Follow the red cuff above the embroidered hem and flared armor skirt.
+  'flame-kindled': [
+    [69, 65, 61, 59, 58, 59, 60, 61, 61, 61, 61, 61, 62, 63, 64, 65],
+    [67, 73, 69, 66, 64, 63, 64, 65, 67, 67, 68, 67, 67, 68, 69, 70, 72],
+    [65, 72, 67, 66, 63, 62, 62, 63, 64, 65, 65, 64, 64, 64, 65, 66, 67, 67],
+    [64, 73, 71, 68, 65, 63, 62, 62, 63, 65, 66, 66, 67, 67, 68, 68, 69, 70],
+    [61, 68, 65, 62, 61, 60, 60, 60, 61, 61, 61, 61, 62],
+    [61, 68, 67, 65, 63, 61, 60, 61, 62, 63, 63, 62, 63, 64],
+    [61, 68, 65, 63, 62, 61, 60, 60, 62, 63, 65, 65, 64, 63],
+    [64, 71, 68, 65, 62, 61, 61, 62, 62, 64, 65],
+    [62, 73, 70, 68, 66, 64, 63, 64, 61, 61, 62, 63, 63, 64, 65, 66],
+    [62, 73, 70, 68, 66, 64, 63, 64, 62, 61, 62, 63, 64, 65, 65, 66],
+    [62, 74, 72, 70, 68, 66, 65, 65, 63, 63, 64, 65, 65, 66, 66, 66],
+    null,
+    null,
+    [64, 71, 68, 63, 63, 64, 65, 66],
+  ],
+}

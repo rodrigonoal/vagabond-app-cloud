@@ -631,11 +631,11 @@
         "All six flame guard suits have red cuffs and ruby clasps. The replacement of the heavy dancer retires eight invalid keys. Checked all 56 hand positions and both facings.",
         "Replaced the two tall old crests with open faces and compact flames measured at the common chin height. Compare crests-before and review. Keep the requested tied fire and twin flames."
       ],
-      "appearancesEachFacing": 5096,
+      "appearancesEachFacing": 5344,
       "seedsPerGender": 256,
       "colors": {
         "renders": 13384,
-        "changedPixels": 4506965
+        "changedPixels": 4128575
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -645,7 +645,8 @@
         "hashes": "refinement/flame-kindled/hashes.json.gz"
       },
       "precision": "precision/flame-kindled/inspection.json",
-      "readability": "readability/flame-kindled/readability.json"
+      "readability": "readability/flame-kindled/readability.json",
+      "poses": "poses/flame-kindled/review.json"
     },
     "frost-kindled": {
       "status": "reviewed",
@@ -906,10 +907,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 139913,
+    "appearancesEachFacing": 140161,
     "colors": {
       "renders": 331152,
-      "changedPixels": 157390951
+      "changedPixels": 157012561
     },
     "precision": {
       "guide": "precision/README.md",

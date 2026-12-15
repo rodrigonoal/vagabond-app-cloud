@@ -1,7 +1,7 @@
 import { stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, grimalkinRoots, golemCuffs, changelingCuffs, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -700,7 +700,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   } = pose
   b.pose?.(pose)
   const armorSlot = Number(feminine) * 3 + weight
-  const cuff = farCuff[id]?.[clothes ? 14 : weight < 0 ? slot : 8 + armorSlot]
+  const cuffSlot = clothes ? 14 : weight < 0 ? slot : 8 + armorSlot
+  const cuff = farCuff[id]?.[cuffSlot]
+  const curve = raisedCuffs[id]?.[cuffSlot]
   const drapeX = cuff?.edge === undefined
     ? Infinity
     : clothes
@@ -751,9 +753,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
           if (scale(i + d, j) || scale(i, j + d) || scale(i + d, j + 1)) return false
       }
     }
-    if ((id === 'changeling' || id === 'golem') && i >= 55 && (p.both || p.left)) {
-      const cuffs = id === 'golem' ? golemCuffs : changelingCuffs
-      const curve = cuffs[weight < 0 ? slot : 8 + armorSlot]
+    if (curve && i >= 55 && (p.both || p.left)) {
       const row = j - curve[0] + 1
       return row > 0 && row < curve.length && i >= curve[row]
     }
