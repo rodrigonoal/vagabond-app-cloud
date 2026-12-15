@@ -234,6 +234,35 @@ test('clothing trim leaves the Harpy talons gold on every outfit', () => {
   }
 })
 
+test('Draken hide trim stops above the toe claws and a raised bow keeps the tail below the cuff', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'draken', gender }
+    const { defaults, options } = catalog(p)
+    const hide = (trimColor: 'ice' | 'jade') =>
+      raster({ ...p, appearance: { ...defaults, outfit: 'hide', trimColor } })
+    const feet = (headroom + 86) * 96
+    expect(hide('ice').slice(feet)).toEqual(hide('jade').slice(feet))
+    for (const outfit of options.outfit) {
+      let below = 0
+      const scales = (raised: boolean) => {
+        const grid = (tailColor: 'moss' | 'azure') =>
+          raster(
+            { ...p, appearance: { ...defaults, outfit, tailColor }, ...(raised ? { right: 'bow', both: true } as const : {}) },
+            false,
+            ({ far }) => { below = (headroom + far.y + 6) * 96 }
+          )
+        const green = grid('moss')
+        const blue = grid('azure')
+        return new Set(green.flatMap((c, i) => i >= below && c !== blue[i] ? [i] : []))
+      }
+      const resting = scales(false)
+      const raised = scales(true)
+      expect(resting.size, outfit).toBeGreaterThan(0)
+      expect([...resting].filter((i) => !raised.has(i)), outfit).toEqual([])
+    }
+  }
+})
+
 test('the ochre border of both Infernal coats responds to the trim swatch', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const p = { ancestry: 'fiend', gender }

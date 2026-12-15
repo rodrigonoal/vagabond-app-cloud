@@ -77,10 +77,10 @@ exports[`reviewed recolor masks for draken 1`] = `
   "dye": "62c3c6e598948ca59767",
   "eyes": "a737f1ef4ca2e95bbe20",
   "fabric": "e8aa168eca85e7c2fb02",
-  "horns": "920ced84635d94353e8f",
+  "horns": "7b9433e02fe909f3ac2e",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "defbf513aa1e7d4e20de",
-  "skin": "b72698ea185e3b39b797",
+  "skin": "9d49647a8f69a967cba3",
   "spines": "65a0225c6aad482d361d",
 }
 `;
@@ -259,10 +259,10 @@ exports[`reviewed recolor masks for journey-heads 1`] = `
   "dye": "f3da7dc7ce2f4edcb381",
   "eyes": "0a06ac19d801e60bfcc2",
   "fabric": "29cded68fe1abd9bbe58",
-  "horns": "a2acec03fe3b410b1885",
+  "horns": "7df80b8ba937f5bc56f0",
   "lightning": "9d5a4680cce6eb01b8b9",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "faec61f6dbf121cb2403",
+  "skin": "59a524bc11a0c21141ec",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

@@ -346,7 +346,7 @@ export const infernalMouth: Record<number, [number, number]> = {
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
   fiend: { 4: [51, 43], 7: [49, 34] },
   changeling: { 4: [35, 42] },
-  draken: { 1: [52, 18], 6: [53, 19] },
+  draken: { 1: [52, 18], 4: [0, 56], 6: [0, 58] },
   elf: { 0: [32, 41], 4: [30, 35], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
   'frost-kindled': { 6: [36, 44], 7: [0, 57] },

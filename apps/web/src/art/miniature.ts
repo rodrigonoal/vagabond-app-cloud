@@ -687,6 +687,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       const base = root[2] === undefined ? 62 : 55
       if (i > pose.far.x && behind >= base && behind <= base + 2) return true
     }
+    // The Draken tail curves inward below the wrist, past the hand center.
+    if (id === 'draken' && value >= 62 && value <= 72) return false
     // A wide fur cuff can extend above the old hand when the arm lifts.
     const sleeve = anchors?.[4]
     if (sleeve && (p.both || p.left) && i >= sleeve[0] && j >= sleeve[1] && j <= pose.far.y) return true

@@ -195,7 +195,7 @@ const materials: Slots<Selection> = {
     13: 'fleece',
     14: ['leather', [34, 38, 63, 51]],
   },
-  draken: { 2: 'fleece', 6: 'fleece' },
+  draken: { 2: ['fleece', [0, 0, 63, 40]], 6: ['fleece', [0, 0, 63, 42]] },
   kobold: {
     0: 'leather',
     1: ['silk', [0, 0, 47, 22], [30, 23, 44, 34]],

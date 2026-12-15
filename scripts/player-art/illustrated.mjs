@@ -441,18 +441,21 @@ if (id === 'draken') {
   put(id, 8, clothes)
   for (let i = 0; i < fitted.length; i++) fitted[i] = spines(fitted[i], i < 3 ? 73 : 71, 46)
 }
-// Small manual material corrections use native armor coordinates. Keep the
-// source shape intact and fail if a new master changes any reviewed pigment.
-for (const [slot, edits] of Object.entries(recipe.armorKeys || {})) {
-  const tile = fitted[slot].split('\n')
+// Correct the material only inside an existing opaque plate. Reject
+// the correction if the source pigment or the silhouette changes.
+function reviewedKeys(source, edits, slot) {
+  const tile = source.split('\n')
   for (const [x, y, old, keys] of edits) {
     const line = tile[y]
     if (keys.length !== old.length || (keys + old).includes('.') || line.slice(x, x + old.length) !== old)
-      throw Error('Stale suit mask correction ' + [id, slot, x, y])
+      throw Error('Stale plate mask correction ' + [id, slot, x, y])
     tile[y] = line.slice(0, x) + keys + line.slice(x + old.length)
   }
-  fitted[slot] = tile.join('\n')
+  return tile.join('\n')
 }
+for (const [slot, edits] of Object.entries(recipe.armorKeys || {}))
+  fitted[slot] = reviewedKeys(fitted[slot], edits, slot)
+if (recipe.extensionKeys) cells[6] = reviewedKeys(cells[6], recipe.extensionKeys, 'extension')
 const result = {
   ...additional?.result,
   ...storm,
