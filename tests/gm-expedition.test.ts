@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { expeditionTable } from './fixtures/gm-expedition'
+import { gmBackup,readGmBackup } from '@vagabond/domain/gm-table'
 import { expect,test } from 'vitest'
 import { recipeIds,recipeFor } from '@vagabond/domain/gm-environment-recipes'
 import { buildGmGeometry,gmLayoutDimensions,judgeGmEnvironment } from '@vagabond/domain/gm-encounter-layout'
@@ -8,6 +11,14 @@ import { gmHeroActions,gmInGeometricRange } from '@vagabond/domain/gm-action-ran
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { gmLimits,isGmEncounter } from '@vagabond/domain/gm-table'
 import { generateGmTacticalDraft } from '@vagabond/domain/gm-tactical-draft'
+
+test('the four playable benchmark encounters round trip in the GM Desk archive',()=>{
+  const text = readFileSync('docs/sprite-studies/production/environment/expedition/northern-route.json','utf8')
+  const restored = readGmBackup(text)!
+  expect(restored.sessions[0].encounters).toHaveLength(4)
+  expect(JSON.parse(text)).toEqual(JSON.parse(gmBackup(expeditionTable())))
+  expect(readGmBackup(gmBackup(restored))).toEqual(restored)
+},30000)
 
 for (const environment of recipeIds) {
   const recipe = recipeFor(environment)!
@@ -34,6 +45,33 @@ for (const environment of recipeIds) {
     }
     expect(signatures.size).toBeGreaterThan(100)
   })
+  test(environment+' supports every mode, directional arrival and position regeneration',()=>{
+    const heroes=gmRepresentativeHeroes()
+    const base={seed:19,size:'medium',distance:'standard',layout,heroes} as const
+    const composition={budgetTl:3.6,pattern:'auto'} as const
+    const enemies=generateGmTacticalDraft({...base,mode:'enemies',composition},gmAreaCoverage)
+    expect(enemies.status).toBe('ready')
+    expect(enemies.board!.enemies.length).toBeGreaterThan(0)
+    expect(enemies.usedTl).toBeLessThanOrEqual(3.6)
+    const empty=generateGmTacticalDraft({...base,mode:'geometry'},gmAreaCoverage)
+    expect(empty.status).toBe('ready')
+    expect(empty.board!.tokens.every(t=>t.kind==='object')).toBe(true)
+    const manual=[{profileId:'bandit',copies:1}]
+    for(const arrival of ['east','west','north','south'] as const){
+      const request={...base,mode:'full',manual,layout:{environment,arrival}} as const
+      const result=generateGmTacticalDraft(request,gmAreaCoverage)
+      const board=result.board!
+      expect(board,arrival).toBeDefined()
+      const along=arrival==='north'||arrival==='south'?'y':'x'
+      const enemy=board.tokens.find(t=>t.enemyId)!
+      const team=board.tokens.filter(t=>t.heroId)
+      const mean=team.reduce((total,t)=>total+t[along],0)/team.length
+      expect((mean-enemy[along])*(arrival==='east'||arrival==='south'?1:-1),arrival).toBeGreaterThan(0)
+      const revised=generateGmTacticalDraft({...request,source:board,regenerate:'positions',revision:2},gmAreaCoverage)
+      expect(revised.board!.surface).toBe(recipe.ground)
+      expect(revised.board!.tokens.filter(t=>t.kind==='object')).toEqual(board.tokens.filter(t=>t.kind==='object'))
+    }
+  },90000)
   test.each([7,19,49,81,106,recipe.benchmark])(environment+' replay, movement, collision, targeting and delivery %i',seed=>{
     const heroes = gmRepresentativeHeroes()
     const request = {seed,heroes,size:'medium',distance:'standard',mode:'full',layout,
@@ -58,6 +96,14 @@ for (const environment of recipeIds) {
     const see = gmSquareVisibility(board)
     const caster = actors.find(t=>t.heroId===heroes[1].id)!
     expect(see(caster,walls[0])).toBe(false)
+    // Probe unobstructed endpoints on opposite sides of real cover.
+    const clear = gmSquareVisibility({...board,tokens:actors})
+    const open = board.tokens.filter(t=>t.terrain==='wall').some(t=>{
+      const a={x:t.x-1,y:t.y},b={x:t.x+(t.width??1),y:t.y}
+      return a.x>=0 && b.x<board.columns && !walls.some(w=>gmFootprintsOverlap(a,w)||gmFootprintsOverlap(b,w)) &&
+        clear(a,b) && !see(a,b)
+    })
+    expect(open).toBe(true)
     const target = actors.find(t=>t.enemyId && see(caster,t)) ?? actors.find(t=>t!==caster && see(caster,t))
     expect(target).toBeDefined()
     const range = gmHeroActions(heroes[1],'sphere').find(a=>a.kind==='cast')!.range!

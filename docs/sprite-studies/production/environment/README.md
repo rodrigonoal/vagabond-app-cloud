@@ -1,8 +1,10 @@
 # GM Desk environment production
 
+[Explore the northern route and woodland campsite](expedition/README.md) · [Add an environment](expedition/pipeline.md)
+
 [Review the furnished tavern, three camera studies and five populated layouts](refinement/README.md).
 
-Work on `gm-table-assets` from 0724b5b. Use [the production workflow](../workflow.md), the approved [C illustration](../../v2/assets/C-art.png), [Goblin](../source/goblin.png), Dwarf and Orc illustrated masters and [travelers](../review/travelers/travelers.png). Preserve the ongoing miniature and shadow work in the shared checkout.
+The original environment work began on `gm-table-assets` at 0724b5b. Use [the production workflow](../workflow.md), the approved [C illustration](../../v2/assets/C-art.png), [Goblin](../source/goblin.png), Dwarf and Orc illustrated masters and [travelers](../review/travelers/travelers.png). Preserve the ongoing miniature and shadow work in the shared checkout.
 
 ## Checklist
 

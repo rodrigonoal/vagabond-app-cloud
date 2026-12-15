@@ -140,6 +140,34 @@ export const environmentRecipes = {
       region(water,'sea','water',()=> 'hull')
     },
   },
+  woodlandCamp: {
+    name:['Acampamento na floresta','Woodland campsite'],version:1,benchmark:32,min:[14,11],aspect:.72,
+    habitat:'outdoor',ground:'grass',required:['tent','fire','log','oak','pine'],
+    compose({columns:w,rows:h,shape,detail,pick,place}) {
+      // Pitch the tents on either side of the northern approach. Leave the cross trail open.
+      const west = shape()<.5
+      const center = Math.floor(w/2)
+      const left = center-5
+      const right = center+3
+      const camp = west ? left : right
+      place('tent',left,2)
+      place('tent',right,2,'solid',true)
+      place('fire',west?center-2:center+1,4)
+      place('log',camp,4,'solid',west)
+      place(pick({sacks:3,crate:1,barrel:1}),west?right-1:left+2,2)
+      place('oak',west?w-2:1,1)
+      place('pine',west?1:w-2,1)
+      place('pine',west?left+2:right-1,0,'solid',true)
+      for (const x of [1,w-2]) {
+        const near = (x===1)===west
+        const edge = h-2-Math.floor(shape()*2)
+        place('bush',x===1?0:w-1,3,'difficult',x===1)
+        place(near?'oak':'pine',x,edge,'solid',x===1)
+        place(pick({stump:2,boulder:3}),x===1?3:w-4,edge)
+        if (detail()<.7) place('bush',x,edge+1,'difficult')
+      }
+    },
+  },
   iceCave: {
     name:['Caverna de Gelo','Icy caverns'],version:1,benchmark:32,min:[18,14],aspect:.78,
     habitat:'underground',ground:'snow',required:['crystal','stalagmite','tarn','ledge','grotto'],

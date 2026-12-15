@@ -1,28 +1,12 @@
 import { recipeIds, environmentRecipes } from '../../packages/domain/src/gm-environment-recipes'
 import { expect, test } from '@playwright/test'
-import { randomAppearance } from '../../packages/domain/src/appearance'
-import { gmRepresentativeHeroes } from '../../packages/domain/src/gm-generation-party'
+import { party } from '../fixtures/gm-expedition'
 import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
 import { generateGmTacticalDraft } from '../../packages/domain/src/gm-tactical-draft'
 import { gmAreaCoverage } from '../../packages/domain/src/gm-area-geometry'
 import { enableGmAccount } from './account-navigation'
-import { selectChoice } from './selection'
+import { expectChoice, selectChoice } from './selection'
 import { savedGmTable } from './gm-workspace-navigation'
-
-function party() {
-  const heroes = gmRepresentativeHeroes()
-  heroes.forEach((hero,i) => {
-    hero.name = ['Bran','Fia','Nim'][i]
-    const sprite = hero.combat!.sprite!
-    if (i === 1) {
-      hero.ancestry = 'Human'
-      sprite.ancestry = 'human'
-      sprite.gender = 'feminine'
-    }
-    sprite.appearance = randomAppearance(sprite,84+i)
-  })
-  return heroes
-}
 
 test.beforeEach(({context}) => enableGmAccount(context))
 
@@ -51,9 +35,27 @@ for (const environment of recipeIds) {
       await page.locator('.gm-map-scroll').screenshot({path:info.outputPath(environment+'-'+seed+'.png')})
     }
     const grid = page.locator('.gm-grid')
-    const actor = grid.locator('[data-kind=hero]').first()
+    const pawn = table.sessions[0].encounters[0].tokens.find(t=>t.heroId===table.heroes[0].id)!
+    const actor = grid.locator('[data-kind=hero][data-token="'+pawn.id+'"]')
     await actor.click()
     await expect(grid.locator('[data-tactical=movement]').first()).toBeVisible()
+    const destination = grid.locator('[data-tactical=movement]').first()
+    const from = (await actor.boundingBox())!
+    const to = (await destination.boundingBox())!
+    const x = await destination.getAttribute('data-x')
+    const y = await destination.getAttribute('data-y')
+    await page.mouse.move(from.x+from.width/2,from.y+from.height/2)
+    await page.mouse.down()
+    await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:10})
+    await page.mouse.up()
+    await expect(actor).toHaveAttribute('data-x',x!)
+    await expect(actor).toHaveAttribute('data-y',y!)
+    await grid.locator('[data-kind=enemy]').first().click()
+    const inspector = page.getByRole('region',{name:'Participante selecionado'})
+    await inspector.getByRole('button',{name:'Arma',exact:true}).click()
+    await page.getByRole('button',{name:'Visar no mapa',exact:true}).click()
+    await actor.click()
+    await expectChoice(inspector.getByLabel('Alvo escolhido pelo mestre'),'hero-'+pawn.heroId)
     const prop = grid.locator('[data-prop="'+recipe.required[0]+'"]').first()
     await prop.press('Shift+F10')
     await page.getByRole('menuitem',{name:'Editar marcador'}).click()

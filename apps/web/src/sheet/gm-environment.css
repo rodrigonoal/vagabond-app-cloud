@@ -5,7 +5,7 @@
   background-color:#cdb6ae;
   background-blend-mode:multiply;
 }
-.gm-grid[data-grid=square] button.gm-marker[data-paving][data-terrain] {
+.gm-grid[data-grid=square] button.gm-marker[data-paving=sea][data-terrain=water] {
   box-shadow: none;
   opacity: 1;
 }

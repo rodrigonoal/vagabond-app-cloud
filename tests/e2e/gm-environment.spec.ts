@@ -268,13 +268,13 @@ test('furnished guildhall and crypt at tabletop scale', async ({ context, page }
   await expect(tableProp).toHaveAttribute('data-x','2')
 })
 
-test('all eight ground materials as aligned rectangular patches', async ({ context, page }, info) => {
+test('all registered ground materials as aligned rectangular patches', async ({ context, page }, info) => {
   await enableGmAccount(context)
   const { table, encounter } = presentationFixture()
   delete encounter.underlay
   delete encounter.gridStyle
   encounter.columns = 16
-  encounter.rows = 8
+  encounter.rows = Math.ceil(gmSurfaces.length/4)*4
   encounter.overlays = []
   encounter.tokens = gmSurfaces.map((surface,i) => ({
     id: i+1, x: (i%4)*4, y: Math.floor(i/4)*4, width: 4, height: 4,
@@ -284,7 +284,7 @@ test('all eight ground materials as aligned rectangular patches', async ({ conte
   await page.setViewportSize({width:1440, height:1200})
   await page.goto('/#gm')
   const grid = page.locator('.gm-grid')
-  await expect(grid.locator('[data-paving]')).toHaveCount(8, {timeout: 20000})
+  await expect(grid.locator('[data-paving]')).toHaveCount(gmSurfaces.length, {timeout: 20000})
   await grid.locator('[data-paving]').evaluateAll(markers => Promise.all(markers.map(marker => {
     const image = new Image()
     image.src = '/environment/' + marker.getAttribute('data-paving') + '.png'
