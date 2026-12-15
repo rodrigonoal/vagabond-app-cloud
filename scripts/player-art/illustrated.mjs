@@ -31,6 +31,21 @@ const cells = extract(master, {
     if (b >= r && b > g && g < 48 && r < 50) return '0'
     const peach = r > 192 && g > 122 && r > b + 56 && g > b + 17 && b > 99 && g < 210 && b > g * 0.7
     const cloth = g > 43 && g > r * 1.22 && b > r * 1.12 && g > b * 0.75
+    if (id === 'draken') {
+      if(head){
+        if(v<.41 && (u>.56 || ((u<.24&&v<.29 || u<.44&&v<.215))) && r>177 && g>131 && r>b+20)
+          return g>222?'*':g>201?'&':g>168?'^':'%'
+        if(v>.44 && u>.35 && u<.56 && r<95 && b>g && g>50 && b>r*1.3)return g<96?'0':'s'
+        if(u>.65 && u<.87 && v>.49 && v<.68 && r>138 && r>g*1.25 && g>80)return g>212?'v':g>150?'u':'t'
+        if(v>.38 && v<.82 && u>.225 && u<.88 && r>201 && g>114 && r>g*1.08)return r>246&&g>212?'v':g>168?'u':'t'
+        if(r>54 && r>g*1.12 && r>b*1.04)return r<95?'w':r<127?'x':r<180?'y':'z'
+        return null
+      }
+      if(u>.56 && r>95 && r>g*1.8 && b>g*.88)return r>207?'#':r>160?'@':'!'
+      if((u<.158 || (u>.578 && u<.81)) && v>.355 && v<.65 && r>82 && r>g*1.19 && g>b*.72 && g<126 && b>40)
+        return r<142?'t':'u'
+      if(peach && (v>.61 || u>.75 || i===8))return '9'
+    }
     if (head) {
       if (id === 'spark-kindled' && r > 170 && g > 156 && b > 134 && u < 0.48 && v < 0.74 && r - g < 39)
         return r > 225 ? 'K' : 'T'

@@ -223,6 +223,8 @@ export const collections: Record<Origin, Collection> = {
     marks: ['plain', 'paint', 'rings', 'scar'],
   },
   draken: {
+    extraHair: { feminine: 'ringlets' },
+    extraClothes: { feminine: 'overcoat' },
     hair: [
       ['sweep', 'tied', 'crest', 'crop'],
       ['braids', 'sweep', 'tied', 'crop'],

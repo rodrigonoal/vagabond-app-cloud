@@ -76,12 +76,17 @@ const alternateBodies = plate(journeyBodies)
 // Native head extensions use the original face landmarks. Register the crop
 // relative to the neck so that changing coats moves the entire silhouette.
 const extensions: Partial<Record<Origin, [plate: number, face: number, dx: number, dy: number, coat: number]>> = {
+  'draken': [1,5,-32,-53,5],
   'spark-kindled': [0, 4, -34, -48, 5],
+}
+const extensionSockets: Partial<Record<Origin, [number, number, number, number, number, number]>> = {
+  draken: [32, 37, 33, 43, 48, 44],
 }
 // Native wrist centers measured on the indexed outfit. The seventh
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'draken': [[22,69,66,69],[22,69,67,70],[22,69,67,69],[24,65,64,67],[23,65,64,68],[24,65,65,68],[23,65,65,67]],
   'spark-kindled': [[23,70,70,70],[22,70,71,71],[21,70,71,70],[25,64,68,64],[25,64,68,64],[24,64,68,63],[24,69,65,69]],
 }
 const armored = plate(armorArt)
@@ -504,7 +509,7 @@ function features(
   b.layer?.('eye')
   const eye = palette[a.eyes]
   const lid = expressions[id]?.[head]
-  if (lid && !insetEyes.has(id)) b.stamp(x - 2, y - 2, lids[lid], [fixed[0], eye[1], eye[2]], false, exposed)
+  if (lid && !insetEyes.has(id) && !tile.some((row) => row.includes(54))) b.stamp(x - 2, y - 2, lids[lid], [fixed[0], eye[1], eye[2]], false, exposed)
   const allowed = (i: number, j: number) => (Math.abs(x - i) > 2 || Math.abs(y - j) > 2) && exposed(i, j)
   b.layer?.('detail')
   const cheek = (rows: string, colors: string[]) =>
@@ -590,7 +595,18 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   if (cut) {
     const w = headTile[0].length, H = headTile.length
-    pose.face = { ...pose.face, w, H, x: pose.neck[0] + cut[2] + w / 2, bottom: pose.neck[1] + cut[3] + H }
+    const originX = pose.neck[0] + cut[2], originY = pose.neck[1] + cut[3]
+    pose.face = { ...pose.face, w, H, x: originX + w / 2, bottom: originY + H }
+    // Eye, cheek and earring sockets measured on the additional head crop.
+    const sockets = extensionSockets[id]
+    if (sockets) {
+      const [ex, ey, cx, cy, sx, sy] = sockets
+      Object.assign(pose.face, {
+        eyeX: originX + ex, eyeY: originY + ey,
+        cheekX: originX + cx, cheekY: originY + cy,
+        sideX: originX + sx, sideY: originY + sy,
+      })
+    }
   }
   const {
     foot,
@@ -639,7 +655,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   b.layer?.('body')
   if (!headOnly) {
     const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
-    if (tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
+    if (!anchors && tail && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
     bodyPass = true
     if (!clothes && weight < 0) draw(tiles[8 + slot], center, foot, span, h, 0, 0.5, 1)
     else {

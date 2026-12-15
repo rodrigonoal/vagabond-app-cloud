@@ -31,7 +31,29 @@
       "browser": "passed"
     },
     "draken": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/draken.png",
+      "sha256": {
+        "source": "fb7dd7802a5578a6a4e0ebb8fdd33b90a8499e071b20fecef7254841fe59a919",
+        "brief": "3118741aa668f8611d0ab5fa0416451d4b9fd0d5a42b01a1ef2c10353d4af143",
+        "armor": "72e3dbbc1ef30cb54805117e7995e5b59f02fb1da97b9c46cc7511b845b9543c",
+        "head": "bc1a1aadd15dd7f39e5134894629d6b885019e0cc9c5ece7d966ab4c5de34635",
+        "clothes": "afd1a2e12b37c165e31a7d6634c29c3bd0647309262d76930eaef9a25cc3da8d"
+      },
+      "evidence": "review/draken/",
+      "notes": [
+        "Kept the original eight heads and eight civilian plates. Added the copper ringlets and fitted coat from the bottom row.",
+        "The first mask confused the hair highlight with horn and the inner ear with hair. Isolated both, used the drawn iris and seated markings at its own cheek landmarks.",
+        "The armor and coat carry their own red scale masks and cream spikes. Checked held items without the extra tail from the older civilian layer."
+      ],
+      "appearancesEachFacing": 5702,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 17532,
+        "changedPixels": 6355787
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
     },
     "orc": {
       "status": "pending"
