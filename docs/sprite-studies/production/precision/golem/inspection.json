@@ -1,0 +1,565 @@
+{
+  "id": "golem",
+  "shared": false,
+  "notes": [
+    "Traced the temple, crown, iris edges and forehead decorations against the original. Preserved the stone backing of the crown and the one visible eye of the rune head.",
+    "Separated a diagonal band on the vest, scarf tails, shoulder and hem embroidery from the center brooch and belt. Checked both groups with contrasting stone, fabric and eyes.",
+    "Restored the shaded stone and outline in the joints below the armored sleeves and above the feet, including all three feminine ankle seams."
+  ],
+  "combinations": 5880,
+  "browser": "  1 passed (21.2s)",
+  "matrix": "golem 5038 x2 ok",
+  "legend": {
+    "outline": 1053999,
+    "fixed": 7831178,
+    "fabric": 1234676,
+    "trim": 16724662,
+    "skin": 16757337,
+    "hair": 9562707,
+    "eye": 16728128,
+    "tail": 48269,
+    "horn": 10782719,
+    "spine": 3704828,
+    "lightning": 16776994,
+    "sparkle": 16776167
+  },
+  "assets": [
+    {
+      "source": "golem",
+      "index": 0,
+      "page": "heads",
+      "cell": 0,
+      "size": [
+        64,
+        61
+      ],
+      "plate": "4900aa29e5e114d2acda55008107fcc4338db19845dee65b19a0af95ae35777e",
+      "mask": "f400e46097c5a3444eca180d44db76612164a12dea671ede262f2e8db657a256",
+      "counts": {
+        "outline": 1064,
+        "fixed": 112,
+        "skin": 1879,
+        "eye": 69
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 1,
+      "page": "heads",
+      "cell": 1,
+      "size": [
+        64,
+        61
+      ],
+      "plate": "c57dfd4503b8c576a09777bdbbc7bc316a80ace08769e2f2572636149af6024e",
+      "mask": "522aab248bc5fbee853dbd9df26879e1f536b83c6d62af39bac02a61a62f9d70",
+      "counts": {
+        "fixed": 149,
+        "outline": 1078,
+        "skin": 1810,
+        "eye": 51
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 2,
+      "page": "heads",
+      "cell": 2,
+      "size": [
+        64,
+        60
+      ],
+      "plate": "06a531cd79e8323347924118545a4466f887ff794b299d2a4e104e4bb585465b",
+      "mask": "ce11bc12d3b4848be4992bd14d6a131d2da123c7103457b1c3e42a76f30eaef9",
+      "counts": {
+        "outline": 1091,
+        "fixed": 143,
+        "skin": 1790,
+        "eye": 37
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 3,
+      "page": "heads",
+      "cell": 3,
+      "size": [
+        64,
+        62
+      ],
+      "plate": "20fdee2b821dde50e346d2d6553c5063d05fadb1473fe665be2dc5e5e295d30a",
+      "mask": "f39c37d83e45db83341b0074f189e979e6c9552322b2d540da41a06ae704f19c",
+      "counts": {
+        "fixed": 796,
+        "outline": 1216,
+        "skin": 1224,
+        "eye": 51
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 4,
+      "page": "heads",
+      "cell": 4,
+      "size": [
+        64,
+        62
+      ],
+      "plate": "d725ce8a52744434a1d5087ff51fdf5844bc6480513a7ca44dd85206c4a64926",
+      "mask": "a648ca32849995db8ebbad20dfd73b20090f85b402d2072227dc6239d34de18e",
+      "counts": {
+        "outline": 1006,
+        "fixed": 109,
+        "skin": 1833,
+        "eye": 73
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 5,
+      "page": "heads",
+      "cell": 5,
+      "size": [
+        64,
+        59
+      ],
+      "plate": "a4ac05ac34c3b4b67becf8d375f906e68173f83aef95f914f98aabfcde3d2e32",
+      "mask": "aa6220eddc8fd9efe86064477bdf63f6bf70d6effb1842624cf58a8a44853e50",
+      "counts": {
+        "outline": 971,
+        "fixed": 243,
+        "skin": 1459,
+        "eye": 52
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 6,
+      "page": "heads",
+      "cell": 6,
+      "size": [
+        64,
+        57
+      ],
+      "plate": "b50d3353e66967d918cb6870ed704d662cacf3f256b53e8a9a6cf428bfe6704e",
+      "mask": "03e108d81922098225705e57101abf6f925c30c7db273f5416f6018b5d722af0",
+      "counts": {
+        "outline": 963,
+        "skin": 1518,
+        "fixed": 150,
+        "eye": 45
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 7,
+      "page": "heads",
+      "cell": 7,
+      "size": [
+        64,
+        59
+      ],
+      "plate": "aa2a6ef96950ae30f1975dbc254061846f96f93f70091d3d3ab53dc76d82b192",
+      "mask": "82152b6d76b66e4036a8b76e3b297efd0bdd64cc9739df900bc8b0b8c54870da",
+      "counts": {
+        "outline": 958,
+        "fixed": 485,
+        "skin": 1224,
+        "eye": 42
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 8,
+      "page": "garments",
+      "cell": 0,
+      "size": [
+        64,
+        51
+      ],
+      "plate": "a346bb7b388e19b1865a73f7625a040abed7d95b65291828cd88972813c72bd5",
+      "mask": "a0ae8ef6189a4c6bd840823ef80cff7fd0c1cde8782d097cbc9e890c11caaf65",
+      "counts": {
+        "outline": 954,
+        "trim": 291,
+        "fixed": 184,
+        "skin": 909,
+        "fabric": 208
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 9,
+      "page": "garments",
+      "cell": 1,
+      "size": [
+        64,
+        51
+      ],
+      "plate": "c16a8a9d321d9bb5b86a75fca5c61e03346cd8fef91244d21a78e41168d1cafd",
+      "mask": "887d66d32df16d2d3ce34cca6ebaef6bfca871389abb30a99ef73fbfb4eb768b",
+      "counts": {
+        "outline": 1029,
+        "trim": 353,
+        "skin": 797,
+        "fixed": 190,
+        "fabric": 267
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 10,
+      "page": "garments",
+      "cell": 2,
+      "size": [
+        64,
+        51
+      ],
+      "plate": "094e57379994eafcc0836c126765282134bfe3bedd55a856a9b7429a8136429c",
+      "mask": "19e2d4c607c5cc34a0844cdb85fe9301f6143649d6836889d4f52cd82f1ddaed",
+      "counts": {
+        "outline": 1033,
+        "fixed": 210,
+        "skin": 1151,
+        "fabric": 121,
+        "trim": 76
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 11,
+      "page": "garments",
+      "cell": 3,
+      "size": [
+        64,
+        50
+      ],
+      "plate": "a88009266364e478b1843e5a0321b5381bfef0b1a1f5c3ba3e1b273565e60080",
+      "mask": "dcc7c74167cee945e87f9e399c6cf1bceaf7ac12324b47c0efb248b064424e3b",
+      "counts": {
+        "outline": 955,
+        "trim": 517,
+        "fixed": 132,
+        "fabric": 452,
+        "skin": 516
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 12,
+      "page": "garments",
+      "cell": 4,
+      "size": [
+        64,
+        64
+      ],
+      "plate": "d64e68984c11c794013550577813bd6b1ac3937ab41aa2088e6fe06b6c2b02b6",
+      "mask": "e02cf76c63ca49298a662fcc1c20c201a4346d90399abab78d4cb5e771e0185d",
+      "counts": {
+        "outline": 1200,
+        "fixed": 200,
+        "trim": 274,
+        "skin": 854,
+        "fabric": 279
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 13,
+      "page": "garments",
+      "cell": 5,
+      "size": [
+        64,
+        62
+      ],
+      "plate": "403c693b819e59a9c1504cdc6a815ae3cc90a7a06863ea5722c082f83c125c33",
+      "mask": "468c0e708f648df93ce44d95cb5e4e56c933d13d7cffd3918f4156e8f13319cb",
+      "counts": {
+        "outline": 1218,
+        "fixed": 166,
+        "skin": 683,
+        "trim": 387,
+        "fabric": 408
+      },
+      "detached": [],
+      "holes": [
+        [
+          40,
+          20,
+          45
+        ],
+        [
+          46,
+          32,
+          3
+        ],
+        [
+          45,
+          31,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 14,
+      "page": "garments",
+      "cell": 6,
+      "size": [
+        64,
+        62
+      ],
+      "plate": "cdd8d8c9d2499e14c2f6604124f5b04575ab1ec798755b86c73dd1f46c1d9b98",
+      "mask": "9a224d75bde51718ca489d07bc279fdc2396408f8ec11709652cf3fa47287cfa",
+      "counts": {
+        "outline": 1230,
+        "fixed": 208,
+        "trim": 170,
+        "fabric": 457,
+        "skin": 754
+      },
+      "detached": [],
+      "holes": [
+        [
+          21,
+          24,
+          6
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "golem",
+      "index": 15,
+      "page": "garments",
+      "cell": 7,
+      "size": [
+        64,
+        61
+      ],
+      "plate": "156715d186e596e34c86b5df3f34fe611838691f65879df8a623fc815938bfe2",
+      "mask": "1a8ab1e5c3906bd7607e6b333179434b54c8f764ff45e58e91fc8c60df25b2d4",
+      "counts": {
+        "outline": 1195,
+        "trim": 615,
+        "fixed": 172,
+        "fabric": 446,
+        "skin": 516
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 78,
+      "page": "garments",
+      "cell": 8,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "cc53cae7ef6ce72bee903c2e1a3269eb44759daede624d7b3497f5b3cbf28e13",
+      "mask": "be443e1c47ecde5a74e3486a041260ab26ff26489154b97c6cf4bac5b52eaca8",
+      "counts": {
+        "outline": 1354,
+        "skin": 1037,
+        "trim": 301,
+        "fixed": 81,
+        "fabric": 268
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 79,
+      "page": "garments",
+      "cell": 9,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "283f1b9fda1834f0eab958038a110f5a11772698756a0133a7e802371f989640",
+      "mask": "b0604f2bde3316c4cbe74e685cda7304a5eda0e3a8634b5c5b5a8084c74a060a",
+      "counts": {
+        "outline": 1382,
+        "fabric": 260,
+        "skin": 920,
+        "trim": 175,
+        "fixed": 260
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 80,
+      "page": "garments",
+      "cell": 10,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "8d4e5018a810dfd5fa79307b0524c531795868f56b81a1a4f9d9c7b756de7d63",
+      "mask": "221d57a4d9df5249e30875f21f7127c66c5456a45b0ed0a2f18485a9efe7f4e5",
+      "counts": {
+        "outline": 1437,
+        "trim": 183,
+        "fixed": 481,
+        "skin": 794,
+        "fabric": 224
+      },
+      "detached": [],
+      "holes": [
+        [
+          62,
+          34,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 81,
+      "page": "garments",
+      "cell": 11,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "f045b6db86117a5ab3fdf65b3fc19e9bd58d985bc7b0da360657c0fc0c65a4d9",
+      "mask": "54d83ecb50d6bdd2e56f3bd64362ea0db0136aff1129ccbab802411f1e595a3f",
+      "counts": {
+        "outline": 1308,
+        "skin": 734,
+        "trim": 161,
+        "fabric": 411,
+        "fixed": 65
+      },
+      "detached": [],
+      "holes": [
+        [
+          58,
+          26,
+          20
+        ],
+        [
+          33,
+          29,
+          2
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 82,
+      "page": "garments",
+      "cell": 12,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "8a196bd9e26da3b08e56f840c992e49d254d3e7bbc3a39839591a72e4dea1440",
+      "mask": "dc437bdf352a754a29f21751a327534fce33b60670426da1290e9f5569d3bd1b",
+      "counts": {
+        "outline": 1372,
+        "fabric": 324,
+        "skin": 688,
+        "fixed": 166,
+        "trim": 114
+      },
+      "detached": [],
+      "holes": [
+        [
+          60,
+          26,
+          12
+        ],
+        [
+          34,
+          27,
+          7
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 83,
+      "page": "garments",
+      "cell": 13,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "1468b589fd6c04ae5f3228e34ee56fbae8b525f22dbe70a5764b8501f115f132",
+      "mask": "a13bbf0e09ced6eff0d73c6c4516ff3b332717c322d56e5afad3952b3a70a0e2",
+      "counts": {
+        "outline": 1339,
+        "fixed": 312,
+        "trim": 168,
+        "skin": 657,
+        "fabric": 258
+      },
+      "detached": [],
+      "holes": [
+        [
+          59,
+          27,
+          14
+        ],
+        [
+          33,
+          28,
+          6
+        ]
+      ],
+      "status": "reviewed"
+    }
+  ]
+}

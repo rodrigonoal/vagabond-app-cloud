@@ -658,9 +658,9 @@
       "sha256": {
         "source": "2c02cd44aa339bff445f9f04869315c76e134716595d69cb5e314bc78ee24d66",
         "brief": "c4d6c24419308a3a4b203b7c8b7a379f0abe3faecb35c49c1286b32df9a4ba38",
-        "armor": "0992ae714ba98394306aa1ecb0f3b158a905c499e8c5f2e6db83c01696614400",
-        "faces": "0bce75bb778575a9723b5311051e02660c2da86edb115cc12ba0a559de877cea",
-        "civilian": "24a86607b05150ed57a5f35e639dc002b46b093427a56ccaa6955004272bbc99"
+        "armor": "4dfc854d40ded0e75f1283ced4499796a9f992844cd4bcbe2ddb404524686812",
+        "faces": "e8ae3d786884e4067a82eb04162cfef4268527666b0d0cd8ff02f10ba665b2aa",
+        "civilian": "891d8eae65aecc86f4b22255d5c089603b20cb7833e9755a777996ab224ec470"
       },
       "evidence": "review/golem/",
       "notes": [
@@ -671,7 +671,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 12166710
+        "changedPixels": 12083830
       },
       "regressions": "58 passed",
       "browser": "passed",
@@ -679,7 +679,8 @@
       "regression": {
         "baseline": "ea9886a",
         "hashes": "refinement/golem/hashes.json.gz"
-      }
+      },
+      "precision": "precision/golem/inspection.json"
     },
     "kobold": {
       "status": "reviewed",
@@ -850,7 +851,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 136203522
+      "changedPixels": 136120642
     }
   }
 }
