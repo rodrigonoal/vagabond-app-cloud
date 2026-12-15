@@ -56,3 +56,9 @@ node_modules/.bin/vitest run tests/appearance-masks.test.ts tests/pixel-art-rend
 ```
 
 With no flag the converter writes only to the ignored staging folder. `--check` compares the accepted slots with the recovered output. Use `--install` only after inspecting a staged candidate. Check wrist locations against the source masks and inspect the same combinations after each adjustment. Review the [manifest](manifest.json) before continuing. On each plates sheet the two pairs of rows compare original and current heads, then original and current clothes. The final row contains the new pieces. All is a matrix of compatible heads and outfits. Outfits includes equipped examples. Review adds seeded combinations. Larger exhaustive sheets and exact input JSON are reproducible under the selected review directory.
+
+## Facial hair
+
+Use a separate 4 by 4 transparent illustrated master with the matching ancestry, C and [the original accessory reference](source/extras.png). The four rows follow the four male jaws. The columns are short stubble, trimmed, full and moustache. Check the nose and the opening under it before accepting a design. The `beards.fits` entry for each individual cutout records its native width and the left and top offsets from the mouth. The natural aspect ratio and the 40 by 30 plate’s local mouth socket at (14, 5) stay fixed. Only transparent pixels, outline and the original hair-dye family belong here.
+
+Run `node scripts/player-art/jaws.mjs dwarf` with the review directory selected above. Compare each row with its bare chin at the left. Check for contact with the jaw, clear eyes and a legible separation from long hair and the collar. Preserve the earlier sheet as `beards-before.png` before installing the illustrated set.

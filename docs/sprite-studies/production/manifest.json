@@ -128,7 +128,29 @@
       "browser": "passed"
     },
     "dwarf": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/dwarf.png",
+      "sha256": {
+        "source": "8262788320392f2284b0af2aee81eab117a8d9a7e87b1093bde3611d96058ccb",
+        "brief": "274f22069322c4327113e44800cf79e5b8b91dddcdad89f47148ebd7f935a042",
+        "armor": "9d948f28b9813bdf414d31cec79df0817e596dca5f4f6d58e5f1025d87bbbb88",
+        "facialHairSource": "af692fd73191978277a17c39be32d39004a6d285c6502a7aa8e450710af60844",
+        "facialHairBrief": "c31410eaa013c9d883e99631beb2077b1237d1af3dd70306440240d38a8a8018",
+        "facialHair": "7fa6222b2f52d659144a4c735b36fad0f4a0a74ca0cdfcfb3e5705b0efc45ac4"
+      },
+      "evidence": "review/dwarf/",
+      "notes": [
+        "Kept the broad noses, braided and shaven heads and original civilian collection. Two rows of armor follow the forge apron and split guild coat silhouettes.",
+        "Replaced the dotted and repetitive beard plates with sixteen detached illustrations. Set the first jaw between the plaits and fitted the broad second jaw under its nose. Lifted the chin line by one pixel after the first comparison. The apron highlights remain leather under the skin controls."
+      ],
+      "appearancesEachFacing": 4835,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10440,
+        "changedPixels": 5279897
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
     },
     "halfling": {
       "status": "pending"

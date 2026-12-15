@@ -24,15 +24,15 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "b23c6e15422b3a3f35a6",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "da79e2a95f0e4585d0f5",
+  "fabric": "92c874b5959c21d85703",
   "scales": "d8a38c92e909e161943a",
-  "skin": "0da032864ad2e9519866",
+  "skin": "bb262008f2fc8855b298",
 }
 `;
 
 exports[`reviewed recolor masks for beards 1`] = `
 {
-  "dye": "13db65533ac0a31a5f4e",
+  "dye": "96fb25606d5c90c695ec",
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",

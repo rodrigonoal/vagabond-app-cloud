@@ -34,6 +34,23 @@ const cells = extract(master, {
     if (b >= r && b > g && g < 48 && r < 50) return '0'
     const peach = r > 192 && g > 122 && r > b + 56 && g > b + 17 && b > 99 && g < 210 && b > g * 0.7
     const cloth = g > 43 && g > r * 1.22 && b > r * 1.12 && g > b * 0.75
+    if (id === 'dwarf') {
+      if (cloth) return g < 99 ? 'o' : g < 131 ? 'q' : 'r'
+      if (
+        (u < 0.237 || u > 0.753) &&
+        v > (i < 3 ? 0.384 : 0.489) &&
+        v < 0.73 &&
+        r > 159 &&
+        g > 92 &&
+        r > g * 1.14 &&
+        b > 80 &&
+        b > g * 0.7 &&
+        g > b * 1.05
+      )
+        return r > 242 && g > 194 ? 'v' : r > 209 ? 'u' : 't'
+      if (r > 204 && g > 130 && b < g * 0.62) return 'F'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (
@@ -159,6 +176,44 @@ if (extension !== undefined) {
   result.clothes = sha(fitted[6])
 }
 check(fitted)
+if (recipe.beards) {
+  // The cutouts are illustrated individually, in head order. A jaw
+  // measurement for each cell fixes the crop width and the position of
+  // the painted mouth relative to the original (14, 5) socket.
+  const source = src('-beards.png')
+  const { start, fits } = recipe.beards
+  const specs = fits.flat()
+  if (specs.length !== 16) throw Error('Missing jaw registration')
+  const cuts = extract(source, {
+    columns: 4,
+    rows: 4,
+    ratio: (i, w) => specs[i][0] / w,
+    color: (i, x, y, W, H, r, g, b) => (r < 51 ? '0' : r < 96 ? 'w' : r < 134 ? 'x' : r < 194 ? 'y' : 'z'),
+    material: (i, u, v, r, g, b) => (r < 48 || b > r * 1.12 ? '0' : r < 176 ? 'w' : r < 219 ? 'y' : 'z'),
+  })
+  const beards = cuts.map((tile, i) => {
+    const rows = tile.split('\n'),
+      [w, x, y] = specs[i]
+    const left = 14 + x,
+      top = 5 + y,
+      right = 40 - w - left,
+      bottom = 30 - rows.length - top
+    if (Math.min(top, left, right, bottom) < 0)
+      throw Error('Overflow ' + [i, w, rows.length, left, top, right, bottom])
+    return [
+      ...Array(top).fill('.'.repeat(40)),
+      ...rows.map((line) => '.'.repeat(left) + line + '.'.repeat(right)),
+      ...Array(bottom).fill('.'.repeat(40)),
+    ].join('\n')
+  })
+  check(beards)
+  result.facialHairSource = sha(source)
+  result.facialHairBrief = sha(src('-beards.md').toString('utf8').replaceAll('\r', ''))
+  result.facialHair = sha(serialize(beards))
+  write(join(staging, 'beards.txt'), serialize(beards))
+  console.log('beards', cuts.map((t) => t.indexOf('\n') + 'x' + t.split('\n').length).join(' '))
+  put('beards', start, beards)
+}
 write(join(staging, 'bodies.txt'), serialize(fitted))
 write(join(staging, 'extracted.txt'), serialize(cells))
 write(join(staging, 'hashes.json'), JSON.stringify(result, null, 2) + '\n')
