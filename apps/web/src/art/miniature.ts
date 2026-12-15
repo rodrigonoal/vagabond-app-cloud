@@ -1,4 +1,4 @@
-import { armorRoots, farCuff, insetEyes, rearLocks } from './fitting'
+import { armorRoots, farCuff, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import {
@@ -464,7 +464,8 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
     // The local pivot follows the mirrored tile. Reserve room for each rotated
     // corner separately, including off-center grips on ranged items.
     const pivot = flip ? 1 - u : u
-    const theta = angle * side
+    // Angle the tall crystal out past the ear while retaining the same pivot.
+    const theta = item === 'staff' && side === 1 && p.ancestry === 'elf' ? 0.32 : angle * side
     const xs: number[] = [],
       ys: number[] = []
     for (const a of [-pivot * w, (1 - pivot) * w])
@@ -483,23 +484,6 @@ function arms(draw: Paint, p: Portrait, pose: Pose, b: Brush, outfit: Appearance
   }
 }
 
-// The five-cell window is registered at the iris, including where the
-// fringe cuts through the upper lid. Angled corners follow the brow.
-const lids = {
-  open: '.0000/02110/01110/01120/.000.',
-  round: '.000./02110/01110/0110./.00..',
-  raised: '...00/.0000/02110/0110./.00..',
-  deep: '000../.0000/.0210/.010./..0..',
-  low: '...../00000/02110/.010./..0..',
-  arch: '..000/.0110/02110/0110./.00..',
-  narrow: '...00/.0010/02110/.000./.....',
-  sharp: '..000/00110/0210./.00../.....',
-  small: '.000./.0210/.0110/..00./.....',
-}
-type Lid = keyof typeof lids
-const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Lid]>> = {
-  elf: ['arch', 'open', 'round', 'arch', 'open', 'round', 'open', 'arch'],
-}
 const hoop = ['.020.', '02.10', '01.10', '01.20', '.0120', '..00.']
 
 // Painted details are constrained to the selected cheek and its indexed
@@ -520,10 +504,6 @@ function features(
     const value = row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)]
     return value >= 55 && value <= 57
   }
-  b.layer?.('eye')
-  const eye = palette[a.eyes]
-  const lid = expressions[id]?.[head]
-  if (lid && !insetEyes.has(id) && !tile.some((row) => row.includes(54))) b.stamp(x - 2, y - 2, lids[lid], [fixed[0], eye[1], eye[2]], false, exposed)
   const allowed = (i: number, j: number) => (Math.abs(x - i) > 2 || Math.abs(y - j) > 2) && exposed(i, j)
   b.layer?.('detail')
   const cheek = (rows: string, colors: string[]) =>
@@ -723,7 +703,13 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       const metal = hoop[j - f.sideY + 2]?.[i - f.sideX + 2]
       if (metal && metal !== '.') return true
     }
-    if (i < f.left - 1 || i > f.right || j < f.top || j > f.chin) return false
+    if (j > f.chin) return false
+    // The tips of the ears extend beyond the cheeks. Trailing hair
+    // still belongs behind the held item, just as it does behind the coat.
+    if (id === 'elf') {
+      if (cut && i >= x - w / 2 + 45 && j >= bottom - H + 40) return false
+      if (longHair && back((i + 0.5 - x) / w + 0.5, (j + 0.5 - bottom) / H + 1)) return false
+    } else if (i < f.left - 1 || i > f.right || j < f.top) return false
     const tile = headTile
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255

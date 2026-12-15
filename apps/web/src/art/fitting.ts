@@ -215,13 +215,13 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   elf: [
     [47, 51, 67, 45, 45, 40, 64, 40],
-    [50, 50, 67, 45, 44, 44, 64, 41],
-    [50, 50, 67, 45, 44, 42, 66, 40],
-    [52, 50, 67, 45, 46, 43, 68, 40],
+    [47, 62, 60, 50, 42, 49, 57, 50],
+    [50, 61, 56, 46, 43, 49, 57, 49],
+    [50, 61, 54, 52, 43, 49, 60, 49],
     [47, 49, 66, 44, 45, 37, 63, 36],
-    [49, 48, 66, 44, 44, 37, 61, 38],
-    [50, 60, 66, 54, 44, 37, 66, 35],
-    [53, 49, 66, 44, 42, 37, 61, 37],
+    [46, 61, 56, 45, 42, 49, 55, 50],
+    [49, 73, 52, 52, 43, 51, 60, 49],
+    [54.5, 64, 61, 50, 43, 50, 60, 50],
   ],
 }
 
@@ -315,22 +315,10 @@ export const bodies: Record<Origin, [Body, Body]> = {
   ],
 }
 
-export const insetEyes = new Set<Origin>([
-  'goblin',
-  'orc',
-  'kobold',
-  'grimalkin',
-  'lepus',
-  'changeling',
-  'golem',
-  'water-kindled',
-  'acid-kindled',
-])
-
-/** Reviewed source heads where the fringe intentionally hides both eyes. */
 // Origins of rear locks, in the unscaled head plate. Only the tucked
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
+  elf: { 0: [36, 46], 4: [38, 42], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
   'frost-kindled': { 6: [36, 44], 7: [0, 55] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
@@ -351,6 +339,7 @@ export const armorRoots: Partial<Record<Origin, TailRoot[]>> = {
 type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // The sleeve and far hand are completely under this windblown mantle.
+  elf: { 0: { edge: 0 }, 4: { edge: 0 } },
   'air-kindled': { 7: { edge: 0 } },
   'acid-kindled': {
     0: { hemY: 76 }, 3: { topY: 69, hemY: 79 },
@@ -369,7 +358,9 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 
+/** Reviewed source heads where the fringe intentionally hides both eyes. */
 export const concealed: Partial<Record<Origin, string[][]>> = {
+  elf: [['sweep'], ['sweep']],
   'frost-kindled': [['sweep'],['tips']],
   'flame-kindled': [['crest','sweep'],['crest']],
   'air-kindled': [['curls'],['curls']],

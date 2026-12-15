@@ -1,7 +1,6 @@
 import { api, sheet, render } from './sprite-render.mjs'
 let rows = []
 for (const [ancestry, c] of Object.entries(api.collections)) {
-  if (api.insetEyes.has(ancestry)) continue
   const row = c.hair.flat().map((hair, i) => {
     const p = { ancestry, gender: i >= c.hair[0].length ? 'feminine' : 'masculine' }
     p.appearance = api.normalizeAppearance(p, { hair, detail: 'plain', beard: 'none' })

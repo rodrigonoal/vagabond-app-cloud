@@ -124,22 +124,26 @@
       "sha256": {
         "source": "01bc003d0ab9b4e83d47551c65a59c40e6885d6ad88f903698ae3d178e255559",
         "brief": "243990616911e62757b6c76c21335f87358d57943bcbdaeb7b8198873fe2bd07",
-        "armor": "01ec069a0ec527937acfbc9df7b0fcd01c95d8efa336f1f6fefebc002b604f96",
+        "armor": "1c5ffd533b836154878ef2400536737287af60a95f46908077347843d37bb77e",
         "head": "5e5eadfb910e9b1f94c6e5f70cb4dfbab62bef2aba5c08ff60d627c1518e73f4",
-        "clothes": "ce9db61f713d45e75eccadb0052ac0c62a184b985f051653bd18499d02f4e44a"
+        "clothes": "ce9db61f713d45e75eccadb0052ac0c62a184b985f051653bd18499d02f4e44a",
+        "headsSource": "7898afaaf23cbe67f3f25ea48aeb0647b88a66323ac0bfb91e2c3e5f91cbc831",
+        "headsBrief": "23efb9bae41c37e419bf5bf3768cec234ec8dc5b990e90d05958b6700e3ce535",
+        "heads": "38851bddf93ff1d772dfdf6a2d55abb99aca139db7a691f9d45866f84ddb131f",
+        "civilian": "61da2f7766add1a7e86976347271d14ae6ff064ba56486addf4614ab3378c174"
       },
       "evidence": "review/elf/",
       "notes": [
-        "The original civilian hems and all eight hair silhouettes are intact. The new cloak-free travel outfit has a separate silk scarf mask. The ring is registered to the lower ear, with a single painted iris.",
-        "The source returned blonde hair instead of the requested chestnut key. The initial peach threshold caught golden shadow in the fringe and locks. Adjusted the material thresholds and checked the silhouette under contrasting dyes."
+        "Keep the approved wavy blonde traveler, silk scarf and six suits. Keep both original concealed sweeps and the eight leaf, mantle and formal suits. Six illustrated open faces with their own painted irises replace stamped features. See pre-benchmark-all and all at the same scale.",
+        "Separated the ponytail and rear locks from the cheek, restored the shadowed mantle and protected the ears. Compare mantles-before/after in rose and ear-before/after for waves and silk. The far crystal now clears the tip of the ear."
       ],
       "appearancesEachFacing": 5445,
       "seedsPerGender": 256,
       "colors": {
         "renders": 13972,
-        "changedPixels": 4462213
+        "changedPixels": 4953956
       },
-      "regressions": "57 passed",
+      "regressions": "59 passed",
       "browser": "passed"
     },
     "dwarf": {

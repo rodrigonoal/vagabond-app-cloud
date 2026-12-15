@@ -26,7 +26,7 @@ exports[`reviewed recolor masks for armored 1`] = `
   "eyes": "e3b0c44298fc1c149afb",
   "fabric": "b74daf9324b1089eb7c1",
   "scales": "b79b12cdd58a376a2d55",
-  "skin": "8e0c1dc7553bddb844b6",
+  "skin": "70b3bfb4e5b437de0670",
 }
 `;
 
@@ -83,11 +83,11 @@ exports[`reviewed recolor masks for dwarf 1`] = `
 
 exports[`reviewed recolor masks for elf 1`] = `
 {
-  "dye": "1f7d0f772263b9522ed8",
-  "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "78fa594525b46997ee5e",
+  "dye": "fcd79e01e5557a46b16b",
+  "eyes": "73ac22760e64f6cf773e",
+  "fabric": "2573f46b84eac9e2769d",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "fa95c772847df2e08367",
+  "skin": "91066f41caf7b14349b2",
 }
 `;
 

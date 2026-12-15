@@ -153,6 +153,30 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 55 && r > g * 1.14 && r > b * 1.06) return r < 111 ? 'w' : r < 148 ? 'x' : r < 192 ? 'y' : 'z'
         return null
       }
+      if (id === 'elf') {
+        if (iris) return 's'
+        if (
+          ((i === 2 || i === 5) && v < 0.35 && r > 190 && g > 122 && b < g * 0.68) ||
+          (i === 4 && v > 0.68 && g > 122 && r > 196 && b < g * 0.68)
+        )
+          return 'F'
+        const crest =
+          (i === 0 && u > 0.513 && u < 0.74 && v < 0.57) ||
+          (i === 1 && u > 0.482 && v < 0.51) ||
+          (i === 2 && u > 0.442 && v < 0.568) ||
+          (i === 3 && u > 0.522 && u < 0.731 && v < 0.632) ||
+          (i === 4 && ((u > 0.52 && u < 0.63 && v > 0.46) || v > 0.79)) ||
+          (i === 5 && ((u < 0.266 && v < 0.543) || (u > 0.828 && v >= 0.471) || (u > 0.735 && v > 0.78)))
+        if (crest && r > 52 && r > g * 1.1) return r < 111 ? 'w' : r < 148 ? 'x' : r < 210 ? 'y' : 'z'
+        if (i === 4 && u > 0.69 && u < 0.862 && v > 0.415 && v < 0.5 && r > 190 && b > 89 && g < 173)
+          return 't'
+        if (i === 5 && u > 0.515 && u < 0.57 && v > 0.644 && v < 0.73 && r > 196 && b > 79) return 't'
+        if (v > 0.36 && r > 210 && g > 140 && b > 111 && g - b < 52 && r - g < 111)
+          return g > 201 ? 'v' : g > 159 ? 'u' : 't'
+        if (v > 0.475 && u > 0.54 && r > 170 && g > 91 && b > 63 && g - b < 47 && r - g < 99) return 't'
+        if (r > 58 && r > g * 1.1 && r > b * 1.13) return r < 111 ? 'w' : r < 148 ? 'x' : r < 206 ? 'y' : 'z'
+        return null
+      }
       if (id === 'halfling') {
         if (iris) return 's'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'

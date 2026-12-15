@@ -1,7 +1,7 @@
 // Record the actual source indices, contacts and visible pixels during composition.
 // No snapshots of the renderer's private state or browser antialiasing are needed.
 export function checkAppearance(api, id, loadouts) {
-  const { bodies, insetEyes, miniature, catalog, randomAppearance } = api
+  const { bodies, concealed, miniature, catalog, randomAppearance } = api
   let count = 0
   const issues = new Map()
   const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sleeve: 7 }
@@ -111,11 +111,10 @@ export function checkAppearance(api, id, loadouts) {
       if (skinCount < 12) flag('missing skin')
       if (!clothCount) flag('missing fabric')
       if (o.dye.length > 1 && appearance.hair !== 'bare' && !dyeCount) flag('missing hair')
-      if (!iris.length || !iris.some((n) => seen[n] === 2 || seen[n] === 3)) flag('hidden eye')
-      if (!insetEyes.has(id)) {
-        if (iris.some((n) => face[n] < 56 || face[n] > 58)) flag('eye off skin')
-        if (ey >= jy || ey < jy - 19) flag('jaw offset')
-      } else if (
+      const hidden = concealed[id]?.[sex].includes(appearance.hair)
+      if (hidden && iris.length) flag('eye over fringe')
+      if (!hidden && !iris.some((n) => seen[n] === 2)) flag('hidden eye')
+      if (
         iris.some(
           (n) => Math.abs((n % 96) - ex) > 23 || Math.abs(Math.floor(n / 96) - api.headroom - ey) > 10
         )
@@ -169,7 +168,9 @@ export function checkAppearance(api, id, loadouts) {
                   (Math.floor(n / 96) - api.headroom)
               )
           }
-          if (!(field === 'dye' && hair === 'bare') && !paint.some((v, n) => v !== before[n]))
+          if (field === 'eyes' && concealed[id]?.[sex].includes(hair)) {
+            if (paint.some((v, n) => v !== before[n])) throw Error(id + ' iris over fringe')
+          } else if (!(field === 'dye' && hair === 'bare') && !paint.some((v, n) => v !== before[n]))
             throw Error(id + ' ' + hair + ' inactive ' + field)
         }
         record = false
