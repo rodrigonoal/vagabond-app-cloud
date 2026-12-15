@@ -884,11 +884,11 @@
         "Illustrated the six reef suits with independent bare feet and offset hems. Fins stay in front of tall props. Only the low trailing curl of the feminine swirl tucks behind the shoulder. See civil and armor equipped vs adjusted in ice, rose and sun.",
         "Compare the original foam edge on head 6. Restore its two shaded keys at 25,28 and 12,32 instead of tinting them with the skin. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 5024,
+      "appearancesEachFacing": 5280,
       "seedsPerGender": 256,
       "colors": {
         "renders": 7048,
-        "changedPixels": 4360436
+        "changedPixels": 4271298
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -898,7 +898,8 @@
         "hashes": "refinement/water-kindled/hashes.json.gz"
       },
       "precision": "precision/water-kindled/inspection.json",
-      "readability": "readability/water-kindled/readability.json"
+      "readability": "readability/water-kindled/readability.json",
+      "poses": "poses/water-kindled/review.json"
     }
   },
   "delivery": {
@@ -907,10 +908,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 140161,
+    "appearancesEachFacing": 140417,
     "colors": {
       "renders": 331152,
-      "changedPixels": 157012561
+      "changedPixels": 156923423
     },
     "precision": {
       "guide": "precision/README.md",

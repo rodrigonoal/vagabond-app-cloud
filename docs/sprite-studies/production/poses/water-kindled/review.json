@@ -1,0 +1,16 @@
+{
+  "ancestry": "water-kindled",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "6f18e5719a56e82974b5889dcbddf17ff24364682dc00773c4b579ff459fa830",
+  "errors": {},
+  "notes": [
+    "Matched the short forearms and foam silhouette of source/water-kindled. Used a high lead fist, lower support and longer reach only where the far wrist needs it. Water color continues from the forearm to the knuckles.",
+    "The first raised pose left a rectangular cutout in the shell and scale outfits. Followed the illustrated seams on all 14 garments and checked the edge of the flowing red sash in both facings."
+  ],
+  "browser": "  1 passed (32.5s)",
+  "expanded": "water-kindled 5280 x2 ok",
+  "frozen": "water-kindled 1608 x2 ok",
+  "environment": "  1 passed (22.2s)"
+}
