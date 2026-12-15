@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
-import { ImageUp, Trash2 } from 'lucide-react'
+import { ImageUp, PersonStanding, Trash2 } from 'lucide-react'
 import { heroPortraitMaxBytes, heroPortraitSize } from '@vagabond/contracts/heroes'
 import type { HeroPortraitResult, HeroSummary } from '@vagabond/contracts/heroes'
 import { AppearanceEditor } from '../art/AppearanceEditor'
@@ -70,7 +70,7 @@ export default function HeroPortraitEditor({ hero, close, target, editor }: {
   hero: Pick<HeroSummary, 'id' | 'name' | 'deletedAt' | 'portraitVersion'>; close: () => void; target: Target
 }) {
   const t = useT()
-  const [miniature, setMiniature] = useState(false)
+  const [miniature, setMiniature] = useState(true)
   const [appearance, setAppearance] = useState(editor.state.appearance)
   const initialAppearance = useRef(appearance)
   const editedSprite = initialAppearance.current !== appearance
@@ -171,20 +171,24 @@ export default function HeroPortraitEditor({ hero, close, target, editor }: {
   const disabled = busy || loading || conflict
   const canPan = !!bounds && (bounds.width > 1 || bounds.height > 1)
   const hint = t('Arraste a imagem ou use as setas para mover.', 'Drag the image or use the arrow keys to move it.')
-  return <PlayDialog title={t('Retrato do personagem', 'Character portrait')} open wide onClose={() => { if (!pending.current) close() }} footer={<>
+  const modes = <div className="portrait-modes">
+    <Button aria-pressed={miniature} variant={miniature ? 'contained' : 'outlined'} onClick={() => setMiniature(true)}
+      startIcon={<PersonStanding size={17} aria-hidden="true" />}>
+      {t('Editar miniatura', 'Edit miniature')}
+    </Button>
+    <Button aria-pressed={!miniature} variant={!miniature ? 'contained' : 'outlined'} onClick={() => setMiniature(false)}
+      startIcon={<ImageUp size={17} aria-hidden="true" />}>
+      {t('Imagem', 'Image')}
+    </Button>
+  </div>
+  return <PlayDialog title={t('Retrato do personagem', 'Character portrait')} open wide headingActions={modes}
+    className={miniature && editor.state.ancestry ? 'portrait-dialog portrait-miniature' : 'portrait-dialog'}
+    onClose={() => { if (!pending.current) close() }} footer={<>
     {!miniature && (version || local) && <Button disabled={disabled} onClick={() => void save(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
       {t('Remover retrato', 'Remove portrait')}
     </Button>}
     <Button variant="contained" disabled={disabled || (!editedSprite && (!source || !changed))} onClick={() => void save()}>{t('Salvar retrato', 'Save portrait')}</Button>
   </>}>
-    <div className="portrait-modes">
-      <Button aria-pressed={!miniature} variant={!miniature ? 'contained' : 'outlined'} onClick={() => setMiniature(false)}>
-        {t('Imagem', 'Image')}
-      </Button>
-      <Button aria-pressed={miniature} variant={miniature ? 'contained' : 'outlined'} onClick={() => setMiniature(true)}>
-        {t('Editar miniatura', 'Edit miniature')}
-      </Button>
-    </div>
     {miniature ? editor.state.ancestry
       ? <AppearanceEditor state={{ ...editor.state, appearance }} sheet={editor.sheet} change={(patch) => setAppearance(patch.appearance)} />
       : <p>{t('Escolha uma ancestralidade na ficha para editar a miniatura.', 'Choose an ancestry on your sheet to edit the miniature.')}</p>

@@ -249,7 +249,7 @@ test('mostra Escalada e Natação em cartões no resumo da ficha', async ({ page
 test('mantém o seletor de retrato compacto no celular', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#ficha')
-  const image = page.locator('.character-heading .hero-portrait')
+  const image = page.locator('.character-portrait-display canvas')
   await expect(image).toBeVisible()
   const portraitTrigger = page.getByRole('button', { name: 'Adicionar retrato' })
   for (const [width, height, minimum, maximum] of [[1440, 900, 92, 96], [320, 740, 68, 76], [390, 844, 68, 76]]) {
@@ -257,11 +257,14 @@ test('mantém o seletor de retrato compacto no celular', async ({ page }) => {
     await expect.poll(async () => (await image.boundingBox())?.width).toBeGreaterThanOrEqual(minimum)
     const bounds = (await image.boundingBox())!
     expect(bounds.width).toBeLessThanOrEqual(maximum)
-    expect(bounds.height).toBeCloseTo(bounds.width, 0)
+    expect(bounds.height).toBeCloseTo(bounds.width * 1.25, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
   await portraitTrigger.click()
   const portrait = page.getByRole('dialog', { name: 'Retrato do Personagem' })
+  await expect(portrait.locator('.portrait-modes button').first()).toHaveText('Editar miniatura')
+  await expect(portrait.locator('.portrait-modes button').first()).toHaveAttribute('aria-pressed', 'true')
+  await portrait.getByRole('button', { name: 'Imagem', exact: true }).click()
   await expect(portrait.getByRole('button', { name: 'Escolher imagem', exact: true })).toBeVisible()
   await expect(portrait.getByText('Novo Personagem', { exact: true })).toHaveCount(0)
   const content = portrait.locator('.MuiDialogContent-root')

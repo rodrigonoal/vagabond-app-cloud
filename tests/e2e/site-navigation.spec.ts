@@ -105,7 +105,7 @@ test('abre o painel sem mover a ficha, contém o foco e o devolve ao fechar', as
   await expect(page.locator('#sobre')).toBeFocused()
 })
 
-test('mantém o retrato quadrado e os arquivos na faixa de ações no celular', async ({ page }) => {
+test('mantém a miniatura inteira e os arquivos na faixa de ações no celular', async ({ page }) => {
   await page.addInitScript((choices) => localStorage.setItem('vagabond-character-draft', JSON.stringify({ version: 2, choices })),
     { ...buyer, name: 'Hazel' })
   await page.setViewportSize({ width: 320, height: 800 })
@@ -118,11 +118,11 @@ test('mantém o retrato quadrado e os arquivos na faixa de ações no celular', 
     await expect(files.getByText('Arquivos', { exact: true })).toBeVisible()
     await expect(mode).toBeVisible()
     const [portrait, action, toggle, progress] = await Promise.all([
-      header.locator('.hero-portrait').boundingBox(), files.boundingBox(), mode.boundingBox(),
+      header.locator('.character-portrait-display canvas').boundingBox(), files.boundingBox(), mode.boundingBox(),
       header.locator('.character-progress').boundingBox(),
     ])
     if (!portrait || !action || !toggle || !progress) throw new Error('Controls, progress or portrait are not rendered')
-    expect(portrait.height).toBeCloseTo(portrait.width)
+    expect(portrait.height).toBeCloseTo(portrait.width * 1.25, 0)
     expect(portrait.width).toBeGreaterThanOrEqual(68)
     expect(action.height).toBeGreaterThanOrEqual(44)
     expect(action.y).toBeCloseTo(toggle.y)

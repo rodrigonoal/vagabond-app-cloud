@@ -1196,7 +1196,7 @@ export default function App() {
           </Button>}
           portrait={<div className="character-portrait-display">
             {hasPortrait ? <HeroPortrait hero={portraitHero} source={localSource} /> :
-              <span className="hero-portrait" aria-hidden="true"><Sprite portrait={sheet.sprite} /></span>}
+              <Sprite portrait={sheet.sprite} />}
             <HelperText text={portraitLabel}>
               <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
                 onClick={() => setPortraitEditorId(portraitHero.id)}>
