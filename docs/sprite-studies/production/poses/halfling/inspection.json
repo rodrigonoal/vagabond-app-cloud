@@ -1,0 +1,15 @@
+{
+  "ancestry": "halfling",
+  "faces": 96,
+  "joins": 56,
+  "combinations": 672,
+  "perFacing": 1344,
+  "errors": {},
+  "sha256": "474550080e5414e0597223b662ead891e8511ea8945d3c7edc01f108e564d1f3",
+  "colors": {
+    "renders": 13248,
+    "changedPixels": 4372918
+  },
+  "fabricTrim": 5880,
+  "observations": "All sixteen separate beard and jaw fits leave room for the raised scarf. The moustache meets the lip and the two short cuts keep the smile. Checked the scarf lining under the raised hand."
+}

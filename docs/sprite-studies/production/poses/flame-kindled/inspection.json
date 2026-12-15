@@ -1,0 +1,15 @@
+{
+  "ancestry": "flame-kindled",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "c1eb29621d9fffbdea446674caacddf06b36f7041f59d37f142ac964e2a6c183",
+  "colors": {
+    "renders": 14032,
+    "changedPixels": 4272441
+  },
+  "fabricTrim": 5880,
+  "observations": "Compared the separated sparks with the complete illustrated flame tips. The swept masculine fringe intentionally conceals the eyes, and the cheek mark stays on skin. Checked contrast in both flame palettes."
+}

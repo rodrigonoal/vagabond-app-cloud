@@ -1,0 +1,15 @@
+{
+  "ancestry": "spark-kindled",
+  "faces": 45,
+  "joins": 68,
+  "combinations": 340,
+  "perFacing": 680,
+  "errors": {},
+  "sha256": "2f38c54f792f556072a0578d7e3157b66be686385c7edbeb80001f234b81e139",
+  "colors": {
+    "renders": 14032,
+    "changedPixels": 3685056
+  },
+  "fabricTrim": 6300,
+  "observations": "All nine patch fits cover the near iris including the short cut. The far eye stays visible where the fringe allows. Checked the eyebrow, white streaks, lightning tips and the traveling cloak in contrasting colors."
+}

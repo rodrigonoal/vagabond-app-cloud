@@ -1,0 +1,15 @@
+{
+  "ancestry": "elf",
+  "faces": 36,
+  "joins": 68,
+  "combinations": 272,
+  "perFacing": 544,
+  "errors": {},
+  "sha256": "a6ff51a3553a0cd7ea10a2d9cf0eb7674179afed2767fb88079f3153141d0c28",
+  "colors": {
+    "renders": 16156,
+    "changedPixels": 5247343
+  },
+  "fabricTrim": 6300,
+  "observations": "Followed the swept cuts past each raised collar. The pearl braid and long locks clear the pointed ears, and all marks retain exposed iris pixels."
+}

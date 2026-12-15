@@ -1,0 +1,15 @@
+{
+  "ancestry": "dwarf",
+  "faces": 128,
+  "joins": 56,
+  "combinations": 896,
+  "perFacing": 1792,
+  "errors": {},
+  "sha256": "cb3dba9041c093090a19621a456d02f1b2821c6f434779ee569533da0ceeb1fa",
+  "colors": {
+    "renders": 14728,
+    "changedPixels": 6679338
+  },
+  "fabricTrim": 5880,
+  "observations": "The two tips of the forked beard sit in front of the near hand on the bare head. Checked the original dark rim in dwarf-guilds row three, second column. The beard overlaps one skin pixel on the robe and two on the medium suit within the wrist window. The ink still separates the fingers and the fork in every marking. All seven jaw variants retain the eye."
+}

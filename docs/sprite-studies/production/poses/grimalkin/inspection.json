@@ -1,0 +1,15 @@
+{
+  "ancestry": "grimalkin",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "9e64321906875c9707aab6f2b4dc8ba6768560f96b0b8344b42f77e83831ebaa",
+  "colors": {
+    "renders": 12160,
+    "changedPixels": 10308953
+  },
+  "fabricTrim": 5880,
+  "observations": "Changed only the optional stone tabby stripes. Compared against the original shadow at index 55 on all eight heads. The 766 stripe pixels now match the cream muzzle. The other five coats, unmarked portraits and outlines are unchanged."
+}

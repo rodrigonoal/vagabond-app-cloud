@@ -1,0 +1,15 @@
+{
+  "ancestry": "goblin",
+  "faces": 36,
+  "joins": 68,
+  "combinations": 272,
+  "perFacing": 544,
+  "errors": {},
+  "sha256": "ff6e4e6f2cba28d52a4663d3dbb005499e7512ca3492c031d0acceee9f1dea1b",
+  "colors": {
+    "renders": 12559,
+    "changedPixels": 5900702
+  },
+  "fabricTrim": 6300,
+  "observations": "Compared the hooded fringe, bare scalp and tied locks against the face. The decorated hood stays distinct from the loose near ear ring and cheek accents."
+}

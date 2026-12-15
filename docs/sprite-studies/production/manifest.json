@@ -7,7 +7,7 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "8ddf629",
+      "revision": "dd419317",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1194,
@@ -18,7 +18,7 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "8ddf629",
+      "revision": "dd419317",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1194,
@@ -978,6 +978,17 @@
         "brief": "6e159dfdfc06980ad37452751b29bfbb1ec159e193d1eee20e4a3294a8151fd8",
         "atlas": "f207dcb7d746a6dc16ab96511b84e4b0fd7d91115823881a1cf7acd5d59f5d89"
       }
+    },
+    "poses": {
+      "baseline": "207aad1",
+      "combinations": 10460,
+      "perFacing": 20920,
+      "faces": 1473,
+      "joins": 1492,
+      "posesPerFacing": 100763,
+      "swatches": 364842,
+      "changedPixels": 166080488,
+      "fabricTrim": 131880
     }
   }
 }

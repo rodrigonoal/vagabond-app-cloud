@@ -37,6 +37,8 @@ For a reptilian face, trace the brow, each visible iris, nostril, snout tip, che
 
 ## Verify and record
 
+Compare the same bare and marked face on every cut, beard and horn shape. Measure contrast against the actual pigment under each marked pixel, including recessed areas, fur and highlighted scales. Check the mark footprint, visible iris and alpha before and after a color change. Follow the hair and beard over each collar and wrist at rest and equipped. Record any intentional contact in the ancestry report and replay it with `node scripts/player-art/inspection.mjs <ancestry> --verify`.
+
 Follow the commands and release checklist in the workflow. Review all source indices and mask boundaries. Run `node scripts/player-art/masks.mjs <ancestry>` and inspect each detached color against the original. Correct material keys only where justified. Check the full palette cross product, all compatible heads, beards, gear and seeded stress cases. Inspect equal-size before and after pairs with light and dark skin, clothing and hair.
 
 Use real portrait controls, save and reopen the portrait, then compare the same character on the tactical map and in Diorama where available. Include a tavern, snow and a dark cave. Report any unavailable checks explicitly. Record the source, evidence, tests and decision in production. Review the full catalog twice, west then east, after the last correction. Restart both passes after a defect. Update hashes only for accepted results.

@@ -1,0 +1,15 @@
+{
+  "ancestry": "air-kindled",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "094c69f30f1527eaec78cce7ff8351368603f31fec450dcb6f3cff79db9c8679",
+  "colors": {
+    "renders": 12400,
+    "changedPixels": 3305753
+  },
+  "fabricTrim": 5880,
+  "observations": "Followed the spiral and trailing hair past the raised collars and silk sash. The star sits within the locks while the cheek detail stays clear of each open eye."
+}

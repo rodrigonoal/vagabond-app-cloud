@@ -1,0 +1,15 @@
+{
+  "ancestry": "lepus",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "34c8fd7fac14e2cd37d4caeb1af3673110cde595b72fb9444d3bc50b7d12b79a",
+  "colors": {
+    "renders": 12160,
+    "changedPixels": 7414804
+  },
+  "fabricTrim": 5880,
+  "observations": "Rings follow upright and folded ears. The inner ear mask keeps the muzzle highlight out of the ear pattern on all six coats. The irises remain clear and the pale tail edge survives a lifted wrist."
+}

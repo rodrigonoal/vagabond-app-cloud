@@ -1,0 +1,15 @@
+{
+  "ancestry": "centaur",
+  "faces": 96,
+  "joins": 56,
+  "combinations": 672,
+  "perFacing": 1344,
+  "errors": {},
+  "sha256": "4d2062d3118ad2f9ad20c5143c6b85bf3437c7525025e5cccbeb9d09376122d3",
+  "colors": {
+    "renders": 13248,
+    "changedPixels": 3870868
+  },
+  "fabricTrim": 5880,
+  "observations": "Checked each style from ear to shoulder on the shorter upper body. Both beard tips and cheek markings remain legible above the scarf. The mane and spotted flank stay clear of both wrists."
+}

@@ -27,47 +27,47 @@
     "heads": {
       "columns": 8,
       "rows": 21,
-      "sha256": "753d66c3172c701028ec67c3d894159860826d1908309e6b16c0db51c35cf28f"
+      "sha256": "5519a3b67b2d626d9347c34ddfcf790a64e1dd5392b72ae6cf65aaaccba9b0e8"
     },
     "outfits": {
       "columns": 8,
       "rows": 21,
-      "sha256": "7f421dda9dd46b2730aca0626c3bab37ee400d4c8e5e90d44617d5891ad7392f"
+      "sha256": "f51a7bc8233dbb36512698cfd31850809c3799e067fd29f589de4a27de0431cc"
     },
     "armor": {
       "columns": 6,
       "rows": 21,
-      "sha256": "52d4cc1b6109fc1e486c1f6bfc5a3d71af8c7f8c45c214cd18919ca4c20085b2"
+      "sha256": "5b45a33c1ace84a710a8f249a93bcc5c12a6e36b53a9b4f3f62c204656084c23"
     },
     "extra": {
       "columns": 8,
       "rows": 5,
-      "sha256": "1a60f2ddff77bb8c7ef0794b670e432b9209f915b227a5d08a0e792b4093a10e"
+      "sha256": "5d3ae40d46d9dfec032d61cdfd088955977e3e7e790ba05d5e3e6fe308a16ba6"
     },
     "trials": {
       "columns": 8,
       "rows": 21,
-      "sha256": "43048fc04e6dc20220f62de4d0268e0270cd5321cf1bfeecac910f1c89dd35ba"
+      "sha256": "5b137db4fe6419b18dbd014d44405d89f7d95b65478b839c5e825254ebf6ff48"
     },
     "trim": {
       "columns": 15,
       "rows": 21,
-      "sha256": "539fd449e326d11acc1ceea7339a1e7f313a325d94701dee2ba8d3bf8d79e2a0"
+      "sha256": "c492da0920d503d95858e707e4aa815662a0d91cce9245d57599bcc879c8e3f7"
     },
     "defaults": {
       "columns": 6,
       "rows": 7,
-      "sha256": "d8fce98ac52e0d30d235699dec94ddd02f259112b60492a38eed234f48fd2c83"
+      "sha256": "1c9466357e42f59899a95e3b4298097078be92d96aa245bdb7592f57c08989a7"
     },
     "horns": {
       "columns": 9,
       "rows": 6,
-      "sha256": "f3a7dc88eb9af7285790fb7052992e50faa45bad3cd7aeb10978bb3e10a1f442"
+      "sha256": "1be28c8a4c6ac49bc727fd724be06478b3ff92d6d3a8232a8d090de42c5c105f"
     },
     "beards": {
       "columns": 7,
       "rows": 28,
-      "sha256": "cd6674e4fee69cc11c7e9cb8ac18f268bc8725f118231fd8f4b8441512e3752e"
+      "sha256": "90c936af93da17f57ab8331b46b476d238510ba7240b8d9ab6e84f823789922f"
     }
   }
 }

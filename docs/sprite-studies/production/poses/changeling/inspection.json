@@ -1,0 +1,15 @@
+{
+  "ancestry": "changeling",
+  "faces": 96,
+  "joins": 56,
+  "combinations": 672,
+  "perFacing": 1344,
+  "errors": {},
+  "sha256": "5faeed30a1e538a35004d9427dd92c4b6f5811c3acc3256877b10a5d9f875023",
+  "colors": {
+    "renders": 18384,
+    "changedPixels": 5004477
+  },
+  "fabricTrim": 5880,
+  "observations": "The mask edge remains separate from the eyes, cheek mark and separate jaw designs. Checked the white lock, star, face and the linen half of the outfit with a raised cuff."
+}

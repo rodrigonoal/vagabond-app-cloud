@@ -1,5 +1,6 @@
 // Run from the repository root. Archive 207aad1 into the baseline folder first.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { api, out, render, sheet } from '../sprite-render.mjs'
 import { audit } from '../pose-audit.mjs'
@@ -7,12 +8,13 @@ import { ancestryIds } from './archive.mjs'
 
 const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
+const verify = process.argv.includes('--verify')
 const dir = out + '/' + ancestry + '/'
-mkdirSync(dir, { recursive: true })
+if (!verify) mkdirSync(dir, { recursive: true })
 const baseline = process.env.ART_BASELINE ?? 'test-results-art/poses/baseline'
 process.env.ART_SOURCE = baseline + '/apps/web/src/art'
 process.env.ART_APPEARANCE = baseline + '/packages/domain/src/appearance.ts'
-const before = await import('../sprite-render.mjs?poses')
+const before = !verify && (await import('../sprite-render.mjs?poses'))
 const one =
   'sword knife axe hammer club spear staff shield gun crossbow fist whip sling instrument focus bottle bow'.split(
     ' ',
@@ -47,17 +49,18 @@ const inspect = (p) => {
         arms.push(arm)
       }
     },
-    pixel(x,y,color) {
-      observer.pixel(x,y,color)
+    pixel(x, y, color) {
+      observer.pixel(x, y, color)
       const n = (y + api.headroom) * 96 + x
       if (layer === 'body') body[n] = 1
-      if (layer === 'sleeve' && (body[n] || body[n-1] || body[n+1] || body[n-96] || body[n+96])) arm.contact++
+      if (layer === 'sleeve' && (body[n] || body[n - 1] || body[n + 1] || body[n - 96] || body[n + 96]))
+        arm.contact++
     },
   })
   const east = render(p, true)
   hash.update(west).update(east)
   const issues = check.finish()
-  if (arms.some(arm => !arm.contact)) issues.add('detached sleeve')
+  if (arms.some((arm) => !arm.contact)) issues.add('detached sleeve')
   for (let i = 0; i < west.length; i++)
     if (west[i] !== east[i + 95 - 2 * (i % 96)]) throw Error('Facing ' + JSON.stringify(p))
   for (const error of issues) {
@@ -80,7 +83,7 @@ for (const gender of ['masculine', 'feminine']) {
   const dress = (look, kit) => ({ ...identity, ...kit, appearance: { ...defaults, ...look } })
   for (const [i, outfit] of options.outfit.entries()) {
     const hair = options.hair[i % options.hair.length]
-    if (!process.argv.includes('--preview'))
+    if (verify || !process.argv.includes('--preview'))
       for (const [j, kit] of loadouts.entries())
         inspect(
           dress(
@@ -93,6 +96,7 @@ for (const gender of ['masculine', 'feminine']) {
             kit,
           ),
         )
+    if (verify) continue
     boards.fitting.push(
       ['-', 'sword/shield', 'knife/axe', 'staff/spear', '2axe', '2sword', '2bow', '2crossbow'].map(
         (item, j) => {
@@ -108,6 +112,7 @@ for (const gender of ['masculine', 'feminine']) {
       ),
     )
   }
+  if (verify) continue
   const sets = [
     {},
     ...one.map((right) => ({ right })),
@@ -148,7 +153,7 @@ for (const gender of ['masculine', 'feminine']) {
     }
   }
 }
-for (const [name, rows] of Object.entries(boards)) sheet(ancestry + '/' + name, rows)
+if (!verify) for (const [name, rows] of Object.entries(boards)) sheet(ancestry + '/' + name, rows)
 const report = {
   ancestry,
   baseline: '207aad1',
@@ -159,4 +164,7 @@ const report = {
 }
 console.log(report.ancestry, count, 'x2', JSON.stringify(errors))
 if (Object.keys(errors).length) process.exitCode = 1
-if (count) writeFileSync(dir + 'review.json', JSON.stringify(report, null, 2) + '\n')
+if (verify) {
+  const entry = JSON.parse(readFileSync('docs/sprite-studies/production/poses/' + ancestry + '/review.json'))
+  for (const [key, value] of Object.entries(report)) assert.deepEqual(value, entry[key], ancestry + ' ' + key)
+} else if (count) writeFileSync(dir + 'review.json', JSON.stringify(report, null, 2) + '\n')

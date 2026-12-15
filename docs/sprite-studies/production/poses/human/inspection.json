@@ -1,0 +1,15 @@
+{
+  "ancestry": "human",
+  "faces": 120,
+  "joins": 56,
+  "combinations": 840,
+  "perFacing": 1680,
+  "errors": {},
+  "sha256": "a316374ffbcc91e68e9c7b173d8512114bff73f3e58a41f0a3eed00302b994ef",
+  "colors": {
+    "renders": 14112,
+    "changedPixels": 5776681
+  },
+  "fabricTrim": 5880,
+  "observations": "Compared freckles, cheek accents, streak and ear detail with the plain jaw and all 16 illustrated beard fits. No mark crosses an iris. The curled lock clears the raised scarf and the moustaches sit over the lip."
+}

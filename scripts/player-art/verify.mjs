@@ -86,6 +86,101 @@ test('lifting a paw keeps the original tail rim on every garment • ' + ancestr
   }
 })
 
+test('every fitted pose has both map facings, full garment coverage and matching captures', async () => {
+  const { api } = await import('../sprite-render.mjs')
+  const totals = {
+    combinations: 0, perFacing: 0, faces: 0, joins: 0,
+    posesPerFacing: 0, swatches: 0, changedPixels: 0, fabricTrim: 0,
+  }
+  for (const [id, entry] of Object.entries(ledger.ancestries)) {
+    assert.equal(entry.poses, 'poses/' + id + '/review.json')
+    const report = join(sources, '..', entry.poses)
+    const result = JSON.parse(readFileSync(report))
+    const details = JSON.parse(readFileSync(join(dirname(report), 'inspection.json')))
+    let outfits = 0
+    let faces = 0
+    let joins = 0
+    let combinations = 0
+    for (const gender of ['masculine', 'feminine']) {
+      const { options } = api.catalog({ ancestry: id, gender })
+      const heads = options.hair.length * (options.hornShape?.length ?? 1)
+      const variants = heads * options.beard.length * options.detail.length
+      outfits += options.outfit.length
+      faces += variants
+      joins += heads * options.outfit.length
+      combinations += variants * options.outfit.length
+    }
+    assert.equal(details.ancestry, id)
+    assert.equal(details.faces, faces)
+    assert.equal(details.joins, joins)
+    assert.equal(details.combinations, combinations)
+    assert.equal(details.perFacing, 2 * combinations)
+    assert.deepEqual(details.errors, {})
+    assert.ok(details.observations && details.colors.renders >= entry.colors.renders)
+    assert.match(details.sha256, /^[a-f0-9]{64}$/)
+    assert.equal(result.ancestry, id)
+    assert.equal(result.loadouts, 337)
+    assert.equal(result.perFacing, outfits * result.loadouts)
+    assert.deepEqual(result.errors, {})
+    assert.match(result.sha256, /^[a-f0-9]{64}$/)
+    assert.match(result.browser, /1 passed/)
+    assert.match(result.environment, /1 passed/)
+    assert.ok(result.notes.length)
+    for (const key of ['combinations', 'perFacing', 'faces', 'joins', 'fabricTrim'])
+      totals[key] += details[key]
+    totals.posesPerFacing += result.perFacing
+    totals.swatches += details.colors.renders
+    totals.changedPixels += details.colors.changedPixels
+    for (const name of ['west', 'east', 'fitting', 'gm', 'editor', 'tavern', 'field', 'cave', 'details', 'joins']) {
+      const file = join(dirname(report), name + '.png')
+      const { width, height } = PNG.sync.read(readFileSync(file))
+      assert.ok(width && height, file)
+      if (name === 'fitting') assert.deepEqual([width, height], [8 * 96, outfits * api.portraitHeight])
+    }
+  }
+  assert.deepEqual(ledger.delivery.poses, { baseline: '207aad1', ...totals })
+})
+
+test('spot colors stay on the original fur, scale and gel masks', async () => {
+  const { api, render } = await import('../sprite-render.mjs')
+  for (const ancestry of ['grimalkin', 'kobold', 'acid-kindled']) {
+    const { samples } = JSON.parse(readFileSync(join(sources, '..', 'poses', ancestry, 'swatches.json')))
+    const counts = {}
+    for (const gender of ['masculine', 'feminine']) {
+      const p = { ancestry, gender }
+      const { options, defaults } = api.catalog(p)
+      for (const hair of options.hair) {
+        let footprint
+        for (const skin of options.skin) {
+          const mark = (detail) => render({ ...p, appearance: { ...defaults, hair, skin, detail } })
+          const base = mark('plain')
+          const marked = mark('spots')
+          const pixels = []
+          for (let i = 0; i < base.length; i++) {
+            if (base[i] === marked[i]) continue
+            assert.ok(marked[i] && base[i])
+            if (ancestry === 'grimalkin' && skin === 'stone') {
+              assert.equal(base[i], 0x45506a)
+              assert.equal(marked[i], 0xfff0bb)
+            }
+            if (ancestry === 'kobold') {
+              assert.equal(base[i], parseInt(api.palette[skin][2].slice(1), 16))
+              assert.equal(marked[i], 0x6c3e42)
+            }
+            if (ancestry === 'acid-kindled' && hair === 'foam') assert.equal(marked[i], 0xfff0bb)
+            pixels.push(i)
+          }
+          counts[skin] = (counts[skin] || 0) + pixels.length
+          assert.ok(pixels.length >= 8)
+          footprint ??= pixels
+          assert.deepEqual(pixels, footprint, [ancestry, gender, hair, skin].join(' '))
+        }
+      }
+    }
+    for (const [skin, n] of Object.entries(counts)) assert.equal(samples[skin].pixels, n)
+  }
+})
+
 test('accessory designs replay from the illustrated master', () => {
   const { data, ...hashes } = tokens()
   assert.equal(readFileSync(join(root, 'apps/web/src/art/atlas/tokens.txt'), 'utf8').replaceAll('\r', ''), data)

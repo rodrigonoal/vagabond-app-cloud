@@ -1,0 +1,15 @@
+{
+  "ancestry": "orc",
+  "faces": 40,
+  "joins": 76,
+  "combinations": 304,
+  "perFacing": 608,
+  "errors": {},
+  "sha256": "f9204b3429861315c93eb010322c6c1bf221b67c66d208d07c7c4c92c7c8596c",
+  "colors": {
+    "renders": 13164,
+    "changedPixels": 7751675
+  },
+  "fabricTrim": 6300,
+  "observations": "Checked the long braid, crested mane and traveling collar with open and occupied hands. The lower jaw keeps both tusks, the scar stays off the iris and the ring hangs from the outer ear."
+}

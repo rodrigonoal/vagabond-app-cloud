@@ -1,0 +1,15 @@
+{
+  "ancestry": "kobold",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "e5c5fa0e8ecc5c398286f3e3af406a0bc28dba395a7ca2ca431e44f46b256d39",
+  "colors": {
+    "renders": 10608,
+    "changedPixels": 5674341
+  },
+  "fabricTrim": 5880,
+  "observations": "The spots control recolors actual highlight scales on brow and muzzle, with warm brown ink on bronze and rose to match the other three skins. Checked all 40 skin and head pairs and the scar and nose ring separately. The unmarked male portraits and the skin driven tails remain unchanged."
+}

@@ -1,0 +1,15 @@
+{
+  "ancestry": "water-kindled",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "8d0c0451da4614d09300e89129c0f76347f48f9cdf0186f6d4d3bcdc4e0aa7b1",
+  "colors": {
+    "renders": 7504,
+    "changedPixels": 4348238
+  },
+  "fabricTrim": 5880,
+  "observations": "All eight hair and foam silhouettes preserve the ears and shoulder seams. Each head keeps 29 spot, 35 glint and 36 jewel pixels. Both iris and fin remain distinct in the bright and dark versions."
+}

@@ -27,17 +27,17 @@
     "heads": {
       "columns": 8,
       "rows": 21,
-      "sha256": "4b36b224611f34c30ff7ad1add26b58c4374d574c8b785f432851a8444e98305"
+      "sha256": "3385e80a7ccaaa443407b20656cc9f73641f43164577afcb70807867f0f9aa17"
     },
     "outfits": {
       "columns": 8,
       "rows": 21,
-      "sha256": "728458ceca2c9fe61b4c4e8491c075780ef0b4d287d1ffc8d9f6d11f22dcdf24"
+      "sha256": "dd8966ccfec7a604347d77179882adfe2e40d081b4baad0f50faf41d8886eff4"
     },
     "armor": {
       "columns": 6,
       "rows": 21,
-      "sha256": "61c7e37b15cf63917fc206ef95cda6bf2dc0b8c812baee2ef09d57546d7b7623"
+      "sha256": "23763796b419687f16f0b46c59db65ee8cb42e3c3ee1ef4ab331d4b08fbf517b"
     },
     "extra": {
       "columns": 8,
@@ -47,27 +47,27 @@
     "trials": {
       "columns": 8,
       "rows": 21,
-      "sha256": "c2bc208b4d1afeb70468bf1ea177b41e08a49bd1b30faa3a943d9c2968eabef9"
+      "sha256": "435ef037a0e1e1264a6a42e0b5d41d12925d7c9fc22ec8a941b39794af813add"
     },
     "trim": {
       "columns": 15,
       "rows": 21,
-      "sha256": "caa2ee377263131d1ab993417b3934e9879d4824b5e2ce70ec177c9a7ee9cb4c"
+      "sha256": "0600ad3fc1efef45539f8fa3b699ed7a33b858157859221cc3c5f14009919358"
     },
     "defaults": {
       "columns": 6,
       "rows": 7,
-      "sha256": "3dff537811957b0484b112c61618d09ea49e6598b11bb3a59f8cdd67c3c41cc2"
+      "sha256": "02b467131f73ca4532a14ac90ea6531ccd1dad52bf17023f12757caf4314b98e"
     },
     "horns": {
       "columns": 9,
       "rows": 6,
-      "sha256": "2eded625e5b28638aae5a472ab5d55cd31d8c0d82c7913c69b82092a62627681"
+      "sha256": "c989e07136b43aa0b849651ff511f6fd09abdf03b1763e87141eeab309dad296"
     },
     "beards": {
       "columns": 7,
       "rows": 28,
-      "sha256": "e93f67f25f79774050b3eb49ff5f690d864142d561a9f3e07517d15cdfc01073"
+      "sha256": "35165584d5354b4e57f4f70b7b52591c606ace177418a7a524d25e3a202ab729"
     }
   }
 }

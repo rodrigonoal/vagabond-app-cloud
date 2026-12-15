@@ -1,0 +1,15 @@
+{
+  "ancestry": "draken",
+  "faces": 108,
+  "joins": 204,
+  "combinations": 816,
+  "perFacing": 1632,
+  "errors": {},
+  "sha256": "9b156c1ade8f7c395bb1e4d0bcd67e5d288e2cb441ccc0b36ece4ee51e0970b9",
+  "colors": {
+    "renders": 56307,
+    "changedPixels": 13818713
+  },
+  "fabricTrim": 12600,
+  "observations": "Inspected the ear base and fringe on all 27 head and horn variants. The long locks pass behind the shoulder, and the coil on the tied head keeps a dark rim. Tail and spine pigments remain independent."
+}

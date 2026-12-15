@@ -1,0 +1,15 @@
+{
+  "ancestry": "acid-kindled",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "49eb406edb70dc9bc247cf8aeef50ceb912efa69ed2d7931191e7d26b891b59c",
+  "colors": {
+    "renders": 15264,
+    "changedPixels": 16426101
+  },
+  "fabricTrim": 5880,
+  "observations": "The hood covers a shadowed cheek on both bases. Kept each group of gel spots a single color, using cream under the hood and on teal, coral and amethyst. All 64 color comparisons preserve the mask shape, visible irises and separate glint and jewel."
+}

@@ -2,7 +2,21 @@
 
 [Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](refinement/catalog/compare-accents.png) · [Cinco viajantes na mesa](refinement/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
 
-## Revisão de anatomia e cor
+## Poses, rostos e cores
+
+A [galeria das 21 ancestralidades](gallery.html#human) abre os retratos salvos no editor. Selecione **Poses · mapa nas duas direções** para ver os mesmos personagens na mesa. As poses são estáticas. A Harpia continua ocupando o mesmo espaço no mapa.
+
+| Revisão | Comparações |
+| --- | --- |
+| Mãos, mangas e equipamento | [Humano](poses/human/fitting.png), [Anão](poses/dwarf/fitting.png), [Centauro](poses/centaur/fitting.png) e [Harpia](poses/harpy/fitting.png) |
+| Harpia | [Oito penteados ao lado dos Silfos](poses/harpy/glide.png) e [56 encaixes com roupas e armaduras](poses/harpy/all.png) |
+| Infernal | [Antes, depois e controle no editor](poses/fiend/horns/editor.png) e [no mapa](poses/fiend/horns/map.png) para o cabelo preso com os três pares de chifres |
+| Slime | [Proporções ao lado dos Ondinos](poses/acid-kindled/pilot.png), [cores e trajes](poses/acid-kindled/suits.png) e [retratos](poses/acid-kindled/editor.png) |
+| Kobold | [Comparação das duas bases](poses/kobold/pair.png) e [marcas no focinho](poses/kobold/after.png) |
+
+O [guia de reprodução](poses/README.md) separa a verificação de 100.763 poses por direção da inspeção adicional de 10.460 combinações de rosto e traje, em repouso e com equipamento. Revimos 1.473 variações de rosto e 1.492 encaixes de cabelo e gola. As manchas opcionais ganharam contraste em pelagem de pedra, escamas de bronze e rosa e rostos de gel. A mudança mantém o contorno das marcas e vale para as duas bases. As duas passagens finais pelo catálogo cobriram 1.194 exemplos em cada direção na revisão `dd419317`.
+
+## Arquivo da revisão de anatomia e cor
 
 A [galeria](gallery.html) reúne as 21 ancestralidades. Selecione **Antes e depois · escala do mapa** em **1×** para comparar a mesma ficha em `4cb074a` à esquerda e na versão refinada à direita. O [relatório de leitura no mapa](readability/README.md) inclui as pranchas, os originais, as máscaras e a reprodução dos testes. A opção **Arquivo · anatomia e cor** mantém as comparações da etapa anterior.
 

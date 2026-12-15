@@ -593,10 +593,40 @@
         ]
         const archive = 'Arquivo · '
         const currentPage = (part, title = labels[part]) => add('precision/' + id + '/' + part, title)
-        currentPage('all')
+        const pose = (part, title) => add('poses/' + id + '/' + part, title)
+        pose('editor', 'Poses · retratos no editor')
+        pose('gm', 'Poses · mapa nas duas direções')
+        pose('fitting', 'Poses · todas as roupas e armaduras')
+        pose('details', 'Conferência · marcas e barbas')
+        pose('joins', 'Conferência · cabelo e gola')
+        if (['kobold','grimalkin','acid-kindled'].includes(id)) pose('swatches', 'Marcas · contraste por cor')
+        pose('west', 'Antes e depois · oeste')
+        pose('east', 'Antes e depois · leste')
+        if (id === 'acid-kindled') {
+          pose('pilot', 'Slimes e Ondinos · proporções')
+          pose('all', 'Slimes · oito rostos')
+          pose('marks', 'Slimes · marcas')
+          pose('suits', 'Slimes · cores e trajes')
+        }
+        if (id === 'kobold') {
+          pose('pair', 'Kobolds · anatomia e comparação')
+          pose('after', 'Kobolds · marcas e cristas')
+          pose('tail', 'Kobolds · cauda sob a mão')
+        }
+        if (id === 'fiend') {
+          pose('horns/editor', 'Cabelo preso · três chifres no editor')
+          pose('horns/map', 'Cabelo preso · três chifres no mapa')
+        }
+        if (id === 'harpy') {
+          pose('glide', 'Harpias e Silfos · inclinação')
+          pose('angles', 'Harpias · contraste das penas')
+        }
+        for (const [part, label] of [['tavern', 'Taverna'], ['field', 'Neve'], ['cave', 'Caverna']])
+          pose(part, 'Diorama · ' + label)
+        currentPage('all', archive + labels.all)
         add('readability/' + id + '/pairs', 'Antes e depois · escala do mapa')
         for (const [part, label] of [['tavern', 'Taverna'], ['field', 'Neve'], ['cave', 'Caverna']])
-          add('readability/' + id + '/' + part, 'Diorama · ' + label)
+          add('readability/' + id + '/' + part, archive + 'Diorama · ' + label)
         if (['halfling', 'fiend', 'centaur'].includes(id))
           add('illustrated/' + id + '-jaws', 'Originais · barbas')
         if (id === 'harpy') {
@@ -620,7 +650,7 @@
           currentPage('absent', 'Sem cauda')
         }
         if (['draken', 'kobold'].includes(id)) currentPage('tails')
-        for (const part of ['masculine-editor', 'feminine-editor', 'gm']) currentPage(part)
+        for (const part of ['masculine-editor', 'feminine-editor', 'gm']) currentPage(part, archive + labels[part])
         if (id === 'fiend') {
           currentPage('upright-gm', 'Chifres altos na mesa')
           currentPage('swept-gm', 'Chifres para trás na mesa')
@@ -695,7 +725,7 @@
       }
       const same = catalog
         ? previous.replace(/^refinement\/catalog\/\w+-/, 'refinement/catalog/' + id + '-')
-        : previous.replace(/^(precision|readability|review|refinement)\/[^/]+\//, '$1/' + id + '/')
+        : previous.replace(/^(poses|precision|readability|review|refinement)\/[^/]+\//, '$1/' + id + '/')
       if (Array.from(page.options).some((option) => option.value === same)) page.value = same
       show()
     }
@@ -750,8 +780,25 @@
               : 'Cada linha reúne as duas bases. ') + Object.values(names).join(' · ')
       } else {
         caption.textContent = entries[id] + ' · ' + part
-        if (page.value.endsWith('/pairs'))
-          key.textContent = 'Cada par mostra a mesma ficha antes (4cb074a) à esquerda e depois à direita. Em 1×, cada miniatura ocupa 56 × 70 pixels.'
+        if (page.value.startsWith('poses/')) {
+          const proof = page.value.split('/').slice(2).join('/')
+          key.textContent = {
+            editor: 'Oito retratos capturados no editor. Cada personagem aparece em duas direções no mapa.',
+            gm: 'Compare cada personagem com o mesmo retrato salvo no editor.',
+            fitting: 'Cada linha mantém um traje e começa com as mãos livres.',
+            swatches: 'Cada par compara a mesma marca antes e depois do ajuste de contraste. Uma cor de pele por linha, em ambas as bases.',
+            details: 'Cada linha mostra a mesma cabeça com todas as marcas, começando pelo rosto limpo. Compare a barba junto à boca e o encaixe das marcas.',
+            joins: 'Cada linha mantém o cabelo e percorre as roupas na ordem do editor. As colunas alternam mãos livres e equipamentos.',
+            west: 'Em cada par, a versão anterior (207aad1) fica à esquerda e a nova à direita.',
+            east: 'Em cada par, a versão anterior (207aad1) fica à esquerda e a nova à direita.',
+            'horns/editor': 'Colunas em ordem de chifres enrolados, pontiagudos e para trás. Linhas com o original, a correção e o controle.',
+            'horns/map': 'Duas direções antes e depois. O controle fica à direita em cada linha.',
+            glide: 'Cada grupo reúne a referência de ar, a Harpia anterior e a nova.',
+            pilot: 'A primeira coluna mostra o Ondino. As demais mostram o Slime na mesma escala.',
+            pair: 'Linhas alternadas mostram o original e a revisão. As quatro primeiras preservam a base masculina.',
+          }[proof] ?? ''
+        } else if (page.value.endsWith('/pairs'))
+          key.textContent = 'Cada par mostra a mesma ficha antes à esquerda e depois à direita. Em 1×, cada miniatura ocupa 56 × 70 pixels.'
       }
       if (!keepPosition) image.closest('figure').scrollTo(0, 0)
     }

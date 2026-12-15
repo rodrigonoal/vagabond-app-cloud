@@ -1,0 +1,15 @@
+{
+  "ancestry": "golem",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "479f4ed5fcc3520bde61e802b61ff35b3ca7dfcab51eac5c2e5b6af1fd695660",
+  "colors": {
+    "renders": 10608,
+    "changedPixels": 12085107
+  },
+  "fabricTrim": 5880,
+  "observations": "Visor and recessed eyes remain independent of the stone and glyph colors. Checked the cheek below the visor and broad jaw in both mineral palettes. Black eyes are subtle inside dark recesses."
+}

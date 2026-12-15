@@ -1,0 +1,15 @@
+{
+  "ancestry": "frost-kindled",
+  "faces": 32,
+  "joins": 56,
+  "combinations": 224,
+  "perFacing": 448,
+  "errors": {},
+  "sha256": "b6c7a89e4cf5315864d1144324731df3e0824287f28126cf8a0a8787a6a65807",
+  "colors": {
+    "renders": 13952,
+    "changedPixels": 5068769
+  },
+  "fabricTrim": 5880,
+  "observations": "The ice clusters and braid ends have continuous outlines above the white collar. The two face accents follow the cheek on every style, including the tight bun."
+}

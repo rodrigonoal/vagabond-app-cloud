@@ -1,0 +1,15 @@
+{
+  "ancestry": "harpy",
+  "faces": 96,
+  "joins": 56,
+  "combinations": 672,
+  "perFacing": 1344,
+  "errors": {},
+  "sha256": "72b820d1e54c25962b4509fe0d390f0c473e7b670f225856ee2571da2be41a59",
+  "colors": {
+    "renders": 31048,
+    "changedPixels": 20431675
+  },
+  "fabricTrim": 5880,
+  "observations": "The swept locks, plumes and trailing braid retain a dark edge against the wings. Inspected both wing palettes, the crowned head and all 16 beard fits at the raised shoulder. A dark matching pair remains less distinct on the map."
+}
