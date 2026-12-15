@@ -197,9 +197,11 @@
         "source": "e30627bbe930a0db13d7accb6202d4c6876f76904aae8f79bf4166818ada392e",
         "brief": "83f8c56d8a365074ab6c042a311f1b290d8ff037249cdc6063b7f942ee9aefd8",
         "armor": "25c403069add469e7b156963f2e534b02727a683466d4d9c08e4be34fd4d6695",
+        "cropsSource": "f4f09e5c57e28aec84fcb53d7bef0d1c1aa264ef841d7dbce772590be170b9d1",
+        "cropsBrief": "a4598ebc77d32e94aeff64c34d0790b23c952cfcb40368659c2dcf5f197b3f43",
         "headsSource": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
-        "heads": "5c5674935ed22ecc81582ec5fc59abd79b7f08648dcbde687d08bdc724b0a6e7",
+        "heads": "e0d15dd92948cc5326380b5efccb528a93b22405490504c43076737e8c7124d2",
         "civilian": "64211afc8b99e0b6b20de654540e614542d701b2de6d5457a3fdef8a639b61be",
         "facialHairSource": "08c732b5a037b26e20b30ca5f214d043db0ffd98fb4575a33a6f870899c0ba75",
         "facialHairBrief": "0e41b8300c12306ede40d94ed5b0e99393bf29e1ec8b7cc304f49da0c34b0ee0",
@@ -210,15 +212,16 @@
         "Restored the original smiles on four fringe-covered heads. Replaced the generic iris overlays on the other four with illustrated open faces, including a crop, swept curls, a parted bob and tied ringlets. Visible eyes respond to dye. Hidden ones leave no pixels across all swatches.",
         "Kept all eight civilian outfits, including the checked cape, and fitted six new armor silhouettes. Narrowed the skin keys to keep the satchel and brass off the fists.",
         "Replaced the dotted beard plates with sixteen cuts individually registered to four jaws.",
-        "Reviewed both concealed and visible eyes against the new benchmark. Free the ear from the crystal. Correct the single stray skin key in the side lock of head 4 at 7,27. See ears and mask pairs."
+        "Reviewed both concealed and visible eyes against the new benchmark. Free the ear from the crystal. Correct the single stray skin key in the side lock of head 4 at 7,27. See ears and mask pairs.",
+        "Kept the two intentionally smiling fringes. The tied knot and the short pixie now show a painted gaze, freckles and a clear cheek. Rechecked four beard fits on the new jaw."
       ],
-      "appearancesEachFacing": 4827,
+      "appearancesEachFacing": 5094,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 10272,
-        "changedPixels": 4080097
+        "renders": 11448,
+        "changedPixels": 4065980
       },
-      "regressions": "59 passed",
+      "regressions": "62 passed",
       "browser": "passed"
     },
     "fiend": {

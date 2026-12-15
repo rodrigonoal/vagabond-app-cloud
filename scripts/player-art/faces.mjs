@@ -191,6 +191,7 @@ export function portraits(id, spec, src, installed, result) {
       }
       if (id === 'halfling') {
         if (iris) return 's'
+        if (i === 8 && u > 0.59 && u < 0.78 && v > 0.17 && v < 0.34 && r > 216 && g > 134 && b < g * 0.65) return 'F'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'
         if (v > (i < 2 ? 0.37 : 0.32) && r > 226 && g > 146 && b > 119 && g - b < 56)
           return g > 201 ? 'v' : 'u'
