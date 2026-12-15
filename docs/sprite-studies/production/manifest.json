@@ -724,9 +724,9 @@
       "sha256": {
         "source": "33c95effba57d5697f3904365e98dc44a614da90c88dde1323fad4b223962c9a",
         "brief": "8177a7df9b2b64116db07c9297a6d6fc6e5c49ef2e5fd25515211bae966c3446",
-        "armor": "ebe25879505cb9f8388a472c698369a03bfc53061e6d62836948a585df3d040b",
-        "faces": "9eca1076d6ab4a74386d9014334b0c7feae8cde554c2e15a13f0002a407a4766",
-        "civilian": "b5fb6923c0cdc680fed7c2269e4dce2bd165949f2abbe5ccf13f9319f873efc3",
+        "armor": "646ec51e680fcaf62e17c79517c1075d50d4e0d93c92ae6811828712ef6d0c72",
+        "faces": "f1b06d6539ec53df388b71cae0971fe867773dffc921d9c8796865107cff6a7e",
+        "civilian": "60e692d6168eec0f9a2ce9828eaf3c9628331440164d769f5135cf60c5384aa1",
         "tailsSource": "37ef5c76eebf5b8353acfd7bb68042e1c10b6844fd80b904e443d717e44b4f72",
         "tailsBrief": "6a620c42460c94aa5233acabdedb14d1bc651070caf0b74159d49ed7d6c946cd",
         "tails": "f8aa06d87b96f8dbef935d7e99af22ddf35596b66250f3ef0d8be2dc41af1c07"
@@ -742,7 +742,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 10273251
+        "changedPixels": 10166882
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -750,7 +750,8 @@
       "regression": {
         "baseline": "ea9886a",
         "hashes": "refinement/grimalkin/hashes.json.gz"
-      }
+      },
+      "precision": "precision/grimalkin/inspection.json"
     },
     "lepus": {
       "status": "reviewed",
@@ -851,7 +852,7 @@
     "appearancesEachFacing": 134447,
     "colors": {
       "renders": 307240,
-      "changedPixels": 136120642
+      "changedPixels": 136014273
     }
   }
 }
