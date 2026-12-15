@@ -24,9 +24,9 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "8a558cb520db3cb674b2",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "a50a44f9b254bcf67b39",
+  "fabric": "a22e52255a7b8a938cc5",
   "scales": "d8a38c92e909e161943a",
-  "skin": "09102825f71dc3a8875d",
+  "skin": "cb409f738f076f58a095",
 }
 `;
 
@@ -123,11 +123,11 @@ exports[`reviewed recolor masks for fiend 1`] = `
 
 exports[`reviewed recolor masks for flame-kindled 1`] = `
 {
-  "dye": "ca197ce06c9b6ea683b4",
-  "eyes": "e3b0c44298fc1c149afb",
+  "dye": "b57c8180d4d40027504d",
+  "eyes": "18524b550616fa821df2",
   "fabric": "abe7a1461a7d364be72c",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "1498f9e77148a891ccc5",
+  "skin": "941a103b8a86993521e3",
 }
 `;
 

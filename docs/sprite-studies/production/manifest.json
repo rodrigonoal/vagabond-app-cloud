@@ -382,7 +382,33 @@
       "browser": "passed"
     },
     "flame-kindled": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/flame-kindled.png",
+      "sha256": {
+        "source": "9566155e5be35c582ec6565faf769f86e5085764dac9def7a725f0dabf0602ce",
+        "brief": "7241fde80551290b6b6f1e5a4b22dba81149a65d6d420554b771ae09774d11ca",
+        "armor": "b0bae56c7d1d0ad21d23703e51d65d4ffe44ae4ff4d4980008479d0a4de170b3",
+        "embersSource": "540ff5c964b309ab9df9d427c5f0230a801c59239dd958fc129e1d647c06ee2c",
+        "embersBrief": "02ea9435f67df14cae2f69d65d81ae7eea1f9cad349828521fcdbaf85230c8bf",
+        "headsSource": "590ea9779cb9e45dd334743570a683c9fcbbcfb018edb6d1ccc3c497329570c0",
+        "headsBrief": "1eabc68496fbe6d68973b3fe9db6ae1bb39d6eebf3dde4dfad1817f40d315c7e",
+        "heads": "2efaf61904d8f68d20cf6bf69926aa4927c6de66e192a9247a46f8d406dc9f79",
+        "civilian": "3f32814710481ea01470bc89d0ecac30d617d0e36d66043d0f235e89ed20916b"
+      },
+      "evidence": "review/flame-kindled/",
+      "notes": [
+        "Kept the two original tall crests and removed the cheek dots. New faces retain separate floating embers, a high ponytail and paired ruby clasps. Replaced the first masculine trio for greater expression variety, including a laughing closed eye.",
+        "Preserved all civilian silhouettes. Restored ivory in the shirt, underskirt and sleeves independently of the visible arms, midriff and legs. Kept dark internal flames in the dye channel.",
+        "All six flame guard suits have red cuffs and ruby clasps. The replacement of the heavy dancer retires eight invalid keys. Checked all 56 hand positions and both facings."
+      ],
+      "appearancesEachFacing": 4826,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 12208,
+        "changedPixels": 4147598
+      },
+      "regressions": "58 passed",
+      "browser": "passed"
     },
     "frost-kindled": {
       "status": "pending"

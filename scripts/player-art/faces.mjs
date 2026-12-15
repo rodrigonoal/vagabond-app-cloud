@@ -110,6 +110,20 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 55 && r > g * 1.14 && r > b * 1.05) return r < 111 ? 'w' : r < 147 ? 'x' : r < 192 ? 'y' : 'z'
         return null
       }
+      if (id === 'flame-kindled') {
+        if (i === 5 && u > 0.302 && u < 0.38 && v > 0.717 && v < 0.834 && g > r * 1.35 && g > 62) return 's'
+        if (i === 0 && v > 0.59 && u < 0.36 && g > r) return '0'
+        if (i === 0 && v > 0.77 && u > 0.175 && u < 0.27 && g < 99) return r < 112 ? '0' : 'B'
+        if (iris) return 's'
+        if (i === 5 && v > 0.34 && v < 0.51 && ((u > 0.193 && u < 0.325) || (u > 0.53 && u < 0.64)))
+          return g > 145 ? 'F' : r > 189 ? 'B' : 'A'
+        if (i === 2 && v > 0.32 && v < 0.47 && u > 0.431 && u < 0.57 && g > 149) return 'F'
+        if (v > 0.5 && r > 176 && g > 110 && b > 86 && g - b < 61) return g > 201 ? 'v' : g > 150 ? 'u' : 't'
+        if (i === 5 && v > 0.82 && u > 0.25 && u < 0.35) return 'B'
+        if (i === 2 && v > 0.51 && v < 0.725 && u > 0.337 && u < 0.54 && r > 114 && b > 64) return 'w'
+        if (r > 61 && r > g * 1.14 && r > b * 0.78) return g > 161 ? 'z' : g > 89 ? 'y' : r > 172 ? 'x' : 'w'
+        return null
+      }
       if (id === 'halfling') {
         if (iris) return 's'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'

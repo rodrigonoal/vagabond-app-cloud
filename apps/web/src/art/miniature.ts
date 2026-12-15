@@ -92,6 +92,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
 // row, when present, belongs to the extra civilian outfit.
 type Wrists = [leftX: number, leftY: number, rightX: number, rightY: number]
 const wrists: Partial<Record<Origin, Wrists[]>> = {
+  'flame-kindled': [[22,72,71,72],[22,72,71,72],[22,72,71,72],[24,67,69,67],[24,67,70,67],[24,67,70,67]],
   'air-kindled': [[27,71,66,71],[27,71,68,72],[27,71,65,71],[29,62,65,63],[29,63,65,63],[29,63,64,63]],
   'human': [[23,70,69,69],[23,69,68,69],[23,69,71,69],[25,67,66,67],[24,68,68,68],[25,67,66,67]],
   'centaur': [[14,56,46,57],[14,56,45,57],[14,57,44,57],[16,55,46,55],[17,54,45,55],[17,54,45,55]],
@@ -491,7 +492,6 @@ const lids = {
 type Lid = keyof typeof lids
 const expressions: Partial<Record<Origin, [Lid, Lid, Lid, Lid, Lid, Lid, Lid, Lid]>> = {
   elf: ['arch', 'open', 'round', 'arch', 'open', 'round', 'open', 'arch'],
-  'flame-kindled': ['arch', 'raised', 'arch', 'round', 'raised', 'round', 'sharp', 'arch'],
   'frost-kindled': ['raised', 'arch', 'narrow', 'sharp', 'arch', 'round', 'open', 'arch'],
 }
 const hoop = ['.020.', '02.10', '01.10', '01.20', '.0120', '..00.']
