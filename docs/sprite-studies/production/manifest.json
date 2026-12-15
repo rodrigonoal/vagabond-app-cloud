@@ -596,7 +596,7 @@
       "sha256": {
         "source": "9566155e5be35c582ec6565faf769f86e5085764dac9def7a725f0dabf0602ce",
         "brief": "7241fde80551290b6b6f1e5a4b22dba81149a65d6d420554b771ae09774d11ca",
-        "armor": "ad8843198f86a43ce58b85de4ece7850bf0527d1f3dac5c344635bee364dfd12",
+        "armor": "748cd8a6da649965e293a8bb91e950ec44242b16f9907adfad67c63e29e71ce1",
         "embersSource": "540ff5c964b309ab9df9d427c5f0230a801c59239dd958fc129e1d647c06ee2c",
         "embersBrief": "02ea9435f67df14cae2f69d65d81ae7eea1f9cad349828521fcdbaf85230c8bf",
         "crestsSource": "82a7efa564d6b2de2015ca94189f1bc0b953325b1b68c3e95b422ece0297c849",
@@ -604,7 +604,7 @@
         "headsSource": "590ea9779cb9e45dd334743570a683c9fcbbcfb018edb6d1ccc3c497329570c0",
         "headsBrief": "1eabc68496fbe6d68973b3fe9db6ae1bb39d6eebf3dde4dfad1817f40d315c7e",
         "heads": "5921d3dbfc8e6daa92b63a7e3b8a7a9cfdcafd16a393a1d8921b6883b4dfcb7c",
-        "civilian": "e91c540d7f3170795d28c05f1e2e761821f954380923148b10da03c5810d18b2"
+        "civilian": "427b00e4f378c93d7e7359543a3339dd5334de102b1a98bcc31258ba4394c852"
       },
       "evidence": "review/flame-kindled/",
       "notes": [
@@ -617,7 +617,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 13384,
-        "changedPixels": 4507381
+        "changedPixels": 4506965
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -626,7 +626,8 @@
         "baseline": "ea9886a",
         "hashes": "refinement/flame-kindled/hashes.json.gz"
       },
-      "precision": "precision/flame-kindled/inspection.json"
+      "precision": "precision/flame-kindled/inspection.json",
+      "readability": "readability/flame-kindled/readability.json"
     },
     "frost-kindled": {
       "status": "reviewed",
@@ -875,7 +876,7 @@
     "appearancesEachFacing": 134445,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149180799
+      "changedPixels": 149180383
     },
     "precision": {
       "guide": "precision/README.md",

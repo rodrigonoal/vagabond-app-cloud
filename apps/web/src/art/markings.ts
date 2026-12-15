@@ -97,6 +97,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     freckles: [9, 'eye', 4, 6, 8],
     paint: [10, 'eye', 5, 4, 8],
   },
+  'flame-kindled': {
+    sparks: [12, 'eye', 10, -17, 9],
+    paint: [6, 'eye', 4, 7, 9],
+    jewel: [2, 'side', 0, 2],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -105,6 +110,7 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  'flame-kindled': { sparks: [12, 'eye', 9, -11, 9], paint: [6, 'eye', 3, 6, 9] },
   'frost-kindled': { paint: [10, 'eye', 3, 6, 8], freckles: [9, 'eye', 3, 6, 8] },
   'air-kindled': { sparks: [12, 'eye', 6, -13, 9], freckles: [9, 'eye', 3, 6, 8] },
   'water-kindled': { spots: [9, 'eye', 14, 3, 9], sparks: [12, 'eye', 12, 2, 9], jewel: [13, 'eye', 14, 3, 8] },
