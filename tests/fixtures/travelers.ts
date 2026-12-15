@@ -45,7 +45,7 @@ export const travelers = [
   {
     ancestry: 'orc',
     gender: 'masculine',
-    choices: ['Castanho', 'Cachos longos', 'Acaju', 'Sem marcas', 'Colete de couro', 'Nogueira', 'Turquesa'],
+    choices: ['Castanho', 'Juba selvagem', 'Acaju', 'Sem marcas', 'Colete de couro', 'Nogueira', 'Turquesa'],
     appearance: {
       skin: 'umber',
       hair: 'ringlets',

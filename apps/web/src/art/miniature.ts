@@ -78,7 +78,7 @@ const alternateBodies = plate(journeyBodies)
 const extensions: Partial<Record<Origin, [plate: number, face: number, dx: number, dy: number, coat: number]>> = {
   'elf': [4,5,-32,-47,5],
   'goblin': [3,0,-35,-47,1],
-  'orc': [2,3,-35,-53,1],
+  'orc': [2,3,-29,-62,1],
   'draken': [1,5,-32,-53,5],
   'spark-kindled': [0, 4, -34, -55, 5],
 }
@@ -86,7 +86,7 @@ const extensionSockets: Partial<Record<Origin, [number, number, number, number, 
   draken: [32, 37, 33, 43, 48, 44],
   goblin: [37, 28, 42, 34, 57, 36],
   elf: [30, 36, 34, 41, 46, 38],
-  orc: [37, 34, 48, 41, 56, 40, 23],
+  orc: [24, 43, 35, 48, 44, 44, 22],
 }
 // Native wrist centers measured on the indexed outfit. The seventh
 // row, when present, belongs to the extra civilian outfit.
@@ -98,7 +98,7 @@ const wrists: Partial<Record<Origin, Wrists[]>> = {
   'dwarf': [[20,73,71,72],[20,73,72,72],[19,73,72,73],[21,73,72,73],[20,73,71,73],[20,73,73,73]],
   'elf': [[27,68,68,68],[27,67,68,68],[27,68,69,68],[31,61,65,60],[29,61,65,60],[30,61,65,61],[32,63,65,63]],
   'goblin': [[26,75,66,75],[26,75,67,75],[26,75,67,75],[28,70,64,70],[28,70,64,71],[28,70,65,71],[27,74,63,73]],
-  'orc': [[18,72,76,72],[17,72,75,72],[17,71,74,71],[22,67,70,67],[23,67,72,66],[21,67,71,67],[17,71,75,71]],
+  'orc': [[18,73,75,73],[17,73,75,73],[17,73,75,73],[21,66,71,66],[22,67,72,67],[21,67,72,67],[17,71,75,71]],
   'draken': [[22,69,66,69],[22,69,67,70],[22,69,67,69],[24,65,64,67],[23,65,64,68],[24,65,65,68],[23,65,65,67]],
   'spark-kindled': [[23,70,70,70],[22,70,71,71],[21,70,71,70],[25,64,68,64],[25,64,68,64],[24,64,68,63],[24,69,65,69]],
 }
@@ -602,13 +602,13 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     pose.far = { ...pose.far, x: r, y: ry, sx: shoulder(r) }
     pose.reach = Math.min(1.05, Math.max(0.78, (r - l) / 47))
   }
-  const extra = plait ? extensions.orc : cut
+  const extra = plait ? [2, 1, -28, -59] : cut
   if (extra) {
     const w = headTile[0].length, H = headTile.length
     const originX = pose.neck[0] + extra[2], originY = pose.neck[1] + extra[3]
     pose.face = { ...pose.face, w, H, x: originX + w / 2, bottom: originY + H }
     // Eye, cheek and earring sockets measured on the additional head crop.
-    const sockets = extensionSockets[id]
+    const sockets = plait ? [25, 40, 35, 45, 45, 43] : extensionSockets[id]
     if (sockets) {
       const [ex, ey, cx, cy, sx, sy] = sockets
       Object.assign(pose.face, {

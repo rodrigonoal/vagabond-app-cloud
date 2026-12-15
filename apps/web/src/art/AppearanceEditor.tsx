@@ -118,6 +118,11 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const t = useT()
   const { options, id } = catalog(state)
   const appearance = normalizeAppearance(state)
+  // Older saves call the orc mane "ringlets".
+  const optionName = (value: keyof typeof names) =>
+    id === 'orc' && value === 'ringlets'
+      ? t('Juba selvagem', 'Wild mane')
+      : t(names[value], value === 'skin' ? 'Match scales' : value.replace('-armor', ' armor'))
   const fields: (keyof Appearance)[] = [
     'skin',
     'eyes',
@@ -215,10 +220,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                 <strong>
                   {title}{' '}
                   <small>
-                    {t(
-                      names[selected],
-                      selected === 'skin' ? 'Match scales' : selected.replace('-armor', ' armor')
-                    )}
+                    {optionName(selected)}
                   </small>
                 </strong>
                 {values.map((value) => {
@@ -232,10 +234,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
                     [field]: value,
                   }
-                  const name = t(
-                    names[value],
-                    value === 'skin' ? 'Match scales' : value.replace('-armor', ' armor')
-                  )
+                  const name = optionName(value)
                   const color =
                     value === 'ivory'
                       ? '#ffd5a0'

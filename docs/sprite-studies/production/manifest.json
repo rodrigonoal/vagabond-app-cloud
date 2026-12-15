@@ -61,29 +61,38 @@
       "browser": "passed"
     },
     "orc": {
-      "status": "refinement requested",
+      "status": "reviewed",
       "source": "illustrated/orc.png",
       "sha256": {
+        "clanSource": "13c5baa534f0bab913dff4f9fe84041444cbc8de4bdb28ebf0725a17aff0ed78",
+        "clanBrief": "a847a2388b2baf6fddf37124c57e330a67046bbc67fb56e5cafb11885ee46ee8",
+        "forgeSource": "967c3fd0c4f7f604a74dd36154045ce46913dc9f83d52d921727a16dfa3bb909",
+        "forgeBrief": "681631313eaa02be488a05aff0950ae60c1519fc39a0ceb10d2813b25001763c",
+        "manesSource": "06cb6d77d0b0108e2e1fe4ec0e96a36340003e71edc55cca69b095dc03a102a2",
+        "manesBrief": "d86b4fba886d28e2e6f62a6fda88f5f1117537e7f4e5868479cd0fe85398b184",
+        "heads": "2e9b5ddc28e44101924e946131e46d2621f8cb287bbf054b5fe38928ef0be244",
+        "braid": "6ad46c13700994b42dbf766947e6d5fdbdabb9a1fac8f55bae4c6912f03c75af",
+        "civilian": "e293f5be6f46b641b30d60931c5068a453c3c60dcabe8f73fd28947b797c1df0",
         "source": "bfa42efd84ffa94edcb98709ad3b4c9bb5c6f64db8843dcad7ce77411a82b41a",
         "brief": "53f25eac5c8f32d60e59431cca82cd3823241f5b8243dd4be48eecf7c17dd1fa",
-        "armor": "be637e1ac2990beb0980003f5b7581c09d07230116cd8017f736613145975c94",
-        "head": "7f8c4ac17a3e6c085eb2783439cff26156e10b238b9dce6cca93440d389656ff",
+        "armor": "8db5b22726f0836c365e522633a6a27113a820d3d0adfdf678ab9fda027b0b13",
+        "head": "c01b2e28a45eb4ce1f6764642b9d73512ec2b6cc6e5e73a3e53bc20a88642c58",
         "clothes": "6cb2010369219dca56f06048fa45db5cf2203a46c7cc8ff991c4b10b77fa0d2e"
       },
       "evidence": "review/orc/",
       "notes": [
-        "Kept the original head and civilian set. Replaced the appended repeated braid in slot 16 and added the illustrated curls, cream shirt and vest.",
-        "Separated the ivory tusks from dye at their base. The first fitting hid the end of the braid and let the collar touch the jaw. Registered the ear and full jaw and placed the plait over the shoulder. Checked all ten cuts against their outfits."
+        "Used the approved Goblins as a reference for scowls, ears and color masses. Reillustrated all ten square-jawed heads including the long, swept-back mane and high bound braid. The stored ringlets key now selects the wild mane on this base only.",
+        "Kept the rustic cream shirt and waistcoat intact. Painted eight outfits with hides, wrapped cloth, bone toggles and broad straps and six distinct armor bodies with asymmetrical iron guards, fur, leather wraps or heavy plate.",
+        "Separated eye gold from the hair pin. Verified the full hand and collar masks, fitted both new long styles independently, and rebuilt all five travelers from saved choices in Chromium."
       ],
       "appearancesEachFacing": 5845,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10788,
-        "changedPixels": 5910719
+        "changedPixels": 6568231
       },
       "regressions": "57 passed",
-      "browser": "passed",
-      "followUp": "Redesign the manes, jaws and clothing around hides, tusks, bindings and forged metal. Keep the rustic option."
+      "browser": "passed"
     },
     "goblin": {
       "status": "reviewed",

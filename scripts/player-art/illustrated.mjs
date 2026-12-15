@@ -2,6 +2,7 @@
 // Every opaque pixel comes from the source PNG. Never synthesize a silhouette.
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
 import { check, alphabet } from './indices.mjs'
@@ -243,6 +244,13 @@ if (recipe.accents) {
   }
   cells[6] = output.map((r) => r.join('')).join('\n')
 }
+const additional = recipe.clan && clan(src, cells, recipe)
+if (additional) {
+  const { style } = additional
+  write(join(staging, 'faces.txt'), serialize(style.slice(0, 8)))
+  write(join(staging, 'clothes.txt'), serialize(style.slice(8)))
+  put(id, 0, style)
+}
 check(cells)
 function align(tile, center) {
   const rows = tile.split('\n'),
@@ -261,7 +269,12 @@ function align(tile, center) {
 const bodies = cells.slice(0, 6)
 if (extension !== undefined) bodies.push(cells[8])
 const fitted = bodies.map((tile, i) => align(tile, centers[i]))
-const result = { source: sha(master), brief: sha(brief), armor: sha(serialize(fitted.slice(0, 6))) }
+const result = {
+  ...additional?.result,
+  source: sha(master),
+  brief: sha(brief),
+  armor: sha(serialize(fitted.slice(0, 6))),
+}
 if (extension !== undefined) {
   result.head = sha(cells[6])
   result.clothes = sha(fitted[6])

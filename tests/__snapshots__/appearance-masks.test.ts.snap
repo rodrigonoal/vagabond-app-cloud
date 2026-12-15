@@ -24,9 +24,9 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "b23c6e15422b3a3f35a6",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "15da64823893428d494b",
+  "fabric": "d1e39736be52d8dd13e7",
   "scales": "d8a38c92e909e161943a",
-  "skin": "061551e67c0ee0521b21",
+  "skin": "fe27317e893a1159a4d8",
 }
 `;
 
@@ -213,12 +213,12 @@ exports[`reviewed recolor masks for journey-bodies 1`] = `
 
 exports[`reviewed recolor masks for journey-heads 1`] = `
 {
-  "dye": "4a5979e78b5de85851e9",
-  "eyes": "d2b82a4d062aeee71ea7",
+  "dye": "352a001cf5a7644266fd",
+  "eyes": "ffe2e39749c5c46866b4",
   "fabric": "29cded68fe1abd9bbe58",
   "horns": "a2acec03fe3b410b1885",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "30c56f15ea4b06a57071",
+  "skin": "fc9ab5faf41da7499068",
 }
 `;
 
@@ -244,11 +244,11 @@ exports[`reviewed recolor masks for lepus 1`] = `
 
 exports[`reviewed recolor masks for orc 1`] = `
 {
-  "dye": "c4ba372cba94dca73f19",
-  "eyes": "2de75dc793a8ccd64dda",
-  "fabric": "23cf90b9b0aafafe185c",
+  "dye": "c8593fd6d9477989e32e",
+  "eyes": "ba878d4687e59936840e",
+  "fabric": "7225a32e7405364ab0bb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "4b4653863628b4630f64",
+  "skin": "80dd7f2924c34a6bcf33",
 }
 `;
 

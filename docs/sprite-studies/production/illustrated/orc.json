@@ -31,5 +31,21 @@
     47
   ],
   "headWidth": 77,
-  "braidWidth": 70
+  "braidWidth": 70,
+  "clan": {
+    "widths": [
+      59,
+      53,
+      63,
+      54,
+      67,
+      53,
+      63,
+      65
+    ],
+    "manes": [
+      72,
+      64
+    ]
+  }
 }
