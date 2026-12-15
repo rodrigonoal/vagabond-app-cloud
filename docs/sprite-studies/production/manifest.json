@@ -221,11 +221,11 @@
         "Keep the approved wavy blonde traveler, silk scarf and six suits. Keep both original concealed sweeps and the eight leaf, mantle and formal suits. Six illustrated open faces with their own painted irises replace stamped features. See pre-benchmark-all and all at the same scale.",
         "Separated the ponytail and rear locks from the cheek, restored the shadowed mantle and protected the ears. Compare mantles-before/after in rose and ear-before/after for waves and silk. The far crystal now clears the tip of the ear."
       ],
-      "appearancesEachFacing": 5729,
+      "appearancesEachFacing": 6021,
       "seedsPerGender": 256,
       "colors": {
         "renders": 15400,
-        "changedPixels": 5102142
+        "changedPixels": 5059128
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -237,7 +237,8 @@
         "hashes": "refinement/elf/hashes.json.gz"
       },
       "precision": "precision/elf/inspection.json",
-      "readability": "readability/elf/readability.json"
+      "readability": "readability/elf/readability.json",
+      "poses": "poses/elf/review.json"
     },
     "dwarf": {
       "status": "reviewed",
@@ -886,10 +887,10 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 136145,
+    "appearancesEachFacing": 136437,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149947172
+      "changedPixels": 149904158
     },
     "precision": {
       "guide": "precision/README.md",

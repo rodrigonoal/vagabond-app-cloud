@@ -1,0 +1,15 @@
+{
+  "ancestry": "elf",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 5055,
+  "sha256": "5fd1434b48f4908030379436b9952e764f69724e14a94d383ee9588d032a2e10",
+  "errors": {},
+  "notes": [
+    "Keep the pointed ears clear of the raised ready arm, with a tucked rear elbow above the pointed coat cuffs. A longer leading arm separates the bow from the chin. Checked the extra trailing scarf and all fifteen original fits, including both armor rows, against the mirrored map tokens."
+  ],
+  "browser": "  1 passed (45.0s)",
+  "expanded": "elf 6021 x2 ok",
+  "frozen": "elf 1608 x2 ok",
+  "environment": "  1 passed (29.3s)"
+}

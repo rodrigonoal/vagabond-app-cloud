@@ -133,6 +133,27 @@ export const stances: Partial<Record<Origin, Stance>> = {
       crossbow: [0, 10],
     },
   },
+  elf: {
+    size: 0.98,
+    arm: 0.95,
+    lead: 3,
+    guard: 3,
+    lift: 0,
+    brace: 1,
+    draw: -2,
+    ready: [0, 7],
+    heavy: [1, 13],
+    carry: {
+      sword: [13, 11],
+      bow: [8, 2],
+      axe: [15, 9],
+      hammer: [10, 9],
+      staff: [12, 10],
+      spear: [0, 11],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
   human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
 }
 
