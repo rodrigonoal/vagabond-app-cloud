@@ -230,15 +230,16 @@
         "Redrew the eight Infernal heads with distinct hairlines, open eyes, curled horns, pointed ears and the original lopsided single-fang grin. Separated warm highlights on the short crop and high ponytail from skin.",
         "Rejected a facial hair draft containing a second tooth. The replacement set has sixteen hair-only plates fitted to the four new jawlines.",
         "Kept all civilian outfits. Six new costumes incorporate the red tail, high collars and stepped or crossed stance of each original base.",
-        "Replaced the bottom right ponytail head from the first sheet with a separate illustration. Confirmed two curled horns, the gold hair tie behind them, and no skin color on the warm hair highlight."
+        "Replaced the bottom right ponytail head from the first sheet with a separate illustration. Confirmed two curled horns, the gold hair tie behind them, and no skin color on the warm hair highlight.",
+        "Reopened the silhouette comparison against Dwarf and Orc. In curls and high ponytail, tuck only the trailing section behind the pauldron. Keep horns, ear and inner coil in front. Compare locks-before/after in heavy armor."
       ],
       "appearancesEachFacing": 4856,
       "seedsPerGender": 256,
       "colors": {
         "renders": 16832,
-        "changedPixels": 6909152
+        "changedPixels": 6930015
       },
-      "regressions": "57 passed",
+      "regressions": "59 passed",
       "browser": "passed"
     },
     "changeling": {

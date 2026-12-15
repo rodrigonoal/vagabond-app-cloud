@@ -320,12 +320,14 @@ export const bodies: Record<Origin, [Body, Body]> = {
 export const earClearance: Partial<Record<Origin, { angle: number; pivot?: number; curl?: [number, number] }>> = {
   goblin: { angle: 0.32, pivot: 0.88 },
   elf: { angle: 0.32, curl: [45, 40] },
+  fiend: { angle: 0.32 },
   draken: { angle: 0.35, curl: [61, 27] },
 }
 
 // Origins of rear locks, in the unscaled head plate. Only the tucked
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
+  fiend: { 4: [51, 43], 7: [49, 34] },
   draken: { 1: [52, 18], 6: [53, 19] },
   elf: { 0: [36, 46], 4: [38, 42], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
