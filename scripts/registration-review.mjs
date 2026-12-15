@@ -91,6 +91,18 @@ for (const ancestry of ids.length ? ids : Object.keys(collections)) {
       const look = { hair }
       for (const outfit of o.outfit) add('outfit', make({ ...look, outfit }))
       for (const beard of o.beard) add('beard', make({ ...look, beard }))
+      if (process.env.EXPANDED_REVIEW) {
+        // Check each actual jaw against every collar, facial mark and hand pose.
+        // Include alternative horn plates even when their jaw looks identical.
+        for (const hornShape of o.hornShape ?? [undefined]) {
+          const head = hornShape ? { hair, hornShape } : look
+          for (const beard of o.beard.slice(1)) {
+            for (const outfit of o.outfit)
+              for (const detail of o.detail) add('jaw-outfit', make({ ...head, beard, outfit, detail }))
+            for (const kit of gear) add('jaw-grips', make({ ...head, beard }, kit))
+          }
+        }
+      }
       for (const detail of o.detail) add('mark', make({ ...look, detail }))
       for (const key of ['skin', 'dye', 'fabric', 'tailColor', 'trimColor', 'hornColor', 'spineColor', 'lightningColor'])
         for (const swatch of o[key] ?? []) add(key, make({ ...look, [key]: swatch }))

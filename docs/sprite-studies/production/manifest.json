@@ -418,11 +418,11 @@
         "cloakSource": "118e58ae20fcac3b0a8d76de022c72a26ac01f47f687a50e7b95312c57101517",
         "cloakBrief": "0a235109f1e316d88707b508c43fb3656dfbdc681d8fb467082d4b17e8fe0c6e",
         "cloak": "218e933401c365589c65a25e707c5c7dea50b6fe2323e6e1743a84bcec9ccc21",
-        "facialHairSource": "bae1ab73b3face5a4f6f7902acbce46ca55f046174bc51b7c77558f09b3d16ad",
-        "facialHairBrief": "6c4f71b9da61735a85874876321e7e3e64df907e9471625ad81e832d190bc475",
-        "facialHair": "08e5d62549107eb3489dcd6bd407a01a1a72f6882e674d861383fcbd6ea91d4a"
+        "facialHairSource": "f5acdd4927c6f7ccfca312e39df8687883017a99cfead0f9f57fc64a7e39d0ed",
+        "facialHairBrief": "99ad7890d578621a73ce4b6ccd6ca0e890eec9ef77c9895e3b03bdf69e176b2c",
+        "facialHair": "3db7d4761bb2107069e8da12b16db709a37ff2c0410f1a619a1d6d213dfdfec5"
       },
-      "evidence": "review/human/",
+      "evidence": "refinement/human/",
       "notes": [
         "Kept original two crops and all human civilian silhouettes. Restored dyed hair tips and ink in the cropped bob, uncovered arms from the original sheet, and removed the stamps. Reillustrated the six other heads with curls, a true undercut, a bald brow, tied hair and a plaited crown. Rejected the identical expressions of the first feminine trio in favor of a separate row.",
         "Replaced all six generic armors including 35 invalid bytes on the heavy pair. Matched 16 new beards to the four jaw lines.",
@@ -430,15 +430,21 @@
         "Two pixels inside the ear on head 7 picked up the ponytail dye. Restore the shadow to the same skin material as the rest of the ear. Compare mask-before and mask-after with mask.json.",
         "Short windswept crop and upturned bob now part over a painted eye. Checked the jaw against all four custom facial hair profiles. The initial looks keep the curls and high ponytail."
       ],
-      "appearancesEachFacing": 5111,
+      "appearancesEachFacing": 6407,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11616,
-        "changedPixels": 5048526
+        "changedPixels": 5151265
       },
-      "regressions": "62 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/human/config.json.gz"
+      "config": "refinement/human/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "beards.png",
+        "notes": "The original frontal moustaches covered the chin and the curled stubble missed the jaw. Fitted sixteen new asymmetrical illustrations to the open crop, curls, undercut and bare head. The first study had tall sideburns. The accepted human-barber sheet keeps the mouth clear on cropped and trimmed beards. All 435 changed legacy portraits use facial hair. The original clean faces and every body are unchanged.",
+        "hashes": "refinement/human/hashes.json.gz"
+      }
     },
     "air-kindled": {
       "status": "reviewed",
@@ -701,10 +707,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 111947,
+    "appearancesEachFacing": 113243,
     "colors": {
       "renders": 274988,
-      "changedPixels": 127308504
+      "changedPixels": 127411243
     }
   }
 }

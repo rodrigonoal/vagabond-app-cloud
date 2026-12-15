@@ -574,8 +574,8 @@ if (recipe.beards) {
   // The cutouts are illustrated individually, in head order. A jaw
   // measurement for each cell fixes the crop width and the position of
   // the painted mouth relative to the original (14, 5) socket.
-  const source = src('-beards.png')
-  const { start, fits } = recipe.beards
+  const { start, fits, source: suffix = '-beards' } = recipe.beards
+  const source = src(suffix + '.png')
   const specs = fits.flat()
   if (specs.length !== 16) throw Error('Missing jaw registration')
   const cuts = extract(source, {
@@ -602,7 +602,7 @@ if (recipe.beards) {
   })
   check(beards)
   result.facialHairSource = sha(source)
-  result.facialHairBrief = sha(src('-beards.md').toString('utf8').replaceAll('\r', ''))
+  result.facialHairBrief = sha(src(suffix + '.md').toString('utf8').replaceAll('\r', ''))
   result.facialHair = sha(serialize(beards))
   write(join(staging, 'beards.txt'), serialize(beards))
   console.log('beards', cuts.map((t) => t.indexOf('\n') + 'x' + t.split('\n').length).join(' '))
