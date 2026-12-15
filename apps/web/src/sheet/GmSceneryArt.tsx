@@ -58,14 +58,25 @@ export function GmSceneryArt({ id, mirrored, faded, point, layout, variant }: Pr
     </span>
   }
   const prop = gmScenery[id]
+  const bed = prop.bed && <span aria-hidden="true" className="gm-prop-bed" data-rock={prop.bed==='stone' || undefined} style={{
+    backgroundImage:`url("/environment/${prop.bed}.png")`,
+    backgroundPosition:`${cells(-x)} calc(${cells(-y)} * var(--gm-pitch, 1))`,
+  }} />
+  if (prop.layer === 'span') return <img alt="" className="gm-edge-face" draggable={false}
+    src={`/environment/${id}.png`} style={{top:'19%',height:'82%',transform:mirrored?'scaleX(-1)':undefined}} />
+  if (prop.layer === 'face') return <>{bed}<img alt="" className="gm-edge-face" draggable={false}
+    src={`/environment/${id}.png`} style={{transform:mirrored?'scaleX(-1)':undefined}} /></>
+  if (prop.layer === 'floor') return <>{bed}<img alt="" className="gm-ground-detail" draggable={false}
+    src={`/environment/${id}.png`} style={{ width: cells(Math.min(width,prop.width)), transform: `translate(-50%, -50%) scaleY(var(--gm-pitch, 1)) scaleX(${mirrored ? -1 : 1})` }} /></>
   const left = variant?.offset ? `calc(50% + ${cells(variant.offset)})` : undefined
   const flip = variant?.mirrored ?? mirrored
   return <>
+    {bed}
     {variant?.clutter && <img className="gm-bar-detail" alt="" draggable={false} src="/environment/lantern.png"
       style={{ opacity: faded ? .3 : undefined }} />}
     <span className="gm-prop-contact" aria-hidden="true" style={{ left, width: cells(variant ? variant.width * .96 : prop.contact) }} />
     <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${variant?.name ?? id}.png`}
-      style={{ left, width: cells(variant?.width ?? prop.width), opacity: faded ? .3 : undefined,
+      style={{ left, width: cells(variant?.width ?? (prop.bed ? Math.max(width+.25,prop.width) : prop.width)), opacity: faded ? .3 : undefined,
         transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${flip ? -1 : 1})` }} />
   </>
 }

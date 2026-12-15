@@ -1,6 +1,8 @@
 import type { GmEncounter, GmSurface, GmToken } from '@vagabond/domain/gm-table'
 
 export const groundNames: Record<GmSurface, [string, string]> = {
+  frost: ['Rua nevada', 'Snowy cobbles'], sea: ['Mar', 'Sea'],
+  planks: ['Tábuas', 'Planks'], ice: ['Gelo', 'Ice'],
   grass: ['Grama', 'Grass'], dirt: ['Terra', 'Dirt'],
   sand: ['Areia', 'Sand'], snow: ['Neve', 'Snow'],
   wood: ['Madeira', 'Wood'], water: ['Água', 'Water'],

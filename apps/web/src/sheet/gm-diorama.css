@@ -244,7 +244,7 @@
   filter: drop-shadow(1px 2px 1px #271a2c70);
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-above] > .gm-marker-caption {
-  inset-block: auto calc(var(--gm-cell) * 1.13);
+  inset-block: auto calc(var(--gm-cell) * var(--gm-caption-lift, 1.13));
 }
 
 .gm-workspace[data-compact] .gm-map-footer:has(.gm-view-switch) > span:first-child {
@@ -255,4 +255,14 @@
   .gm-workspace[data-compact] .gm-map-panel:has(.gm-view-switch) > .gm-panel-heading { padding-block-end: 0; border: 0; }
   .gm-workspace[data-compact] .gm-map-panel:has(.gm-view-switch) > .gm-map-footer { margin-block-start: 0; }
   .gm-workspace[data-compact] .gm-map-panel .gm-view-switch { padding-block: 0; border-block: 0; }
+}
+.gm-grid[data-diorama]:is([data-surface=frost],[data-surface=snow],[data-surface=planks],:has(.gm-material-edges)) {
+  --gm-caption-lift: 1.24;
+}
+.gm-grid[data-diorama][data-surface=snow] {
+  background-color: #bcc7eb;
+  background-blend-mode: multiply;
+}
+.gm-workspace .gm-grid[data-diorama][data-dense][data-surface=snow] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
+  background: #211935a6;
 }

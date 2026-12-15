@@ -390,5 +390,235 @@
         "sha": "c1005cc4ea182ae0621c4fcc1b06975ed6245650294b3b91d9407218f4ecda07"
       }
     }
+  },
+  "frostfair": {
+    "source": "30a1256180e78ba15d1e00e22b8f33cc77ba9f181ca7ed1e21b0eafcb5a0556e",
+    "prompt": "dc5cfcaa0094600e2bbe52fa9b4d4cdbdcefcb36af0906b5070da193d7bf05e9",
+    "plates": {
+      "bakery": {
+        "width": 148,
+        "height": 121,
+        "sha": "d9d6079fcc7ce02203bfb4fcf7d9439212861c131c17e4503c76f3e3acbd7bb5"
+      },
+      "warehouse": {
+        "width": 152,
+        "height": 113,
+        "sha": "1b5be07859c3e63f7281b99343f657469065962e0902e30228cc88e1f6a176a6"
+      },
+      "lodge": {
+        "width": 146,
+        "height": 121,
+        "sha": "312c7de63a0028f743424d9667f893e9a2f36d22e679431928004cdd53017f97"
+      },
+      "snow-stall": {
+        "width": 92,
+        "height": 90,
+        "sha": "8b59452185eb0afe50962c2c53364499ad49169552bf62565dd131593eed3150"
+      },
+      "streetlamp": {
+        "width": 51,
+        "height": 86,
+        "sha": "c49aa614737b210bec808ab0e68990353cfd019da90837feb63c7c5566720df1"
+      },
+      "snow-wall": {
+        "width": 90,
+        "height": 53,
+        "sha": "4c3dd9090e50741ad5691d682bb8c7ddce879d2ea246a6a25b78ce4120d53fa9"
+      },
+      "snow-pine": {
+        "width": 109,
+        "height": 118,
+        "sha": "cc0a048e5be1435ba1f0b3da6e36eafbe325b1f00789e750e27402819e2a7a34"
+      },
+      "drift": {
+        "width": 84,
+        "height": 33,
+        "sha": "ae9295e46459c7df85c9e780465558e1caa5720e2694f7c51282392b7f9c26fe"
+      },
+      "setts": {
+        "width": 96,
+        "height": 63,
+        "sha": "a54fc9f94e05d67b778a0906bea7b0792e3be1709f60118c2e53f93b3aa5e9f0"
+      }
+    }
+  },
+  "northgrounds": {
+    "source": "f8622b6318f2e0d6d1ca01e8cd1eeb8ea082deae841897ac64ab3a915131cc14",
+    "prompt": "5f08587591615bb03e276e629dd2cfcf3445d27455a87fa41a14f8d9e4f69a77",
+    "plates": {
+      "frost": {
+        "width": 96,
+        "height": 96,
+        "sha": "1665021950531b8743d01d7cf8fbd285c3718648793c0d891442beedfdfce8ff"
+      },
+      "sea": {
+        "width": 96,
+        "height": 96,
+        "sha": "2eeea9181fe76bb057f38ec34a186d5dbc12a97f588b0972fb5611c8362395f0"
+      },
+      "planks": {
+        "width": 96,
+        "height": 96,
+        "sha": "2676dad2343cb12aad7023c22b342ebad1671381003ee00c5308da6c28aa67d0"
+      },
+      "ice": {
+        "width": 96,
+        "height": 96,
+        "sha": "8aa42b76b8cd95166cf7825db3d6c35fae6d6bcd9752733d287b60d0132f63c9"
+      }
+    }
+  },
+  "harbour": {
+    "source": "00874f2d7f24c4594fa4e5715c53ff6ad328a3800e03d0c9bf6d34735918ecd7",
+    "prompt": "898c32b0157e92c9824bbe582cdb3ce124540593d5029f3c72208e2fa2aa314b",
+    "plates": {
+      "bollard": {
+        "width": 47,
+        "height": 54,
+        "sha": "4f3f2ba08f74d66b1b3df5384d4903e1e58066bc41eeeae2a147bf835abad5ee"
+      },
+      "catch": {
+        "width": 68,
+        "height": 56,
+        "sha": "d4de4a53d470ce65e8e9ebc1b855c52234e2c3e29580493be692a6c1fde2e038"
+      },
+      "floes": {
+        "width": 96,
+        "height": 71,
+        "sha": "5d4de43559fa6f8801ae982d13fa3119ed0c03870a43f2ed52de9124831c03ad"
+      },
+      "wharf": {
+        "width": 108,
+        "height": 50,
+        "sha": "1a9bec7b9ca50f4475143bc89c3d2980bc5b083d399ae7959e599317877afbf1"
+      },
+      "ropeway": {
+        "width": 76,
+        "height": 55,
+        "sha": "091bbb6cd61653dacf25a51ffa04524d4a680ca368c37611f7330d2bdfb95c2c"
+      },
+      "gangway": {
+        "width": 57,
+        "height": 94,
+        "sha": "e72a1c23bcd6905ff6b46950c40c182230d3932e1a439b58540e9dc7e7c42241"
+      },
+      "ice-shelf": {
+        "width": 110,
+        "height": 35,
+        "sha": "905e93bbf9060ce1cd95afc3847f88cc1be2f175909ab19e2b847c5c7a5fa608"
+      },
+      "cargo": {
+        "width": 90,
+        "height": 74,
+        "sha": "ece113bc3b14096101a1accc695f64baf01cf0853f05592d48af5d6350c51e20"
+      },
+      "skiff": {
+        "width": 122,
+        "height": 55,
+        "sha": "1d280d06811ad08e4ea7d007b6792bf05e0ab956e42ffdbb16459ceef441b3f0"
+      }
+    }
+  },
+  "clipper": {
+    "source": "805d3de62f5c384d875785c5ff9f73b87cfd19ee1bc3039ca5f24517a76de6b8",
+    "prompt": "afd541c50e686d7ea353a8196739d3a3d6907ed8d0cac45c41766ef67d53ad23",
+    "plates": {
+      "mainmast": {
+        "width": 141,
+        "height": 188,
+        "sha": "3abf25ab52ab93f41f96accc92401fd3c4e7233f808d9e6e7884ea0b528267b1"
+      },
+      "foremast": {
+        "width": 97,
+        "height": 156,
+        "sha": "bb267094edbc00d0836cb45d56c5f86d363b695f339d9b9d0c5342060a9e1ab0"
+      },
+      "helm": {
+        "width": 53,
+        "height": 70,
+        "sha": "61d8b440fbc97a0d4b870ad91418e25bf9e27348d9736b494165547e46de8592"
+      },
+      "hatch": {
+        "width": 72,
+        "height": 52,
+        "sha": "34d7a5ffa7736f5d1ea081100702117a62d18bfdc764cc6f973d06ea1d1bd521"
+      },
+      "stairs": {
+        "width": 68,
+        "height": 74,
+        "sha": "51dac4234d82e21a3d099c611c15abd62ea446fc95a2044677bd96fa78673c0f"
+      },
+      "gunwale": {
+        "width": 90,
+        "height": 43,
+        "sha": "76ff1552854f8ea2fbf209a0456fa2bfa20e82f9071e3ec092252ac149a5aa47"
+      },
+      "hull": {
+        "width": 96,
+        "height": 51,
+        "sha": "dd99f0bce77b3087699b681acc82e2ffacd315077a1eb32ec5f7ea4927b1342d"
+      },
+      "prow": {
+        "width": 115,
+        "height": 104,
+        "sha": "5ef3260dbab9652f673032b982f8c3995baf9824a94bab0a6eae1ac64e8cf1a6"
+      },
+      "stern": {
+        "width": 124,
+        "height": 128,
+        "sha": "ad294b142220f3d169a99a8cdf904474d4e352f49daba6cd9d549195425a362a"
+      }
+    }
+  },
+  "glacier": {
+    "source": "4d09e7d2312eb0518796aec5cec6ae8aaed786dadfef0a77b4efe4ce6634062f",
+    "prompt": "e383f685dae2ecfa6097ba2b7f4c064cbb4a161fb3c3f37b2a69020cd11f9f0f",
+    "plates": {
+      "glacier": {
+        "width": 122,
+        "height": 83,
+        "sha": "9ace03353cd993efbc8eaaa62936e75e49ae136e87e2c00f29f81ac6b2d9aa5f"
+      },
+      "grotto": {
+        "width": 120,
+        "height": 83,
+        "sha": "b08eef2faf95c2659745227ba562e5e6b285d1ba226ff59528a9854b20a188fe"
+      },
+      "serac": {
+        "width": 118,
+        "height": 99,
+        "sha": "7e89343f5a316c79d95a75994ac6d6279964cefef14fe42bf172f0f9b2c2636b"
+      },
+      "crystal": {
+        "width": 76,
+        "height": 78,
+        "sha": "26d7006399c533f30de3b8b533852bee903ca3a35d34cbf3424c97708c6cdae6"
+      },
+      "stalagmite": {
+        "width": 83,
+        "height": 77,
+        "sha": "d82472e02453a205503f65c4e3b9979c501252b3421b72b7052f16188a66b343"
+      },
+      "amethyst": {
+        "width": 70,
+        "height": 62,
+        "sha": "183c11183a15573e3d8743f1757d6e6a638626cf0a780af8dcb4f3189c065c3d"
+      },
+      "ledge": {
+        "width": 96,
+        "height": 44,
+        "sha": "a85c4bb32f9e511e987db52201750963e2b9dfc17cb5ada1d9d0b5b0144bbd7f"
+      },
+      "scree": {
+        "width": 86,
+        "height": 60,
+        "sha": "0d245e332492686dda77e380a56858345ab207cca0dde0cf2acca3bfb76bc862"
+      },
+      "tarn": {
+        "width": 148,
+        "height": 97,
+        "sha": "351240b02f20e12a20eb16f5101fcddafb603178df0815f4e2f3bed0c076124b"
+      }
+    }
   }
 }

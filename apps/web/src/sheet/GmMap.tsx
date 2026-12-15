@@ -45,7 +45,7 @@ import './gm-map-facing.css'
 import { GmSceneryArt, furnishing } from './GmSceneryArt'
 import { GmSceneryCatalog } from './GmSceneryCatalog'
 import { Trees } from 'lucide-react'
-import { GmMasonry, masonryLayout } from './GmMasonry'
+import { GmMaterialEdges, GmMasonry, masonryLayout } from './GmMasonry'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { coversFigure, groundNames, groundStyle, sceneDepth } from './gm-environment'
 import './gm-environment.css'
@@ -1095,6 +1095,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           selectSquare(cellAt(event))
         }}>
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
+        {!encounter.underlay && <GmMaterialEdges layout={masonry} board={encounter} pitch={pitch} />}
         {bar && <img className="gm-tavern-rug" alt="" draggable={false}
           src={bar.x < size.width/2 ? '/environment/rug-wine.png' : '/environment/rug-teal.png'} />}
         {plane(<>
@@ -1174,7 +1175,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const prop = !hex && token.scenery ? gmScenery[token.scenery] : undefined
           const paving = !hex && !encounter.underlay ? token.surface : undefined
           const variant = prop && (diorama || height > width) ? furnishing({ ...token, ...point },furniture) : undefined
-          const art = variant ?? prop
+          const art = prop?.layer === 'floor' ? undefined : variant ?? prop
           const faded = art && (diorama
             ? focus.some(cell => coversFigure({ x: point.x + (variant?.offset ?? 0), y:point.y, width, height },
                 { width: art.width, height: art.height / pitch }, cell))

@@ -47,6 +47,11 @@ function surfaces(sheet, names, columns) {
       if (original.data[from+3] !== 255) throw Error('Transparent ground ' + name)
       original.data.copy(data, (y * side + x) * 4, from, from + 4)
     }
+    // Compress the street’s value range beneath small figures. Retain the snow highlights.
+    if (name === 'frost') for (let i=0;i<data.length;i+=4) {
+      const gain = data[i] > 193 ? .74 : .43
+      for (let c=0;c<3;c++) data[i+c] = Math.round(data[i+c]*gain+[149,158,185][c]*(1-gain))
+    }
     for (const step of [1, side]) for (let line = 0; line < side; line++) {
       for (let edge = 0; edge < 4; edge++) {
         const a = 4 * (line * side / step + edge * step)
@@ -145,4 +150,25 @@ objects('woodland', 3, [
 surfaces('surfaces', ['sand', 'snow', 'wood', 'water'], 2)
 surfaces('masonry', ['stone', 'cobblestone'], 2)
 surfaces('meadow', ['grass', 'dirt'], 2)
+objects('frostfair',3,[
+  ['bakery',148], ['warehouse',152], ['lodge',146],
+  ['snow-stall',92], ['streetlamp',86], ['snow-wall',90],
+  ['snow-pine',118], ['drift',84], ['setts',96],
+])
+surfaces('northgrounds', ['frost', 'sea', 'planks', 'ice'], 2)
+objects('harbour',3,[
+  ['bollard',54], ['catch',68], ['floes',96],
+  ['wharf',108], ['ropeway',76], ['gangway',94],
+  ['ice-shelf',110], ['cargo',90], ['skiff',122],
+])
+objects('clipper',3,[
+  ['mainmast',188], ['foremast',156], ['helm',70],
+  ['hatch',72], ['stairs',74], ['gunwale',90],
+  ['hull',96], ['prow',115], ['stern',128],
+])
+objects('glacier',3,[
+  ['glacier',122], ['grotto',120], ['serac',118],
+  ['crystal',78], ['stalagmite',83], ['amethyst',70],
+  ['ledge',96], ['scree',86], ['tarn',148],
+])
 save('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'))

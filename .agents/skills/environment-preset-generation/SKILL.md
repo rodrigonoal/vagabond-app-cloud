@@ -1,0 +1,24 @@
+---
+name: environment-preset-generation
+description: Implement seeded, editable environmental presets in the existing Gerar encontro tático generator.
+---
+
+# Add a recipe
+
+Start in packages/domain/src/gm-environment-recipes.ts. Copy the snowStreet entry, choose a stable key, bilingual name, version, habitat, size bounds, material and weighted objects. Plan negative space and approaches first. Keep geometry and detail randomness separate. Use the shared builder for ordinary editable objects and ground tokens. Example: place façades on each side of the street opening, reserve a through lane, then dress the curb.
+
+Trace gm-encounter-layout.ts → gm-tactical-draft.ts → apps/web/src/sheet/GmEncounterGenerator.tsx. Use the existing TL selection, regeneration, backup validation and placement judge. Never store a render-only collision map. Check `npm run typecheck` and `npm test -- gm-expedition gm-tactical-draft`. Pass when a replay is identical, the material survives saving and every actor has a legal deployment and move. Preserve the tavern.
+
+Use `node scripts/player-art/environment-catalog.mjs cargo` before inventing IDs. Register only the recipe in gm-environment-recipes.ts. recipeIds feeds server validation and both UI languages. The plan exposes shape() for layout, detail() for dressing and pick({crate:1,barrel:2}) for weighted variants. place(id,x,y,role,mirrored,size) returns false on overlap. Use 'free' for floor dressing, 'solid' for obstacles and 'difficult' for rough ground. Call region(mask,'sea','water',edge) last to merge water cells and place front edges. Test dry connectivity separately since water has a movement cost and may be traversed. Set water:true on maps with swimmable deployment. Check the printed grid and occupied cells on a 2 × 2 deployment.
+
+For a small preset you can omit compose entirely. Use fixtures like the iceCave entry. Each anchor counts from zero, with negatives counted from the far edge. The rate in chance is from zero to one. Required IDs must always fit. For example, an editable supply cache can use the following array.
+
+```ts
+fixtures: [
+  {asset:'crate',at:[2,1]},
+  {asset:{sacks:2,barrel:1},at:[3,1]},
+  {asset:'cart',at:[-4,-2],chance:.6,mirrored:true},
+]
+```
+
+These rules run after compose, in order. Fit the full mechanical rectangle, including the last row, and reserve enough space around each solid for larger actors. In the first ship draft a stack of cargo sealed the final two squares on a tapered bow. Put bulky cargo at least one rank inboard and test the far edge. A water mask can never repair a solid already placed outside the hull.

@@ -12,6 +12,7 @@ type Draft = Omit<GmToken, 'id' | 'x' | 'y'>
 const categories = {
   wilderness: ['Natureza', 'Wilderness'], ruins: ['Masmorra e ruínas', 'Dungeon and ruins'],
   interior: ['Interiores', 'Interiors'], camp: ['Acampamentos e povoados', 'Camps and settlements'],
+  winter: ['Inverno','Winter'], coast: ['Costa','Coast'],
   ground: ['Pisos', 'Floors'],
 } as const
 const base = { name: '', kind: 'object', color: 'ink', width: 1, height: 1 } as const
@@ -33,7 +34,7 @@ export function GmSceneryCatalog({ close, place, uploaded }: {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const matches = items.filter(item => (!category || category === item.category) &&
-    searchKey(item.name.join(' ')).includes(searchKey(query)) && !(uploaded && item.draft.surface))
+    searchKey([item.name.join(' '), item.id, item.draft.scenery && gmScenery[item.draft.scenery].tags].join(' ')).includes(searchKey(query)) && !(uploaded && item.draft.surface))
   return <PlayDialog open wide title={t('Objetos do mapa', 'Map objects')} onClose={close} className="gm-refined-dialog">
     <div className="gm-form">
       <div className="gm-fields">

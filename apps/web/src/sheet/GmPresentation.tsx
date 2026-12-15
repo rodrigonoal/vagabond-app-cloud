@@ -22,7 +22,7 @@ import { ThemeToggle } from './ThemeToggle'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { groundNames, groundStyle, sceneDepth } from './gm-environment'
 import { GmSceneryArt } from './GmSceneryArt'
-import { GmMasonry, masonryLayout } from './GmMasonry'
+import { GmMaterialEdges, GmMasonry, masonryLayout } from './GmMasonry'
 import './gm-presentation.css'
 import './gm-environment.css'
 
@@ -307,6 +307,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5),
         }} />}
+        {!scene.background && <GmMaterialEdges layout={masonry} board={{columns,rows,surface:scene.surface}} />}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: mapCells(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: mapCells(scene.background.height * scene.background.scale / 100),

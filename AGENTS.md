@@ -1,5 +1,9 @@
 # Vagabond Codex
 
+## GM Desk environments
+
+For a new diorama or encounter generator environment use the project agent `diorama_environment_builder`. If unavailable or already working as that agent, follow `.codex/agents/diorama_environment_builder.toml` directly. Read the four repository skills under `.agents/skills/` named there. Keep player artwork review separate.
+
 ## Player miniature artwork
 
 For player sprite production or visual review, use the project agent `vagabond_art_director`. If the client cannot delegate, read `.codex/agents/vagabond_art_director.toml` and follow its art instructions directly. This scope includes heads, hair, beards, costumes, armor and accessories. It excludes unrelated application work.

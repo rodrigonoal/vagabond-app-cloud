@@ -1,3 +1,44 @@
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-prop] > .gm-prop-bed[data-rock] { filter: brightness(.48) saturate(1.7); }
+.gm-material-edges { position:absolute; inset:0; pointer-events:none; z-index:0; }
+.gm-material-edges img { position:absolute; max-width:none; image-rendering:pixelated; }
+.gm-grid[data-surface=planks], .gm-public-map[data-surface=planks] {
+  background-color:#cdb6ae;
+  background-blend-mode:multiply;
+}
+.gm-grid[data-grid=square] button.gm-marker[data-paving][data-terrain] {
+  box-shadow: none;
+  opacity: 1;
+}
+:is(.gm-grid button.gm-marker[data-prop], .gm-public-marker) > .gm-prop-bed {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background-size: calc(4 * var(--gm-cell)) calc(4 * var(--gm-cell) * var(--gm-pitch, 1));
+  image-rendering: pixelated;
+  z-index: -3;
+}
+:is(.gm-grid button.gm-marker[data-prop], .gm-public-marker) > .gm-edge-face {
+  position: absolute;
+  top: -25%;
+  left: -1%;
+  width: 102%;
+  height: 108%;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 0;
+}
+.gm-grid button.gm-marker[data-prop] > .gm-ground-detail, .gm-public-marker > .gm-ground-detail {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  height: auto;
+  z-index: -2;
+}
 /* This grid is an isolated stacking context. Ground, grid and shadows are
    followed by the upright scene (through row 30), then the tactical tools. */
 .gm-grid[data-grid=square][data-has-underlay=false]::before {

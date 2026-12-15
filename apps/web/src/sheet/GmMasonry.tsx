@@ -1,3 +1,5 @@
+import { gmScenery } from '@vagabond/domain/gm-scenery'
+import type { GmSurface } from '@vagabond/domain/gm-table'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
@@ -11,6 +13,7 @@ type MasonryToken = Pick<GmToken, 'id' | 'scenery' | 'surface' | 'spellIce' | 't
 
 export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>) {
   const rails = new Map<string, 'fence' | 'palisade'>()
+  const materials = new Map<string,GmSurface>()
   const decks = new Map<string, number>()
   const openings = new Set<string>()
   const occupied = new Set<string>()
@@ -18,6 +21,8 @@ export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoi
   for (const token of tokens) {
     const position = moving?.get(token.id) ?? token
     const key = position.x + ',' + position.y
+    const material = token.surface ?? (token.scenery && gmScenery[token.scenery].bed)
+    if (material) for (const {x,y} of gmFootprintCells({...token,...position})) materials.set(x+','+y,material)
     if (token.scenery === 'fence' || token.scenery === 'palisade') rails.set(key, token.scenery)
     if (token.scenery === 'bridge' || token.scenery === 'footbridge' || token.scenery === 'deck') {
       for (const cell of gmFootprintCells({ ...token, ...position })) decks.set(cell.x + ',' + cell.y, token.id)
@@ -30,7 +35,40 @@ export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoi
     pieces.set(token.id, { type: gate ? solid ? 'door' : 'arch' : 'wall', points })
     for (const {x, y} of points) (gate ? openings : occupied).add(`${position.x+x},${position.y+y}`)
   }
-  return { pieces, occupied, openings, rails, decks }
+  return { pieces, occupied, openings, rails, decks, materials }
+}
+
+// Join a pair of materials along their exposed runs, including after a drag.
+// The strips are paint only. They never add a movement or sight blocker.
+const seams = [
+  { land:'wood', water:'sea', side:'oak-side', back:'gunwale' },
+  { land:'planks', water:'sea', side:'oak-side', back:'wharf' },
+] as const
+export function GmMaterialEdges({layout,board,pitch=1}:{
+  layout:ReturnType<typeof masonryLayout>
+  board:{columns:number;rows:number;surface?:GmSurface}
+  pitch?:number
+}) {
+  const seam = seams.find(s=>s.land===board.surface)
+  if (!seam || !layout.materials.size) return null
+  const wet = (x:number,y:number) => layout.materials.get(x+','+y)===seam.water
+  const images = []
+  for (let x=1;x<board.columns;x++) for(let y=0;y<board.rows;) {
+    const left = wet(x-1,y)
+    if (left===wet(x,y)) {y++;continue}
+    const start = y
+    while(y<board.rows && left===wet(x-1,y) && left!==wet(x,y)) y++
+    images.push(<img key={'s'+x+','+start} alt="" draggable={false} src={`/environment/${seam.side}.png`}
+      style={{left:cells(x-.1),top:cells((start-.04)*pitch),width:cells(.20),height:cells((y-start+.1)*pitch)}} />)
+  }
+  for(let y=1;y<board.rows;y++) for(let x=0;x<board.columns;) {
+    if(!wet(x,y-1)||wet(x,y)) {x++;continue}
+    const start=x
+    while(x<board.columns && wet(x,y-1) && !wet(x,y) && x-start<2) x++
+    images.push(<img key={'b'+start+','+y} alt="" draggable={false} src={`/environment/${seam.back}.png`}
+      style={{left:cells(start-.04),top:cells((y-.82)*pitch),width:cells(x-start+.08),height:cells(.96*pitch)}} />)
+  }
+  return <div className="gm-material-edges" aria-hidden="true">{images}</div>
 }
 
 export function GmMasonry({ layout, id, point, pitch = 1, focus = [], bar }: {
