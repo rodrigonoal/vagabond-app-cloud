@@ -1,3 +1,5 @@
+import { isScenery } from './gm-scenery'
+import type { GmSceneryId } from './gm-scenery'
 import { statusRules } from '@vagabond/rulebook/status'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { sessionCriteria } from '@vagabond/rulebook/session-xp'
@@ -128,6 +130,9 @@ export type GmToken = {
   publication?: GmPublication
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
+  scenery?: GmSceneryId
+  mirrored?: boolean
+  surface?: GmSurface
   terrain?: typeof gmTerrainTypes[number]
   leyline?: true
   waterUntilRound?: number
@@ -468,6 +473,9 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.footprint, (footprint) => gmValidFootprint(footprint, Number(value.width ?? 1), Number(value.height ?? 1), gmLimits.maxGrid)) &&
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
+  optional(value.scenery, (item) => value.kind === 'object' && isScenery(item) && value.surface === undefined) &&
+  optional(value.mirrored, (item) => isScenery(value.scenery) && bool(item)) &&
+  optional(value.surface, (item) => value.kind === 'object' && contains(gmSurfaces, item)) &&
   optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&
   optional(value.leyline, (item) => item === true && value.kind === 'object' && value.terrain === undefined
     && value.enemyId === undefined && value.heroId === undefined && value.door === undefined && value.spellIce === undefined) &&

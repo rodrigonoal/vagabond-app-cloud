@@ -13,3 +13,12 @@ export function groundStyle({ underlay, grid, surface }: Pick<GmEncounter, 'unde
 export function sceneDepth(row: number, height: number, kind: GmToken['kind']) {
   return 5 + 2 * (row + height) + Number(kind !== 'object')
 }
+
+export type ScenePoint = { x: number; y: number; width?: number; height?: number }
+
+export function coversFigure(prop: ScenePoint, art: { width: number; height: number }, actor: ScenePoint) {
+  const x = prop.x + (prop.width ?? 1) / 2
+  const y = prop.y + (prop.height ?? 1)
+  return y > actor.y + (actor.height ?? 1) && y - .1 - art.height < actor.y + (actor.height ?? 1)
+    && x + art.width / 2 > actor.x && x - art.width / 2 < actor.x + (actor.width ?? 1)
+}

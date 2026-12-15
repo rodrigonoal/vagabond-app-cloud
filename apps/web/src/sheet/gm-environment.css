@@ -41,3 +41,51 @@
   height: min(17%, calc(var(--gm-cell) * .21));
   background: radial-gradient(ellipse closest-side, #15102343, #15102327 55%, transparent);
 }
+
+/* Painted surfaces share a world origin even across adjacent markers. */
+.gm-grid[data-grid=square] button.gm-marker[data-paving] {
+  --marker-inset: 0px;
+  background-size: calc(4 * var(--gm-cell)) auto;
+  image-rendering: pixelated;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  z-index: -2;
+}
+.gm-grid[data-grid=square] button.gm-marker[data-prop] {
+  --marker-inset: 0px;
+  background: transparent;
+  opacity: 1;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  overflow: visible;
+  isolation: auto;
+  z-index: auto;
+}
+.gm-grid button.gm-marker[data-prop]::before { content: none; }
+.gm-grid button.gm-marker[data-prop] > .gm-prop-art {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: var(--scene-depth);
+  max-width: none;
+  height: auto;
+  left: 50%;
+  top: calc(100% - var(--gm-cell) * .1);
+}
+.gm-grid button.gm-marker[data-prop] > .gm-prop-contact {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(100% - var(--gm-cell) * .1);
+  transform: translate(-50%, -52%);
+  height: calc(var(--gm-cell) * .21);
+  background: radial-gradient(ellipse closest-side, #15102360, #15102336 65%, transparent);
+  pointer-events: none;
+}
+.gm-grid button.gm-marker[data-prop] > .gm-marker-caption { z-index: 75; }
+.gm-grid button.gm-marker:is([data-prop],[data-paving])[data-terrain] {
+  box-shadow: inset 0 0 0 2px var(--semantic-edge, var(--semantic-ink));
+}

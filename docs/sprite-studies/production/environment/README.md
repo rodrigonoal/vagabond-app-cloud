@@ -5,7 +5,7 @@ Work on `gm-table-assets` from 0724b5b. Use [the production workflow](../workflo
 ## Checklist
 
 - [x] Foundation. Register illustrated surface swatches, check repeat seams, custom maps, anchors, grid and tactical overlay order.
-- [ ] Forest. Inspect the transparent sheet, staged plates and contact edges. Check depth, selection, movement and labels with Vera, a wolf and a young dragon at the scale of [the original grid](review/before.png).
+- [x] Forest. Inspect the transparent sheet, staged plates and contact edges. Check depth, selection, movement and labels with Vera, a wolf and a young dragon at the scale of [the original grid](review/before.png).
 - [ ] Dungeon. Inspect stone, walls, connections, open and closed doors, barrels, pillars and treasure. Check a large creature, sight lines and corridor movement.
 - [ ] Editing and persistence. Search, preview, placement, inspection, duplication, mirroring, deletion, tactical roles, local saves, backups, copies, shared presentation and Live Table.
 - [ ] Expansion. Register remaining floors, wilderness, ruins, interior and settlement batches after both benchmarks. Review each in GM Desk.
@@ -17,3 +17,15 @@ Work on `gm-table-assets` from 0724b5b. Use [the production workflow](../workflo
 [Grass in GM Desk](review/foundation.png) at the same 666 × 444 as the baseline. The first grid at 54% dominated the green swatch. Reduced the default to 38%, preserving custom opacity. The four-cell repeat keeps the small tufts clear of the figures. Player stance and 2 × 2 dragon remain intact. Checked the staged PNGs, exact packer output, typecheck, domain tests and Playwright movement through reload. This checkout also contains separate miniature fit and contact edits.
 
 Each master and its exact integrated ImageGen brief belong together in illustrated/. Review before staging. Use `node scripts/player-art/environment.mjs`, inspect test-results-art/candidates/environment, then repeat with `--install` or `--check`. The app serves only packed local PNGs. Keep movement and sight rules in the existing domain engine.
+
+## Woodland review
+
+The illustrated oak was clean before palette reduction. Nearest pigments caused [flecks in the oak](review/oak-before.png) and [tan pine tips](review/pine-before.png). Classifying the greens before edge averaging restored the [oak](../../../../apps/web/public/environment/oak.png) and [pine](../../../../apps/web/public/environment/pine.png). The six transparent plates passed art direction review. Compare [behind](review/woodland.png), [selected](review/selected.png) and [in front](review/front.png) at the same scale. The soil markers no longer add stack badges. The GM Desk test walks Vera around the tree, checks both depth orders and reloads. The domain test compares a decorative tree with the same trunk marked as a wall.
+
+## Generator amendment
+
+- [ ] Extend the existing Mapa inputs, preserving current settings, advanced overrides, TL and manual selection, seeds and preview confirmation. Add Ambientação (Nenhuma, Discreta, Normal, Densa).
+- [ ] Define ground, geometry, entrances, structural rules, circulation, suitable props and density for Sala simples, Câmara de masmorra, Cripta, Cavernas, Clareira, Floresta, Estrada, Acampamento, Taverna, Armazém, Ruínas, Mercado and Travessia de rio.
+- [ ] Keep decorative selection independent of the validated geometry, enemy and deployment streams. Verify density invariance and reproduction including orientations. Explain deterministic fallbacks.
+- [ ] Verify Encontro completo, Só mapa, Só inimigos and Copiar mapa atual, preservation options, saved props and editability.
+- [ ] For every preset review actual GM Desk renders of small, medium and large layouts across seeds. Retest the same seeds after improvements. Include mixed sizes, sight, deployment, entrances, diagonal paths, distances, overlap checks and broad seeded regression tests.

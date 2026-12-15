@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
+import { extract, palette } from './index-atlas.mjs'
 import { root, sha } from './archive.mjs'
 
 const source = join(root, 'docs/sprite-studies/production/environment/illustrated')
@@ -60,5 +61,36 @@ function surfaces(sheet, names, columns) {
     plate(sheet, name, png)
   })
 }
+function objects(sheet, columns, entries) {
+  const keys = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+  const tiles = extract(master(sheet), {
+    columns, rows: entries.length / columns,
+    ratio: (i, w, h) => entries[i][1] / Math.max(w, h),
+    // The nearest neutral greys introduced tan flecks in the pine. Classify
+    // green material in the original illustration before edge averaging.
+    material(i, _x, _y, r, g, b) {
+      if (r < 48 && g < 46 && b < 74) return keys[0]
+      if (sheet !== 'woodland') return null
+      if (i === 1 && g > r) return keys[g < 88 ? 25 : g < 114 ? 26 : g < 150 ? 27 : 28]
+      if (g > b && g >= r * .93) return keys[g < 117 ? 30 : g < 145 ? 31 : g < 193 ? 32 : 33]
+      return null
+    },
+    color: (_i, _x, _y, _w, _h, _r, _g, _b, index) => keys[index],
+  })
+  tiles.forEach((text, i) => {
+    const rows = text.split('\n')
+    const png = new PNG({ width: rows[0].length, height: rows.length })
+    for (const [j, key] of [...rows.join('')].entries()) {
+      if (key === '.') continue
+      const color = palette[keys.indexOf(key)]
+      if (!color) throw Error('Invalid pigment in ' + sheet)
+      png.data.set([...color, 255], j * 4)
+    }
+    plate(sheet, entries[i][0], png)
+  })
+}
+objects('woodland', 3, [
+  ['oak', 130], ['pine', 128], ['bush', 64], ['boulder', 64], ['log', 96], ['stump', 54],
+])
 surfaces('meadow', ['grass', 'dirt'], 2)
 save('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'))

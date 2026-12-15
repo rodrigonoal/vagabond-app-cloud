@@ -1,4 +1,40 @@
 {
+  "woodland": {
+    "source": "5d4101c64078ec6e952554dd62fe5c68f748376f7ae43758a2cb912b7360248b",
+    "prompt": "55c0af432f02c1a39870fe5b511cedd106beba4b30d626658fd7ac97f54e28e6",
+    "plates": {
+      "oak": {
+        "width": 129,
+        "height": 130,
+        "sha": "a4d8295c4e57446de28275cf23a914a7048076f85d236579fb72364c941bdd1a"
+      },
+      "pine": {
+        "width": 109,
+        "height": 128,
+        "sha": "15b2f2466013f3c8edc345408a7308da887f5c5e46666de5abb0e683f19b162d"
+      },
+      "bush": {
+        "width": 64,
+        "height": 50,
+        "sha": "296e0459eb681192e854f44571e1d1f57175ca388676f122d5e0d5e33982d45b"
+      },
+      "boulder": {
+        "width": 64,
+        "height": 46,
+        "sha": "22d72a125573995cb8a7a05709e5e18e51aa062e3a0f87aab9c24ea7f88da0d3"
+      },
+      "log": {
+        "width": 96,
+        "height": 59,
+        "sha": "34a8c20033e706fb34cac3d989b127f73c5392616bce4571063a828813852230"
+      },
+      "stump": {
+        "width": 54,
+        "height": 34,
+        "sha": "03d3b8466e5135e6bc6c0ce00cb41bde6556633a368af2a26907da0fd8a7ff0c"
+      }
+    }
+  },
   "meadow": {
     "source": "302fcf50c372b8d9f3e1b95acbf27c6591370decf8e26275d0d4b92216b1b5e9",
     "prompt": "c3538d616f6801c63dba6e99c672067f157db3cc4948b7d57af4291977de32a9",

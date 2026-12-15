@@ -42,7 +42,8 @@ import { GmFootprintBody } from './GmFootprintBody'
 import { beastSize } from './BeastReference'
 import './gm-map-tools.css'
 import './gm-map-facing.css'
-import { groundNames, groundStyle, sceneDepth } from './gm-environment'
+import { gmScenery } from '@vagabond/domain/gm-scenery'
+import { coversFigure, groundNames, groundStyle, sceneDepth } from './gm-environment'
 import './gm-environment.css'
 
 const kinds = { hero: ['Herói', 'Hero'], enemy: ['Inimigo', 'Enemy'], npc: ['NPC', 'NPC'], object: ['Objeto', 'Object'] } as const
@@ -229,6 +230,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const semanticLabel = (token: GmToken) => {
     const type = gmMapSemantic(token)
     const name = tokenName(token)
+    if (!name && token.scenery) return t(...gmScenery[token.scenery].name)
+    if (!name && token.surface) return t(...groundNames[token.surface])
     return type === 'start' && /^(Posição inicial do grupo|Party starting position)$/.test(name) || !name
       ? semanticName(type) : name
   }
@@ -1080,9 +1083,15 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
             ? <Sprite east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
-          const caption = semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
+          const prop = !hex && token.scenery ? gmScenery[token.scenery] : undefined
+          const paving = !hex && !encounter.underlay ? token.surface : undefined
+          const faded = prop && active && active.kind !== 'object' && coversFigure({ ...point, width, height }, prop,
+            { ...active, ...previewById?.get(active.id) })
+          const caption = prop || paving ? !!token.name.trim() || active?.id === token.id
+            : semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
           const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
           const stack = token.id === active?.id ? activeStack : stacks.get(`${token.x},${token.y}`) ?? []
+          const stackCount = paving ? 0 : stack.filter(item => !item.surface).length
           const zero = entry?.hp === 0
           const publicMarker = gmMarkerIsPublic(token)
           const facing = !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
@@ -1099,6 +1108,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const healthBar = health && <span className="gm-marker-health" aria-hidden="true" title={health.text}>
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
           return <button type="button" key={token.id} className="gm-marker" data-token={token.id}
+            data-prop={prop && token.scenery} data-paving={paving}
             data-facing={facing} aria-description={description || undefined}
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
@@ -1118,7 +1128,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             aria-label={accessibleName}
             aria-describedby={helpId} title={label}
             style={{ '--scene-depth': sceneDepth(point.y, height, token.kind), left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: cells(center.y - (hex ? hexRowStep / 2 : .5)),
-              '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight) } as CSSProperties}
+              '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight),
+              ...groundStyle({ surface: paving }),
+              backgroundPosition: paving && `${cells(-point.x)} ${cells(-point.y)}`,
+            } as CSSProperties}
             onPointerDown={(event) => {
               if (!selectable || !event.isPrimary || event.button !== 0 || event.shiftKey) return
               suppressClick.current = false
@@ -1166,10 +1179,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             }}>
               {footprint
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing} healthAtEdge={!!sprite}>{healthBar}</GmFootprintBody>
-                : sprite ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
+                : sprite || prop || paving ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
+              {prop && <>
+                <span className="gm-prop-contact" aria-hidden="true" style={{ width: cells(prop.contact) }} />
+                <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${token.scenery}.png`}
+                  style={{ width: cells(prop.width), opacity: faded ? .3 : undefined,
+                    transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${token.mirrored ? -1 : 1})` }} />
+              </>}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : label}</span>}
-              {stack.length > 1 && <small className="gm-stack" aria-hidden="true">{stack.length}</small>}
+              {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}
               {!footprint && healthBar}
               {conditions && <small className="gm-map-conditions" aria-hidden="true" title={conditions}>{entry?.conditions.length}</small>}
@@ -1220,7 +1239,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     {!previewOnly && (sizedParticipants || active) && <div className="gm-marker-tools">{active && <>
       {activeStack.length > 1 && <ChoiceField className="field" label={t('Marcadores no quadrado', 'Markers on this square')}>
         <Selection value={active.id} onChange={(selectedValue) => choose(Number(selectedValue))}>
-          {activeStack.map((token) => <ChoiceOption key={token.id} value={token.id}>{tokenName(token)}</ChoiceOption>)}
+          {activeStack.map((token) => <ChoiceOption key={token.id} value={token.id}>{semanticLabel(token)}</ChoiceOption>)}
         </Selection>
       </ChoiceField>}
       <strong>{tokenName(active)}</strong>
