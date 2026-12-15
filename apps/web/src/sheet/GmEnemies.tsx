@@ -1,3 +1,5 @@
+import { GmWinterFacts } from './GmWinterFacts'
+import { winterById } from '@vagabond/rulebook/gm-titio'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { memo, useId, useMemo, useRef, useState } from 'react'
@@ -96,6 +98,7 @@ export function GmCreatureActions({ profileId, manual }: { profileId?: string; m
   const t = useT()
   const language = useLanguage()
   const profile = profileId ? gmEncounterCreatureById.get(profileId) : undefined
+  const winter=profileId?winterById.get(profileId)?.entry:undefined
   const rules = profile ? creatureActions[profile.id] : undefined
   const descriptions = profile?.referenceText?.[language] ?? (profile?.beast
     ? [...profile.beast.actions, ...profile.beast.abilities].map((item) => item[language])
@@ -111,14 +114,14 @@ export function GmCreatureActions({ profileId, manual }: { profileId?: string; m
       </li>)}</ul>
     </GmInspectorSection>}
     {profile && <GmInspectorSection title={t('Perfil do Bestiário', 'Bestiary profile')}>
-      <GmInspectorFacts items={[
+      {winter?<GmWinterFacts entry={winter}/>:<><GmInspectorFacts items={[
         [t('Tamanho', 'Size'), beastSize(profile.size, language === 'en')],
         ...Object.entries(profile.stats).map(([key, value]) => [
           language === 'en' ? key : creatureStatLabels[key] ?? ({ Zone: 'Zona', Morale: 'Moral', '# Appearing': 'Quantidade' } as Record<string, string>)[key] ?? key,
           beastStatText(value, language === 'en'),
         ] as const),
       ]} />
-      <BookPages pages={[profile.page]} />
+      <BookPages pages={[profile.page]} /></>}
     </GmInspectorSection>}
     {manual && <GmInspectorGroup title={t('Ações registradas', 'Recorded Actions')}><p className="gm-preline">{manual}</p></GmInspectorGroup>}
     {!profile && !manual && <p className="quiet">{t('Nenhum ataque registrado.', 'No attacks recorded.')}</p>}
@@ -177,7 +180,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     const words = query.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold)
     return profileSearch.filter(({ entry, text, types }) => words.every((word) => text.includes(word))
       && (!profileType || types.includes(profileType)) && (!hd || entry.hd === Number(hd))
-      && (!profileUse || entry.source !== 'icemark' && entry.hp !== null && eligibleBestiaryCreature(entry, profileUse))).map(({ entry }) => entry)
+      && (!profileUse || !entry.source && entry.hp !== null && eligibleBestiaryCreature(entry, profileUse))).map(({ entry }) => entry)
   }, [dialog, query, profileType, hd, profileUse])
   const profile = gmEncounterCreatureById.get(profileId)
   const close = () => { setDialog(undefined); setEditing(undefined); setProfileError(false) }
@@ -400,7 +403,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
                   if (compact) requestAnimationFrame(() => profileHeading.current?.focus())
                 }}>
                 <strong>{displayName(language, entry)}</strong><small>{entry.hp === null ? t('PV variáveis', 'Variable HP')
-                  : `${entry.hd} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}{entry.source === 'icemark' && ' · Icemark'}</small>
+                  : `${entry.hd} ${t('DV', 'HD')} · ${entry.hp} ${t('PV', 'HP')}`}{entry.source === 'icemark' && ' · Icemark'}{entry.source === 'titio' && ' · Titio do Doce'}</small>
               </button>)}
             </div>
             {matches.length > shown && <button className="gm-button" type="button" onClick={() => setShown((value) => value + 20)}>

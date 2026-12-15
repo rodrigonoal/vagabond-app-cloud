@@ -2,9 +2,10 @@ import { useLayoutEffect, useRef } from 'react'
 import { fitCharacter, fitMiniature, type ArtFit } from './map-fit'
 import { pixels, portraitHeight } from './pixels'
 import { creature, creatureCanvas } from './creatures'
+import winter from './titio-fit.json'
 import registrations from './creature-fit.json'
 
-const fits: Record<string, ArtFit & { key?: string }> = registrations
+const fits: Record<string, ArtFit & { key?: string }> = {...registrations,...winter}
 
 export default function CreatureSprite({
   id,

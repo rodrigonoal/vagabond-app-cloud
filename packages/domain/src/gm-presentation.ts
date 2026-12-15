@@ -1,5 +1,6 @@
 import { statusRules } from '@vagabond/rulebook/status'
-import { defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
+import { isScenery } from './gm-scenery'
+import { gmLimits, gmSurfaces, defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
 import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
 import type { GmPoint } from './gm-grid'
 import { gmMapPublishedSymbol, gmPublishedMapElement } from './gm-map-semantics'
@@ -24,7 +25,7 @@ export const initialGmPresentationSettings: GmPresentationSettings = {
   healthBars: true, overlays: true, followCamera: false,
 }
 
-export type PublicToken = Pick<GmToken, 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
+export type PublicToken = Pick<GmToken, 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
   label: boolean
   name?: string
@@ -41,6 +42,7 @@ function publicAreaGeometry({ tool, origin, end, steps, widthSteps, heightSteps 
 
 export type GmPublicScene = {
   language: 'pt' | 'en'
+  surface?: GmEncounter['surface']
   grid: { columns: number; rows: number; hex: boolean; visible: boolean; color?: string; opacity?: number }
   background?: { src: string; x: number; y: number; width: number; height: number; scale: number }
   tokens: PublicToken[]
@@ -104,6 +106,10 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera, actionA
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
       symbol: shape ? 'paw' : hero?.symbol ?? (kind === 'object' ? gmMapPublishedSymbol(token) : 'initials'),
       ...gmPublishedMapElement(token),
+      ...(kind === 'object' && (!token.terrain || publication?.showTerrain) && {
+        ...(token.scenery && { scenery: token.scenery, mirrored: token.mirrored }),
+        ...(token.surface && !encounter.underlay && settings.background && { surface: token.surface }),
+      }),
       ...(name && { name }),
       ...(settings.conditions && gmMarkerSharesConditions(token) && participant && { conditions: gmFormConditions(participant.conditions, form).slice() }),
       ...(effects?.length && { effects }),
@@ -114,6 +120,7 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera, actionA
   const hex = (encounter.grid ?? defaultGmGrid).mode === 'hex'
   return {
     language,
+    ...(settings.background && !underlay && !hex && encounter.surface && { surface: encounter.surface }),
     grid: { columns, rows, hex, visible: settings.grid && gridStyle?.visible !== false,
       color: gridStyle?.color, opacity: gridStyle?.opacity },
     ...(settings.background && underlay && { background: { src: underlay.src, x: underlay.x, y: underlay.y,
@@ -177,7 +184,12 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   return value.type === 'scene' && record(value.scene) && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
-    && Array.isArray(value.scene.tokens) && value.scene.tokens.every((token) => record(token) &&
+    && (value.scene.surface === undefined || gmSurfaces.includes(value.scene.surface as NonNullable<GmEncounter['surface']>))
+    && Array.isArray(value.scene.tokens) && value.scene.tokens.length <= gmLimits.tokens && value.scene.tokens.every((token) => record(token) &&
+      [token.width, token.height].every(side => side === undefined || nonNegativeInteger(side) && side >= 1 && side <= gmLimits.maxGrid) &&
+      (token.scenery === undefined || token.kind === 'object' && isScenery(token.scenery)) &&
+      (token.mirrored === undefined || isScenery(token.scenery) && typeof token.mirrored === 'boolean') &&
+      (token.surface === undefined || token.kind === 'object' && gmSurfaces.some(id => token.surface === id)) &&
       (token.terrain === undefined || token.kind === 'object' && gmTerrainTypes.some((type) => type === token.terrain)) &&
       (token.mapRole === undefined || token.kind === 'object' && gmMapRoles.some((role) => role === token.mapRole)))
     && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)

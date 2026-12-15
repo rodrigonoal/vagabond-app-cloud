@@ -4,6 +4,8 @@ import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-thre
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmCompositionFamilies, gmCompositionLimit } from '@vagabond/domain/gm-enemy-composition'
 import type { GmCompositionRequest, GmCreatureOrder } from '@vagabond/domain/gm-enemy-composition'
+import { recipeFor, recipeIds } from '@vagabond/domain/gm-environment-recipes'
+import type { RecipeId } from '@vagabond/domain/gm-environment-recipes'
 import type { GmLayoutControls } from '@vagabond/domain/gm-encounter-layout'
 import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -21,7 +23,8 @@ import './gm-encounter-generator.css'
 
 type OptionLabels = Record<string, readonly [string, string]>
 const environments = {
-  room: ['Sala simples', 'Simple room'], hall: ['Salão', 'Hall'], corridor: ['Corredor', 'Corridor'],
+  ...Object.fromEntries(recipeIds.map(id=>[id,recipeFor(id)!.name])) as Record<RecipeId,readonly [string,string]>,
+  room: ['Sala simples', 'Simple room'], tavern: ['Taverna mobiliada', 'Furnished tavern'], hall: ['Salão', 'Hall'], corridor: ['Corredor', 'Corridor'],
   irregularRoom: ['Câmara irregular', 'Irregular room'], columns: ['Sala com colunas', 'Pillared hall'],
   connectedRooms: ['Áreas interconectadas', 'Connected rooms'], field: ['Campo aberto', 'Open field'],
   clearing: ['Clareira', 'Clearing'], woods: ['Floresta esparsa', 'Sparse woods'], road: ['Estrada', 'Road'],
@@ -249,7 +252,10 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     : failure?.status === 'square-required' ? t('Escolha um mapa de grade quadrada para gerar a planta.', 'Choose a square-grid map to generate a layout.')
     : failure ? t('Nenhuma planta respeitou estas restrições. Ajuste a geometria ou a composição.', 'No layout satisfies these constraints. Adjust the geometry or composition.')
     : undefined
+  const recipe = recipeFor(layout.environment,layout.variant)
+  const furnished = recipe || layout.environment === 'tavern'
   const shownRegenerations = preview && (Object.keys(layers) as (keyof typeof layers)[]).filter((layer) =>
+    (!furnished || layer === 'positions' || layer === 'composition') &&
     (preview.diagnostics || layer === 'composition') &&
     (mode === 'full' || mode === 'geometry' && (layer === 'obstacles' || layer === 'terrain') || mode === 'enemies' && layer === 'composition'))
   const referenceParty = !selectedHeroes.some(({ archived, hp }) => !archived && hp !== 0)
@@ -357,7 +363,11 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         <legend>{t('Mapa', 'Map')}</legend>
         <div className="gm-generation-fields">
           <Options label={t('Ambiente', 'Environment')} labels={environments}
-            value={layout.environment} onChange={(environment) => change({ environment })} />
+            value={layout.environment} onChange={(environment) => change({ environment, variant:undefined })} />
+          {!useExisting && mode!=='enemies' && (layout.environment==='woodlandCamp'||layout.environment==='sailingShip') &&
+            <label className="gm-generation-copy"><input type="checkbox" checked={!!layout.variant}
+              onChange={event=>change({variant:event.target.checked ? layout.environment==='woodlandCamp'?'snow':'fishing' : undefined})} />
+              {layout.environment==='woodlandCamp'?t('Acampamento nevado','Snowy campsite'):t('Barco de pesca','Fishing boat')}</label>}
           {mode === 'full' && <Options label={t('Distância inicial', 'Starting distance')} labels={distances}
             value={distance} onChange={setDistance} />}
         </div>
@@ -370,6 +380,9 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         {mode !== 'enemies' && <details className="gm-generation-disclosure">
           <summary>{t('Geometria e terreno', 'Geometry and terrain')}</summary>
           <div className="gm-generation-fields">
+            {recipe ? <p>{t(...recipe.name)} v{recipe.version} · {t('A semente define o terreno e os objetos.',
+              'The seed sets the terrain and scenery.')}</p> : furnished ? <p>{t('Taverna v1 · A semente define a planta, o mobiliário e a entrada.',
+              'Tavern v1 · The seed determines the floor plan, furniture and entrance.')}</p> : <>
             <Options label={t('Formato', 'Shape')} labels={shapes} value={layout.shape ?? 'auto'} onChange={(shape) => change({ shape })} />
             <NumberOption label={t('Seções', 'Sections')} value={layout.sections} min={1} max={5} placeholder={t(...auto)}
               onChange={(sections) => change({ sections })} />
@@ -385,6 +398,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
               onChange={(terrainDensity) => change({ terrainDensity })} />
             <Options label={t('Tipo de terreno', 'Terrain type')} labels={terrain} value={layout.terrainType ?? 'auto'}
               onChange={(terrainType) => change({ terrainType })} />
+            </>}
             <Options label={t('Chegada dos protagonistas', 'Hero arrival')} labels={arrivals}
               value={layout.arrival ?? 'auto'} onChange={(arrival) => change({ arrival })} />
           </div>

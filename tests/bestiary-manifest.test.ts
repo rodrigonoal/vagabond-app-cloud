@@ -9,7 +9,7 @@ import { figures } from '../apps/web/src/art/creature-catalog'
 test('all rulebook miniatures resolve to their own plate or their registered portrait', () => {
   const manifest = JSON.parse(readFileSync('docs/bestiary/manifest.json', 'utf8'))
   expect(manifest.map((row: { id: string }) => row.id).sort()).toEqual(
-    [...gmReferenceProfileById.keys()].sort()
+    [...gmReferenceProfileById.values()].filter(p=>p.source!=='titio').map(p=>p.id).sort()
   )
   const assets = new Map<string, string>()
   for (const { id, fit, required, validation, tactical, variants = [] } of manifest) {

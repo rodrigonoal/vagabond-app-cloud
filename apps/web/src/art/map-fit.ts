@@ -4,6 +4,7 @@ import { headroom, portraitHeight } from './pixels'
 // Cell size supplies one common pixels-to-CSS ratio. Ink extent never enters it.
 export function fitCharacter(canvas: HTMLCanvasElement) {
   canvas.dataset.grounded = 'true'
+  canvas.removeAttribute('data-waterline')
   canvas.style.setProperty('--ground-offset', (-100 * (92 + headroom)) / portraitHeight + '%')
 }
 
@@ -29,6 +30,7 @@ export function fitMiniature(
   const swimming = /^(shark-|whale-|sea-serpent|electric-eel|octopus-|kraken|demon-ray)/.test(
     canvas.dataset.art ?? '',
   )
+  canvas.toggleAttribute('data-waterline', swimming)
   const ground = Math.min(1, (1 + scale) / 2 + y)
   style.setProperty('--fit-y', (swimming ? -50 * (top + bottom) : -100 * bottom) / height + '%')
   style.setProperty('--label-offset', swimming ? '.5' : '1')

@@ -1,0 +1,244 @@
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-prop] > .gm-prop-bed[data-rock] { filter: brightness(.48) saturate(1.7); }
+.gm-material-edges { position:absolute; inset:0; pointer-events:none; z-index:0; }
+.gm-material-edges img { position:absolute; max-width:none; image-rendering:pixelated; }
+.gm-grid[data-surface=planks], .gm-public-map[data-surface=planks] {
+  background-color:#cdb6ae;
+  background-blend-mode:multiply;
+}
+.gm-grid[data-grid=square] button.gm-marker[data-paving=sea][data-terrain=water] {
+  box-shadow: none;
+  opacity: 1;
+}
+:is(.gm-grid button.gm-marker[data-prop], .gm-public-marker) > .gm-prop-bed {
+  display: block;
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background-size: calc(4 * var(--gm-cell)) calc(4 * var(--gm-cell) * var(--gm-pitch, 1));
+  image-rendering: pixelated;
+  z-index: -3;
+}
+:is(.gm-grid button.gm-marker[data-prop], .gm-public-marker) > .gm-edge-face {
+  position: absolute;
+  top: -25%;
+  left: -1%;
+  width: 102%;
+  height: 108%;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 0;
+}
+.gm-grid button.gm-marker[data-prop] > .gm-ground-detail, .gm-public-marker > .gm-ground-detail {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  height: auto;
+  z-index: -2;
+}
+/* This grid is an isolated stacking context. Ground, grid and shadows are
+   followed by the upright scene (through row 30), then the tactical tools. */
+.gm-grid[data-grid=square][data-has-underlay=false]::before {
+  opacity: var(--gm-line-opacity, .38);
+}
+.gm-public-map[data-surface], .gm-grid[data-surface] {
+  background-size: calc(4 * var(--gm-cell)) auto;
+  image-rendering: pixelated;
+}
+.gm-grid[data-surface]::before {
+  --grid-line: var(--gm-line-color, #1d203b);
+  --grid-highlight: #ffffec38;
+}
+[data-color-mode=dark] .gm-grid[data-surface] {
+  background-color: #b6b7c8;
+  background-blend-mode: multiply;
+}
+.gm-grid[data-map-semantics] > .gm-contact { z-index: 1; }
+/* A marker stays the exact hit region of its footprint. Art can overlap it. */
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite) {
+  z-index: auto;
+  isolation: auto;
+}
+.gm-grid[data-grid=square][data-dense] button.gm-marker > canvas.pixel-sprite {
+  z-index: var(--scene-depth);
+}
+.gm-grid[data-grid=square] > :is(.gm-tactical-cell,.gm-map-area,.gm-cell-highlight,.gm-map-concealed) { z-index: 70; }
+.gm-grid[data-grid=square] > :is(.gm-map-inspection-cell,.gm-grid-cursor,.gm-footprint-preview,.gm-overlay-origin,.gm-ruler-line,.gm-selection-box) { z-index: 80; }
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite)::after,
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite)
+  :is(.gm-footprint-front,.gm-marker-caption,.gm-marker-health,.gm-map-conditions,.gm-hidden-marker,.gm-stack,.gm-zero-hp) {
+  z-index: 75;
+}
+/* Standalone portraits can also be used without a fitted sibling shadow. */
+.gm-grid button.gm-marker:has(> .pixel-sprite):not(.gm-contact + .gm-marker)::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  inset: auto 17% -4%;
+  height: min(17%, calc(var(--gm-cell) * .21));
+  background: radial-gradient(ellipse closest-side, #15102343, #15102327 55%, transparent);
+}
+
+/* Paint beneath local beds (-3) and floor details (-2), regardless of insertion order. */
+.gm-grid[data-grid=square] button.gm-marker[data-muted-floor]:not([data-terrain]) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  z-index: -1;
+}
+.gm-grid[data-grid=square] button.gm-marker[data-paving] {
+  --marker-inset: 0px;
+  background-size: calc(4 * var(--gm-cell)) auto;
+  image-rendering: pixelated;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  z-index: -4;
+}
+.gm-grid[data-grid=square] button.gm-marker[data-prop] {
+  --marker-inset: 0px;
+  background: transparent;
+  opacity: 1;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  overflow: visible;
+  isolation: auto;
+  z-index: auto;
+}
+.gm-grid button.gm-marker[data-prop]::before { content: none; }
+.gm-public-marker > .gm-prop-art, .gm-grid button.gm-marker[data-prop] > .gm-prop-art {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: var(--scene-depth);
+  max-width: none;
+  height: auto;
+  left: 50%;
+  top: calc(100% - var(--gm-cell) * .1);
+}
+.gm-public-marker > .gm-prop-contact, .gm-grid button.gm-marker[data-prop] > .gm-prop-contact {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(100% - var(--gm-cell) * .1);
+  transform: translate(-50%, -52%);
+  height: calc(var(--gm-cell) * .21);
+  background: radial-gradient(ellipse closest-side, #15102360, #15102336 65%, transparent);
+  pointer-events: none;
+}
+.gm-grid button.gm-marker[data-prop] > .gm-marker-caption { z-index: 75; }
+.gm-grid button.gm-marker:is([data-prop],[data-paving])[data-terrain] {
+  box-shadow: inset 0 0 0 2px var(--semantic-edge, var(--semantic-ink));
+}
+
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-structure] {
+  --marker-inset: 0px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  opacity: 1;
+  box-shadow: none;
+  z-index: auto;
+  isolation: auto;
+}
+.gm-grid button.gm-marker[data-structure]::before { content: none; }
+.gm-grid button.gm-marker[data-structure] > .gm-marker-caption { z-index: 75; }
+.gm-public-marker > .gm-masonry, .gm-grid[data-dense] button.gm-marker > .gm-masonry {
+  position: absolute;
+  display: block;
+  width: var(--gm-cell);
+  height: var(--gm-cell);
+  overflow: clip;
+  pointer-events: none;
+}
+.gm-masonry > img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: auto;
+  max-width: none;
+  image-rendering: pixelated;
+}
+.gm-masonry[data-piece=wall] > img { width: 111%; }
+.gm-masonry[data-piece=cap] > img { width: 106%; bottom: -3%; }
+.gm-masonry[data-joins~=north] > img { width: 111%; bottom: -2%; }
+.gm-masonry[data-joins~=west] { margin-left: -.5px; }
+.gm-public-marker > .gm-masonry[data-joins~=east], .gm-grid[data-dense] button.gm-marker > .gm-masonry[data-joins~=east] { width: calc(var(--gm-cell) + 1px); }
+.gm-public-marker > .gm-masonry[data-joins~=south], .gm-grid[data-dense] button.gm-marker > .gm-masonry[data-joins~=south] { height: calc(var(--gm-cell) + 1px); }
+.gm-grid button.gm-marker[data-structure=arch] { z-index: -1; }
+
+.gm-scenery-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(7rem,100%), 1fr));
+  gap: .45rem;
+}
+.gm-scenery-catalog button {
+  display: grid;
+  grid-template-rows: 4.5rem 1fr auto;
+  align-items: center;
+  justify-items: center;
+  gap: .25rem;
+  padding: .5rem .25rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+}
+.gm-scenery-catalog button:is(:hover,:focus-visible) { background: var(--selection); border-color: var(--accent); }
+.gm-scenery-catalog small { color: var(--muted); }
+.gm-scenery-catalog img, .gm-prop-choice img { max-width: 90%; max-height: 4.5rem; image-rendering: pixelated; }
+.gm-prop-choice { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.gm-prop-choice img { max-width: 5rem; }
+.gm-grid > .gm-placement-art { position: absolute; z-index: 81; pointer-events: none; opacity: .7; image-rendering: pixelated; }
+
+.gm-public-map[data-surface] .gm-public-grid { color: #1d203b60; }
+.gm-public-map .gm-public-marker:is([data-prop],[data-structure],[data-paving]) { background: transparent; opacity: 1; z-index: auto; }
+.gm-public-map .gm-public-marker[data-paving] { background-size: calc(4 * var(--gm-cell)) auto; z-index: -4; }
+.gm-public-map .gm-public-marker:not([data-kind=object]) { z-index: var(--scene-depth); }
+.gm-public-map :is(.gm-public-marker-label,.gm-public-shape,.gm-public-action-area > span,.gm-map-inspection-cell) { z-index: 75; }
+
+.gm-public-marker > :is(.gm-deck,.gm-rails), .gm-grid button.gm-marker[data-prop] > :is(.gm-deck,.gm-rails) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  overflow: clip;
+  image-rendering: pixelated;
+  z-index: var(--scene-depth);
+}
+.gm-grid button.gm-marker[data-prop] > .gm-deck, .gm-public-marker > .gm-deck {
+  background-size: var(--gm-cell) auto;
+  z-index: 1;
+}
+.gm-rails img { position: absolute; max-width: none; max-height: none; }
+.gm-rails img[src$="fence.png"] { bottom: 1%; }
+.gm-rails img[src$="palisade.png"] { left: 32%; }
+.gm-masonry:is([data-piece=arch],[data-piece=door]) > img { width: 140%; }
+.gm-masonry:is([data-side],[data-wide]) > img { top: -1%; bottom: auto; clip-path: inset(0 0 74%); }
+.gm-masonry[data-wide] > img { width: 155%; }
+
+/* A single paint layer beneath details. Marker rectangles own editing,
+   collision and targeting even where the texture continues across a seam. */
+.gm-landscape {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  image-rendering:pixelated;
+  pointer-events:none;
+  z-index:-3;
+}
+:is(.gm-grid,.gm-public-map):has(> .gm-landscape) > :is(.gm-marker,.gm-public-marker)[data-prop] > .gm-prop-bed,
+:is(.gm-grid,.gm-public-map):has(> .gm-landscape[data-hull]) > :is(.gm-marker,.gm-public-marker):is([data-prop=hull],[data-prop=gunwale]) > .gm-edge-face {
+  display:none;
+}

@@ -1,3 +1,4 @@
+import winterFits from '../apps/web/src/art/titio-fit.json'
 import { expect, test } from 'vitest'
 import { ancestries } from '@vagabond/rulebook/people'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -12,6 +13,23 @@ import { validatedHero } from '../packages/server/src/heroes'
 import { figures, fallback } from '../apps/web/src/art/creature-catalog'
 import { buyer } from './fixtures/purchases'
 import { advancedPlayClass } from './fixtures/class-play'
+
+test('old Kobold records keep their look and drop the obsolete tail selection', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const identity = { ancestry: 'kobold', gender }
+    const { defaults, options } = catalog(identity)
+    expect(options).not.toHaveProperty('tailColor')
+    expect(defaults).not.toHaveProperty('tailColor')
+    expect(randomAppearance(identity, 113)).not.toHaveProperty('tailColor')
+    for (const skin of options.skin) for (const outfit of options.outfit) {
+      const expected = { ...defaults, skin, outfit }
+      for (const tailColor of ['plum', 'element', 'skin']) {
+        const appearance = { ...expected, tailColor }
+        expect(validateBackupChoices({ ...buyer, ...identity, appearance })?.appearance).toEqual(expected)
+      }
+    }
+  }
+})
 
 test('all identities have compatible defaults, including legacy and changed identities', () => {
   for (const { id: ancestry } of ancestries) {
@@ -28,20 +46,58 @@ test('all identities have compatible defaults, including legacy and changed iden
   expect(validateBackupChoices(buyer)).not.toHaveProperty('appearance')
   const appearance = { hair: 'braids', skin: 'retired', beard: 'trim', fabric: 'rose', outfit: 'robe', eyes: 123 }
   const parsed = validateBackupChoices({ ...buyer, ancestry: 'golem', appearance })
-  expect(parsed?.appearance).toEqual({ ...catalog({ ancestry: 'golem' }).defaults, fabric: 'rose', outfit: 'robe' })
+  const legacy = catalog({ ancestry: 'golem' }).defaults
+  delete legacy.trimColor
+  expect(parsed?.appearance).toEqual({ ...legacy, fabric: 'rose', outfit: 'robe' })
   expect(validateBackupChoices({ ...buyer, appearance, unknown: 1 })).toBeUndefined()
 })
 
 test('curated looks apply on first use and reset, preserving explicit saved options', () => {
   const identity = { ancestry: 'fiend', gender: 'feminine' as const }
   const first = normalizeAppearance(identity)
-  expect(first).toMatchObject({ hair: 'curls', dye: 'pearl', skin: 'plum', outfit: 'coat', trimColor: 'gold' })
+  expect(first).toMatchObject({ hair: 'curls', dye: 'pearl', skin: 'plum', outfit: 'coat', trimColor: 'ice' })
+  expect(normalizeAppearance({ ancestry: 'fiend', gender: 'masculine' }).trimColor).toBe('crimson')
   const customized = { hair: 'tied', eyes: 'black', hornShape: 'swept', hornColor: 'ice', trimColor: 'jade' }
   expect(normalizeAppearance(identity, customized)).toEqual({ ...first, ...customized })
   expect(normalizeAppearance(identity)).toEqual(first)
   expect(normalizeAppearance({ ancestry: 'draken', gender: 'feminine' })).toMatchObject({
     hair: 'ringlets', outfit: 'overcoat', hornColor: 'coal', dye: 'ginger',
   })
+})
+
+test.each([
+  ['goblin', 'masculine', 'hood', 'vest', 'moss', 'umber', 'sun', 'plum', 'copper'],
+  ['goblin', 'feminine', 'tied', 'mantle', 'jade', 'sun', 'sun', 'copper', 'copper'],
+  ['orc', 'masculine', 'crest', 'vest', 'stone', 'copper', 'crimson', 'copper', 'gold'],
+  ['orc', 'feminine', 'crop', 'scarf', 'moss', 'coal', 'sun', 'rust', 'indigo'],
+  ['centaur', 'masculine', 'crop', 'vest', 'bronze', 'coal', 'teal', 'walnut', 'teal'],
+  ['centaur', 'feminine', 'tied', 'robe', 'sand', 'pearl', 'azure', 'pine', 'gold'],
+  ['harpy', 'masculine', 'tuft', 'robe', 'honey', 'plum', 'teal', 'teal', 'pearl'],
+  ['harpy', 'feminine', 'crest', 'mantle', 'umber', 'coal', 'teal', 'pearl', 'pearl'],
+] as const)('curated %s %s starts with the selected colors and clothes', (
+  ancestry, gender, hair, outfit, skin, dye, eyes, fabric, trimColor
+) => {
+  const identity = { ancestry, gender }
+  const chosen = { hair, outfit, skin, dye, eyes, fabric, trimColor, beard: 'none', detail: 'plain' }
+  expect(normalizeAppearance(identity)).toEqual(chosen)
+  const npc = catalog(identity, 'bestiary').defaults
+  expect(npc).not.toEqual(chosen)
+  const saved = { ...npc, trimColor: 'ice' }
+  expect(normalizeAppearance(identity, saved)).toEqual(saved)
+})
+
+test('new garment accents preserve saved trim, original pigments and bestiary colors', () => {
+  for (const { id: ancestry } of ancestries) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const identity = { ancestry, gender }
+      const { trimColor, ...legacy } = catalog(identity).defaults
+      expect(normalizeAppearance(identity, legacy)).toEqual(legacy)
+      for (const color of ['gold', 'azure', trimColor])
+        expect(normalizeAppearance(identity, { ...legacy, trimColor: color })).toEqual({ ...legacy, trimColor: color })
+      const npc = catalog(identity, 'bestiary').defaults
+      expect(normalizeAppearance(identity, npc).trimColor).toBeUndefined()
+    }
+  }
 })
 
 test('inventory and class leave appearance alone, while equipment follows valid hand assignments', () => {
@@ -84,7 +140,11 @@ test('validated cloud saves and shared campaign snapshots retain cosmetic data',
 })
 
 test('bestiary audit keeps beasts out of humanoid sprite groups', () => {
-  for (const { id, type } of gmReferenceProfileById.values()) {
+  for (const { id, type, source } of gmReferenceProfileById.values()) {
+    if(source==='titio'){
+      expect(winterFits).toHaveProperty(id+'.key','titio/'+id.slice(6))
+      continue
+    }
     const figure = figures.get(id) ?? fallback
     expect(figure, id).not.toBe(fallback)
     if (type.includes('Beast')) {
