@@ -11,7 +11,7 @@
       "sha256": {
         "source": "5fa830ad7697ae7c0b755f95c4b0ced27dfeee5d58b7b005f348d53ea6f85175",
         "brief": "880f6728779dcfd8653c74e0c9fb4c9ac035082c5758d56b3cb226cb05f30082",
-        "armor": "5c0878a0040df15ca2ad5d59350827d4c67daa421859a469a0cf9f9171844bf4",
+        "armor": "595cdf3bcc1ed2461d18f526a4ef1c7637b9b8161e4983146139e5e80b824347",
         "head": "88db13e4ad0cd8ee3beeb02035aad01164a3d8047e284c40db8c6d3fbcb79567",
         "clothes": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc",
         "headsSource": "7bb4221f3576af6e29a49afca142732634726c99dd79c01e3eb3bad2ec667b65",
@@ -22,15 +22,16 @@
       "notes": [
         "Kept the approved traveler curl and white lock. Recovered three lightning accents directly from the original fourth-index head and registered the visible eye in the crop. Matched the previous neck and eyepatch position.",
         "Preserved four fringe hairstyles without adding an iris below them. The updated crests and braids open the face on two cuts per base.",
-        "Restored the original uncovered arm and leg areas as skin on the civilian outfits. Retained the new illustrated armor, wrist and ground registrations."
+        "Restored the original uncovered arm and leg areas as skin on the civilian outfits. Retained the new illustrated armor, wrist and ground registrations.",
+        "Two pixels in the light leather belt of suit 3 responded to skin changes. Return both to leather shading. Retain the approved white curl and sparks. Compare mask-before and mask-after with mask.json."
       ],
       "appearancesEachFacing": 5437,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10524,
-        "changedPixels": 3422666
+        "changedPixels": 3421346
       },
-      "regressions": "57 passed",
+      "regressions": "61 passed",
       "browser": "passed"
     },
     "draken": {

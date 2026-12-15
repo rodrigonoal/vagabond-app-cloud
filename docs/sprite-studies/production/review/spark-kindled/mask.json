@@ -1,0 +1,178 @@
+[
+  [
+    {
+      "ancestry": "spark-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "bronze",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "light-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "bronze",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "medium-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "bronze",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "heavy-armor",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "spark-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "light-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "medium-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "heavy-armor",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "spark-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "bronze",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "light-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "bronze",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "medium-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "bronze",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "heavy-armor",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "spark-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "light-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "medium-armor",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "spark-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crest",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "heavy-armor",
+        "fabric": "rose"
+      }
+    }
+  ]
+]
