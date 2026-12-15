@@ -108,6 +108,24 @@ const cells = extract(master, {
       if (r > 204 && g > 130 && b < g * 0.62) return 'F'
       return null
     }
+    if (id === 'harpy') {
+      if (cloth) return g < 125 ? 'o' : g < 151 ? 'q' : 'r'
+      const side = Math.min(u, 1 - u)
+      const fistX = [0.265, 0.263, 0.272, 0.315, 0.312, 0.301][i]
+      const hand = ((side - fistX) / 0.071) ** 2 + ((v - (i < 3 ? 0.572 : 0.483)) / 0.087) ** 2 < 1
+      const wrist = i < 2 && side > 0.24 && side < 0.345 && v > 0.43 && v < 0.524
+      if ((hand || wrist) && r > 94 && r > g * 1.17 && b > 55) return r > 207 ? 'u' : 't'
+      if (
+        v < 0.72 &&
+        (side < (i < 3 ? 0.236 : 0.274) || (side < 0.36 && v < 0.415 && v < 0.85 - 1.4 * side)) &&
+        r > 55 &&
+        r > g * 1.22 &&
+        r > b * 1.09
+      )
+        return r < 111 ? 'w' : r < 151 ? 'x' : r < 198 ? 'y' : 'z'
+      if (r > 215 && g > 144 && b < g * 0.6) return 'F'
+      return null
+    }
     if (id === 'draken') {
       if (head) {
         if (
@@ -292,6 +310,27 @@ if (recipe.portraits) {
   const heads = portraits(id, recipe.portraits, src, readTiles(id), result)
   write(join(staging, 'faces.txt'), serialize(heads))
   put(id, 0, heads)
+}
+if (recipe.rekey) {
+  // Review corrections refer to local indexed runs in previously fitted
+  // plates. Neither transparency nor placement may change.
+  const current = readTiles(id)
+  for (const [slot, edits] of Object.entries(recipe.rekey)) {
+    const lines = current[slot].split('\n')
+    for (const [x, y, old, keys] of edits) {
+      const row = lines[y],
+        area = row.slice(x, x + keys.length)
+      if (old.length !== keys.length || (old + keys).includes('.') || (area !== old && area !== keys))
+        throw Error('Stale mask correction ' + [id, slot, x, y])
+      lines[y] = row.slice(0, x) + keys + row.slice(x + keys.length)
+    }
+    const tile = lines.join('\n')
+    check([tile])
+    put(id, Number(slot), [tile])
+    current[slot] = tile
+  }
+  write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
+  result.civilian = sha(serialize(current.slice(8, 16)))
 }
 if (recipe.beards) {
   // The cutouts are illustrated individually, in head order. A jaw

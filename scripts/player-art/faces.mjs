@@ -71,6 +71,23 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 56 && r > g * 1.14 && r > b * 1.05) return r < 111 ? 'w' : r < 151 ? 'x' : r < 207 ? 'y' : 'z'
         return null
       }
+      if (id === 'harpy') {
+        if (iris) return 's'
+        if ((i === 3 || i === 5) && v < 0.59 && r > 170 && b > 132 && g > 150 && g - b < 48)
+          return r < 220 ? 'J' : 'K'
+        if (
+          ((i === 2 && v < 0.38) || (i === 3 && u > 0.6) || (i === 4 && v > 0.68) || (i === 5 && v < 0.48)) &&
+          r > 196 &&
+          g > 123 &&
+          b < g * 0.64
+        )
+          return g < 180 ? 'E' : 'F'
+        if (v > 0.44 && r > 204 && g > 128 && b > 105 && g - b < 58)
+          return g > 201 ? 'v' : g > 150 ? 'u' : 't'
+        if (u > 0.54 && v > 0.47 && r > 170 && g > 94 && g - b < 42 && b > 79) return 't'
+        if (r > 55 && r > g * 1.14 && r > b * 1.06) return r < 111 ? 'w' : r < 147 ? 'x' : r < 203 ? 'y' : 'z'
+        return null
+      }
       if (id === 'halfling') {
         if (iris) return 's'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'

@@ -115,13 +115,13 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   harpy: [
     [48, 54, 54, 46, 46, 44, 60, 46],
-    [51, 54, 54, 46, 44, 43, 58, 45],
-    [49, 53, 54, 46, 45, 45, 59, 47],
-    [47, 53, 54, 46, 44, 45, 59, 47],
+    [49.5, 61, 61, 50, 43, 51, 57, 52],
+    [48.5, 61, 61, 59, 42, 51, 56, 53],
+    [46, 61, 60, 54, 43, 50, 57, 52],
     [47, 63, 56, 54, 45, 42, 59, 44],
-    [50, 60, 56, 54, 44, 43, 59, 45],
-    [48, 65, 56, 54, 45, 42, 59, 44],
-    [47, 52, 56, 46, 45, 42, 59, 44],
+    [48, 68, 60, 59, 43, 51, 58, 53],
+    [45.5, 75, 57, 59, 43, 50, 58, 54],
+    [47, 64, 60, 51, 44, 52, 58, 56],
   ],
   changeling: [
     [51, 61, 58, 56, 47, 47, 59, 49],
@@ -328,7 +328,14 @@ export const insetEyes = new Set<Origin>([
 ])
 
 /** Reviewed source heads where the fringe intentionally hides both eyes. */
+// Origins of rear locks, in the unscaled head plate. Only the tucked
+// lock falls behind the collar. The near curl and bound plaits stay in front.
+export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
+  harpy: { 4: [37, 36], 5: [31, 44] },
+}
+
 export const concealed: Partial<Record<Origin, string[][]>> = {
+  'harpy': [['sweep'],['sweep']],
   'spark-kindled': [['crop','tied'],['crop','tied']],
   halfling: [['crop', 'tied'], ['crop', 'braids']],
 }

@@ -262,7 +262,34 @@
       "browser": "passed"
     },
     "harpy": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/harpy.png",
+      "sha256": {
+        "source": "a4ce555f8664007bf62f91f74bd140ffbe7b6303e4b3671ef0844241c57c7d23",
+        "brief": "694a2f759ea1b46d9ebe08f4e645be54354813a7e6042113fbd547494edbd81c",
+        "armor": "ac695039e82f9f540356bb251c2a4c669728859c39cbdf2702ba736a12af7b95",
+        "headsSource": "b337f08e45b16d64e7f95173577d9bdd89f519aff5ad847aa27391c9c96ec71e",
+        "headsBrief": "11df58c9a1eaa8ca1ae2aa0d1aa239b12ae3f56e63b81d62f46cc0958df8c853",
+        "heads": "a8e2e36b616c2fa34540823b0550449624ff1086ac54daba2def6d858a8d8894",
+        "civilian": "a5104cc5f8b4fc8da43d52cce477031a42fbe98230bdce0cfd772b0c3d1a5144",
+        "facialHairSource": "bd486cf9a824dbe520dde252a68cf46f15a746a2075d78209f2c9d84026b3201",
+        "facialHairBrief": "66c61fb95d33ae476a8049e5e7b80eae24edb1e2c8ae1cb13ecc3ff3ddbcc9a5",
+        "facialHair": "5ed40960aef8aa0fe6ce671773d7e5164cb3f473a38b918b2532ab891c4cfaf6"
+      },
+      "evidence": "review/harpy/",
+      "notes": [
+        "Kept the two original swept fringes and eight civilian silhouettes, including the recovered far talons. Illustrated the six exposed faces with their own tiny green eyes, pin, tiara and feather crests. Separated the far locks from the collar on the two long feminine cuts and left the bound braids in front.",
+        "Corrected wing dye leaking onto fingers, robe and mantle trim. Rejected the first armored hem because it hid the rear talon. The second complete illustrated set has two planted feet on every outfit. Rejected a beard sheet with extra scalp hair and fitted 16 feather-shaped replacements.",
+        "Same-scale review against Orc and Dwarf. The wing outline and feather collars remain distinct at map size. Moved the tiara jaw onto the scarf neckline after feminine-outfit 21 exposed a neck gap. Rechecked equipped and mirrored looks."
+      ],
+      "appearancesEachFacing": 4827,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 10272,
+        "changedPixels": 3707973
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
     },
     "centaur": {
       "status": "pending"
