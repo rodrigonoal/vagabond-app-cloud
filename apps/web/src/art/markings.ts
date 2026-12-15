@@ -82,6 +82,11 @@ const fittings: Partial<Record<Origin, Set>> = {
     jewel: [13, 'eye', 11, 2],
     sparks: [12, 'eye', 12, -8, 9],
   },
+  'water-kindled': {
+    spots: [9, 'eye', 9, 1, 9],
+    sparks: [12, 'eye', 9, 0, 9],
+    jewel: [13, 'eye', 13, 1, 8],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
@@ -90,6 +95,7 @@ const fittings: Partial<Record<Origin, Set>> = {
 }
 
 const feminine: Partial<Record<Origin, Set>> = {
+  'water-kindled': { spots: [9, 'eye', 14, 3, 9], sparks: [12, 'eye', 12, 2, 9], jewel: [13, 'eye', 14, 3, 8] },
   golem: { paint: [6, 'eye', -2, 9, 14], sparks: [10, 'eye', -1, 9, 10] },
   kobold: { scar: [8, 'eye', -12, -1, 10] },
   goblin: { paint: [5, 'eye', 3, 5, 8] },

@@ -837,9 +837,9 @@
       "sha256": {
         "source": "f285849aa82228c7efc262e22992bfdf448e7ab3b0020c8367bb15ab889968ad",
         "brief": "b593577bb3a975b77c837e3ff925573155350f788fc17872207557f1e10c35a6",
-        "armor": "a66e5afbaa1e70e4b69a2898bd4036fa6e9f7be7078810935325a635bdbcf777",
+        "armor": "c5dcb16764989fd199156595ee0fbe14a85ab1c602d449f26f1530442393feb8",
         "faces": "2b3a58c6458a2dcee77e98d12202d5d7899fd63433c4d64bf0828d3b99294e09",
-        "civilian": "557d2fcaa0dd750b84f7ec063a4b9d76bdac4f0d2c6bd1d8bb41ceeb5c7c52cb"
+        "civilian": "a8e644d0b4be3fa947ff7649740e8efa395ccdff3a4946d735ded9ef18563ca8"
       },
       "evidence": "review/water-kindled/",
       "notes": [
@@ -851,7 +851,7 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 7048,
-        "changedPixels": 4360671
+        "changedPixels": 4360436
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -860,7 +860,8 @@
         "baseline": "ea9886a",
         "hashes": "refinement/water-kindled/hashes.json.gz"
       },
-      "precision": "precision/water-kindled/inspection.json"
+      "precision": "precision/water-kindled/inspection.json",
+      "readability": "readability/water-kindled/readability.json"
     }
   },
   "delivery": {
@@ -872,7 +873,7 @@
     "appearancesEachFacing": 134445,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149173481
+      "changedPixels": 149173246
     },
     "precision": {
       "guide": "precision/README.md",
