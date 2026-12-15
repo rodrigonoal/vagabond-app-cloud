@@ -6,6 +6,7 @@ export function audit(p) {
     hands = new Set(),
     skin = new Uint8Array(96 * api.portraitHeight)
   const eye = [],
+    fangs = [],
     marks = [],
     beard = [],
     grips = []
@@ -51,6 +52,7 @@ export function audit(p) {
       if (layer === 2) {
         if (top[n] === 1 && Math.abs(x - pose.neck[0]) < 9) overlap++
         if (index === 54) eye.push(n)
+        if (p.ancestry === 'fiend' && index === 20) fangs.push(n)
         if (
           integral &&
           index >= 58 &&
@@ -67,6 +69,7 @@ export function audit(p) {
         eye.push(n)
       }
       if (layer === 4) {
+        if (eye.includes(n)) errors.add('beard over iris')
         if (top[n] === 2 || top[n] === 5) contact++
         beard.push(n)
       }
@@ -119,6 +122,12 @@ export function audit(p) {
     )
       errors.add('scale')
     if (overlap < 4) errors.add('neck gap')
+    if (fangs.length && beard.length) {
+      // The short cuts leave the whole fang exposed. The other two
+      // include the lip and must cover it without any stray ivory pixels.
+      const covered = ['full', 'moustache'].includes(p.appearance.beard)
+      if (fangs.some((n) => beard.includes(n) !== covered)) errors.add('partial fang')
+    }
     const hidden = api.concealed[p.ancestry]?.[Number(p.gender === 'feminine')].includes(p.appearance.hair)
     if (hidden && eye.length) errors.add('iris over fringe')
     if (!hidden && !eye.some((n) => top[n] === 2 || top[n] === 3)) errors.add('eye occluded')

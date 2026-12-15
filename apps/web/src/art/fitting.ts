@@ -334,6 +334,13 @@ export const infernalFaces: [number, number, [number, number]?][] = [
   [20,39], [25,37], [21,42], [21,38], [28,43,[49,47]], [25,40], [20,43], [22,42,[47,38]],
 ]
 
+// Mouth relative to the painted iris on the upright and swept sets.
+// The separate portraits have different smiles even with their eyes aligned.
+export const infernalMouth: Record<number, [number, number]> = {
+  0: [1, 8], 1: [1, 7], 2: [1, 6], 3: [1, 7],
+  8: [2, 7], 9: [1, 7], 10: [3, 6], 11: [1, 6],
+}
+
 // Origins of rear locks, in the unscaled head plate. Only the tucked
 // lock falls behind the collar. The near curl and bound plaits stay in front.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {

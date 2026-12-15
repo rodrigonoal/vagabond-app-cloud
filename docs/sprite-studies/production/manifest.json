@@ -275,11 +275,11 @@
         "headsSource": "dd937d622ac834d387e6ae2226422ae1f90aee48ecc34192b70ae75d4a0043ba",
         "headsBrief": "0b2645cfa4d9d875bc8c240c80d4042cbe0366dd4ee28a242c0b3a0149412e63",
         "heads": "b5ab9ce2cac8ea8cf1926af7fde17985bd8de00835981ab7e330f26230d06b87",
-        "facialHairSource": "23c31eec51e9711ed842a9951430eadb1560b8b4bef3b8b671390c651e615681",
-        "facialHairBrief": "5c4b02e6b7d82c84f0f2c771db2e917d15fea8c850703c4d2eb399b86bb3be28",
-        "facialHair": "707f82e109371361e95665a490e2d7327f18be35cfbf6f13695a680e766ca15c"
+        "facialHairSource": "acff8b712609d7493be6fafd7ac2fbbc7c6deb255774112347377d946f7db8fa",
+        "facialHairBrief": "580110ac87068e37818c26629a93245a6691909f29b616ea182188b5e9960270",
+        "facialHair": "33ab2d981fa34d99e48fce9d19666b143b2cc98a6552b53f13e235d0ad2124a3"
       },
-      "evidence": "review/fiend/",
+      "evidence": "refinement/fiend/",
       "notes": [
         "Redrew the eight Infernal heads with distinct hairlines, open eyes, curled horns, pointed ears and the original lopsided single-fang grin. Separated warm highlights on the short crop and high ponytail from skin.",
         "Rejected a facial hair draft containing a second tooth. The replacement set has sixteen hair-only plates fitted to the four new jawlines.",
@@ -291,15 +291,21 @@
         "A gold to jade pair exposed ochre stitching on the older civilian coats. Include those two keys in the garment edging while keeping skin and horns independent. See edging-before and edging-after.",
         "The editor cropped horn tips as if they were facial marks. Keep the whole head in each button. Compare selector-before to feminine-editor. The browser test checks all 24 silhouettes against their actual button bounds."
       ],
-      "appearancesEachFacing": 6197,
+      "appearancesEachFacing": 9749,
       "seedsPerGender": 256,
       "colors": {
         "renders": 29880,
-        "changedPixels": 11953367
+        "changedPixels": 11963763
       },
-      "regressions": "65 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/fiend/config.json.gz"
+      "config": "refinement/fiend/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "beards.png",
+        "notes": "The crest beard previously covered iris pixels and fragmented the fang. Drew four cuts per jaw and measured each alternative horn portrait from the eye to its own mouth. All 48 combinations now keep the eyes clear. Stubble and trim expose the entire fang. Full cuts and moustaches cover it consistently. Verified horn roots, cheek, tail, garment and palette separation on both bases. The three live editor passes matched 144 GM placements. All 436 changed archived cases have facial hair.",
+        "hashes": "refinement/fiend/hashes.json.gz"
+      }
     },
     "changeling": {
       "status": "reviewed",
@@ -713,10 +719,10 @@
     "beforeAfter": "review/catalog/compare.json",
     "beforeAfterConfig": "review/catalog/compare.json.gz",
     "travelers": "review/travelers/travelers.png",
-    "appearancesEachFacing": 114427,
+    "appearancesEachFacing": 117979,
     "colors": {
       "renders": 274988,
-      "changedPixels": 127469230
+      "changedPixels": 127479626
     }
   }
 }

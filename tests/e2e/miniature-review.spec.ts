@@ -29,7 +29,8 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
     const previews: string[] = []
     for (const [j, gender] of (['masculine', 'feminine'] as const).entries()) {
       const identity = { ancestry, gender }
-      const { options, defaults } = catalog(identity)
+      const { options, defaults: starting } = catalog(identity)
+      const defaults = { ...starting }
       await page
         .locator('.gender-choice')
         .getByText(j ? 'Feminino' : 'Masculino')
@@ -38,6 +39,12 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
       await page.getByRole('button', { name: 'Editar miniatura' }).click()
       await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
       const preview = editor.locator('.look-preview canvas')
+      const horn = options.hornShape?.findIndex((value) => value === process.env.VAGABOND_HORN_REVIEW)
+      if (horn !== undefined && horn >= 0) {
+        await tab('Detalhes')
+        await editor.locator('button:has([data-crop="hornShape"])').nth(horn).click()
+        defaults.hornShape = options.hornShape![horn]
+      }
       const beardOptions = options.beard
       const showBeards = beardOptions.length > 1
       await tab(showBeards ? 'Rosto' : 'Cabeça')

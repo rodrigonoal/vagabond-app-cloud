@@ -1,5 +1,5 @@
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, infernalFaces, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, infernalFaces, infernalMouth, earClearance, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -628,7 +628,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     const [ex, ey] = infernalFaces[hornSet]
     const w = headTile[0].length, H = headTile.length
     const f = pose.face
-    pose.face = { ...f, x: f.eyeX - ex + w / 2, bottom: f.eyeY - ey + H, w, H }
+    const mouth = infernalMouth[hornSet]
+    pose.face = {
+      ...f, x: f.eyeX - ex + w / 2, bottom: f.eyeY - ey + H, w, H,
+      ...(mouth && { mouthX: f.eyeX + mouth[0], mouthY: f.eyeY + mouth[1] }),
+    }
   }
   const anchors = wrists[id]?.[clothes ? 6 : weight < 0 ? -1 : Number(feminine) * 3 + weight]
   if (anchors) {
