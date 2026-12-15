@@ -150,7 +150,7 @@ for (const [id, entry] of Object.entries(ledger.ancestries)) {
 
 test('short beards preserve the smile and moustaches cover the lip completely', async () => {
   const { api, render } = await import('../sprite-render.mjs')
-  for (const ancestry of ['halfling', 'fiend']) {
+  for (const ancestry of ['halfling', 'fiend', 'centaur']) {
     const person = { ancestry, gender: 'masculine' }
     const { defaults, options } = api.catalog(person)
     for (const hornShape of options.hornShape ?? [undefined])

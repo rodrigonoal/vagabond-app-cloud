@@ -4,10 +4,12 @@
   "notes": [
     "Corrected ear shadows on all eight heads, and metal rings on the braids and tied hair. The openings in the locks match the master.",
     "Removed coat dye from the saddle straps and gold edges. Limited leather accents to the packs, restored continuous embroidery on the riding coats and kept the round pins and clasps fixed.",
-    "Rechecked the dark edge behind the right ear on the last head and kept isolated collar shadows out of the cloth channels."
+    "Rechecked the dark edge behind the right ear on the last head and kept isolated collar shadows out of the cloth channels.",
+    "The flatter jaws shared frontal moustaches and nearly identical short beard depths. Registered centaur-jaws per mouth. Confirmed each smile, ear, braid, collar and hand with all sixteen cuts.",
+    "The spots option now contrasts the actual painted ear interiors. Shifted the freckles and tapered paint away from the rising beard tips. Marking samples follow the selected hair. Separated the leather coat, metal pauldron and full barding and reclassified ten isolated clothing keys. Checked the saddlebags, legs and tail separately."
   ],
   "combinations": 5880,
-  "browser": "  1 passed (39.3s)",
+  "browser": "  1 passed (22.2s)",
   "matrix": "centaur 6278 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -234,14 +236,14 @@
         64,
         56
       ],
-      "plate": "94195ff4f94f51fd53ccbde857a593a03367b9319d111c45ce30a623e2745692",
-      "mask": "d613570101e6118fb7c0805b88884b51f92572cfa19000582c6fd76b956a46a9",
+      "plate": "2d5084fc95d75be18c0a34121ee0424041b2e8f538d925ace8de2048791e752b",
+      "mask": "229656116c4baffcb0c63e6e73a76c2bf5856eea630a2b654ed68ecc5b70e0db",
       "counts": {
-        "outline": 918,
-        "fixed": 310,
+        "outline": 919,
+        "fixed": 311,
         "trim": 225,
         "hair": 635,
-        "fabric": 200,
+        "fabric": 198,
         "skin": 107
       },
       "detached": [],
@@ -263,12 +265,12 @@
         64,
         53
       ],
-      "plate": "746ecb07e289ae13f9cc6feb5c7ebd9671507d3b1d0b05c9640a8d1ea0b9ce7d",
-      "mask": "15d34b66a1f547d61e656a1dfe8526da05313377f9ac22a4edec3fee0ada45f6",
+      "plate": "34a78fdd16fd88a663c4c233120870a9d89a07e678ed2c79207b12ba3105e054",
+      "mask": "4c5bb68dbbcabb88e5402998221f26c35deae01aef5d6903d62c0bf67b118704",
       "counts": {
-        "outline": 943,
-        "fixed": 464,
-        "fabric": 166,
+        "outline": 944,
+        "fixed": 465,
+        "fabric": 164,
         "hair": 527,
         "skin": 90,
         "trim": 206
@@ -360,14 +362,14 @@
         64,
         56
       ],
-      "plate": "89040b1243851fdce066e7696e4095029b16b36a80b92f5c014a585a228e95de",
-      "mask": "bd78d9abe7ffbed198e77a82175f0d40343515e7a24612285b150a09f891d4cf",
+      "plate": "a11c46046788935513d124b5b7b9ece41805981b52f865397e50ddcf2421ad08",
+      "mask": "497e51c78f53be67364fe5aad2d12839432f9059442e7e16239fbd23cc1790a5",
       "counts": {
         "outline": 902,
-        "fixed": 249,
-        "trim": 92,
+        "fixed": 252,
+        "trim": 90,
         "hair": 747,
-        "fabric": 280,
+        "fabric": 279,
         "skin": 89
       },
       "detached": [],
@@ -394,15 +396,15 @@
         64,
         55
       ],
-      "plate": "ecc26c1b6848ce03a5ffaccda1e46652caa46a6f9ffa7c74060f89b89927d9df",
-      "mask": "fd6d636cdb346dadfce0ae2c6a8ecba94e9c79fc2c2a9564eec1ff5e32d5da00",
+      "plate": "492ae844cacd55daae1bc8ee0bd1fd50e49493f51a2f76ef3a8b2434830e937d",
+      "mask": "22d34a6b05166385969b262c769e8221ca46cc45800754764774893382760703",
       "counts": {
         "outline": 897,
-        "fixed": 430,
+        "fixed": 431,
         "fabric": 226,
         "hair": 551,
         "skin": 87,
-        "trim": 198
+        "trim": 197
       },
       "detached": [],
       "holes": [
@@ -423,13 +425,13 @@
         64,
         55
       ],
-      "plate": "4e7aa76806bddfd950f6ded530de762ab67d825c2e23361c00b4d085bf471183",
-      "mask": "e0dc665bfb7072d13514d73f76fff66fe98b03e9e45bc6976821e374ef1afe17",
+      "plate": "45cedbc93093a4aca75538bc8f0a2327129bf2c67eabbfdaa56eddafe09b6e35",
+      "mask": "23119a4d77ba4589743fa0e0f8ccaf706049e5c5f6d8efabf0b4eeb33294ade3",
       "counts": {
-        "outline": 854,
+        "outline": 855,
         "trim": 341,
         "fixed": 173,
-        "fabric": 343,
+        "fabric": 342,
         "hair": 531,
         "skin": 86
       },
@@ -490,7 +492,7 @@
         96,
         62
       ],
-      "plate": "2110daeef644b4006e95a9d66c0c16fb86c8a9b78e62f38786271dd3fe309b51",
+      "plate": "1ad4e912696d260434e519abf6e479a2549b620f7412442a36e3684de682f689",
       "mask": "de9e81c507bffe8b289ad749e6ae8c020b6bee8666ee568eacdc007149982586",
       "counts": {
         "outline": 1285,
@@ -529,7 +531,7 @@
         96,
         62
       ],
-      "plate": "ff98b15bd634553a8ccd1cbecde581c259764e12b5f87e72f4069416a1884de4",
+      "plate": "14c3933787f576c94d1c06980ec799c6949fc4c903836858576ed35abf720b63",
       "mask": "0d35d67ef8e5b186cbf82a703b51fe5d249182ea81151239384cec107e50b0fa",
       "counts": {
         "outline": 1239,
@@ -568,12 +570,12 @@
         96,
         62
       ],
-      "plate": "bc68ded20671c8d0c2e338495fc5a326df58fcdb5e0834d6a641c3ad0f4f9208",
-      "mask": "fe53dc522dc09ca5591d700b369b31b8e3590be691fa9adeec1df5c9d4c6df9b",
+      "plate": "ffecb7c11de356ac6789cb652505cb886452a4c89dffd5840840027744473da0",
+      "mask": "7285481ff4404d1f8495ca120bf00a317758c70e247368957939bd086c329aad",
       "counts": {
-        "outline": 1197,
+        "outline": 1198,
         "fixed": 814,
-        "fabric": 76,
+        "fabric": 75,
         "hair": 638,
         "skin": 74,
         "trim": 126
@@ -607,7 +609,7 @@
         96,
         62
       ],
-      "plate": "420d8cf2942d3b037a58463dbe8111942ec33a28cab89e087e64d91868a4921b",
+      "plate": "92ca5cc0d946e5596aff2cc23cd70437ffc4f0413a79beb9326a9f073f46f9b0",
       "mask": "36cca427271dab5aefdd89b8d75f8fd57d5d78aff2ad6a0f42eadf5fc64cc435",
       "counts": {
         "outline": 1256,
@@ -646,7 +648,7 @@
         96,
         62
       ],
-      "plate": "1eb976dcb891fe9752337101549d96fb01abb00b41773ddd9360f7e008e18953",
+      "plate": "c6d251815041e6d705648838d35ba35a6481198d96f74c10e6d41db470774d34",
       "mask": "d91d2665145d3256f6b1c47c1f3e681247d6e56c8248d2b3f52bf0744af0f411",
       "counts": {
         "outline": 1207,
@@ -695,7 +697,7 @@
         96,
         62
       ],
-      "plate": "adc96f69f14d21d0f1908c5b2f0fac4af0956961ecfbc5c8b5c2b8cca67be4fe",
+      "plate": "68c0db4566f1fd5d64f372dbef46369ba8ea134e42887b700e90e670ceaffa31",
       "mask": "def10ef177c5a6f16742ad33532878b874d6d5c7fe1892e93b67f7d1ed42dcf9",
       "counts": {
         "outline": 1120,
@@ -734,11 +736,11 @@
         40,
         30
       ],
-      "plate": "ddecf2169d5cd0e018826c86190228aa214f5585fdf78711e8e046c70181a955",
-      "mask": "74bc452acbda4932d35ff380af1fa283ad3e11b37ee5cc7c8c42b7cda42154a6",
+      "plate": "b7d304a9b221c8121c6ada04bb15c23c36d206d1ccb8804356e6aa95592cfa35",
+      "mask": "5b3d4f150529f73aed7779969d067c27e322f44c7a008e0935c0b76cf4a6e1c7",
       "counts": {
-        "outline": 39,
-        "hair": 37
+        "outline": 35,
+        "hair": 30
       },
       "detached": [],
       "holes": [],
@@ -753,11 +755,11 @@
         40,
         30
       ],
-      "plate": "711bc59dfb38a4ff79ab5bb60f7aec2b7c3fe34aaf13b836ad28b8029424e8c0",
-      "mask": "1b0330d13589b6affe6fb176cb398e330a4cc5f9a9d107f507502ed2dd95d65b",
+      "plate": "87cc2d4f1acc7d635a73fd8e0333b972f85c0019f493f9d1d763ce98fe778b88",
+      "mask": "e6db2ae45932c810212b626aad76cd2004b998ca10bd1333c9a7e0619e892070",
       "counts": {
-        "outline": 46,
-        "hair": 51
+        "outline": 48,
+        "hair": 54
       },
       "detached": [],
       "holes": [],
@@ -772,11 +774,11 @@
         40,
         30
       ],
-      "plate": "5a0a966d2727bade84d9defc63e0ef56238f312f384704b2895af01ce1897909",
-      "mask": "7433e3f25ad839728e1d395173a2ec3f334e25b14abe46bf6cc3001dc229fc6b",
+      "plate": "1b5419d0bb1901035e7cf34e6620915ba7356be5a2f2e81224cced05f97d7dd9",
+      "mask": "fa6bc3c07a6a143f84a0d818fac61c2a7e70c7a1146d5de8d15172e48ca6d301",
       "counts": {
-        "outline": 82,
-        "hair": 104
+        "outline": 74,
+        "hair": 101
       },
       "detached": [],
       "holes": [],
@@ -791,11 +793,11 @@
         40,
         30
       ],
-      "plate": "02eaa40db0ade3196b38a62f92d54d4a019c987b54adf66084b0dc83b811ec6f",
-      "mask": "91ac73ff7fbcf3b8353e472369975e5a433e01136cf94d7ba9c428d37ced41ca",
+      "plate": "281c2e2d4c3039fcff0e15821d3d7ee855ebaa4cb9cb7a5f94530e72a138a894",
+      "mask": "473ecc667d99ed99df0b23f0c291fe49b22576bac1c94487052d45077395aa46",
       "counts": {
-        "outline": 28,
-        "hair": 22
+        "outline": 34,
+        "hair": 24
       },
       "detached": [],
       "holes": [],
@@ -810,11 +812,11 @@
         40,
         30
       ],
-      "plate": "63c2e8478c776e9a964bfdba79dd34c2136079fc85cac1d3883aa05a98dadc0f",
-      "mask": "0ba063f4b0969d8ca688fea6a16f826653f484544f93c1217c29a2e09a650999",
+      "plate": "ee583e98fc7572d5753d5f56f46062631bc806a42f83d371c61e315b9474aad5",
+      "mask": "a5942435a77d3a12e9455e690e150c58ea7e688a574eabe23d5863cf0d39606f",
       "counts": {
-        "outline": 41,
-        "hair": 44
+        "outline": 34,
+        "hair": 28
       },
       "detached": [],
       "holes": [],
@@ -829,11 +831,11 @@
         40,
         30
       ],
-      "plate": "c5535d9315f76d7cd128a80ad1bc83c5a0be781fd59524911d8d8df50e2cda1b",
-      "mask": "649abc8b84e5da7e3f2cfcfe780304d57a9ccdb3e9cd8bdd44dc22673090e7e0",
+      "plate": "41b23d68fc6856944ed3f09ab101ce46d49551bb9c86cc28ab61f85e2a27b3b1",
+      "mask": "2434cff00d7106a33891e8e1f493b45ad7338d25634ccfb846c14c5100e3eb73",
       "counts": {
         "outline": 50,
-        "hair": 56
+        "hair": 53
       },
       "detached": [],
       "holes": [],
@@ -848,11 +850,11 @@
         40,
         30
       ],
-      "plate": "9b859870fb27a16fd8d88ac28e6cf29f25b0a31e573cf2df778eb726b7f8b3c1",
-      "mask": "fbf9ceab41f8d68e3f8bcaf8f0945448146f728f5bd4aaeca43e487680ca1f8d",
+      "plate": "12cec025f3d7551e125a012c497281f3b3ada59a915148be4e7736ad635a5374",
+      "mask": "2da3c0977cdbf0e17b0d5557a8b3b18f48655aa7b363605c5234bf6b05bd13d2",
       "counts": {
-        "outline": 74,
-        "hair": 85
+        "outline": 69,
+        "hair": 87
       },
       "detached": [],
       "holes": [],
@@ -867,11 +869,11 @@
         40,
         30
       ],
-      "plate": "c7a92fa60082a9668458d2e658b4df9ec309781a74893a81a8ef49f0d572efad",
-      "mask": "a6612596cc9f90a75936ed96f827dad43943e9c81d2191041425f882a6d22296",
+      "plate": "ff844239d8e63047b6023629b573160c92771afdb8302ad0236c1fb9753b15fa",
+      "mask": "99cfbf80d74adde2333153eb8a808c79e207add8875dd38565cf0590f6b68fc0",
       "counts": {
-        "outline": 30,
-        "hair": 27
+        "outline": 26,
+        "hair": 24
       },
       "detached": [],
       "holes": [],
@@ -886,11 +888,11 @@
         40,
         30
       ],
-      "plate": "c4ea3f58e2f1a146e14f0dde6d46187506e087a7f8d69e85d0127ffeb82900bb",
-      "mask": "94d9199b9b4f2d26cab55eab06789389d00e7f0a3cb29c12920de1a4e444225d",
+      "plate": "de30dfa7ffc1786b635f9245f13020fde99672f58cc11bc6358ac5663bec33af",
+      "mask": "955535125a0e61438f51e1d0a86035987b56c5a22d2efc1f3eecb23c0901653e",
       "counts": {
-        "outline": 50,
-        "hair": 54
+        "outline": 29,
+        "hair": 31
       },
       "detached": [],
       "holes": [],
@@ -905,11 +907,11 @@
         40,
         30
       ],
-      "plate": "d789113051ce3da1417baf09fcf49a1ee5b5e12304d369caf1d41a49ec058136",
-      "mask": "1d6f367a24095fead89a5e15a6328931bf8a954a11495aeb2d285b923f6c8b5f",
+      "plate": "6a9b01ef7874beba47d244fa53693d8ff913ba8e48b957e6291dd713578855c3",
+      "mask": "9125779a0906d0900833bb22e60422e0a628ac658d2375d82b1eefee5768ff5e",
       "counts": {
         "outline": 49,
-        "hair": 68
+        "hair": 62
       },
       "detached": [],
       "holes": [],
@@ -924,11 +926,11 @@
         40,
         30
       ],
-      "plate": "77f20d32afa15dff1fe29592675cf843e741c34608ecb7dec42b2db0296d6028",
-      "mask": "9aeb1d140262b79d6a377cbfa7d2748babd582845d4c500e448b687f0ab132be",
+      "plate": "8f0fa9e7de8a99e570c6f9c1de30d24316b3678beb4539d4f6cd98b428426a15",
+      "mask": "a9ad857782f825d4c8cb830b9b8d3d2f96fe8665b9b9dc56e6d05ae852c622e5",
       "counts": {
-        "outline": 84,
-        "hair": 114
+        "outline": 79,
+        "hair": 99
       },
       "detached": [],
       "holes": [],
@@ -943,11 +945,11 @@
         40,
         30
       ],
-      "plate": "b9baeea46ebdd3e3867663bfdcc5767a539f809d183237748df3c150364240c2",
-      "mask": "a8e582bbe18baa62284444f64e7a8bb2201e0f24c4c0c0dcf6464382d8001753",
+      "plate": "53cc6af24ebeb6647e94491e8108f4aa36f73d585b6a906f7b9b16463fd23872",
+      "mask": "b6c95756040f065e2533e2c2fdde8b0f202862bff0c2efece1df4845f0aa49e7",
       "counts": {
-        "outline": 28,
-        "hair": 27
+        "outline": 34,
+        "hair": 36
       },
       "detached": [],
       "holes": [],
@@ -962,11 +964,11 @@
         40,
         30
       ],
-      "plate": "e6bf0008d444973d9b2da08b8e948b72ef15f90384626df578e0aece6ac42d99",
-      "mask": "b6165106db510bfe4eb6ae151dcdac9ca4cd1eed5da1168d3a07b6727d45fd7f",
+      "plate": "94647b6dcd47a2dd304d0721c6618731e323a79e329b394e8e61510f41127238",
+      "mask": "80fea33270fe900879567b16e000e4cc47fcb8d287c0af2ea588d2eec8527ba2",
       "counts": {
-        "outline": 44,
-        "hair": 42
+        "outline": 40,
+        "hair": 36
       },
       "detached": [],
       "holes": [],
@@ -981,11 +983,11 @@
         40,
         30
       ],
-      "plate": "efde0bf724f80f11c2931187b96066823487cfbe35c2737e8568ac947cb39aaa",
-      "mask": "c20bcce21ed4378e62d178aebc47dfc40118d566c2836cd40dcfc90ae3f97b0f",
+      "plate": "821fa8daad06daceea00da9bf18ef9ca37aa9246c607b6cd150d0dfa9853e63c",
+      "mask": "7ec9b15e38c4702ec8555dee0ab803e1abb84a5b5a16c218b51b5422445ed231",
       "counts": {
         "outline": 54,
-        "hair": 75
+        "hair": 71
       },
       "detached": [],
       "holes": [],
@@ -1000,11 +1002,11 @@
         40,
         30
       ],
-      "plate": "050de965502e203fc8cfb498fa0981404f9b13273887dc2a782d15813ea88488",
-      "mask": "119be542a959afc3669c4d8a80d65347b5f71dd821a439928a3fd0874b7bdcdb",
+      "plate": "1383329df44f430c5a4c3e7c7b6009b7e5c1dca9f96c52c7b60d3f9166fce732",
+      "mask": "619f75e68b9ff6bb1780ef8278618b004382e9bb7a258c43512e70b1b3a0671f",
       "counts": {
-        "outline": 83,
-        "hair": 130
+        "outline": 74,
+        "hair": 109
       },
       "detached": [],
       "holes": [],
@@ -1019,11 +1021,11 @@
         40,
         30
       ],
-      "plate": "f36268fed62361985ba5ec6cb1b8162001ecfa8ecd620349b2ec6f3d3479aebb",
-      "mask": "27d361a7338b0e2664e2d5db477d995af12789b9f02f436a574273a1a2b988a6",
+      "plate": "48476a68d0761b4524499423c292290c17747f8f5b06ff6df455fdec1e7e503c",
+      "mask": "36266e13f1b3e8e2212f8ad3b0bb04eb280c969bc50783ca600799668bf8c948",
       "counts": {
-        "outline": 31,
-        "hair": 30
+        "outline": 32,
+        "hair": 34
       },
       "detached": [],
       "holes": [],

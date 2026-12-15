@@ -146,6 +146,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    id === 'centaur' && value === 'spots' ? t('Orelhas contrastantes', 'Contrasting ears') :
     id === 'draken' && value === 'forked' ? t('Bifurcados', 'Forked') :
     id === 'dwarf' && value === 'trim' ? t('Arredondada', 'Rounded') :
     id === 'dwarf' && value === 'stubble' ? t('Curta e densa', 'Short and thick') :
@@ -248,7 +249,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     beard: 'none',
                     detail: 'plain',
                     hair:
-                      headOption || field === 'beard' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
+                      headOption || field === 'beard' || field === 'detail' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
                     [field]: value,
                   }

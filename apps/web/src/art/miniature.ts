@@ -35,7 +35,7 @@ import frostkindled from './atlas/frost-kindled.txt?raw'
 import sparkkindled from './atlas/spark-kindled.txt?raw'
 import human from './atlas/human.txt?raw'
 import weapons from './atlas/props.txt?raw'
-import { accessory } from './markings'
+import { accessory, contrastingSkin } from './markings'
 import tokens from './atlas/tokens.txt?raw'
 import patch from './atlas/eyepatch.txt?raw'
 import journeyHeads from './atlas/journey-heads.txt?raw'
@@ -566,16 +566,27 @@ function features(
     } else draw(eyeCover, x - 13, y - 8, width, eyeCover.length, 0, 0, 0)
   }
   const mark = accessory(id, a, f, ornaments, head)
-  if (mark?.painted) {
+  const region = contrastingSkin(id, a, head)
+  const light = parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
+  const shade = a.detail === 'paint' ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
+  if (region) {
+    const left = f.x - f.w / 2, top = f.bottom - f.H
+    b.index?.(5)
+    for (let j = 0; j < f.H; j++) {
+      const row = Math.floor((j + .5) * tile.length / f.H)
+      for (let i = 0; i < f.w; i++) {
+        const col = Math.floor((i + .5) * tile[row].length / f.w)
+        const key = tile[row][col]
+        if (key >= 55 && key <= 57 && region(col, row)) b.box(left + i, top + j, 1, 1, shade)
+      }
+    }
+  } else if (mark?.painted) {
     const { tile, x, y, w, h } = mark
-    const light = parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
-    const shade = a.detail === 'paint' ? (light ? fixed[10] : fixed[16]) : (light ? fixed[5] : fixed[8])
-    const colors = { 5: shade, 10: shade }
-    painter(b, colors)(tile, x, y, w, h, 0, 0, 0, false,
+    painter(b, { 5: shade, 10: shade })(tile, x, y, w, h, 0, 0, 0, false,
       (u, v) => !allowed(x + Math.floor(u * w), y + Math.floor(v * h)))
   } else if (!mark && a.detail === 'sparks')
     b.stamp(x + 9, y - 18, '..1/..1/11*11/..1/..1/......1/.....1*1/......1', [fixed[0], fixed[15]])
-  if (!mark && a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
+  if (!region && !mark && a.detail === 'spots') cheek('..001/.0001/.001/..11/..111', [fixed[2], fixed[6]])
   if (!mark && a.detail === 'freckles') cheek('11..1/...1/..1/1...1', [fixed[0], fixed[5]])
   if (!mark && a.detail === 'scar') cheek('...10/..10/..10/.10/10', [fixed[5], fixed[19]])
   if (!mark && a.detail === 'paint') cheek('11.11/11.11/.1111/..11/..01', [fixed[0], fixed[10]])

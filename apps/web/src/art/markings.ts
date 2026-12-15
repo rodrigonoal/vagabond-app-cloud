@@ -15,11 +15,23 @@ const fittings: Partial<Record<Origin, Set>> = {
     paint: [6, 'eye', 6, 2, 8],
     scar: [8, 'eye', 5, 1],
   },
+  'centaur': {
+    freckles: [9, 'eye', 1, 3, 8],
+    paint: [5, 'eye', 2, 4, 8],
+  },
   halfling: {
     freckles: [9, 'cheek', 1, -1],
     paint: [4, 'cheek', 1, -1],
     jewel: [0, 'side', 0, 2],
   },
+}
+
+// Select existing planes in the illustrated head, never a new silhouette.
+export function contrastingSkin(id: Origin, a: Appearance, head: number) {
+  if (id === 'centaur' && a.detail === 'spots') {
+    const earBottom = [13, 13, 11, 18, 11, 15, 11, 12][head]
+    return (_x: number, y: number) => y <= earBottom
+  }
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number) {
