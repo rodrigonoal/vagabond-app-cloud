@@ -99,12 +99,12 @@ exports[`reviewed recolor masks for dwarf 1`] = `
 
 exports[`reviewed recolor masks for elf 1`] = `
 {
-  "dye": "fcd79e01e5557a46b16b",
-  "eyes": "73ac22760e64f6cf773e",
+  "dye": "cea3714d9dbe10dff09a",
+  "eyes": "351f69d21503dc213c1d",
   "fabric": "2573f46b84eac9e2769d",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "91066f41caf7b14349b2",
+  "skin": "ab0f2409e1bf4299741c",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

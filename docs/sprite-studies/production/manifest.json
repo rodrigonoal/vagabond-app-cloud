@@ -172,12 +172,14 @@
         "armor": "1c5ffd533b836154878ef2400536737287af60a95f46908077347843d37bb77e",
         "head": "5e5eadfb910e9b1f94c6e5f70cb4dfbab62bef2aba5c08ff60d627c1518e73f4",
         "clothes": "ce9db61f713d45e75eccadb0052ac0c62a184b985f051653bd18499d02f4e44a",
+        "groveSource": "7916b440fdc1c48d0872ae43eb23ee95993aca3c172c870efdc8326a7171d137",
+        "groveBrief": "e5c1804def04d8dbfa7ce212bc34b4930cdcb8aef61443a9823cb9de830dba18",
         "headsSource": "7898afaaf23cbe67f3f25ea48aeb0647b88a66323ac0bfb91e2c3e5f91cbc831",
         "headsBrief": "23efb9bae41c37e419bf5bf3768cec234ec8dc5b990e90d05958b6700e3ce535",
-        "heads": "38851bddf93ff1d772dfdf6a2d55abb99aca139db7a691f9d45866f84ddb131f",
+        "heads": "c09ba7f6e4ea18aebc9ffa82daf213022a27e0baf4ed03140b09ffa81ce894ce",
         "civilian": "61da2f7766add1a7e86976347271d14ae6ff064ba56486addf4614ab3378c174"
       },
-      "evidence": "review/elf/",
+      "evidence": "refinement/elf/",
       "notes": [
         "Keep the approved wavy blonde traveler, silk scarf and six suits. Keep both original concealed sweeps and the eight leaf, mantle and formal suits. Six illustrated open faces with their own painted irises replace stamped features. See pre-benchmark-all and all at the same scale.",
         "Separated the ponytail and rear locks from the cheek, restored the shadowed mantle and protected the ears. Compare mantles-before/after in rose and ear-before/after for waves and silk. The far crystal now clears the tip of the ear."
@@ -186,11 +188,17 @@
       "seedsPerGender": 256,
       "colors": {
         "renders": 15400,
-        "changedPixels": 5057848
+        "changedPixels": 5058746
       },
-      "regressions": "59 passed",
+      "regressions": "67 passed",
       "browser": "passed",
-      "config": "review/elf/config.json.gz"
+      "config": "refinement/elf/config.json.gz",
+      "refinement": {
+        "baseline": "ea9886a",
+        "comparison": "faces.png",
+        "notes": "Replaced both unfinished sweep heads. In the vest comparison the oversize masculine cut fell from 2,696 to 1,804 visible pixels and the feminine cut from 2,315 to 1,941. Their eyes sit within one pixel vertically of the neighboring styles. Retained leaf-shaped ears and tucked only the locks behind the collar. The 404 changed archived cases all use sweep. Lyria’s waves, silk scarf, both defaults and all bodies are intact.",
+        "hashes": "refinement/elf/hashes.json.gz"
+      }
     },
     "dwarf": {
       "status": "reviewed",
@@ -738,7 +746,7 @@
     "appearancesEachFacing": 119163,
     "colors": {
       "renders": 274988,
-      "changedPixels": 128374392
+      "changedPixels": 128375290
     }
   }
 }

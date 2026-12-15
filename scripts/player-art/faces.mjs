@@ -177,6 +177,14 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 55 && r > g * 1.14 && r > b * 1.06) return r < 111 ? 'w' : r < 148 ? 'x' : r < 192 ? 'y' : 'z'
         return null
       }
+      if (id === 'elf' && i >= 8) {
+        if (iris) return 's'
+        // The long copper locks below the pointed ear share its red hue.
+        if (v > 0.34 && r > 199 && g > 120 && b > 98 && g - b < 50)
+          return g > 203 ? 'v' : g > 161 ? 'u' : 't'
+        if (r > 55 && r > g * 1.1 && r > b * 1.06) return r < 111 ? 'w' : r < 150 ? 'x' : r < 202 ? 'y' : 'z'
+        return '0'
+      }
       if (id === 'elf') {
         if (iris) return 's'
         if (
