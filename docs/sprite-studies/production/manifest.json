@@ -218,7 +218,33 @@
       "browser": "passed"
     },
     "changeling": {
-      "status": "pending"
+      "status": "reviewed",
+      "source": "illustrated/changeling.png",
+      "sha256": {
+        "source": "ec91d907ca3b565c3709945a04ecb5cf892ada453f22f30cc6b79af653257185",
+        "brief": "97b79042c2323e76f25207f0a73dc5eca42521eb83bd331c3906b0067ea47320",
+        "armor": "2f36e44e44ed84a58a95709e8999a920dad49c5bcf4aa6580633aaeb063ed727",
+        "headsSource": "b7f81a4f0653ee3c8ab35dea91c58cb4a8cf978d2ca266e49846a48110adec09",
+        "headsBrief": "fe563f835263c3b98ef45ee2f5581daa4f9c934e18cbc94f671de539f7ce5a47",
+        "heads": "f439575430d98e13b51afe269ab128641598dd9f2d7c8a71c7ca39288cf0104a",
+        "facialHairSource": "76503cc38188c785d3026f5cdfd607476c6358036839545bf2e834d9bab1dd0a",
+        "facialHairBrief": "2f625436dc68ada32b509af6b7d2423ffbbfa65102d45d22ac0de7458134184f",
+        "facialHair": "58ba61a8bf1308737141bec3869df41ed92ac62061e0458b5e6341cedf1c47a3"
+      },
+      "evidence": "review/changeling/",
+      "notes": [
+        "Kept the two-tone civilian outfits and four of the original heads. Four new swept and tied silhouettes open the domino mask on both sides. The white lock remains separate from hair dye.",
+        "Recovered skin at the open neckline and shaded leg on the feminine base. Checked the cuffs, bare fists, tights, diamond clasps and blade-side hands. Six illustrated outfits keep the split hems.",
+        "Fitted sixteen compact facial hair styles below the mask. Moved face paint on two exposed foreheads when it disappeared behind a moustache (masculine-pairs 44 and 16 others)."
+      ],
+      "appearancesEachFacing": 4849,
+      "seedsPerGender": 256,
+      "colors": {
+        "renders": 15192,
+        "changedPixels": 4619158
+      },
+      "regressions": "57 passed",
+      "browser": "passed"
     },
     "harpy": {
       "status": "pending"

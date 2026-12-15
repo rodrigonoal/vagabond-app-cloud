@@ -30,6 +30,13 @@ export function portraits(id, spec, src, installed, result) {
         if (r > 56 && r > b * 1.13 && r > g * 1.18) return r < 111 ? 'w' : r < 147 ? 'x' : r < 184 ? 'y' : 'z'
         return null
       }
+      if (id === 'changeling') {
+        if (iris) return 's'
+        if (r > 216 && g > 141 && r - g > 47 && b > 115 && g - b < 51) return g > 201 ? 'v' : 'u'
+        if (i === 3 && u > 0.41 && u < 0.65 && v < 0.35 && r > 220 && g > 157) return 'F'
+        if (r > 57 && r > g * 1.14 && r > b * 1.15) return r < 111 ? 'w' : r < 148 ? 'x' : r < 199 ? 'y' : 'z'
+        return null
+      }
       if (id === 'halfling') {
         if (iris) return 's'
         if (i === 3 && v > 0.34 && v < 0.56 && r > 204 && g > 128 && b < g * 0.63) return 'F'
@@ -43,12 +50,22 @@ export function portraits(id, spec, src, installed, result) {
     },
   }
   const plates = extract(master, options)
-  for(const {slot,file,width} of spec.replacements || []){
-    const sheet=src('-'+file+'.png')
-    const [part]=extract(sheet,{...options,columns:1,rows:1,ratio:(_,w)=>width/w,material:(_, ...args)=>options.material(slot,...args)})
-    plates[slot]=part
-    result[file+'Source']=sha(sheet)
-    result[file+'Brief']=sha(src('-'+file+'.md').toString('utf8').replaceAll('\r',''))
+  for (const { slot, file, width } of spec.replacements || []) {
+    const sheet = src('-' + file + '.png')
+    const [part] = extract(sheet, {
+      ...options,
+      columns: 1,
+      rows: 1,
+      ratio: (_, w) => width / w,
+      material: (_, ...args) => options.material(slot, ...args),
+    })
+    plates[slot] = part
+    result[file + 'Source'] = sha(sheet)
+    result[file + 'Brief'] = sha(
+      src('-' + file + '.md')
+        .toString('utf8')
+        .replaceAll('\r', '')
+    )
   }
   const heads = installed.slice(0, 8)
   for (const [i, n] of slots.entries()) if (n !== null) heads[n] = plates[i]
