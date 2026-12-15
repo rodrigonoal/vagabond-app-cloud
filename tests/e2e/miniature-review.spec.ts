@@ -50,7 +50,7 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         await editor.getByRole('button', { name: 'Sem cauda' }).click()
         defaults.tailStyle = 'tailless'
       }
-      if (ancestry === 'spark-kindled' && gender === 'feminine' && process.env.VAGABOND_PATCH_REVIEW) {
+      if (ancestry === 'spark-kindled' && process.env.VAGABOND_PATCH_REVIEW) {
         await tab('Cabeça')
         await editor.locator('button:has([data-crop="detail"])').nth(options.detail.indexOf('eyepatch')).click()
         defaults.detail = 'eyepatch'

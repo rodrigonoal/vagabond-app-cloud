@@ -549,7 +549,7 @@ function features(
   const cheek = (rows: string, colors: string[]) =>
     b.stamp(f.cheekX - 2, f.cheekY - 2, rows, colors, false, allowed)
   if (a.detail === 'eyepatch') {
-    const fit = id === 'spark-kindled' && head >= 4 ? raijinPatch[a.hair] : undefined
+    const fit = id === 'spark-kindled' ? raijinPatch[Number(head >= 4)][a.hair] : undefined
     const width = eyeCover[0].length
     if (fit) {
       const [left, top] = fit

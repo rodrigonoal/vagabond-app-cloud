@@ -2,12 +2,12 @@
   "id": "spark-kindled",
   "shared": false,
   "notes": [
-    "Checked the five individual eye sockets on crop, crest, tied, braids and streak against the original illustrated patch. Its reflected cup covers the near iris, the visible strap ends under the hair and the far iris survives in both orientations. Editor and GM screenshots include the equipped patch.",
+    "Inspected the reflected patch cup on each of the four masculine and five feminine heads. The short masculine fringe already conceals the second eye. Checked all 15 eye colors on each outfit, both directions, for complete coverage of the near iris, retention of the far iris where exposed, and intact locks, streak and sparks. The editor and GM screenshots include the equipped patch.",
     "Kept amber highlights in the dye channel and the tie fixed, separated all visible bolts, removed fixed brown islands in two braids and repaired isolated ink holes. The two remaining gaps in head 2 belong to the space beneath the bolt.",
     "Split the scarf from both sleeves, restored the far forearm on civilian 4, linen on armor 117 and the leather belt on 118. Negative space on the 15 outfits lies along the insides of arms and split coat hems."
   ],
   "combinations": 6300,
-  "browser": "  1 passed (19.4s)",
+  "browser": "  1 passed (27.2s)",
   "matrix": "spark-kindled 5821 x2 ok",
   "legend": {
     "outline": 1053999,

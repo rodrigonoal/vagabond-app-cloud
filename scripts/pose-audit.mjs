@@ -133,7 +133,12 @@ export function audit(p) {
     }
     const hidden = api.concealed[p.ancestry]?.[Number(p.gender === 'feminine')].includes(p.appearance.hair)
     if (hidden && eye.length) errors.add('iris over fringe')
-    if (!hidden && !eye.some((n) => top[n] === 2 || top[n] === 3)) errors.add('eye occluded')
+    // The short fringe already covers the other eye. Every exposed iris
+    // pixel must be under the actual patch and never under equipment.
+    const singlePatch = p.ancestry === 'spark-kindled' && p.gender === 'masculine' &&
+      p.appearance.hair === 'crop' && p.appearance.detail === 'eyepatch'
+    if (singlePatch && (!eye.length || eye.some((n) => top[n] !== layers.detail))) errors.add('uncovered iris')
+    if (!singlePatch && !hidden && !eye.some((n) => top[n] === 2 || top[n] === 3)) errors.add('eye occluded')
     if (eye.some((n) => top[n] >= 6)) errors.add('prop over eye')
     if (p.appearance.detail !== 'plain' && marks.filter((n) => top[n] === 5).length < 3)
       errors.add('hidden ' + p.appearance.detail)
