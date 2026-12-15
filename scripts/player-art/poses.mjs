@@ -32,10 +32,32 @@ const boards = { west: [], east: [], fitting: [] }
 const inspect = (p) => {
   const check = audit(p)
   const { observer } = check
-  const west = render(p, false, observer)
+  // Probe actual composite contact before the item is painted. A hand can
+  // be on the shaft while its sleeve is completely detached from the body.
+  const body = new Uint8Array(96 * api.portraitHeight)
+  let layer, arm
+  const arms = []
+  const west = render(p, false, {
+    ...observer,
+    layer(name) {
+      observer.layer(name)
+      layer = name
+      if (layer === 'sleeve') {
+        arm = { contact: 0 }
+        arms.push(arm)
+      }
+    },
+    pixel(x,y,color) {
+      observer.pixel(x,y,color)
+      const n = (y + api.headroom) * 96 + x
+      if (layer === 'body') body[n] = 1
+      if (layer === 'sleeve' && (body[n] || body[n-1] || body[n+1] || body[n-96] || body[n+96])) arm.contact++
+    },
+  })
   const east = render(p, true)
   hash.update(west).update(east)
   const issues = check.finish()
+  if (arms.some(arm => !arm.contact)) issues.add('detached sleeve')
   for (let i = 0; i < west.length; i++)
     if (west[i] !== east[i + 95 - 2 * (i % 96)]) throw Error('Facing ' + JSON.stringify(p))
   for (const error of issues) {

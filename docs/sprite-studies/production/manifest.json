@@ -261,11 +261,11 @@
         "Separated the nose ink from beard dye, kept the temple highlights and ear shadows on different channels, reviewed all 28 beard previews and rechecked arm and equipment contact.",
         "Retain the gold bands and leather seams. The shaded fingers inside both cuffs had fixed brown pigments in each armor weight. Match them to the complexion. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 6884,
+      "appearancesEachFacing": 7213,
       "seedsPerGender": 256,
       "colors": {
         "renders": 12232,
-        "changedPixels": 5908320
+        "changedPixels": 5935872
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -275,7 +275,8 @@
         "hashes": "refinement/dwarf/hashes.json.gz"
       },
       "precision": "precision/dwarf/inspection.json",
-      "readability": "readability/dwarf/readability.json"
+      "readability": "readability/dwarf/readability.json",
+      "poses": "poses/dwarf/review.json"
     },
     "halfling": {
       "status": "reviewed",
@@ -875,18 +876,19 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 134754,
+    "appearancesEachFacing": 135083,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149098185
+      "changedPixels": 149125737
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 729,
+      "assets": 745,
       "byPage": {
         "heads": 232,
         "garments": 314,
         "accessories": 31,
+        "gestures": 16,
         "beards": 96,
         "shared": 56
       },
@@ -926,6 +928,13 @@
         "source": "6419fb58d92ac8b8240f4da0fcb768bdc6666fed66ce8a5b963945d83d56879c",
         "brief": "93cdafe2af5629204f3f8d21fee67b12697f77448d6ee63a1e72e1839c048ff9",
         "atlas": "971393d6c65ec4fe7de753311abafa2f50e463cf78b03f35f9326356cf2d2c54"
+      },
+      "dwarf-gestures": {
+        "start": 36,
+        "count": 16,
+        "source": "280722a600471ce2531fa815f302b323d2215c4748f1db2c8c9c360c27bbb017",
+        "brief": "8a9421d6c05869775373447a5588b6b7499aa23e537e03ee3fab712e615bf428",
+        "atlas": "5f8adf504a4aaa717e4c36904cc2ae06f6fa83e123346c770d25b7207cb64e2c"
       }
     }
   }

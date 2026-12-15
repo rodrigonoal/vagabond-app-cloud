@@ -24,7 +24,28 @@ const fists: Point[] = [
   [5, 8],
   [6, 12],
 ]
+const sockets = new Map<number, Point[]>([[0, fists]])
+sockets.set(36, [
+  [5, 5],
+  [6, 13],
+  [5, 7],
+  [6, 5],
+  [15, 5],
+  [14, 13],
+  [15, 5],
+  [15, 4],
+  [5, 8],
+  [6, 15],
+  [5, 11],
+  [5, 17],
+  [6, 10],
+  [13, 10],
+  [5, 10],
+  [7, 13],
+])
 type Stance = {
+  sleeve?: number
+  carry?: Partial<Record<Prop, Point>>
   size: number
   arm: number
   lead: number
@@ -36,6 +57,19 @@ type Stance = {
   heavy: Point
 }
 export const stances: Partial<Record<Origin, Stance>> = {
+  dwarf: {
+    sleeve: 36,
+    size: 0.91,
+    arm: 1,
+    lead: -1,
+    guard: 0,
+    lift: 2,
+    brace: -2,
+    draw: -5,
+    ready: [12, 7],
+    heavy: [10, 13],
+    carry: { sword: [5, 9], axe: [12, 10], hammer: [10, 9], bow: [2, 8], staff: [12, 11], spear: [0, 9] },
+  },
   human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
 }
 
@@ -125,7 +159,15 @@ const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, 
 export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
   const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36)]
   const fabricSets = new Map(
-    [cloth, hide, steel, linen, skin].map((key) => [key, fists.map((_, i) => sleeve(gestures[i], key))]),
+    Array.from(sockets.keys(), (start) => [
+      start,
+      new Map(
+        [cloth, hide, steel, linen, skin].map((key) => [
+          key,
+          fists.map((_, i) => sleeve(gestures[start + i], key)),
+        ]),
+      ),
+    ]),
   )
   return function carry(
     draw: Paint,
@@ -143,9 +185,11 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
     } = pose
     const { size, arm, lift } = stance
     const shoulder = near.sy
-    const sleeves = fabricSets.get(material(outfit, id))!
+    const set = stance.sleeve ?? 0
+    const points = sockets.get(set)!
+    const sleeves = fabricSets.get(set)!.get(material(outfit, id))!
     const hand = (index: number, [x, y]: Point) => {
-      const [u, v] = fists[index]
+      const [u, v] = points[index]
       const { back, fingers } = sleeves[index]
       const left = x - Math.round(u * arm),
         top = y - Math.round(v * arm)
@@ -158,7 +202,8 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
     const pair = p.both && p.right
     const hold = pair && braces[pair]
     if (hold) {
-      const [slot, [u, v], [secondX, secondY], [front, rear], reach, level] = hold
+      const [slot, [u, v], [secondX, secondY], arms, reach, level] = hold
+      const [front, rear] = (pair && stance.carry?.[pair]) || arms
       const tile = gestures[slot]
       const w = Math.round(tile[0].length * size),
         h = Math.round(tile.length * size)

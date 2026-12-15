@@ -154,8 +154,9 @@ if (id === 'halfling') for (let n = 0; n < tiles('tokens').length; n++) add('acc
 if (recipe.beards) for (let n = 0; n < 16; n++) add('beards', 'beards', recipe.beards.start + n)
 if (id === 'spark-kindled')
   for (let n = 0; n < tiles('eyepatch').length; n++) add('accessories', 'eyepatch', n)
+if (id === 'dwarf') for (let n = 36; n < 52; n++) add('gestures', 'gestures', n)
 if (process.argv.includes('--shared'))
-  for (const name of ['props', 'extras', 'gestures']) for (let n = 0; n < tiles(name).length; n++) add('shared', name, n)
+  for (const name of ['props', 'extras', 'gestures']) for (let n = 0; n < (name === 'gestures' ? 36 : tiles(name).length); n++) add('shared', name, n)
 
 const blank = new Uint32Array(96 * 96)
 for (const [page, list] of Object.entries(pages)) {

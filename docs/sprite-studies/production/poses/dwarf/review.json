@@ -1,0 +1,15 @@
+{
+  "ancestry": "dwarf",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "2e54db2abe327dc36846930a916861e5918f5bcd6e9df746a9aa1f4fb495cb45",
+  "errors": {},
+  "notes": [
+    "The original sturdy wrists in source/dwarf.png were being replaced with long narrow straight sleeves. Use the newly illustrated short padded forearms, a broad closed grip and low brace just in front of the integrated beard. Both raised and resting hands leave the face readable."
+  ],
+  "browser": "  1 passed (42.5s)",
+  "expanded": "dwarf 7213 x2 ok",
+  "frozen": "dwarf 1626 x2 ok",
+  "environment": "  1 passed (26.0s)"
+}
