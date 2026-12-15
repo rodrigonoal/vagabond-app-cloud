@@ -1,0 +1,15 @@
+{
+  "ancestry": "halfling",
+  "baseline": "207aad1",
+  "loadouts": 337,
+  "perFacing": 4718,
+  "sha256": "aa67322e1afc3426b634b38b32620c78050b33fda2f38ad8ad835fd3b251239a",
+  "errors": {},
+  "notes": [
+    "Use compact hands below the round jaw and a narrow two-handed span to keep the feet, satchel and cloak clear. The feminine scarf was cut by old glove clearance. A dedicated native sleeve boundary and a painted lining from halfling-cloak now keep its folds continuous when the hand lifts. Compare hem, hem-new and hem-lined. The second editor sample and GM column use the corrected fit."
+  ],
+  "browser": "  1 passed (47.2s)",
+  "expanded": "halfling 6583 x2 ok",
+  "frozen": "halfling 1626 x2 ok",
+  "environment": "  1 passed (30.2s)"
+}

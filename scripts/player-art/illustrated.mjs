@@ -614,6 +614,7 @@ if (recipe.lining) {
     ratio: (_, W) => width / W,
     color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
     material: (i, u, v, r, g, b) => {
+      if (id === 'halfling') return r < 58 ? '0' : r < 135 ? 'A' : 'B'
       if (id === 'spark-kindled') return g > 80 ? 'q' : b > 58 ? 'P' : '0'
       return g > r && g > b ? (g > 112 ? 'V' : 'U') : '0'
     },
@@ -626,6 +627,7 @@ if (recipe.lining) {
   if (panel.includes('.') || panel.split('\n').length !== h || panel.indexOf('\n') !== w)
     throw Error('Missing cape lining')
   check([panel])
+  write(join(staging, 'lining.txt'), serialize([panel]))
   put(id, 16, [panel])
   result.cloakSource = sha(master)
   result.cloakBrief = sha(src('-cloak.md').toString('utf8').replaceAll('\r', ''))

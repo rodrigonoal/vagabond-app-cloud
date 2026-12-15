@@ -55,7 +55,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
             }
           : {
               ...defaults,
-              outfit: options.outfit[i % options.outfit.length],
+              outfit: ancestry === 'halfling' && i === 1 ? 'scarf' : options.outfit[i % options.outfit.length],
               hair: options.hair[i % options.hair.length],
             },
         purchases: items.map((id) => ({ id, quantity: 1 })),

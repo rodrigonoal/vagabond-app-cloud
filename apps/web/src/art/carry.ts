@@ -178,6 +178,28 @@ export const stances: Partial<Record<Origin, Stance>> = {
       club: [12, 9],
     },
   },
+  halfling: {
+    size: 0.73,
+    arm: 0.78,
+    lead: 0,
+    guard: 0,
+    lift: 2,
+    brace: -1,
+    draw: -2,
+    ready: [12, 4],
+    heavy: [1, 5],
+    carry: {
+      sword: [13, 9],
+      axe: [10, 11],
+      bow: [2, 8],
+      hammer: [12, 9],
+      staff: [0, 10],
+      spear: [12, 11],
+      gun: [0, 10],
+      crossbow: [12, 9],
+      club: [12, 15],
+    },
+  },
   human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
 }
 

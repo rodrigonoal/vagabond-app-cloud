@@ -295,6 +295,9 @@
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
         "heads": "370ce46550b97913541cac9a81eb847b8215a8177ae902ddd5e01e505270e4df",
         "civilian": "f70a51a1033923025b56e9484c7289f7acf45f007be6eb45255993575dd4c5fa",
+        "cloakSource": "a5cc5a8f8756c4895044a5e941e50ce768f86c9502164fb6d01d4c314249b844",
+        "cloakBrief": "43f76bdf9d61d268cc78603b62e053fbe5d15d3ad58b04086520f4e7a973bd5d",
+        "cloak": "5395d95efc2eb3d6d67882bc8bb130cda464c0001d4ba3f4f004de2bbb182d1d",
         "facialHairSource": "aa67c058ddaf3d50d60877e1751240c6577540c3fcf1dc42c7e51e81ea2c785a",
         "facialHairBrief": "ff5dbf01539bcb7af0469c7c25feb88f00284ef429f2d1e3cd2ab89096db86af",
         "facialHair": "0cf1fdebc0cfc467e373bb969fc5ced187bd9c754708e3b568f5b0772d37b11c"
@@ -307,11 +310,11 @@
         "Reviewed both concealed and visible eyes against the new benchmark. Free the ear from the crystal. Correct the single stray skin key in the side lock of head 4 at 7,27. See ears and mask pairs.",
         "Kept the two intentionally smiling fringes. The tied knot and the short pixie now show a painted gaze, freckles and a clear cheek. Rechecked four beard fits on the new jaw."
       ],
-      "appearancesEachFacing": 6278,
+      "appearancesEachFacing": 6583,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 4131175
+        "changedPixels": 3985483
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -323,7 +326,8 @@
         "hashes": "refinement/halfling/hashes.json.gz"
       },
       "precision": "precision/halfling/inspection.json",
-      "readability": "readability/halfling/readability.json"
+      "readability": "readability/halfling/readability.json",
+      "poses": "poses/halfling/review.json"
     },
     "fiend": {
       "status": "reviewed",
@@ -888,18 +892,18 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 136732,
+    "appearancesEachFacing": 137037,
     "colors": {
       "renders": 325040,
-      "changedPixels": 149768778
+      "changedPixels": 149623086
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 745,
+      "assets": 746,
       "byPage": {
         "heads": 232,
         "garments": 314,
-        "accessories": 31,
+        "accessories": 32,
         "gestures": 16,
         "beards": 96,
         "shared": 56

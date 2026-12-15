@@ -50,6 +50,21 @@ test('all published profiles have ink and transparent breathing room', () => {
   }
 })
 
+test('lifting the Hobbit hand keeps the entire exposed scarf tip', () => {
+  const base = { ancestry: 'halfling', gender: 'feminine' } as const
+  const p = { ...base, appearance: { ...catalog(base).defaults, outfit: 'scarf', trimColor: 'crimson' } } as const
+  const idle = raster(p)
+  for (const right of ['sword', 'bow'] as const) {
+    const equipped = raster({ ...p, right, both: true })
+    for (let y = 68; y < 77; y++) {
+      const start = (headroom + y) * 96 + 67
+      expect(equipped.slice(start - 11, start - 2).every(Boolean)).toBe(true)
+      expect(idle[start], right + ' row ' + y).toBeTruthy()
+      expect(equipped.slice(start, start + 6)).toEqual(idle.slice(start, start + 6))
+    }
+  }
+})
+
 test('lifting a bow reveals skin-colored tail scales behind all six Kobold armor cuffs', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const base = { ancestry: 'kobold', gender, right: 'bow', both: true } as const

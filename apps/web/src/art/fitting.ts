@@ -423,6 +423,7 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
     8: { hemY: 75 }, 9: { hemY: 75 }, 10: { hemY: 75 },
     11: { hemY: 71 }, 12: { hemY: 71 }, 13: { hemY: 71 },
   },
+  halfling: { 4: { edge: 53, topY: 68, hemY: 77, lining: [16, 54, 68] } },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 
