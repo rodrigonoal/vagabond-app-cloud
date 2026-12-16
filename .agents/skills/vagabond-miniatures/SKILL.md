@@ -7,6 +7,12 @@ description: Guide illustration, fitting and visual QA for Vagabond Codex player
 
 Use the project art director. Read `AGENTS.md`, `docs/sprite-studies/production/workflow.md` and its provenance report. An investigation stays read-only. Work on one ancestry through acceptance before starting another.
 
+## Consolidate in dependency order
+
+Follow the [production sequence and controls](../../../docs/sprite-studies/production/polish/README.md) for all 21 ancestries and both bases. Establish skull, shoulder, waist, wrist and foot references and resolve indispensable anatomy first. Fit hands and markings, then authorized local refinements, then individual equipment poses. Review assembled combinations and run regressions before freezing that ancestry. Recheck affected markings after any head change and grips after a body change. Respect protected artwork, particularly Acid and Fire Kindled.
+
+Simplify the silhouette before adjusting internal color. Preserve canvas, palette, facial expression and established body scale. Remove isolated noise and keep broad garment shapes. Use matched controls across native, editor and gameplay sizes. Keep the stronger original. Test both independent light sources in both hands with a companion, lit and extinguished. Confirm the GM and audience see the same movement, hand, beam, shadows and ground support. For Harpies check both pose families in the picker, including visible wrists, folds and the tips of the wings passing outside the clothing sample.
+
 ## Start with the map
 
 Open the approved C study, original ancestry PNG, its archived prompt, the appropriate illustrated masters, Dwarf and Orc sheets and accepted gallery. Capture the saved choice in both directions. Compare the raw component, native indexed plate, composed portrait and map canvas. Name the first stage showing the defect and preserve the stages that work.

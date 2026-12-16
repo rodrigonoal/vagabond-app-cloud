@@ -242,7 +242,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const mapProfiles = useMemo(() => new Map(encounter.tokens.map(token => [token.id,
     gmHeroForm(encounter,token.heroId)?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)])),[encounter,enemiesById])
   const [coverage,setCoverage]=useState(false)
-  const light=useIllumination(encounter.columns,encounter.rows,encounter.tokens,ground,encounter.lighting,heroesById,previewById)
+  const light=useIllumination(encounter.columns,encounter.rows,encounter.tokens,ground,encounter.lighting,heroesById,previewById,east,mapProfiles)
   const { actors, clearance, gutter, floor, piece } = useSceneArt(encounter.tokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground)
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
@@ -1226,7 +1226,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const creature = form ?? (token.enemyId ? enemiesById.get(token.enemyId) : undefined)
           const profile = mapProfiles.get(token.id)
           const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite facing={hex ? undefined : gmTokenFacing(token)} east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
-            ? <Sprite east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
+            ? <Sprite litHands={light.hands.get(token.id)} east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
           const { structure, prop, variant, drawing, anchor, depth, obscured } = piece(token,point,!!sprite,active)
           const paving = !hex && !encounter.underlay ? token.surface : undefined

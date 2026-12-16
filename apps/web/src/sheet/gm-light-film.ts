@@ -21,6 +21,7 @@ export type Film = {
   lighting: GmLighting
   cold: ReadonlySet<number>
   decorations: DecorativeLight[]
+  offsets?: ReadonlyMap<number, { x: number; y: number }>
 }
 
 function smooth(a: number, b: number, x: number) {
@@ -162,6 +163,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
   }))
   for (const lamp of [...lamps, ...decorations.map((d) => ({ ...d, index: -1 }))]) {
     const { x: sx, y: sy, radius: r, index, color } = lamp
+    const hand = film.offsets?.get(index)
     const actor = actors.find((a) => a.id === lamp.id)!
     const from = Math.floor(sy) * columns + Math.floor(sx)
     const start = height[from]
@@ -238,9 +240,14 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
           // through their centres. Near uses the unrounded tactical radius.
           const edge = r === 1 ? Math.SQRT2 : r
           const reach = smooth(edge + (r === 1 ? 0.39 : 0.66), edge - (r === 1 ? 0.49 : 0.9), d)
-          const intensity = (open * reach) / (1 + (0.32 * d * d) / (edge * edge))
+          // Preserve the tactical radius, aperture and wall coverage. Only the
+          // visual falloff peaks at the projected flame or lantern glass.
+          const distance2 = hand
+            ? ((u + .5) / density - hand.x) ** 2 + ((v + .5) / density - hand.y) ** 2
+            : d * d
+          const intensity = (open * reach) / (1 + (0.32 * distance2) / (edge * edge))
           energy[i] += intensity * (1 - energy[i])
-          warmth[i] += ((cold.has(index) ? -1 : 1) * open * reach) / (1 + (5 * d * d) / (r * r))
+          warmth[i] += ((cold.has(index) ? -1 : 1) * open * reach) / (1 + (5 * distance2) / (r * r))
         }
       }
     }

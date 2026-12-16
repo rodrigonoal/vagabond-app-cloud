@@ -1,5 +1,6 @@
 import type { Appearance } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
+import { planted } from './harpy'
 import { adventurer } from './adventurer'
 import { pixels, type Brush, type Layer } from './pixels'
 
@@ -27,7 +28,16 @@ export function drawSample(ctx: CanvasRenderingContext2D, portrait: Portrait, fi
       brush.stamp = name === 'body' ? stamp : () => {}
     }
   }
-  brush.pose = ({ face }) => {
+  const flight = field === 'outfit' && portrait.ancestry === 'harpy' && !planted(portrait)
+  brush.pose = ({ face, neck }) => {
+    if (flight) {
+      // The wings reach the edges of the plate. Frame the collar and hem,
+      // letting the outer feathers continue past the sides of the swatch.
+      cx = neck[0] + 2
+      cy = neck[1] + 7
+      width = 48
+      return
+    }
     if (field === 'beard') {
       // Dwarf beards are painted into the heads. Keep the longest tips in frame.
       const dwarf = portrait.ancestry === 'dwarf'
@@ -40,7 +50,7 @@ export function drawSample(ctx: CanvasRenderingContext2D, portrait: Portrait, fi
       width = 26
     }
   }
-  adventurer(brush, portrait, false, field !== 'outfit')
+  adventurer(brush, portrait, false, field === 'outfit' ? 'outfit' : true)
   const bounds = brush.finish()
   cy += brush.rise
   if (field === 'beard') {
@@ -50,7 +60,7 @@ export function drawSample(ctx: CanvasRenderingContext2D, portrait: Portrait, fi
     cx = (left + right) / 2 - 3
     cy = (top + bottom) / 2 + brush.rise
     width = Math.max(width, right - left + 6, (bottom - top + 6) * aspect)
-  } else if (field !== 'detail') {
+  } else if (field !== 'detail' && !flight) {
     cx = (bounds.left + bounds.right) / 2
     cy = (bounds.top + bounds.bottom) / 2
     width = Math.max(bounds.right - bounds.left, (bounds.bottom - bounds.top) * aspect) / .87

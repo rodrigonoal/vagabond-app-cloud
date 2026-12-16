@@ -57,6 +57,7 @@ test('registered high ground and the equipped beam track the carrier in both win
   await enableGmAccount(context)
   const table = initialGmTable()
   table.heroes = party()
+  table.heroes[0].combat!.sprite = { ancestry: 'harpy', gender: 'masculine', right: 'lantern' }
   table.heroes[0].combat!.heldLights = [{ id: 'bullseye-lantern', slot: 'right' }]
   let board = table.sessions[0].encounters[0]
   Object.assign(board, {
@@ -118,12 +119,25 @@ test('registered high ground and the equipped beam track the carrier in both win
     await expect(p.locator('.gm-relief-top')).toHaveCount(12)
     await expect(p.locator('[data-bloom="99"]')).toHaveCount(1)
   }
+  const source = (p: Page) => p.locator('.gm-grid [data-emitter]').evaluate(node =>
+    [Number(node.getAttribute('data-hand-x')), Number(node.getAttribute('data-hand-y'))])
+  const sprite = (p: Page) => p.locator('.gm-grid canvas.pixel-sprite').first()
+    .evaluate((c: HTMLCanvasElement) => c.toDataURL())
   await sync(7, 7, 0, -1)
+  const west = await source(page)
+  expect(west[0]).toBeGreaterThan(7)
+  expect(west[0]).toBeLessThan(7.5)
+  await expect.poll(() => source(pub)).toEqual(west)
   await token.click()
   await page.locator('.gm-map-orientation').getByRole('button', { name: 'Girar à direita' }).click()
   await sync(7, 7, 1, 0)
+  const east = await source(page)
+  expect(east[0] + west[0]).toBeCloseTo(15)
+  expect(east[1]).toBe(west[1])
   await token.press('ArrowDown')
   await sync(7, 8, 1, 0)
+  await expect.poll(() => source(pub)).toEqual(await source(page))
+  expect((await source(page))[1] - east[1]).toBeCloseTo(1)
   await button(page, 'Cobertura de luz').click()
   await expect(page.locator('.gm-light-overlay text')).toHaveCount(240)
   await expect(pub.locator('.gm-light-overlay')).toHaveCount(0)
@@ -150,9 +164,14 @@ test('registered high ground and the equipped beam track the carrier in both win
   }
   await heights.screenshot({path: info.outputPath('height-roll.png')})
   await page.locator('.gm-light-editor summary').click()
+  const lit = await sprite(page)
+  await expect.poll(() => sprite(pub)).toBe(lit)
   await button(page, 'Apagar · Lanterna de feixe').click()
   await expect(pub.locator('[data-emitter]')).toHaveCount(0)
+  await expect.poll(() => sprite(page)).not.toBe(lit)
+  await expect.poll(() => sprite(pub)).toBe(await sprite(page))
   await button(page, 'Acender · Lanterna de feixe').click()
+  await expect.poll(() => sprite(pub)).toBe(lit)
   await sync(7, 8, 1, 0)
   await page.getByLabel('Iluminação', { exact: true }).selectOption('soft')
   await pub.locator('.gm-grid').screenshot({ path: info.outputPath('beam.png') })

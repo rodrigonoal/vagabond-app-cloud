@@ -124,22 +124,23 @@ export const stances: Record<Origin, Stance> = {
   harpy: {
     size: 0.86,
     arm: 0.86,
-    lead: 3,
-    guard: 4,
+    lead: 5,
+    guard: 7,
     lift: 1,
-    brace: 0,
-    draw: -2,
+    brace: -5,
+    draw: -5,
     ready: [0, 7],
     heavy: [12, 5],
     carry: {
-      sword: [13, 11],
+      sword: [13, 11, 5],
       bow: [8, 2],
-      axe: [15, 9],
-      hammer: [10, 9],
-      staff: [12, 10],
-      spear: [0, 11],
-      gun: [12, 14],
-      crossbow: [0, 10],
+      axe: [1, 11, 0, -1],
+      hammer: [1, 11],
+      staff: [1, 11],
+      club: [1, 11],
+      spear: [1, 11],
+      gun: [12, 10],
+      crossbow: [1, 10, 1, 1],
     },
   },
   fiend: {
@@ -680,6 +681,9 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
         top = y - Math.round(v * arm)
       const w = Math.round(back[0].length * arm),
         h = Math.round(back.length * arm)
+      // In a side-on hold the extended wing passes behind the tunic.
+      // Its knuckles still close over the prop in the foreground pass.
+      const extended = folded && p.both && forward && x <= cx - 12
       if (wingPass === 'primaries') {
         const prop=forward?p.right:p.both?p.right:p.left
         const base=prop==='shield'?4:p.both?2:prop==='lantern'||prop==='torch'?0:6
@@ -688,10 +692,17 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
         const root=prop==='shield'?x+(forward?-4:4):forward?Math.min(x+6,cx-14):Math.max(x-4,cx+14)
         const level=prop==='shield'?Math.min(y,63):Math.min(60,y+1)
         draw(fan,root-(forward?wide-5:4),level,wide,fan.length,0,0,0)
+        if (extended) {
+          b.layer?.('sleeve')
+          draw(back, left, top, w, h, 0, 0, 0, mirrored)
+          b.layer?.('body')
+        }
         return () => {}
       }
-      b.layer?.('sleeve')
-      draw(back, left, top, w, h, 0, 0, 0, mirrored)
+      if (!extended) {
+        b.layer?.('sleeve')
+        draw(back, left, top, w, h, 0, 0, 0, mirrored)
+      }
       return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
     }
     const pair = p.both && p.right
@@ -739,7 +750,9 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     }
     function single(item: Prop, right: boolean) {
       const [slot, width, u, v, a, z] = singles[item]
-      const tile = upright[slot]
+      const light = item === 'torch' || item === 'lantern'
+      const source = light ? b.litHands?.[right ? 'right' : 'left'] : undefined
+      const tile = upright[light && source === undefined ? slot + 2 : slot]
       const heavy = item === 'axe' || item === 'hammer' || item === 'club'
       const ready = item === 'sword'
       const side = right ? -1 : 1
@@ -778,6 +791,11 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       if (wingPass === 'primaries') return
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0, reverse)
+      if (source !== undefined) {
+        // Centers of the painted flame and glass, measured on harpy-roost.
+        const flame = item === 'torch'
+        b.emitter?.(source, x + w * (flame ? (reverse ? .53 : .47) : .5), y + h * (flame ? .26 : .64))
+      }
       b.grips?.([socket])
       if (item !== 'shield' && item !== 'fist') close()
     }

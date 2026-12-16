@@ -26,7 +26,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
     if (polish && ancestry === 'harpy') poses.splice(0, poses.length, 'staff','', 'longsword', 'longsword/shield','greatsword','longbow','torch-basic','hooded-lantern','crossbow')
     if (prototype || polish) { board.columns = 11; board.rows = 10 }
     const looks = polish && ancestry !== 'harpy' ? Array.from({length: 18}, (_, i) =>
-      i === 6 || i === 7 ? 'longsword/shield' : i === 16 || i === 17 ? 'staff' : '') : prototype ? poses.flatMap((kit) => [kit, kit]) : reference
+      i === 6 || i === 7 ? 'longsword/shield' : i === 16 || i === 17 ? 'staff' : '') : prototype || polish ? poses.flatMap((kit) => [kit, kit]) : reference
       ? (Array(6).fill('') as string[])
       : [
           'longsword/shield',
@@ -238,7 +238,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           id,
           heroId: id,
           x: 1 + (prototype || polish ? Math.floor(i / 2) : i),
-          y: (polish && ancestry !== 'goblin' ? 1 : 2) + (prototype || polish ? side * 2 + (i % 2) * 4 : side),
+          y: 2 + (polish && ancestry !== 'goblin' ? side + (i % 2) * 3 : prototype || polish ? side * 2 + (i % 2) * 4 : side),
           name: '',
           facing,
           kind: 'hero',

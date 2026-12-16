@@ -437,7 +437,8 @@ function features(
     return mark
   }
 }
-export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = false) {
+export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean | 'outfit' = false) {
+  const headOnly = sample === true
   const { id, feminine, options, additions } = catalog(p)
   const tiles = plates[id],
     collection = collections[id]
@@ -685,8 +686,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   if (!headOnly && avian) {
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
-    if (p.left || p.right) carry(birdPaint, p, pose, b, a.outfit, id, stances[id], 'primaries')
-    avian.draw(pose, birdPaint)
+    if (sample !== 'outfit' && (p.left || p.right))
+      carry(birdPaint, p, pose, b, a.outfit, id, stances[id], 'primaries')
+    avian.draw(pose, birdPaint, sample === 'outfit')
+    if (sample === 'outfit') return
   }
   else if (!headOnly) {
     if (suit?.lining && travel?.lining && (p.both || p.right)) {

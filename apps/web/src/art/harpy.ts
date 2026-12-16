@@ -59,9 +59,9 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
         pose.near = { x: x - span, y: y + (down ? 17 : 13), sx: x - 11, sy: y + (down ? 7 : 2) }
         pose.far = { x: x + span, y: y + (down ? 17 : 5), sx: x + 11, sy: y + (down ? 7 : 2) }
       },
-      draw(pose: Pose, paint: Paint) {
+      draw(pose: Pose, paint: Paint, garmentOnly: boolean) {
         const x = pose.neck[0]
-        if (down && !p.both) {
+        if (down && !p.both && !garmentOnly) {
           for (const [index, hand] of [
             [16, p.right],
             [17, p.left],

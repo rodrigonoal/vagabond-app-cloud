@@ -133,6 +133,17 @@ const [left, right, ...lights] = pack(
   (i, w, h) => [30, 30, 44, 28][i] / h,
   (i) => (i < 2 ? 'arm' : 'light'),
 )
+// The torch flame is a separate material above the wrapped head. Preserve
+// the full canvas and handle coordinates when the GM puts it out. The
+// lantern keeps its frame and crossed bars around the darkened glass.
+const torch = lights[0].split('\n')
+assert.equal(torch[17], '..0000044430000...')
+const coldTorch = torch.map((row, i) => i < 17 ? '.'.repeat(row.length) : row).join('\n')
+const glass = { '7': '1', '8': 'L', '9': 'M', D: '1', E: 'L', F: 'L', J: 'M' }
+const coldLantern = lights[1].split('\n').map((row, i) =>
+  i >= 15 && i <= 20 ? row.replace(/[789DEFJ]/g, c => glass[c]) : row
+).join('\n')
+lights.push(coldTorch, coldLantern)
 const sockets = [...arms, left, right].map((cell, i) => {
   const rows = cell.split('\n'),
     pixels = rows.flatMap((row, y) => [...row].flatMap((key, x) => ('tuv'.includes(key) ? [[x, y]] : [])))
