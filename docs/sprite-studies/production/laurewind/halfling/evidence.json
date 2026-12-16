@@ -1,0 +1,41 @@
+{
+  "id": "halfling",
+  "why": "Existing vests have a squared opening and straps. For the Hearth, two large softly padded quilted panels close over the belly. A short round shoulder cape replaces the usual scarf and leaves the gathered sleeves free for serving meals.",
+  "feature": "Harvest waistcoat",
+  "god": "The Hearth",
+  "notes": "The tied haircut left seven visible pixels of the secondary mantle. Included the front pocket flaps in its dye region. The padded diamond front and paired pockets remain distinct from the original strapped vest even at reset zoom.",
+  "masters": {
+    "halfling-laurewind": [
+      "bdf29c3a0d8d7e4c82a06055be71167a7e822ee318f8d7629624c2c3052969e6",
+      "6d09fa7a6062a0fa1078606bc2657941736de00f70762a1998db16f12f6cdd03"
+    ]
+  },
+  "recipeDigest": "9d6bf98029163332942cc9d6f4fb9cdb877fff36b03d64c79bf21e12582d5f3d",
+  "images": {
+    "bodies.png": "8cd1ac3a6c6adb2bc88430a131cb4d2318958aaf78ab693cfec8ed79e632c87e",
+    "screen.png": "96c71b34a269a0c8d9a8dcdf70ef3c0a4fe8730107889036fbbb8e634abd776b",
+    "joins.png": "1cab346e81628c608f9a74bf75bfe566574e469bd0cf914bcdbd0e0bca8613f9",
+    "map.png": "62e70dee49ec269c095795eb0584d3aded83b72c3cb76fbdbc9f17dbb63ff2f4",
+    "editor.png": "6896f17d368f071ca69b0a75037c5764d2c539cb53027edfba7c54db91660b3e",
+    "raw.png": "6144441d29517b9848a035a80617978f14f1fa2c35cfa3b9578d891d8acaef47",
+    "fitting.png": "a0b8421b80b0b766ec6b91e8f92a2ce70858d3802f2c267acdeac6a65523b460",
+    "details.png": "42248116fd3852c7aafff0b6fe24be99e1f3e73a841d6d15830a36bd864abbbf",
+    "swatches.png": "9bed88b14325a1675e5466d67add825ab9c2ab83b36ea1edf12477ce6ccf27ed",
+    "gm.png": "c587c64a8953e8c9a24eb50a1c9b3f07d1faef71ae9a7db4f39ba2c41ff8feca",
+    "dyes-0.png": "92a620e745aaaea11363fe11f416c540dcb06b18ff9a79e5210999cf8825be9e",
+    "dyes-1.png": "5e45da45b2f0937786db9243dbe2243fa86f31a4674f8dc2c5b95ae326f8c5a5",
+    "editor-0.png": "c85dcadaafb573f93722eb222c87932da1d8557844e81dc657c794c1cebf14b7",
+    "editor-1.png": "8d5f2cebde89accc28fe320684898a800a2f8aafe1fe833544884cb22a426f92",
+    "portrait-0.png": "6079ab478491b970176280dd3917efd471b8b3b795aa671f66ed9c76026f7390",
+    "portrait-1.png": "1abb9ddcf01d5330feb099b13a4b42a92159cb1257ad5de0401ab224e0ac5c7f",
+    "portrait-2.png": "adba178d143a54ea210841d1d473008ccac310477b3e4703fd0cf4671708ec23",
+    "portrait-3.png": "6b3a073b8d02a14ea3eb0283ee4e4a9dc7ad0045dd7eb7c3fe91cc9b55947ce3",
+    "portrait-4.png": "6f000b2d4237a6f59bd82cf73382e79699d58f95f36683509a9972254f4d237e",
+    "portrait-5.png": "a9c0476ee718d5e7939b1a07327b1124bdfdc580e26e33fabb1138069004bb97",
+    "portrait-6.png": "df520c3119958c46f32390ec2d0d209a2e833951cbf88846eff142454d755d5f",
+    "portrait-7.png": "348012a45bcc8b2123936d9159ffe8736dab77de4910b11ca328eb1390c6fc32",
+    "tavern.png": "a0ac96d612ad091465fc6cf04598ec10b0fce6e977ade6d86684c402a342007e",
+    "field.png": "f0242a911643e2a9f9f440b17e3d4b7c65a912fa403c475c1080191211413d5f",
+    "cave.png": "abc10a895df2ce70281f8f11ee5d37ff9ec1c13fc6dbb5d0d9eee54267c1f049"
+  }
+}

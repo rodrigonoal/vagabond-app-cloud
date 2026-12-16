@@ -1,0 +1,1768 @@
+{
+  "masculine": {
+    "base": {
+      "trimColor": "pearl",
+      "skin": "honey",
+      "hair": "crop",
+      "dye": "umber",
+      "eyes": "teal",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "mantle",
+      "fabric": "moss"
+    },
+    "benchmark": {
+      "outfit": "courier",
+      "neck": [
+        46,
+        61
+      ],
+      "shoulderY": 66,
+      "shoulderSpan": 26,
+      "clothedSpan": 38,
+      "wrists": [
+        [
+          27,
+          76
+        ],
+        [
+          65,
+          76
+        ]
+      ],
+      "armReach": [
+        11.7,
+        11.7
+      ],
+      "foot": 91,
+      "soles": [
+        [
+          23,
+          36
+        ],
+        [
+          55,
+          70
+        ]
+      ],
+      "stance": 48,
+      "shoulders": [
+        [
+          33,
+          66
+        ],
+        [
+          59,
+          66
+        ]
+      ],
+      "headHeight": 36,
+      "height": 30,
+      "ratio": 1.2,
+      "outline": [
+        21,
+        71
+      ],
+      "visibleJaw": [
+        35,
+        53
+      ],
+      "lowestSkin": 61,
+      "iris": [
+        46,
+        48
+      ],
+      "mouth": [
+        42,
+        56
+      ],
+      "locksOnTorso": 0,
+      "deepestLock": 0,
+      "edgeInk": 0,
+      "edgeFill": 0,
+      "digest": "6369e5709cfd482adbda",
+      "waist": 77,
+      "hip": 80,
+      "torso": 16,
+      "leg": 11
+    },
+    "bodies": [
+      {
+        "outfit": "scarf",
+        "neck": [
+          45,
+          61
+        ],
+        "shoulderY": 67,
+        "shoulderSpan": 27,
+        "clothedSpan": 47,
+        "wrists": [
+          [
+            26,
+            77
+          ],
+          [
+            65,
+            77
+          ]
+        ],
+        "armReach": [
+          11.7,
+          11.7
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            25,
+            40
+          ],
+          [
+            50,
+            66
+          ]
+        ],
+        "stance": 42,
+        "shoulders": [
+          [
+            32,
+            67
+          ],
+          [
+            59,
+            67
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          20,
+          74
+        ],
+        "visibleJaw": [
+          34,
+          52
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          41,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "13f28a47f85711ee4f2d"
+      },
+      {
+        "outfit": "vest",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 66,
+        "shoulderSpan": 30,
+        "clothedSpan": 47,
+        "wrists": [
+          [
+            26,
+            75
+          ],
+          [
+            69,
+            75
+          ]
+        ],
+        "armReach": [
+          10.8,
+          11.4
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            25,
+            42
+          ],
+          [
+            51,
+            67
+          ]
+        ],
+        "stance": 43,
+        "shoulders": [
+          [
+            32,
+            66
+          ],
+          [
+            62,
+            66
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          20,
+          74
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "aa30627117e9f4d1a41a"
+      },
+      {
+        "outfit": "court",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 66,
+        "shoulderSpan": 30,
+        "clothedSpan": 48,
+        "wrists": [
+          [
+            26,
+            75
+          ],
+          [
+            69,
+            75
+          ]
+        ],
+        "armReach": [
+          10.8,
+          11.4
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            26,
+            42
+          ],
+          [
+            51,
+            68
+          ]
+        ],
+        "stance": 43,
+        "shoulders": [
+          [
+            32,
+            66
+          ],
+          [
+            62,
+            66
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          20,
+          74
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "f19a5b62464d5bc920a2"
+      },
+      {
+        "outfit": "mantle",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 67,
+        "shoulderSpan": 27,
+        "clothedSpan": 49,
+        "wrists": [
+          [
+            29,
+            78
+          ],
+          [
+            67,
+            75
+          ]
+        ],
+        "armReach": [
+          12.1,
+          10
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            27,
+            42
+          ],
+          [
+            51,
+            67
+          ]
+        ],
+        "stance": 41,
+        "shoulders": [
+          [
+            34,
+            67
+          ],
+          [
+            61,
+            67
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          20,
+          74
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "a8a954c9803669bf1604"
+      },
+      {
+        "outfit": "courier",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 66,
+        "shoulderSpan": 26,
+        "clothedSpan": 38,
+        "wrists": [
+          [
+            27,
+            76
+          ],
+          [
+            65,
+            76
+          ]
+        ],
+        "armReach": [
+          11.7,
+          11.7
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            23,
+            36
+          ],
+          [
+            55,
+            70
+          ]
+        ],
+        "stance": 48,
+        "shoulders": [
+          [
+            33,
+            66
+          ],
+          [
+            59,
+            66
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          21,
+          71
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "6369e5709cfd482adbda"
+      },
+      {
+        "outfit": "laurewind",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 66,
+        "shoulderSpan": 26,
+        "clothedSpan": 45,
+        "wrists": [
+          [
+            28,
+            73
+          ],
+          [
+            64,
+            73
+          ]
+        ],
+        "armReach": [
+          8.6,
+          8.6
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            27,
+            40
+          ],
+          [
+            51,
+            64
+          ]
+        ],
+        "stance": 38,
+        "shoulders": [
+          [
+            33,
+            66
+          ],
+          [
+            59,
+            66
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          23,
+          69
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "1d08c9cfedbcd7136a47"
+      },
+      {
+        "outfit": "light-armor",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 66,
+        "shoulderSpan": 28,
+        "clothedSpan": 44,
+        "wrists": [
+          [
+            26,
+            75
+          ],
+          [
+            66,
+            75
+          ]
+        ],
+        "armReach": [
+          10.8,
+          10.8
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            24,
+            41
+          ],
+          [
+            50,
+            67
+          ]
+        ],
+        "stance": 44,
+        "shoulders": [
+          [
+            32,
+            66
+          ],
+          [
+            60,
+            66
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          20,
+          73
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "f53b955f8a703dcf2533"
+      },
+      {
+        "outfit": "medium-armor",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 67,
+        "shoulderSpan": 28,
+        "clothedSpan": 48,
+        "wrists": [
+          [
+            26,
+            75
+          ],
+          [
+            66,
+            75
+          ]
+        ],
+        "armReach": [
+          10,
+          10
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            24,
+            41
+          ],
+          [
+            50,
+            68
+          ]
+        ],
+        "stance": 45,
+        "shoulders": [
+          [
+            32,
+            67
+          ],
+          [
+            60,
+            67
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          20,
+          73
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "567871727680f09da699"
+      },
+      {
+        "outfit": "heavy-armor",
+        "neck": [
+          46,
+          61
+        ],
+        "shoulderY": 66,
+        "shoulderSpan": 29,
+        "clothedSpan": 47,
+        "wrists": [
+          [
+            26,
+            75
+          ],
+          [
+            67,
+            75
+          ]
+        ],
+        "armReach": [
+          10.8,
+          10.8
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            24,
+            41
+          ],
+          [
+            51,
+            68
+          ]
+        ],
+        "stance": 45,
+        "shoulders": [
+          [
+            32,
+            66
+          ],
+          [
+            61,
+            66
+          ]
+        ],
+        "headHeight": 36,
+        "height": 30,
+        "ratio": 1.2,
+        "outline": [
+          20,
+          73
+        ],
+        "visibleJaw": [
+          35,
+          53
+        ],
+        "lowestSkin": 61,
+        "iris": [
+          46,
+          48
+        ],
+        "mouth": [
+          42,
+          56
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "818d9f4342e0ebaee045"
+      }
+    ],
+    "checks": [
+      {
+        "hair": "crop",
+        "offset": [
+          -2,
+          -2
+        ],
+        "drop": [
+          0,
+          0
+        ],
+        "eyeX": [
+          0,
+          0
+        ],
+        "eyeY": [
+          -13,
+          -13
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "buzz",
+        "offset": [
+          -2,
+          -2
+        ],
+        "drop": [
+          0,
+          0
+        ],
+        "eyeX": [
+          -1,
+          -1
+        ],
+        "eyeY": [
+          -12,
+          -12
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "tied",
+        "offset": [
+          0,
+          0
+        ],
+        "drop": [
+          1,
+          1
+        ],
+        "eyeX": [
+          -3,
+          -3
+        ],
+        "eyeY": [
+          -11,
+          -11
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "curls",
+        "offset": [
+          1,
+          1
+        ],
+        "drop": [
+          0,
+          0
+        ],
+        "eyeX": [
+          -1,
+          -1
+        ],
+        "eyeY": [
+          -12,
+          -12
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "quiff",
+        "offset": [
+          -2,
+          -2
+        ],
+        "drop": [
+          0,
+          0
+        ],
+        "eyeX": [
+          -4,
+          -4
+        ],
+        "eyeY": [
+          -11,
+          -11
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "pageboy",
+        "offset": [
+          -2,
+          -2
+        ],
+        "drop": [
+          0,
+          0
+        ],
+        "eyeX": [
+          -4,
+          -4
+        ],
+        "eyeY": [
+          -11,
+          -11
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      }
+    ]
+  },
+  "feminine": {
+    "base": {
+      "trimColor": "rose",
+      "skin": "umber",
+      "hair": "curls",
+      "dye": "coal",
+      "eyes": "sun",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "scarf",
+      "fabric": "plum"
+    },
+    "benchmark": {
+      "outfit": "scarf",
+      "neck": [
+        44,
+        58
+      ],
+      "shoulderY": 63,
+      "shoulderSpan": 23,
+      "clothedSpan": 36,
+      "wrists": [
+        [
+          28,
+          72
+        ],
+        [
+          61,
+          72
+        ]
+      ],
+      "armReach": [
+        10.3,
+        10.3
+      ],
+      "foot": 91,
+      "soles": [
+        [
+          26,
+          39
+        ],
+        [
+          50,
+          63
+        ]
+      ],
+      "stance": 38,
+      "shoulders": [
+        [
+          33,
+          63
+        ],
+        [
+          56,
+          63
+        ]
+      ],
+      "headHeight": 35,
+      "height": 33,
+      "ratio": 1.06,
+      "outline": [
+        22,
+        72
+      ],
+      "visibleJaw": [
+        33,
+        59
+      ],
+      "lowestSkin": 59,
+      "iris": [
+        44,
+        48
+      ],
+      "mouth": [
+        39,
+        55
+      ],
+      "locksOnTorso": 0,
+      "deepestLock": 0,
+      "edgeInk": 0,
+      "edgeFill": 0,
+      "digest": "3aea051cdbed66012e27",
+      "waist": 72,
+      "hip": 77,
+      "torso": 14,
+      "leg": 14
+    },
+    "bodies": [
+      {
+        "outfit": "scarf",
+        "neck": [
+          44,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 23,
+        "clothedSpan": 36,
+        "wrists": [
+          [
+            28,
+            72
+          ],
+          [
+            61,
+            72
+          ]
+        ],
+        "armReach": [
+          10.3,
+          10.3
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            26,
+            39
+          ],
+          [
+            50,
+            63
+          ]
+        ],
+        "stance": 38,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            56,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          72
+        ],
+        "visibleJaw": [
+          33,
+          59
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          44,
+          48
+        ],
+        "mouth": [
+          39,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "3aea051cdbed66012e27"
+      },
+      {
+        "outfit": "vest",
+        "neck": [
+          45,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 27,
+        "clothedSpan": 39,
+        "wrists": [
+          [
+            28,
+            72
+          ],
+          [
+            66,
+            72
+          ]
+        ],
+        "armReach": [
+          10.3,
+          10.8
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            26,
+            40
+          ],
+          [
+            53,
+            66
+          ]
+        ],
+        "stance": 41,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            60,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          72
+        ],
+        "visibleJaw": [
+          34,
+          60
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          40,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "33beab580084d0f11bce"
+      },
+      {
+        "outfit": "court",
+        "neck": [
+          45,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 27,
+        "clothedSpan": 40,
+        "wrists": [
+          [
+            28,
+            73
+          ],
+          [
+            66,
+            73
+          ]
+        ],
+        "armReach": [
+          11.2,
+          11.7
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            27,
+            41
+          ],
+          [
+            54,
+            68
+          ]
+        ],
+        "stance": 42,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            60,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          72
+        ],
+        "visibleJaw": [
+          34,
+          60
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          40,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "3500147447290043d90f"
+      },
+      {
+        "outfit": "mantle",
+        "neck": [
+          45,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 26,
+        "clothedSpan": 41,
+        "wrists": [
+          [
+            28,
+            73
+          ],
+          [
+            65,
+            73
+          ]
+        ],
+        "armReach": [
+          11.2,
+          11.7
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            26,
+            41
+          ],
+          [
+            54,
+            68
+          ]
+        ],
+        "stance": 43,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            59,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          72
+        ],
+        "visibleJaw": [
+          34,
+          60
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          40,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "92dea1f8b8120258533a"
+      },
+      {
+        "outfit": "apron",
+        "neck": [
+          45,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 25,
+        "clothedSpan": 36,
+        "wrists": [
+          [
+            28,
+            71
+          ],
+          [
+            63,
+            71
+          ]
+        ],
+        "armReach": [
+          9.4,
+          9.4
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            28,
+            40
+          ],
+          [
+            50,
+            62
+          ]
+        ],
+        "stance": 35,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            58,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          23,
+          68
+        ],
+        "visibleJaw": [
+          34,
+          60
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          40,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "66cefcf13218077b4b72"
+      },
+      {
+        "outfit": "laurewind",
+        "neck": [
+          44,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 24,
+        "clothedSpan": 36,
+        "wrists": [
+          [
+            27,
+            73
+          ],
+          [
+            61,
+            73
+          ]
+        ],
+        "armReach": [
+          11.2,
+          11.2
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            27,
+            39
+          ],
+          [
+            48,
+            61
+          ]
+        ],
+        "stance": 35,
+        "shoulders": [
+          [
+            32,
+            63
+          ],
+          [
+            56,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          66
+        ],
+        "visibleJaw": [
+          33,
+          59
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          44,
+          48
+        ],
+        "mouth": [
+          39,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "c0c434c20809fff2e992"
+      },
+      {
+        "outfit": "light-armor",
+        "neck": [
+          45,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 27,
+        "clothedSpan": 40,
+        "wrists": [
+          [
+            28,
+            72
+          ],
+          [
+            66,
+            72
+          ]
+        ],
+        "armReach": [
+          10.3,
+          10.8
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            25,
+            41
+          ],
+          [
+            52,
+            66
+          ]
+        ],
+        "stance": 42,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            60,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          72
+        ],
+        "visibleJaw": [
+          34,
+          60
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          40,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "f8c40f22cd45ffd5ffd8"
+      },
+      {
+        "outfit": "medium-armor",
+        "neck": [
+          45,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 27,
+        "clothedSpan": 40,
+        "wrists": [
+          [
+            28,
+            72
+          ],
+          [
+            66,
+            72
+          ]
+        ],
+        "armReach": [
+          10.3,
+          10.8
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            25,
+            40
+          ],
+          [
+            51,
+            65
+          ]
+        ],
+        "stance": 43,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            60,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          72
+        ],
+        "visibleJaw": [
+          34,
+          60
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          40,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "f56665a70faf4a574880"
+      },
+      {
+        "outfit": "heavy-armor",
+        "neck": [
+          45,
+          58
+        ],
+        "shoulderY": 63,
+        "shoulderSpan": 27,
+        "clothedSpan": 42,
+        "wrists": [
+          [
+            28,
+            73
+          ],
+          [
+            66,
+            72
+          ]
+        ],
+        "armReach": [
+          11.2,
+          10.8
+        ],
+        "foot": 91,
+        "soles": [
+          [
+            25,
+            40
+          ],
+          [
+            51,
+            65
+          ]
+        ],
+        "stance": 43,
+        "shoulders": [
+          [
+            33,
+            63
+          ],
+          [
+            60,
+            63
+          ]
+        ],
+        "headHeight": 35,
+        "height": 33,
+        "ratio": 1.06,
+        "outline": [
+          22,
+          72
+        ],
+        "visibleJaw": [
+          34,
+          60
+        ],
+        "lowestSkin": 59,
+        "iris": [
+          45,
+          48
+        ],
+        "mouth": [
+          40,
+          55
+        ],
+        "locksOnTorso": 0,
+        "deepestLock": 0,
+        "edgeInk": 0,
+        "edgeFill": 0,
+        "digest": "5eb429f79d17638d685f"
+      }
+    ],
+    "checks": [
+      {
+        "hair": "sweep",
+        "offset": [
+          -1,
+          -1
+        ],
+        "drop": [
+          1,
+          1
+        ],
+        "eyeX": [
+          0,
+          0
+        ],
+        "eyeY": [
+          -10,
+          -10
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "curls",
+        "offset": [
+          2,
+          2
+        ],
+        "drop": [
+          1,
+          1
+        ],
+        "eyeX": [
+          0,
+          0
+        ],
+        "eyeY": [
+          -10,
+          -10
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "crop",
+        "offset": [
+          0,
+          0
+        ],
+        "drop": [
+          2,
+          2
+        ],
+        "eyeX": [
+          -2,
+          -2
+        ],
+        "eyeY": [
+          -10,
+          -10
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "braids",
+        "offset": [
+          -2,
+          -2
+        ],
+        "drop": [
+          1,
+          1
+        ],
+        "eyeX": [
+          -1,
+          -1
+        ],
+        "eyeY": [
+          -11,
+          -11
+        ],
+        "locks": [
+          13,
+          13
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "fountain",
+        "offset": [
+          -2,
+          -2
+        ],
+        "drop": [
+          1,
+          1
+        ],
+        "eyeX": [
+          -4,
+          -4
+        ],
+        "eyeY": [
+          -10,
+          -10
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      },
+      {
+        "hair": "coronet",
+        "offset": [
+          -3,
+          -3
+        ],
+        "drop": [
+          1,
+          1
+        ],
+        "eyeX": [
+          -4,
+          -4
+        ],
+        "eyeY": [
+          -10,
+          -10
+        ],
+        "locks": [
+          0,
+          0
+        ],
+        "edgeFill": 0,
+        "edgeInk": 0
+      }
+    ]
+  },
+  "images": {
+    "bodies": "8cd1ac3a6c6adb2bc88430a131cb4d2318958aaf78ab693cfec8ed79e632c87e",
+    "joins": "1cab346e81628c608f9a74bf75bfe566574e469bd0cf914bcdbd0e0bca8613f9"
+  }
+}
