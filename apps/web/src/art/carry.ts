@@ -347,8 +347,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   kobold: {
+    beside: ['shield', 'staff'],
     rest: [8, 5, 2],
-    lower: 2,
+    lower: 0,
     lightReach: [17, 18],
     angledTorch: true,
     size: 0.83,

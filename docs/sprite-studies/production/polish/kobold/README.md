@@ -6,6 +6,6 @@ The forward flame disappeared under the muzzle. Increasing reach alone separated
 
 The [joint and hand review](audit.json) covers 9378 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
 
-## Relaxed carry
+## Natural equipment
 
-The standard bent arm lost contact on slingCoat with a raised staff. The second illustrated reach restores at least 23 pixels of contact, leaves the narrow scarf visible and passes behind the muzzle and nostril ring. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+The muzzle hides much of the upright spear, so preserve the original supported spear and other paired grips. Only the large shield and staff need the extended short arm to clear the scarf and keep the crystal outside the jaw. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
