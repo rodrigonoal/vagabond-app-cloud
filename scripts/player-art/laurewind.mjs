@@ -66,7 +66,7 @@ for(const part of recipe.sources ?? [{name:id+'-laurewind',slots:[0,1]}]){
   hashes[part.name] = [sha(master),sha(read(source+'.md','utf8').replaceAll('\r',''))]
   const slot = i=>part.slots[i]
   const plates = extract(master,{
-    columns:part.slots.length, rows:1,
+    columns:part.columns ?? part.slots.length, rows:part.rows ?? 1,
     ratio(i,w,h){
       const size=recipe.sizes[slot(i)??0]
       return size>0?size/w:-size/h

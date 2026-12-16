@@ -1,0 +1,11 @@
+{
+  "id": "dwarf",
+  "stage": "audit",
+  "perFacing": 10674,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 1728,
+  "minimumContact": 20,
+  "errors": {},
+  "sha256": "f529f7fe984ac3daf1aacf0f1bba7caae28416a04aae8ec3d9263b15348508d4"
+}

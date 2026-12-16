@@ -310,7 +310,7 @@ for (const part of recipe.sources ?? [{ name: id + '-horizon', columns: 2, rows:
   hashes[part.name] = [sha(bytes), sha(read(source + part.name + '.md','utf8').replaceAll('\r',''))]
   const start = files.length
   const local = i => part.slots ? part.slots[i] : i + start
-  const sizesFor = i => sizes[local(i)] ?? sizes[local(0)]
+  const sizesFor = i => sizes[local(i)] ?? sizes[part.slots?.find(s => s != null) ?? start]
   const cells = extract(bytes, {
     columns: part.columns,
     rows: part.rows,

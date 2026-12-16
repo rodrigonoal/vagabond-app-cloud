@@ -18,7 +18,7 @@ Each cell lists the control outfit, neck x,y, skull height, shoulder span, waist
 | Ancestry | Masculine | Feminine |
 | --- | --- | --- |
 | [draken](../proportions/draken/survey.json) | dojo · 45,51 · 37 · 30 · 65 · 71 | light-armor · 44,49 · 36 · 28 · 64 · 70 |
-| [dwarf](../proportions/dwarf/survey.json) | mountainRunner · 47,58 · 40 · 41 · 73 · 77 | pathfinder · 48,56 · 38 · 37 · 72 · 76 |
+| [dwarf](../proportions/dwarf/survey.json) | mountainRunner · 47,58 · 40 · 41 · 73 · 77 | pathfinder · 48,56 · 38 · 34 · 72 · 76 |
 | [air-kindled](../proportions/air-kindled/survey.json) | updraft · 47,50 · 36 · 26 · 68 · 73 | mantle · 46,48 · 35 · 26 · 62 · 67 |
 | [human](../proportions/human/survey.json) | coat · 46,51 · 38 · 29 · 74 · 78 | court · 46,48 · 37 · 30 · 64 · 70 |
 | [fiend](../proportions/fiend/survey.json) | coat · 45,52 · 35 · 28 · 72 · 76 | vest · 44,49 · 34 · 26 · 65 · 70 |

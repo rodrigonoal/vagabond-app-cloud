@@ -1405,17 +1405,17 @@
       "page": "additions",
       "cell": 5,
       "size": [
-        66,
-        46
+        62,
+        38
       ],
-      "plate": "a8a44cf0a002b7805fc7c6cc035c22b2391fdabd6dd991aafaaf2c4c996368e3",
-      "mask": "0150824b32aab2fb51c9e41a5e426167b3f1b2c832d31a059e438702f5c99797",
+      "plate": "42cfecde492be1e49b981e9a712ecdab5271f8617e253b6aeba324264a74a764",
+      "mask": "8c8f2b7b353e7315210876bac263b65343f3e9e58b66b53be15a53cb849a7a70",
       "counts": {
-        "outline": 944,
-        "trim": 412,
-        "fixed": 554,
-        "skin": 154,
-        "fabric": 322
+        "outline": 887,
+        "trim": 237,
+        "skin": 131,
+        "fixed": 448,
+        "fabric": 179
       },
       "detached": [],
       "holes": []

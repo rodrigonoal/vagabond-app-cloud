@@ -6,7 +6,7 @@
     "renders": 21296,
     "changedPixels": 9529233
   },
-  "notes": "Clean-shaven profile plus all six illustrated beard choices for each of the fan and wild mane. Aligned each independently by the iris and verified the ball nose. Reassigned shadow clusters inside the cheeks, ears and nose to skin and separated the edge of the gold hood piping. Bouncy curls and the short brushed crest frame the two new feminine faces. Checked shoulder width, feet, all beard hems, wrist clearances and dye boundaries. See seven.png for the matching jaw profiles. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
+  "notes": "Clean-shaven profile plus all six illustrated beard choices for each of the fan and wild mane. Aligned each independently by the iris and verified the ball nose. Reassigned shadow clusters inside the cheeks, ears and nose to skin and separated the edge of the gold hood piping. Bouncy curls and the short brushed crest frame the two new feminine faces. Checked shoulder width, feet, all beard hems, wrist clearances and dye boundaries. See seven.png for the matching jaw profiles. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder. Refit the feminine Pathfinder on the compact Dwarf master. See ../../polish/dwarf for matched current portraits and both equipment facings.",
   "masters": {
     "dwarf-horizon": [
       "5e9bb52342237ea9d86db4bf9ceecc4891c4d7275ac46f80563582e8972d8de6",
@@ -15,12 +15,16 @@
     "dwarf-horizon-outfits": [
       "7b14acf24d075c6b64e53d407d6720506b32f8e6a5a79be4aff64c6e433081d5",
       "0056b3a1db4271f44aa31cddd494a51129092667ad3c7340249204bfc01618b9"
+    ],
+    "dwarf-compact": [
+      "d9ca15ac43139444e148818a2bac67baa1bdfb381a11bfb7ce24131c3641a303",
+      "54bdb1dae92780360365f964ad7c95a93a0eecf0fb8fa2be3fe39d5acd6d02ce"
     ]
   },
-  "recipeDigest": "501832d5347b8140c65cf086b54132fba3b1b20bec7c42e0dd31d97b22ac6e92",
+  "recipeDigest": "4a284dfdafef08261682447341be672c8aea6460054cfaafbb6b14dd1f3d8b66",
   "images": {
     "comparison.png": "7a178e39e7f472a723476caa7d1442308481f8121829aeb05d400af2a4d62b6b",
-    "raw.png": "a3430253dc9086705308b58d91f573ca224eaff7c4f490dcfa717875b68f7d98",
+    "raw.png": "735a6aa157997a34983634fb4609a189322a138d869ad93337462909cee863e1",
     "joins.png": "8330f3c752ac8ba7dac43e076bca7adf5a159887401c9afe905dee610c89c990",
     "details.png": "26187f58732cf284cea445285689869dd948381e4fef452d1e4bde9bd3e514b6",
     "fitting.png": "6b55045ce4739362b4c72727b47f5cfd4ef5f18ab6683649c94f5ccc97c384a7",
@@ -35,7 +39,7 @@
     "portrait-5.png": "492d5e36a3822fbbd908e58a88c2c63070750839f3997dfa5b164f540aa621cb",
     "portrait-6.png": "c1b5c5911c85f61e71fb2fb8a4aedf7ebdab342859fb0dd2f50c17a591354812",
     "portrait-7.png": "6932c8530cab5feeae54266637c88060d3bd168699092f72ed672bfc99a008d0",
-    "additions-masks.png": "525b0bdfc3e0358cd54854677336c516c1b50ddf8463c223a94f7d3176f574e9",
+    "additions-masks.png": "c739795f203c6cdb5fb4e69b4ba143a96bab06625bc669a02c9878d717f54675",
     "contrast.png": "3049c334c971d398b70cab86771894b9ff3da0cdf401bcd6061f4609e0953013",
     "tavern.png": "26d9558fb270ba597d49b7ebb9a85e5332cde57b56a1aa4a40ea1ce1d1a96af2",
     "field.png": "44979e05cbdd22c3aa9b6494277d1a61231f6a9af9e558e8c8cd07553ae8d7a4",

@@ -3,24 +3,24 @@
   "why": "Tun’s working apron hangs from crossed shoulder straps to a split knee guard. A single square front pocket and folded cuffs distinguish it from the plain belted leather cuirass and the diagonal sash of the mountain runner.",
   "feature": "Artisan's apron",
   "god": "The Servant",
-  "notes": "Selected the smith master after two prototypes covered the hand with the forked beard. Compared all 42 masculine cuts and jaw options. Rolled back the visible sleeve edge under the raised forearm. Revised six grips and checked the shoulder, beard clearance, broad feet and split apron with the project art director.",
+  "notes": "Selected the smith master after two prototypes covered the hand with the forked beard. Compared all 42 masculine cuts and jaw options. Rolled back the visible sleeve edge under the raised forearm. Revised six grips and checked the shoulder, beard clearance, broad feet and split apron with the project art director. Refit the two aprons on the compact Dwarf master. See ../../polish/dwarf for matched current portraits and both equipment facings.",
   "masters": {
-    "dwarf-laurewind-smith": [
-      "525bef2a7733aa2f17c3ebe5cb8085c9a65fd76f8e448dc39dbd2aaab99e2264",
-      "979e8ac771b57f0b4dcce911b2a1018ac8fbec241d1786b2707abc15d67c27c0"
+    "dwarf-compact": [
+      "d9ca15ac43139444e148818a2bac67baa1bdfb381a11bfb7ce24131c3641a303",
+      "54bdb1dae92780360365f964ad7c95a93a0eecf0fb8fa2be3fe39d5acd6d02ce"
     ]
   },
-  "recipeDigest": "425359ebaf32011d38acb8031d63b6b8746542b57a27828b8a68aea615aa04f9",
+  "recipeDigest": "b56fe3b5b450c28552dc8a586f5ec75ab54b116ad6e768ea8c623a6f2eaf7aba",
   "images": {
-    "bodies.png": "4f4338c90992ad204d1d294954b9773b76b4f770d07ab09cbb6d7caff0d1bfb1",
+    "bodies.png": "ed82a3e0aa097dcafba4f61c1e01082ab4b36f5bc0ff10a58b3d70a751f429c6",
     "screen.png": "cf51bbe92e5678edca270521e7e88e6e5e28bb5b706d92a58d23ff15d81e779b",
-    "joins.png": "d2a9f295b50838345f9b4c67332cc0a9640d50182c601e6273d71a86007e16e5",
+    "joins.png": "6eb4cf99eb522aea45b0e90f4661d77fa7ecc90d8f43249318f05091b72e68d8",
     "map.png": "9bc66da5ad6366dcbf951cd4ce6295d8418087910229307ecd93c2761f27e947",
     "editor.png": "8087513b8a0f000fa3492165b3eca041b8967ad412c08b487c2c69fabc667a32",
-    "raw.png": "ee6dce3c1ab071e0d3fbc56ec829dbe8be67e3fe531ee73a6dbc115c9154c79a",
+    "raw.png": "a40db1c513e749b866ceb1b650098b232e046d9e374481c76f885069bf81e687",
     "fitting.png": "9e4df8621a1bf3928dd2e4f8a3716bf0caecde4ed22f200ded73b6c038505a77",
     "details.png": "418cdeeaf8b1f93e0879fe623d62d2fc3189fc56cf2cb812563e1c6a26309904",
-    "swatches.png": "4f71e4b14b3fa5c0616deeda1ec6360d7202918e31fb14fc99c2717a2c31ea15",
+    "swatches.png": "8214e5bec877d5ed10a479dc5b99102bcb5999d2700141c5309cd9089bf2fbef",
     "gm.png": "215272ee3004ea267774a6fb547d5c0cbd951cd12d877314c581d07a76687e1b",
     "dyes-0.png": "013488eed560cc093ecd3a785e22d5668255102e46182e6b0eaf9dded2422933",
     "dyes-1.png": "092dfc462c2b9148d5269bfc6e06514bb8ca5864cfd794f96179c808aa8817f6",

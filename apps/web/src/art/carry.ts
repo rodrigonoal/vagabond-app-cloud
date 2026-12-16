@@ -81,6 +81,7 @@ type Stance = {
 }
 export const stances: Record<Origin, Stance> = {
   dwarf: {
+    lightReach: [17, 17],
     sleeve: 36,
     size: 0.91,
     arm: 1,
@@ -791,7 +792,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       const y = clamp(
         shoulder + lift + (reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
         -20,
-        92 - h,
+        (item === 'lantern' && id === 'dwarf' ? 89 : 92) - h,
       )
       const socket: Point = [x + dx, y + dy]
       const close = hand(index, socket, right, !!reach || (!!extendedLight && !right))

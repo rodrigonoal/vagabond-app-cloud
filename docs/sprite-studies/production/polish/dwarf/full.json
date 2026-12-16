@@ -1,0 +1,11 @@
+{
+  "id": "dwarf",
+  "stage": "full",
+  "perFacing": 53676,
+  "paired": 49032,
+  "lights": 9072,
+  "joins": 0,
+  "minimumContact": 20,
+  "errors": {},
+  "sha256": "d57dad967f29cc63889111d2c8dbe77efb09372a1be2dfac0737536224d6f753"
+}

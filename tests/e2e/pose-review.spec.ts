@@ -93,6 +93,10 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           outfit: options.outfit[ancestry === 'harpy' ? order[slot] : slot],
           hair: options.hair[slot % options.hair.length],
           ...(ancestry === 'harpy' && { hair: defaults.hair }),
+          ...(ancestry === 'dwarf' && {
+            outfit: options.outfit[[8,7,0,8,1,2,6,3,7][slot]],
+            hair: slot < 3 ? defaults.hair : options.hair[slot % options.hair.length],
+          }),
           ...(ancestry === 'goblin' && !i && { hair: 'cowl', outfit: 'habit' }),
           ...(ancestry === 'goblin' && i === 2 && { hair: 'hood', outfit: 'habit', fabric: 'teal' }),
           ...(ancestry === 'centaur' && (i === 6 || i === 7) && { hair: defaults.hair }),
