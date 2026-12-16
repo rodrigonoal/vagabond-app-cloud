@@ -487,7 +487,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'flame-kindled': {
+    beside: ['shield'],
     rest: [1, 7, 1],
+    lower: 0,
     lampBottom: 89,
     lightDrop: 3,
     lightReach: [18, 18],

@@ -2,10 +2,10 @@
   "id": "flame-kindled",
   "stage": "rest",
   "perFacing": 1404,
-  "paired": 324,
+  "paired": 1296,
   "lights": 0,
   "joins": 0,
-  "minimumContact": 29,
+  "minimumContact": 52,
   "errors": {},
-  "sha256": "33639ffb61187b793df79ea0b5e60822517d0bce81324a1ba78a0af8c0a99c19"
+  "sha256": "8997d8b0bf299aaf26228d16d4e425a96f52b61d9c8bb67e4e653b00a7006f9a"
 }
