@@ -30,6 +30,9 @@ function pigment(i,u,v,r,g,b) {
     return g > 224 && r > 220 ? 'v' : g > 146 ? 'u' : 't'
   if (g > 46 && g > r * 1.18 && b > r * 1.1 && g > b * .71)
     return g < 80 ? 'o' : g < 115 ? 'p' : g < 151 ? 'q' : 'r'
+  // The purple coat and tail follow the mane. Keep the cobalt stole separate.
+  if (id === 'centaur' && r > 46 && r > g * 1.15 && b > r * .8 && b < r * 1.58 && b > 53)
+    return r < 75 ? 'w' : r < 111 ? 'x' : r < 154 ? 'y' : 'z'
   if (b > 77 && b > r * 1.43 && b > g * 1.35)
     return b < 155 ? 'A' : b < 219 ? 'B' : 'C'
   if (r > 145 && g > 65 && g < r * .9 && b < 90 && b < g * .72)

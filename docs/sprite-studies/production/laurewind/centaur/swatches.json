@@ -1,0 +1,50 @@
+[
+  {
+    "gender": "masculine",
+    "masks": [
+      329,
+      264,
+      308
+    ],
+    "seeded": 40,
+    "plate": "01161d6fa629920ef248dcfcbca3393f4d1558f3a1dd0825f3eed9b005e3e63a",
+    "wrists": [
+      16,
+      56,
+      42,
+      56
+    ],
+    "x": 11,
+    "variants": 24,
+    "rendered": 240,
+    "minimum": [
+      207,
+      115,
+      175
+    ]
+  },
+  {
+    "gender": "feminine",
+    "masks": [
+      325,
+      136,
+      238
+    ],
+    "seeded": 40,
+    "plate": "726503545f70d07aba82aefc7983e2405625a1e5a3cb33efe7c0c9fbd455a9f5",
+    "wrists": [
+      18,
+      56,
+      42,
+      56
+    ],
+    "x": 13,
+    "variants": 24,
+    "rendered": 240,
+    "minimum": [
+      232,
+      56,
+      100
+    ]
+  }
+]

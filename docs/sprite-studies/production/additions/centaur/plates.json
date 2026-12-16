@@ -695,6 +695,25 @@
       ]
     },
     {
+      "source": "centaur",
+      "index": 16,
+      "page": "accessories",
+      "cell": 0,
+      "size": [
+        25,
+        13
+      ],
+      "plate": "48c22db162f69127b76975feea080f1ab7cd9cd7c69935c1258628e7e11faa29",
+      "mask": "89cd7fc8c5a462f3a975fc3ee23dd4acd8e225661aaa9ff9c54b19690325e8d0",
+      "counts": {
+        "outline": 69,
+        "trim": 119,
+        "fixed": 69
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
       "source": "beards",
       "index": 32,
       "page": "beards",

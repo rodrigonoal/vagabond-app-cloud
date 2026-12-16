@@ -1,0 +1,41 @@
+{
+  "id": "centaur",
+  "why": "The Seer’s archival stole runs along the flank over a bound folio of folded parchment. A curved panel clasps it to a soft shoulder mantle. The other sets use saddle bags, pelts, shields or a simple square caparison.",
+  "feature": "Scholar's mantle",
+  "god": "The Seer",
+  "notes": "Checked the folded stole against the withers and saddle roll in both directions. The illustrated underfold closes the gap below each raised wrist on all 18 garments. Verified the brushed forelock, beard, girth, four hooves and the clearance to the tail with the project art director.",
+  "masters": {
+    "centaur-laurewind": [
+      "034edd86855c785ffc5f2755d050cdfb41b4301eadb1a5d97445de0d6c56473d",
+      "0dacfae4d13afd04b587f92a973cd84db7019225f07b0a1eb3988e3300bfdde7"
+    ]
+  },
+  "recipeDigest": "8c3a5e42bada24c4abbd335236443780417bb8ad50e6cbca37fa48c31b65d1cf",
+  "images": {
+    "bodies.png": "74dcbdbe3e2333229214ca720b26141b943acb6c35ce9b8afe164a2619350c09",
+    "screen.png": "ca033dd08ef1d95bd46b0cb7b230760f55be9b8f6d2bb47b85d16c73abd94402",
+    "joins.png": "cec3e71e84377f5c1337ba2aafe0b8cc42c67051c0248102617d6da04dc18343",
+    "map.png": "f9ccdb482ec0a116ed40cc771a11a8c9d40dd989cd6c33f9292fc72d276c911b",
+    "editor.png": "6615d9566bd2c7c39fdcf344db13a7e890d4a9bfc41b41c10efde4b03ebded50",
+    "raw.png": "8a82a9327b63e57e712b246cc037144205731b23405e6c23c14ab5d550fde12c",
+    "fitting.png": "567ffdbfa688a8f079fd2d33348a1d3580d2bfe7789168344a24396a291926db",
+    "details.png": "ba0dbdffe567ffac18c2a1a16d481342bc0e82d9c4d0aabe483b5c3f370fbbf5",
+    "swatches.png": "e535e0ba9ae83ecbd623923c26b4dd4ba2d7310816955bbbdd477500bdecd85c",
+    "gm.png": "f725bec8aef9bfd03c5c8b3d008e33a9bd174b8413db49c24de9b5b3ef0746d4",
+    "dyes-0.png": "ab79e2d9cacda80cf2bca68d03b22312b86ef529565ba0f230baca50d8c10e3f",
+    "dyes-1.png": "4135e95c40914c4b9a1b1f9ad09d5aa9138a8c3a7e8780bdc8e1e7b5a79f7ab6",
+    "editor-0.png": "3117352f7dc1d1ba9d26a18134aaa2d5649ec2d69882dd9835a3a33a8ee3241a",
+    "editor-1.png": "27c47ed5230f4c5134fd766894f3c1954eb9972dd8c36e307ecf27a65a3b2b5e",
+    "portrait-0.png": "fa080a68415fee198a32101075e18107ffc6515d7ff308285b60916336fcb83b",
+    "portrait-1.png": "6eb662fc12dc2b6084c748bd62a400e12e00b6babda637f7ade8ff444f3d210a",
+    "portrait-2.png": "28cb423e87214324139b44f9f376f0ab0bc75457e83e2bcdda0e7b7276df058a",
+    "portrait-3.png": "075a4366000e5ab14005678b45da7e6c2019e469d54a9f72e921c54d207d3f1d",
+    "portrait-4.png": "4a773bc688dd3230c1c638b29c781f398e36b3c842c5566fe21e5fc25f54ae4f",
+    "portrait-5.png": "8d524f84cf95c6f1e27de937c8bd574a8d5e192b7edc1948d2aaf085dd01019b",
+    "portrait-6.png": "05334bb681511807d215a4eb28e456d8e944a25ea0678a8dd1da4a20e60f92c4",
+    "portrait-7.png": "56bd66971a3a10c4a0d98cd53d62649cb263ed4fa27b5f05be54f73116f4407c",
+    "tavern.png": "c20826d9bb6e6095716dffeee1ddd376bdaab4cf647660fd53c4083e1e97d054",
+    "field.png": "2807a130fb0d24e6b1902e503874923801c4d28c13e757917239b3f7bad12b50",
+    "cave.png": "ada818dfd5208714152c7a0530893afe85c1e7a596c38832789a4516cafebc28"
+  }
+}

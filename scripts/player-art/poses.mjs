@@ -67,6 +67,12 @@ const inspect = (p) => {
   const east = render(p, true)
   hash.update(west).update(east)
   const issues = check.finish()
+  // The lifted hand must never punch a rectangular window through the back.
+  if (ancestry === 'centaur' && (p.both || p.left)) {
+    for (let y = 60; y <= 66; y++)
+      for (let x = 40; x <= 48; x++)
+        if (!body[96 * (y + api.headroom) + x]) issues.add('open saddle cloth')
+  }
   if (arms.some((arm) => !arm.contact)) issues.add('detached sleeve')
   // A hand overlapping the hem can conceal a gap above the elbow.
   // The supporting sleeve is painted first for these two-handed poses.

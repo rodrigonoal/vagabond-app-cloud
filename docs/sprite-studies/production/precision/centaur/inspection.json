@@ -6,7 +6,8 @@
     "Removed coat dye from the saddle straps and gold edges. Limited leather accents to the packs, restored continuous embroidery on the riding coats and kept the round pins and clasps fixed.",
     "Rechecked the dark edge behind the right ear on the last head and kept isolated collar shadows out of the cloth channels.",
     "The flatter jaws shared frontal moustaches and nearly identical short beard depths. Registered centaur-jaws per mouth. Confirmed each smile, ear, braid, collar and hand with all sixteen cuts.",
-    "The spots option now contrasts the actual painted ear interiors. Shifted the freckles and tapered paint away from the rising beard tips. Marking samples follow the selected hair. Separated the leather coat, metal pauldron and full barding and reclassified ten isolated clothing keys. Checked the saddlebags, legs and tail separately."
+    "The spots option now contrasts the actual painted ear interiors. Shifted the freckles and tapered paint away from the rising beard tips. Marking samples follow the selected hair. Separated the leather coat, metal pauldron and full barding and reclassified ten isolated clothing keys. Checked the saddlebags, legs and tail separately.",
+    "Inspected Centaur 16, the shadow and accent cloth under the lifted wrist, against the illustrated underfold. See the bow-fit comparisons in additions."
   ],
   "combinations": 5880,
   "browser": "  1 passed (22.2s)",
@@ -725,6 +726,26 @@
           1
         ]
       ],
+      "status": "reviewed"
+    },
+    {
+      "source": "centaur",
+      "index": 16,
+      "page": "accessories",
+      "cell": 0,
+      "size": [
+        25,
+        13
+      ],
+      "plate": "48c22db162f69127b76975feea080f1ab7cd9cd7c69935c1258628e7e11faa29",
+      "mask": "89cd7fc8c5a462f3a975fc3ee23dd4acd8e225661aaa9ff9c54b19690325e8d0",
+      "counts": {
+        "outline": 69,
+        "trim": 119,
+        "fixed": 69
+      },
+      "detached": [],
+      "holes": [],
       "status": "reviewed"
     },
     {

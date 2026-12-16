@@ -493,6 +493,9 @@
         "headsBrief": "0232090b6a715223d4e130fb897cc70fafbb5021d4344f82ce5df4e0541e8da2",
         "heads": "66e810375b3c0919dabebee0038cbb2a651464d6bca8a3b1a30b2d2fab258920",
         "civilian": "ee5f2e37754b73ba400a053ab160a3f6194837f95ce1c6cdc8009cb33f9a1d5b",
+        "underfoldSource": "a49161c2c887739c625edc51f10f6f30b05d3e74094c78efc966460106156853",
+        "underfoldBrief": "4f10f3d245ff48a3be05f056d273d56991645737963a0f84ff62d23e89e279db",
+        "underfold": "48c22db162f69127b76975feea080f1ab7cd9cd7c69935c1258628e7e11faa29",
         "facialHairSource": "82c3c0afbf1593143d9eac9a59b685dfc3b0a12c4f9260767ed24c46926ffab7",
         "facialHairBrief": "38ccf92715a16cd423a9911f52977abe0ca54fcf2e6daac2e2d924564f81caca",
         "facialHair": "2fa3570492efecbde5a1a5e1f00f6152225c19be405df388a18517ed094f57d3"
@@ -920,11 +923,11 @@
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 762,
+      "assets": 763,
       "byPage": {
         "heads": 232,
         "garments": 314,
-        "accessories": 32,
+        "accessories": 33,
         "gestures": 32,
         "beards": 96,
         "shared": 56

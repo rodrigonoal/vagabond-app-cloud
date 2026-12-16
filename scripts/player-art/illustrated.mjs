@@ -660,6 +660,23 @@ if (recipe.underlay) {
   result.tailsBrief = sha(src('-tails.md').toString('utf8').replaceAll('\r', ''))
   result.tails = sha(serialize(sections))
 }
+if (id === 'centaur') {
+  // The lifted hand reveals the draped cloth between rider and croup.
+  const master = src('-underfold.png')
+  const [panel] = extract(master, {
+    columns: 1,
+    rows: 1,
+    ratio: (_, W) => 25 / W,
+    color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
+    material: (i, u, v, r, g, b) => g < 48 ? '0' : g < 95 ? '2' : 'o',
+  })
+  check([panel])
+  write(join(staging, 'lining.txt'), serialize([panel]))
+  put(id, 16, [panel])
+  result.underfoldSource = sha(master)
+  result.underfoldBrief = sha(src('-underfold.md').toString('utf8').replaceAll('\r', ''))
+  result.underfold = sha(panel)
+}
 if (recipe.lining) {
   const {
     width,

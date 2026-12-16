@@ -409,6 +409,14 @@ export const harpyTalons = [43, 43, 44, 44, 43, 43, 44, 44]
 // the optional panel beneath the lifted hand use native pose coordinates.
 type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
+  // Back panel under the Centaur's far wrist. The two outriding suits
+  // have lower cuffs than the short sleeves and armor.
+  centaur: Object.fromEntries(
+    [[32,54],[29,51],[30,54],[30,54], [28,51],[29,50],[30,51],[29,51],
+     [30,54],[29,54],[28,54], [29,54],[28,54],[28,54], [],
+     [29,56],[29,56], [26,52],[26,52]]
+      .flatMap(([x, y], slot) => x ? [[slot, { lining: [16, x, y] } satisfies Cuff]] : [])
+  ),
   // Slot 14 is the additional illustrated costume, already at native scale.
   // The short cape ends just under the resting hand.
   'spark-kindled': { 14: { lining: [16, 54, 57] } },
