@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 68,
+  "combinations": 7140,
+  "colors": {
+    "renders": 21476,
+    "changedPixels": 6854470
+  },
+  "notes": "Matched the original single-eye face and extended the hair dye into the shaved temple of fan. Registered each earring at the lower lobe and split the flowing locks behind the collar. Checked mask boundaries at the poncho, wrap and divided skirt. Both facings preserve the eye and separate the hair from the ear.",
+  "masters": {
+    "elf-horizon": [
+      "551637fe44d8bc02d07e8f9ed3716fdf88340df9399e0d43eab40ebee0fd8494",
+      "5e951c06e122a121049d658dfa100737c8e7441fc4e9a935fdb9cb64fd00894e"
+    ]
+  },
+  "recipeDigest": "dc9954ab91fdffba52cfb89c71f42fd15fb4a1c6ea923fa2d59f18c47c145e63",
+  "images": {
+    "comparison.png": "4de80940c636e860ffa5b9e7fc8b397d23c9fe88d96227d6f562f3d9bbd9a760",
+    "raw.png": "72fdf4ac342829e7aeca08b9b41dc51097a50c0eacfc76db9e37dccd5ac5e80b",
+    "joins.png": "9f148278c85983c4dc59305442ae4f2b51deb800019076802b555adb3fdf2f65",
+    "details.png": "cc356c03846f431464ba11d9f9631507a12021570dc8de88b52a724854d9b222",
+    "fitting.png": "07fbbe5a7d0d4f7548d3ba95fe2858948c9989f0f60dcecaeb266339408f8a40",
+    "gm.png": "8cb24ac57e105c2171d3949dfde8252cd8a5fb9e568f97a4b9ec11f89562b054",
+    "editor-0.png": "8696b7e9d1cfc86dbccc0f051f2b281c92e0ec5bf762ea10bad0fb8f0373a1dd",
+    "editor-1.png": "99c16b2a25ae38b756b2bfbe0a820e7afa8d23aea48ad6b964b6511d88b62ec8",
+    "portrait-0.png": "27f945a7f8f4375d548d90c11632819f1081929cddac5894bac05c1f707d5d6f",
+    "portrait-1.png": "4ae1919c036694dc0a0776b95a09e2dad6624fffb80152ad80bc9bf70a29bbb3",
+    "portrait-2.png": "bcf0f24cfeb96977d2ea1b1e6c642c8853f48b09eb2b97c8b62fb6d50ee0828b",
+    "portrait-3.png": "eda67a9e9d37c879804de89396a8a6f96bf5d4015e5cafb31b50037239a0b1ef",
+    "portrait-4.png": "d0389580da88a83c4e0bfe21248305069b4a7f95377a27cd9fae337724bcf86c",
+    "portrait-5.png": "d3a2de71be455c7304d4903376f46d5a9da919f17ee1a0970802aec33eafb4d7",
+    "portrait-6.png": "18530ffe94c106216d5eb93268a7a787c844a9cf430d5bb69e5c2fb47cdf5a5c",
+    "portrait-7.png": "865950c841a9476896be1dc8ed5b6ac85e8f0e8d0fbb4d86727b78210d359c3b",
+    "additions-masks.png": "1958dac60d380aa181753980522c00c22f9187998a37dc295c0996594017b9d3",
+    "contrast.png": "985faaef441f531ed7fd3513028867f62c2b44e05aa8fb5e4f435dc377c2b0cb",
+    "tavern.png": "89e869af2af7473a3af2f8dbde5976bef6649419acc529b89bb67bf725fafb43",
+    "field.png": "5186173465bd53ce23406ae4349318a6cf4fa99183fd09e71b922107c276b3a0",
+    "cave.png": "18b8210e273723e17a28f3fd3d7b38c1f1bc6731854d656260e4baad9101566c"
+  }
+}

@@ -31,6 +31,7 @@ function pigment(i, u, v, r, g, b) {
   if (recipe.purple) {
     if (head) {
       if (g > 74 && g > r * 1.42 && g > b * 0.79) return 's'
+      if (id === 'elf' && i === 1 && r > 83 && b > r * 0.6 && b > g && u > 0.45 && v > 0.4) return 'w'
       if (b > r * 0.78 && b > g * 0.99 && b > 53)
         return r < 66 ? 'w' : r < 91 ? 'x' : r < 143 ? 'y' : 'z'
       if (id === 'human' && i === 0 && v < 0.44 && r > 80) return 'f'

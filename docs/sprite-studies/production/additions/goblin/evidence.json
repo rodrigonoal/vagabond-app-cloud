@@ -33,5 +33,9 @@
     "field.png": "948798acc4e62f5ef277d3f81b61d78211d2365293a9ac22db3161b104929ef1",
     "cave.png": "2000bbbea6a81a7f774f16de99966e61de3f514b978a46cb43985a76d094d187",
     "crest.png": "f2c05655608f7e999416a3c582dec1959e370ca61649f581f31f3698f309e8ba"
+  },
+  "colors": {
+    "renders": 16978,
+    "changedPixels": 7681727
   }
 }

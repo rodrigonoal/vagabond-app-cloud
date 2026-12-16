@@ -38,5 +38,9 @@
     "tavern.png": "d04d17211809f614df97e32e0a6959e86c16e90350f3ed6123b8cd26618a8d47",
     "field.png": "7deff811dea73f2b5925b49194a8953e54b5faf43edf82fabee2e2de40f2a7ec",
     "cave.png": "8f055138b7f0b09b43b8835b6017872110b7d96ba85c0b52a2c4f7b85d33c780"
+  },
+  "colors": {
+    "renders": 59004,
+    "changedPixels": 21326724
   }
 }
