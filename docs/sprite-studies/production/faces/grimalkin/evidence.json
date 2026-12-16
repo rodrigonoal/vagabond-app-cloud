@@ -1,0 +1,25 @@
+{
+  "id": "grimalkin",
+  "samples": 288,
+  "browser": 48,
+  "images": {
+    "before.json": "dc9df4bf58b34ea3a4c049f1cedb8fb4c84748e4394530274035528491f56ee4",
+    "before.png": "6c3140d7fd40156b7e8a609fe22331004fc2023ef51b591aaf0fac9a59ef88b0",
+    "native.json": "65120d6e64cb055a0724210abf10276a2a462a52fa64378e802e93eadb4e812f",
+    "native.png": "66a052ad5a374a3c2de5dcd296461412a082225553b94758cce76789f349629b",
+    "gm.png": "f7bcedb1f9bb6462e45212f9575d6a9c84a49a2337ea276b0da88a133ebef47e",
+    "masculine.png": "e9615cf20f31edcfd46098bb40334296f6837621a85187c710ceab9ce770279f",
+    "feminine.png": "92d76746db44fd219d6af3f168bada639ee739b109d9625ae87696267be6ae88"
+  },
+  "history": {
+    "additions": {
+      "inspection": "44167c9c806d632b80571de8a526d934ef18d765fe75abeadff11e27b5f16bbe",
+      "review": "6f566a09d20caf2d49371ac23b77c8389c9b5d30a2e0dbf9c04aa1133c2c7f7f"
+    },
+    "laurewind": {
+      "inspection": "e0fbdb725c8db39552e5a44f09ea6fd80353b53eb40925e313cf3eeaf06e8495",
+      "review": "61a6ea8bcf681a87812ee047657871505b6cd48ba5432edefab6231c4d270007"
+    }
+  },
+  "note": "Each earring now follows the edge of the inner ear. Moved the glint past the ear highlight on the pale lynx and both new feminine cuts. The pendant hangs below its separate piercing. The tabby pattern stays on the original fur planes."
+}

@@ -266,6 +266,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       velvetLoop: {rings: [14, 'eye', 12, -13], paint: [6, 'eye', 8, 1, 6]},
     },
   ],
+  'grimalkin': [
+    {
+      tuft: {rings: [14, 'eye', 23, -10], jewel: [3, 'eye', 22, -8, 7]},
+      sweep: {rings: [14, 'eye', 21, -11], jewel: [3, 'eye', 20, -9, 7]},
+      tips: {rings: [14, 'eye', 23, -10], jewel: [3, 'eye', 22, -8, 7]},
+      sides: {rings: [14, 'eye', 23, -11], jewel: [3, 'eye', 22, -9, 7]},
+      lynxTufts: {rings: [14, 'eye', 25, -7], jewel: [3, 'eye', 24, -6, 7]},
+      leonine: {rings: [14, 'eye', 22, -6], jewel: [3, 'eye', 21, -4, 7]},
+    },
+    {
+      sweep: {rings: [14, 'eye', 22, -11], jewel: [3, 'eye', 21, -9, 7]},
+      crop: {rings: [14, 'eye', 22, -10], jewel: [3, 'eye', 21, -8, 7]},
+      tuft: {rings: [14, 'eye', 19, -13], jewel: [3, 'eye', 18, -11, 7]},
+      curls: {rings: [14, 'eye', 21, -10], jewel: [3, 'eye', 20, -8, 7]},
+      ruffPlait: {rings: [14, 'eye', 22, -8], jewel: [3, 'eye', 21, -6, 7]},
+      snowCat: {rings: [14, 'eye', 22, -7], jewel: [3, 'eye', 21, -5, 7]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {
