@@ -9,6 +9,7 @@ import { alchemyItems, trinketSuggestions } from '@vagabond/rulebook/magic'
 import { englishTrinketSuggestions } from '@vagabond/rulebook/magic-en'
 import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 import { check, skills } from './choices'
+import { handLights } from './hand-lights'
 import type { Decisions, Hand, Grip, IssueReporter, Purchase, Skill } from './choices'
 import type { deriveAbilities } from './abilities'
 import { deckItem } from './card-draw'
@@ -168,11 +169,6 @@ function packSupplyForInventory(entry: Purchase, state: Decisions, legacyPackLot
     || stored > quantity - Math.floor(spent / legacy.materialValue) || note && quantity === 0 ? legacy : entry
 }
 
-// A carried lamp is available in the hand picker, never auto-equipped.
-export const handLights = {
-  torch: 'torch torch-basic torch-frigidflame torch-repel-beast torch-sentry',
-  lantern: 'lamp lantern bullseye-lantern hooded-lantern',
-}
 const lights = new Set(Object.values(handLights).flatMap((ids) => ids.split(' ')))
 
 export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter, legacyPackLots = false) {

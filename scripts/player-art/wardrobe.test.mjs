@@ -178,30 +178,31 @@ test('the Lepus inner ear pattern leaves the collar, cuffs and cream muzzle unto
 
 test('the cowl and overskirt cannot tint either Harpy talon', async () => {
   const { render } = await import('../sprite-render.mjs')
-  for (const [gender, expected] of [['masculine', 100], ['feminine', 93]]) {
-    const base = {ancestry:'harpy', gender}
+  const sky = json('apps/web/src/art/atlas/harpy-poses.json').bodies.sky
+  for (const [i, expected] of [57, 59, 131, 131].entries()) {
+    const base = {ancestry:'harpy', gender: i % 2 ? 'feminine' : 'masculine'}
     const { defaults, additions } = api.catalog(base)
-    const plate = library.harpy.plates.split('\n\n')[gender === 'masculine' ? 4 : 5].split('\n')
-    // Both feet start at local row 30. The flying skirt clears the rear
-    // toes after row 31. Include the outer prong at x = 57 on the scout.
-    const toe = (x,y) => y >= 30 && x < 36 && (gender === 'masculine' || y > 31 || x < (y===30 ? 28 : 30))
-    const talons = plate.flatMap((row,y)=>[...row].flatMap((key,x)=>
-      toe(x,y) && 'DEF'.includes(key) ? [[x+24,y+42,'DEF'.indexOf(key)+13]] : []))
+    const plate = sky.plates.split('\n\n')[i].split('\n')
+    const toeLine = i < 2 ? 82 : 91
+    const talons = plate.slice(-14).flatMap((row,y)=>[...row].flatMap((key,x)=>
+      'DEF'.includes(key) ? [[x-sky.socket[i],y+toeLine-14,'DEF'.indexOf(key)+13]] : []))
     assert.equal(talons.length,expected)
     for (const trimColor of ['ice','rose','indigo']) {
       const appearance = {...defaults, hair:additions[0], outfit:additions[2], trimColor}
-      let layer, pigment
+      let layer, pigment, origin
       const gold = []
-      render({...base, appearance}, false, {
+      const grid = render({...base, appearance, ...(i >= 2 && {right:'sword'})}, false, {
+        pose(p) { origin = p.neck[0] },
         layer(name) { layer = name },
         index(key) { pigment = key },
         pixel(x,y) {
-          if (layer !== 'body' || !toe(x-24,y-42)) return
-          if (pigment >= 13 && pigment <= 15) gold.push([x,y,pigment])
-          assert.ok(pigment < 73 || pigment > 77, 'trim on claw at ' + [x,y])
+          if (layer === 'body' && y >= toeLine - 14 && pigment >= 13 && pigment <= 15)
+            gold.push([x-origin,y,pigment])
         },
       })
       assert.deepEqual(gold,talons)
+      for (const [x,y,t] of talons)
+        assert.equal(grid[(y+api.headroom)*96+x+origin], [0xce691a,0xf99c2d,0xffd460][t-13])
     }
   }
 })

@@ -50,8 +50,10 @@ function capture(p) {
   const [, ny] = neck
   const hand = (h) => [h.x, h.y]
   const arm = (h) => Number(Math.hypot(h.x - h.sx, h.y - h.sy).toFixed(1))
-  const sole = body.filter(([, y]) => y >= foot - 3).map(([x]) => x)
-  const base = body.filter(([, y]) => y >= foot - 6).map(([x]) => x)
+  // Tucked feet hang above the standing registration line.
+  const toes = p.ancestry === 'harpy' && !p.left && !p.right ? foot - 9 : foot
+  const sole = body.filter(([, y]) => y >= toes - 3).map(([x]) => x)
+  const base = body.filter(([, y]) => y >= toes - 6).map(([x]) => x)
   const opaque = new Set(body.map(([x, y]) => y * 96 + x))
   const onBody = front.filter(([x, y, k]) => opaque.has(y * 96 + x) && k >= 58 && k <= 61)
   const chin = skull.length ? Math.max(...skull.map(([, y]) => y)) : null
@@ -147,7 +149,7 @@ for (const ancestry of subjects.length ? subjects : ancestryIds) {
       for (const row of checks) assert.equal(row.edgeFill, 0, ancestry + ' ' + row.hair)
     }
     const measures = control
-      ? { waist, hip, torso: waist - benchmark.neck[1], leg: benchmark.foot - hip }
+      ? { waist, hip, torso: waist - benchmark.neck[1], leg: benchmark.foot - hip - (ancestry === 'harpy' ? 9 : 0) }
       : {}
     records[gender] = { base, benchmark: { ...benchmark, ...measures }, bodies, checks }
     if (!check)

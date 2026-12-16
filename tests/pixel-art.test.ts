@@ -53,7 +53,9 @@ test('all identities have compatible defaults, including legacy and changed iden
       const { options, defaults } = catalog(identity)
       for (const [field, values] of Object.entries(options))
         expect(values, ancestry + ' ' + field).toContain(
-          field === 'wingColor' ? defaults.wingColor ?? defaults.dye : defaults[field as keyof typeof defaults]
+          field === 'wingColor' ? defaults.wingColor ?? defaults.dye :
+            field === 'secondaryColor' ? defaults.secondaryColor ?? options.secondaryColor[0] :
+            defaults[field as keyof typeof defaults]
         )
       expect(normalizeAppearance(identity)).toEqual(defaults)
     }
@@ -231,6 +233,7 @@ test('1024 seeds per base are reproducible, coordinated and valid before normali
       for (let seed = 0; seed < 1024; seed++) {
         const a = randomAppearance(p, seed)
         const wrong = keys.find((key) => {
+          if (key === 'secondaryColor' && a.outfit !== 'laurewind') return a.secondaryColor !== undefined
           const value = key === 'wingColor' ? a.wingColor ?? a.dye : a[key]
           return !(options[key] as readonly string[]).includes(value)
         })

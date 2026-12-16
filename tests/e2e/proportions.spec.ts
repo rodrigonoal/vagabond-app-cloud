@@ -45,9 +45,11 @@ for (const ancestry of process.env.VAGABOND_BODY_REVIEW?.split(',') ?? []) {
       const labels = await buttons.evaluateAll((items) => items.map((item) => item.getAttribute('title')))
       expect(labels.slice(-3)).toEqual(['Armadura leve', 'Armadura média', 'Armadura pesada'])
       const canvas = editor.locator('.look-preview canvas')
-      for (const [index, outfit] of clothes.entries()) {
-        await buttons.nth(index).click()
-        await expect(buttons.nth(index)).toHaveAttribute('aria-pressed', 'true')
+      const sample = process.env.VAGABOND_BASE_WARDROBE ? clothes.filter(c => c !== 'laurewind') : clothes
+      for (const [index, outfit] of sample.entries()) {
+        const button = buttons.nth(clothes.indexOf(outfit))
+        await button.click()
+        await expect(button).toHaveAttribute('aria-pressed', 'true')
         saved.push(await canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL()))
         await canvas.screenshot({ path: info.outputPath(ancestry, gender + '-' + index + '.png') })
         if (index === 0) await editor.screenshot({ path: info.outputPath(ancestry, gender + '.png') })

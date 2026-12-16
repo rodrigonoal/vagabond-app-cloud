@@ -2,7 +2,8 @@ import type { GearItem } from '@vagabond/rulebook/gear'
 import { namedRelicBase } from './relic-equipment'
 import { handLoadout } from './gear-actions'
 import type { Decisions } from './choices'
-import { handLights, type deriveGear } from './gear'
+import type { deriveGear } from './gear'
+import { handLights } from './hand-lights'
 import type { Identity } from './appearance'
 
 const groups = {

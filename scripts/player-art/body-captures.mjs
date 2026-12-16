@@ -26,7 +26,7 @@ for (const ancestry of only.length ? only : ancestryIds) {
   const rows = ['masculine', 'feminine'].map((gender) =>
     api
       .catalog({ ancestry, gender })
-      .options.outfit.map((_, n) => PNG.sync.read(read(src + gender + '-' + n + '.png')))
+      .options.outfit.filter(v => !process.env.VAGABOND_BASE_WARDROBE || v !== 'laurewind').map((_, n) => PNG.sync.read(read(src + gender + '-' + n + '.png')))
   )
   const { width: w, height: h } = rows[0][0]
   const strip = new PNG({ width: w * Math.max(...rows.map((r) => r.length)), height: 2 * h })

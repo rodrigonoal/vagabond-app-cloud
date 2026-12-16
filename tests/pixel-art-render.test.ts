@@ -253,7 +253,8 @@ test('all offered options leave distinct pixels on their intended base', () => {
           }
           continue
         }
-        const outfit = key === 'trimColor' ? options.outfit.find((o) => hasTrim(p, o))! : defaults.outfit
+        const outfit = key === 'secondaryColor' ? 'laurewind' :
+          key === 'trimColor' ? options.outfit.find((o) => hasTrim(p, o))! : defaults.outfit
         const rendered = values.map((value) =>
           raster({ ...p, appearance: { ...defaults, hair, outfit, [key]: value } }).join('|')
         )
@@ -375,7 +376,8 @@ test('clothing trim leaves the Harpy talons gold on every outfit', () => {
       const pair = (['gold', 'jade'] as const).map((trimColor) =>
         raster({ ...p, appearance: { ...defaults, outfit, trimColor } })
       )
-      const feet = (headroom + 86) * 96
+      const feet = (headroom + 78) * 96
+      expect(pair[0].slice(feet).some(Boolean)).toBe(true)
       expect(pair[0].slice(feet)).toEqual(pair[1].slice(feet))
       expect(pair[0].some((c, i) => c !== pair[1][i])).toBe(hasTrim(p, outfit))
     }
@@ -526,7 +528,13 @@ test('every haircut preserves the skull dimensions, neck, shoulder line and foot
               measures.add(JSON.stringify([anatomy, neck, near, far, face.chin]))
             }
           )
-          expect(Math.floor(grid.findLastIndex(Boolean) / 96), label).toBe(headroom + 91)
+          const flying = ancestry === 'harpy'
+          expect(Math.floor(grid.findLastIndex(Boolean) / 96), label).toBe(headroom + (flying ? 82 : 91))
+          if (flying) {
+            expect(grid.every((c, i) => !c || (i % 96 > 0 && i % 96 < 95)), label).toBe(true)
+            const landed = raster({ ...p, right: 'sword', appearance: { ...defaults, hair, outfit } })
+            expect(Math.floor(landed.findLastIndex(Boolean) / 96), label).toBe(headroom + 91)
+          }
           expect(grid.findIndex(Boolean), label).toBeGreaterThanOrEqual(96)
         }
         expect(measures.size, [ancestry, gender, outfit].join(' ')).toBe(1)
