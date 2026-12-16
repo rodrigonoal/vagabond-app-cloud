@@ -136,6 +136,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   harpy: {
+    beside: ['staff', 'shield'],
     rest: [1, 3, 1],
     lower: 0,
     size: 0.86,
@@ -768,10 +769,10 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       const extended = folded && p.both && forward && x <= cx - 12
       if (wingPass === 'primaries') {
         const prop=forward?p.right:p.both?p.right:p.left
-        const base=prop==='shield'?4:p.both?2:prop==='lantern'||prop==='torch'?0:6
+        const base = prop === 'shield' || prop === 'lantern' || prop === 'torch' ? 0 : p.both ? 2 : 6
         const fan=birds.fans[base+Number(!forward)]
         const wide=fan[0].length
-        const root=prop==='shield'?x+(forward?-4:4):forward?Math.min(x+6,cx-14):Math.max(x-4,cx+14)
+        const root = prop === 'shield' ? x + (forward ? -2 : 2) : forward ? Math.min(x + 6, cx - 14) : Math.max(x - 4, cx + 14)
         const level=prop==='shield'?Math.min(y,63):Math.min(60,y+1)
         draw(fan,root-(forward?wide-5:4),level,wide,fan.length,0,0,0)
         if (extended) {

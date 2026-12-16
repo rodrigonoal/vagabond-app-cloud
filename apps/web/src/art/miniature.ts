@@ -785,7 +785,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   equipmentPass = true
   if (!headOnly) {
     const stance = stances[id]
-    const lightPaint = stance.lightReach && (p.left === 'torch' || p.right === 'torch')
+    const lightPaint = (stance.lightReach || avian) && (p.left === 'torch' || p.right === 'torch')
       ? painter(b, pigments, (i, j) => behindFace(i, j, true))
       : undefined
     carry(birdPaint, loadout, pose, b, a.outfit, id, stance, avian ? 'grip' : undefined, lightPaint)

@@ -2,10 +2,10 @@
   "id": "harpy",
   "stage": "full",
   "perFacing": 53676,
-  "paired": 49032,
+  "paired": 48816,
   "lights": 9072,
   "joins": 0,
   "minimumContact": 154,
   "errors": {},
-  "sha256": "cd9c67d10b3c5e8f210cb2c037075205746c86ee5d37018a312f727c17ef6610"
+  "sha256": "64fcefb6b55c3137f6bb2558498e2cbb7ea5a012d6cb9dc8ca40b6f3fadf5a85"
 }

@@ -6,6 +6,6 @@ The garment samples previously dropped the pose and reduced the full span into e
 
 Review [all nine looks](ward.png) on each base, [both facings](gm.png) and [Diorama](diorama.png). The [separate hand lights](lights.png) compare off and on side by side. [Real editor](light-portrait.png) and [projected cavern](light-cavern.png) compare 398a5310 first with the current state second. The first hand light in every pair is extinguished. Both hands holding light still use the grounded pose. See [combinations](audit.json) and [full equipment matrix](full.json).
 
-## Relaxed carry
+## Natural equipment
 
-The forward folded wing clipped the large shield view by one pixel in four garments at the first test position. Moving the resting grip two pixels inward left the full feather tip on the canvas. Kept the original raised bow height. Unarmed flight remains unchanged. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+[Compare the grounded wings](fold.png) with the trial on the left and final on the right. Kept the original torso, garment and feet. Moved only the illustrated free arm one pixel inward and three down. The palm and cuff overlap the skirt and its feathers fall behind. Kept the original support for large blades. The side staff and compact shield preserve the tunic, with a folded fan behind the shield. The plume no longer obscures a lit torch. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
