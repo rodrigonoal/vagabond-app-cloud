@@ -4,9 +4,9 @@
   "combinations": 6720,
   "colors": {
     "renders": 10716,
-    "changedPixels": 5723029
+    "changedPixels": 5720008
   },
-  "notes": "New jet crown, breaking wave, pools and high water globe matched the original fin ears. The mint irises needed a separate key from lime skin. Kept foam and speculars white. Both bow poses initially lost contact with the bare arm at the shoulder. Corrected the upper arm mask and moved the two wrist origins in reefDiver and surfSilk. Confirmed the joins, droplets, surf hem and sash in both directions in the editor, GM grid and environments. Separate director pass accepted.",
+  "notes": "New jet crown, breaking wave, pools and high water globe matched the original fin ears. The mint irises needed a separate key from lime skin. Kept foam and speculars white. Both bow poses initially lost contact with the bare arm at the shoulder. Corrected the upper arm mask and moved the two wrist origins in reefDiver and surfSilk. Confirmed the joins, droplets, surf hem and sash in both directions in the editor, GM grid and environments. Separate director pass accepted. The final one-pixel outer contour now ends on baseline 91 like the existing outfits.",
   "masters": {
     "water-kindled-horizon": [
       "a2e5340559a454db4edb64480cbee68dd2e117cfeb6a4adcb737687b808c8b9e",
@@ -15,26 +15,26 @@
   },
   "recipeDigest": "dba246908e313468b9f85ecc46952a9a2d8580b5f0d46997a158a959c7aafd40",
   "images": {
-    "comparison.png": "bb1b7387f52b8dad8680787b25f73adb76ec70ac295685eaf8752731f62c23dd",
+    "comparison.png": "4aa22ac6d73c5a9b174f09cdbc1b152fc70ee82434f421c014e0c9ce03c0171b",
     "raw.png": "e0731a3ed59318cb1228d6432cee0cfac9e0b5b685f382e534d370b55b1eebb2",
-    "joins.png": "ba3c09b237026f994da908a667785bd8f649951e9d9290b1f25829325dd51967",
-    "details.png": "e6a6c79b0bf19114f05decf380b419d352ef9352d456a8b0a71e6759c18573e5",
-    "fitting.png": "cc289b92b8cf70eeb69cc57f6f536f067b410a772de1a1da1b9fd2e10a8646f7",
-    "gm.png": "76c2d40552274fd938c49090ae773cf7cfcde46910b1420c1be38e0c5da87f29",
-    "editor-0.png": "593776df6e99b18a3dac8579c2962913c4d6750a533617ab068bf609a63b9115",
-    "editor-1.png": "fd4d32c77c91d3f25163e58b87724c6f451967d26158ab92528f98f9c67ac00c",
-    "portrait-0.png": "5f3cc4732329e94c54adeadac2e6d40e85a51ab0895d1d1d5f8cdc14c25f8b2f",
-    "portrait-1.png": "f6a1e06dbd37afe8721ecf4e7e70459908eec2392315c5e59f9cd125ec7babc1",
-    "portrait-2.png": "72c87cba930cb0e5b3e412661df3f59d186382c2366dacbd6ebaf93419513ae8",
-    "portrait-3.png": "96b94039783f3adbb7eb74c94a7b78c5b518b618b29e491a7c67f1e3af99d9a4",
-    "portrait-4.png": "dc4b451158af217bbfbf2039591c529897f256180adccaad5ae567099932d588",
-    "portrait-5.png": "c3b1462713dfc9259ef7c9e2277545d785c6e76e8121f44629fa699e20701067",
-    "portrait-6.png": "547cc01ac7bf9991d1477e9559aef389493d946a1da73b0ab66537e50f29b1ab",
-    "portrait-7.png": "e48ed0eca75f589a2ed0db4b84254abc391569a7891a1438d1c4f818b8ab68b5",
+    "joins.png": "9ce8e7a1a9c71b8f882180ef7c62304f7fa28025006b00725dd94fbdedb5f8fd",
+    "details.png": "20977d67c2432a594c269d7b65bfb7ed7a0e2d7d650383c9c11022e0df9882b9",
+    "fitting.png": "b66dd83b2d2b45f365a8394cc4d4c1c352ac8dee6cd9dafb2009eb39f64500da",
+    "gm.png": "c4f212c9da940580133c1b62e38ffbf7c0952a59847dd413dbfa44a70816a028",
+    "editor-0.png": "404a01c81241a2a726a27dae8b889b0a91fb0862aa5649c545a1660aad2adc96",
+    "editor-1.png": "70e9003bc7d9e29ae03da6c66b7792589df2c0b2cbbf219d15898eed4cb3c651",
+    "portrait-0.png": "832c09d3f6ff88c87532a462e1f011f173c1ff304acebd1a9669097dc3c10895",
+    "portrait-1.png": "8a5ecf3af91180a95ca5d4ddb965d3815dd6cf6d5f339f1838888290599a150f",
+    "portrait-2.png": "5396027edff8d4f3bbd31705278453ae5c480fb6d2b7f9ff59b49eeded443f64",
+    "portrait-3.png": "5ec123c4a2763d926c8eb1078832bbd4afed4160983d35742b5038f509cbde34",
+    "portrait-4.png": "da068150a51a488395d11cabe36602fa71d712125308100be97a8d22cfeaf36c",
+    "portrait-5.png": "69880eb6ee94181fdccb0a2787a01ec26905e5f12c52cd65e5efdd4b8fbdb3ad",
+    "portrait-6.png": "d273330839fbedad2d92ded93194f2da3f80a8271cf24c21f1b812e1a3865986",
+    "portrait-7.png": "b7ac2f2d016eef82624090039c6cecb9e2dfa2583451bcc7cca56f0968f9782e",
     "additions-masks.png": "50a6653604e427bc2ee5fd6bdd4ca736b8feca83a2d0d7c40184b4e4c9963c65",
-    "contrast.png": "96223452bd432c5c8bc4ec7b275bbf524f72469e4958b6a4acce9e1534a5cc65",
-    "tavern.png": "85c840febdc8d332e12168ade52f9f585e667ca73956d9d3c6bdcfc8fc3d6a5c",
-    "field.png": "4900eb14aaf9b850fa6a3f125c1e26ff40560fc9907e83b496eac34b72c1e587",
-    "cave.png": "b1ba84bf47f0746132661852a8aea5ff6dbfc7b2d213898677b044f66da8db6e"
+    "contrast.png": "53298895f104715cb02bab327d62399936a613194825a34e5805582215c16cd5",
+    "tavern.png": "3a9ffa271883f358739baded63de3941373e27a2d82f5c965d2d6545c2272e9e",
+    "field.png": "847652423200f1c2b072eeabbbb83ad918444e819febaefacea66e4cffcbe6c5",
+    "cave.png": "5a82a4030e3b619a6967b35dfd89f465f44f0a1ad41e21622e0efb2b8ca71a34"
   }
 }

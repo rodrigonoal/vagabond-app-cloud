@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync as read } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { join } from 'node:path'
 import { ancestryIds, root, sha, sources } from './archive.mjs'
 
@@ -63,6 +64,26 @@ for (const id of ancestryIds) test('wardrobe, materials, saves and review • ' 
   assert.deepEqual(contours.residue,{})
   assert.ok(evidence.notes && evidence.preserved && evidence.colors.renders && evidence.combinations)
   for(const [name,hash] of Object.entries(evidence.images))assert.equal(sha(read(join(dir,name))),hash,name)
+})
+
+for (const id of ['fiend','goblin']) test('registration changes cover only the requested crest • '+id, async () => {
+  const { render } = await import('../sprite-render.mjs')
+  const file = 'docs/registration/cases/'+id+'.json'
+  const original = json(join(sources,'../additions',id,'crest-cases.json'))
+  const active = json(file)
+  const inputs = JSON.parse(gunzipSync(read(file+'.gz')))
+  assert.equal(sha(JSON.stringify(inputs)),original.inputSha256)
+  assert.equal(active.inputSha256,original.inputSha256)
+  for(const [name,items] of Object.entries(inputs)) {
+    for(const [n,p] of items.entries()) {
+      const was = original.selection[name]?.[n]
+      assert.equal(!!was,p.gender==='masculine' && p.appearance.hair==='crest')
+      if (!was) continue
+      const now = sha(Buffer.concat([Buffer.from(render(p).buffer),Buffer.from(render(p,true).buffer)])).slice(0,20)
+      assert.notEqual(was,now)
+      assert.equal(now,active.selection[name][n])
+    }
+  }
 })
 
 test('new Acid Kindled cheek spots keep the same footprint and avoid the eyes on every skin', async () => {

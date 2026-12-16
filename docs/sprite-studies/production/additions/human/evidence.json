@@ -2,7 +2,11 @@
   "baseline": "d1ce7509",
   "preserved": 168,
   "combinations": 6720,
-  "notes": "Compared the knot, long mane, short pixie and twin puffs with the original curls. Reassigned the lip and brow in the long cut from purple hair to ink. The two short beards leave the smile untouched and both long versions fully cover it. The travel coat cowl and fighting tunic sash tint separately. Checked the arm gaps and the torn holes in the split coat against the source.",
+  "colors": {
+    "renders": 20240,
+    "changedPixels": 8076634
+  },
+  "notes": "Compared the knot, long mane, short pixie and twin puffs with the original curls. Reassigned the lip and brow in the long cut from purple hair to ink. The two short beards leave the smile untouched and both long versions fully cover it. The travel coat cowl and fighting tunic sash tint separately. Checked the arm gaps and the torn holes in the split coat against the source. The final one-pixel outer contour now ends on baseline 91 like the existing outfits.",
   "masters": {
     "human-horizon": [
       "1cec951450f71b0997f58797e6aef589eca4aff85a82d8ba6b618c846b96621a",
@@ -11,30 +15,26 @@
   },
   "recipeDigest": "b5a769fc0c9fab07d908e47e8f439c402c3d30795d39bfe7d1809cba8c62c45e",
   "images": {
-    "comparison.png": "a2d51da2f9d81190ab80394b9d93460a44360e8bed23f57f92ab6a9e4e8d6569",
+    "comparison.png": "7c95a3306d2be04012adeaa4308a70c8f0044c5af17d4953e9b9724ea93bd4ff",
     "raw.png": "a00804de22eaefb4b615d15b77e32eb8c737592f3ea061ff97c59787ed76f2b7",
-    "joins.png": "2f3aa9a404e9e7a69fb9ae0d5b8151ec2d404e52c0c9802198d688d4a1caadf0",
-    "details.png": "d73e08e385ecfadc9b036fe7125822adf7210338ab7455621dc71a0fb2e95cb0",
-    "fitting.png": "624fcb4110c7172a54d235365291f8cbfcfac9e61e78642d0686b0ac7d276543",
-    "gm.png": "d52f4d2fd3eb012d05ad6abbaa6267ef44b370e019d6c8707db46cdffb553ad2",
-    "editor-0.png": "962f58278724e84e29c0a2228dbd2d7a8326e0f71ff48d069133e2b69626f033",
-    "editor-1.png": "ef9aa18519161bd2b3817bd19e4b00335728a7e1d9be151835bd80485e7a1aff",
-    "portrait-0.png": "43f49bd69a79143b0585ed825aa6601338dc43fed743642ec54910717fab9a00",
-    "portrait-1.png": "ee25dc080b5e0234f23480ff1dc0b86cbb96719e98697632cf1f0760f2a0d480",
-    "portrait-2.png": "544fa40ff37ca2bafed155cd5f7a8c4b4b7878c859cb6ac6bec0ed1d425b8b9b",
-    "portrait-3.png": "be304db63e8274ab5a4f176d96fdbb30436823b50d4783216a25a8e5a60d27da",
-    "portrait-4.png": "53b2a4f0914914431240024870ad1e9431683ec6df2c2a43b5facf81b4cc9be4",
-    "portrait-5.png": "92222c218de5fe7b2578d7af463215620c32b607c2f79f90feb261ad100a6e06",
-    "portrait-6.png": "e80ea59cf48f806a734e0e8c2f9bd3e5535e78ceb80c26e34ca44cb655a47cc4",
-    "portrait-7.png": "e8728b29998c1c68fc14b9b20854a0d60e94bc84a8d601d660f99399e0a28e7c",
+    "joins.png": "8cbe4cdbedfa292be91062719b97da08f3ea1682658d6486ba55c9977b3f2a26",
+    "details.png": "4e64ca6952fbf7204aa62068af5badd55d4ff268052ee9d7e8324f2cf39663cf",
+    "fitting.png": "e850017e2118508ade64f9415eb881725992e096bec089c05483c1d23ea643a8",
+    "gm.png": "db7918858168a6d44541d72aa7946f2e1e331ad61f9553f7886aa72cccce5633",
+    "editor-0.png": "06508774fecf0045b2d0fe4e5dcf7cb9e82091d117bb2ff105dd90ae85f0132e",
+    "editor-1.png": "f98e69b8862cea3ecff5f5dc7d102434d6790e57f7bbe7a272e263f9ec8c4790",
+    "portrait-0.png": "3fd874cf2f0d7287e123e001ce67b3ced2bdb312f636f5e44d51b21361bfcd19",
+    "portrait-1.png": "4d2c5d0558c6d6712dcd638a365288c61897cae06e8522a4b9df761e387910c5",
+    "portrait-2.png": "3411a239f07fa54a52eabd19b7aa3b545f82fbff9f5d93f69638565c0ca5cc66",
+    "portrait-3.png": "1b9c10289e81b034a81346fd08ad9bf8248f56d23101afc7cce2c125fe80629a",
+    "portrait-4.png": "f643d68e0bd5aeafb8b0f626e0a4ae2843e6a8883c30ba96b78896be257ff47f",
+    "portrait-5.png": "c2764be6cbeb1732877516b13a1d6d2e1b3f4d81392cae39303410a02b3d0b01",
+    "portrait-6.png": "4cf285de90e36e799818e81eb0cdf8d5061a3f16c1504500b07c3eb0ca885066",
+    "portrait-7.png": "63cf3b716ee8bcb420793d7e8304da6b8d4899cbfc7fca33e127cc6b2b37b522",
     "additions-masks.png": "ef214ccbae6308dcd85d48e742d69ece61f0173a32da96b5e734945f424cc54c",
-    "contrast.png": "22344c9171272503bd7cb1cc116a5bc1a88d51c58b69929abb85b6180c0221a6",
-    "tavern.png": "c95a0948510ecb7445ed9b22ebce7833365811445cc6dff579bbe0775c2f30ea",
-    "field.png": "eaab48f8e073f8eb476439671bbc964f0965898ffc8dbcef79d75a213254fd2c",
-    "cave.png": "b61a49b2f40ad75e4b128cd6a9fb9474306096da140fd25f1383e67be670c468"
-  },
-  "colors": {
-    "renders": 20240,
-    "changedPixels": 8078062
+    "contrast.png": "03ddb94223af9f90167b350339aa58b6bd87ff077b4ad40b8b68d7a2bc065e3d",
+    "tavern.png": "80dab9b89c111472cf46a0adfc6b55fcccb69802064539cb4557dee41e4b0ace",
+    "field.png": "094b56578d4a701461efe2c76879dfcd38b2fab123c87937a9daa0712c641017",
+    "cave.png": "80cf79872db2258e96c642ec1d8c99451e6234b07a11bcf344aae410ebf0727a"
   }
 }

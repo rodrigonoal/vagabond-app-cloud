@@ -918,14 +918,14 @@
         55,
         59
       ],
-      "plate": "ddc53c1972e1ce064e31f53612da2d873fb818899f672f67e9d56501940a1754",
-      "mask": "0b92decbc0c597d3b5db891ad092e801f5ea93a45f0b160aeb21aab09aa771ab",
+      "plate": "4a5e5b17e1973d02b391e6aacb458378646135c3c4485c7ca0cf1698b100711e",
+      "mask": "f20ec9fceaa814c69c57a6f8592a7324ad7255c628b2d0e917b9524e4ad40ba8",
       "counts": {
-        "outline": 769,
+        "outline": 766,
         "lightning": 224,
         "hair": 681,
         "skin": 401,
-        "eye": 11
+        "eye": 14
       },
       "detached": [],
       "holes": []

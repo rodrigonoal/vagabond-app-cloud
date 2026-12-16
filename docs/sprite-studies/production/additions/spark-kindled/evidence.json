@@ -2,40 +2,40 @@
   "baseline": "d1ce7509",
   "preserved": 68,
   "combinations": 7140,
-  "notes": "Compared four new cuts against the original storm silhouettes. Registered each patch over the near iris. Shifted the cheek scar away from the mouth, turned the brow scar across the brow and separated the cream wraps from fingertips. Brought the guard cuff into contact in the bow pose. The two small enclosed transparent pockets in the flowing locks match the master. See storm.png for the plain, marked, patched and re-equipped comparison.",
+  "colors": {
+    "renders": 19916,
+    "changedPixels": 5197972
+  },
+  "notes": "Compared four new cuts against the original storm silhouettes. Registered each patch over the near iris. Shifted the cheek scar away from the mouth, turned the brow scar across the brow and separated the cream wraps from fingertips. Brought the guard cuff into contact in the bow pose. The two small enclosed transparent pockets in the flowing locks match the master. See storm.png for the plain, marked, patched and re-equipped comparison. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. The masculine undercut lost a column of turquoise iris along its left edge when reduced. Restored that antialiased edge from the illustrated master and verified that the patch still hides the entire iris at every eye color in both directions.",
   "masters": {
     "spark-kindled-horizon": [
       "d9a61af84eefa9cc0118a2ed55ac44aa6ebae5bad2ace07831b05db792f8180e",
       "8b178fc79e932565b86834ce37af2ab572e5c0e25ed8587dd29cb5d7df219bcc"
     ]
   },
-  "recipeDigest": "6642b1cf1ca2fa59286b5189a0798e1b49fef5e9f4c146842b22689cb415a653",
+  "recipeDigest": "dbd7b459b3717e1bd758694ee4e409120948ffee3da9d1978b2f79316bb4e8f2",
   "images": {
-    "comparison.png": "844ded1a66163236df12c8c0d4f622a077d0c7a765aa0491e295a800d87afe20",
-    "raw.png": "4447623d83b41b685f255344e20d4ff5bfa760f664b0343b0917ddc4b1dfae42",
-    "joins.png": "94b7066bc95b63245528b72121a11220011b17f8ad3f37fb45411afde100e2ce",
-    "details.png": "af67bb355157caa793f735b082098454ef19e3753e04d18764897d3324ccb16b",
-    "fitting.png": "5dda6e072b8057ba16df86b4cf71b58451e6c7ded7c05ed9e2ffd7833acadb06",
-    "storm.png": "f6ef59288588c3e08e77b2b2af423e7f5443809e22c3868a322124e33d9391bb",
-    "gm.png": "e1ad4aa5b77a20f2e676a2ed1730b8446de71de8a59768a3ae431ee987ee24d3",
-    "editor-0.png": "b20a1d58b077f08cc85edee361b36337b2b56778d84b8530365a10c3fafea293",
-    "editor-1.png": "8badd98f424098bb558c8a48bcf2a691d90fa0ba739e78c92a6d63ac8404abc3",
-    "portrait-0.png": "9118c68e0952ab6e743ffcc5857ed40b93b9af6ff0449cf8f9abb0fbc406e02a",
-    "portrait-1.png": "55700e98918058484c611dec6798ebcec7bbc6fc656d3fdb51d9f64974c12b3e",
-    "portrait-2.png": "f1f34e55bb5f26a2a7656b9e810e9f3a7aec8444cf5d2c347a3b12c4e891c959",
-    "portrait-3.png": "9de1cb64490999c587f82423db7ef0b5b9d70c979fc58cf2f6eec5c29110c1d3",
-    "portrait-4.png": "60483d66256a38f24c76814ad67e6087903c82c59b4ad6a749e526734cf85d36",
-    "portrait-5.png": "c799f264d45388e5c87ef4b029474f3030abc2d779ace2862aa006a945e64e5c",
-    "portrait-6.png": "cf52c27ac0c54a3b20b1f64ed4fd061510c6fad013dd672b9b4dc72fa429e59c",
-    "portrait-7.png": "57ca991b86bf8be62c824cd9e6a0e4d4b932e8ac57a96c56bddebd3481519036",
-    "additions-masks.png": "e1a6c76516aa2bbe31f9e161f2a8876ee51923049ee6fe8eef43777b4caf23bc",
-    "contrast.png": "8c3b50c4bfa1459c5a4eec7ac99d2407433fa9299284a5ed9cbfd12f20c4acaa",
-    "tavern.png": "94336bfc32ae77b98f450fd25d2439c9799412a19850eea27bbdacf7182cf173",
-    "field.png": "6f3ee9d11547bfad2f17427105283d140767c9ee0a3005ab1d4721aacb3dbea3",
-    "cave.png": "39439f6c6eeaa54c3a34ee60829c6118fdd3c087a1b2e6ea67c3abfde14b9966"
-  },
-  "colors": {
-    "renders": 19916,
-    "changedPixels": 5198010
+    "comparison.png": "206fca29d462343c854389a53bb7606fd5cbdd7b34bc1dc1891f84d5bf4dcaae",
+    "raw.png": "15d32b7c9c9fbc2a9d96db4bf7f59cbcd0b596f9e8bf9644e4f02b1dfaf86b0d",
+    "joins.png": "bed0bd605f7f5df5fbb3a11dbfa60579dfdf547386924cdc317009c7339dec83",
+    "details.png": "943141a32e1245d173ff279a7fbfc316688cf2dd606c0c5049f2174913d60b1d",
+    "fitting.png": "7a415825bb59d8cc82bfbc4f3e11e00431071a10df2c0db72249de2aedc87d28",
+    "storm.png": "2f09f7749163eefc25676f174a0bac24caeefbdf52b7faee247a4776bcb1c9e7",
+    "gm.png": "022598d5e82116eaba0988e47425bf5d5d02f8ff6b2aacb3b45a7f49e8d982d6",
+    "editor-0.png": "a8048d8ef1d2a3d991d7f6eca5b26ffb254d02c720586f15bf0b11c6c3f706f9",
+    "editor-1.png": "aa170b92d842e0ef1c6227bfed2b1c2ddc8b3a7193ae7c19f6222c65bfaef3c6",
+    "portrait-0.png": "09ac4d4068e97bc99d5bd42d7a181fb6a34b92e5001c7adba15df2bd4ac1c4d6",
+    "portrait-1.png": "89e5646b1b7ba8c4be0355eba0580887df8d7eb4f7b700396a618eed920ee30b",
+    "portrait-2.png": "adaead6a70b116c948cfabb06b548e9e7e326fdb3aaea4feea87a8bc17c06c5c",
+    "portrait-3.png": "f188b279e95012cc9dc32ceeffc197daae597a6150c53754e68045683510b82c",
+    "portrait-4.png": "d3a733d9ecbea03edbe45fbd46c6bd366658482108c5748e10d0ee65f30da3eb",
+    "portrait-5.png": "df2995a7a06caffa5fba9647e0988515b05542831d98d7153ce5ec966bdbe481",
+    "portrait-6.png": "2f985fdec8ade3704632d1a04449767b4c7b84de2583bf9539e98246101d0014",
+    "portrait-7.png": "5fda3a100812e85be9046b18ec1b5fe725a34e9566f065ee4df9f81bb437cdac",
+    "additions-masks.png": "6832564413e3a0f54ccfa5158095177429a9a2d6539f90e0e89567db9ebfa0c8",
+    "contrast.png": "b539ca38c7651e34a3b84d583ef1bf82d17a5c7534305f9ce63ffa75be7077bf",
+    "tavern.png": "3652f74b15adbf69318baab154639abe5172008f2b1ad2900cd66a475f0b8d98",
+    "field.png": "e7633e8ed707bed6df748d5e5b3b0dba8c48638cc50bc69e889c9215cb07d0eb",
+    "cave.png": "0625a2e0adfcac062324ad5969d035672bac032667289e4a7d7b0ad436d6f20a"
   }
 }
