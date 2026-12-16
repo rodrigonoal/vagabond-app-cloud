@@ -1,0 +1,45 @@
+{
+  "id": "golem",
+  "why": "A caravan porter carries weight across a padded shoulder yoke, a linen waist pad and two canvas side slings. The open center lets the heavy stone knees articulate. The quarry outfit uses a shoulder cloth with two leather belts, and the original armor has rigid crossing plates.",
+  "feature": "Porter's workwear",
+  "god": "The Servant",
+  "notes": "Used the burden and freight drawings. Earlier versions put the hands close to the shins, above the waist, or on too narrow a frame. Restored the two different heights, kept the front clasp fixed and limited the accent color to the hip slings. Reviewed three raised poses across all outfits and checked both bases on the map with the art director.",
+  "masters": {
+    "golem-laurewind-burden": [
+      "de19b6d527765d08d18fb55e7c94ccc5307e379d339422cd9392474feda011b1",
+      "d02d862f412f7112fe389ccd769425f3f97a0efb657378ab362c033f365e0784"
+    ],
+    "golem-laurewind-freight": [
+      "f2ccc46345b452f72123580db3094d81ecba61b58e19070536060a002aa3c33f",
+      "2b870f3b87b95429e2308b09783d760c13292985d9da645847eb6fb6b04f8320"
+    ]
+  },
+  "recipeDigest": "16647aa9a7678b1cdddf35d17f7ffb5a6dd4b5bfb4102f353febb942c8b28412",
+  "images": {
+    "bodies.png": "4238821ab45b5f2b87acfc53303beb06f3c56c85648381d300a80917faac29f0",
+    "screen.png": "fba28eccb134794ff43ac9c08816ba53713f7532981756b8e84382127a6ab291",
+    "joins.png": "723caa733ab0f40ddd94f7019cadb13ab933ff05343e2470160a27b951b2aed8",
+    "map.png": "be0e03c7b97aba813dfb45186ce8f562390bd6e775c762215d5d035a9379a67e",
+    "editor.png": "1dfd5a40170a5f5c73149e1f6f6f0a8156694fa9c1fb64b4f1d26a209279df69",
+    "raw.png": "47a6221336bcffa7c1f1492346ef08ff6ebd014421cdabaf12c0588860ab6212",
+    "fitting.png": "bcf3ac0545c0142175833ae418b428ac407545b7c7bbb2f693c5fb02ecbf8a29",
+    "details.png": "7a6ac854072babdf123010a2c9d0deb473bcd268969ef06b8b89ba3183735dbe",
+    "swatches.png": "267ec46864632ddeeb1e66bc9ff333e655644b961dd03b60c37cc9bb1c1a4777",
+    "gm.png": "1a4d16671c7a43b59e87ec1377f59798c2e9a6e34954ba91f79790031de4529d",
+    "dyes-0.png": "450ee16741fc34e7cd9f4e14607cbeb7dbc13ec8d3e0c6e962494d45031f3198",
+    "dyes-1.png": "706d2c58070ac63529b4ecc49a1d113a5c636f5127524c25c2b2a3fe3c93b2cf",
+    "editor-0.png": "719ae0d28ea9f8be9cd7de15c6847d4ce4092a53baf7e3521faad3746564f423",
+    "editor-1.png": "21f04561fb64724e8c3b8fd95ef104a300bb9adb268a37d11bad2e8e3eaa93f9",
+    "portrait-0.png": "0d19cc3058a204dc9eb2ade8c974e6141986e05a8b951d6632444f7c4d20d130",
+    "portrait-1.png": "f6fc7b461532ed9f35a7ebff41892f38ad4fa3579e56ae2467d233fc32b5a4e9",
+    "portrait-2.png": "f0c6e4ce97cb29b6dba4e3e62209efb9a985c2718d823e130ff111d043ab5372",
+    "portrait-3.png": "7408b602d4ed0ef6fad0e1d05dfc438041cc419a321cade72ded5d9fafa001d1",
+    "portrait-4.png": "6d0a2346c4fd7db682484cad9cdd320615f9149b430a6217df364c79df13c704",
+    "portrait-5.png": "72d2e2e4e92e716f7e3fd93c6f0b71fc74be831d9fbb297c1ae9fdd7f59bbcb3",
+    "portrait-6.png": "80d67e6311e0be087b94751147a476b3bf42b4b4973cfb18b4d97b31bfc145df",
+    "portrait-7.png": "e26993fe15e1a45dab979562976532c3f591a700a1154b801266ec9428936992",
+    "tavern.png": "5767920ac6d84126b73b51fe971e07cf0cfaba7a0c340c8c70f23715d2a1119f",
+    "field.png": "bc913b09b04d4499a78dcf244a41926a19b0ef42671840ea6a102d1a1684a3ca",
+    "cave.png": "78f6f8b7d9619a6874ae05992a1e518cf5b68a90c6e8f3c66a1afe0a44c4d708"
+  }
+}

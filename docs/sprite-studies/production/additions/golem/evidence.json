@@ -6,7 +6,7 @@
     "renders": 14660,
     "changedPixels": 15741042
   },
-  "notes": "Replaced the initial steps illustration after side-by-side review. It shared 91.2% of its footprint with visor. The new two towers, deep gap and chevron chin reduce overlap to 57.3%. Kept the crystal and solar disc distinct from the eye color, and both buckles separate from the torn shawl on quarry. Verified marks on the lower jaw, shoulders, stone wrists and boots in both facings, editor and GM. Independent recheck accepted. Reillustrated both bodies at full width, including large flat stone feet, massive rock fists and a wide shoulder yoke. Kept the buckles separate from the scarf. Preserved the upper arm through the bent elbow in both grips, see shoulders.png in proportions. Rechecked in both facings.",
+  "notes": "Replaced the initial steps illustration after side-by-side review. It shared 91.2% of its footprint with visor. The new two towers, deep gap and chevron chin reduce overlap to 57.3%. Kept the crystal and solar disc distinct from the eye color, and both buckles separate from the torn shawl on quarry. Verified marks on the lower jaw, shoulders, stone wrists and boots in both facings, editor and GM. Independent recheck accepted. Reillustrated both bodies at full width, including large flat stone feet, massive rock fists and a wide shoulder yoke. Kept the buckles separate from the scarf. Preserved the upper arm through the bent elbow in both grips, see shoulders.png in proportions. Rechecked in both facings. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
   "masters": {
     "golem-horizon": [
       "9fa66186f5680f96cd311e10319f3e9cfd1fd419cf12eca4a2857b0aa6507b60",
@@ -25,10 +25,10 @@
   "images": {
     "comparison.png": "c759f988a3c0dfa6721ea0cd8413ea9fca40849229f498474c08728f8cb1b539",
     "raw.png": "b857de57b1d76afcfe5455af7ef108e328dde037de0b52fa98d16da4128aee2a",
-    "joins.png": "8bb59719a480c098f6c36680ab5748636cd62195a439ea5d21d8fb648ef35b79",
+    "joins.png": "8b79ffe2a5fb80c38d9d09a2493b7b04e81b5415b5ec664c914f6c60295ad886",
     "details.png": "ab0b8a030963f1e810c074b7aaa1577fc8d73c65811e9415b6138e61e2865e65",
-    "fitting.png": "e6c538ca63a681ccb4ede2f9e220cb11419b0af555e6d37d20f78bec8f98c134",
-    "gm.png": "406eb834b328cf1d884108d7add42fdcf5f7fad672c160c4854192e292ee988b",
+    "fitting.png": "2792d7388b920b792e9ef4eb1489b9f78a6ad4759cc65ec86270ebf9f057fc3b",
+    "gm.png": "b209c709376392253e171cec5db276cc3d6699361c6acabe416c7b81b50f31b2",
     "editor-0.png": "20b077174920b68a8a509428ec87248636650aaf698d3da1913e44862b390465",
     "editor-1.png": "b3d36384ee5ed12142c75d77ca06b5bd559825449dd0d700792ed242660a0802",
     "portrait-0.png": "b4d69e47c24b190ef9fada6a6c0b8a3f6a8783b81e006332841e3497e64e129d",
@@ -38,7 +38,7 @@
     "portrait-4.png": "83ee8493dd0a356ae47eaab9f8c06b33d1376cfc5530e503b5d2f3f990326fc3",
     "portrait-5.png": "e8b9f2ed5b9c2d7294d4e7e77704ef4d2c8b98671189d26b1ded54bb45c8b880",
     "portrait-6.png": "35870b4dae65a607b7b96fcde3436349469dac2b3f279acd94d366bde166e98b",
-    "portrait-7.png": "d4e00fd745a2cba4f0a09f7834317a405c856301de3f1b0761c6329b5de7f007",
+    "portrait-7.png": "b70945b864cb3277064e6c2b7fd868efd7cc6dd33efa78d3563634a15aac5089",
     "additions-masks.png": "9246340680778820a3b28ce34626586d61368e370ec429a07f323fe6396a4e2f",
     "contrast.png": "ff41d0e3ca41300b210d991473a59a62aca99d8502d10181e9f908121625b686",
     "tavern.png": "dcee68b6458b821d6d80090bb05c8cfc5268428c70161e0a6d022d5cebbffa08",

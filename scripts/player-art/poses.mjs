@@ -41,10 +41,14 @@ const inspect = (p) => {
   // Probe actual composite contact before the item is painted. A hand can
   // be on the shaft while its sleeve is completely detached from the body.
   const body = new Uint8Array(96 * api.portraitHeight)
-  let layer, arm
+  let layer, arm, shoulder
   const arms = []
   const west = render(p, false, {
     ...observer,
+    pose(pose) {
+      shoulder = pose.far.sy
+      observer.pose(pose)
+    },
     layer(name) {
       observer.layer(name)
       layer = name
@@ -78,6 +82,8 @@ const inspect = (p) => {
   // The supporting sleeve is painted first for these two-handed poses.
   if (p.both && api.stances[ancestry].carry?.[p.right]?.length === 4 &&
       (!arms.length || arms[0].first > arms[0].top + 2)) issues.add('gap above the supporting cuff')
+  if (ancestry === 'dwarf' && p.both && api.stances[ancestry].carry?.[p.right]?.length === 4 &&
+      arms[0]?.first > shoulder) issues.add('supporting arm below the shoulder')
   for (let i = 0; i < west.length; i++)
     if (west[i] !== east[i + 95 - 2 * (i % 96)]) throw Error('Facing ' + JSON.stringify(p))
   for (const error of issues) {

@@ -25,6 +25,8 @@ const files = []
 // swatch bank only for these two plates. Metal and leather stay fixed.
 function pigment(i,u,v,r,g,b) {
   if (r < 50 && g < 51 && b < 84) return '0'
+  if (id === 'golem' && g > b * 1.28 && g > 46 && g >= r * .89)
+    return g > 212 ? 'v' : g > 152 ? 'u' : 't'
   if (id === 'kobold') {
     if (g > b * 1.28 && g > 58 && g > r * .93) return g > 222 ? 'v' : g > 146 ? 'u' : 't'
     if ((i === 2 || u > .55) && r > 79 && r > g * 1.7 && b > g * 1.2 && b > r * .4)
