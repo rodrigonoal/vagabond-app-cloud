@@ -757,9 +757,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
         return true
     }
     if (j > f.chin) return false
-    // Velvet Loop's hanging ear sits behind the near hand. Its visible
+    // The hanging ear sits behind the near hand. Its visible
     // jewelry was already handled above, independently of the face.
-    if (id === 'lepus' && a.hair === 'velvetLoop' && i < f.noseX - 7) return false
+    if (id === 'lepus' && (a.hair === 'velvetLoop' || a.hair === 'lopEars') && i < f.noseX - 7) return false
     // The outer curl of this cut extends 28 pixels past the nose. Items
     // held in the near hand pass in front of it, clear of the cheek.
     if (id === 'acid-kindled' && feminine && a.hair === 'swirl' && i < f.noseX - 8) return false

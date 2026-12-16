@@ -29,3 +29,29 @@ for (const id of ancestryIds) {
     assert.ok(seen.size>0)
   })
 }
+
+
+// Preserve the near item's silhouette when a loose ear or curl falls
+// behind the arm. These counts come from the delivered metal swatches.
+for (const [ancestry, gender, hair, outfit, right, both, pixels] of [
+  ['lepus', 'feminine', 'velvetLoop', 'heavy-armor', 'spear', false, 94],
+  ['lepus', 'masculine', 'lopEars', 'heavy-armor', 'spear', true, 82],
+  ['acid-kindled', 'feminine', 'swirl', 'robe', 'sword', false, 120],
+]) {
+  test('visible prop beside ' + hair, () => {
+    const base = { ancestry, gender }
+    const appearance = { ...api.catalog(base).defaults, hair, outfit }
+    for (const east of [false, true]) {
+      let layer, index, visible = 0
+      render({ ...base, appearance, right, both }, east, {
+        layer: value => { layer = value },
+        index: value => { index = value },
+        pixel() {
+          if (layer === 'equipment' && index >= 22 && index <= 24) visible++
+        },
+      })
+      assert.equal(visible, pixels)
+    }
+  })
+}
+
