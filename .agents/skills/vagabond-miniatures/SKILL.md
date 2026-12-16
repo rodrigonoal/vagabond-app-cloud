@@ -17,6 +17,12 @@ Use the existing proportions, pose, anatomy, limited colors and silhouette. Judg
 
 Start with an equal-scale lineup of every existing cut and outfit for each supported base. Point out the negative space and major masses that distinguish each proposal even in silhouette. Change the parting, length, volume or flow at its root. A front fringe fighting an upright crest needs a single direction. Use fur, feathers, gel, stone, fins or horns when those define the skull. Size the face by its jaw and iris positions independently of a mane, crest or ear. For clothing, plan a new collar, closure and stance, with a large readable accent and the established hands and feet. A recolor, a repaired option or a new accessory cannot count as a new head or body.
 
+## Establish proportions before drawing
+
+Use the [approved body for this ancestry and gender](../../../docs/sprite-studies/production/proportions/README.md) and its matching entry in `controls.json`. Read the measured joints and footprint in `survey.json`, then compare the underlying shape in `editor.png` and `map.png`. Keep the skull to torso balance, neck, shoulders, waist, hip, projected limb lengths and hand and foot positions consistent. Follow the weight shift in flight or mid-stride. Separate the outline of clothes, hair and anatomy from joint width. Record the reason for any visible change. Redraw a disproportionate garment from its approved design. Preserve successful artwork and never stretch the indexed plate.
+
+Repeat the comparison in the same outfit order as the editor with a fixed unmarked head and palette. Check the nearest and furthest locks on every collar and the exposed jaw over every beard. Review shields, shared grips, arm occlusion and foot contact in both directions. Use the reproduction steps in the proportions guide. Keep the approved measurements and before/after browser captures with the production records.
+
 ## Fit the drawing
 
 Use the imagegen skill and integrated generator for new illustrated parts. Save transparent masters, reference paths and exact prompts beside the recipes. Extract with the offline packer, never a drawing script. Preserve slots and save IDs. Use measured landmarks from the chosen face, including alternate horns and hairstyles.

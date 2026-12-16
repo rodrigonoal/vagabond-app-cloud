@@ -81,6 +81,7 @@
     }
   </style>
   <nav>
+    <a href="proportions/README.md">Proporções</a>
     <a href="readability/README.md">Leitura no mapa</a><a href="precision/README.md">Inspeção</a><a href="review.md">Revisão</a><a href="source-comparison.html">Investigação</a
     ><a href="workflow.md">Produção</a><a href="manifest.json">Registro</a
     ><a href="../v2/assets/C-art.png">Estudo C</a>
@@ -594,7 +595,25 @@
         const archive = 'Arquivo · '
         const currentPage = (part, title = labels[part]) => add('precision/' + id + '/' + part, title)
         const pose = (part, title) => add('poses/' + id + '/' + part, title)
-        pose('editor', 'Poses · retratos no editor')
+        const anatomy = (part, title) => add('proportions/' + id + '/' + part, title)
+        const expansion = (part, title) => add('additions/' + id + '/' + part, title)
+        anatomy('editor', 'Todas as roupas no editor')
+        anatomy('map', 'Todas as roupas no mapa')
+        anatomy('bodies', 'Postura · mãos livres e arco')
+        anatomy('joins', 'Todos os cabelos e roupas')
+        if (['golem', 'grimalkin', 'water-kindled'].includes(id))
+          anatomy('shoulders', 'Encaixe dos ombros')
+        if (['centaur', 'fiend', 'flame-kindled', 'frost-kindled', 'goblin', 'golem', 'grimalkin', 'halfling', 'human', 'lepus', 'water-kindled'].includes(id))
+          anatomy('before', 'Antes do ajuste de postura')
+        if (id === 'fiend') anatomy('braid', 'Trança e ombro')
+        if (id === 'spark-kindled') expansion('liz', 'Liz no editor')
+        expansion('comparison', 'Novas opções · antes e depois')
+        expansion('fitting', 'Equipamentos e roupas')
+        expansion('details', 'Rostos, marcas e barbas')
+        expansion('gm', 'Novas opções no mapa')
+        for (const [part, label] of [['tavern', 'Taverna'], ['field', 'Neve'], ['cave', 'Caverna']])
+          expansion(part, 'Novas opções · ' + label)
+        pose('editor', 'Arquivo · retratos no editor')
         pose('gm', 'Poses · mapa nas duas direções')
         pose('fitting', 'Poses · todas as roupas e armaduras')
         pose('details', 'Conferência · marcas e barbas')
@@ -725,7 +744,7 @@
       }
       const same = catalog
         ? previous.replace(/^refinement\/catalog\/\w+-/, 'refinement/catalog/' + id + '-')
-        : previous.replace(/^(poses|precision|readability|review|refinement)\/[^/]+\//, '$1/' + id + '/')
+        : previous.replace(/^(proportions|additions|poses|precision|readability|review|refinement)\/[^/]+\//, '$1/' + id + '/')
       if (Array.from(page.options).some((option) => option.value === same)) page.value = same
       show()
     }
@@ -741,10 +760,13 @@
       const caption = document.querySelector('#caption')
       const url = page.value + '.png'
       const earlier = page.value.endsWith('-before') || page.value.endsWith('/before')
-      const target = earlier
+      const fit = page.value.startsWith('proportions/')
+      const target = fit
+        ? page.value.replace(/\/(editor|before)$/, earlier ? '/editor' : '/before')
+        : earlier
         ? page.value.replace(/-before$/, '').replace(/\/before$/, '/' + revised[id]?.[0])
         : page.value.endsWith('/' + revised[id]?.[0]) ? 'refinement/' + id + '/before' : page.value + '-before'
-      swap.hidden = !page.value.startsWith('refinement/') || !Array.from(page.options).some((o) => o.value === target)
+      swap.hidden = target === page.value || (!fit && !page.value.startsWith('refinement/')) || !Array.from(page.options).some((o) => o.value === target)
       swap.textContent = earlier ? 'Ver atual' : 'Ver anterior'
       swap.onclick = () => {
         page.value = target
@@ -769,7 +791,7 @@
           key.textContent =
             'Três fileiras de Infernais e três de Draconatos. Cada coluna mantém o mesmo penteado dentro de cada ancestralidade.'
         else if (part === labels.extra)
-          key.textContent = 'Na ordem da prancha, Elfo, Goblin, Orc, Draconato e Raijin.'
+          key.textContent = 'Cada linha reúne opções adicionais e combinações com armaduras. ' + Object.values(names).join(' · ')
         else if (part === labels.beards)
           key.textContent =
             'Cada grupo traz quatro penteados e começa à esquerda com o rosto sem barba. De cima para baixo aparecem Anão, Hobbit, Infernal, Centauro, Harpia, Dúplice e Humano.'
@@ -780,7 +802,17 @@
               : 'Cada linha reúne as duas bases. ') + Object.values(names).join(' · ')
       } else {
         caption.textContent = entries[id] + ' · ' + part
-        if (page.value.startsWith('poses/')) {
+        if (page.value.startsWith('proportions/')) {
+          key.textContent = {
+            editor: 'Mesmo cabelo e mesmas cores em cada linha. As três últimas opções de cada base são as armaduras leve, média e pesada.',
+            map: 'As mesmas roupas em duas direções, no zoom padrão da mesa.',
+            bodies: 'Cada par de linhas mostra as mãos livres e o arco na direção oposta.',
+            joins: 'Cada linha mantém a cabeça e percorre todas as roupas.',
+            shoulders: 'Compare o encaixe do braço com as mãos livres, as duas mãos ocupadas e o item na mão esquerda.',
+            before: 'Use o botão para alternar entre a primeira versão e a postura aprovada.',
+            braid: 'Dois ângulos de braço para cada formato de chifre. Observe a ponta da trança junto à mão.',
+          }[page.value.split('/').pop()] ?? ''
+        } else if (page.value.startsWith('poses/')) {
           const proof = page.value.split('/').slice(2).join('/')
           key.textContent = {
             editor: 'Oito retratos capturados no editor. Cada personagem aparece em duas direções no mapa.',

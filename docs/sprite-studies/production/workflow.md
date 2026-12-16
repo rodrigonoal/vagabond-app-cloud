@@ -112,6 +112,10 @@ Repeat the [final pixel inspection](poses/README.md#final-pixel-inspection) afte
 
 See the [delivery report](review.md) for reproduction commands, full-size comparisons and archived inputs. After a successful review, check the hashes, saved settings and script outputs with `npm --prefix scripts/player-art test`. The catalog inputs and the approval record belong to the same revision.
 
+## Anatomy before illustration
+
+Choose the matching [anatomical benchmark](proportions/README.md) before sketching a garment or an armor variant. Record the ancestry, gender, reference outfit and stance. Use the same head, colors and camera for every outfit. Check neck position, shoulder span, torso length, waist, wrists, hip height, feet and skull ratio against the recorded control. Allow room for real clothing, motion, and anatomy. A measurement outside the usual range needs a visual comparison. Preserve a correct source. Redraw a confirmed proportional defect using the illustrated design, then recheck the cuff masks, grips, supports and hair at both shoulders. Keep the previous browser capture before refreshing the review. Repeat both gameplay facings and the full comparison after the last correction.
+
 ## Illustrated additions
 
 Start with the approved master, an equal-scale lineup and a named control on each supported base. Describe how the proposed silhouette changes the growth direction, parting, balance or negative space. Reject duplicate silhouettes, recolors counted as choices, incompatible bangs and crests, or extra surface detail used to disguise a familiar shape. Keep a repair separate from the count. Judge head scale by jaw, eyes and collar. Follow the actual anatomy through fur, stone planes, gel, feathers, fins, ears, horns and mane. Illustrate the full outfit in its supported stance. Preserve feet, existing poses and the boundaries of skin, leather, metal and cloth.

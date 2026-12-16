@@ -1,0 +1,338 @@
+{
+  "draken": {
+    "masculine": {
+      "outfit": "dojo",
+      "waist": 65,
+      "note": "Keep the broad, planted talons and level gloved fists. The mane must clear the top spine. The original narrow prototype was redrawn.",
+      "hair": "sweep",
+      "hip": 71
+    },
+    "feminine": {
+      "outfit": "light-armor",
+      "waist": 64,
+      "note": "Short scaled legs and a raised tail behind the right arm. Allow the relaxed sleeves of ridgeCoat to drop to hip height, keep the same neck.",
+      "hair": "ringlets",
+      "hip": 70
+    }
+  },
+  "dwarf": {
+    "masculine": {
+      "outfit": "mountainRunner",
+      "waist": 73,
+      "note": "Low broad stance with an exposed belt below the beard. The central braid sits over the sash, clear of the hands.",
+      "hair": "braids",
+      "hip": 77
+    },
+    "feminine": {
+      "outfit": "pathfinder",
+      "waist": 72,
+      "note": "Keep the short stride and sturdy forearms beneath the cape. Boots at either hip, with just enough room for the split hem.",
+      "hair": "tied",
+      "hip": 76
+    }
+  },
+  "air-kindled": {
+    "masculine": {
+      "outfit": "updraft",
+      "waist": 68,
+      "hip": 73,
+      "note": "Use the two low mitts and firm boot spacing. The flowing mantle clears the lifted shoulder.",
+      "hair": "crest"
+    },
+    "feminine": {
+      "outfit": "mantle",
+      "waist": 62,
+      "hip": 67,
+      "note": "Keep the raised knee and pointed foot in flight. All six extreme pixels of the tied tail are outline, with the blue fill fully enclosed.",
+      "hair": "tied"
+    }
+  },
+  "human": {
+    "masculine": {
+      "outfit": "coat",
+      "waist": 74,
+      "hip": 78,
+      "note": "The cloak adds width behind level hands. Keep the wide boot placement and an exposed belt. The new open coat was redrawn to match the stride.",
+      "hair": "curls"
+    },
+    "feminine": {
+      "outfit": "court",
+      "waist": 64,
+      "hip": 70,
+      "note": "Keep the collar below the chin with clear space between cuffs and flaring hem. Preserve the active forward step on the short sash tunic.",
+      "hair": "curls"
+    }
+  },
+  "fiend": {
+    "masculine": {
+      "outfit": "coat",
+      "waist": 72,
+      "hip": 76,
+      "note": "Anchor the ears above the high coat and match the open step across armor and tunics. Resting hands stay in front of the curled tail.",
+      "hair": "sweep"
+    },
+    "feminine": {
+      "outfit": "vest",
+      "waist": 65,
+      "hip": 70,
+      "note": "Retain the crossed stride, with a shorter far leg. The flaring mantle adds to the ground span. Keep the horn roots against the temples.",
+      "hair": "curls"
+    }
+  },
+  "acid-kindled": {
+    "masculine": {
+      "outfit": "dojoFoam",
+      "waist": 65,
+      "hip": 71,
+      "note": "Retain separate gel feet and a hood gap. The scarf on robe and medium armor raises the jaw three pixels to clear the folded wrap.",
+      "hair": "foam"
+    },
+    "feminine": {
+      "outfit": "scoutHood",
+      "waist": 64,
+      "hip": 69,
+      "note": "Use the shoulder width beneath the hood. The long gel droplets hang beside the collar, clear of the satchel and the forward knee.",
+      "hair": "swirl"
+    }
+  },
+  "goblin": {
+    "masculine": {
+      "outfit": "vest",
+      "waist": 75,
+      "hip": 80,
+      "note": "Place the outward hands either side of the satchel and the boots almost as far apart. Keep the folded scarf clear of the ear.",
+      "hair": "hood"
+    },
+    "feminine": {
+      "outfit": "acrobat",
+      "waist": 72,
+      "hip": 76,
+      "note": "Allow a spring in the stance. Keep the hips over the short legs even when the sash is blowing to one side.",
+      "hair": "tied"
+    }
+  },
+  "spark-kindled": {
+    "masculine": {
+      "outfit": "vest",
+      "waist": 68,
+      "hip": 73,
+      "note": "Compact shoulders and a long visible shin. Keep the knuckles below the belt line and the lightning separate from the brow.",
+      "hair": "crest"
+    },
+    "feminine": {
+      "outfit": "wraps",
+      "waist": 65,
+      "hip": 70,
+      "note": "Use the relaxed hand wraps, low fists and triangular foot placement. The renewed traveler now fits this stance. Preserve space around the patch.",
+      "hair": "crest"
+    }
+  },
+  "elf": {
+    "masculine": {
+      "outfit": "robe",
+      "waist": 65,
+      "hip": 71,
+      "note": "Maintain the upright lean and long visible legs. The scout stands with his heels closer, elbows under the fur. Keep the ear point outside the collar.",
+      "hair": "crop"
+    },
+    "feminine": {
+      "outfit": "silk",
+      "waist": 64,
+      "hip": 70,
+      "note": "Balance the leading boot below the jaw. Keep the crossed step for fitted skirts and allow a more open stance under the split coat and petals.",
+      "hair": "crop"
+    }
+  },
+  "orc": {
+    "masculine": {
+      "outfit": "vest",
+      "waist": 74,
+      "hip": 79,
+      "note": "Keep the wide jaw proud of the strap. Lower locks and braids go behind the shoulder. Elbows can extend out during the wrestling stance.",
+      "hair": "crest"
+    },
+    "feminine": {
+      "outfit": "scarf",
+      "waist": 71,
+      "hip": 76,
+      "note": "Preserve the visible chin and paired tusks. The open fists on huntress extend past the fur while the head and belt keep their height.",
+      "hair": "crop"
+    }
+  },
+  "halfling": {
+    "masculine": {
+      "outfit": "courier",
+      "waist": 77,
+      "hip": 80,
+      "note": "Use the short shin and wide boot centers. Keep the strap crossing the chest visible even under the full beard.",
+      "hair": "crop"
+    },
+    "feminine": {
+      "outfit": "scarf",
+      "waist": 72,
+      "hip": 77,
+      "note": "Hands sit beside the waistband and a low skirt leaves just the toes of the short boots clear.",
+      "hair": "curls"
+    }
+  },
+  "changeling": {
+    "masculine": {
+      "outfit": "coat",
+      "waist": 68,
+      "hip": 73,
+      "note": "Keep the mask over the high collar with an uninterrupted pale chin. The half-cape can hide the far shoulder. Show both cuffs below it.",
+      "hair": "sweep"
+    },
+    "feminine": {
+      "outfit": "acrobat",
+      "waist": 65,
+      "hip": 71,
+      "note": "Retain the centered waist and long stride under the streaming panel. Sweep the white forelock above the brow.",
+      "hair": "tied"
+    }
+  },
+  "centaur": {
+    "masculine": {
+      "outfit": "mantle",
+      "waist": 60,
+      "hip": 71,
+      "note": "Project the jaw over the front legs, with the forehoof off the ground. Spread the planted hooves under the barrel. Keep the rear bag clear of the far cuff.",
+      "hair": "tied"
+    },
+    "feminine": {
+      "outfit": "robe",
+      "waist": 57,
+      "hip": 70,
+      "note": "Keep the hip behind the front shoulder, the far hind leg visible and the tail separate from the riding cloth. Flow the hair behind the upper torso.",
+      "hair": "tied"
+    }
+  },
+  "harpy": {
+    "masculine": {
+      "outfit": "skyScout",
+      "waist": 63,
+      "hip": 69,
+      "note": "Follow the scout's diagonal lean. Clear both wing roots and keep the far leg tucked behind a distinct forward talon.",
+      "hair": "crest"
+    },
+    "feminine": {
+      "outfit": "vest",
+      "waist": 62,
+      "hip": 69,
+      "note": "The fitted waist leaves a clean path from jaw to belt and extended claw. Preserve the lifted rear foot and open space between feathers.",
+      "hair": "crown"
+    }
+  },
+  "frost-kindled": {
+    "masculine": {
+      "outfit": "coat",
+      "waist": 72,
+      "hip": 78,
+      "note": "Use the broad fur cuffs and visible fist spacing of the winter coat. The wide stance carries the weight of the parka.",
+      "hair": "crest"
+    },
+    "feminine": {
+      "outfit": "robe",
+      "waist": 68,
+      "hip": 75,
+      "note": "Keep the lean under the split skirt and hands level beside the waist. The long panels step back from the leading boot.",
+      "hair": "sweep"
+    }
+  },
+  "flame-kindled": {
+    "masculine": {
+      "outfit": "vest",
+      "waist": 73,
+      "hip": 80,
+      "note": "Use the vest to keep the shoulders broad and the hands below the waist. Leave the boot tips splayed under the short hem.",
+      "hair": "tied"
+    },
+    "feminine": {
+      "outfit": "court",
+      "waist": 67,
+      "hip": 74,
+      "note": "Keep the outward line from sleeve to fist level with the waist. Cross the short legs at the ankles under a flared skirt.",
+      "hair": "tied"
+    }
+  },
+  "water-kindled": {
+    "masculine": {
+      "outfit": "court",
+      "waist": 71,
+      "hip": 77,
+      "note": "Wide V neck below the gills, broad shell centered over the sash, cropped trousers and splayed water feet. Maintain a generous gap between the heels.",
+      "hair": "foam"
+    },
+    "feminine": {
+      "outfit": "robe",
+      "waist": 67,
+      "hip": 73,
+      "note": "Keep the forward bare leg apart from the one behind the trailing panel. Align the hands with the hips clear of the long hem.",
+      "hair": "wave"
+    }
+  },
+  "golem": {
+    "masculine": {
+      "outfit": "vest",
+      "waist": 70,
+      "hip": 78,
+      "note": "Use the load-bearing stone blocks of the vest. The outer fists sit just below belt level, far apart, with the feet planted flat on widely spaced slabs.",
+      "hair": "mask"
+    },
+    "feminine": {
+      "outfit": "vest",
+      "waist": 65,
+      "hip": 72,
+      "note": "Keep the broad angled shoulder blocks and waist-level fists. The narrow center and sloped pelvis open out to a long triangular base.",
+      "hair": "crown"
+    }
+  },
+  "grimalkin": {
+    "masculine": {
+      "outfit": "vest",
+      "waist": 73,
+      "hip": 80,
+      "note": "Keep the muzzle clear above the coat, the paws low, and the heels apart. Let the curved tail project behind and outside the right sleeve.",
+      "hair": "tips"
+    },
+    "feminine": {
+      "outfit": "mantle",
+      "waist": 68,
+      "hip": 75,
+      "note": "The short stepping boot leads and the second tucks behind it. Keep the low shoulder line, long visible curl of the tail and small waist.",
+      "hair": "sweep"
+    }
+  },
+  "lepus": {
+    "masculine": {
+      "outfit": "vest",
+      "waist": 75,
+      "hip": 81,
+      "note": "The compact vest leaves room for both paws below the muzzle. Keep wide toes and the round tail to the side of the hip.",
+      "hair": "tuft"
+    },
+    "feminine": {
+      "outfit": "coat",
+      "waist": 69,
+      "hip": 76,
+      "note": "Keep the nearer foot extended, the other heel lifted and a clear separation between the arm, coat and tail. The raised leg should read through a shortened skirt.",
+      "hair": "tips"
+    }
+  },
+  "kobold": {
+    "masculine": {
+      "outfit": "scarf",
+      "waist": 72,
+      "hip": 79,
+      "note": "Keep broad splayed boots, a short forearm, clear jaw and a full curve of tail. The compact strap coat draws the feet and paws closer under the bag without displacing the neck.",
+      "hair": "horns"
+    },
+    "feminine": {
+      "outfit": "vest",
+      "waist": 68,
+      "hip": 75,
+      "note": "Keep the light step and the two small fists at the same height. Allow the raised arc of the tail to clear the elbow behind the fin.",
+      "hair": "fins"
+    }
+  }
+}

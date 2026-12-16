@@ -13,6 +13,36 @@ const json = path => JSON.parse(read(path))
 const command = (name, ...args) =>
   execFileSync(process.execPath, ['scripts/player-art/' + name + '.mjs', ...args], {cwd:root})
 
+test('match the approved anatomy, body comparisons and browser proofs for every base', () => {
+  const folder = join(sources, '../proportions')
+  const controls = json(join(folder, 'controls.json'))
+  assert.deepEqual(Object.keys(controls).sort(), [...ancestryIds].sort())
+  for (const id of ancestryIds) {
+    const dir = join(folder,id)
+    const survey = json(join(dir, 'survey.json'))
+    const browser = json(join(dir, 'browser.json'))
+    assert.equal(browser.outfits, survey.masculine.bodies.length + survey.feminine.bodies.length)
+    for (const name of ['editor','map']) assert.equal(sha(read(join(dir,name+'.png'))),browser[name])
+    for (const name of ['bodies','joins']) assert.equal(sha(read(join(dir,name+'.png'))),survey.images[name])
+    for (const gender of ['masculine','feminine']) {
+      const {bodies, benchmark, checks} = survey[gender]
+      for (const body of bodies) {
+        assert.equal(body.foot,benchmark.foot)
+        assert.equal(body.headHeight,benchmark.headHeight)
+        const wrap = id==='acid-kindled' && gender==='masculine' && ['robe','medium-armor'].includes(body.outfit)
+        if(wrap) assert.equal(body.neck[1],benchmark.neck[1]-3)
+        else assert.ok(Math.abs(body.neck[1] - benchmark.neck[1]) <= 2)
+        assert.ok(body.armReach.every(length=>length>0))
+        assert.ok(body.soles.length)
+      }
+      for(const row of checks) assert.equal(row.edgeFill,0,id+' '+row.hair)
+    }
+  }
+  execFileSync(process.execPath,['scripts/player-art/proportions.mjs','--check'],{
+    cwd:root, env:{...process.env, ART_REVIEW:'test-results-art/proportions/replay'}
+  })
+})
+
 test('the illustrated additions cover each body on the complete roster', () => {
   for (const index of [library, api.wardrobe]) assert.deepEqual(Object.keys(index).sort(),[...ancestryIds].sort())
 })
@@ -66,10 +96,14 @@ for (const id of ancestryIds) test('wardrobe, materials, saves and review • ' 
   for(const [name,hash] of Object.entries(evidence.images))assert.equal(sha(read(join(dir,name))),hash,name)
 })
 
-for (const id of ['fiend','goblin']) test('registration changes cover only the requested crest • '+id, async () => {
+for (const [id, filePart, gender, cut] of [
+  ['fiend','crest','masculine','crest'],
+  ['goblin','crest','masculine','crest'],
+  ['fiend','braid','feminine','braids']
+]) test('registration changes for '+id+' '+filePart, async () => {
   const { render } = await import('../sprite-render.mjs')
   const file = 'docs/registration/cases/'+id+'.json'
-  const original = json(join(sources,'../additions',id,'crest-cases.json'))
+  const original = json(join(sources,'../additions',id,filePart+'-cases.json'))
   const active = json(file)
   const inputs = JSON.parse(gunzipSync(read(file+'.gz')))
   assert.equal(sha(JSON.stringify(inputs)),original.inputSha256)
@@ -77,7 +111,7 @@ for (const id of ['fiend','goblin']) test('registration changes cover only the r
   for(const [name,items] of Object.entries(inputs)) {
     for(const [n,p] of items.entries()) {
       const was = original.selection[name]?.[n]
-      assert.equal(!!was,p.gender==='masculine' && p.appearance.hair==='crest')
+      assert.equal(!!was,p.gender===gender && p.appearance.hair===cut)
       if (!was) continue
       const now = sha(Buffer.concat([Buffer.from(render(p).buffer),Buffer.from(render(p,true).buffer)])).slice(0,20)
       assert.notEqual(was,now)
@@ -128,22 +162,30 @@ test('the Lepus inner ear pattern leaves the collar, cuffs and cream muzzle unto
 
 test('the cowl and overskirt cannot tint either Harpy talon', async () => {
   const { render } = await import('../sprite-render.mjs')
-  for (const [gender, expected] of [['masculine', 95], ['feminine', 93]]) {
+  for (const [gender, expected] of [['masculine', 100], ['feminine', 93]]) {
     const base = {ancestry:'harpy', gender}
     const { defaults, additions } = api.catalog(base)
+    const plate = library.harpy.plates.split('\n\n')[gender === 'masculine' ? 4 : 5].split('\n')
+    // Both feet start at local row 30. The flying skirt clears the rear
+    // toes after row 31. Include the outer prong at x = 57 on the scout.
+    const toe = (x,y) => y >= 30 && x < 36 && (gender === 'masculine' || y > 31 || x < (y===30 ? 28 : 30))
+    const talons = plate.flatMap((row,y)=>[...row].flatMap((key,x)=>
+      toe(x,y) && 'DEF'.includes(key) ? [[x+24,y+42,'DEF'.indexOf(key)+13]] : []))
+    assert.equal(talons.length,expected)
     for (const trimColor of ['ice','rose','indigo']) {
       const appearance = {...defaults, hair:additions[0], outfit:additions[2], trimColor}
-      let layer, pigment, gold = 0
+      let layer, pigment
+      const gold = []
       render({...base, appearance}, false, {
         layer(name) { layer = name },
         index(key) { pigment = key },
         pixel(x,y) {
-          if (layer !== 'body' || y < 74 || x >= 57 || (gender === 'feminine' && y === 74 && x >= 54)) return
-          if (pigment >= 13 && pigment <= 15) gold++
+          if (layer !== 'body' || !toe(x-24,y-42)) return
+          if (pigment >= 13 && pigment <= 15) gold.push([x,y,pigment])
           assert.ok(pigment < 73 || pigment > 77, 'trim on claw at ' + [x,y])
         },
       })
-      assert.equal(gold, expected)
+      assert.deepEqual(gold,talons)
     }
   }
 })
