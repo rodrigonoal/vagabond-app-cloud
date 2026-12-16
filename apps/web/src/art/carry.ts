@@ -599,6 +599,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   human: {
+    beside: ['shield', 'focus'],
+    rest: [1, 6, 0],
+    lower: 0,
     lampBottom: 89,
     lightReach: [18, 18],
     size: 1,
