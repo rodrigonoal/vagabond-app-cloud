@@ -6,6 +6,6 @@ Compare neighboring pairs in [all fourteen dyes](dyes.png), then [both direction
 
 The wider consolidation caught a second issue. A raised flame was hidden by ear and hair ink, particularly under plaits. The illustrated outstretched sleeve registers 19 pixels from each shoulder. This leaves an actual cuff overlap on habit and Laurewind. Torches pass in front of trailing hair and ear tips while the expression and piercing stay visible. The lantern still hangs from its handle. Review [either hand](lights.png), [editor](light-portrait.png), [projected light pairs](light-cavern.png) and both the [attachment survey](audit.json) and [full equipment matrix](full.json).
 
-## Relaxed carry
+## Natural equipment
 
-The low ranged position clears the chin while preserving at least 27 pixels of sleeve contact. Side carry leaves the short robe and the contrasting sash visible between both hands. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+The tall staff clears the braid and the side shield and focus leave the short robe visible. Retained the original sword, ranged poses and supported spear. The [outer plait](plaits.png) hid the spear tip. It now falls behind the gear and restores all 64 metal pixels in the paired view. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.

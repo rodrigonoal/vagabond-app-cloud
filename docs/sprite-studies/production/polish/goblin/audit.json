@@ -2,10 +2,10 @@
   "id": "goblin",
   "stage": "audit",
   "perFacing": 9939,
-  "paired": 8626,
+  "paired": 8569,
   "lights": 1596,
   "joins": 496,
   "minimumContact": 1,
   "errors": {},
-  "sha256": "c3a40660d8ff596ee89b3a04df1c079348a2aabc4bf7e742e5f85c34d9ddccdb"
+  "sha256": "6c342c187bf5d6bd6c11af00d9d0cd8448776f201dc796684b38bd5d12f0ee1e"
 }

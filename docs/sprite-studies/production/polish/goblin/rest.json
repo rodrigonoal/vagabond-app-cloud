@@ -2,10 +2,10 @@
   "id": "goblin",
   "stage": "rest",
   "perFacing": 1612,
-  "paired": 372,
+  "paired": 1240,
   "lights": 0,
   "joins": 0,
-  "minimumContact": 17,
+  "minimumContact": 32,
   "errors": {},
-  "sha256": "083224a6f07dbd1bc84f502a32f3d01d272ba4e8d597f908d793ad60bcd41a8f"
+  "sha256": "03887655d4551f884ee414578707b0f6de398f630a2255aba16fcf796220a941"
 }
