@@ -6,15 +6,20 @@ export const gold = '#ffbf52'
 // holds tall ears, crests and equipment above the former square.
 export const headroom = 24
 export const portraitHeight = 96 + headroom
+// Lateral room for the banked pose. The center 96 pixels still represent
+// the same cell in the editor and on both maps.
+export const flightWidth = 120
 export function pixels(
   ctx: CanvasRenderingContext2D,
   observe?: (x: number, y: number, color: string) => void,
 ) {
   const { width, height } = ctx.canvas
-  const rise = width === 96 && height === portraitHeight ? headroom : 0
+  const rise = height === portraitHeight && (width === 96 || width === flightWidth) ? headroom : 0
+  const inset = rise ? (width - 96) / 2 : 0
   const grid = Array<string>(width * height).fill('')
   function box(x: number, y: number, w: number, h: number, color: string) {
     observe?.(x, y, color)
+    x += inset
     y += rise
     for (let j = Math.max(y, 0); j < Math.min(y + h, height); j++)
       for (let i = Math.max(x, 0); i < Math.min(x + w, width); i++) grid[j * width + i] = color
@@ -31,7 +36,7 @@ export function pixels(
       [...row].forEach((c, i) => {
         const color = c === 'x' ? ink : c === '*' ? cream : colors[Number(c)]
         if (color && (!allowed || allowed(x + i, y + j)))
-          box(flip ? width - 1 - x - i : x + i, y + j, 1, 1, color)
+          box(flip ? width - 2 * inset - 1 - x - i : x + i, y + j, 1, 1, color)
       }),
     )
   }
@@ -59,7 +64,7 @@ export function pixels(
     })
     return { left, right, top, bottom }
   }
-  return { box, stamp, finish, rise }
+  return { box, stamp, finish, rise, inset }
 }
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
 export type Brush = ReturnType<typeof pixels> & {

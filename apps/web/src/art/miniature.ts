@@ -1,5 +1,5 @@
 import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
-import { harpyWardrobe } from './harpy'
+import { harpyWardrobe, planted } from './harpy'
 import { sideCarry, stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
@@ -16,7 +16,7 @@ import {
   tailPalette,
 } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
-import type { Brush } from './pixels'
+import { flightWidth, type Brush } from './pixels'
 import elf from './atlas/elf.txt?raw'
 import dwarf from './atlas/dwarf.txt?raw'
 import goblin from './atlas/goblin.txt?raw'
@@ -291,7 +291,7 @@ const tails = new Map(
   ]),
 )
 
-export const nativeSize = (_p: Portrait) => 96
+export const nativeSize = (p: Portrait) => p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
@@ -317,8 +317,9 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
     const pad = brush.layer ? 96 : 0
     const top = Math.max(-pad - (brush.rise ?? 0), Math.floor(Math.min(...Y))),
       bottom = Math.min(96 + pad, Math.ceil(Math.max(...Y)))
-    const left = Math.max(-pad, Math.floor(Math.min(...X))),
-      right = Math.min(96 + pad, Math.ceil(Math.max(...X)))
+    const side = pad || brush.inset || 0
+    const left = Math.max(-side, Math.floor(Math.min(...X))),
+      right = Math.min(96 + side, Math.ceil(Math.max(...X)))
     for (let j = top; j < bottom; j++) {
       for (let i = left; i < right; i++) {
         const a = ((i + 0.5 - ox) * cos + (j + 0.5 - oy) * sin) / w

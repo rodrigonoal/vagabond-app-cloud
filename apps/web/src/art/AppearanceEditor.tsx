@@ -335,7 +335,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const shuffle = () =>
     change({ appearance: randomAppearance(state, Math.floor(Math.random() * 4294967296)) })
   return (
-    <div className="look-editor">
+    <div className="look-editor" data-ancestry={sheet.sprite.ancestry}>
       <div className="look-preview">
         <div className="look-stage">
           <Sprite portrait={{ ...sheet.sprite, appearance }} />

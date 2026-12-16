@@ -9,6 +9,7 @@ export function heldLightPoints(portrait: Portrait, litHands: LitHands, east: bo
   const points = new Map<number, { x: number; y: number }>()
   miniature({
     rise: headroom,
+    inset: 0,
     box() {},
     stamp() {},
     finish: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
