@@ -29,6 +29,16 @@ function pigment(i, u, v, r, g, b) {
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
   if (recipe.purple) {
+    if (id === 'centaur' && i === 1 && u > .44 && b < r * .79 && g < r * .8 && r > 90) return 'f'
+    if (id === 'centaur' && !head) {
+      if (teal) return g > 95 ? 'q' : 'p'
+      if ((i === 4 && v < .29 || i === 5 && v > .397) && r >= 160 && b < 75) return g < 95 ? 'D' : g < 126 ? 'E' : 'F'
+      if (i === 4 && v >= .31 && r > 110 && g < r * .78 && b < 106)
+        return r > 190 ? '8' : r > 140 ? 'g' : 'f'
+      if (i === 5 && v > .44 && u > .275 && r > 139 && g < r * .69 && b < 94) return g > 137 ? 'E' : 'D'
+      if (b > r * .8 && b > g * 1.15 && b > 53) return r < 66 ? 'w' : r < 91 ? 'x' : r < 142 ? 'y' : 'z'
+      if (r > 165 && b > 131 && g > r * .8) return g > 214 ? 'K' : 'J'
+    }
     if (id === 'changeling' && !head && ((i === 4 && v < .46 && u > .413) || (i === 5 && v > .34 && u > .32)) && r > 124 && r > g * 1.48 && b < 94) return g > 120 ? 'E' : 'D'
     if (id === 'changeling' && r > 154 && b > r * .8 && g > r * .79) return g > 221 ? 'K' : g > 175 ? 'J' : 'I'
     if (head) {

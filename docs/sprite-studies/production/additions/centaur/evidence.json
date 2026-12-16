@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 168,
+  "combinations": 6720,
+  "colors": {
+    "renders": 18908,
+    "changedPixels": 5663018
+  },
+  "notes": "Checked the jaw of maneRidge and maneStream through all beard lengths. Stubble and trim preserve 4/4 and 6/6 smile pixels, while full beard and moustache cover them. Measured each inner ear to its lower edge to contain spots. Kept the horizontal mane behind the shoulder. Corrected the single fabric key in the leather X on postRider and restored the dark fold in the scarf. Both wrist boundaries stop before the flank and riding cloth. Checked all four hooves with contrasting hair, saddle and cloth colors.",
+  "masters": {
+    "centaur-horizon": [
+      "5a470e5d3e655bcad5eeb20e4915d851adaa4648474c67a66abedeafd299ef4d",
+      "cbac2fdfab030638594c38c997ce2fa2517ea8a211643a8f4f7b62c19e6b8412"
+    ]
+  },
+  "recipeDigest": "c1c5230ca4b50e6ec4746cb1bdd6e7342c4e9b4779dd55bd9df03324b2faff5e",
+  "images": {
+    "comparison.png": "58a966fa1eca953a6d3519bc8033d460607ae8b84ea509a375950d85f77ab336",
+    "raw.png": "33c2a35b49d3b7c92182e7fcff16f81c70ce3a311155a96d24c76fa3baea1d09",
+    "joins.png": "52bb0ad30aefb259c8b695029227245acfc739d45b4ecd68814f4352e645cdb6",
+    "details.png": "66be6531fa85ab0eadc003c7a1d5e3bd38490acd3bb61f5be173a61a9b2e505a",
+    "fitting.png": "2c075a01936bd7013ae60ea1d32e098275cfaae4659ddef537311a0f7948bd3a",
+    "gm.png": "4a5aef997033d9ae716a0c69b02e7dfdf99475896902fb1b176f420c4f588263",
+    "editor-0.png": "b80b0ef5fe00aa2b31ced5668e236dff825e20f2b7b1b0480492bf9a276530e6",
+    "editor-1.png": "0ee1741ba687cb264a442b4d92ab46a5fbd049247c7a67969acc0935d039359e",
+    "portrait-0.png": "ea8b10465e96f2dd52435b626596dbb101ccc9c954d120827cba1f658445cc2c",
+    "portrait-1.png": "1a29d456d8183774dba983d0cbd5bcb8a1655bdfd6b4189e2f0b0a8ad3cf89a7",
+    "portrait-2.png": "7397fbbc6da62f7837da6936b5ea45d1d1fceb437534f8b73909d7d4a049872e",
+    "portrait-3.png": "d847921df0dec7847acad8a22ce35667a52bc9dc35e98ae191f83aaa3ec8dcef",
+    "portrait-4.png": "e30e33f64c7ca3d02fef93e34e616048f09d4d6802fcf0e4c456c3d24634d5fe",
+    "portrait-5.png": "7f2519787b254828867c7275cb3d6a54892a2714a90df080ee8811f7e718c9f5",
+    "portrait-6.png": "6b45331e0a182e90ac303f3ffbb51f752da9482468eec5f80a7ed7f6cc747120",
+    "portrait-7.png": "1734d83be9488a518755591cf7023f62f9e989468465dc5cda7549b557aa4f38",
+    "additions-masks.png": "e39b8355bca9706d060d2920a229733846acac43657682f4825fd273363d391c",
+    "contrast.png": "5fe2fc4613b70bf7209e47ccc613b2b60d1cac725316d2a399fdba86da0d6602",
+    "tavern.png": "44750bdc493f07845021cf1816bf323d61e5c3edda3cf87c29d49d8e3469ef39",
+    "field.png": "93f8e955b14dd2b1c66fdd8a79a0bd29ac066acb839b30baabe019410bf2e082",
+    "cave.png": "f8282e12f7a4bcd83d6c9ed0d7ad68429500fff50f019979576217ee38ff7538"
+  }
+}
