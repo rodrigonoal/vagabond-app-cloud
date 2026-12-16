@@ -86,10 +86,11 @@ for (const id of ['fiend','goblin']) test('registration changes cover only the r
   }
 })
 
-test('new Acid Kindled cheek spots keep the same footprint and avoid the eyes on every skin', async () => {
+for (const [ancestry, shade] of [['acid-kindled',1], ['grimalkin',0]])
+test('new spots stay on the same illustrated plane on every skin • '+ancestry, async () => {
   const { render } = await import('../sprite-render.mjs')
   for (const gender of ['masculine','feminine']) {
-    const base = {ancestry:'acid-kindled', gender}
+    const base = {ancestry, gender}
     const { defaults, options, additions } = api.catalog(base)
     for (const hair of additions.slice(0,2)) {
       let footprint
@@ -98,10 +99,11 @@ test('new Acid Kindled cheek spots keep the same footprint and avoid the eyes on
         const plain = sample('plain'), spots = sample('spots'), changed = []
         for (let i=0; i<plain.length; i++) {
           if (plain[i]===spots[i]) continue
-          assert.equal(plain[i],parseInt(api.palette[skin][1].slice(1),16))
+          assert.equal(plain[i],parseInt(api.palette[skin][shade].slice(1),16))
           changed.push(i)
         }
-        assert.equal(changed.length,16)
+        if (ancestry==='acid-kindled') assert.equal(changed.length,16)
+        else assert.ok(changed.length>=20)
         footprint ??= changed
         assert.deepEqual(changed,footprint)
       }
