@@ -1,0 +1,11 @@
+{
+  "id": "golem",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 34,
+  "errors": {},
+  "sha256": "5ceb876b57e0264b153bd1770e608d7784ecaba01deec96d586f55097f614c28"
+}
