@@ -42,6 +42,7 @@ export type Color = keyof typeof palette
 // Each row follows its illustrated sheet. Keep both new cuts after the
 // existing options, including the earlier one-off additions.
 export const wardrobe = {
+  'harpy': [['falconCut','hornedOwl','skyScout'],['pinnedPlume','highPlume','skyDancer']],
   'centaur': [['maneRidge','maneStream','postRider'],['forelock','angledBob','outrider']],
   'changeling': [['pompadour','razor','trickster'],['twinBuns','streamer','acrobat']],
   'halfling': [['quiff','pageboy','courier'],['fountain','coronet','apron']],

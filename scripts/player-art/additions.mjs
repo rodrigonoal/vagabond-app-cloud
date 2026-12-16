@@ -29,6 +29,18 @@ function pigment(i, u, v, r, g, b) {
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
   if (recipe.purple) {
+    if (id === 'harpy') {
+      if (head) {
+        if (i===2 && u > .67 && v < .57 && r > 165 && g > 131 && b > 110) return g > 208 ? 'K' : 'J'
+        if ((i===2 || i===3) && v < .56 && r > 195 && b <= 120 && g > 122) return g > 160 ? 'F' : 'E'
+      } else {
+        const glove = (u < .194 || u > (i === 4 ? .78 : .65)) && v > (i === 4 ? .32 : .305) && v < .47
+        if (glove && r > 169 && g < 201 && b > 91) return g > 148 ? 'u' : 't'
+        if (r > 158 && g > 136 && b > 112) return g > 204 ? 'K' : 'J'
+        if (r > 98 && r > g * 1.35 && b < 117 && (i === 4 ? v < .234 && u < .606 && g < 150 : v > .405 && v < .716 && u > .39 && g <= 142)) return g >= 112 ? 'E' : 'D'
+      }
+      if (!head && r > 165 && g > 72 && b < 77) return g > 182 ? 'F' : g > 107 ? 'E' : 'D'
+    }
     if (id === 'centaur' && i === 1 && u > .44 && b < r * .79 && g < r * .8 && r > 90) return 'f'
     if (id === 'centaur' && !head) {
       if (teal) return g > 95 ? 'q' : 'p'

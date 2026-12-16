@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 168,
+  "combinations": 6720,
+  "colors": {
+    "renders": 42588,
+    "changedPixels": 27479529
+  },
+  "notes": "Rechecked all eight beard fits, neck and armor overlap with the original wings in ice against copper hair. The rear wing initially cut across highPlume. Kept the whole ponytail in front to recover its rounded tip. Reclassified three highlighted sleeve pixels, a leather seam and cuff edge. Limited the accent to the cowl or skirt and excluded all five pixels on the right prong of the tucked foot. A new test counts fixed gold across three trim colors. Verified both real map facings, contact with gloves and the second talon at reset zoom.",
+  "masters": {
+    "harpy-horizon": [
+      "28d37908bef7171dadf9baa88e5dffee8c3a0cf42324c5650e02d1883490dd3d",
+      "4739e5de9532226543db00da2d201debb52e45cc432dd64a233023ff55a4c695"
+    ]
+  },
+  "recipeDigest": "a8c175570502db560a4be91ec4ffab7351b6697ec126106d8c3b2b5c0e5e2fb4",
+  "images": {
+    "comparison.png": "dd1d796cc317a1f4d7d6370cb928cae4a4819b7a64de4205d7938f35ccc14d13",
+    "raw.png": "730d6c20181d01dd627942b6759314292cb14120448e35a22932192981c67b8f",
+    "joins.png": "64e3eb4603a55c78d2bd36b8bc2dd88c7c8a9cc8d59ee0c2d1066e411cba2eaf",
+    "details.png": "dfd6f5007596b63d45fa6e7a94fae9b7a368eab2b0938b91bc1704db5393947a",
+    "fitting.png": "d1c55b6017bc974e7080cef37e057164cecb8e2a4dfedcd1a7e2f31c5b816e44",
+    "gm.png": "e1dd16ecc97452fe59500a2f7a9b06466c193ce89edf36e30ef0aa2d4666eb6a",
+    "editor-0.png": "6ac590f8ac6db46d17fcc4f97395a0311cb29b8a7d232a3e9d763091817e82d6",
+    "editor-1.png": "6b4641342fe886156d21c9f11acd03d7896d2aa506bd6e92d0225f1482b6b8dc",
+    "portrait-0.png": "048d846d29dc9bc6ed7a06912b98218ea33bcfd7139eb6811df58398d69528ad",
+    "portrait-1.png": "d585f1f5673ddf91c699ef5c6b137929678f6188611bff704b21da9a3439e7f5",
+    "portrait-2.png": "53e193ed44b66b4ca514274540aed0f6414f4cc9ba3a822ac016fcdfc497e7c3",
+    "portrait-3.png": "f0a22aff78877f37ed91894a8b842ded4bd6d77432c3da17bcf921586ddac3d0",
+    "portrait-4.png": "028071c88837cc815aa0a0f1cb95ca3feb2c0b90ef37ae8524e9332c2b7f5b27",
+    "portrait-5.png": "a9c0c463c10900ab7d93adcddfffab63d01e622f86b394650a77b8bee81600dc",
+    "portrait-6.png": "74136a225f76a69feb5d4693f0dee3981882132b8d1376330f5c7132951b76db",
+    "portrait-7.png": "29ea053996c337bdb7f970bcf888c88fb484e6e9053eaf98b5dca0c5dee22271",
+    "additions-masks.png": "b606b71e8e28ca3313b0385b2a7fae1bfc24300c964dc3c51352f5f514589507",
+    "contrast.png": "20c2509b5ae0ce51c74dc8259d5244084177d731bfea00df11425b4a29645f70",
+    "tavern.png": "dd77f2f7b63a85fa8b1ded0eb0607d606b7076e914a45514534c50afc766d38c",
+    "field.png": "2f554b30b8f7cb2696a0a7da75f6e202fa9ef6d7186b6f8b6eaa87ecdf7f2bbb",
+    "cave.png": "5b3fc80643b765f795e93616a76ba3c38b217307cdcca2ba401a1cee85ccf639"
+  }
+}

@@ -64,3 +64,25 @@ for (const id of ancestryIds) test('wardrobe, materials, saves and review • ' 
   assert.ok(evidence.notes && evidence.preserved && evidence.colors.renders && evidence.combinations)
   for(const [name,hash] of Object.entries(evidence.images))assert.equal(sha(read(join(dir,name))),hash,name)
 })
+
+test('the cowl and overskirt cannot tint either Harpy talon', async () => {
+  const { render } = await import('../sprite-render.mjs')
+  for (const [gender, expected] of [['masculine', 95], ['feminine', 93]]) {
+    const base = {ancestry:'harpy', gender}
+    const { defaults, additions } = api.catalog(base)
+    for (const trimColor of ['ice','rose','indigo']) {
+      const appearance = {...defaults, hair:additions[0], outfit:additions[2], trimColor}
+      let layer, pigment, gold = 0
+      render({...base, appearance}, false, {
+        layer(name) { layer = name },
+        index(key) { pigment = key },
+        pixel(x,y) {
+          if (layer !== 'body' || y < 74 || x >= 57 || (gender === 'feminine' && y === 74 && x >= 54)) return
+          if (pigment >= 13 && pigment <= 15) gold++
+          assert.ok(pigment < 73 || pigment > 77, 'trim on claw at ' + [x,y])
+        },
+      })
+      assert.equal(gold, expected)
+    }
+  }
+})

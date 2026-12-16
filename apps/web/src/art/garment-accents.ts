@@ -315,6 +315,9 @@ const materials: Slots<Selection> = {
     13: ['trim', [0, 0, 95, 11], [0, 17, 95, 55]],
   },
   harpy: {
+    // Orange cowl and flying overskirt. Both feet, belt and armbands stay gold.
+    15: ['trim', [0, 0, 32, 6], [0, 7, 25, 9], [0, 10, 22, 12], [0, 13, 20, 14]],
+    16: ['trim', [21, 20, 51, 30], [30, 31, 51, 31], [40, 32, 51, 32]],
     0: 'blue',
     1: ['fleece', [20, 13, 70, 30]],
     2: ['trim', [20, 14, 72, 43]],
