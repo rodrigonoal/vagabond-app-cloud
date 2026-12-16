@@ -326,6 +326,16 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
       for (const field of ['hair', 'outfit', 'beard', 'detail'])
         assert.deepEqual(new Set(appearances.map(a => a[field])), new Set(options[field]), id + ' ' + field)
     }
+    // The historical review remains immutable. Only the two deliberately
+    // replaced crests have a new reference, recorded at full resolution.
+    const replacement = id === 'goblin' || id === 'fiend'
+    let revised, replayed = 0
+    if (replacement) {
+      const current = name => readFileSync(join(sources, '../additions', id, name))
+      revised = JSON.parse(current('crest-replay.json'))
+      assert.equal(sha(JSON.stringify(cases)), revised.inputs)
+      assert.equal(sha(current('crest-replay.png')), revised.image)
+    }
     const bytes = file('pairs.png')
     assert.equal(sha(bytes), report.sha256)
     const png = PNG.sync.read(bytes)
@@ -336,6 +346,11 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
     for (const [i, { p, east }] of cases.entries()) {
       assert.equal(p.ancestry, id)
       const grid = render(p, east)
+      if (replacement && p.gender === 'masculine' && p.appearance.hair === 'crest') {
+        assert.equal(sha(JSON.stringify([...grid])), revised.checked[i], id + ' crest ' + i)
+        replayed++
+        continue
+      }
       const row = Math.floor(i / 6)
       const left = (2 * (i % 6) + 1) * width
       const background = [0xdce5eb, 0x7d919e, 0x4c4959][row % 3]
@@ -349,6 +364,7 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
         }
       }
     }
+    if (replacement) assert.equal(replayed, id === 'goblin' ? 8 : 48)
   }
   assert.equal(pairs, approved.pairs)
 })
