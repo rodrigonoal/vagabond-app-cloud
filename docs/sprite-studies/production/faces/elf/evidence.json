@@ -1,0 +1,25 @@
+{
+  "id": "elf",
+  "samples": 364,
+  "browser": 52,
+  "images": {
+    "before.json": "80ef616ef762f5663e6cb6c5b587214a1234f73eec8ea5a44d73def68937fec9",
+    "before.png": "ff59bf558c054fa9f6d60ebe9a6b5119705ab0dcea4542de737d7da6006a49f4",
+    "native.json": "56d7aad6bf64cc138f77ab9f1aa77d7b2b583bca2a69554fd8cc4fbe71910024",
+    "native.png": "041f2af9f71b25cc568ce1034cb68ca10e2e1b3fa19efcc7fb8bc48f13056833",
+    "gm.png": "5ef4273e419c65206d4895a945da21b31412f2f1cb1ccf2f360fb603cc42d3fc",
+    "masculine.png": "a18fc5028ce2f36bfd6682dbd8c3c3412d837da1c09ca8b986a83de28757affd",
+    "feminine.png": "5f588cd916890a6edffccb225d9cc675e1592c9ef23545ce3910a7653b14a8bc"
+  },
+  "history": {
+    "additions": {
+      "inspection": "9f163415745b4dad61a2f0fabd6082602598d4c6d443bf795318cac1f2a89aac",
+      "review": "de245bc6b3095d87182e78cd9304e4d48b273de67749f248dff2a6e6258aafea"
+    },
+    "laurewind": {
+      "inspection": "f59296c6b972546cbaf058070ba425b3fb3d950ae0b609fd46b5daab6b70bfaf",
+      "review": "9713220dfcfaa25d636421c608646bb22e1b3effb4eafc1f466e5ed0f4d6cb09"
+    }
+  },
+  "note": "Chevrons touched the eye or read as a second mouth on shorter faces. Fitted the mark to the clear cheek on each of the 13 styles and reduced the gem to sit in the same ear socket as the open hoop. Both remain visible on fan and tied cuts in both facings."
+}

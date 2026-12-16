@@ -321,6 +321,25 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       pixie: {rings: [14, 'eye', 20, 10], scar: [8, 'eye', 7, 4, 7], paint: [5, 'eye', 7, 5, 7]},
     },
   ],
+  'elf': [
+    {
+      sweep: {rings: [14, 'eye', 16, 3], jewel: [0, 'eye', 16, 3, 7], paint: [6, 'eye', 6, 4, 6]},
+      crop: {rings: [14, 'eye', 16, 4], jewel: [0, 'eye', 16, 4, 7], paint: [6, 'eye', 6, 5, 6]},
+      braids: {rings: [14, 'eye', 15, 3], jewel: [0, 'eye', 15, 3, 7], paint: [6, 'eye', 6, 4, 6]},
+      tied: {rings: [14, 'eye', 18, 3], jewel: [0, 'eye', 18, 3, 7], paint: [6, 'eye', -6, 3, 6]},
+      cascade: {rings: [14, 'eye', 15, 6], jewel: [0, 'eye', 15, 6, 7], paint: [6, 'eye', -5, 4, 6]},
+      fan: {rings: [14, 'eye', 15, 6], jewel: [0, 'eye', 15, 6, 7], paint: [6, 'eye', 6, 5, 6]},
+    },
+    {
+      sweep: {rings: [14, 'eye', 18, 2], jewel: [0, 'eye', 18, 2, 7], paint: [6, 'eye', -5, 3, 6]},
+      crop: {rings: [14, 'eye', 14, 4], jewel: [0, 'eye', 14, 4, 7], paint: [6, 'eye', 6, 5, 6]},
+      braids: {rings: [14, 'eye', 18, 1], jewel: [0, 'eye', 18, 1, 7], paint: [6, 'eye', -5, 2, 6]},
+      tied: {rings: [14, 'eye', 17, 2], jewel: [0, 'eye', 17, 2, 7], paint: [6, 'eye', -5, 3, 6]},
+      waves: {rings: [14, 'eye', 18, 3], jewel: [0, 'eye', 18, 3, 7], paint: [6, 'eye', -6, 4, 6]},
+      chignon: {rings: [14, 'eye', 18, 4], jewel: [0, 'eye', 18, 4, 7], paint: [6, 'eye', 5, 3, 6]},
+      bob: {rings: [14, 'eye', 14, 5], jewel: [0, 'eye', 14, 5, 7], paint: [6, 'eye', -6, 4, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {
