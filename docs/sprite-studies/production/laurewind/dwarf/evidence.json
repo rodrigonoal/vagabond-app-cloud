@@ -1,0 +1,41 @@
+{
+  "id": "dwarf",
+  "why": "Tun’s working apron hangs from crossed shoulder straps to a split knee guard. A single square front pocket and folded cuffs distinguish it from the plain belted leather cuirass and the diagonal sash of the mountain runner.",
+  "feature": "Artisan's apron",
+  "god": "The Servant",
+  "notes": "Selected the smith master after two prototypes covered the hand with the forked beard. Compared all 42 masculine cuts and jaw options. Rolled back the visible sleeve edge under the raised forearm. Revised six grips and checked the shoulder, beard clearance, broad feet and split apron with the project art director.",
+  "masters": {
+    "dwarf-laurewind-smith": [
+      "525bef2a7733aa2f17c3ebe5cb8085c9a65fd76f8e448dc39dbd2aaab99e2264",
+      "979e8ac771b57f0b4dcce911b2a1018ac8fbec241d1786b2707abc15d67c27c0"
+    ]
+  },
+  "recipeDigest": "425359ebaf32011d38acb8031d63b6b8746542b57a27828b8a68aea615aa04f9",
+  "images": {
+    "bodies.png": "4f4338c90992ad204d1d294954b9773b76b4f770d07ab09cbb6d7caff0d1bfb1",
+    "screen.png": "cf51bbe92e5678edca270521e7e88e6e5e28bb5b706d92a58d23ff15d81e779b",
+    "joins.png": "d2a9f295b50838345f9b4c67332cc0a9640d50182c601e6273d71a86007e16e5",
+    "map.png": "9bc66da5ad6366dcbf951cd4ce6295d8418087910229307ecd93c2761f27e947",
+    "editor.png": "8087513b8a0f000fa3492165b3eca041b8967ad412c08b487c2c69fabc667a32",
+    "raw.png": "ee6dce3c1ab071e0d3fbc56ec829dbe8be67e3fe531ee73a6dbc115c9154c79a",
+    "fitting.png": "9e4df8621a1bf3928dd2e4f8a3716bf0caecde4ed22f200ded73b6c038505a77",
+    "details.png": "47e54659f4ad372238037563c524b4e0840bcf27f7ded1424367d96e4f551256",
+    "swatches.png": "4f71e4b14b3fa5c0616deeda1ec6360d7202918e31fb14fc99c2717a2c31ea15",
+    "gm.png": "215272ee3004ea267774a6fb547d5c0cbd951cd12d877314c581d07a76687e1b",
+    "dyes-0.png": "013488eed560cc093ecd3a785e22d5668255102e46182e6b0eaf9dded2422933",
+    "dyes-1.png": "092dfc462c2b9148d5269bfc6e06514bb8ca5864cfd794f96179c808aa8817f6",
+    "editor-0.png": "2d65cf47245377b8b054e69e32f6518448221f33404dcf99d6b05f1015a2b14e",
+    "editor-1.png": "7514da7ce6eb619f194f27053ab47313185904aacafdcca5f448354f65185796",
+    "portrait-0.png": "46154f9b115f0661018b7e881bd66475032bfd1f71c24bd2e1839c1367d00cfe",
+    "portrait-1.png": "8c112de694ca521abb2a7905da1ac4868af0b440a1f4ff0c4d80185263259248",
+    "portrait-2.png": "dca914fc447095276c8372a93901348466831b85465964ff57971cb76fdf2003",
+    "portrait-3.png": "1b64c83088d7082ca454c8f367f5986cfcd38581f3c9193a930fe4245c67ea97",
+    "portrait-4.png": "e97df4fd62d58bbb72ceabad9dc22ed89ff33fd1c804bbe4f0caac5fa203f0cf",
+    "portrait-5.png": "b905989739ffa4ff368fee34bb1f82be88cd3cb16a5dadef471537e0c2e26467",
+    "portrait-6.png": "c5f737aee7308fe77d1c2a2b2d73e2d4f4adefc5a9fc84f6c90516cb001056af",
+    "portrait-7.png": "2ca7297ad3827d78773b2a4782419ce16e9406dbefb490ce631207987de989fd",
+    "tavern.png": "3f388f366221da72896b02a871296166c479421bbc0f4d5d92b8291770890c1e",
+    "field.png": "fbc6df54ad50fbe8cacb371cb77b86f0dd9520637e5f79d58d43f413e391913d",
+    "cave.png": "9fdcc61b2687cdc2dec151d728dbcc22756b705c969a595418be20784ec1daf3"
+  }
+}

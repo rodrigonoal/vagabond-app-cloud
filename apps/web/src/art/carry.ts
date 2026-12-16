@@ -89,7 +89,15 @@ export const stances: Record<Origin, Stance> = {
     draw: -5,
     ready: [12, 7],
     heavy: [10, 13],
-    carry: { sword: [5, 9], axe: [12, 10], hammer: [10, 9], bow: [2, 8], staff: [12, 11], spear: [0, 9] },
+    carry: {
+      sword: [5, 11, 0, -7],
+      axe: [12, 11, 0, -7],
+      hammer: [10, 11, 0, -7],
+      bow: [2, 8],
+      staff: [12, 11, 0, -7],
+      spear: [0, 15, 4, -7],
+      club: [15, 11, 0, -7],
+    },
   },
   centaur: {
     size: 0.76,
