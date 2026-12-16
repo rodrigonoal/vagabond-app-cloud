@@ -21,13 +21,26 @@ const files = []
 const sizes = recipe.sizes
 
 function pigment(i, u, v, r, g, b) {
-  const head = i < 4
+  const head = i < 4 || i > 5
   const ink = r < 53 && g < 51 && b < 81
   if (ink) return '0'
   const luminance = (r + 2 * g + b) / 4
   const skin = r > 165 && g >= 104 && r > g * 1.13 && g > b * 1.10 && b > 80 && g < 220 && b > g * 0.63
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
+  if (['goblin','orc'].includes(id)) {
+    if (g > b * 1.28 && g > 55 && g >= r * 0.9) return g > 209 ? 'v' : g > 140 ? 'u' : 't'
+    if (head) {
+      if (gold && r > 179 && g > 126) return id === 'goblin' && i === 2 && v > 0.65 ? 'F' : 's'
+      if (g > 175 && b > 130) return g > 210 ? 'K' : 'J'
+      if (r > 55 && r > g * 1.21 && r > b * 0.96)
+        return r < 104 ? 'w' : r < 149 ? 'x' : r < 202 ? 'y' : 'z'
+      return '0'
+    }
+    if (id === 'goblin' && ((i === 4 && v >= 0.5) || (i === 5 && u > 0.41 && u < 0.57 && v > 0.41 && v < 0.53)) && gold) return g > 168 ? '9' : '8'
+    if (gold || (g > 62 && r > 159 && b < 70 && r > g * 1.1)) return g < 121 ? 'D' : g < 172 ? 'E' : 'F'
+    if (!teal) return luminance < 45 ? '0' : null
+  }
   if (head) {
     if (teal && g > 90) return 's'
     if (id === 'spark-kindled' && gold && g > r * 0.74) return '~'
@@ -69,7 +82,8 @@ for (const part of recipe.sources ?? [{ name: id + '-horizon', columns: 2, rows:
   })
   files.push(...cells)
 }
-for (const [i, runs] of Object.entries(recipe.keys ?? {})) {
+function correct(keys) {
+for (const [i, runs] of Object.entries(keys ?? {})) {
   const rows = files[i].split('\n')
   for (const [x, y, before, after] of runs) {
     assert.equal(before, rows[y].slice(x, x + before.length), [id, i, x, y].join(' '))
@@ -78,6 +92,24 @@ for (const [i, runs] of Object.entries(recipe.keys ?? {})) {
   }
   files[i] = rows.join('\n')
 }
+}
+correct(recipe.keys)
+if (recipe.seams) {
+  // Retain original faces under the illustrated replacement hair. Boundaries
+  // follow the artist's lines on each row, before any runtime placement.
+  const original = read('apps/web/src/art/atlas/' + id + '.txt', 'utf8').trim().replaceAll('\r','').split('\n\n')
+  const saved = recipe.seams.map(({ from, slot, dx, dy, full, ranges }) => {
+    const source = files[from].split('\n')
+    return original[slot].split('\n').map((row, y) => {
+      const area = y < full ? [0, row.length - 1] : ranges[y-full]
+      if (!area) return row
+      const [left,right] = area
+      return [...row].map((key,x) => x < left || x > right ? key : source[y-dy]?.[x-dx] ?? '.').join('')
+    }).join('\n')
+  })
+  files.splice(recipe.keep, files.length, ...saved)
+}
+correct(recipe.finish)
 check(files)
 const board = new PNG({width: 4 * 96, height: Math.ceil(files.length / 4) * 90})
 board.data.fill(0)

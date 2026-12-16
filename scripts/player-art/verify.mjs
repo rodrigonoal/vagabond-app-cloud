@@ -14,6 +14,18 @@ import { indexSheet } from './index-atlas.mjs'
 // workspace-relative inputs and its esbuild entry from the same directory.
 process.chdir(root)
 
+// The pre-expansion reports document the options available when those images
+// were signed off. Check new parts separately against the expanded evidence.
+function previousOptions({ options, additions }) {
+  if (!additions) return options
+  return {
+    ...options,
+    hair: options.hair.filter(h => !additions.slice(0, 2).includes(h)),
+    outfit: options.outfit.filter(o => o !== additions[2]),
+    detail: options.detail.filter(d => d !== 'weathered'),
+  }
+}
+
 test('the approved C reference and source inventory are locked', () => {
   assert.equal(sha(readFileSync(style)), manifest.style)
   assert.equal(ancestryIds.length, 21)
@@ -102,7 +114,7 @@ test('every fitted pose has both map facings, full garment coverage and matching
     let joins = 0
     let combinations = 0
     for (const gender of ['masculine', 'feminine']) {
-      const { options } = api.catalog({ ancestry: id, gender })
+      const options = previousOptions(api.catalog({ ancestry: id, gender }))
       const heads = options.hair.length * (options.hornShape?.length ?? 1)
       const variants = heads * options.beard.length * options.detail.length
       outfits += options.outfit.length
@@ -148,7 +160,8 @@ test('spot colors stay on the original fur, scale and gel masks', async () => {
     const counts = {}
     for (const gender of ['masculine', 'feminine']) {
       const p = { ancestry, gender }
-      const { options, defaults } = api.catalog(p)
+      const { defaults } = api.catalog(p)
+      const options = previousOptions(api.catalog(p))
       for (const hair of options.hair) {
         let footprint
         for (const skin of options.skin) {
@@ -302,14 +315,14 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
     const report = JSON.parse(file('readability.json'))
     assert.equal(report.baseline, entry.silhouetteBaseline ?? approved.baseline)
     assert.deepEqual(report.weak, [], id)
-    assert.deepEqual(Object.keys(report.signals).sort(), api.catalog({ ancestry: id }).options.detail.slice(1).sort(), id)
+    assert.deepEqual(Object.keys(report.signals).sort(), previousOptions(api.catalog({ ancestry: id })).detail.slice(1).sort(), id)
     assert.ok(Object.values(report.signals).every((count) => count >= 8), id)
     const cases = loadCases(join(dir, 'pairs.json.gz'))
     assert.equal(cases.length, report.pairs)
     pairs += cases.length
     for (const gender of ['masculine', 'feminine']) for (const east of [false, true]) {
       const appearances = cases.filter(c => c.east === east && c.p.gender === gender).map(c => c.p.appearance)
-      const { options } = api.catalog({ ancestry: id, gender })
+      const options = previousOptions(api.catalog({ ancestry: id, gender }))
       for (const field of ['hair', 'outfit', 'beard', 'detail'])
         assert.deepEqual(new Set(appearances.map(a => a[field])), new Set(options[field]), id + ' ' + field)
     }

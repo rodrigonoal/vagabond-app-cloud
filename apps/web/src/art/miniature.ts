@@ -469,7 +469,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const clothes = collection.extraClothes?.[base] === a.outfit ? extensions[id] : undefined
   const addedCut = additions?.[0] === a.hair ? 0 : additions?.[1] === a.hair ? 1 : -1
   const addedSuit = additions?.[2] === a.outfit
-  const more = addedCut >= 0 || addedSuit ? additional(id) : undefined
+  const newCrest = id === 'goblin' && !feminine && a.hair === 'crest'
+  const more = addedCut >= 0 || addedSuit || newCrest ? additional(id) : undefined
   const index = Number(feminine) * 2 + addedCut
   const style = addedCut >= 0 ? more?.heads[index] : undefined
   const suit = addedSuit ? more?.suits[Number(feminine)] : undefined
@@ -482,7 +483,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const crown = id === 'draken' && (a.hornShape === 'ram' || a.hornShape === 'forked')
     ? (a.hornShape === 'ram' ? 0 : 9) + (cut ? 8 : head)
     : undefined
-  const headTile = style ? more!.tiles[index] : crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
+  const headTile = newCrest ? more!.tiles[6] : style ? more!.tiles[index] : crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
     : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]

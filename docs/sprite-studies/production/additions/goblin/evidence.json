@@ -1,0 +1,36 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 60,
+  "combinations": 7140,
+  "notes": "Replaced the masculine crest with the high swept-back study, using the original nose, eye, ears and jaw below the hairline. Cleared two obsolete hair keys at the far temple. Registered the twin plaits behind the shoulder and retained the yellow bands as fixed fittings. The scavenger scarf and acrobat sash take the accent. Both buckles remain independent.",
+  "masters": {
+    "goblin-horizon": [
+      "aaf79d6273756cc160abf8df8a6343e00a851587f7f51a9289f57f2fd5459742",
+      "465fb3f88fecbed5523bb31a7295191430db249f388d2e5c78977ac93fd07272"
+    ]
+  },
+  "recipeDigest": "9b06c898f345ed11de00cd5eb69a01c3849f5269737b7520062ed745860c579e",
+  "images": {
+    "comparison.png": "e88b68ec75c84a717604e24bdee90dcbedfbda3564ab84dc09d1878a2ef7a8aa",
+    "raw.png": "448409e887a025ef282309b7b6990ae6f03485b11d0312e7d0bdd2fc86bcb99c",
+    "joins.png": "15e9968da95f6ad68bfeac487889b40459a19b046a14cb260f915a7d49a9714f",
+    "details.png": "ab3c314d8c2b6ba48a7400e7f00d55ed324eb8c647a81b3e39da2e5a430ca5af",
+    "fitting.png": "78affafca46301eb8d0a3f0087e06ac8c5da839367d5ba4512ae4a6dd6cbe95c",
+    "gm.png": "9e19d47b4f51119472839ece626888d1911ad5b79cade96cd72a6187667504d4",
+    "editor-0.png": "b1bb574266310cf4b5dd25f553882f12a0e56d7d82b55be8698b0cc1e27e28ff",
+    "editor-1.png": "9c8d9ef8c8b9f7ddd6d2e6c9e8ef6e7f72a13f82c8cb3cd412b49bc15a4af7b5",
+    "portrait-0.png": "01a94a2f07e94621d014d801b9e65029d4249c483b0806b0ef45b8d594247315",
+    "portrait-1.png": "eda2ec74bf1086fa79974c510f8bf17ba6fecd95452f1fb0f0b73f635bee0215",
+    "portrait-2.png": "394bef70c23611f65e4cb91b15cdcd17d4aafca885e3f6acbcb5d0674ceeebb7",
+    "portrait-3.png": "1b07376f876a07a5292aa61f34429b1eeee63703a56aa4f463f99065ec15463c",
+    "portrait-4.png": "4dc9645ec6ac0262669e9b9421ab57ffe0aa515015b521badd0f7e0f2a8ed392",
+    "portrait-5.png": "764524a8e97e982c9213737261125d4a52f8742f0ce7a1043bdeec2dc0408ea5",
+    "portrait-6.png": "2b5f469d6a62d70064242820843a9d16df4cc416868cb9cfa587e2d435a30e99",
+    "portrait-7.png": "ed958fd963e5e0e120cf98243189079fcbb73a8727e5cb8eb61d31e2bc80d901",
+    "additions-masks.png": "0aec0f0495a75f0ae9947c1de4c23131223bb4a9495f5a1810f092ec61b8c656",
+    "contrast.png": "4d8043cafc393c38183cc64908dabad63da6fd5c044520fc1ba890cf958b5f2f",
+    "tavern.png": "c93ab1ca7f90f9b4bc3eb4d1632d74d41e9d502876f48acb4ed799c58c99440c",
+    "field.png": "948798acc4e62f5ef277d3f81b61d78211d2365293a9ac22db3161b104929ef1",
+    "cave.png": "2000bbbea6a81a7f774f16de99966e61de3f514b978a46cb43985a76d094d187"
+  }
+}

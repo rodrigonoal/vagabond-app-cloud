@@ -34,6 +34,12 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  shag: 'Juba em camadas',
+  topknot: 'Coque alto',
+  scavenger: 'Catador',
+  plaits: 'Tranças duplas',
+  pixie: 'Curtinho',
+  acrobat: 'Acrobata',
   undercut: 'Degradê lateral',
   tousled: 'Revolto',
   windswept: 'Ao vento',
