@@ -36,7 +36,9 @@ export default function GmLibrary({ route }: { route: ReturnType<typeof gmLibrar
     const root = document.getElementById(gmLibraryPages[category])
     const frame = requestAnimationFrame(() => {
       if (lastCategory.current !== category) window.scrollTo(0, positions.current[category] ?? 0)
-      if (!lastRoute.current?.entry) root?.focus({ preventScroll: true })
+      // A lazy catalogue can finish loading after the user has reopened or dismissed the drawer.
+      const usingMenu = document.activeElement?.closest('.masthead-toggle, #site-menu')
+      if (!lastRoute.current?.entry && !usingMenu) root?.focus({ preventScroll: true })
       lastCategory.current = category
     })
     const record = () => { positions.current[category] = window.scrollY }

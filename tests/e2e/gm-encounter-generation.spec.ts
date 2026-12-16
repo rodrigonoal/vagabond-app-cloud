@@ -19,7 +19,6 @@ async function builder(page: Page) {
   await page.locator('.gm-workspace').waitFor()
   const tools = page.getByRole('button', { name: 'Ferramentas da mesa', exact: true })
   if (await tools.isVisible()) await tools.click()
-  await page.getByLabel('Encontros', { exact: true }).click()
   await page.getByRole('button', { name: 'Gerar encontro tático' }).click()
   return page.getByRole('dialog')
 }
@@ -172,7 +171,16 @@ test('apresentação permite consultar somente o terreno publicado', async ({ pa
   await expect(view.locator('.gm-public-marker[data-semantic="obstacle"]')).toHaveCount(0)
   await expect(view.getByRole('img', { name: /Parede secreta|Pilar privado/ })).toHaveCount(0)
   await view.getByRole('button', { name: 'Inspecionar mapa', exact: true }).click()
-  await view.getByRole('img', { name: 'Muro público' }).click()
+  // Public artwork ignores pointer events. Inspection resolves the clicked grid cell.
+  const grid = view.locator('.gm-public-map')
+  const wall = view.getByRole('img', { name: 'Muro público' })
+  const position = await wall.evaluate(marker => {
+    const style = getComputedStyle(marker.closest('.gm-public-map')!)
+    const cell = parseFloat(style.getPropertyValue('--gm-cell'))
+    return { x: (Number(marker.getAttribute('data-x')) + .5) * cell,
+      y: (Number(marker.getAttribute('data-y')) + .5) * cell * Number(style.getPropertyValue('--gm-pitch')) }
+  })
+  await grid.click({ position })
   await expect(view.getByRole('region', { name: 'Inspetor do mapa' }).getByText(/Passagem bloqueada/)).toBeVisible()
 })
 
@@ -200,7 +208,7 @@ test('gera com os padrões e preserva os valores ao trocar de modo', async ({ pa
   await expect(budget).toHaveValue('3')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByLabel('Encontros', { exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Gerar encontro tático' })).toBeFocused()
 })
 
 test('gera uma sala vazia sem obstáculos nem terreno especial', async ({ page }) => {

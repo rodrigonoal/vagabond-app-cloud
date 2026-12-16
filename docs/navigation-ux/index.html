@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navegação · Vagabond Codex</title>
+<style>
+  body { margin: 0; background: #e9edf0; color: #23384b; font: 1rem/1.45 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding: 1rem; background: #f9fafb; border-bottom: 1px solid #adb6bd; }
+  h1 { margin: 0 auto 0 0; font: bold 1.4rem Georgia, serif; }
+  select, label { font: inherit; color: inherit; cursor: pointer; }
+  select { padding: .5rem; max-width: 100%; background: white; border-radius: .3rem; }
+  label { display: inline-flex; gap: .35rem; padding: .6rem .25rem; }
+  input { accent-color: #385773; }
+  main { display: flex; justify-content: center; align-items: start; gap: 1rem; padding: 1rem; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { text-align: center; margin-bottom: .5rem; font-weight: 600; }
+  img { display: block; max-width: 100%; box-shadow: 0 1px 5px #223a5230; }
+  body:has(#before:checked) #new, body:has(#after:checked) #old { display: none; }
+  @media (max-width: 48rem) { main { flex-direction: column; align-items: center; } }
+</style>
+<header>
+  <h1>Vagabond Codex</h1>
+  <select aria-label="Fluxo">
+    <option value="1366-sheet">Ficha e navegação</option>
+    <option value="390-drawer">Menu do celular</option>
+    <option value="1366-selected" selected>Mesa com protagonista selecionada</option>
+    <option value="1024-gm">Mesa no notebook</option>
+    <option value="390-selected">Inspetor por toque</option>
+    <option value="1366-config">Configuração do encontro</option>
+    <option value="1024-preview">Prévia e resumo</option>
+    <option value="league-1024">Turno na Liga</option>
+    <option value="league-390">Combate no celular</option>
+    <option value="league-spent">Após Correr</option>
+  </select>
+  <div role="radiogroup" aria-label="Comparação">
+    <label><input id="before" type="radio" name="view">Antes</label>
+    <label><input id="after" type="radio" name="view">Depois</label>
+    <label><input type="radio" name="view" checked>Comparar</label>
+  </div>
+</header>
+<main>
+  <figure id="old"><figcaption>Antes · 96e2d806</figcaption><a><img alt=""></a></figure>
+  <figure id="new"><figcaption>Depois · Navegação</figcaption><a><img alt=""></a></figure>
+</main>
+<script>
+  const flow = document.querySelector('select')
+  function showFlow() {
+    for (const [index, version] of ['before', 'after'].entries()) {
+      const screenshot = document.images[index]
+      screenshot.alt = flow.selectedOptions[0].text + (index ? ' depois' : ' antes')
+      screenshot.parentElement.href = screenshot.src = version + '-' + flow.value + '.png'
+    }
+  }
+  flow.addEventListener('change', showFlow)
+  showFlow()
+</script>
+</html>

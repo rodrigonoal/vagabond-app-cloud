@@ -9,6 +9,8 @@ Compare the [paired tavern](../../../docs/sprite-studies/production/environment/
 
 # Prove the preset in GM Desk
 
+Follow the [navigation checks](../../../docs/navigation-ux/README.md). At 1024 × 640, zoom and pan before selecting the same actor from the map and roster. Check the visible map rectangle and camera offsets again after changing HP and opening Ambiente. Verify Escape returns focus. Use Ferramentas do mapa on touch screens. Test Exibir aos jogadores and Visibilidade separately and confirm private markers stay private.
+
 Run `npm test -- gm-expedition gm-tactical-draft gm-tavern`, then `npx playwright test gm-expedition gm-diorama gm-tavern --workers=1`. Run `npm run build` and the asset check before delivery.
 
 Inspect a chosen benchmark plus five seeded boards populated with heroes and bestiary opponents at gameplay zoom. Compare the tavern at equal scale. Exercise entrances, routes, large bases, movement, collision, targeting, sight lines, spell placement, manual editing and save/reload. Inspect the floor at edges and behind props. Record seed, version, roster, defect, changes and equal-scale captures in docs/sprite-studies/production/environment/. Repeat after fixes. Passing checks alone cannot approve a visual change.

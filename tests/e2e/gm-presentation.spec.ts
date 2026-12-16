@@ -50,7 +50,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   expect(await aura.evaluate((element) =>
     element.getBoundingClientRect().width / (element.parentElement!.getBoundingClientRect().width / 12))).toBeCloseTo(6)
   await expect(display.locator('.gm-public-underlay')).toBeVisible()
-  const settings = page.locator('summary[aria-label="Apresentação"]')
+  const settings = page.locator('summary[aria-label="Visibilidade da apresentação"]')
   expect((await settings.boundingBox())!.height).toBeCloseTo((await open.boundingBox())!.height)
   await settings.click()
   const boxes = await page.locator('.gm-presentation-settings-body input').evaluateAll((inputs) =>
@@ -97,7 +97,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
 
   await display.getByRole('button', { name: 'Aumentar zoom', exact: true }).click()
   await expect(display.locator('output[aria-label="Zoom"]')).toHaveText('125%')
-  await page.getByText('Apresentação', { exact: true }).click()
+  await page.getByText('Visibilidade', { exact: true }).click()
   await page.getByRole('checkbox', { name: 'Nomes públicos' }).uncheck()
   await expect(display.getByRole('img', { name: 'Marcador 1 · 4/8 PV', exact: true })).toBeVisible()
   await expect(display.locator('body')).not.toContainText('Homem de sobretudo')
@@ -105,7 +105,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
     frame.type === 'scene' && frame.baseRevision !== undefined && frame.scene.background === undefined))).toBe(true)
   await expect(display.locator('.gm-public-underlay')).toBeVisible()
   await page.getByRole('checkbox', { name: 'Nomes públicos' }).check()
-  await page.getByText('Apresentação', { exact: true }).click()
+  await page.getByText('Visibilidade', { exact: true }).click()
   const encounter = page.getByRole('combobox', { name: 'Encontro', exact: true })
   await selectChoice(encounter, '2')
   await expect(display.getByRole('img', { name: 'Vera no pátio · 4/8 PV', exact: true })).toBeVisible()

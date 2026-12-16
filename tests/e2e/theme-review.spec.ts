@@ -308,6 +308,7 @@ for (const { width, height, touch } of layouts) {
       const go = async (name: string) => {
         if (touch) await page.getByRole('button', { name: /^(Abrir menu|Open menu)$/ }).click()
         const navigation = page.getByRole('navigation', { name: /^(Navegação principal|Main navigation)$/ })
+        if (!touch) await navigation.locator('.nav-library > button').click()
         await navigation.getByRole('link', { name, exact: true }).click()
       }
       await go('Guia do Jogador')

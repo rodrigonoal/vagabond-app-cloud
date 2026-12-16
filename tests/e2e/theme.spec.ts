@@ -2,7 +2,7 @@ import { selectChoice } from './selection'
 import { expect, test } from '@playwright/test'
 import { buyCreationItem, chooseCatalog, reasonTraining } from './catalog'
 import { expectSheetExport, openSheetFiles } from './export'
-import { enableGmAccount } from './account-navigation'
+import { openLibraryLinks, enableGmAccount } from './account-navigation'
 import { nightRpgLightPalette, nightRpgPalette, paletteByMode } from '../../apps/web/src/sheet/theme-colors'
 
 test('mantém o tema claro por padrão e sincroniza a escolha da ficha em outra aba', async ({ context, page }) => {
@@ -49,6 +49,7 @@ test('aplica a preferência antes do JavaScript da aplicação e aceita a config
 test('alternância no menu móvel persiste na Referência, na Mesa e na apresentação', async ({ context, page }) => {
   await enableGmAccount(context)
   await page.goto('/#gm')
+  await openLibraryLinks(page)
   await expect(page.getByRole('link', { name: 'Referência do Mestre', exact: true })).toBeVisible()
   await page.setViewportSize({ width: 320, height: 800 })
   await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()

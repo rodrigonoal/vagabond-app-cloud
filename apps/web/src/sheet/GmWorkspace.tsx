@@ -148,6 +148,21 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const [noteMatch, setNoteMatch] = useState('')
   const noteText = useRef<HTMLTextAreaElement>(null)
   const encounterMenu = useRef<HTMLDetailsElement>(null)
+  // Only transient tool menus close on outside interaction. Inspector sections stay open.
+  useEffect(() => {
+    const menus = '.gm-toolbar-menu[open], .gm-presentation-settings[open], .gm-environment[open]'
+    const dismiss = (event: Event) => {
+      for (const menu of workspace.current?.querySelectorAll<HTMLDetailsElement>(menus) ?? []) {
+        if (event.target instanceof Node && !menu.contains(event.target)) menu.open = false
+      }
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [])
   const sessionMenu = useRef<HTMLDetailsElement>(null)
   const { table, preserveInvalid } = state
   const persistedTable = useRef<GmTable>(cloud?.initialTable)
@@ -499,6 +514,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         ...(delta > 0 ? gmTrackTurns(board, true, true) : board), time: { ...board.time, round: value },
       }) : item.encounters }
   }, true, t('Contador de tempo', 'Time counter'))
+  const trackTurn = !encounter.tacticalOff && encounter.grid?.mode !== 'hex' && (
+    <button type="button" className="gm-button gm-track-turn" aria-pressed={!!encounter.trackTurns}
+      title={t('Conta os trechos de cada participante. Pausar mantém o saldo.', 'Track each participant’s moves. Pausing keeps the balance.')}
+      onClick={() => editEncounter(board => ({ ...gmTrackTurns(board, !encounter.trackTurns), time: { ...board.time, round: session.time.round } }), true, t('Contar turno', 'Track turn'))}>
+      {t('Contar turno', 'Track turn')}</button>
+  )
   const syncSeverity = sync === 'failed' ? 'error'
     : sync === 'conflict' || sync === 'maps-unavailable' || sync === 'quota' ? 'warning' : undefined
   const syncStatus = cloud && <>
@@ -523,7 +544,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     hidden={view !== 'gm'} onKeyDown={(event) => {
     if (event.defaultPrevented || event.altKey || !(event.target instanceof HTMLElement) ||
       event.target.closest('input,textarea,[role="combobox"],[role="listbox"],[contenteditable="true"],[role="dialog"]')) return
-    if (compact && tableToolsOpen && event.key === 'Escape') {
+    const menu = event.target.closest<HTMLDetailsElement>('.gm-toolbar-menu[open], .gm-presentation-settings[open], .gm-environment[open]')
+    if (menu && event.key === 'Escape') {
+      event.preventDefault()
+      menu.open = false
+      menu.querySelector('summary')?.focus()
+    } else if (compact && tableToolsOpen && event.key === 'Escape') {
       event.preventDefault()
       setTableToolsOpen(false)
       workspace.current?.querySelector<HTMLButtonElement>('.gm-compact-toggle')?.focus()
@@ -537,6 +563,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     {compact && <div className="gm-compact-bar">
       <h1 className="sr-only">{t('Mesa do Mestre', 'GM Table')}</h1>
       <GmTime time={session.time} units={['round']} adjust={adjustTime} />
+      {trackTurn}
       <button type="button" className="gm-button gm-compact-toggle" aria-controls="gm-table-tools"
         aria-label={t('Ferramentas da mesa', 'Table tools')}
         aria-expanded={tableToolsOpen} onClick={() => setTableToolsOpen(!tableToolsOpen)}>
@@ -557,6 +584,11 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           aria-label={t('Refazer', 'Redo')} disabled={!redo} onClick={() => {
           if (redo) { dispatch({ redo }); setNotice('') }
         }}><Redo2 size={16} aria-hidden="true" /></button></HelperText>
+        <button type="button" className="gm-button gm-generate" disabled={!canCreateEncounter} aria-haspopup="dialog"
+          aria-label={t('Gerar encontro tático', 'Generate tactical encounter')}
+          onClick={() => setGenerateEncounter(true)}>
+          <Plus size={16} aria-hidden="true" />{t('Gerar encontro', 'Generate encounter')}
+        </button>
         <GmPresentationControls presentation={presentation} />
         <HelperText text={t('Backup da mesa', 'Table backup')}><button type="button" className="gm-button gm-header-icon" disabled={backupExporting} onClick={() => void download()}
           aria-label={t('Backup da mesa', 'Table backup')}><Download size={16} aria-hidden="true" /></button></HelperText>
@@ -603,13 +635,6 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         </summary><div>
           <button type="button" className="gm-button" disabled={!canCreateEncounter}
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('encounter') }}>{t('Novo encontro', 'New encounter')}</button>
-          <button type="button" className="gm-button" disabled={!canCreateEncounter}
-            onClick={() => {
-              encounterMenu.current?.querySelector('summary')?.focus()
-              encounterMenu.current?.removeAttribute('open')
-              setGenerateEncounter(true)
-            }}>
-            {t('Gerar encontro tático', 'Generate tactical encounter')}</button>
           <button type="button" className="gm-button"
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('rename-encounter') }}>{t('Renomear encontro', 'Rename encounter')}</button>
           <button type="button" className="gm-button" onClick={() => {
@@ -628,7 +653,10 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           }}>{t('Excluir encontro', 'Delete encounter')}</button>
         </div></details>
       </div>
-      <GmTime time={session.time} units={compact ? ['scene', 'shift'] : undefined} adjust={adjustTime} />
+      <div className="gm-round-controls">
+        {!compact && trackTurn}
+        <GmTime time={session.time} units={compact ? ['scene', 'shift'] : undefined} adjust={adjustTime} />
+      </div>
     </div>
     </div>
     <p className="gm-notice" role="status">{notice}</p>
@@ -1074,10 +1102,6 @@ function GmEncounterPanels({ round, nextRound, encounter, heroes, edit, sessionX
   const allowance = (movement.effective ?? 0) + (selectedToken?.movement?.extra ?? 0)
   const left = Math.max(0, movement.remaining ?? 0)
   const turnBar = <div className="gm-turn-bar" data-active={track || undefined}>
-    <button type="button" className="gm-button" aria-pressed={!!track}
-      title={t('Conta os trechos de cada participante. Pausar mantém o saldo.', 'Track each participant’s moves. Pausing keeps the balance.')}
-      onClick={() => edit(board => ({ ...gmTrackTurns(board, !track), time: { ...board.time, round } }), true, t('Contar turno', 'Track turn'))}>
-      {t('Contar turno', 'Track turn')}</button>
     {track && <button type="button" className="gm-button" disabled={round >= gmLimits.number} onClick={nextRound}
       title={t('Renova o movimento e limpa as ações de todos neste encontro.', 'Refresh movement and clear actions for everyone in this encounter.')}>
       {t('Nova rodada', 'New round')} · {round + 1}</button>}

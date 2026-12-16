@@ -81,7 +81,6 @@ for (const environment of recipeIds) {
     await page.addInitScript(({key,value})=> localStorage.setItem(key,value),{key:gmStorageKey,value:gmBackup(table)})
     await page.setViewportSize({width:1440,height:1000})
     await page.goto('/#gm')
-    await page.getByLabel('Encontros',{exact:true}).click()
     await page.getByRole('button',{name:'Gerar encontro tático'}).click()
     const dialog = page.getByRole('dialog')
     const preset=recipeFor(environment)!

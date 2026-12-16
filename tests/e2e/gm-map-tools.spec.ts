@@ -206,7 +206,7 @@ test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async
   await clickCell(page, 6, 3)
   const sphere = publicMap.locator('[data-tool="sphere"]')
   await expect(sphere).toBeVisible()
-  const section = page.locator('summary[aria-label="Apresentação"]')
+  const section = page.locator('summary[aria-label="Visibilidade da apresentação"]')
   await section.click()
   const shown = page.getByRole('checkbox', { name: 'Áreas de magia públicas' })
   await shown.uncheck()

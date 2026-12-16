@@ -154,6 +154,7 @@ test('place, configure, mirror, duplicate, move and delete scenery', async ({ co
   await copy.press('ArrowRight')
   await expect(copy).toHaveAttribute('data-x', String(x + 1))
   await copy.click({button:'right'})
+  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('menuitem', {name:'Retirar marcador'}).click()
   await expect(oak).toHaveCount(1)
 })

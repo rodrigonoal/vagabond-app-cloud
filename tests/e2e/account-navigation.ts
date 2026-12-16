@@ -13,6 +13,12 @@ export async function openNavigation(page: Page) {
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
 }
 
+export async function openLibraryLinks(page: Page) {
+  await openNavigation(page)
+  const library = page.locator('.nav-library > button')
+  if (await library.isVisible() && await library.getAttribute('aria-expanded') === 'false') await library.click()
+}
+
 export async function closeNavigation(page: Page) {
   const menu = page.getByRole('dialog', { name: /^(Menu do site|Site menu)$/ })
   if (await menu.isVisible()) {

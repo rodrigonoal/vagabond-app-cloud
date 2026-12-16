@@ -13,7 +13,7 @@ import { actionType, creatureVariants, gmEncounterCreatureById, gmEncounterCreat
 import type { GmEncounterCreature } from '@vagabond/rulebook/gm-creatures'
 import { changeEnemyHp, gmLimits, nextGmId, patchGmEnemy, removeGmEnemy } from '@vagabond/domain/gm-table'
 import { gmTacticalConditions } from '@vagabond/domain/gm-tactical-events'
-import type { EncounterEdit, GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
+import type { EncounterEdit, GmEncounter, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { beastSize, beastStatText, creatureStatLabels } from './BeastReference'
 import { BookPages } from './BookPages'
 import { fold } from './controls'
@@ -22,7 +22,7 @@ import { MechanicalText } from './MechanicalText'
 import { GmInspectorFacts, GmInspectorGroup, GmInspectorIdentity, GmInspectorSection, gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
 import type { GmInspectorView } from './GmParticipantInspector'
 import { GmAppearance, GmAvatar, GmConditions, GmInspectorConditions, GmPresence, GmResource } from './GmParticipants'
-import { GmActedButton, GmRoster } from './GmRoster'
+import { GmActedButton, GmRoster, GmRosterStatus } from './GmRoster'
 import { eligibleBestiaryCreature } from '@vagabond/domain/player-creatures'
 import { creatureUses } from './CreatureReference'
 import type { BestiaryUse } from './CreatureReference'
@@ -68,19 +68,23 @@ function GmEnemyConditions({ enemy, edit, add, inspector = false }: {
     : <GmConditions values={enemy.conditions} add={add} change={change} immune={immune} />
 }
 
-const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, placed, acted, integrated, expanded, edit, onSelect, onMorale,
+const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, token, acted, integrated, expanded, edit, onSelect, onMorale,
   onActedChange, details }: {
-  enemy: GmEnemy; npc: boolean; active: boolean; placed: boolean; acted: boolean; integrated: boolean; expanded: boolean
+  enemy: GmEnemy; npc: boolean; active: boolean; token?: GmToken; acted: boolean; integrated: boolean; expanded: boolean
   edit: EncounterEdit; onSelect: (id?: number, fromRoster?: boolean) => void; onMorale: () => void; onActedChange?: (id: number) => void; details?: ReactNode
 }) {
   return <article className="gm-enemy" data-participant={`creature-${enemy.id}`} data-roster-id={enemy.id}
-    data-selected={active} data-defeated={!integrated && enemy.hp === 0 || undefined} aria-label={enemy.name}>
+    data-selected={active} data-defeated={enemy.hp === 0 || undefined} aria-label={enemy.name}>
     <div className="gm-roster-card-heading">
       <button type="button" className="gm-enemy-title" aria-controls={integrated ? gmParticipantInspectorId : undefined}
-        aria-expanded={expanded} onClick={() => onSelect(!integrated && active ? undefined : enemy.id, true)}>
-        <GmEnemyAvatar enemy={enemy} npc={npc} />{enemy.name}</button>
+        aria-label={enemy.name} aria-expanded={expanded} onClick={() => onSelect(!integrated && active ? undefined : enemy.id, true)}>
+        {integrated && enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />}
+        <span>{enemy.name}
+          {integrated && <GmRosterStatus hp={enemy.hp} maxHp={enemy.maxHp} conditions={enemy.conditions} acted={acted} token={token} />}
+        </span>
+      </button>
       <div className="gm-roster-card-status">
-        <GmPresence placed={placed} />
+        <GmPresence placed={!!token} />
         {!integrated && onActedChange && <GmActedButton acted={acted} onToggle={() => onActedChange(enemy.id)} />}
       </div>
     </div>
@@ -234,7 +238,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
   const entries = encounter.enemies.filter((enemy) => (enemy.kind === 'npc') === npc)
   const participant = entries.find(({ id }) => id === selected)
   const heading = npc ? 'gm-npcs-heading' : 'gm-enemies-heading'
-  const placed = useMemo(() => new Set(encounter.tokens.map(({ enemyId }) => enemyId)), [encounter.tokens])
+  const placed = useMemo(() => new Map(encounter.tokens.map(token => [token.enemyId, token])), [encounter.tokens])
   const acted = useMemo(() => new Set(encounter.acted?.enemyIds), [encounter.acted?.enemyIds])
   const placement = (enemy: GmEnemy) => placed.has(enemy.id)
   const remove = (enemy: GmEnemy) => {
@@ -335,7 +339,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
     {entries.length === 0 && <p className="quiet">{npc ? t('Nenhum NPC neste encontro.', 'No NPCs in this encounter.') : t('Nenhum inimigo neste encontro.', 'No enemies in this encounter.')}</p>}
     <GmRoster items={entries} selected={selected} render={(enemy) => {
       const active = selected === enemy.id
-      return <GmEnemyCard key={enemy.id} enemy={enemy} npc={npc} active={active} placed={placement(enemy)} acted={acted.has(enemy.id)}
+      return <GmEnemyCard key={enemy.id} enemy={enemy} npc={npc} active={active} token={placed.get(enemy.id)} acted={acted.has(enemy.id)}
         integrated={integrated} expanded={active && (!integrated || inspectorOpen === true)} edit={edit} onSelect={onSelect}
         onMorale={onMorale} onActedChange={onActedChange} details={!integrated && active ? enemyDetails(enemy) : undefined} />
     }} />

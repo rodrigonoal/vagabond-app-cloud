@@ -39,6 +39,20 @@ function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
   return { version: 1, heroes: [hero], elapsedShifts: 2, distanceFromTown: 8, battle }
 }
 
+test('mantém o fim do turno visível no laptop e indica a ação gasta sem repetir o seletor solo', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 })
+  await page.addInitScript((save) => localStorage.setItem('vagabond-ruinous-league', save), JSON.stringify(savedCombatFixture()))
+  await page.goto('/liga-ruinosa/index.html')
+  const end = page.getByRole('button', { name: 'Encerrar turno dos heróis' })
+  await expect(end).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('combobox', { name: 'Herói', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Correr', exact: true }).click()
+  const attack = page.getByRole('button', { name: 'Atacar', exact: true })
+  await expect(attack).toBeDisabled()
+  await expect(attack).toHaveAccessibleDescription('Ação já usada.')
+  await expect(end).toBeInViewport({ ratio: 1 })
+})
+
 for (const width of [1440, 390]) {
   test(`retoma uma Resistência do combate offline a ${width} px`, async ({ page, context }, info) => {
     await page.setViewportSize({ width, height: 900 })
@@ -3847,6 +3861,9 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   const prepare = setup.getByRole('button', { name: 'Preparar Conjuração' })
   const apply = cast.getByRole('button', { name: 'Aplicar Conjuração' })
   await roster.getByRole('button', { name: 'Selecionar Lia' }).click()
+  // The barrel at (4, 8) blocks the line between Lia and Bento in this room.
+  await moveTo(4, 8)
+  await expect(grid.getByRole('button', { name: /^Lia ·/ })).toHaveAttribute('data-x', '4')
   await setup.locator('summary').click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('ward')
   await setup.getByRole('combobox', { name: 'Entrega' }).selectOption('remote')
@@ -4944,8 +4961,8 @@ for (const width of [1440, 390]) {
     if (width === 390) await logo.click()
     else await logo.press('Enter')
     await expect(leagueLink).toBeVisible()
-    await expect(nav.getByRole('link').first()).toHaveText('Liga Ruinosa')
-    await expect(nav.getByRole('link').nth(1)).toHaveText('Ficha')
+    await expect(nav.getByRole('link').first()).toHaveText('Ficha')
+    await expect(nav.getByRole('link').nth(1)).toHaveText('Liga Ruinosa')
     await page.reload()
     if (width !== 390) await logo.press('Space')
     else await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
@@ -5127,7 +5144,9 @@ for (const width of [1440, 390]) {
     await league.getByRole('button', { name: 'Excluir partida local' }).click()
     await picker.getByRole('button', { name: 'Cancelar' }).click()
     await expect(party.getByRole('listitem')).toHaveCount(1)
+    if (width === 390) await page.getByRole('button', { name: 'Abrir menu' }).click()
     await page.getByRole('button', { name: 'EN — English' }).click()
+    if (width === 390) await page.getByRole('button', { name: 'Close menu' }).click()
     await expect(league.getByRole('heading', { name: 'Ruinous League', level: 1 })).toBeVisible()
     await league.getByRole('button', { name: 'Delete local save' }).click()
     await picker.getByRole('button', { name: 'Delete save', exact: true }).click()

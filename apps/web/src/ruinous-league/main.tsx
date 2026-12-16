@@ -10,20 +10,26 @@ import '../sheet/night-rpg.css'
 import '../sheet/editorial.css'
 import '../sheet/play-sheet.css'
 import '../sheet/manual-sheet.css'
-import { BrandMark } from '../sheet/BrandMark'
+import { SiteHeader, hasDeskReturn } from '../sheet/SiteHeader'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import { Bookmark, LibraryBig, Info } from 'lucide-react'
+import { referencePages } from '../sheet/reference-routes'
 import { colorMode, subscribeColorMode } from '../sheet/color-mode'
 import { loadDraft } from '../sheet/draft'
 import { LanguageContext, translate } from '../sheet/language'
 import type { Language } from '../sheet/language'
 import { SheetTheme } from '../sheet/theme'
 import { nightRpgLightPalette, nightRpgPalette } from '../sheet/theme-colors'
-import { ThemeToggle } from '../sheet/ThemeToggle'
 import { RuinousLeague } from './RuinousLeague'
 
 const canCache = import.meta.env.PROD && 'serviceWorker' in navigator
 
 function LeagueApplication() {
   const [language, setLanguage] = useState<Language>(() => new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'pt')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [deskAccess] = useState(hasDeskReturn)
+  const compact = useMediaQuery('(width < 54rem)')
+  useEffect(() => { if (!compact) setMenuOpen(false) }, [compact])
   const [draft] = useState(loadDraft)
   const [offline, setOffline] = useState<'pending' | 'ready' | 'unavailable'>('pending')
   const mode = useSyncExternalStore(subscribeColorMode, colorMode)
@@ -53,18 +59,12 @@ function LeagueApplication() {
   return <LanguageContext.Provider value={language}>
     <SheetTheme mode={mode} palette={mode === 'dark' ? nightRpgPalette : nightRpgLightPalette}>
       <a className="skip-link" href="#liga-ruinosa">{t('Ir para o conteúdo', 'Skip to content')}</a>
-      <header className="masthead">
-        <div className="league-masthead">
-          <a className="brand" href="../#ficha"><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></a>
-          <div className="header-actions">
-            <div className="preference-switch" role="group" aria-label={t('Idioma', 'Language')}>
-              <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={language === 'pt'} onClick={() => setLanguage('pt')}>PT</button>
-              <button type="button" lang="en" aria-label="EN — English" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
-            </div>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+      <SiteHeader leaguePage compact={compact} open={menuOpen} onOpenChange={setMenuOpen}
+        deskAccess={deskAccess} setLanguage={setLanguage} library={<>
+          <a href="../#guia"><LibraryBig size={16} aria-hidden="true" />{t('Guia', 'Guide')}</a>
+          <a href={'../#' + referencePages.spells}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
+          <a href="../#sobre"><Info size={16} aria-hidden="true" />{t('Sobre', 'About')}</a>
+        </>} />
       <RuinousLeague draft={draft.issue ? undefined : draft.state} title={title} offline={import.meta.env.PROD ? canCache ? offline : 'unavailable' : undefined} />
     </SheetTheme>
   </LanguageContext.Provider>

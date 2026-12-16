@@ -1,8 +1,27 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { Circle, CircleCheck } from 'lucide-react'
+import { Circle, CircleCheck, EyeOff } from 'lucide-react'
 import { HelperText } from './HelperText'
-import { useT } from './language'
+import { useLanguage, useT } from './language'
+import { statusRules } from '@vagabond/rulebook/status'
+import { gmMarkerIsPublic } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmToken } from '@vagabond/domain/gm-table'
+
+export function GmRosterStatus({ hp, maxHp, conditions, acted, token }: {
+  hp: number | null; maxHp: number | null; conditions: GmCondition[]; acted?: boolean; token?: GmToken
+}) {
+  const language = useLanguage()
+  const t = useT()
+  const hidden = t('Oculto dos jogadores', 'Hidden from players')
+  const used = t('Ação realizada', 'Action taken')
+  const states = conditions.map(id => statusRules[id][language].name).join(', ')
+  return <span className="gm-roster-status">
+    {hp != null && maxHp != null && <b>{t('PV', 'HP')} {hp}/{maxHp}</b>}
+    {states && <span title={states}>{states}</span>}
+    {acted && <span title={used}><CircleCheck size={14} role="img" aria-label={used} /></span>}
+    {token && !gmMarkerIsPublic(token) && <span title={hidden}><EyeOff size={14} role="img" aria-label={hidden} /></span>}
+  </span>
+}
 
 export function GmActedButton({ acted, onToggle, disabled }: { acted: boolean; onToggle: () => void; disabled?: boolean }) {
   const t = useT()

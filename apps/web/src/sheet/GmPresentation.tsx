@@ -193,15 +193,16 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
     preferences: t('O navegador não conseguiu salvar as preferências de apresentação.', 'The browser could not save presentation preferences.'),
   }
   const openLabel = t('Exibir aos jogadores', 'Show to players')
-  const settingsLabel = t('Apresentação', 'Presentation')
+  const settingsLabel = t('Visibilidade da apresentação', 'Presentation visibility')
   return <div className="gm-presentation-admin">
     <button className="gm-button" type="button" aria-label={openLabel} onClick={presentation.present}>
       <MonitorUp size={16} aria-hidden="true" /><span className="gm-presentation-label">{openLabel}</span>
       <span className="gm-presentation-short-label">{t('Exibir', 'Show')}</span>
     </button>
     <details className="gm-presentation-settings">
-      <summary className="gm-button" aria-label={settingsLabel}><Settings2 size={16} aria-hidden="true" />
-        <span className="gm-presentation-label">{settingsLabel}</span></summary>
+      <summary className="gm-button" aria-label={settingsLabel}
+        title={t('Configurar o que os jogadores veem', 'Configure what players see')}><Settings2 size={16} aria-hidden="true" />
+        <span className="gm-presentation-label">{t('Visibilidade', 'Visibility')}</span></summary>
       <div className="gm-presentation-settings-body">
         {fields.map(({ key, label }) => <label key={key}><input type="checkbox" checked={presentation.settings[key]}
           onChange={(event) => presentation.change(key, event.currentTarget.checked)} />{label}</label>)}

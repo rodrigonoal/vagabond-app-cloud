@@ -644,6 +644,19 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
     surprise: t('Surpresa', 'Surprise'), heroes: t('Turno dos heróis', 'Heroes’ turn'), enemies: t('Turno dos inimigos', 'Enemies’ turn'),
     victory: battle.contact?.passage ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
+  const spent = heroTurn && hero && battle.encounter.acted?.heroIds.includes(hero.id) && !carriedAction
+  const canRush = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'rush', hero: hero.id })
+  const canSkip = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })
+  const moveNotice = !heroTurn || !hero ? undefined
+    : missed?.includes(hero.id) ? undefined
+    : battle.skippedMoves.includes(hero.id) ? t('Movimento dispensado.', 'Move skipped.')
+    : reserved?.kind === 'move' && !canSkip ? t('Movimento reservado.', 'Move held.')
+    : !marker || !movement?.effective || movement.unable ? t('Movimento indisponível neste estado.', 'Cannot move in this state.')
+    : !canSkip && (marker.movement?.spent || marker.movement?.extra)
+      ? t('O movimento já começou. Não é possível pulá-lo.', 'Movement has started and cannot be skipped.')
+    : !canRush && !spent ? t('O estado atual impede Correr.', 'Current conditions prevent Rush.') : undefined
+  const actionStatus = spent && reason && !second ? 'league-attack-status' : undefined
+  const moveStatus = moveNotice ? 'league-move-status' : undefined
   const strike = battle.lastAttack?.strike
   const mark = destination
   const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
@@ -672,9 +685,11 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
   })
 
   return <section className="league-combat" aria-labelledby="league-combat-heading">
-    <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
+    <header className="league-round-heading">
+      <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
       ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
-    <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {phase}</p>
+      <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {phase}</p>
+    </header>
     {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
       {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
         'Leyline · In its area, Favor on Cast Checks and +1 Mana at the start of the Turn.')}
@@ -723,11 +738,13 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
         <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
           canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit}
           openHeroSheet={heroTurn && member ? () => setHeroSheetOpen(true) : undefined} />
-        {hero && member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
+        {hero && <div className="league-actor-tools">
+          {member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
           {t('Ficha do herói', 'Hero sheet')}
-        </Button>}
-        {hero && marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
-          turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
+          </Button>}
+          {marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
+            turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
+        </div>}
         {heroTurn && partyHero && <LeagueImbue key={`imbue-${partyHero.id}`} hero={partyHero}
           valid={(weapon, spell, steps) => !!advanceLeagueBattle(battle, { kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })}
           prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })} />}
@@ -789,7 +806,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls" aria-label={t('Ações do herói', 'Hero actions')}>
           {reaction !== undefined ? <h3>{second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
-            : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : <label className="field">{t('Herói', 'Hero')}
+            : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : living.length === 1 ? <h3 className="league-active-hero">{hero.name}</h3>
+            : <label className="field league-active-hero">{t('Herói', 'Hero')}
             <select value={hero.id} onChange={(event) => chooseHero(Number(event.target.value))}>
               {living.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
             </select>
@@ -883,7 +901,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           {reachable && <Button onClick={() => { setSurface(undefined); setDoor(undefined); setTarget(reachable.id) }}>
             {t('Mirar', 'Aim at')} #{reachable.id} · {reachable.name}
           </Button>}
-          <div className="league-party-actions">
+          <div className="league-party-actions league-turn-actions">
             {held !== 'move' && <Button variant="contained" disabled={!canAttack} aria-describedby={reason ? 'league-attack-status' : undefined} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
               {selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
                 : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>}
@@ -896,14 +914,14 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
               drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
             {reaction !== undefined ? <Button onClick={() => submit({ kind: 'decline-reaction', hero: reaction })}>
               {second ? t('Dispensar segundo ataque', 'Skip second attack') : held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button> : <>
-              <Button disabled={!advanceLeagueBattle(battle, { kind: 'rush', hero: hero.id })}
+              <Button disabled={!canRush} aria-describedby={canRush ? undefined : actionStatus ?? moveStatus}
                 onClick={() => submit({ kind: 'rush', hero: hero.id })}>{t('Correr', 'Rush')}</Button>
               {hero.conditions.includes('prone') && <Button disabled={!advanceLeagueBattle(battle, { kind: 'stand', hero: hero.id })}
                 onClick={() => submit({ kind: 'stand', hero: hero.id })}>{t('Levantar-se', 'Stand up')}</Button>}
-              <Button disabled={!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })}
+              <Button disabled={!canSkip} aria-describedby={canSkip ? undefined : moveStatus}
                 onClick={() => submit({ kind: 'skip-move', hero: hero.id })}>{t('Pular movimento', 'Skip Move')}</Button>
               {!reserved && <>
-                <Button disabled={!advanceLeagueBattle(battle, { kind: 'hold', hero: hero.id, choice: 'action' })}
+                <Button aria-describedby={actionStatus} disabled={!advanceLeagueBattle(battle, { kind: 'hold', hero: hero.id, choice: 'action' })}
                   onClick={() => submit({ kind: 'hold', hero: hero.id, choice: 'action' })}>{t('Preparar Ação', 'Hold Action')}</Button>
                 <Button disabled={!advanceLeagueBattle(battle, { kind: 'hold', hero: hero.id, choice: 'move' })}
                   onClick={() => submit({ kind: 'hold', hero: hero.id, choice: 'move' })}>{t('Preparar Movimento', 'Hold Move')}</Button>
@@ -913,9 +931,11 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
                 onClick={() => submit({ kind: 'use-held-move', hero: hero.id })}>{t('Usar movimento preparado', 'Use held Move')}</Button>}
               {hasExit && <Button variant="outlined" disabled={!readyToWithdraw} onClick={() => submit({ kind: 'withdraw' })}>
                 {t('Recuar em grupo', 'Withdraw as a group')}</Button>}
-              <Button variant="outlined" onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>
             </>}
           </div>
+          {moveNotice && <small className="quiet" id="league-move-status">{moveNotice}</small>}
+          {reaction === undefined && <Button className="league-end-turn" variant="outlined"
+            onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>}
           {hasExit && <p className="quiet">{t('Reúna os heróis de pé na mesma saída, com Ação disponível e Movimento restante.',
             'Gather the standing Heroes at the same exit with an Action and movement remaining.')}</p>}
         </section>}

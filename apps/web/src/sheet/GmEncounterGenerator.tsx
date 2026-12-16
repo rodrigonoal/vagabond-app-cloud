@@ -332,7 +332,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     <form id={formId} className="gm-generation-settings" hidden={step !== 'settings'} aria-busy={running}
       onSubmit={(event) => {
         event.preventDefault()
-        if (!invalidSetup) void generate()
+        if (!running && !invalidSetup) void generate()
       }} onInvalidCapture={(event) => {
         const details = (event.target as HTMLElement).closest('details')
         if (details) details.open = true
@@ -407,8 +407,8 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         </details>}
       </fieldset>}
 
-      <fieldset className="gm-generation-section" disabled={running}>
-        <legend>{t('Mapa', 'Map')}</legend>
+      <fieldset className="gm-generation-section gm-generation-terrain" disabled={running}>
+        <legend>{mode === 'enemies' ? t('Habitat e mapa', 'Habitat and map') : t('Mapa', 'Map')}</legend>
         <GmOffline />
         <div className="gm-generation-fields">
           <Options label={t('Cenário','Setting')} labels={{generic:['Fantasia','Fantasy'],laurewind:['Laurewind','Laurewind']}}
@@ -439,10 +439,10 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         {findControls}
         <label className="gm-generation-copy"><input type="checkbox" checked={useExisting} onChange={(event) => setUseExisting(event.currentTarget.checked)} />
           {t('Copiar o mapa atual para o novo encontro', 'Copy the current map into the new encounter')}</label>
-        {mode !== 'enemies' && <details className="gm-generation-disclosure">
+        {mode !== 'enemies' && !useExisting && <details className="gm-generation-disclosure">
           <summary>{t('Geometria e terreno', 'Geometry and terrain')}</summary>
           <div className="gm-generation-fields">
-            {furnished && !useExisting && <>
+            {furnished && <>
               <NumberOption label={t('Colunas','Columns')} min={recipe?.min[0]??14} max={gmLimits.maxGrid}
                 value={layout.columns} placeholder={t(...auto)} onChange={columns=>change({columns})} />
               <NumberOption label={t('Linhas','Rows')} min={recipe?.min[1]??11} max={gmLimits.maxGrid}
@@ -542,7 +542,10 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
             <h4>{t('Oculto · Mestre','Hidden · GM')}</h4>
             {board.discoveries?.length ? board.discoveries.map(d=><span key={d.id}>{d.x+1}, {d.y+1} · {d.title}</span>)
               : <small>{t('Nenhuma descoberta','No discoveries')}</small>}
-            <fieldset disabled={running || outOfDate}>{findControls}</fieldset>
+            {findControls && <details className="gm-generation-disclosure">
+              <summary>{t('Ajustar tesouros e armadilhas', 'Adjust treasure and traps')}</summary>
+              <fieldset disabled={running || outOfDate}>{findControls}</fieldset>
+            </details>}
           </section>}
           {!!board.enemies.length && <section className="gm-generation-result-group">
             <h4>{t('Inimigos', 'Enemies')}</h4>

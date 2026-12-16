@@ -4,7 +4,7 @@ import { nameInLanguage } from '@vagabond/rulebook/editorial-names'
 import { alchemyItems, spells } from '@vagabond/rulebook/magic'
 import { perks } from '@vagabond/rulebook/people'
 import { catalogTrigger, chooseCatalog } from './catalog'
-import { switchNavigationLanguage } from './account-navigation'
+import { openLibraryLinks, switchNavigationLanguage } from './account-navigation'
 import { chooseReferenceCategory } from './reference-navigation'
 
 test('abre a ficha pela primeira vez sem rede depois de entrar pela referência', async ({ page, context }) => {
@@ -18,6 +18,7 @@ test('abre a ficha pela primeira vez sem rede depois de entrar pela referência'
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
   await expect(page.getByRole('main')).toBeFocused()
   await page.getByLabel('Nome do personagem').fill('Hazel')
+  await openLibraryLinks(page)
   await page.getByRole('link', { name: /Guia do jogador/i }).click()
   await page.getByRole('searchbox', { name: 'Buscar regras' }).fill('Fatigue')
   await expect(page.getByRole('status')).toContainText('encontrado')
@@ -33,6 +34,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await chooseCatalog(page, 'ancestry', 'dwarf')
   await chooseCatalog(page, 'heroClass', 'rogue')
   await context.setOffline(true)
+  await openLibraryLinks(page)
   await page.getByRole('link', { name: 'Referência', exact: true }).click()
   const main = page.getByRole('main')
   await expect(main).toBeFocused()

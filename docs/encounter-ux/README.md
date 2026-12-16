@@ -1,6 +1,6 @@
 # Refinamento do gerador tático
 
-A configuração segue a ordem modo → inimigos → mapa → protagonistas. Os controles segmentados mantêm os valores ao alternar de modo. Filtros, geometria e semente abrem em grupos independentes. O rodapé oferece **Gerar prévia** durante toda a configuração.
+Abra **Gerar encontro** na Mesa. Em telas largas, a configuração distribui os grupos em duas colunas. Em telas estreitas, os grupos seguem em uma coluna. O modo escolhido determina quais opções aparecem. Ao usar um mapa existente, preserve o filtro de habitat e oculte as opções de criação da planta. Consulte a [comparação atual](../navigation-ux/README.md). Os controles segmentados mantêm os valores ao alternar de modo. Filtros, geometria e semente abrem em grupos independentes. O rodapé oferece **Gerar prévia** durante toda a configuração.
 
 A prévia abre em uma etapa própria. **Ajustar configuração** mantém os valores e permite voltar à última prévia. O mapa começa enquadrado, com controles de zoom e navegação. O resumo reúne inimigos, PV, camadas de regeneração e nome do encontro. A ação de criar fica no rodapé.
 

@@ -2,9 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import Drawer from '@mui/material/Drawer'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Menu, Swords, X } from 'lucide-react'
+import { ChevronDown, ClipboardList, Grid2X2, LibraryBig, Menu, Swords, X } from 'lucide-react'
 import { useLanguage, useT } from './language'
 import { BrandMark } from './BrandMark'
+import { ThemeToggle } from './ThemeToggle'
+import type { Language } from './language'
 
 const discoveryKey = 'vagabond-ruinous-league-discovered'
 
@@ -16,49 +18,61 @@ function discoveredLeague() {
   try { return localStorage.getItem(discoveryKey) === discoveryVersion } catch { return false }
 }
 
-function contentWidth(row: Element) {
-  const items = [...row.children].filter((item) => item.getClientRects().length)
-  const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
-  return items.reduce((width, item) => width + item.getBoundingClientRect().width, 0) + Math.max(0, items.length - 1) * gap
+// The offline module can offer a return link without contacting the account API.
+// App always resolves permissions again on arrival.
+const deskReturnKey = 'vagabond-league-desk-link'
+export function hasDeskReturn() {
+  try { return sessionStorage.getItem(deskReturnKey) === '1' } catch { return false }
 }
 
-export function SiteHeader({ compact, stacked, open, onOpenChange, links, preferences }: {
-  compact: boolean; stacked: boolean; open: boolean; onOpenChange: (open: boolean) => void
-  links: ReactNode; preferences: ReactNode
+export function SiteHeader({ compact, open, onOpenChange, links, library, libraryActive, account, setLanguage,
+  deskAccess, sheetActive, deskActive, leaguePage = false }: {
+  compact: boolean; open: boolean; onOpenChange: (open: boolean) => void
+  links?: ReactNode; library: ReactNode; libraryActive?: boolean; account?: ReactNode; setLanguage: (language: Language) => void
+  deskAccess: boolean; sheetActive?: boolean; deskActive?: boolean; leaguePage?: boolean
 }) {
   const t = useT()
   const language = useLanguage()
+  const home = leaguePage ? '../' : ''
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const closeButton = useRef<HTMLButtonElement>(null)
-  const inner = useRef<HTMLDivElement>(null)
-  const [needsStack, setNeedsStack] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const libraryButton = useRef<HTMLButtonElement>(null)
+  const group = useRef<HTMLDivElement>(null)
   const logo = useRef<HTMLButtonElement>(null)
   const sequence = useRef({ count: 0, last: 0 })
-  const [discovered, setDiscovered] = useState(discoveredLeague)
+  const [discovered, setDiscovered] = useState(() => leaguePage || discoveredLeague())
   const [justDiscovered, setJustDiscovered] = useState(false)
   useLayoutEffect(() => {
-    const header = inner.current
-    if (compact || !header) return
-    const measure = () => {
-      const gap = Number.parseFloat(getComputedStyle(header).columnGap) || 0
-      const width = [...header.children].reduce((total, row) => total + contentWidth(row), 2 * gap)
-      setNeedsStack(width > header.clientWidth)
+    if (!libraryOpen) return
+    const dismiss = (event: Event) => {
+      if (!(event.target instanceof Node && group.current?.contains(event.target))) setLibraryOpen(false)
     }
-    const resize = new ResizeObserver(measure)
-    const observe = () => {
-      resize.observe(header)
-      for (const row of header.children) for (const item of row.children) resize.observe(item)
-      measure()
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setLibraryOpen(false)
+        libraryButton.current?.focus()
+      }
     }
-    const content = new MutationObserver(observe)
-    content.observe(header, { childList: true, subtree: true, characterData: true })
-    observe()
-    return () => { resize.disconnect(); content.disconnect() }
-  }, [compact])
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    document.addEventListener('keydown', escape)
+    window.addEventListener('hashchange', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+      document.removeEventListener('keydown', escape)
+      window.removeEventListener('hashchange', dismiss)
+    }
+  }, [libraryOpen])
+  useLayoutEffect(() => { if (compact) setLibraryOpen(false) }, [compact])
   const close = () => onOpenChange(false)
   const followLink = (event: MouseEvent<HTMLElement>) => {
-    if (compact && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
-      && event.target instanceof Element && event.target.closest('a[href]')) close()
+    if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+      && event.target instanceof Element && event.target.closest('a[href]')) {
+      if (compact) close()
+      else setLibraryOpen(false)
+    }
   }
   useLayoutEffect(() => {
     if (discovered) return
@@ -82,19 +96,46 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
   const brand = <><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></>
   const controls = <>
     <nav id="site-navigation" className="main-nav" aria-label={t('Navegação principal', 'Main navigation')} onClick={followLink}>
+      <a href={home + '#ficha'} aria-current={sheetActive ? 'page' : undefined}>
+        <ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}
+      </a>
+      {deskAccess && <a href={home + '#gm'} aria-current={deskActive ? 'page' : undefined}>
+        <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
+      </a>}
       {discovered && <a className={justDiscovered ? 'league-discovered-link' : undefined}
-        href={`./liga-ruinosa/index.html${language === 'en' ? '?lang=en' : ''}`}>
+        aria-current={leaguePage ? 'page' : undefined}
+        onClick={() => {
+          if (!leaguePage) {
+            try { sessionStorage.setItem(deskReturnKey, deskAccess ? '1' : '0') } catch { /* Sheet remains available. */ }
+          }
+        }}
+        href={leaguePage ? '#liga-ruinosa' : `./liga-ruinosa/index.html${language === 'en' ? '?lang=en' : ''}`}>
         <Swords size={16} aria-hidden="true" />{t('Liga Ruinosa', 'Ruinous League')}
       </a>}
       {links}
+      <div className="nav-library" ref={group}>
+        {compact ? <strong>{t('Biblioteca', 'Library')}</strong> :
+          <button type="button" ref={libraryButton} aria-expanded={libraryOpen} aria-controls="library-links"
+            data-active={libraryActive || undefined} onClick={() => setLibraryOpen(!libraryOpen)}>
+            <LibraryBig size={16} aria-hidden="true" />{t('Biblioteca', 'Library')}<ChevronDown size={14} aria-hidden="true" />
+          </button>}
+        <div id="library-links" hidden={!compact && !libraryOpen}>{library}</div>
+      </div>
     </nav>
-    {preferences}
+    <div className="header-actions" role="group" aria-label={account ? t('Preferências e conta', 'Preferences and account') : t('Preferências', 'Preferences')}>
+      <div className="preference-switch" role="group" aria-label={t('Idioma', 'Language')}>
+        <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={language === 'pt'} onClick={() => setLanguage('pt')}>PT</button>
+        <button type="button" lang="en" aria-label="EN — English" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
+      </div>
+      <ThemeToggle />
+      {account}
+    </div>
   </>
   return <>
     <header className="masthead">
-      <div ref={inner} className="masthead-inner" data-compact={compact || undefined}
-        data-stacked={!compact && (stacked || needsStack) || undefined}>
-        <button ref={logo} className="brand masthead-brand-trigger" type="button" onClick={discover}>{brand}</button>
+      <div className="masthead-inner" data-compact={compact || undefined}>
+        {leaguePage ? <a className="brand masthead-brand-trigger" href="../#ficha">{brand}</a> :
+          <button ref={logo} className="brand masthead-brand-trigger" type="button" onClick={discover}>{brand}</button>}
         {compact ? <button className="button masthead-toggle" type="button" aria-haspopup="dialog"
           aria-expanded={open} aria-controls="site-menu" aria-label={t('Abrir menu', 'Open menu')}
           onClick={(event) => {

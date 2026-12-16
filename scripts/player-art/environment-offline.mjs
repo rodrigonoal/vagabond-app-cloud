@@ -17,8 +17,9 @@ const context = await browser.newContext({ viewport: { width: 1540, height: 1040
 const page = await context.newPage()
 const dialog = page.getByRole('dialog')
 const builder = async () => {
-  await page.getByLabel('Encontros', { exact: true }).click()
-  await page.getByRole('button', { name: 'Gerar encontro tático' }).click()
+  const generator = page.getByRole('button', { name: 'Gerar encontro tático' })
+  if (!await generator.isVisible()) await page.getByLabel('Encontros', { exact: true }).click()
+  await generator.click()
 }
 const choose = (label, choice) => selectChoice(dialog.getByLabel(label, { exact: true }), choice)
 const press = (name) => dialog.getByRole('button', { name, exact: true }).click()

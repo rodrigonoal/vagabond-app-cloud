@@ -28,7 +28,7 @@ import { kilometersPerTravelUnit } from '@vagabond/domain/distance'
 import { GmCounters } from './GmCounters'
 import { GmInspectorFacts, GmInspectorGroup, GmInspectorIdentity, gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
 import type { GmInspectorView } from './GmParticipantInspector'
-import { GmActedButton, GmRoster } from './GmRoster'
+import { GmActedButton, GmRosterStatus, GmRoster } from './GmRoster'
 import { initials, markerIcons } from './gm-marker-icons'
 import { HelperText } from './HelperText'
 import { GmEquipment } from './GmEquipment'
@@ -425,8 +425,8 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
               onToggle={() => onActedChange(hero.id)} />}
           </>} />
         {tactical && <>
-          <div className="gm-inspector-buttons">{participation}{!placed && mapAction}
-            <button type="button" className="gm-button" onClick={() => setKitId(hero.id)}>{t('Equipar', 'Equip')}</button></div>
+          {!present && <div className="gm-inspector-buttons">{participation}</div>}
+          {!placed && mapAction}
           <div className="gm-inspector-combat">
             <div className="gm-inspector-resources">{heroResources(hero)}</div>
             <GmInspectorFacts items={[
@@ -434,13 +434,17 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
               [t('Velocidade de Jornada', 'Travel speed'), travelMap ? journeySpeed : null],
             ]} />
           </div>
-          {formControl}
           {tacticalPreview}
+          <div className="gm-inspector-buttons">
+            {formControl}
+            <button type="button" className="gm-button" onClick={() => setKitId(hero.id)}>{t('Equipar', 'Equip')}</button>
+          </div>
           <GmInspectorConditions values={activeConditions} immune={shape?.immunities} change={(values) =>
             conditions(hero)([...values, ...hero.conditions.filter((id) => !activeConditions.includes(id))])} />
           {tacticalEvents}
           <GmCounters counters={hero.counters} compact onChange={(apply) =>
             change(hero.id, (item) => ({ ...item, counters: apply(item.counters ?? []) }), t('Contador de protagonista', 'Hero counter'))} />
+          {present && <div className="gm-inspector-remove">{participation}</div>}
         </>}
       </>}
       {!integrated && identity && <p className="quiet">{identity}</p>}
@@ -515,7 +519,9 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     <GmRoster items={visibleHeroes} selected={selected} render={(hero) => {
       const label = heroLabel(hero, heroes)
       const present = encounter.heroIds.includes(hero.id)
-      const placed = placement(hero)
+      const token = linkedToken(encounter, { type: 'hero', id: hero.id })
+      const placed = !!token
+      const form = gmHeroForm(encounter, hero.id)
       const active = selected === hero.id
       const { mana, maxMana } = hero
       const caster = maxMana != null && maxMana > 0 && mana != null
@@ -525,11 +531,17 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
       const xpPanel = `${formId}-xp-${hero.id}`
       const showXp = xpOpen === hero.id
       return <article className="gm-enemy" key={hero.id} aria-label={label} data-participant={`hero-${hero.id}`}
-        data-roster-id={hero.id} data-selected={active} data-defeated={!integrated && hero.hp === 0 || undefined}>
+        data-roster-id={hero.id} data-selected={active} data-defeated={hero.hp === 0 || undefined}>
         <div className="gm-roster-card-heading">
-          <button className="gm-enemy-title" type="button" onClick={() => select(hero.id)}
+          <button className="gm-enemy-title" type="button" aria-label={label} onClick={() => select(hero.id)}
             aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
-            <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />{label}</button>
+            {integrated ? form ? <Sprite id={form.profileId} /> : <Sprite portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />
+              : <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />}
+            <span>{label}
+              {integrated && <GmRosterStatus hp={hero.hp} maxHp={hero.maxHp} conditions={gmFormConditions(hero.conditions, form)}
+                acted={encounter.acted?.heroIds.includes(hero.id)} token={token} />}
+            </span>
+          </button>
           <div className="gm-roster-card-status">
             {!integrated && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}
               onToggle={() => onActedChange(hero.id)} />}
