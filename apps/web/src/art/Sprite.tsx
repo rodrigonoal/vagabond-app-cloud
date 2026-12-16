@@ -1,3 +1,4 @@
+import type { LitHands } from '@vagabond/domain/gm-lights'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { nativeSize } from './miniature'
 import { lazy, Suspense, memo, useLayoutEffect, useRef } from 'react'
@@ -13,6 +14,7 @@ const CreatureSprite = lazy(() => import('./CreatureSprite'))
 export const Sprite = memo(function Sprite({
   portrait,
   handLight,
+  litHands,
   id,
   variant,
   facing,
@@ -20,6 +22,7 @@ export const Sprite = memo(function Sprite({
   east = false,
 }: {
   handLight?: import('@vagabond/domain/gm-lights').HandLight
+  litHands?: LitHands
   portrait?: Portrait
   id?: string
   facing?: GmFacing
@@ -27,7 +30,7 @@ export const Sprite = memo(function Sprite({
   sample?: Sample
   east?: boolean
 }) {
-  if (portrait) return <HeroSprite handLight={handLight} east={east} portrait={portrait} sample={sample} />
+  if (portrait) return <HeroSprite litHands={litHands} handLight={handLight} east={east} portrait={portrait} sample={sample} />
   return (
     <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
       <CreatureSprite facing={facing} east={east} variant={variant} id={id ?? ''} />
@@ -35,7 +38,7 @@ export const Sprite = memo(function Sprite({
   )
 })
 
-function HeroSprite({ portrait, sample, east, handLight }: { handLight?: import('@vagabond/domain/gm-lights').HandLight; portrait: Portrait; sample?: Sample; east: boolean }) {
+function HeroSprite({ portrait, sample, east, litHands, handLight }: { litHands?: LitHands; handLight?: import('@vagabond/domain/gm-lights').HandLight; portrait: Portrait; sample?: Sample; east: boolean }) {
   const size = nativeSize(portrait)
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
@@ -43,10 +46,10 @@ function HeroSprite({ portrait, sample, east, handLight }: { handLight?: import(
     if (!ctx) return
     if (sample) return drawSample(ctx, portrait, sample)
     const brush = pixels(ctx)
-    adventurer(Object.assign(brush,{handLight}), portrait)
+    adventurer({ ...brush, handLight, litHands }, portrait)
     const bounds = brush.finish(east)
     if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas, bounds)
-  }, [portrait, sample, east, handLight])
+  }, [portrait, sample, east, litHands, handLight])
   return (
     <canvas
       aria-hidden="true"

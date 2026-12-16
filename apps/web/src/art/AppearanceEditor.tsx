@@ -447,6 +447,12 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                               ancestry: state.ancestry,
                               gender: state.gender,
                               element: sheet.sprite.element,
+                              // Harpy heads, markings and clothing have separate flying and standing plates.
+                              ...(id === 'harpy' && {
+                                right: sheet.sprite.right,
+                                left: sheet.sprite.left,
+                                both: sheet.sprite.both,
+                              }),
                               appearance: next,
                             }}
                           />

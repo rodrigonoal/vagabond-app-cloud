@@ -125,12 +125,12 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
   ],
   changeling: [
     [51, 61, 58, 56, 47, 47, 59, 49],
-    [49, 52, 63, 46, 48, 38, 63, 39],
+    [48.5, 61, 51, 43, 47, 46, 59, 49],
     [50.5, 61, 55, 54, 47, 46, 61, 51],
-    [53, 52, 63, 46, 47, 40, 62, 41],
-    [47, 60, 61, 46, 51, 38, 66, 39],
+    [53.5, 61, 59, 50, 47, 46, 59, 48],
+    [46.5, 77, 57, 58, 47, 46, 57, 51],
     [48.5, 64, 61, 48, 47, 46, 55, 49],
-    [48, 53, 61, 46, 49, 35, 64, 36],
+    [48, 61, 54, 40, 47, 46, 59, 50],
     [49.5, 66, 61, 57, 46, 47, 59, 51],
   ],
   golem: [
@@ -317,6 +317,20 @@ export const bodies: Record<Origin, [Body, Body]> = {
 
 // Extend the foreground to the pointed ear. Hold a tall crystal beyond
 // its tip, measuring the angle and optional pivot at the native grip.
+// Distance forward of the nose at which the outer lock or ear falls
+// behind a raised item. Values are measured on the corresponding cut.
+export const outerLocks: Partial<Record<Origin, Partial<Record<string, number>>>> = {
+  lepus: { velvetLoop: 7, lopEars: 7 },
+  goblin: { plaits: 7 },
+  'acid-kindled': { swirl: 8 },
+  dwarf: { wildWaves: 8 },
+  'water-kindled': { tidePools: 9 },
+  'spark-kindled': { bob: 9 },
+  grimalkin: { snowCat: 9 },
+  draken: { ringlets: 10, bluntBob: 10 },
+  fiend: { curls: 11 },
+}
+
 export const earClearance: Partial<Record<Origin, { angle: number; pivot?: number; nearAngle?: number; curl?: [number, number] }>> = {
   goblin: { angle: 0.32, pivot: 0.88 },
   halfling: { angle: 0.3 },
@@ -385,7 +399,7 @@ export const raijinScars: Partial<Record<Appearance['hair'], Track>>[] = [
 // Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
   fiend: { 4: [51, 43], 6: [34, 49], 7: [44, 32] },
-  changeling: { 4: [35, 42] },
+  changeling: { 4: [31, 39] },
   draken: { 1: [52, 18], 4: [0, 56], 6: [0, 58] },
   elf: { 0: [32, 41], 4: [30, 35], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
@@ -436,8 +450,8 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // have lower cuffs than the short sleeves and armor.
   centaur: Object.fromEntries(
     [[32,54],[29,51],[30,54],[30,54], [28,51],[29,50],[30,51],[29,51],
-     [30,54],[29,54],[28,54], [29,54],[28,54],[28,54], [],
-     [29,56],[29,56], [26,52],[26,52]]
+     [30,53],[29,53],[28,53], [29,52],[28,52],[28,52], [],
+     [29,54],[29,53], [26,52],[26,52]]
       .flatMap(([x, y], slot) => x ? [[slot, { lining: [16, x, y] } satisfies Cuff]] : [])
   ),
   // Slot 14 is the additional illustrated costume, already at native scale.

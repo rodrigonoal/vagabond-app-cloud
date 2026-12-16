@@ -79,6 +79,7 @@ export type Film = {
   lighting: GmLighting
   cold: ReadonlySet<number>
   decorations: DecorativeLight[]
+  offsets?: ReadonlyMap<number, { x: number; y: number }>
 }
 
 // Traverse cell boundaries between two continuous positions. The far side
@@ -324,6 +325,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
   ]
   for (const lamp of sources) {
     const { x: sx, y: sy, radius: r, index, color } = lamp
+    const hand = film.offsets?.get(index)
     const actor = actors.find((a) => a.id === lamp.id)!
     const from = Math.floor(sy) * columns + Math.floor(sx)
     const start = height[from] ?? 0
@@ -368,11 +370,14 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
           dy = y - sy,
           d2 = dx * dx + dy * dy
         if (d2 >= limit * limit) continue
-        const d = Math.sqrt(d2)
-        const beam = shape?.(dx, dy, d) ?? 1
+        // Project only the aperture and visual source. Trace visibility
+        // from the carrier's ground support even at a ledge or map edge.
+        const bx = hand ? x - hand.x : dx
+        const by = hand ? (v + 0.5) / density - hand.y : dy
+        const beam = shape?.(bx, by, Math.hypot(bx, by)) ?? 1
         if (!beam) continue
         const level = Math.max(start + lift, elevation(x, y))
-        const exposed = blocked ? transmission(columns, obstacles, level, sx, sy, x, y, d) : 1
+        const exposed = blocked ? transmission(columns, obstacles, level, sx, sy, x, y, Math.sqrt(d2)) : 1
         samples[(v - top) * stride + u - left] = beam * exposed
       }
     }
@@ -399,7 +404,10 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
         const dx = (u + 0.5) / density - sx,
           dy = worldY(v, u) - sy
         const drop = start - elevation(sx + dx, sy + dy)
-        const d = lightDistance(dx * dx + dy * dy, lift, drop)
+        const radial = hand
+          ? ((u + 0.5) / density - hand.x) ** 2 + ((v + 0.5) / density - hand.y) ** 2
+          : dx * dx + dy * dy
+        const d = lightDistance(radial, lift, drop)
         const local = smooth(Math.min(3.2, r + 0.4), 0, d)
         if (decorative) {
           const a =

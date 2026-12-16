@@ -33,7 +33,9 @@ export type LightCarrier = Pick<
 export const naturalFlames = new Set(['fire', 'fireplace', 'cookpot', 'altar'])
 // Existing saves need no migration. Undefined uses the natural flame. An
 // explicit list (including an empty public list) is always authoritative.
-export function sceneryLights(token: Pick<LightCarrier, 'kind' | 'scenery' | 'lights' | 'windowLight'>): GmLightSource[] {
+export function sceneryLights(
+  token: Pick<LightCarrier, 'kind' | 'scenery' | 'lights' | 'windowLight'>,
+): GmLightSource[] {
   if (token.lights !== undefined) return token.lights
   if (token.kind !== 'object' || !token.scenery || !naturalFlames.has(token.scenery)) return []
   if (token.scenery === 'altar') return [{ id: 'candle-basic', on: token.windowLight !== false }]
@@ -60,6 +62,29 @@ export function handLight(portrait: import('./sprite').Portrait | undefined, lig
   }
   return glow.left || glow.right ? glow : undefined
 }
+// Public, visual references into the list of active sources. Off and stored
+// items have no entry. The actual inventory and GM bindings remain private.
+export type LitHands = Partial<Record<'right' | 'left', number>>
+export function litHands(active: GmLightSource[], portrait?: import('./sprite').Portrait): LitHands | undefined {
+  const result: LitHands = {}
+  for (const [index, { slot }] of active.entries()) {
+    if (slot === 'left' || slot === 'right') result[slot] = index
+  }
+  // A GM can also attach a source directly, without linking an inventory slot.
+  for (const hand of ['left', 'right'] as const) {
+    const prop = portrait?.[hand]
+    if (result[hand] !== undefined || (prop !== 'torch' && prop !== 'lantern')) continue
+    const index = active.findIndex(
+      (s, i) =>
+        !s.slot &&
+        !Object.values(result).includes(i) &&
+        (prop === 'torch' ? s.id.startsWith('torch-') : s.id.endsWith('lantern') || s.id === 'lamp'),
+    )
+    if (index >= 0) result[hand] = index
+  }
+  return result.left !== undefined || result.right !== undefined ? result : undefined
+}
+
 export type LitCell = { condition: GmConditionLight; sun: boolean; moon: boolean; count: number }
 export type LightField = {
   cells: LitCell[]
