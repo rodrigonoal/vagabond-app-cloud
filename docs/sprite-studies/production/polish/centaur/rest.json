@@ -2,10 +2,10 @@
   "id": "centaur",
   "stage": "rest",
   "perFacing": 1404,
-  "paired": 324,
+  "paired": 1296,
   "lights": 0,
   "joins": 0,
   "minimumContact": 43,
   "errors": {},
-  "sha256": "8ae8acd35ef1a2957deee8493dfadb167a629c879609319235ccb328b83b6e97"
+  "sha256": "7eee9d7351be6919c2f79e8db9eeb58b05252fde989b6607dd964c86acc39160"
 }
