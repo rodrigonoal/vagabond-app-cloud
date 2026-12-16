@@ -28,6 +28,26 @@ function pigment(i, u, v, r, g, b) {
   const skin = r > 165 && g >= 104 && r > g * 1.13 && g > b * 1.10 && b > 80 && g < 220 && b > g * 0.63
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
+  if (id === 'draken') {
+    if (i >= 14) {
+      if (r > 140 && g > 80 && g > r * .38) return g > 201 ? '+' : g > 142 ? ']' : '['
+      if (r > 72 && r > 1.45 * g) return r > 240 && g > 91 ? '#' : r > 183 ? '@' : '!'
+      return '0'
+    }
+    if (head) {
+      if (g > 74 && g > r * 1.45 && g > b * .86) return 's'
+      if (b > 93 && b > r * 1.38 && b > g * 1.12) return g > 146 ? '&' : g > 78 ? '^' : '%'
+      if (r > 189 && g > 182 && b > 169 && b > r * .8) return 'K'
+      if (skin && v > .42 && b > 100) return g > 204 ? 'v' : g > 125 ? 'u' : 't'
+      if (r > 54 && r > g * 1.14) return r < 100 ? 'w' : r < 146 ? 'x' : r < 207 ? 'y' : 'z'
+      return '0'
+    }
+    if ((u < .21 || u > .78) && v > .47 && v < .7 && r > 80 && g < 124) return r > 135 ? 'g' : '5'
+    if (i === 4 && u > .33 && u < .56 && v > .43 && v < .55 && r > 172) return '8'
+    if (r > 168 && g > 138 && b > 109 && (r-g < 46 || v > .8)) return g > 188 ? 'K' : 'J'
+    if (skin && (u < .32 || u > .67) && v < .7) return g > 192 ? 'v' : 'u'
+    if (r > 138 && g > 58 && b < 94 && v < .81) return g > 170 ? 'F' : g > 103 ? 'E' : 'D'
+  }
   if (id === 'kobold') {
     if (g > b * 1.28 && g > 58 && g > r * .93) return g > 222 ? 'v' : g > 146 ? 'u' : 't'
     if (head) {

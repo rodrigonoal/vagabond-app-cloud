@@ -159,3 +159,24 @@ test('both new Orc underbites keep two ivory tusks on the seam of a broad jaw', 
     for (let dy=3;dy<=5;dy++) assert.match(rows[y+dy], /[tuv]{21,}/)
   }
 })
+
+test('Draken tail and spines remain independent under relaxed and occupied hands', async () => {
+  const { render } = await import('../sprite-render.mjs')
+  for (const gender of ['masculine','feminine']) {
+    const base = {ancestry:'draken', gender}
+    const { defaults, options, additions:[first, second, outfit] } = api.catalog(base)
+    for (const hair of [first,second]) for (const hornShape of options.hornShape)
+    for (const gear of [{},{left:'knife'},{both:true,right:'bow'}]) {
+      const sample = patch => render({...base,...gear,appearance:{...defaults, hair, outfit, hornShape,
+        tailStyle:'spined', tailColor:'jade', spineColor:'sun', ...patch}})
+      const normal = sample({})
+      const tail = sample({tailColor:'ice'}), spikes = sample({spineColor:'ice'})
+      const hidden = sample({tailStyle:'tailless'})
+      assert.deepEqual(hidden,sample({tailStyle:'tailless', tailColor:'plum', spineColor:'ice'}))
+      const scaleMask = normal.filter((v,i)=>v!==tail[i])
+      const spikeMask = normal.filter((v,i)=>v!==spikes[i])
+      assert.ok(scaleMask.length > 100 && spikeMask.length > 20)
+      assert.ok(normal.every((v,i)=>v===tail[i] || v===spikes[i]))
+    }
+  }
+})

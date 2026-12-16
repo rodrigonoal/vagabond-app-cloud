@@ -1,0 +1,45 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 204,
+  "combinations": 14280,
+  "colors": {
+    "renders": 85825,
+    "changedPixels": 20272692
+  },
+  "notes": "The quiff leaves the temple shorn, the wolf mane flows out past the ear, the two buns frame the crown, and the blunt bob is cut square to the jaw. All three painted horn profiles are fitted at the eyes. After checking the first draft against the standard stance, redrew both outfits to restore the wide planted feet and registered the separate tails below the mane. Stance across the bottom six rows now spans 51 and 47 pixels. Checked the colored spikes against the scales in both directions with both hands occupied, without any tail and with relaxed gloves. The strap and cowl change independently of the gloves.",
+  "masters": {
+    "draken-horizon": [
+      "1318fbc7d4399d1ee6cd19055d8344fade40b9ac07cc78962715dc44981aac14",
+      "65e02ae1b182be08be67beda6f07e549a1c1193fe33a5e5851dfaef8501e7982"
+    ],
+    "draken-horizon-stance": [
+      "27df22e5752aeb222998c62bf2caddc31b1c8520a01fcae6725afcf30bac35ba",
+      "084af3c9b38d92221cae80643f2c06071d0765f6be1e0985906ced0c0277b48d"
+    ]
+  },
+  "recipeDigest": "e6aa3236bb4ead060935ab3337935a55e29a93d2278b32c5154e2c3a98b9682d",
+  "images": {
+    "comparison.png": "7b66b7c70445d4d9bae8794456b697a4f62e1385256e005107eebe4c6aa18666",
+    "raw.png": "c1b47fc9a61ca759aaf479ff36a07d78b17f1581650f0e82c1381c0c47900db3",
+    "joins.png": "8e89769a8c8db6261f80d95bea3790daa7118a8a167292f79ecd2cac24ef47c5",
+    "details.png": "29eb27f7ac95290764767b92fc1c5a884797dad4b781f874710713c55807cf48",
+    "fitting.png": "9975449f7c30f0cd45c103d16f24a7ed3d0eae714386ed2cfcd7e9a5ba399945",
+    "screen.png": "a39c7d8bfc11b912830c65515afabfcec4121136de37e81eb9e22ef8880da130",
+    "gm.png": "27a9ec21e5767044efb1bef09cefbe7f27a2258cbbd5b0c8211cd55ece3dac67",
+    "editor-0.png": "b6eece224d7e153d10f8a834bfcc3f0754bfa79ffd6c1f692a21a843dc6192b4",
+    "editor-1.png": "5521d653a16033b858a24352eb4a484553ddefd650442c8b95d6e1d08cb60fe2",
+    "portrait-0.png": "6d87424e45379c6f4bce5add7d0eae4e889c90ef73fccb1029881b5f3f698a2c",
+    "portrait-1.png": "dc3dfb09ae07e707c17fb9c41ff4ed15bf1c937bab177a983f8427e4fa03b6a0",
+    "portrait-2.png": "15d878139d64d8c6214e06bac47456b7c717fc4ca5ab9e8d52c4cb6542f79efd",
+    "portrait-3.png": "1a5c88e8f8d4fcba4deda438239f662658d4979bdef4803afa8087abeebed05c",
+    "portrait-4.png": "6c4d8e4ae1d6f82996265540392684997ce254e50c4bec7c542a08353c4f671e",
+    "portrait-5.png": "f2d2f66eacfbbde2aea7ae82e771dc3348c7aa2b01764bab7c2e979bddeb8caa",
+    "portrait-6.png": "80e3bf3d75c7c083a9fd25cc9cadc5c1e8224fc0f23c4ec84e87b54a2dae112b",
+    "portrait-7.png": "4ab580a642d426fc2a9557794baafae2eb6e4591857d5c7a9d136f4ed18cc317",
+    "additions-masks.png": "c3d536d76b410de040133d874c0ba7f908e1c102c54aee0bce39c7d789e26429",
+    "contrast.png": "b786157a87a859aea06e9fa982e671770d128c4ebdb5d53cb785723f355fce51",
+    "tavern.png": "515ecbed7bb165734dc8ff5cd72372401bc76e8d4029fccef1fd7384d63ee19d",
+    "field.png": "f3929e83283098dbc84d5e40c021099ec385309824674a6f3d6dfc1068a8178e",
+    "cave.png": "f624a5741c0b7e6f7161e72ecc15e7de992f06779861eb692abd430358cdd09e"
+  }
+}

@@ -673,6 +673,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   b.layer?.('body')
   if (!headOnly) {
+    if (suit?.tail && !tailless) {
+      const plume = more!.tiles[feminine ? 15 : 14]
+      draw(plume, suit.tail[0], suit.tail[1], plume[0].length, plume.length, 0, 0, 0)
+    }
     if (!anchors && tail && !curl && !tailless && (p.left || p.both)) draw(tails.get(id)![slot], center, foot, span, h, 0, 0.5, 1)
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)

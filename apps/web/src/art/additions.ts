@@ -24,6 +24,7 @@ interface Suit {
   right: number[]
   // Stop before a tail or other feature beyond the relaxed fingers.
   edge?: number[]
+  tail?: Point
 }
 interface Sheet {
   heads: HeadFit[]
