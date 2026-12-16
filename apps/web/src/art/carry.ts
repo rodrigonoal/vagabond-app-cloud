@@ -66,6 +66,7 @@ type Stance = {
   sleeve?: number
   farReach?: Point
   lightReach?: Point
+  lightDrop?: number
   angledTorch?: boolean
   // Some sleeves need the entire pose closer to the shoulder. Both hands
   // and the carried illustration move together.
@@ -104,6 +105,8 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   centaur: {
+    lightReach: [14, 19],
+    lightDrop: 3,
     size: 0.76,
     arm: 0.82,
     lead: 1,
@@ -797,7 +800,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       const x = clamp(target - dx, outward ? 1 : 2, 94 - w)
       const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
       const y = clamp(
-        shoulder + lift + (outward ? 13 : reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
+        shoulder + lift + (outward ? 13 : extendedLight ? stance.lightDrop ?? 0 : reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
         -20,
         (item === 'lantern' && id === 'dwarf' ? 89 : 92) - h,
       )

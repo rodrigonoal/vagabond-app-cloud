@@ -196,6 +196,9 @@ for (const id of Object.keys(plates) as Origin[]) {
   for (let i = 0; i < 6; i++) registerAccent(armored[first + i], id, 8 + i, digits)
   const extra = extensions[id]
   if (extra) registerAccent(alternateBodies[extra[0]], id, 14, digits)
+  // A single Centaur saddle fold sits under every raised wrist. Its
+  // painted teal stays fabric, independent of the selected garment trim.
+  if (id === 'centaur') continue
   for (const [slot, cuff] of Object.entries(farCuff[id] ?? {}))
     if (cuff.lining) registerAccent(plates[id][cuff.lining[0]], id, Number(slot), digits)
 }

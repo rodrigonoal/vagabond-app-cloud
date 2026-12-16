@@ -240,6 +240,35 @@ test('Draken tail and spines remain independent under relaxed and occupied hands
   }
 })
 
+test('the cloth exposed by lifting the Centaur arm stays fabric on all eighteen garments', async () => {
+  const {render} = await import('../sprite-render.mjs')
+  const plate = read('apps/web/src/art/atlas/centaur.txt','utf8').trim().split(/\r?\n\r?\n/)[16]
+  const underfold = [...plate].filter(k => k !== '.' && k !== '\n')
+  assert.ok(underfold.includes('o'))
+  for(const gender of ['masculine','feminine']){
+    const base={ancestry:'centaur',gender}
+    const {defaults,options}=api.catalog(base)
+    for(const outfit of options.outfit) for(const trimColor of ['crimson','ice']) {
+      const appearance={...defaults,outfit,trimColor,fabric:'teal'}
+      let body, key, seen=0
+      render({...base,appearance,left:'torch'},false,{
+        layer(v){ body=v==='body' },
+        index(v){ key=v },
+        pixel(x,y,color) {
+          if (!body || seen >= underfold.length) return
+          if (underfold[seen++] === 'o') {
+            assert.equal(key,50,gender+' '+outfit+' '+trimColor)
+            assert.equal(color,api.palette.teal[0])
+          }
+        },
+      })
+      // The entire lining is the first coat layer, including the parts
+      // the tunic subsequently covers.
+      assert.equal(seen,underfold.length)
+    }
+  }
+})
+
 test('both Centaur cuts keep the short rounded chin and lifted corner of the smile', () => {
   const tiles = library.centaur.plates.split('\n\n')
   for (const i of [2,3]) {

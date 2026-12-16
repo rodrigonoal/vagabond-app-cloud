@@ -102,7 +102,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           }),
           ...(ancestry === 'goblin' && !i && { hair: 'cowl', outfit: 'habit' }),
           ...(ancestry === 'goblin' && i === 2 && { hair: 'hood', outfit: 'habit', fabric: 'teal' }),
-          ...(ancestry === 'centaur' && (i === 6 || i === 7) && { hair: defaults.hair }),
+          ...(ancestry === 'centaur' && { hair: defaults.hair, dye: 'copper', outfit: options.outfit[[4,6,0,5,3,7,8,2,1][slot]] }),
         }
         if (kit === 'longsword') choices.weapons[0].grip = '1h'
         if (kit === 'staff' && i === 0) choices.weapons[0].grip = '2h'

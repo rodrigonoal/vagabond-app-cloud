@@ -1,0 +1,11 @@
+{
+  "id": "centaur",
+  "stage": "audit",
+  "perFacing": 10242,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 1296,
+  "minimumContact": 37,
+  "errors": {},
+  "sha256": "2f44ccd6502f84754ed32319089368c7d95da3198c48c481d6b57684a1103ce1"
+}

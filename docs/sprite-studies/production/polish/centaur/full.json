@@ -1,0 +1,11 @@
+{
+  "id": "centaur",
+  "stage": "full",
+  "perFacing": 53676,
+  "paired": 49032,
+  "lights": 9072,
+  "joins": 0,
+  "minimumContact": 37,
+  "errors": {},
+  "sha256": "d270f82b873a1665f5288d4e2472dc2e13ebc8b76fbb1280ba521df280259611"
+}
