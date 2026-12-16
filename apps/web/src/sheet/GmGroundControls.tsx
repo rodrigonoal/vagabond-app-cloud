@@ -1,3 +1,4 @@
+import { metersPerSquare } from '@vagabond/domain/distance'
 import { useState } from 'react'
 import {
   reliefDirections,
@@ -220,7 +221,26 @@ export function GroundInspector({
         {cell && !cell.walkable ? ' · ' + t('Sem apoio', 'No footing') : ''}
       </strong>
       {!!neighbours.length && (
-        <div>{neighbours.map((n) => dirs[n.dir] + ' ' + describe(n.level) + ' · ' + methods[n.via]).join(' / ')}</div>
+        <div>
+          {neighbours.map((n) => {
+            const delta = n.level - (cell?.level ?? 0)
+            const difficult = n.via === 'ladder' || n.via === 'climb'
+            return (
+              <div key={n.dir}>
+                {dirs[n.dir]} · {methods[n.via]}{' '}
+                {delta !== 0 && (
+                  <>
+                    {' '}
+                    {delta > 0 ? '↑' : '↓'} {Math.abs(delta) * metersPerSquare} m
+                  </>
+                )}
+                {' · '}
+                {t('Destino', 'Destination')} {describe(n.level)}
+                {difficult && t(' · Escalada (terreno difícil a pé)', ' · Climb (difficult on foot)')}
+              </div>
+            )
+          })}
+        </div>
       )}
       {edit && (
         <>

@@ -209,7 +209,9 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
         // Antialias the aperture across a fraction of a square, independent
         // of the radial gradient. Solid walls have zero transmission.
         let open = samples[j]
-        if (blocked && v > top && v + 1 < bottom && u > left && u + 1 < right) {
+        // Do not blur across an opaque sample. A fully closed aperture
+        // must remain closed even on the first subpixel beyond its edge.
+        if (open && blocked && v > top && v + 1 < bottom && u > left && u + 1 < right) {
           open =
             (4 * open +
               2 * (samples[j - 1] + samples[j + 1] + samples[j - stride] + samples[j + stride]) +

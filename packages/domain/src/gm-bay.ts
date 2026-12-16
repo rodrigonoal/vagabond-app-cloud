@@ -48,7 +48,7 @@ function station(p: Plan) {
     }
   }
   flank(loading, h - 2, 'cargo', 'crate')
-  region((x,y) => x >= foot && x < foot + 2 && y >= 2, 'planks', undefined)
+  region((x, y) => x >= foot && x < foot + 2 && y >= 2, 'planks', undefined)
   region((_x, y) => (y >= line - 2 && y < line) || (y >= line + 2 && y < apron + 2), 'planks', undefined)
 }
 
@@ -113,8 +113,11 @@ function institute(p: Plan, type: 'works' | 'university' | 'alchemy') {
     const machine = wing ? end - 4 : start
     horizontal(m + 1, machine, machine + 4, machine + 1, 2)
     for (let y = 5; y < h - 3; y += range(3, 4)) {
-      place('toolBench', start + 1, y)
-      place(full() ? 'gearbox' : 'reel', end - 3, y)
+      // Pair tool stations with their parts bins. Break up long rows
+      // of identical drives with a service cart in the loading bay.
+      const loading = y > m && y + 4 >= h - 3
+      place('toolBench', start + 1, y, 'solid', wing)
+      place(full() ? (loading ? 'trolley' : 'gearbox') : 'reel', end - 3, y)
       if (full()) place('crate', start + 1, y + 1)
     }
     flank(work, h - 3, 'cargo', 'barrel')
@@ -147,7 +150,7 @@ function institute(p: Plan, type: 'works' | 'university' | 'alchemy') {
     // Ventilated wet room, dry storeroom and a writing bay off the main aisle.
     flank(work, 1, 'retort', 'reagents')
     place('washstand', work, 3)
-    if (p.condition === 'damaged' || (p.condition === 'occupied' && detail() < .5))
+    if (p.condition === 'damaged' || (p.condition === 'occupied' && detail() < 0.5))
       place('puddle', work + 1, 3, 'difficult')
     flank(work, h - 2, 'cabinet', 'barrel')
     flank(work + 1, m + 2, 'reagents', 'chest')
@@ -184,7 +187,7 @@ function district(p: Plan) {
   ]) {
     const front = range(4, m - 2)
     const home = range(x + 1, to - 5)
-    place('townhouse', home, 0)
+    place('townhouse', home, 0, 'solid', x > 0)
     yard(x, 1, to - x, front, home)
     place('garden', home + 2, 2)
     if (to - x >= 9) {
@@ -194,12 +197,15 @@ function district(p: Plan) {
     place('streetlamp', home - 1, front)
     if (full()) place('hibiscus', home + 4, 2)
     const lower = x === 0 ? 0 : to - 6
-    place('riverFont', lower + 2, m + 4)
+    // A public fountain faces a sheltered seating court across the
+    // main street. Both anchor the same two-cell garden bay.
+    const fountain = bend > 0 === (x === 0)
+    place(fountain ? 'riverFont' : 'bench', lower + 2, m + 4, 'solid')
     for (let i = x; i < to - 1; i += 2) place('ironFence', i, m + 2)
     const inset = x ? x + 1 : to - 4
     place('streetlamp', inset, m + 1)
     place('hibiscus', inset, m + 4)
-    if (full()) place('bench', inset, m + 5)
+    if (full()) place(fountain ? 'bench' : 'garden', inset, m + 5, 'solid')
     for (let i = lower; i < lower + 6; i += 2) {
       place('garden', i, h - 2)
       if (full()) place('bush', i, m + 4)

@@ -6,6 +6,7 @@ import {
 import type { PresentationFrame } from '@vagabond/domain/gm-presentation'
 import { party } from './fixtures/gm-expedition'
 import { tavernEncounter } from '../apps/web/src/sheet/gm-tavern'
+import { dioramaBackdrop } from '../apps/web/src/sheet/gm-diorama-backdrop'
 import { presentationFixture } from './fixtures/gm-presentation'
 
 describe('projeção pública da Mesa', () => {
@@ -26,6 +27,9 @@ describe('projeção pública da Mesa', () => {
     const project=()=>projectGmScene(source,initialGmPresentationSettings,'pt')
     const scene=project()
     expect(scene.diorama).toBe(true)
+    source.view.diorama = false
+    expect(project()).toEqual(scene)
+    expect(projectGmScene({encounter,heroes},initialGmPresentationSettings,'pt').diorama).toBe(true)
     expect(scene.tokens.some(t=>t.id===flag.id||t.id===cabinet.id)).toBe(false)
     expect(scene.tokens.find(t=>t.id===hero.id)?.sprite).toMatchObject({portrait:{ancestry:'centaur',right:'staff',armor:'medium'}})
     expect(scene.tokens.find(t=>t.symbol==='door')).toBeDefined()
@@ -39,6 +43,21 @@ describe('projeção pública da Mesa', () => {
     actor.publication={visible:false}
     expect(project().tokens.some(t=>t.id===actor.id)).toBe(false)
     expect(project().tokens.some(t=>t.sprite && 'id' in t.sprite && t.sprite.id==='bandit')).toBe(false)
+  })
+
+  it('uses only disclosed scenery for the player backdrop and respects the neutral preference', () => {
+    const heroes = party()
+    const encounter = tavernEncounter(1, heroes, false)
+    const hidden = encounter.tokens.find(t => t.scenery === 'cabinet')!
+    hidden.scenery = 'mainmast'
+    hidden.publication = { visible: false }
+    const view = { diorama: false, east: new Set<number>(), neutral: true }
+    const scene = projectGmScene({ encounter, heroes, view }, initialGmPresentationSettings, 'pt')
+    expect(scene.neutral).toBe(true)
+    expect(dioramaBackdrop(encounter.surface, encounter.lighting, encounter.tokens)).toBe('sea')
+    expect(dioramaBackdrop(scene.surface, scene.lighting, scene.tokens)).toBeUndefined()
+    expect(isPresentationMessage({ type:'scene', revision:1, scene })).toBe(true)
+    expect(isPresentationMessage({ type:'scene', revision:1, scene:{ ...scene, neutral:'yes' } })).toBe(false)
   })
 
   it('envia só os marcadores e informações divulgadas pelo mestre', () => {

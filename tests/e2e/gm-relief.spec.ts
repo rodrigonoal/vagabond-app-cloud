@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { enableGmAccount } from './account-navigation'
 import { gmStorageKey, gmBackup, initialGmTable } from '@vagabond/domain/gm-table'
+import { addProfileEnemies } from '@vagabond/domain/gm-enemy-factory'
 import { gmPlaceSizedParticipant } from '@vagabond/domain/gm-size'
 import { selectChoice } from './selection'
 import { party } from '../fixtures/gm-expedition'
@@ -156,6 +157,10 @@ test('registered high ground and the equipped beam track the carrier in both win
   }
   await button(page, 'Apagar · Lanterna de feixe').click()
   const inspector = page.locator('.gm-ground-inspector').last()
+  const check = inspector.getByRole('group', { name: 'Teste por desnível' })
+  await expect(check.getByRole('button', { name: 'Favor' })).toBeVisible()
+  await expect(check.getByRole('button', { name: 'Impedimento' })).toBeVisible()
+  await expect(pub.locator('.gm-ground-inspector')).toHaveCount(0)
   await inspector.getByText('Editar relevo e ambiente', { exact: true }).click()
   await button(page, 'Marcar penumbra').click()
   await expect(page.locator('[data-light-condition]')).toHaveAttribute('data-light-condition', 'dim')
@@ -165,6 +170,7 @@ test('registered high ground and the equipped beam track the carrier in both win
   await expect(pub.locator('[data-relief-cell="7,8"]')).toHaveAttribute('data-level', '2')
   await button(page, 'Elevação').click()
   await expect(page.locator('.gm-elevation-overlay')).toContainText('+4 m')
+  await expect(page.locator('.gm-elevation-overlay span')).toHaveCount(2)
   await expect(pub.locator('.gm-elevation-overlay')).toHaveCount(0)
   await button(page, 'Elevação').click()
   await button(page, 'Acender · Lanterna de feixe').click()
@@ -348,4 +354,101 @@ test('a moving lamp reverses both pillar and creature shadows in the two windows
   await check(-1)
   await page.getByLabel('Luz de fundo', { exact: true }).selectOption('lit')
   for (const p of [page, pub]) await expect(p.locator('.gm-atmosphere [data-cast]')).toHaveCount(0)
+})
+
+test('a torch crosses the stair beside a large base at two zooms without exposing GM annotations', async ({
+  page,
+  context,
+}, info) => {
+  await enableGmAccount(context)
+  const table = initialGmTable()
+  table.heroes = party()
+  let board = table.sessions[0].encounters[0]
+  Object.assign(board, {
+    heroIds: [1],
+    surface: 'stone',
+    columns: 18,
+    rows: 14,
+    lighting: { profile: 'cavern', level: 'atmospheric', ambient: 'dark' },
+    relief: [1, 2, 3].flatMap((level, j) =>
+      Array.from({ length: 16 }, (_, i) => ({
+        x: 2 + 5 * j + (i % 4),
+        y: 4 + Math.floor(i / 4),
+        level,
+        material: j === 1 ? 'rock' : 'stone',
+        walkable: true,
+        rim: 'climb',
+        ...(i === 13 && { edges: { south: ['stairs', 'ladder', 'ramp'][j] } }),
+      })),
+    ),
+  })
+  board = addProfileEnemies(board, 'dragon-elder', 'dragon-elder', 1)
+  board = gmPlaceSizedParticipant(board, { type: 'creature', id: board.enemies[0].id }, { x: 9, y: 7 })
+  const dragon = board.tokens.find((t) => t.enemyId)!
+  expect(dragon.width).toBeGreaterThan(1)
+  board = gmPlaceSizedParticipant(board, { type: 'hero', id: 1 }, { x: 3, y: 8 })
+  const bearer = board.tokens.find((t) => t.heroId)!
+  bearer.lights = [{ id: 'torch-basic', on: true }]
+  board.tokens.push({
+    id: 99,
+    kind: 'object',
+    name: '',
+    color: 'ink',
+    symbol: 'box',
+    x: 4,
+    y: 6,
+    scenery: 'orrery',
+    publication: { visible: true },
+  })
+  board.discoveries = [
+    { id: 1, kind: 'trap', state: 'hidden', title: 'HIDDEN_EDGE', x: 3, y: 7, width: 1, height: 1, rule: 1 },
+  ]
+  table.sessions[0].encounters[0] = board
+  await context.addInitScript(
+    ([k, v]) => {
+      if (location.hash === '#gm') localStorage.setItem(k, v)
+    },
+    [gmStorageKey, gmBackup(table)],
+  )
+  await page.setViewportSize({ width: 1550, height: 1030 })
+  await page.goto('/#gm')
+  await button(page, 'Diorama').click()
+  const opened = context.waitForEvent('page')
+  await button(page, 'Exibir aos jogadores').click()
+  const pub = await opened
+  const marker = (p: Page, id: number) => p.locator('.gm-grid [data-token="' + id + '"]')
+  const stairs = (p: Page) => p.locator('.gm-grid [data-relief-cell="3,7"]')
+  const coverage = (p: Page) => p.locator('.gm-grid [data-emitter]').getAttribute('data-cells')
+  const lift = (p: Page, id: number, y: number) =>
+    marker(p, id).evaluate((m, y) => {
+      const grid = m.closest('.gm-grid')!.getBoundingClientRect()
+      return y - ((m.getBoundingClientRect().top - grid.top) * 14) / grid.height
+    }, y)
+  for (const p of [page, pub]) {
+    await expect(stairs(p)).toBeVisible()
+    await expect(p.locator('.gm-grid .gm-relief-access')).toHaveCount(3)
+    await expect(p.locator('[data-bloom="99"]')).toHaveCount(0)
+    await expect.poll(() => lift(p, bearer.id, 8)).toBeCloseTo(0, 1)
+    await expect.poll(() => lift(p, dragon.id, dragon.y)).toBeCloseTo(0.39, 1)
+  }
+  await marker(page, dragon.id).click()
+  await expect(marker(page, dragon.id)).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.gm-map-scroll').screenshot({ path: info.outputPath('edge.png') })
+  const before = await coverage(page)
+  await marker(page, bearer.id).press('ArrowUp')
+  await expect.poll(() => coverage(page)).not.toBe(before)
+  await expect.poll(() => coverage(pub)).toBe(await coverage(page))
+  for (const p of [page, pub]) {
+    await expect.poll(() => lift(p, bearer.id, 7)).toBeCloseTo(0.275, 1)
+    await button(p, 'Aumentar zoom').click()
+    await expect.poll(() => lift(p, bearer.id, 7)).toBeCloseTo(0.275, 1)
+    expect(await lift(p, dragon.id, dragon.y)).toBeCloseTo(0.39, 1)
+  }
+  await button(page, 'Elevação').click()
+  await expect(page.locator('.gm-elevation-overlay span')).toHaveCount(3)
+  await expect(pub.locator('.gm-elevation-overlay,.gm-find-pin')).toHaveCount(0)
+  expect(await pub.locator('.gm-grid').innerHTML()).not.toContain('HIDDEN_EDGE')
+  await page.locator('.gm-map-scroll').screenshot({ path: info.outputPath('overlay.png') })
+  await button(pub, 'Diminuir zoom').click()
+  await pub.locator('.gm-grid').screenshot({ path: info.outputPath('ascent.png') })
 })
