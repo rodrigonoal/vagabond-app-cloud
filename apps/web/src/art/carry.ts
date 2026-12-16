@@ -461,6 +461,11 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'water-kindled': {
+    rest: [1, 7, 1],
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [18, 18],
+    lower: 1,
     size: 0.91,
     arm: 0.89,
     lead: 3,

@@ -1,0 +1,11 @@
+{
+  "id": "water-kindled",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 7992,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 5,
+  "errors": {},
+  "sha256": "4cc5b2e6f8f581e34ea0f785c43a7898194f549c65a0e34cc42e3afd2cfb31cd"
+}
