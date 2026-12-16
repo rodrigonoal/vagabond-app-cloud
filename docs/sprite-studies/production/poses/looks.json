@@ -1,0 +1,86 @@
+{
+  "elf": {
+    "masculine": {"trimColor":"pearl","skin":"honey","hair":"tied","dye":"jade","eyes":"umber","beard":"none","detail":"plain","outfit":"coat","fabric":"pine"},
+    "feminine": {"trimColor":"rose","skin":"sand","hair":"crop","dye":"pearl","eyes":"rose","beard":"none","detail":"plain","outfit":"mantle","fabric":"plum"}
+  },
+  "dwarf": {
+    "masculine": {"trimColor":"gold","skin":"sand","hair":"crop","dye":"copper","eyes":"moss","beard":"full","detail":"plain","outfit":"mantle","fabric":"pine"},
+    "feminine": {"trimColor":"ice","skin":"honey","hair":"tied","dye":"sun","eyes":"teal","beard":"none","detail":"plain","outfit":"vest","fabric":"indigo"}
+  },
+  "goblin": {
+    "masculine": {"trimColor":"copper","skin":"moss","hair":"hood","dye":"umber","eyes":"sun","beard":"none","detail":"plain","outfit":"vest","fabric":"plum"},
+    "feminine": {"trimColor":"copper","skin":"jade","hair":"tied","dye":"sun","eyes":"sun","beard":"none","detail":"plain","outfit":"mantle","fabric":"copper"}
+  },
+  "halfling": {
+    "masculine": {"trimColor":"pearl","skin":"honey","hair":"crop","dye":"umber","eyes":"teal","beard":"none","detail":"plain","outfit":"mantle","fabric":"moss"},
+    "feminine": {"trimColor":"rose","skin":"umber","hair":"curls","dye":"coal","eyes":"sun","beard":"none","detail":"plain","outfit":"scarf","fabric":"plum"}
+  },
+  "orc": {
+    "masculine": {"trimColor":"gold","skin":"stone","hair":"crest","dye":"copper","eyes":"crimson","beard":"none","detail":"plain","outfit":"vest","fabric":"copper"},
+    "feminine": {"trimColor":"indigo","skin":"moss","hair":"crop","dye":"coal","eyes":"sun","beard":"none","detail":"plain","outfit":"scarf","fabric":"rust"}
+  },
+  "fiend": {
+    "masculine": {"trimColor":"crimson","hornShape":"ram","hornColor":"slate","skin":"rose","hair":"sweep","dye":"coal","eyes":"sun","beard":"none","detail":"plain","outfit":"coat","fabric":"coal"},
+    "feminine": {"trimColor":"ice","hornShape":"ram","hornColor":"slate","skin":"plum","hair":"curls","dye":"pearl","eyes":"teal","beard":"none","detail":"plain","outfit":"coat","fabric":"coal"}
+  },
+  "draken": {
+    "masculine": {"trimColor":"azure","hornShape":"curved","hornColor":"ice","tailStyle":"spined","tailColor":"element","spineColor":"ivory","skin":"ebony","hair":"crop","dye":"coal","eyes":"sun","beard":"none","detail":"plain","outfit":"coat","fabric":"coal"},
+    "feminine": {"trimColor":"gold","hornShape":"curved","hornColor":"coal","tailStyle":"spined","tailColor":"element","spineColor":"ivory","skin":"honey","hair":"ringlets","dye":"ginger","eyes":"umber","beard":"none","detail":"plain","outfit":"overcoat","fabric":"rust"}
+  },
+  "kobold": {
+    "masculine": {"trimColor":"crimson","skin":"bronze","hair":"horns","dye":"copper","eyes":"sun","beard":"none","detail":"plain","outfit":"scarf","fabric":"indigo"},
+    "feminine": {"trimColor":"crimson","skin":"bronze","hair":"frill","dye":"copper","eyes":"sun","beard":"none","detail":"plain","outfit":"scarf","fabric":"indigo"}
+  },
+  "grimalkin": {
+    "masculine": {"trimColor":"jade","skin":"honey","hair":"tips","dye":"pearl","eyes":"moss","beard":"none","detail":"plain","outfit":"scarf","fabric":"indigo"},
+    "feminine": {"trimColor":"pearl","skin":"stone","hair":"sweep","dye":"pearl","eyes":"sun","beard":"none","detail":"plain","outfit":"mantle","fabric":"crimson"}
+  },
+  "lepus": {
+    "masculine": {"trimColor":"crimson","skin":"pearl","hair":"tuft","dye":"pearl","eyes":"rose","beard":"none","detail":"plain","outfit":"scarf","fabric":"moss"},
+    "feminine": {"trimColor":"teal","skin":"coal","hair":"fold","dye":"pearl","eyes":"teal","beard":"none","detail":"plain","outfit":"vest","fabric":"coal"}
+  },
+  "centaur": {
+    "masculine": {"trimColor":"teal","skin":"bronze","hair":"crop","dye":"coal","eyes":"teal","beard":"none","detail":"plain","outfit":"vest","fabric":"walnut"},
+    "feminine": {"trimColor":"gold","skin":"sand","hair":"tied","dye":"pearl","eyes":"azure","beard":"none","detail":"plain","outfit":"robe","fabric":"pine"}
+  },
+  "harpy": {
+    "masculine": {"trimColor":"pearl","skin":"honey","hair":"tuft","dye":"plum","eyes":"teal","beard":"none","detail":"plain","outfit":"robe","fabric":"teal"},
+    "feminine": {"trimColor":"pearl","skin":"umber","hair":"crest","dye":"coal","eyes":"teal","beard":"none","detail":"plain","outfit":"mantle","fabric":"pearl"}
+  },
+  "changeling": {
+    "masculine": {"trimColor":"jade","skin":"pearl","hair":"sweep","dye":"jade","eyes":"ice","beard":"none","detail":"plain","outfit":"coat","fabric":"indigo"},
+    "feminine": {"trimColor":"gold","skin":"pearl","hair":"tied","dye":"indigo","eyes":"moss","beard":"none","detail":"plain","outfit":"court","fabric":"pine"}
+  },
+  "golem": {
+    "masculine": {"trimColor":"gold","skin":"stone","hair":"crown","dye":"copper","eyes":"ice","beard":"none","detail":"plain","outfit":"vest","fabric":"copper"},
+    "feminine": {"trimColor":"azure","skin":"sun","hair":"mask","dye":"copper","eyes":"azure","beard":"none","detail":"plain","outfit":"scarf","fabric":"plum"}
+  },
+  "flame-kindled": {
+    "masculine": {"trimColor":"rose","skin":"umber","hair":"tied","dye":"rose","eyes":"rose","beard":"none","detail":"plain","outfit":"scarf","fabric":"coal"},
+    "feminine": {"trimColor":"gold","skin":"honey","hair":"tied","dye":"azure","eyes":"umber","beard":"none","detail":"plain","outfit":"court","fabric":"crimson"}
+  },
+  "water-kindled": {
+    "masculine": {"trimColor":"teal","skin":"ice","hair":"foam","dye":"ice","eyes":"azure","beard":"none","detail":"plain","outfit":"court","fabric":"indigo"},
+    "feminine": {"trimColor":"pearl","skin":"ice","hair":"wave","dye":"ice","eyes":"rose","beard":"none","detail":"plain","outfit":"robe","fabric":"crimson"}
+  },
+  "acid-kindled": {
+    "masculine": {"trimColor":"plum","skin":"lime","hair":"drop","dye":"jade","eyes":"sun","beard":"none","detail":"plain","outfit":"robe","fabric":"coal"},
+    "feminine": {"trimColor":"indigo","skin":"lime","hair":"drop","dye":"jade","eyes":"sun","beard":"none","detail":"sparks","outfit":"robe","fabric":"coal"}
+  },
+  "air-kindled": {
+    "masculine": {"trimColor":"pearl","skin":"honey","hair":"crest","dye":"pearl","eyes":"rose","beard":"none","detail":"plain","outfit":"vest","fabric":"rust"},
+    "feminine": {"trimColor":"azure","skin":"bronze","hair":"tied","dye":"ice","eyes":"umber","beard":"none","detail":"plain","outfit":"mantle","fabric":"indigo"}
+  },
+  "frost-kindled": {
+    "masculine": {"trimColor":"azure","skin":"ice","hair":"crest","dye":"indigo","eyes":"teal","beard":"none","detail":"plain","outfit":"mantle","fabric":"coal"},
+    "feminine": {"trimColor":"ice","skin":"pearl","hair":"sweep","dye":"azure","eyes":"teal","beard":"none","detail":"plain","outfit":"robe","fabric":"indigo"}
+  },
+  "spark-kindled": {
+    "masculine": {"trimColor":"pearl","lightningColor":"gold","skin":"sand","hair":"crest","dye":"plum","eyes":"azure","beard":"none","detail":"plain","outfit":"vest","fabric":"coal"},
+    "feminine": {"trimColor":"gold","lightningColor":"gold","skin":"umber","hair":"crest","dye":"midnight","eyes":"sun","beard":"none","detail":"plain","outfit":"scarf","fabric":"indigo"}
+  },
+  "human": {
+    "masculine": {"trimColor":"jade","skin":"ebony","hair":"curls","dye":"coal","eyes":"sun","beard":"none","detail":"plain","outfit":"coat","fabric":"moss"},
+    "feminine": {"trimColor":"gold","skin":"honey","hair":"tied","dye":"coal","eyes":"umber","beard":"none","detail":"plain","outfit":"court","fabric":"pine"}
+  }
+}

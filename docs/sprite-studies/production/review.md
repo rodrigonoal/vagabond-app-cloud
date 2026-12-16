@@ -2,6 +2,10 @@
 
 [Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](refinement/catalog/compare-accents.png) · [Cinco viajantes na mesa](refinement/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
 
+## Seleção de visuais iniciais
+
+A revisão `be561fdc` aplica as 22 referências no primeiro acesso e em **Restaurar padrão**. A base feminina de gelo já correspondia à referência. Os 21 novos padrões usam peças existentes. As escolhas anteriores fixadas em [poses/looks.json](poses/looks.json) mantêm as provas de encaixe reproduzíveis. Conferimos o editor e 44 miniaturas da mesa, com as duas direções de cada referência. Na Lepus feminina de orelhas eretas, a mecha cobre a ponta do lenço e deixa a gola visível. Veja os [42 padrões](refinement/catalog/west-defaults.png) e a [vista oposta](refinement/catalog/east-defaults.png).
+
 ## Poses, rostos e cores
 
 A [galeria das 21 ancestralidades](gallery.html#human) abre os retratos salvos no editor. Selecione **Poses · mapa nas duas direções** para ver os mesmos personagens na mesa. As poses são estáticas. A Harpia continua ocupando o mesmo espaço no mapa.

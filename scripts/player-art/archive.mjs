@@ -14,6 +14,13 @@ export const ancestryIds = Object.keys(manifest.sheets).filter(
   (id) => !['newC', 'props', 'extras'].includes(id)
 )
 
+// Preserve the reviewed input colors and face choices when player presets change.
+export function reviewedLooks(ancestry) {
+  const inputs = JSON.parse(readFileSync(join(sources, '../poses/looks.json')))
+  if (!inputs[ancestry]) throw Error('Missing pose inputs for ' + ancestry)
+  return inputs[ancestry]
+}
+
 // The original C study shipped only its last row (four creature examples).
 export function original(id) {
   if (!Object.hasOwn(manifest.sheets, id)) throw Error('Unknown source sheet')

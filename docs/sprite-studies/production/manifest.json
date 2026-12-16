@@ -7,7 +7,7 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "dd419317",
+      "revision": "be561fdc",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1194,
@@ -18,7 +18,7 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "dd419317",
+      "revision": "be561fdc",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1194,

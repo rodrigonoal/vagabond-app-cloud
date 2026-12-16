@@ -4,11 +4,12 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { api, out, render, sheet } from '../sprite-render.mjs'
 import { audit } from '../pose-audit.mjs'
-import { ancestryIds } from './archive.mjs'
+import { ancestryIds, reviewedLooks } from './archive.mjs'
 
 const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
 const verify = process.argv.includes('--verify')
+const acceptedLooks = verify ? reviewedLooks(ancestry) : undefined
 const dir = out + '/' + ancestry + '/'
 if (!verify) mkdirSync(dir, { recursive: true })
 const baseline = process.env.ART_BASELINE ?? 'test-results-art/poses/baseline'
@@ -79,7 +80,8 @@ const inspect = (p) => {
 
 for (const gender of ['masculine', 'feminine']) {
   const identity = { ancestry, gender }
-  const { options, defaults } = api.catalog(identity)
+  const { options, defaults: current } = api.catalog(identity)
+  const defaults = acceptedLooks?.[gender] ?? current
   const dress = (look, kit) => ({ ...identity, ...kit, appearance: { ...defaults, ...look } })
   for (const [i, outfit] of options.outfit.entries()) {
     const hair = options.hair[i % options.hair.length]

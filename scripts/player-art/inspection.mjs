@@ -5,12 +5,13 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { api, out, render, sheet } from '../sprite-render.mjs'
 import { audit } from '../pose-audit.mjs'
-import { ancestryIds } from './archive.mjs'
+import { ancestryIds, reviewedLooks } from './archive.mjs'
 
 const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
 const dir = out + '/' + ancestry + '/'
 const verify = process.argv.includes('--verify')
+const acceptedLooks = verify ? reviewedLooks(ancestry) : undefined
 if (!verify) mkdirSync(dir, { recursive: true })
 const digest = createHash('sha256')
 const report = { ancestry, faces: 0, joins: 0, combinations: 0, perFacing: 0, errors: {} }
@@ -98,7 +99,8 @@ const kits = [
 ]
 for (const gender of ['masculine', 'feminine']) {
   const base = { ancestry, gender }
-  const { defaults, options: o } = api.catalog(base)
+  const { defaults: current, options: o } = api.catalog(base)
+  const defaults = acceptedLooks?.[gender] ?? current
   const pick = (key, wanted) => (o[key]?.includes(wanted) ? wanted : defaults[key])
   const last = o.outfit.length - 1
   for (const hornShape of o.hornShape ?? [undefined])
