@@ -11,6 +11,14 @@ export const planted = (p: Portrait) => !!(p.left || p.right)
 type Pair = { socket: number[]; plates: string }
 export function harpyWardrobe(decode: (s: string) => Tile[]) {
   const arms = decode(book.arms)
+  // Keep the hanging feathers under the coat, but bring the painted cuff,
+  // fist and their ink edge in front of wide skirts.
+  const wrists = arms.slice(16, 18).map(tile => {
+    const wrist = (v: number) => (v >= 55 && v <= 57) || v === 14 || v === 15
+    return tile.map((row, y) => row.map((v, x) =>
+      wrist(v) || (v === 0 && (wrist(row[x-1]) || wrist(row[x+1]) ||
+        wrist(tile[y-1]?.[x]) || wrist(tile[y+1]?.[x]))) ? v : 255))
+  })
   const heads = decode(book.heads)
   const fits = book.fits as (HeadFit & { cheek: [number, number] })[]
   const fans = decode(book.fans)
@@ -59,21 +67,19 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
         pose.near = { x: x - span, y: y + (down ? 17 : 13), sx: x - 11, sy: y + (down ? 7 : 2) }
         pose.far = { x: x + span, y: y + (down ? 17 : 5), sx: x + 11, sy: y + (down ? 7 : 2) }
       },
-      draw(pose: Pose, paint: Paint) {
+      draw(pose: Pose, paint: Paint, garmentOnly: boolean) {
         const x = pose.neck[0]
-        if (down && !p.both) {
-          for (const [index, hand] of [
-            [16, p.right],
-            [17, p.left],
-          ] as const) {
-            if (hand) continue
-            const tile = arms[index]
-            const at = index === 16 ? pose.near : pose.far
-            const [dx, dy] = sockets[index]
-            paint(tile, at.x - dx, at.y - dy, tile[0].length, tile.length, 0, 0, 0)
-          }
+        const free = down && !p.both && !garmentOnly && !(p.left && p.right)
+          ? p.right ? 17 : 16
+          : undefined
+        const foldedArm = (index: number, tile: Tile) => {
+          const at = index === 16 ? pose.near : pose.far
+          const [dx, dy] = sockets[index]
+          paint(tile, at.x - dx + (index === 16 ? 1 : -1), at.y - dy + 3, tile[0].length, tile.length, 0, 0, 0)
         }
+        if (free !== undefined) foldedArm(free, arms[free])
         paint(body, x - suit.socket[i], pose.foot - (down ? 0 : 9), body[0].length, body.length, 0, 0, 1)
+        if (free !== undefined) foldedArm(free, wrists[free - 16])
       },
     }
   }

@@ -3,7 +3,9 @@ import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { GmLightFalloff } from './GmLightFalloff'
 import { feetPerSquare } from '@vagabond/domain/distance'
 import type { GmLighting } from '@vagabond/domain/gm-relief'
-import { activeLights, illumination, lightPaths } from '@vagabond/domain/gm-lights'
+import { heldLightPoints } from '../art/held-light'
+import type { PublicToken } from '@vagabond/domain/gm-presentation'
+import { litHands, type LitHands, activeLights, illumination, lightPaths } from '@vagabond/domain/gm-lights'
 import type { LightCarrier } from '@vagabond/domain/gm-lights'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
@@ -36,7 +38,7 @@ const colors: Record<string, string> = {
   beacon: '#88fcff',
 }
 const trees = new Set(['oak', 'pine', 'snow-pine', 'mangrove', 'canopy'])
-type Marker = LightCarrier & { heroId?: number }
+type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east'> & { heroId?: number }
 export function useIllumination(
   columns: number,
   rows: number,
@@ -45,6 +47,8 @@ export function useIllumination(
   lighting?: GmLighting,
   heroes?: Map<number, GmHero>,
   moving?: Map<number, GmPoint>,
+  east?: ReadonlySet<number>,
+  profiles?: ReadonlyMap<number, string | undefined>,
 ) {
   const ambient = lighting?.ambient ?? 'lit'
   return useMemo(() => {
@@ -55,6 +59,30 @@ export function useIllumination(
       lights: activeLights(t.lights, heroes?.get(t.heroId ?? -1)?.combat?.heldLights),
     }))
     const field = illumination(columns, rows, actors, ground.relief, ambient, lighting?.dim)
+    const hands = new Map<number, LitHands>()
+    const offsets = new Map<number, GmPoint>()
+    for (const actor of actors) {
+      if (!actor.lights.length || profiles?.get(actor.id)) continue
+      const published = actor.sprite && 'portrait' in actor.sprite ? actor.sprite : undefined
+      const lit = published?.litHands ?? litHands(actor.lights)
+      const portrait = published?.portrait ?? heroes?.get(actor.heroId ?? -1)?.combat?.sprite
+      if (!lit || !portrait) continue
+      hands.set(actor.id, lit)
+      if (ground.pitch === 1) continue
+      const points = heldLightPoints(portrait, lit, actor.east ?? east?.has(actor.id) ?? false)
+      // Match the projected marker size in gm-diorama.css, including the
+      // 98% ground anchor. Cell coverage stays at the carrier's support.
+      const width = actor.width ?? 1, height = actor.height ?? 1
+      const scale = 1.17 * Math.min(width, height) / 96
+      for (const [i, emitter] of field.emitters.entries()) {
+        if (emitter.carrier !== actor.id) continue
+        const point = points.get(actor.lights.indexOf(emitter.source))
+        if (point) offsets.set(i, {
+          x: actor.x + width / 2 + point.x * scale,
+          y: actor.y + height * .98 + point.y * scale / ground.pitch - ground.base(actor, actor),
+        })
+      }
+    }
     // A single rigid plate can span several squares. Sample only occupied
     // squares, using exactly the field visible in this window.
     const shades = new Map<number, string>()
@@ -74,11 +102,13 @@ export function useIllumination(
       actors,
       field,
       shades,
+      hands,
+      offsets,
       columns,
       rows,
       ground,
     }
-  }, [columns, rows, tokens, ground, ambient, lighting?.dim, heroes, moving])
+  }, [columns, rows, tokens, ground, ambient, lighting?.dim, heroes, moving, east, profiles])
 }
 type SceneLight = ReturnType<typeof useIllumination>
 
@@ -154,10 +184,10 @@ export const GmLightingLayer = memo(function GmLightingLayer({
   const smooth = atmosphere && muted && (field.emitters.length > 0 || visible.length > 0 || shaded.size > 0)
   const lamps: Lamp[] =
     atmosphere && muted
-      ? field.emitters.map((e) => ({
+      ? field.emitters.map((e, i) => ({
           id: e.carrier,
-          x: e.origin.x + 0.5,
-          y: e.origin.y + 0.45 - ground.shift(e.origin),
+          x: data.offsets.get(i)?.x ?? e.origin.x + 0.5,
+          y: data.offsets.get(i)?.y ?? e.origin.y + 0.45 - ground.shift(e.origin),
           radius: e.feet / feetPerSquare,
           level: ground.at(e.origin.x, e.origin.y)?.level ?? 0,
           covered: new Set(e.cells.filter((k) => !daylight || shaded.has(k))),
@@ -289,6 +319,8 @@ export const GmLightingLayer = memo(function GmLightingLayer({
           <g
             key={i}
             data-emitter={e.carrier}
+            data-hand-x={data.offsets.get(i)?.x}
+            data-hand-y={data.offsets.get(i)?.y}
             data-radius={e.feet}
             data-cells={e.cells.join(',')}
             data-source-glow={smooth ? e.carrier : undefined}
