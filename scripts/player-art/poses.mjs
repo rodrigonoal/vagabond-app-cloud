@@ -70,8 +70,7 @@ const inspect = (p) => {
   if (arms.some((arm) => !arm.contact)) issues.add('detached sleeve')
   // A hand overlapping the hem can conceal a gap above the elbow.
   // The supporting sleeve is painted first for these two-handed poses.
-  if (ancestry === 'spark-kindled' && p.both &&
-      ['sword','hammer','club','axe','spear','staff'].includes(p.right) &&
+  if (p.both && api.stances[ancestry].carry?.[p.right]?.length === 4 &&
       (!arms.length || arms[0].first > arms[0].top + 2)) issues.add('gap above the supporting cuff')
   for (let i = 0; i < west.length; i++)
     if (west[i] !== east[i + 95 - 2 * (i % 96)]) throw Error('Facing ' + JSON.stringify(p))

@@ -6,7 +6,7 @@
     "renders": 19132,
     "changedPixels": 5794494
   },
-  "notes": "Compared the four fire silhouettes in warm and cool dyes. Kept torchBraid in front of the shoulder to preserve its lower flame through all eight collars, including equipped poses. Separated warm highlights on the wraps from skin. Matched the sash folds and the scarf to their accent. Corrected two gold cuff pixels and recovered six pixels from the trailing panel edge. Retained the contrasting red inset. All earlier flame appearances matched. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew the wide open vest and dancer at 31 and 30 pixels between shoulders, with the original leg crossing and a clear separation at the wrists. Compared the short sleeves and cream bracers on dark skin. The scarf and center panel follow the accent. The red stone stays fixed.",
+  "notes": "Compared the four fire silhouettes in warm and cool dyes. Kept torchBraid in front of the shoulder to preserve its lower flame through all eight collars, including equipped poses. Separated warm highlights on the wraps from skin. Matched the sash folds and the scarf to their accent. Corrected two gold cuff pixels and recovered six pixels from the trailing panel edge. Retained the contrasting red inset. All earlier flame appearances matched. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew the wide open vest and dancer at 31 and 30 pixels between shoulders, with the original leg crossing and a clear separation at the wrists. Compared the short sleeves and cream bracers on dark skin. The scarf and center panel follow the accent. The red stone stays fixed. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
   "masters": {
     "flame-kindled-horizon": [
       "337d6f5677ee1b511bc89d706ff6500798e8b9515e36a209000cd97d21365020",
@@ -21,10 +21,10 @@
   "images": {
     "comparison.png": "4357644a4351ba20d08178d20a9eb728921a46c0ef7698b50923462dc07b6a9a",
     "raw.png": "38d1820a7eb6f0c0af58bec99ee4abb927e08b26e0d8ed28c8d18c668c64b59f",
-    "joins.png": "ab453c261a6c24a2a10f699642c4683584aac348a34bc36207831e4da0c819d8",
+    "joins.png": "1c7f37bc57a947ea4ab2555947535ad8a95ee1d07aeab7abb1a51d97b9c41fdb",
     "details.png": "4206a2e829b9f1122d07254a642f7a5dfec5567560bd99df9a14c96d37ff8c36",
-    "fitting.png": "cb8355958aecfc36fba27597d81ced0ebd48463fae4d3bda0268c305e9396c44",
-    "gm.png": "c169e7cc6feb537e4d9fdd64e7c0d8630f8590dabca90db638d5c55f846a83a4",
+    "fitting.png": "5775d042f51ef46ce1da7887089565a4f84dd3a37a8dd534448b290f0ddfe009",
+    "gm.png": "a0ac0d54f15174c3e57a45616230cc2efaf3b87e1ed6495b91ac86763035659b",
     "editor-0.png": "1610d77a1d05a18e192ca0041faabb1c31752b5c13b2da15675477a6cdefff94",
     "editor-1.png": "4b5b8184fcfaa50bd2e9c07944369b2fde94c281a8d9839995d543f988e7f516",
     "portrait-0.png": "8288b83ca2263211329bff55cb085ddc42fd1ca426864648605bb9817bfc9803",
@@ -34,7 +34,7 @@
     "portrait-4.png": "1df8c05237407cd3a5dec7b2cc4df5dd931b67b7bcf486f3b597d055a7ecae7a",
     "portrait-5.png": "b44cdae6da741ab41406bd420ed09d8cd259e23feb017e713fd464c6f4ddd34c",
     "portrait-6.png": "0d26dbecfac0e5d06e1d7ebde9adc734b94e06328166991c552a729e2820fa98",
-    "portrait-7.png": "53acd79d1693946ccce8fef9b8c461cb66435f0da0d7209c77464c9a0e0bf977",
+    "portrait-7.png": "ddb974d175e2108647fe5d47692feea0ba8882b64e518a98e475003e99565145",
     "additions-masks.png": "f764554e91808436f5ca34f880693444c83d628c2f05724bf13e0cdc6fca6a4e",
     "contrast.png": "739e78bd2581632e8821d3ec91ab4ad4d69af996050f5a112a3b95e7bcc3ace8",
     "tavern.png": "1dd4d8e0a9cf382e3c7c726efe30e03e0e33e493205c3ba0b66e62d6a78535db",
