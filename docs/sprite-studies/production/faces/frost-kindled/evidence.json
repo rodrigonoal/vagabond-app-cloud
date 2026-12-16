@@ -1,0 +1,25 @@
+{
+  "id": "frost-kindled",
+  "samples": 336,
+  "browser": 48,
+  "images": {
+    "before.json": "bc3b33ddb20d74708f9a42be689e2fa961d5764146a669b8ebbcf693cdd9f60a",
+    "before.png": "817ea8052740b1a1137df30db7c3f6661ef668dc8ccb9e88f88c2d5100fa57e6",
+    "native.json": "19baf9f3ab28a920fe4c135a1751cc430b40168d3fcc77b47c4d42dea24828ef",
+    "native.png": "199df3d451d594d7220d38beb1bc30bfc7010ac39c00aa8aac194e0ebb2fd0d0",
+    "gm.png": "8ec35b3d9a768a7d7443008b7e504beaa839d426dc958935ba572a0d279f17fe",
+    "masculine.png": "7efb3984a06889d9e80eccd62594388dcc6e34b80b335c37bcb97bcf646968df",
+    "feminine.png": "ea0a061d8adeb9f9832beff8669085733ba7a442ec5947159e7c24964c7926e8"
+  },
+  "history": {
+    "additions": {
+      "inspection": "e03d6d36e5ce67fb29bfbfa30ddf96374f01ba7a8b2ba29b29be57492a169486",
+      "review": "95c82dc473356ce27d21131e021dfe78e9eaac611d2aae5bd0bdd033d1f4a462"
+    },
+    "laurewind": {
+      "inspection": "a4652955548fbe59b3ce891c6d5b8800d74656471b20660d9f057e16eee63fc2",
+      "review": "c11b52458890c3d14414dd1c3e7aac89c57e067d4fd012f4f9d07391db1021f4"
+    }
+  },
+  "note": "Set the shortened crystal on the lobe above the fur collar. Strengthen its facet on ice skin. Place each cheek glint on skin, away from the braids and lower eyelid."
+}

@@ -595,6 +595,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       slimeSurge: {spots: [9, 'eye', 5, 5, 7], jewel: [13, 'eye', 11, 2, 6], sparks: [12, 'eye', 8, -8, 8]},
     },
   ],
+  'frost-kindled': [
+    {
+      sweep: {jewel: [13, 'eye', 18, 7, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      crest: {jewel: [13, 'eye', 18, 8, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      sides: {jewel: [13, 'eye', 19, 6, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      crop: {jewel: [13, 'eye', 20, 8, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      iceSwell: {jewel: [13, 'eye', 16, 5, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      pineTail: {jewel: [13, 'eye', 17, 5, 6], paint: [10, 'eye', 3, 5, 6], freckles: [9, 'eye', 3, 5, 6]},
+    },
+    {
+      braids: {jewel: [13, 'eye', 18, 6, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      tied: {jewel: [13, 'eye', 19, 6, 6], paint: [10, 'eye', 4, 4, 6], freckles: [9, 'eye', 4, 4, 6]},
+      sweep: {jewel: [13, 'eye', 17, 7, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      tips: {jewel: [13, 'eye', 15, 6, 6], paint: [10, 'eye', 5, 4, 6], freckles: [9, 'eye', 5, 4, 6]},
+      snowCurls: {jewel: [13, 'eye', 18, 5, 6], paint: [10, 'eye', 1, 5, 6], freckles: [9, 'eye', 1, 5, 6]},
+      braidCoil: {jewel: [13, 'eye', 16, 6, 6], paint: [10, 'eye', 4, 4, 6], freckles: [9, 'eye', 4, 4, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {
