@@ -1,0 +1,41 @@
+{
+  "id": "frost-kindled",
+  "why": "Short fur collars, open capes and a side scarf already exist. The One brings three windproof, nested arcs of felt together over the knees. The lowest layer seals the front like the edge of a glacier.",
+  "feature": "Northern mantle",
+  "god": "The One",
+  "notes": "Compared three joined tiers with both original short open mantles. The high yoke clears the chin. Retained the ivory hem and cuffs and separated the teal fold shadows from the middle layer. Both sleeves connect beneath the front tier in the raised poses.",
+  "masters": {
+    "frost-kindled-laurewind": [
+      "f40c81970c8015a312070580d41df93431c243687ee7a50879c5ab2cb22f8b29",
+      "47bd10f8d70cfb20b298b875279e38517010efac6096fe8a796224337738c227"
+    ]
+  },
+  "recipeDigest": "8c10e14ab821b653cd2af5fc1ca2087bbe48b53736258a816d0bb927f150f69b",
+  "images": {
+    "bodies.png": "aba7f09cab0b7719a31a399e1011766b87ff3a13fb0da23d799fd4132eb848ff",
+    "screen.png": "c28742eaefa781adb753298a070dcec964c66a1b988aff526b255d1f544c1412",
+    "joins.png": "31a854be7bc528696f8160a87875767a336095dc6e379130d0d490092a1579b3",
+    "map.png": "e861aa3da43ab8072358f7f5d2546879857e4357fdf55f3b951f48a6cad69bd9",
+    "editor.png": "393be7eda037727a6c58c05f061683660cca1a8174a903be417ffffe495c05b9",
+    "raw.png": "2be2fd945228bf09630812e01908b4654ef903eee98bbb8d80cc5d6dfe9e7191",
+    "fitting.png": "5ae204df59564b232971f0f06e448402507d2c851db18c0460c97b89bca9b727",
+    "details.png": "5fcd492dab52c05ac622b212904808d5839c0375c4178e84efaeef7a80584c69",
+    "swatches.png": "aa0dc16ed959e911d1de23b649c09508048d5c3f92331eaf50ae43a7f38587af",
+    "gm.png": "3cd930bb6a3ec92a2bfd319b816f4e039914b27a3f57aaee1b00d66703b1f7fa",
+    "dyes-0.png": "80f950eca9f6d62453d95b9db9730545c3a6e5b7b954b8a4822930e899139914",
+    "dyes-1.png": "421891056ce2e86b474e6eed95fde0052a721e5aeca43a15916bfea8e5216e3a",
+    "editor-0.png": "a2aaa7712829ad6300a71bbbe96f181d82df9082f1ebea3562478101860ddb24",
+    "editor-1.png": "c450c2119d327b7f7a093074cb0e81bc90c2c595e063b860e7cb936e9365bc59",
+    "portrait-0.png": "86ed96ef4b5f1c63ed2db02d9297eb439e93a954178461d0867a222b1c6a45e8",
+    "portrait-1.png": "a8e1568a8374853f8194b56982e0d730fdc96afb29a07ab074018429e8a5d740",
+    "portrait-2.png": "bdaf7c849a6b64d55dc6a5455b5af41d9b6f0dd6b5f820e379836b842cdd5654",
+    "portrait-3.png": "d1cb5492774ce2771150bb2fc6833807fcf091f30f2ea46c609cbf469bdb9929",
+    "portrait-4.png": "4b50755aba418565a34e019248e4aad780933e1b6826c12930f5e3cca7174840",
+    "portrait-5.png": "5a432fbc09eb8800ce0e20c16cea9318f089e316702b39762ca67323d9de35af",
+    "portrait-6.png": "d9ed840e076960b68073bc5a437664a9e7df7d7177ba42d589f8bc3f95bbb552",
+    "portrait-7.png": "3e5320444e5d5feb49fda19619ef5526e35f6cec9f353fc0538521037128053b",
+    "tavern.png": "9710de5159b8d2f0c91378e1fef26c81f03845c4d727da901ded0d0ecbe2b9e3",
+    "field.png": "739242bced65d0a909a669787bb1bf8e1cc0f7a435be46fefe05acd8e40bb3e8",
+    "cave.png": "7aff767900898d7f0469eb5be86e24501ecb302330ffd8ed30ed34d5b02ac1c0"
+  }
+}
