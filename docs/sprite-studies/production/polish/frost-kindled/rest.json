@@ -2,10 +2,10 @@
   "id": "frost-kindled",
   "stage": "rest",
   "perFacing": 1404,
-  "paired": 324,
+  "paired": 1188,
   "lights": 0,
   "joins": 0,
-  "minimumContact": 51,
+  "minimumContact": 61,
   "errors": {},
-  "sha256": "ff7df11a6a82a3e491b14651663288f8d163ff97cabc732a63288e367b4c2505"
+  "sha256": "a30e2cdbbfe8122bac2b818f4eff70913665734ea5a4e15bd7db34aa95174c3f"
 }

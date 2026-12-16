@@ -567,7 +567,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'frost-kindled': {
+    beside: ['shield', 'focus'],
     rest: [1, 5, 1],
+    lower: 0,
     lampBottom: 89,
     lightDrop: 3,
     lightReach: [18, 18],
