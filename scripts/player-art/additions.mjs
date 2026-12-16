@@ -115,7 +115,7 @@ function pigment(i, u, v, r, g, b) {
     if (g > b * 1.28 && g > 46 && g >= r * .89) return g > 212 ? 'v' : g > 152 ? 'u' : 't'
     if (head && g > 49 && b > r * 1.03 && g > r * 1.05) return g > 203 ? 'T' : g > 134 ? 'S' : g > 82 ? 'R' : 'Q'
     if (head) return '0'
-    if (i===4 && u > .41 && v > .397 && r > 165 && g > 119 && b < 90) return g > 181 ? '9' : '8'
+    if (i===4 && u > .41 && v > .43 && r > 165 && g > 119 && b < 90) return g > 181 ? '9' : '8'
     if (i===4 && r > 65 && g < r * .8 && b > g * .68) return r > 130 ? 'g' : 'f'
     if (teal) return g < 84 ? 'o' : g < 117 ? 'p' : g < 146 ? 'q' : 'r'
     if (r > 140 && g > 60 && r > g * 1.1 && b < g * .65) return g > 174 ? 'F' : g > 117 ? 'E' : 'D'

@@ -4,9 +4,9 @@
   "combinations": 6720,
   "colors": {
     "renders": 14660,
-    "changedPixels": 15398141
+    "changedPixels": 15741042
   },
-  "notes": "Replaced the initial steps illustration after side-by-side review. It shared 91.2% of its footprint with visor. The new two towers, deep gap and chevron chin reduce overlap to 57.3%. Kept the crystal and solar disc distinct from the eye color, and both buckles separate from the torn shawl on quarry. Verified marks on the lower jaw, shoulders, stone wrists and boots in both facings, editor and GM. Independent recheck accepted.",
+  "notes": "Replaced the initial steps illustration after side-by-side review. It shared 91.2% of its footprint with visor. The new two towers, deep gap and chevron chin reduce overlap to 57.3%. Kept the crystal and solar disc distinct from the eye color, and both buckles separate from the torn shawl on quarry. Verified marks on the lower jaw, shoulders, stone wrists and boots in both facings, editor and GM. Independent recheck accepted. Reillustrated both bodies at full width, including large flat stone feet, massive rock fists and a wide shoulder yoke. Kept the buckles separate from the scarf. Preserved the upper arm through the bent elbow in both grips, see shoulders.png in proportions. Rechecked in both facings.",
   "masters": {
     "golem-horizon": [
       "9fa66186f5680f96cd311e10319f3e9cfd1fd419cf12eca4a2857b0aa6507b60",
@@ -15,30 +15,34 @@
     "golem-horizon-keep": [
       "9ef461dbe49db6fd5a43a77dedcad0398b07d82d4702300777d69fc3b79ed731",
       "ebf7cf842d01d012d05f90c5e115c812e40dac0a6562ed1e9fe41c519116ea4f"
+    ],
+    "golem-horizon-stance": [
+      "9ebc3d3d8c47955a4a338cc5014dc330238b565dacb65dfd21cedad40cfc92b8",
+      "6d23e339fdaac09d982601b60ca3e3a389a4c6d3ad7757cf47e8c9cc3ec06f4d"
     ]
   },
-  "recipeDigest": "01ec2a017a1c406b417fa355b9bd75d3df86ec2671b799ea27dc736f16381d96",
+  "recipeDigest": "6f89392be1c48f9e8677fb7b81bdfab3086874af47779150991cf1988ea94e21",
   "images": {
-    "comparison.png": "b88a147cd0e2a0c65546c00c15acb9fdeec29020f8a79f8937274de242fd9d7a",
-    "raw.png": "734961b033a856d6a9bdc55ba16df59590ec7ada4f373728985f43a7d25e5efc",
-    "joins.png": "39d8be4ce0a788fb995b97aaa95c652777cc10199939162ffcb1544aa9174724",
-    "details.png": "d67a78c6d0ddcff3996aa4499d0fbdd1d9b8215722827e7c2b4797accd73c9c2",
-    "fitting.png": "afdef8301222f16ed865d7b2a6bfe73a9add419ad3d1bd7b1e9dded7728d0aa2",
-    "gm.png": "9cdb0f2aa6f19045523853c34c7f4141780b2ff07507d7f777e6cfd5a10d89a4",
-    "editor-0.png": "504426847f1bb7e92c56875eaabaccfd9a1dd846d17d4e5ff902903373e446e7",
-    "editor-1.png": "b46a7095f4b3a02e1bc680c18452cac8fa10e65a52e5ce7b1f5bd215d09c1e20",
-    "portrait-0.png": "2f313a817cf2ba077c85ea5c35c534d45d84a4afcdbfc59d69c3c5d7ba5e9ded",
-    "portrait-1.png": "a3bcbda6e3da9c9253366f08583ed883ae31e137299e1f3c9c508fd803f674de",
-    "portrait-2.png": "c6d2e7717fde88f5493a4d5cc89e5e25a4ee82f0245c5b126479896e39ed8a16",
-    "portrait-3.png": "59d0a7d49aca4f90fd372923895ee78fa69496d172d915c571af75b6d04ccdc5",
-    "portrait-4.png": "02f4473850550f3bced31b4165b5a429b168614f5345f1f5b419421be9dff8c3",
-    "portrait-5.png": "0567938a40909c649678780544742d19ac35190f1c47c96f8cd3411e56993cf1",
-    "portrait-6.png": "752ec19689e096fed86b1a5484d6ceeda61842aa40a0ac741e7a31c45aca5be8",
-    "portrait-7.png": "0a4af5d16d0d772c02f76fbd3e2f5a376e6f9a6e2fe2d12db9c6ccda9114f930",
-    "additions-masks.png": "ef7aac03010c851fec4035ac936489bb2caa8451c2699e4bd994ec0294e9ad33",
-    "contrast.png": "a2a2e249daad1b5e3292b1782d761f023322ef2bed169a4c1e539997050abb4d",
-    "tavern.png": "b4fa8bbe90b6bd1834724e6eec0898738a80099e8d62f691dfde625f7ea33905",
-    "field.png": "bec367bdc5f0d24b442f24ba7ade354dc13f23e02f29e14bbf9489fd89543d07",
-    "cave.png": "509bb29a56d34530eacd200a666bb03ae1ff110020c98fe2c0d8a02a03de8d0c"
+    "comparison.png": "c759f988a3c0dfa6721ea0cd8413ea9fca40849229f498474c08728f8cb1b539",
+    "raw.png": "b857de57b1d76afcfe5455af7ef108e328dde037de0b52fa98d16da4128aee2a",
+    "joins.png": "8bb59719a480c098f6c36680ab5748636cd62195a439ea5d21d8fb648ef35b79",
+    "details.png": "ab0b8a030963f1e810c074b7aaa1577fc8d73c65811e9415b6138e61e2865e65",
+    "fitting.png": "e6c538ca63a681ccb4ede2f9e220cb11419b0af555e6d37d20f78bec8f98c134",
+    "gm.png": "406eb834b328cf1d884108d7add42fdcf5f7fad672c160c4854192e292ee988b",
+    "editor-0.png": "20b077174920b68a8a509428ec87248636650aaf698d3da1913e44862b390465",
+    "editor-1.png": "b3d36384ee5ed12142c75d77ca06b5bd559825449dd0d700792ed242660a0802",
+    "portrait-0.png": "b4d69e47c24b190ef9fada6a6c0b8a3f6a8783b81e006332841e3497e64e129d",
+    "portrait-1.png": "ffb1021ae3b4ade7aa98c025007e3e8578cb9fda09a486f0f8c64b7c03cf4e71",
+    "portrait-2.png": "f09f44736a4cfc378fd366a7bb1d0234dfbc2211f40d00ad8400f0fd36e3334f",
+    "portrait-3.png": "9972840529a048e092a92927112e8be611ea01486f8ddd8f6151807181b08d2d",
+    "portrait-4.png": "83ee8493dd0a356ae47eaab9f8c06b33d1376cfc5530e503b5d2f3f990326fc3",
+    "portrait-5.png": "e8b9f2ed5b9c2d7294d4e7e77704ef4d2c8b98671189d26b1ded54bb45c8b880",
+    "portrait-6.png": "35870b4dae65a607b7b96fcde3436349469dac2b3f279acd94d366bde166e98b",
+    "portrait-7.png": "d4e00fd745a2cba4f0a09f7834317a405c856301de3f1b0761c6329b5de7f007",
+    "additions-masks.png": "9246340680778820a3b28ce34626586d61368e370ec429a07f323fe6396a4e2f",
+    "contrast.png": "ff41d0e3ca41300b210d991473a59a62aca99d8502d10181e9f908121625b686",
+    "tavern.png": "dcee68b6458b821d6d80090bb05c8cfc5268428c70161e0a6d022d5cebbffa08",
+    "field.png": "a912a86fb08f80f4c0ff9906f4f36c691de912820033059f479822a5390372e1",
+    "cave.png": "69eb6a373dec638c2aa1f7af693e55d2d1ddc6d49463313b676f955f4a9a09f7"
   }
 }
