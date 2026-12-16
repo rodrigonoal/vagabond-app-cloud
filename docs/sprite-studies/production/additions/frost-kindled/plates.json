@@ -590,26 +590,20 @@
       "page": "additions",
       "cell": 4,
       "size": [
-        53,
-        48
+        64,
+        45
       ],
-      "plate": "b586d6aa5a37b37db0878a313d52949291451e9796299b6438449a23208e8ac9",
-      "mask": "79053b44ce46f57dc782aa2dde11fdcde7944bde622e06bc572bb543b812cc31",
+      "plate": "4cb57aed88c14cfff5888a8cd0fe3646dbc553dc1511872a91eb37bdf4d84443",
+      "mask": "65d958320d0911f224ebb1a9d2f1076418efe9d168b1d7fe8264f4d23ebea659",
       "counts": {
-        "outline": 804,
-        "fabric": 194,
-        "trim": 310,
-        "fixed": 381,
-        "skin": 88
+        "outline": 943,
+        "fabric": 249,
+        "trim": 365,
+        "fixed": 504,
+        "skin": 129
       },
       "detached": [],
-      "holes": [
-        [
-          41,
-          17,
-          2
-        ]
-      ]
+      "holes": []
     },
     {
       "source": "frost-kindled-horizon",
@@ -617,17 +611,17 @@
       "page": "additions",
       "cell": 5,
       "size": [
-        50,
-        49
+        62,
+        45
       ],
-      "plate": "05b8cf2e29a79505d674daf2e5528e7614fa0aca3d4c6e3fc9d17cd567a5414c",
-      "mask": "a84349d9e9bfd27db145d101ae26f3c531329d96419b0fff385ddf1d0dbf8870",
+      "plate": "547687bbc8bb46e483bb80a4621bdf7c38a2537e858df6c3c059091aab06d68f",
+      "mask": "3179b11fc42bc6b76261519b915110b4e978b12f6afed04cef754031b983ad82",
       "counts": {
-        "outline": 821,
-        "fabric": 176,
-        "fixed": 585,
-        "trim": 130,
-        "skin": 82
+        "outline": 862,
+        "fabric": 203,
+        "fixed": 762,
+        "trim": 145,
+        "skin": 128
       },
       "detached": [],
       "holes": []

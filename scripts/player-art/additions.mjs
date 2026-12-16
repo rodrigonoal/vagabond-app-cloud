@@ -179,7 +179,8 @@ function pigment(i, u, v, r, g, b) {
           return r > 165 ? 'K' : g > 183 ? 'S' : g > 135 ? 'R' : 'Q'
       } else {
         if (r > 158 && b > 119 && g > r * .80) return g > 202 ? 'K' : 'J'
-        const wrap = i === 4 ? v < .266 || (u < .414 || u > .717) && v < .37 : u > .422 && v < .41
+        if (v > .54 && v < .78 && (u < .23 || u > .76) && r > 167 && g > 110 && g < r * .8 && b > 90) return g > 145 ? 'u' : 't'
+        const wrap = i === 4 ? v < .358 || (u > .72 && v < .384) : u > .48 && v < .47
         if (wrap && r > 110 && g < r * .65 && b < 97) return g > 80 ? 'E' : 'D'
         if (!wrap && r > 121 && g < r * .59 && b < 82 && g < 121) return 'g'
         if (r > 174 && g >= r * .65 && b < 98) return 'F'

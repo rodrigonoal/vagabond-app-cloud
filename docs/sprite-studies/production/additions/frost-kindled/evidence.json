@@ -4,37 +4,41 @@
   "combinations": 6720,
   "colors": {
     "renders": 19000,
-    "changedPixels": 6641669
+    "changedPixels": 6704403
   },
-  "notes": "Compared the three cyan crystal facets against the original winter crowns at normal map scale. Kept all four irises clear of fringes, checked the curled forelock and rear ponytail against the fur collars. Corrected the dark shadow of the crossed strap, an isolated key beneath the brooch and the tip of the sleeve. The scarf and side wrap are the accent regions. Verified both snowflake pins, leather and ivory fur remain fixed. The final one-pixel outer contour now ends on baseline 91 like the existing outfits.",
+  "notes": "Compared the three cyan crystal facets against the original winter crowns at normal map scale. Kept all four irises clear of fringes, checked the curled forelock and rear ponytail against the fur collars. Corrected the dark shadow of the crossed strap, an isolated key beneath the brooch and the tip of the sleeve. The scarf and side wrap are the accent regions. Verified both snowflake pins, leather and ivory fur remain fixed. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew Alpine and Snow Wrap with the spacing of the original fur cuffs and winter boots. The new spans are 33 and 34. Remapped the complete scarf and shoulder wrap to trim and kept both snowflake pins fixed. Rechecked the wrists in all hand states and compared with the original coats on GM Desk and in the editor.",
   "masters": {
     "frost-kindled-horizon": [
       "0be7dd5a770aef002be475bda5cdd7de2332959c07f8788782c3ad354977d50e",
       "0a0451c61ee68752902c10c5007e419f1b4d019f12d687815fbd877b8a2f6cc9"
+    ],
+    "frost-kindled-horizon-stance": [
+      "8d5d38bbdce26e884838647ecb1299ae17ab8605456d654cc601077780f21451",
+      "9f989cef8c31a0aa5a0f23f5abdc288760ff68e6b26162eac4ae158a15f5e5bb"
     ]
   },
-  "recipeDigest": "195b5f520f1208cef70cb465b5272ff6c954c73cdec2358925be190832047cac",
+  "recipeDigest": "a011790e40705a7488468f27e5b78cb4a611cf78ab8ac072eafc75ed4b54fd52",
   "images": {
-    "comparison.png": "81541e2f547d7f1a56d0f2193bc5c463beeeefde4aa0a7ecd9f11b5f549339c7",
-    "raw.png": "16bb7a781dcd8576215d31aac09051fd54a49055aa258a6dfdec54f3e99b150f",
-    "joins.png": "de50c32cc1987b10ceefeaa77d26f5e1f1b28796e86ce1bc07a8af57701ecdbb",
-    "details.png": "cbff11f3b37292f1eeffe4ae43d503f0c2d80eeb73ce4945602e8710c6792767",
-    "fitting.png": "88daa16e7dd2dba84fe5df1daacdcb10dd1982fb160e50969c47eed9befa8abd",
-    "gm.png": "8b363184131115a1b3569c0f4d2577f4e53fb44e39900a047be3c77dd0b312c4",
-    "editor-0.png": "827c07d47d957f78b87382ad03a7b6b9711e3c1ff05a8ff4256ae259702f7b7d",
-    "editor-1.png": "e0be6ffa6fcbbb85f201e3e5cfdd0dd2b9ac3e3d7b618e8951b4d03b58cf902b",
-    "portrait-0.png": "1b1366e4a7bbe2b58b2b7719f4c66d04d0e162870a2294e8e451cbede9dcde1f",
-    "portrait-1.png": "d275ec1c09a83364ed81076e7f77c0ddca9590da0aa6260be6c4597adea3125b",
-    "portrait-2.png": "41b1f3b10c9e9d359eeeb0fb671ac79148924206ff2b6e4e0764b25670d034d5",
-    "portrait-3.png": "3b2959527054b062876bd924c8fbce9ed12d6c1ec990a32d6e0adf35647e1c82",
-    "portrait-4.png": "8a50357b968d9b1974c5bc30dc5afa215e325d6cdf4396b033d81814389c9e7a",
-    "portrait-5.png": "9919f016717a6a4ea40c99f31866835dd586da5f00af83d3918fc34b2f846256",
-    "portrait-6.png": "c732035802ae686684f9041425859e3bfa38afdcf3f8cb640f18310e74050972",
-    "portrait-7.png": "767480ab46f26a36fe8b7bfc1dd5bb757b4341fd85fb0d01a86481ca5c237bd0",
-    "additions-masks.png": "a5ded1ac12383e23bac37f1373bf2bb772bfc7466fe56e03556d6e15874da55c",
-    "contrast.png": "f8ee3874bd289010bf39a67cd27ee3bbc4fe3271cf8bdb5be467bff6683ac2d1",
-    "tavern.png": "06af37851675dd1f66b1d390297f13452982e5cd30091594a8ce19a2de0f8acf",
-    "field.png": "2b44d0b4025e51dcf2802d6389e73e5715200eb5927c3a3762892c2ef6fdc1ed",
-    "cave.png": "b165505e8da6450a09fe616ac3a0bc46bd799b43e623e21f2a4939c92b90082e"
+    "comparison.png": "9e19951099ecb97094403fa835cac66762e65741a03b90f8f3b252120aa06cae",
+    "raw.png": "a979e986220ffadf060d6b54dd2fc9893afd42b3aebcd93113b3a40e92cd60ae",
+    "joins.png": "cbfa03e58696969cdaacd34bce77c6b7a109bf77eb7e660f6e16e58e9d57ff86",
+    "details.png": "2f90c3bbd33212912007a8bc8fdf8b8bb8ea50694c4a5567225a6f06dddc0de6",
+    "fitting.png": "b2cf5beefcb81a5fce9efd9c5f7ffa36d88db161db701c544fe5fa27ee92012d",
+    "gm.png": "4679a7319f7bac56ccac63f84f84d5c7af95d9cc71362374a70860b09b226da5",
+    "editor-0.png": "366ee16e8ce1dcf455f7a5afe8860cc68efc35d069ac51c5ad77a34c8844058e",
+    "editor-1.png": "9acc7363ed7efb21ccd6460b06781352b6cd94e955b71b1e1c1974b85ee871bf",
+    "portrait-0.png": "89b305adf26d874ef9837f7f993ec99fc2ee82e556ebd82936298a696d1bfc4a",
+    "portrait-1.png": "bf3bfe5454554a3b176ad9ad73f876a3509088c11155798358ecc47e6fa784c1",
+    "portrait-2.png": "8cb8f3a53ffaeb4e71c045102eb119b32c55a33d2f8a7b01cbb12a7b8868b6b7",
+    "portrait-3.png": "2018d60ba310acd93fc5eb0475e085f97be9ebd27d883d688d7518aa70685ebd",
+    "portrait-4.png": "1e73049f8b4f471c08d5a34413c5d90c5185ac76f70e8c7790268dd5549b7990",
+    "portrait-5.png": "f7f5eadd69a6e6d3c30731bdd1802484e017cca51454ae53bbcfebc0cdb74618",
+    "portrait-6.png": "f267c537cb8abc063146c70799a97f8dbbc36aee80ad4a9fc3f0d3574b205c1e",
+    "portrait-7.png": "7f7dc86ad04333f273600abb56654bdefd51ad31d586c5fc9f3d52de90be8fb7",
+    "additions-masks.png": "cfccfda9fa7ff3ecdc90fd62243fc9b7009ed2074e09f48b446e54dab84c329a",
+    "contrast.png": "25beb8f906f618eb70ca85c255acad8ceb90da87d26185f4d050f7865fa4b245",
+    "tavern.png": "abf977ad689993e43a18000219b6899c315b796f0966dd2322469befdaf4620a",
+    "field.png": "1bb16fa095802041a1c2f340ca502eadc3cc5d132dc979fc1d07a9a513291039",
+    "cave.png": "dfde98bf3c797b5d35bbf1429995742b5608febbf1af54f544e85ebe2cf6b88b"
   }
 }
