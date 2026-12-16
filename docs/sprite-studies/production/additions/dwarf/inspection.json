@@ -1,0 +1,9 @@
+{
+  "ancestry": "dwarf",
+  "faces": 192,
+  "joins": 96,
+  "combinations": 1536,
+  "perFacing": 3072,
+  "errors": {},
+  "sha256": "3b5e0b7bc7b57dbb8091e093af34c252072c72fc5fc91ff6c8e41f4d147aab5e"
+}

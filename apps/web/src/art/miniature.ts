@@ -477,7 +477,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const newCrest = (id === 'goblin' || id === 'fiend') && !feminine && a.hair === 'crest'
   const more = addedCut >= 0 || addedSuit || newCrest ? additional(id) : undefined
   const hornRow = id === 'fiend' || id === 'draken' ? options.hornShape!.findIndex(shape => shape === a.hornShape) : 0
-  const index = Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
+  // Dwarf heads have two painted faces per beard after the four clean cuts.
+  const beardRow = id === 'dwarf' ? beards.indexOf(a.beard) : 0
+  const index = beardRow > 0 ? 2 + beardRow * 2 + addedCut
+    : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
   const style = addedCut >= 0 ? more?.heads[index] : undefined
   const suit = addedSuit ? more?.suits[Number(feminine)] : undefined
   const outfitTile = suit ? more!.tiles[feminine ? 5 : 4] : undefined

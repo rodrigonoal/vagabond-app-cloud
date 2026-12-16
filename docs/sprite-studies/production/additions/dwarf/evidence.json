@@ -1,0 +1,44 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 224,
+  "combinations": 6720,
+  "colors": {
+    "renders": 21296,
+    "changedPixels": 9529233
+  },
+  "notes": "Clean-shaven profile plus all six illustrated beard choices for each of the fan and wild mane. Aligned each independently by the iris and verified the ball nose. Reassigned shadow clusters inside the cheeks, ears and nose to skin and separated the edge of the gold hood piping. Bouncy curls and the short brushed crest frame the two new feminine faces. Checked shoulder width, feet, all beard hems, wrist clearances and dye boundaries. See seven.png for the matching jaw profiles.",
+  "masters": {
+    "dwarf-horizon": [
+      "5e9bb52342237ea9d86db4bf9ceecc4891c4d7275ac46f80563582e8972d8de6",
+      "0d7e27e15573d3baef7e04d226a7d8dc5230aa1463413d2743f8952e67f94f91"
+    ],
+    "dwarf-horizon-outfits": [
+      "7b14acf24d075c6b64e53d407d6720506b32f8e6a5a79be4aff64c6e433081d5",
+      "0056b3a1db4271f44aa31cddd494a51129092667ad3c7340249204bfc01618b9"
+    ]
+  },
+  "recipeDigest": "501832d5347b8140c65cf086b54132fba3b1b20bec7c42e0dd31d97b22ac6e92",
+  "images": {
+    "comparison.png": "7a178e39e7f472a723476caa7d1442308481f8121829aeb05d400af2a4d62b6b",
+    "raw.png": "a3430253dc9086705308b58d91f573ca224eaff7c4f490dcfa717875b68f7d98",
+    "joins.png": "6a160ebd1cb479debe7547771c9fa4b75890b031106d7137ea4ed90b3679c1bc",
+    "details.png": "8b921ac9fbedbf081b4c8e6b1467604871d7cf1bdad028824cd0017631182496",
+    "fitting.png": "9745acb1bdd869efdbfa8e933f0a30a51ce900e8ed3622585b402d283bd951f1",
+    "gm.png": "521c123646d63ac9d74f66ced9c3c51f5e5bca8f07affc3e7b3f8972391e62ad",
+    "editor-0.png": "9db160d4804de3ec49df5b08260397a3b54f90166c7ecb499b0635b4dd024b4b",
+    "editor-1.png": "54cf1988056cac2f03c4e9cdb44b3011bbb9f0c657f687831e645bd3ffff1648",
+    "portrait-0.png": "21e4d83f3eb0fa201b45ee0ef256fa3a935c49677b1b9dc0c0a6ac6ae908ce78",
+    "portrait-1.png": "450e7c69326599ed696a577c23dd6e8de3d1fae8f5dfd8a3c3108192e8d74714",
+    "portrait-2.png": "1460cb6a9d00213df2a46ffe0216c45c1703483517dc2151242171cbcd5383a5",
+    "portrait-3.png": "eeda07689c6517513429956c6322c9019de141053c1d4a162b5eef276ff125fb",
+    "portrait-4.png": "e71f4e446966b274df6e0d3a15855de922552330805d1ae5015078478f616bdb",
+    "portrait-5.png": "492d5e36a3822fbbd908e58a88c2c63070750839f3997dfa5b164f540aa621cb",
+    "portrait-6.png": "c1b5c5911c85f61e71fb2fb8a4aedf7ebdab342859fb0dd2f50c17a591354812",
+    "portrait-7.png": "ec6ac6f6f1eb55870e7f6795ab2cbc022ade97a6f53d31abe9819577e11ae946",
+    "additions-masks.png": "525b0bdfc3e0358cd54854677336c516c1b50ddf8463c223a94f7d3176f574e9",
+    "contrast.png": "3049c334c971d398b70cab86771894b9ff3da0cdf401bcd6061f4609e0953013",
+    "tavern.png": "26d9558fb270ba597d49b7ebb9a85e5332cde57b56a1aa4a40ea1ce1d1a96af2",
+    "field.png": "44979e05cbdd22c3aa9b6494277d1a61231f6a9af9e558e8c8cd07553ae8d7a4",
+    "cave.png": "364dd41cd8a1e843fe9ed448b745d8073ec7e0ff1dc8721d4ca446dcab6513e4"
+  }
+}
