@@ -1,0 +1,11 @@
+{
+  "id": "draken",
+  "stage": "locks",
+  "perFacing": 9940,
+  "paired": 9040,
+  "lights": 1680,
+  "joins": 0,
+  "minimumContact": 36,
+  "errors": {},
+  "sha256": "091d321d04858e05057ee292ac487b75badfd92ee22a6083d870799b50f6da2e"
+}

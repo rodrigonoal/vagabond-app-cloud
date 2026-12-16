@@ -300,7 +300,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   draken: {
+    beside: ['shield', 'staff'],
     rest: [1, 7, 1],
+    lower: 0,
     lightReach: [18, 18],
     farReach: [8, 3],
     size: 0.91,

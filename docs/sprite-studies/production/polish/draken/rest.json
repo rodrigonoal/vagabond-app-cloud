@@ -2,10 +2,10 @@
   "id": "draken",
   "stage": "rest",
   "perFacing": 1612,
-  "paired": 372,
+  "paired": 1364,
   "lights": 0,
   "joins": 0,
-  "minimumContact": 28,
+  "minimumContact": 50,
   "errors": {},
-  "sha256": "f4ff9f395f2df0e0593b6cd14b7c429c18acf36993368fd60fb6a2cb2a1d29a9"
+  "sha256": "707e9be7b1f2ca48a1740201fdc8077d7cf628329aed57f52509a538c78096b8"
 }

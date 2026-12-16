@@ -4,6 +4,6 @@ The lit torch vanished behind the braids on the far wrist and the sweep on the n
 
 The [joint and hand review](audit.json) covers 10931 cases per direction. The [full matrix](full.json) checks 61628 equipped and resting states per direction, including 10416 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
 
-## Relaxed carry
+## Natural equipment
 
-The raised implements clear the crest and the downward bow exposes the collar. The lifted sleeve leaves the tail root joined to the hip in the spined variant, with a clean garment edge on the tailless one. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+Ringlets covered 46 of 87 spear pixels on the vest. The outer hair now falls behind the near item and the staff clears the muzzle. Retained the original supported grip and raised arm over the tail. The large shield exposes the front panel. See the [front lock](clearance.png) and [all loadouts on affected cuts](locks.json). Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
