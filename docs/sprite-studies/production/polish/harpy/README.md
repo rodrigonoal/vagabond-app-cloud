@@ -5,3 +5,7 @@ The [grounded heads](../../illustrated/harpy-resting.png), [sleeves](../../illus
 The garment samples previously dropped the pose and reduced the full span into each swatch. Compare [standing](picker-0.png), [airborne](picker-2.png) and [head selection](editor-0.png). The airborne sample retains the original collar, skirt, wing roots and diagonal sweep. Only outer flight feathers pass beyond the swatch. The full character and footprint keep their original scale.
 
 Review [all nine looks](ward.png) on each base, [both facings](gm.png) and [Diorama](diorama.png). The [separate hand lights](lights.png) compare off and on side by side. [Real editor](light-portrait.png) and [projected cavern](light-cavern.png) compare 398a5310 first with the current state second. The first hand light in every pair is extinguished. Both hands holding light still use the grounded pose. See [combinations](audit.json) and [full equipment matrix](full.json).
+
+## Relaxed carry
+
+The forward folded wing clipped the large shield view by one pixel in four garments at the first test position. Moving the resting grip two pixels inward left the full feather tip on the canvas. Kept the original raised bow height. Unarmed flight remains unchanged. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.

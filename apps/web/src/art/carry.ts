@@ -132,6 +132,8 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   harpy: {
+    rest: [1, 3, 1],
+    lower: 0,
     size: 0.86,
     arm: 0.86,
     lead: 5,
