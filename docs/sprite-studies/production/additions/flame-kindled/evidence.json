@@ -4,37 +4,41 @@
   "combinations": 6720,
   "colors": {
     "renders": 19132,
-    "changedPixels": 5710202
+    "changedPixels": 5794494
   },
-  "notes": "Compared the four fire silhouettes in warm and cool dyes. Kept torchBraid in front of the shoulder to preserve its lower flame through all eight collars, including equipped poses. Separated warm highlights on the wraps from skin. Matched the sash folds and the scarf to their accent. Corrected two gold cuff pixels and recovered six pixels from the trailing panel edge. Retained the contrasting red inset. All earlier flame appearances matched. The final one-pixel outer contour now ends on baseline 91 like the existing outfits.",
+  "notes": "Compared the four fire silhouettes in warm and cool dyes. Kept torchBraid in front of the shoulder to preserve its lower flame through all eight collars, including equipped poses. Separated warm highlights on the wraps from skin. Matched the sash folds and the scarf to their accent. Corrected two gold cuff pixels and recovered six pixels from the trailing panel edge. Retained the contrasting red inset. All earlier flame appearances matched. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew the wide open vest and dancer at 31 and 30 pixels between shoulders, with the original leg crossing and a clear separation at the wrists. Compared the short sleeves and cream bracers on dark skin. The scarf and center panel follow the accent. The red stone stays fixed.",
   "masters": {
     "flame-kindled-horizon": [
       "337d6f5677ee1b511bc89d706ff6500798e8b9515e36a209000cd97d21365020",
       "8b19d6cf4445a2d7438efa48743007024f452da960f1b074f23b3b3c53f5f615"
+    ],
+    "flame-kindled-horizon-stance": [
+      "2d768b5c8e7d907d845ce8a3a1fa2083851989f96eab4cf242ce4ddbd45074af",
+      "f6b5e604a8bc684a9d183b58bbaff2d959e134297048b18f0e6df996f5f49048"
     ]
   },
-  "recipeDigest": "f8a99e64ee182af20fcd2da36cd41148de187370fd3fe4cec1fae452b78c9f79",
+  "recipeDigest": "362c2a0838bdcba2d13124738371b94281cae9bad5c21376a634694f81e35b96",
   "images": {
-    "comparison.png": "52f30473cf3c79c2bba681b911d87a39da73f65e4ba929e8dfc0310b348850e4",
-    "raw.png": "0d908d541f93b7119aac96cd05c7c122e09083c5e1e0eadb7bc83fdf6afcb51c",
-    "joins.png": "3d938ed27b53057021fec523f1911636f6f95c49117bde5f084a92c493eb81d6",
-    "details.png": "60151f1b2646135ca813648e63cee60f5663ede91987d9e0d5515f519b4f6d3a",
-    "fitting.png": "549fdf4b3e16dae573fd9f2417a1dcc3b4a4c5f433ac9db103ce4c5814550225",
-    "gm.png": "c1747eea5c827ea0f5cecfa10e83188f483f4b472625bef895f489ba7ff886c2",
-    "editor-0.png": "3b0dfcd70c108d973ed2a52fe3e9e5f658911900d4a913de07f7fb2d452d2df5",
-    "editor-1.png": "fa8bfab9c532f8ab20c2a470190aeca257e54817a39b18c55d332fc7c66111e7",
-    "portrait-0.png": "637e2c7dff21c7859c1513decd80e86e8176f6701c998647240123e36a202713",
-    "portrait-1.png": "cb7028699109900d532f71673d610987f3973b4f89ebd51cd0663ddec7d46ff9",
-    "portrait-2.png": "10282ca2c770aaa36c2c05b1db9564f07a4687118c9a078121054f3d93c97d36",
-    "portrait-3.png": "e00377f7c8eef39c3ac4efc93b872a4781f0026040d1f775b1ff4ccf3c84a006",
-    "portrait-4.png": "b9c443375af4860a0a9b2b13c4d9490f600bba689648576d7784bda0a338d21f",
-    "portrait-5.png": "295a896134bc93724412939d8f222c44d307f3f7571c4484457ef164c4986a52",
-    "portrait-6.png": "952b7a20f9273d199df92272ff554d77d308b398885268c741b4ab85585dab85",
-    "portrait-7.png": "ed2ebf463356e25c416bf2b304ae3ef0e142df6f4bd0151c7c68bc56a8e6d36a",
-    "additions-masks.png": "1ec6ffad027b52d0a267febe1583c757b57d418a29581dcbe080e755d74395cd",
-    "contrast.png": "dd19da45aeca30f61ca90075a9caa6cb45ef1cb09f0fd99df9dfadc08fc1355d",
-    "tavern.png": "7c4026572501d6a755b89d3a6d4576012f57802a4c395f5ac7ba98a76b06f003",
-    "field.png": "613c1b1c026b30f7107c0cbbafc2d13efb68e5a442a13ea1a3e3e81a7dfdfc28",
-    "cave.png": "57352d36566f88bb8c15e288bd22b1f55d3dcdfa4d861c643b456c9c0e2d2c5c"
+    "comparison.png": "4357644a4351ba20d08178d20a9eb728921a46c0ef7698b50923462dc07b6a9a",
+    "raw.png": "38d1820a7eb6f0c0af58bec99ee4abb927e08b26e0d8ed28c8d18c668c64b59f",
+    "joins.png": "ab453c261a6c24a2a10f699642c4683584aac348a34bc36207831e4da0c819d8",
+    "details.png": "4206a2e829b9f1122d07254a642f7a5dfec5567560bd99df9a14c96d37ff8c36",
+    "fitting.png": "cb8355958aecfc36fba27597d81ced0ebd48463fae4d3bda0268c305e9396c44",
+    "gm.png": "c169e7cc6feb537e4d9fdd64e7c0d8630f8590dabca90db638d5c55f846a83a4",
+    "editor-0.png": "1610d77a1d05a18e192ca0041faabb1c31752b5c13b2da15675477a6cdefff94",
+    "editor-1.png": "4b5b8184fcfaa50bd2e9c07944369b2fde94c281a8d9839995d543f988e7f516",
+    "portrait-0.png": "8288b83ca2263211329bff55cb085ddc42fd1ca426864648605bb9817bfc9803",
+    "portrait-1.png": "f99d53ec8d87468c9f2c621d21779fc555868816287e32328580559f3d925b25",
+    "portrait-2.png": "12ac1dd40e14aa2b8e4613df5cd88da7f824b3a4d322f5a24ccbe9f6ca5aca4b",
+    "portrait-3.png": "21ffa0dddb7983115f145cdb002b4c022e8c9e61e5de43177a67e29b809857ec",
+    "portrait-4.png": "1df8c05237407cd3a5dec7b2cc4df5dd931b67b7bcf486f3b597d055a7ecae7a",
+    "portrait-5.png": "b44cdae6da741ab41406bd420ed09d8cd259e23feb017e713fd464c6f4ddd34c",
+    "portrait-6.png": "0d26dbecfac0e5d06e1d7ebde9adc734b94e06328166991c552a729e2820fa98",
+    "portrait-7.png": "53acd79d1693946ccce8fef9b8c461cb66435f0da0d7209c77464c9a0e0bf977",
+    "additions-masks.png": "f764554e91808436f5ca34f880693444c83d628c2f05724bf13e0cdc6fca6a4e",
+    "contrast.png": "739e78bd2581632e8821d3ec91ab4ad4d69af996050f5a112a3b95e7bcc3ace8",
+    "tavern.png": "1dd4d8e0a9cf382e3c7c726efe30e03e0e33e493205c3ba0b66e62d6a78535db",
+    "field.png": "c29e78aac4097cf0c63220bf455a7807c30c5a3288c9bf91ea414209d799af07",
+    "cave.png": "e4df9d4484b907614f1903e9e874720d7810549bcbf931dead5e01480d529281"
   }
 }

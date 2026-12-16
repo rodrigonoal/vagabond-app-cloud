@@ -159,13 +159,13 @@ function pigment(i, u, v, r, g, b) {
       if (r > 59 && r > g * 1.1) return g > 165 ? 'z' : g > 80 ? 'y' : r > 165 ? 'x' : 'w'
       return '0'
     }
-    if (i===5 && u > .44 && u < .63 && v > .157 && v < .255) {
+    if (i===5 && u > .478 && u < .605 && v > .187 && v < .302) {
       if (r > 146 && b < 94 && g > 110) return 'F'
       if (r > 96 && b < 105) return r > 165 ? 'B' : 'A'
     }
     if (r > 134 && r > g*1.95 && b < 94 && (i === 4 || v < .29 || (u >= .46 && v > .425))) return g < 95 ? 'D' : 'E'
     if (r > 174 && g > 96 && b < 89) return g > 150 ? 'F' : 'E'
-    if (i === 4 && r > 154 && b > 119 && v > .32 && v < .43) return g > 204 ? 'K' : 'J'
+    if (i === 4 && r > 137 && b > 117 && v > .31 && v < .519 && g >= r * .8) return g > 204 ? 'K' : 'J'
     if (i === 5 && r > 160 && g > 131 && b > 104 && v < .31 && u < .51) return 'u'
     if (skin) return g >= 200 ? 'v' : g > 142 ? 'u' : 't'
     if (r > 157 && b > 133 && g > r * .79) return g > 209 ? 'K' : 'J'
