@@ -78,7 +78,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         choices.appearance = {
           ...defaults,
           hair: replace ? 'crest' : additions[Math.floor(i / 2) % 2],
-          outfit: additions[2],
+          outfit: ancestry === 'spark-kindled' && i % 4 === 3 ? 'traveler' : additions[2],
           ...(options.hornShape && { hornShape: options.hornShape[(i >> 1) % 3] }),
           ...(i >= 4 && { trimColor: 'ice', fabric: 'crimson', detail: options.detail[1] }),
           ...(ancestry === 'spark-kindled' && i === 1 && {
@@ -121,6 +121,14 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         .nth(options.hair.indexOf(choices.appearance!.hair!))
         .click()
       if (reference) await editor.getByRole('tab', { name: 'Detalhes', exact: true }).click()
+      if (i < 2) {
+        await editor.getByRole('tab', { name: 'Roupa', exact: true }).click()
+        const outfits = editor.locator('[data-field="outfit"] button')
+        await expect(outfits).toHaveCount(options.outfit.length)
+        const labels = await outfits.evaluateAll(buttons => buttons.map(button => button.getAttribute('title')))
+        expect(labels.slice(-3)).toEqual(['Armadura leve', 'Armadura média', 'Armadura pesada'])
+        await editor.getByRole('tab', { name: reference ? 'Detalhes' : 'Cabeça', exact: true }).click()
+      }
       const image = await pixels()
       saved.push(image)
       const file = (name: string) => info.outputPath(ancestry, name + '.png')

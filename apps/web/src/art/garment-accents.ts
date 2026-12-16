@@ -431,7 +431,6 @@ const materials: Slots<Selection> = {
     1: 'fleece',
     4: ['cloth', [12, 2, 29, 7], [12, 8, 23, 9], [30, 3, 43, 9]],
     5: 'fleece',
-    14: 'fleece',
   },
   human: {
     0: ['silk', [0, 0, 63, 25], [54, 26, 63, 28]],

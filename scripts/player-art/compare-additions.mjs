@@ -27,6 +27,10 @@ for (const gender of ['masculine','feminine']) {
       const p = dress({hair,outfit,beard,...(hornShape && {hornShape})})
       assert.deepEqual(api.normalizeAppearance(p),before.api.normalizeAppearance(p))
       if (replacement && hair === 'crest') continue
+      if (ancestry === 'spark-kindled' && gender === 'feminine' && outfit === 'traveler') {
+        assert.notDeepEqual(render(p), before.render(p))
+        continue
+      }
       const saved=before.render(p)
       assert.ok(render(p).every((x,i)=>x===saved[i]),'legacy mismatch '+JSON.stringify(p))
       preserved++
@@ -39,6 +43,7 @@ for (const gender of ['masculine','feminine']) {
     pair({},{hair:cut, beard:'none', detail:'plain'})
     pair({},{hair:second, beard:'none', detail:'plain'})
     pair({},{outfit})
+    if(ancestry === 'spark-kindled' && gender === 'feminine') pair({outfit:'traveler'},{outfit:'traveler'})
     if(replacement) pair({hair:'crest',beard:'none'},{hair:'crest',beard:'none'})
     rows.push(row)
     const gear=[{}, {right:'sword',left:'shield'}, {right:'bow',both:true},{right:'axe',both:true}]

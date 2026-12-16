@@ -410,6 +410,24 @@ function align(tile, center) {
 }
 const bodies = cells.slice(0, 6)
 if (extension !== undefined) bodies.push(cells[8])
+if (recipe.travelCowl) {
+  // The shortened travel cape shares the new reference sheet with wraps.
+  bodies[6] = extract(src('-horizon-rest.png'), {
+    columns: 2, rows: 1, ratio: (i, w, h) => heights[6] / h,
+    color: (i, x, y, w, h, r, g, b, n) => alphabet[n],
+    material(i, u, v, r, g, b) {
+      if (r < 54 && g < 52 && b < 90) return '0'
+      if (g > 40 && g > r * 1.2 && b > r * 1.1) return g < 85 ? 'o' : g < 120 ? 'p' : g < 142 ? 'q' : 'r'
+      if ((v < .38 && (u < .32 || u > .61 || v < .24) || v > .49 && u > .77) &&
+        r > 112 && r > g * 1.32 && b < 81) return g > 143 ? 'F' : g > 91 ? 'E' : 'D'
+      if (r > 170 && g > 100 && b > 83) {
+        if (b > 132 && r - g < 43 && v < .49) return g > 196 ? 'K' : 'I'
+        return g > 191 ? 'v' : 'u'
+      }
+      return g < 38 && r < 61 ? '0' : null
+    },
+  })[1]
+}
 const fitted = bodies.map((tile, i) => align(tile, centers[i]))
 if (id === 'fiend') {
   // The red arrow-tipped tail is the only red region on these plates.
@@ -488,6 +506,7 @@ const result = {
 if (extension !== undefined) {
   result.head = sha(cells[6])
   result.clothes = sha(fitted[6])
+  if (recipe.travelCowl) result.travelCowl = sha(src('-horizon-rest.png'))
 }
 check(fitted)
 let tied
@@ -645,7 +664,7 @@ if (recipe.lining) {
     color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
     material: (i, u, v, r, g, b) => {
       if (id === 'halfling') return r < 58 ? '0' : r < 135 ? 'A' : 'B'
-      if (id === 'spark-kindled') return g > 80 ? 'q' : b > 58 ? 'P' : '0'
+      if (id === 'spark-kindled') return g > 80 ? 'E' : b > 58 ? 'D' : '0'
       return g > r && g > b ? (g > 112 ? 'V' : 'U') : '0'
     },
   })

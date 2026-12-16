@@ -410,8 +410,8 @@ export const harpyTalons = [43, 43, 44, 44, 43, 43, 44, 44]
 type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // Slot 14 is the additional illustrated costume, already at native scale.
-  // The trailing tip of the travel cloak lies beyond its cream sleeve.
-  'spark-kindled': { 14: { edge: 72, lining: [16, 58, 63] } },
+  // The short cape ends just under the resting hand.
+  'spark-kindled': { 14: { hemY: 76, lining: [16, 55, 64] } },
   // The sleeve and far hand are completely under this windblown mantle.
   elf: { 0: { edge: 0 }, 4: { edge: 0 } },
   'air-kindled': { 7: { edge: 0 } },
@@ -490,7 +490,6 @@ const changelingCuffs = [
 export const raisedCuffs: Partial<Record<Origin, readonly (readonly number[] | null)[]>> = {
   golem: golemCuffs,
   changeling: changelingCuffs,
-  // The traveling cloak has its own painted lining behind the far arm.
   'spark-kindled': [
     [60, 68, 65, 63, 61, 60, 59, 58, 58, 58, 58, 58, 59, 59, 60],
     [62, 66, 64, 62, 60, 59, 59, 59, 59, 60, 61, 62, 64],

@@ -6,7 +6,8 @@
     "Kept amber highlights in the dye channel and the tie fixed, separated all visible bolts, removed fixed brown islands in two braids and repaired isolated ink holes. The two remaining gaps in head 2 belong to the space beneath the bolt.",
     "Split the scarf from both sleeves, restored the far forearm on civilian 4, linen on armor 117 and the leather belt on 118. Negative space on the 15 outfits lies along the insides of arms and split coat hems.",
     "Placed the illustrated bolt over exposed cheek pigment. Kept the spark above the eye clear of the white streak and lightning forks. Used a shorter stud at the four long locks and streak. The patch covers the near iris on all nine cuts while keeping the other eye visible in both facings.",
-    "Replayed nine isolated pigment corrections directly from the Tempest clothing and armor plates. Sharpened the upper edges of the steel and deepened leather under the shoulder. Checked all nine patch fits with the editor and GM Desk and sampled the result in three diorama environments."
+    "Replayed nine isolated pigment corrections directly from the Tempest clothing and armor plates. Sharpened the upper edges of the steel and deepened leather under the shoulder. Checked all nine patch fits with the editor and GM Desk and sampled the result in three diorama environments.",
+    "Second fitting by request. The shortened traveler and the recropped cloak under the far arm are shown alongside wraps in additions/spark-kindled. Only journey-bodies 0 and spark-kindled 16 changed in this historical inventory."
   ],
   "combinations": 6300,
   "browser": "  1 passed (25.3s)",
@@ -895,17 +896,28 @@
         96,
         62
       ],
-      "plate": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc",
-      "mask": "140a7ad5c06a1d47a3a570a120de3172dc204afad9d0888af9fca6928727c781",
+      "plate": "cb7dc686d6f6ca4640b64b10d94394d0c3d1a7bdc35a39aed4b2d223a6b80d00",
+      "mask": "0c808f7b4fa800ac7d4dfa6ec1763e875871c0ae066f63ba2c57fc66e64f6670",
       "counts": {
-        "outline": 1069,
-        "fabric": 437,
-        "fixed": 345,
-        "trim": 232,
-        "skin": 91
+        "outline": 703,
+        "trim": 208,
+        "fixed": 256,
+        "skin": 115,
+        "fabric": 158
       },
       "detached": [],
-      "holes": [],
+      "holes": [
+        [
+          38,
+          38,
+          2
+        ],
+        [
+          34,
+          46,
+          1
+        ]
+      ],
       "status": "reviewed"
     },
     {
@@ -914,15 +926,14 @@
       "page": "accessories",
       "cell": 0,
       "size": [
-        14,
-        13
+        10,
+        12
       ],
-      "plate": "1c3736b4b839e426dcceaf6c46888071fccd6e09769ad312209d2bb257a53ecb",
-      "mask": "d6df4956261833e487c17f5a755da98f2aeab0d6d562f4856fe6fca35b30cae8",
+      "plate": "2a7cb5bc17c9f8acb5597c5b5d161b3c4b3ea24c6acc205a061b99c0045a0400",
+      "mask": "494e2ab80c39b2624d42301dc16b6fdeebc0d20189f23f312dab73b08b449be9",
       "counts": {
-        "fabric": 91,
-        "outline": 12,
-        "fixed": 79
+        "trim": 112,
+        "outline": 8
       },
       "detached": [],
       "holes": [],

@@ -326,15 +326,14 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
       for (const field of ['hair', 'outfit', 'beard', 'detail'])
         assert.deepEqual(new Set(appearances.map(a => a[field])), new Set(options[field]), id + ' ' + field)
     }
-    // The historical review remains immutable. Only the two deliberately
-    // replaced crests have a new reference, recorded at full resolution.
-    const replacement = id === 'goblin' || id === 'fiend'
+    // Keep the historical pairs immutable. Pin only the requested replacements.
+    const replacement = id === 'spark-kindled' ? 'traveler' : id === 'goblin' || id === 'fiend' ? 'crest' : null
     let revised, replayed = 0
     if (replacement) {
       const current = name => readFileSync(join(sources, '../additions', id, name))
-      revised = JSON.parse(current('crest-replay.json'))
+      revised = JSON.parse(current(replacement + '-replay.json'))
       assert.equal(sha(JSON.stringify(cases)), revised.inputs)
-      assert.equal(sha(current('crest-replay.png')), revised.image)
+      assert.equal(sha(current(replacement + '-replay.png')), revised.image)
     }
     const bytes = file('pairs.png')
     assert.equal(sha(bytes), report.sha256)
@@ -346,8 +345,9 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
     for (const [i, { p, east }] of cases.entries()) {
       assert.equal(p.ancestry, id)
       const grid = render(p, east)
-      if (replacement && p.gender === 'masculine' && p.appearance.hair === 'crest') {
-        assert.equal(sha(JSON.stringify([...grid])), revised.checked[i], id + ' crest ' + i)
+      if ((replacement === 'crest' && p.gender === 'masculine' && p.appearance.hair === 'crest') ||
+          (replacement === 'traveler' && p.gender === 'feminine' && p.appearance.outfit === 'traveler')) {
+        assert.equal(sha(JSON.stringify([...grid])), revised.checked[i], id + ' ' + replacement + ' ' + i)
         replayed++
         continue
       }
@@ -364,7 +364,7 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
         }
       }
     }
-    if (replacement) assert.equal(replayed, id === 'goblin' ? 8 : 48)
+    if (replacement) assert.equal(replayed, id === 'goblin' ? 8 : id === 'spark-kindled' ? 2 : 48)
   }
   assert.equal(pairs, approved.pairs)
 })

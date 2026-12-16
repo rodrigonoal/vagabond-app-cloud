@@ -3,6 +3,7 @@ import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import { Dices, RotateCcw } from 'lucide-react'
 import {
+  armorStyles,
   catalog,
   normalizeAppearance,
   palette,
@@ -324,7 +325,10 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
         <div className="look-options" role="tabpanel" key={active} id={tabId} aria-labelledby={`${tabId}-${active}`}
           data-category={active}>
           {categories[active].map((field) => {
-            const values = options[field]
+            // The atlas and seeded choices retain their original indices.
+            const values = field === 'outfit'
+              ? [...options.outfit.filter(item => !armorStyles.some(armor => item === armor)), ...armorStyles]
+              : options[field]
             if (!values || !available(field)) return null
             const title =
               field === 'skin' && id === 'kobold'

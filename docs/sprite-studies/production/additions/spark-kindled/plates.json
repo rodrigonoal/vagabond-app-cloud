@@ -861,17 +861,28 @@
         96,
         62
       ],
-      "plate": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc",
-      "mask": "140a7ad5c06a1d47a3a570a120de3172dc204afad9d0888af9fca6928727c781",
+      "plate": "cb7dc686d6f6ca4640b64b10d94394d0c3d1a7bdc35a39aed4b2d223a6b80d00",
+      "mask": "0c808f7b4fa800ac7d4dfa6ec1763e875871c0ae066f63ba2c57fc66e64f6670",
       "counts": {
-        "outline": 1069,
-        "fabric": 437,
-        "fixed": 345,
-        "trim": 232,
-        "skin": 91
+        "outline": 703,
+        "trim": 208,
+        "fixed": 256,
+        "skin": 115,
+        "fabric": 158
       },
       "detached": [],
-      "holes": []
+      "holes": [
+        [
+          38,
+          38,
+          2
+        ],
+        [
+          34,
+          46,
+          1
+        ]
+      ]
     },
     {
       "source": "spark-kindled",
@@ -879,15 +890,14 @@
       "page": "accessories",
       "cell": 0,
       "size": [
-        14,
-        13
+        10,
+        12
       ],
-      "plate": "1c3736b4b839e426dcceaf6c46888071fccd6e09769ad312209d2bb257a53ecb",
-      "mask": "d6df4956261833e487c17f5a755da98f2aeab0d6d562f4856fe6fca35b30cae8",
+      "plate": "2a7cb5bc17c9f8acb5597c5b5d161b3c4b3ea24c6acc205a061b99c0045a0400",
+      "mask": "494e2ab80c39b2624d42301dc16b6fdeebc0d20189f23f312dab73b08b449be9",
       "counts": {
-        "fabric": 91,
-        "outline": 12,
-        "fixed": 79
+        "trim": 112,
+        "outline": 8
       },
       "detached": [],
       "holes": []
@@ -1052,24 +1062,24 @@
       "page": "additions",
       "cell": 5,
       "size": [
-        38,
-        47
+        40,
+        49
       ],
-      "plate": "9fec501ab276bee833efb36b25032e0d546d93f6c6a6039b373d1bd9fe9775af",
-      "mask": "aa8d243c79fd25bedb3207da40c4871640a007dfdd3b22fdc8165b4a3480e0ed",
+      "plate": "37c6cb7dc0a21eafa39f6cb8d4203540539e79b83454ec4c13572bc2f0f49688",
+      "mask": "b9d7db2741aa4fb815caa8987da6b9078040696e87ed4a34b01bbe8de7370a09",
       "counts": {
-        "outline": 602,
-        "trim": 91,
-        "fabric": 175,
-        "skin": 40,
-        "fixed": 272
+        "outline": 750,
+        "trim": 133,
+        "fabric": 176,
+        "skin": 110,
+        "fixed": 224
       },
       "detached": [],
       "holes": [
         [
-          10,
-          19,
-          1
+          29,
+          25,
+          2
         ]
       ]
     }

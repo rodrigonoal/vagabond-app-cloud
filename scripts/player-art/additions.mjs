@@ -233,9 +233,15 @@ function pigment(i, u, v, r, g, b) {
     return luminance < 68 ? '0' : null
   }
   if (teal) return g < 84 ? 'o' : g < 117 ? 'p' : g < 146 ? 'q' : 'r'
-  if (id === 'spark-kindled' && i === 5 && (u < 0.30 || u > 0.71) && v < 0.49 && g > 142 && b > 119) {
-    if ((u < 0.30 && v > 0.238) || (u > 0.71 && (u < 0.85 || u > 0.91 || v > 0.40))) return g < 176 ? 'J' : 'K'
-    return 'u'
+  if (id === 'spark-kindled' && i === 5) {
+    if (v < .27 && r > 137 && g > 66 && r > g * 1.15) return g > 169 ? 'F' : g > 120 ? 'E' : 'D'
+    if (teal) return g > 139 ? 'r' : g > 102 ? 'q' : g > 79 ? 'p' : 'o'
+    if (g > 104 && r > 155) {
+      if (u > .305 && u < .78 && v > .37 && v < .76 && (v < .633 || u > .53) && (v > .42 || u < .65)) return g > 175 ? '9' : '8'
+      if (g > 158 && b > 132 && r - g < 45 && v < .631) return g > 197 ? 'K' : 'I'
+      return g > 190 ? 'v' : 'u'
+    }
+    return luminance < 45 ? '0' : null
   }
   if (skin && (u < 0.34 || u > 0.68) && v < 0.74) return g >= 200 ? 'v' : g >= 139 ? 'u' : 't'
   if (id === 'spark-kindled' && i === 4 && u < 0.54 && v < 0.35 && r > 119 && g > 69) return g < 151 ? 'D' : g < 178 ? 'E' : 'F'
@@ -248,8 +254,8 @@ for (const part of recipe.sources ?? [{ name: id + '-horizon', columns: 2, rows:
   const bytes = read(source + part.name + '.png')
   hashes[part.name] = [sha(bytes), sha(read(source + part.name + '.md','utf8').replaceAll('\r',''))]
   const start = files.length
-  const local = i => part.slots?.[i] ?? i + start
-  const sizesFor = i => sizes[local(i)]
+  const local = i => part.slots ? part.slots[i] : i + start
+  const sizesFor = i => sizes[local(i)] ?? sizes[local(0)]
   const cells = extract(bytes, {
     columns: part.columns,
     rows: part.rows,
@@ -260,7 +266,7 @@ for (const part of recipe.sources ?? [{ name: id + '-horizon', columns: 2, rows:
     material: (i, ...args) => pigment(local(i), ...args),
     color: (i, x, y, w, h, r, g, b, n) => alphabet[n],
   })
-  cells.forEach((value,i) => { files[local(i)] = value })
+  cells.forEach((value,i) => { if (local(i) !== null) files[local(i)] = value })
 }
 function correct(keys) {
 for (const [i, runs] of Object.entries(keys ?? {})) {

@@ -1,0 +1,13 @@
+# spark-kindled-horizon-rest
+
+Integrated ImageGen · transparent production master
+
+Image 1 · `docs/sprite-studies/production/illustrated/spark-kindled.png`
+
+Image 2 · `docs/sprite-studies/production/illustrated/spark-kindled-horizon.png`
+
+Image 3 · `docs/sprite-studies/production/../v2/assets/C-art.png`
+
+Create TWO isolated new illustrated headless outfit sprites for a feminine Raijin lightning elemental, arranged horizontally side by side, on a transparent wide landscape canvas, one row, no other parts. Preserve the exact compact stance and proportions of MIDDLE ROW LEFT in reference 1. Both bodies are feminine, shoulders narrower than hips, slim waist, standing at rest, feet apart by about one boot's width on a horizontal baseline, short boots. Very important, on BOTH the hand gestures are relaxed. Arms hang down on either side parallel to torso, elbows down, little fists either side of the hips BELOW the waist, far from face or chest. Same arm placement and scale as the middle row LEFT of the first image. No necks, no heads, no hair, no faces or weapons. Each figure about as wide as tall, with short separate limbs, no tall legs. Heavy midnight navy pixel outlines like the references, 3 tones of flat stepped shading. Facing viewer left in 3/4.
+LEFT is a correction to image 2 bottom right travel wraps. Keep the asymmetrical short teal wrap tunic, gold-orange fabric folded collar, bare peach upper arms, a simple pale tan rope belt with one end dangling to the right, dark boots, a distinct pair of cream fabric wraps around each forearm and each small fist revealing a bit of peach skin on the fingers. Drop BOTH forearms and fists down to rest naturally EITHER SIDE of hips. No raised arms. No cape on this one.
+RIGHT is a correction of the last sprite from image 1, the traveling cloak. Keep the rolled ivory shirt sleeves and brown crossbody leather strap, two small bare peach fists hanging down on either side of the hip, short asymmetric TEAL tabard under a brown belt and brown boots. The cape on the original is TOO wide. Replace it with a much more compact vivid orange short traveling hooded cape lying flat behind the shoulders, with a folded cowl wrapped around the neck and only a tiny triangular tail peeking out below the right fist, NO trailing streamers or anything beyond the right hand. Sleeves and hands are visible in front of cloak. Maintain the same shoulder, arms, boots, height and width as the left sprite. Both fully isolated with generous transparent margins. No symbols or labels. No visible heads or skin above collar. Reference 3 only for style.

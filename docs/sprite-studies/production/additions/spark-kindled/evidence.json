@@ -1,41 +1,45 @@
 {
   "baseline": "d1ce7509",
-  "preserved": 68,
+  "preserved": 63,
   "combinations": 7140,
   "colors": {
     "renders": 19916,
-    "changedPixels": 5197972
+    "changedPixels": 5227574
   },
-  "notes": "Compared four new cuts against the original storm silhouettes. Registered each patch over the near iris. Shifted the cheek scar away from the mouth, turned the brow scar across the brow and separated the cream wraps from fingertips. Brought the guard cuff into contact in the bow pose. The two small enclosed transparent pockets in the flowing locks match the master. See storm.png for the plain, marked, patched and re-equipped comparison. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. The masculine undercut lost a column of turquoise iris along its left edge when reduced. Restored that antialiased edge from the illustrated master and verified that the patch still hides the entire iris at every eye color in both directions.",
+  "notes": "Compared four new cuts against the original storm silhouettes. Registered each patch over the near iris. Shifted the cheek scar away from the mouth, turned the brow scar across the brow. The two enclosed pockets in the flowing locks match the master. Restored the antialiased edge from the illustrated undercut. At owner request illustrated new relaxed wraps and a compact traveler, retaining both identifiers and the male scout. Hands now at hip level. Traveler width dropped from 72 to 39 pixels. The cropped illustrated lining follows the cowl, visible under the raised wrist. Compare stances-before, stances-after, liz-before and liz. Reopened via normal controls, checked both GM directions including the equipped traveler. 63 previous looks unchanged and the two earlier map cases using traveler are pinned separately. Verified both directions in the full patch comparison.",
   "masters": {
     "spark-kindled-horizon": [
       "d9a61af84eefa9cc0118a2ed55ac44aa6ebae5bad2ace07831b05db792f8180e",
       "8b178fc79e932565b86834ce37af2ab572e5c0e25ed8587dd29cb5d7df219bcc"
+    ],
+    "spark-kindled-horizon-rest": [
+      "205b93284f2fa455bf338be21a88a43651e1c0be54e42980de6d1c4665fd1ca7",
+      "09e2ec0372587e0040790ecd63fa4aefde2e6971b97f44383bb3b1f160250cee"
     ]
   },
-  "recipeDigest": "dbd7b459b3717e1bd758694ee4e409120948ffee3da9d1978b2f79316bb4e8f2",
+  "recipeDigest": "030f83e6a78edc3a8b3d2543171da9ca987295453a54c773125473ae2e7614b8",
   "images": {
-    "comparison.png": "206fca29d462343c854389a53bb7606fd5cbdd7b34bc1dc1891f84d5bf4dcaae",
-    "raw.png": "15d32b7c9c9fbc2a9d96db4bf7f59cbcd0b596f9e8bf9644e4f02b1dfaf86b0d",
-    "joins.png": "bed0bd605f7f5df5fbb3a11dbfa60579dfdf547386924cdc317009c7339dec83",
-    "details.png": "943141a32e1245d173ff279a7fbfc316688cf2dd606c0c5049f2174913d60b1d",
-    "fitting.png": "7a415825bb59d8cc82bfbc4f3e11e00431071a10df2c0db72249de2aedc87d28",
-    "storm.png": "2f09f7749163eefc25676f174a0bac24caeefbdf52b7faee247a4776bcb1c9e7",
-    "gm.png": "022598d5e82116eaba0988e47425bf5d5d02f8ff6b2aacb3b45a7f49e8d982d6",
+    "comparison.png": "8df0ed21dac85900932e790d00529c5be612af15c3cc4ad19079586412e853f3",
+    "raw.png": "1593a76086f5a376a5b35eede10a6cd3efcd54733ced18afefb748c381ba6c95",
+    "joins.png": "3b0d770202f31e5495579c66b4a8dc473fa03bdc32ed94804190c7e81d467233",
+    "details.png": "2a50a0212f581acbd94a7d5241565d6d5c3c9196cd46625d117067087e11e00e",
+    "fitting.png": "9b54b9c239664c808d4d7920262c267b5e30456957a48a718e2b65e32a81c5df",
+    "storm.png": "48d726d52680500e523c2b7b12c95ef385beafed770f3ff87eb444a225704b3f",
+    "gm.png": "f370f2c622ed87f82ee4c6970222ada38b0cdad48f488f5abcfda770e72fa7b6",
     "editor-0.png": "a8048d8ef1d2a3d991d7f6eca5b26ffb254d02c720586f15bf0b11c6c3f706f9",
-    "editor-1.png": "aa170b92d842e0ef1c6227bfed2b1c2ddc8b3a7193ae7c19f6222c65bfaef3c6",
+    "editor-1.png": "80cbaa9cac70e3a282e4702fb4170e9b749f4ad4a73eb7792529ef26b2c8abe5",
     "portrait-0.png": "09ac4d4068e97bc99d5bd42d7a181fb6a34b92e5001c7adba15df2bd4ac1c4d6",
-    "portrait-1.png": "89e5646b1b7ba8c4be0355eba0580887df8d7eb4f7b700396a618eed920ee30b",
+    "portrait-1.png": "774b5cc9988b14517a4a8509596464e078f6089e81704039479d8e6abe0facc5",
     "portrait-2.png": "adaead6a70b116c948cfabb06b548e9e7e326fdb3aaea4feea87a8bc17c06c5c",
-    "portrait-3.png": "f188b279e95012cc9dc32ceeffc197daae597a6150c53754e68045683510b82c",
+    "portrait-3.png": "3528399a47278e3f6a5a13430269877b799abe87c3a83119fabe71bfa86aecff",
     "portrait-4.png": "d3a733d9ecbea03edbe45fbd46c6bd366658482108c5748e10d0ee65f30da3eb",
-    "portrait-5.png": "df2995a7a06caffa5fba9647e0988515b05542831d98d7153ce5ec966bdbe481",
+    "portrait-5.png": "e0c01458059b523578703dcd5886d51ae9685c8ab8f9562e6861d38a0e52549b",
     "portrait-6.png": "2f985fdec8ade3704632d1a04449767b4c7b84de2583bf9539e98246101d0014",
-    "portrait-7.png": "5fda3a100812e85be9046b18ec1b5fe725a34e9566f065ee4df9f81bb437cdac",
-    "additions-masks.png": "6832564413e3a0f54ccfa5158095177429a9a2d6539f90e0e89567db9ebfa0c8",
-    "contrast.png": "b539ca38c7651e34a3b84d583ef1bf82d17a5c7534305f9ce63ffa75be7077bf",
-    "tavern.png": "3652f74b15adbf69318baab154639abe5172008f2b1ad2900cd66a475f0b8d98",
-    "field.png": "e7633e8ed707bed6df748d5e5b3b0dba8c48638cc50bc69e889c9215cb07d0eb",
-    "cave.png": "0625a2e0adfcac062324ad5969d035672bac032667289e4a7d7b0ad436d6f20a"
+    "portrait-7.png": "ef095c201e1cc3057b7057f38ca670df76e9f4facdaeaf03f8c8e139a2cac3f3",
+    "additions-masks.png": "bce8ed44580ca0f302fa48dd3c93e8c9650d53c1de93e1dab9f934c0471bbe43",
+    "contrast.png": "5de3f145c45c819f4726fdf9b46729b239127daa7083d96db009afcb2714fa5c",
+    "tavern.png": "c15a306525778e7d2fee1832c4197a86cde7c6294721a270e52f9f3b8b987c3a",
+    "field.png": "04b4cf75e2c39ee7ce410d25cb560b2ea6580c37109f89e79242a1b7d50300ac",
+    "cave.png": "49f5956846cefa1269211d31ac651aa3c4ad6a14e5b97168a0332a4e444da6e0"
   }
 }
