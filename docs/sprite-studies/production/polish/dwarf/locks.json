@@ -1,0 +1,11 @@
+{
+  "id": "dwarf",
+  "stage": "locks",
+  "perFacing": 4473,
+  "paired": 4068,
+  "lights": 756,
+  "joins": 0,
+  "minimumContact": 20,
+  "errors": {},
+  "sha256": "042d6dbbb0a0733df534196dbfd7ca29a7c37da37024e9311d3b0df094af20a6"
+}

@@ -10,4 +10,4 @@ The [joint and hand review](audit.json) covers 10674 cases per direction. The [f
 
 ## Natural equipment
 
-The greatshield and focus covered the short apron, and wild waves hid over half the large hammer head. Kept the short bent sleeve for these three cases. Supported sword, spear, staff and bow still use the original paired hands. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+Kept the original raised hammer and separated the outer waves from the head of the hammer. In the robe, 115 metal pixels are visible, up from 52. Kept only the side shield and focus to reveal the short apron. See the [front lock](clearance.png) and [all loadouts on affected cuts](locks.json). Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.

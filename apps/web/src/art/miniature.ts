@@ -3,7 +3,7 @@ import { harpyWardrobe } from './harpy'
 import { sideCarry, stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, outerLocks, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -745,6 +745,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, longHair ? back : undefined)
     ornament = features(b, draw, a, id, pose.face, headTile, head, style?.beard, !!avian?.fit)
   }
+  const loose = id === 'acid-kindled' && !feminine ? undefined : outerLocks[id]?.[a.hair]
   // Long props pass behind the face and fringe, but in front of trailing hair.
   function behindFace(i: number, j: number, extendedLight = false) {
     const f = pose.face
@@ -757,15 +758,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
         return true
     }
     if (j > f.chin) return false
-    // The hanging ears and the outer braid sit behind the near hand.
-    // The visible jewelry was already handled independently above.
-    if (i < f.noseX - 7 && (
-      (id === 'lepus' && (a.hair === 'velvetLoop' || a.hair === 'lopEars')) ||
-      (id === 'goblin' && feminine && a.hair === 'plaits')
-    )) return false
-    // The outer curl of this cut extends 28 pixels past the nose. Items
-    // held in the near hand pass in front of it, clear of the cheek.
-    if (id === 'acid-kindled' && feminine && a.hair === 'swirl' && i < f.noseX - 8) return false
+    if (loose !== undefined && i < f.noseX - loose) return false
     // An outstretched light sits in front of the ear tips and loose locks.
     // The central face and the visible piercing still occlude the item.
     if (extendedLight) {

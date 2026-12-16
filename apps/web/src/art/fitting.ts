@@ -317,6 +317,15 @@ export const bodies: Record<Origin, [Body, Body]> = {
 
 // Extend the foreground to the pointed ear. Hold a tall crystal beyond
 // its tip, measuring the angle and optional pivot at the native grip.
+// Distance forward of the nose at which the outer lock or ear falls
+// behind a raised item. Values are measured on the corresponding cut.
+export const outerLocks: Partial<Record<Origin, Partial<Record<string, number>>>> = {
+  lepus: { velvetLoop: 7, lopEars: 7 },
+  goblin: { plaits: 7 },
+  'acid-kindled': { swirl: 8 },
+  dwarf: { wildWaves: 8 },
+}
+
 export const earClearance: Partial<Record<Origin, { angle: number; pivot?: number; nearAngle?: number; curl?: [number, number] }>> = {
   goblin: { angle: 0.32, pivot: 0.88 },
   halfling: { angle: 0.3 },

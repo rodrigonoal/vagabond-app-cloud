@@ -184,7 +184,8 @@ for (const gender of ['masculine', 'feminine']) {
       if (stage === 'rest' && !kit.both) continue
       if (!isMainThread && j%shards !== workerData) continue
       const lamps = ['right','left'].filter(k=>isLight(kit[k]))
-      const cuts = stage === 'full' || stage === 'rest' ? o.hair : [o.hair[(j+i)%o.hair.length]]
+      const cuts = stage === 'locks' ? o.hair.filter(k => api.outerLocks[id]?.[k])
+        : stage === 'full' || stage === 'rest' ? o.hair : [o.hair[(j+i)%o.hair.length]]
       for (const [h,hair] of cuts.entries()) {
         const appearance = contrast(gender,i+j+h,hair,outfit)
         const p = {...b, appearance, ...kit}
@@ -198,7 +199,7 @@ for (const gender of ['masculine', 'feminine']) {
       }
     }
   }
-  if (!isMainThread || stage === 'rest') continue
+  if (!isMainThread || stage === 'rest' || stage === 'locks') continue
   const spread = []
   for (let k=0;k<all.length;k+=20) spread.push(all.slice(k,k+20))
   sheet(id+'/pairs-'+gender,pad(spread,20))
