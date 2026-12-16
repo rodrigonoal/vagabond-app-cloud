@@ -306,7 +306,7 @@
 .gm-workspace[data-compact] .gm-map-actions .gm-turn-bar .gm-button {
   min-height: 44px;
 }
-@media (max-height: 36rem) {
+@media (max-height: 38rem) {
   .gm-workspace[data-compact] .gm-map-panel:has(.gm-view-switch) > .gm-panel-heading { padding-block-end: 0; border: 0; }
   .gm-workspace[data-compact] .gm-map-panel:has(.gm-view-switch) > .gm-map-footer { margin-block-start: 0; }
   .gm-workspace[data-compact] .gm-map-panel .gm-view-switch { padding-block: 0; border-block: 0; }

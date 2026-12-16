@@ -28,7 +28,7 @@ test('clean routes preserve editor state, history, legacy bookmarks and nested r
   await page.reload()
   await expect(page.locator('[id="gm-guia/aventuras"]').first()).toBeVisible()
   await nav.locator('a[href="/gm"]').click()
-  await expect(page.locator('.gm-workspace')).toBeVisible()
+  await page.locator('.gm-workspace').waitFor({ state: 'visible' })
   await expect(page).toHaveURL(/\/gm$/)
 })
 

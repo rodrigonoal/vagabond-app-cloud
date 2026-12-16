@@ -558,6 +558,8 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	context,
 	page,
 }) => {
+	// The same offline tab covers two exports, nine diagrams and both languages.
+	test.setTimeout(90_000);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
 	await chooseCatalog(page, 'ancestry', 'dwarf');

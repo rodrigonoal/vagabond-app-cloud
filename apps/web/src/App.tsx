@@ -54,6 +54,9 @@ import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet
 import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
 import { castingEquipmentWarning, Combat, Gear } from './sheet/GearSheet'
+import { PlayerGuide } from './sheet/PlayerGuide'
+import { CardDrawer } from './sheet/CardDrawer'
+import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { PlayGuideTopics } from './sheet/PlayGuideTopics'
 import { PlayCapabilityNotes } from './sheet/PlayCapabilityNotes'
 import { RulesReference } from './sheet/RulesReference'
@@ -99,9 +102,6 @@ import type { AccountAccess } from './cloud/CloudLibrary'
 import './sheet/play-sheet.css'
 import './sheet/desktop-play.css'
 
-const SpellDeliveryCalculator = lazy(() => import('./sheet/SpellDeliveryCalculator').then(({ SpellDeliveryCalculator }) => ({ default: SpellDeliveryCalculator })))
-const CardDrawer = lazy(() => import('./sheet/CardDrawer').then(({ CardDrawer }) => ({ default: CardDrawer })))
-const PlayerGuide = lazy(() => import('./sheet/PlayerGuide').then(({ PlayerGuide }) => ({ default: PlayerGuide })))
 const CloudLibrary = lazy(() => import('./cloud/CloudLibrary'))
 const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
@@ -1191,7 +1191,7 @@ export default function App() {
     </Suspense>}
     {(guide || guideVisited) && (gm ? <Suspense fallback={null}>
       <GmGuide hidden={!guide} entry={legacyGmGuide ? requestedLibrary?.entry : undefined} />
-    </Suspense> : <Suspense fallback={null}><PlayerGuide hidden={!guide} /></Suspense>)}
+    </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
@@ -1288,7 +1288,7 @@ export default function App() {
             setCalculatorRequest({ spellId: source.spellId })
             setCalculatorOpen(true)
           }} calculatorBlocker={calculatorBlocker} enableTransfiguration />
-          {(hasMagic || itemSource || captureKind) && <Suspense fallback={null}><SpellDeliveryCalculator itemSource={itemSource}
+          {(hasMagic || itemSource || captureKind) && <SpellDeliveryCalculator itemSource={itemSource}
               capture={captureKind && captureTarget ? { target: captureTarget, kind: captureKind,
                 limit: captureKind === 'ring' ? Math.min(5, 10 - (capturedInstance?.castings?.reduce((sum, { cost }) => sum + cost, 0) ?? 0))
                   : captureKind === 'scroll' ? 100 : current.maxMana ?? 0,
@@ -1358,16 +1358,16 @@ export default function App() {
                 } })
                 setCalculatorOpen(false)
               } : undefined}
-              onManaChange={calculatorActive ? (mana) => props.change({ tracking: { ...state.tracking, mana } }) : undefined} /></Suspense>}
+              onManaChange={calculatorActive ? (mana) => props.change({ tracking: { ...state.tracking, mana } }) : undefined} />}
         </>}
     </main>}
-    {editing && state.tracking && <Suspense fallback={null}><CardDrawer decks={carriedCardDecks(props.sheet.gear.inventoryLines)}
+    {editing && state.tracking && <CardDrawer decks={carriedCardDecks(props.sheet.gear.inventoryLines)}
       saved={state.tracking.cardDecks} alongsideDice={mode === 'play'} onChange={(key, pile) => {
         props.change({ tracking: { ...state.tracking, cardDecks: { ...state.tracking?.cardDecks, [key]: pile } } })
         setCreateBaseline((baseline) => baseline && ({
           ...baseline, tracking: { ...baseline.tracking, cardDecks: { ...baseline.tracking?.cardDecks, [key]: pile } },
         }))
-      }} /></Suspense>}
+      }} />}
     {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller key={cloudAccount} account={cloudAccount}
       heroId={editing && cloudHero && cloudHero.owner === cloudAccount ? cloudHero.record.id : undefined} />}
     <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)}

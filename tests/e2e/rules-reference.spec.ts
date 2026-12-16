@@ -24,6 +24,10 @@ test('abre a ficha pela primeira vez sem rede depois de entrar pela referência'
   await expect(page.getByRole('status')).toContainText('encontrado')
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
   await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel')
+  await chooseCatalog(page, 'ancestry', 'dwarf')
+  await context.setOffline(false)
+  await expect(page.locator('.character-portrait-display canvas.pixel-sprite')).toBeVisible()
+  await expect(page.getByLabel('Nome do personagem')).toHaveValue('Hazel')
 })
 
 test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', async ({ page, context }) => {

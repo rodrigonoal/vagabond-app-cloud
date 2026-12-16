@@ -7,7 +7,15 @@ declare const __STARTING_PORTRAIT__: {
   width: number; height: number; portrait: Portrait; palette: string[]; indices: string
 } | null
 
-const Sprite = lazy(() => import('./Sprite').then(({ Sprite }) => ({ default: Sprite })))
+const Sprite = lazy(async () => {
+  // A first visit through the reference can lose connectivity before the sheet
+  // is opened. Installed tables can still fetch the compositor from the worker.
+  if (!navigator.onLine && !navigator.serviceWorker?.controller) {
+    await new Promise<void>(resolve => window.addEventListener('online', () => resolve(), { once: true }))
+  }
+  const { Sprite } = await import('./Sprite')
+  return { default: Sprite }
+})
 const start = typeof __STARTING_PORTRAIT__ === 'undefined' ? null : __STARTING_PORTRAIT__
 
 const StartingPortrait = memo(function StartingPortrait() {
