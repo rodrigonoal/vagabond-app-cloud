@@ -2,10 +2,11 @@ import type { GearItem } from '@vagabond/rulebook/gear'
 import { namedRelicBase } from './relic-equipment'
 import { handLoadout } from './gear-actions'
 import type { Decisions } from './choices'
-import type { deriveGear } from './gear'
+import { handLights, type deriveGear } from './gear'
 import type { Identity } from './appearance'
 
 const groups = {
+  ...handLights,
   sword: 'longsword shortsword greatsword rapier league-longsword-plus-one',
   axe: 'battleaxe handaxe greataxe',
   knife: 'dagger katar',
@@ -27,9 +28,10 @@ const props = new Map(
   Object.entries(groups).flatMap(([key, ids]) => ids.split(' ').map((id) => [id, key as Prop] as const))
 )
 // Equipment identity survives translation and custom display names.
-export function heldProp(item: GearItem, kind: 'weapon' | 'instrument' | 'focus', hands = 1): Prop {
+export function heldProp(item: GearItem, kind: 'weapon' | 'instrument' | 'focus' | 'light', hands = 1): Prop {
   const prop = props.get(namedRelicBase(item.id) ?? item.id)
   if (prop) return prop
+  if (kind === 'light') return 'lantern'
   if (kind !== 'weapon') return kind
   const w = item.weapon
   if (w?.ammo === 'bolts') return 'crossbow'

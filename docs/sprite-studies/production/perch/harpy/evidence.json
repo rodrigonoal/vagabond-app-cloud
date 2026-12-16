@@ -1,0 +1,146 @@
+{
+  "images": {
+    "bank-feminine-0.png": "4dd6ade0888dd664b300bafc8d96494b5e1e2f0f26fd57074dfe3796dc206548",
+    "bank-feminine-16.png": "6ada136544ae91080eb0828fc78aa6c610a726ad4ed32694d69ec444426fa4fd",
+    "bank-feminine-24.png": "b21b85e0322af44950cb07abe341d1f05b14f349c3bfa1486935365ca5d803fb",
+    "bank-feminine-32.png": "406648c2e5681e5b66b7524aff0f4122a44e9aa36b4bb5df0e85293966ee2b6f",
+    "bank-feminine-8.png": "11f27f36eeb6e376982c34f90d2c0c3687f7d6f358cc31773904d5292ac574af",
+    "bank-masculine-0.png": "28e72b7d056feef0e89259dad1dee317465b6889b17c26c24dab13076abed0d8",
+    "bank-masculine-16.png": "0bc4edaa37030a627a1f3352a58de383d777bf7f206f1da7739ffacec801fee9",
+    "bank-masculine-24.png": "3055506d70b592388dea3daf44e273f93609d87cefb559cc4f9916f28d77838a",
+    "bank-masculine-32.png": "4c73f5be240931fbc251fd7a99c802b7603d9bbf01b45422355c2ebaba8b1da5",
+    "bank-masculine-8.png": "82175e0ad9399ed79aeaa313474016edc231b7e10632306a5a30c6bd878570fa",
+    "planted-1.png": "a2f928ce721b11228cd66ea063e037cf93388a9ee83a607a836b7136c5df45a1",
+    "planted-2.png": "a34c350db706732752a6effffffcb3d5a4ad6a955c91b4ca41f9d6ec46ca2f5c",
+    "planted.png": "ece3f183e61d5e4fd2562aced498c12bd65a9d5fbd61420a24a43dbab77de88f",
+    "paired.png": "d09a848a05b26cd2185e852ae5aefac760b4f5e6acca697ffb7d11261bdb660f",
+    "plumes.png": "5621ebe569dca5e6074a87a3280bf54b7ee2d8fb5cd37911500a4a1cf5751eeb",
+    "adjacent.png": "6acb042c5b37bdb67fccfeb616e0d09cf811fb197c1b30cb06856560718478bd",
+    "braid.png": "0626ccdb61d710b415b236d51d896e952a837e845ddb03e6cf0c25d335ef3740",
+    "jaw.png": "444522f47f9fbee4f45f3ea052f8618bf76be7b9d9f8f295571f35b05d5935b9",
+    "early.png": "893a2013a67b31f9ccdb3e114daf03fe9575bcad69c140d9aa63e59ee7d335e1",
+    "compare.png": "240688ebd303b5aaa627c8405bdd205afa9fe2a87512f0c67962d8c8b2e193a4",
+    "prototype.png": "bf725edc48364604ae670bab885a6a013a2d3efbab5d2c05a59ede2c681432c2",
+    "pilot-editor-0.png": "f2545b2db93174767e79c4ff992cedb30200364eb47957c50376a2696c87ccd0",
+    "pilot-editor-1.png": "1345eede157a064d2fe41dad7e28556b07d0c80ed3a74a8f7ad984722c288055",
+    "pilot-gm.png": "752d0ee47e1d7ce7fe4199aeb91f6dc57b7e459048e7e3b43e8a5c441a42c6df",
+    "pilot-portrait-0.png": "26c359548831f5a07ec5419056c71a3c270b84ef118a64a497073898dbdb7677",
+    "pilot-portrait-1.png": "c3559a28b4f64c9b6764f3a984e233eda9d42fbc027baa966f612cba8aec5d62",
+    "pilot-portrait-10.png": "bb8cffa93ca5d17e53e9e92391bcf5fdf9d9aba7869c2be3965ec2be27759726",
+    "pilot-portrait-11.png": "b4fca6871adb8e144e449235911e06922de2e7805e19d519cd7d302aa534265b",
+    "pilot-portrait-12.png": "7be46e1be0152e31f9a288a9b8f335aacfb39acd8e3964c302ee823bdaa28ed2",
+    "pilot-portrait-13.png": "54d491e59c12b6f18cb1fe9ce7e106434409f0d1fcdf0514454f9720c7adb902",
+    "pilot-portrait-14.png": "44b2d556ba26c2b98c83e3f795a53e46e49a75df523a550d758c89ef8fa5d7f5",
+    "pilot-portrait-15.png": "2012469a7113e8ce02b7556df25cecdd0bcc6555a8657120011683c707eae3fb",
+    "pilot-portrait-16.png": "1ad6af981aafa361ab56fdf2221222f00ec9bf0d61835b1a9a2753f8a31790ca",
+    "pilot-portrait-17.png": "bfac0347dc3ced1c1c0fab16c4a2520d7e9ef0fe54d50bf06a83f54ec1366d98",
+    "pilot-portrait-2.png": "9193580e1f53deeb08587bd9e6948f68980a68cfe800684efaa59a810ce508c1",
+    "pilot-portrait-3.png": "a6e1cfc2dc73204e9f015aee3c51d043ec8648cddf6d69d25350eea723b3a6f0",
+    "pilot-portrait-4.png": "f0d51098756634f35d81c59341e606977bea5db2fdf290c48a99f5c9c48d26f2",
+    "pilot-portrait-5.png": "94ca391bd91d91ac12523fd3a7cbcfdd53e0237db0bd83c718bcd455ff7b188b",
+    "pilot-portrait-6.png": "c65d32a3b2b82638aa1942ad4e78ecc1aa3cdcdab1f81ea0a96320c97fc92466",
+    "pilot-portrait-7.png": "f585988cd26ea8decb7612e40110b8aa9bbe400029f24e8367290280600b571f",
+    "pilot-portrait-8.png": "2293eddad00121f50861999c30e6dd154e3118071e6028732d7b28dbaeac7b34",
+    "pilot-portrait-9.png": "a98a2a2c2518ff7152a98f33b3737e899ccfa0064e36878368ec1d6325896c1f",
+    "final-editor-0.png": "9b1f1ce163d016195eda7d40b7e893c568c1603b799dddbd9e5beee7dccf09b0",
+    "final-editor-1.png": "1259439a0078ab340ebd55cc4956fa535c08f6d5bdb808c884e316851c9cb6ac",
+    "final-gm.png": "e28a699c7fc3810ffce12631bfdf2d07768d2dfd01282c25d7ade232db6f103c",
+    "final-portrait-0.png": "7878f05fce4cb23ed92fff1060607065991246dbb85bb7651cfa9cdea06a3d8e",
+    "final-portrait-1.png": "8f7ca2b96c0e533613979a3c7cfe97feca07c5bd2e7461e02c096b90e1c40a3d",
+    "final-portrait-10.png": "ec3e6da6b1c2daa4f4164e71cbffb6bac790a1eb73e926f12134d6727806ed5e",
+    "final-portrait-11.png": "de07b91cc4cfc1e882e91fcfbd9f01af79038e58bc265bc22c00afa4f74244bf",
+    "final-portrait-12.png": "8ed39a70ea22eba75444b636c2ac63d173e0260169dd15816f0ed6105c2f4e41",
+    "final-portrait-13.png": "6f9e212041fad7cef8ef77e5ada64e4b83b9aec59b6f918cc53927cfca4400dc",
+    "final-portrait-14.png": "04083491177926e67258358e0d6e56b4940a4d481059f79b51345fe6e11e9f6c",
+    "final-portrait-15.png": "5e96b78b6b1bf18028505e64bf4f27bda203e98ff970c1d098db58bd99911f32",
+    "final-portrait-16.png": "70d11f97338c4adbd362e9a67d1e73539e9e88834fad6a4ed29bd8366c3ade5f",
+    "final-portrait-17.png": "68d571302a64309f1bab3ed54721625806a6c4fa823e25b7d0e9d0e1778c7fef",
+    "final-portrait-2.png": "1a2f3e88fdca5b1eff47f6e9b7208cb4f025176fbb20b6a05c35a4e9e394f60f",
+    "final-portrait-3.png": "1c7e1c5385fc64600d342c9f63e0245fac05277cbc1b897860b383b7ecacd7aa",
+    "final-portrait-4.png": "ea80b447685e5aded531c54e417e0cebb1191b64a9ae2174ad819f8923fa5aae",
+    "final-portrait-5.png": "1bfc4060d8bd97a0eb61422a2e889cf9dcc1d6a2f0026e05fe288d4c7296bf84",
+    "final-portrait-6.png": "0c7194a7d82c105a713a7ef0308556f3573745da1ad4d82b6085c6c50cee330c",
+    "final-portrait-7.png": "bd26359a650c96ad7d6c9304f74d6665d3a579accdc1a7996c775d9270d24781",
+    "final-portrait-8.png": "fc27056482bb26e86e91f79bcd80bf7deb53d627c531bcc1c3a13ee0a513ae43",
+    "final-portrait-9.png": "35aa3d0e11b9cd8cac5afc3f9a1101272eb7ffe13cb8a8cefe394344053dba4d",
+    "standing-feminine.png": "7f7900a8c58157df5f9908766ccf98f2096949bcc673442da968abb43274b237",
+    "standing-gm.png": "009f8e5f34427952d3f6f3cc33bcf06d99d9e9ff68cca12dcf6f9ef8e3eaf867",
+    "standing-masculine.png": "fe66d16e1a58752f0a65617087aaf0eedf7efc7f833dd0e5dcf2b06128f0b71c",
+    "mixed-cave-flat.png": "0070ab7e11bb75d5a0f941e5010e388f589b74fd731fd5b957281690560800ec",
+    "mixed-cave.png": "d2287446414bd45e780003c6e7d8a4bf4a0340fa84df7fa9d78669c36a389bac",
+    "mixed-field-flat.png": "df067507b52e1e0894e443396181a84ebe1bea03be0f6491b53c06760f29ab00",
+    "mixed-field.png": "82a211ed747950e4e61246dafdcddce97db78702af1d461c5fd9a9ec9e31c4cc",
+    "mixed-tavern-flat.png": "a62aff3025aa1a93d028a07aafbadc294b87d33bbe4935a8dad0492c95d918d3",
+    "mixed-tavern.png": "f71639e3db288783636a4f7622bc59848743df9d57ee87cb2521fda4f9e8b919"
+  },
+  "masters": {
+    "harpy-pinions": [
+      "f789a7079d04270c5d3c2f103031da7394aa0ab6a63a80a45dd2861aba4adc12",
+      "b27d91864e5499359e08f6398dd69427af36766fa15ab4792efa1dd0805793ee"
+    ],
+    "harpy-roost": [
+      "dd2b613099c4d58b648fd6b4c358831ad34b5976ab864a1ec3688dbba27d2f56",
+      "7f21ffd75787647417037f1cb354b4d85464cb5083f563b9db885b70688b9293"
+    ],
+    "harpy-primaries": [
+      "ab071ae003e1c1592635c5c674c52aa39a20af48c7d40980bd5d487fd81dbe7c",
+      "a0d2423e65a39cce80611d714bf967ea63b98979db0e101f4748a0fcfad1f9f3"
+    ],
+    "harpy-perch": [
+      "8b4a4556c5e77c49e364b7aefe5e4fa2b44fab32c4fb3048440f07be93e13ee3",
+      "b0667ff8ecb2dfaac6c78230810b30a93f4d6253bbe3665d8848c1a7a0f6cff4"
+    ],
+    "harpy-soar": [
+      "c3e8d9786337c91ae682ba242ae56a71a0fa4afb9d52bdd44aac4ebb65fe2233",
+      "aa124c63b4b0f5bd3f5e8f62af4462abc6dda2e2f49872e47d24da67e14d5b1b"
+    ],
+    "harpy-bank-scarf": [
+      "5c2daa25d8392966cf3bf4d99fc6eb035eeb04a8fa8b7de27e56f317d3b8a09e",
+      "16cf03977ca9d80835e445d793eed39a532f96faea4a53eb95fab8dbba2f62d5"
+    ],
+    "harpy-bank-mantle": [
+      "d0b61f49b1692f62fbe74438d6d12b0ac22afc28038e5c2f9255e755666dbaf8",
+      "fbe6e0d70a230984920d6e0e9d656cef55ea63198cca9e1cf891bf17b82ae219"
+    ],
+    "harpy-bank-vest": [
+      "994d5c065032a2a549391d820dc6b8e74c6ec7320c873624f5f98c999989417c",
+      "9e86b92381b423662e62f9b61a08974da73771067c690c6936e02ee4e9cd6a76"
+    ],
+    "harpy-bank-robe": [
+      "f2056c2d5c9a50c77fc45619bf2bed234281ddd75b932b81a07673adfa05cd86",
+      "78355dbbcb8ec5764f914716160cc97d00b02ad1d8d0c9bde236358843ec2168"
+    ],
+    "harpy-bank-sky": [
+      "22107d1fdcab38061cd9da41ba641368173d5f74a42aae1603b9739d9b896f8e",
+      "451a71c877b3913011ff493097eac8fa2ee0b71234936d8150097cdc49cf19b9"
+    ],
+    "harpy-bank-light-armor": [
+      "559c042ae2bdd687f7804f8a0f41779eebf8e4d8ae776a225193a7635cf937b1",
+      "35822a26d433a15250471cf5255a7804c9151daa5ecf8c5d4141a034ff7ff7b9"
+    ],
+    "harpy-bank-medium-armor": [
+      "9d620874d7a0ba60d384f7765bb1a8f8f1a09bb4204551e945e55ec39fb7c26e",
+      "6a5d657c19bfb0618b7cb5b42c7379d24694ec9fcb4d5321ef9fe565b1fe2aae"
+    ],
+    "harpy-bank-heavy-armor": [
+      "2f6cae24d589bbdf4552b4be86c7bc11b9536d0c8c6e62967e037f5a7d6e1629",
+      "8cae0cb7285bae3647256ec7889c4d8b5fd2d4a2668c9c485ca42490f9808153"
+    ],
+    "harpy-resting": [
+      "1733ab2e6e2925c614fffed80ae8d2e31125502406035926fb1e4910cdb15d99",
+      "09f06c148a3a42eb735faaff11a2ad272487ab55f9d26ad60bb356389c1f179c"
+    ],
+    "harpy-headwind": [
+      "8b247c9adb71786408a0e398068d4295a020a1bd9ef1f1e82e285b6c655ad4a6",
+      "6bb4ec2e106ebe6dfb433eb4bc68e22c530588e3e775a2a841f2ff0eea06849d"
+    ]
+  },
+  "base": "5d3a58cc",
+  "comparison": "Each pair in compare shows prior and current at native scale. Free, sword and shield, bow, staff. All masculine cuts then all feminine cuts.",
+  "findings": [
+    "The previous airborne position showed the same back wings and bent legs even when both hands were occupied. Test the expedition vest and both bases in the editor and GM Desk before fitting the other eight garments.",
+    "Paint flight feathers along the arm and keep the hand at its tip. Grounded postures plant both talons and use the hands indicated by actual displayed gear. Sheathed gear stays in flight.",
+    "Falling hair and swept hair require distinct head fits and matching facial landmarks. Restore the braid ends above the collar and keep talons clear of sleeves.",
+    "Review contiguous wings and visible feet over 413 equipment states, six palettes, all cuts, nine garments, both bases and directions. Compare adjacent actors on field, cave and tavern maps with and without diorama."
+  ]
+}

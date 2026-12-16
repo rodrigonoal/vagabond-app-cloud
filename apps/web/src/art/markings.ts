@@ -489,7 +489,7 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
   ],
 }
 
-export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {
+export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {
   const hoop = id === 'fiend' && a.detail === 'rings' ? infernalHoops[head] : undefined
   const local = byStyle[id]?.[a.hair]?.[a.detail] ?? byCut[id]?.[head]?.[a.detail]
   const alternate = head >= 4 ? feminine[id]?.[a.detail] : undefined
@@ -500,8 +500,8 @@ export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates:
   const tile = plates[design]
   const w = width ?? tile[0].length
   const h = Math.round(tile.length * w / tile[0].length)
-  const x = face[`${anchor}X`] + dx - Math.floor(w / 2)
-  const y = face[`${anchor}Y`] + dy - Math.floor(h / 2)
+  const x = (fitted ? a.detail === 'jewel' ? face.sideX : face.cheekX : face[`${anchor}X`] + dx) - Math.floor(w / 2)
+  const y = (fitted ? a.detail === 'jewel' ? face.sideY : face.cheekY : face[`${anchor}Y`] + dy) - Math.floor(h / 2)
   // The front rim enters the ear. Occlude the back at the piercing
   // while leaving the open center transparent and the lower arc visible.
   const behind = design === 14

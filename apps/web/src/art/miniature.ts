@@ -1,4 +1,5 @@
 import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
+import { harpyWardrobe } from './harpy'
 import { stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
@@ -204,6 +205,7 @@ const laurewind = laurewindPlates(plate, registerGarment)
 
 export function hasTrim(identity: Identity, outfit: Appearance['outfit']) {
   const { id, feminine, options, additions } = catalog(identity)
+  if (id === 'harpy') return options.outfit.includes(outfit)
   if (outfit === 'laurewind') return hasAccent(laurewind(id, feminine).tile)
   if (outfit === additions?.[2]) return hasAccent(additional(id)!.tiles[feminine ? 5 : 4])
   const slot = options.outfit.indexOf(outfit)
@@ -328,7 +330,8 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
     }
   }
 }
-const carry = wardrobe(props, kit, plate(gestures))
+const birds = harpyWardrobe(plate)
+const carry = wardrobe(props, kit, plate(gestures), birds)
 export type Paint = ReturnType<typeof painter>
 type Hand = Pose['near']
 
@@ -343,6 +346,7 @@ function features(
   tile: Tile,
   head: number,
   beard?: [number, number][],
+  fittedMarks = false,
 ) {
   const { eyeX: x, eyeY: y } = f
   const exposed = (i: number, j: number) => {
@@ -381,7 +385,7 @@ function features(
     drawMark(ornaments[8], x - 5, y - 11, 6, 9, 0, 0, 0, true,
       (u, v) => !exposed(x - 5 + Math.floor(u * 6), y - 11 + Math.floor(v * 9)))
   }
-  const mark = accessory(id, a, f, ornaments, head, tile)
+  const mark = accessory(id, a, f, ornaments, head, tile, fittedMarks)
   const region = contrastingSkin(id, a, head, tile)
   const light = !(id === 'golem' && a.skin === 'stone') && parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
   const highContrast = a.detail === 'paint' || id === 'lepus' || id === 'golem'
@@ -487,7 +491,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const beardRow = id === 'dwarf' ? beards.indexOf(a.beard) : 0
   const index = beardRow > 0 ? 2 + beardRow * 2 + addedCut
     : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
-  const style = addedCut >= 0 ? more?.heads[index] : undefined
+  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair)) : undefined
+  const style = avian?.fit ?? (addedCut >= 0 ? more?.heads[index] : undefined)
   const suit = addedSuit ? more?.suits[Number(feminine)] : travel?.suit
   const outfitTile = addedSuit ? more!.tiles[feminine ? 5 : 4] : travel?.tile
   const head = style?.base ?? (cut ? cut[1] : plait ? 1 : sex + options.hair.indexOf(a.hair))
@@ -498,12 +503,12 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const crown = id === 'draken' && (a.hornShape === 'ram' || a.hornShape === 'forked')
     ? (a.hornShape === 'ram' ? 0 : 9) + (cut ? 8 : head)
     : undefined
-  const headTile = newCrest ? more!.tiles[id === 'fiend' ? 14 + hornRow : 6] : style ? more!.tiles[index >= 4 ? index + 2 : index] : crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
-    : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
+  const headTile = avian?.head ?? (newCrest ? more!.tiles[id === 'fiend' ? 14 + hornRow : 6] : style ? more!.tiles[index >= 4 ? index + 2 : index] : crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
+    : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source)
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
   const slot = suit ? sex + suit.base : clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
-  const pose = registration(id, head, slot, source)
+  const pose = registration(id, head, slot, source, avian?.lift)
   if (!style && hornSet !== undefined) {
     const [ex, ey] = infernalFaces[hornSet]
     const w = headTile[0].length, H = headTile.length
@@ -553,6 +558,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     foot,
     frame: { horse, bird, tail, span, h, cx, offset: neckOffset },
   } = pose
+  avian?.register(pose)
+  const plume = avian && palette[a.wingColor ?? a.dye]
+  const birdPaint = plume ? painter(b, { ...pigments, 58: plume[0], 59: plume[0], 60: plume[1], 61: plume[2] }, occluded) : draw
   b.pose?.(pose)
   const armorSlot = Number(feminine) * 3 + weight
   const cuffSlot = travel ? 17 + Number(feminine) : suit ? 15 + Number(feminine) : clothes ? 14 : weight < 0 ? slot : 8 + armorSlot
@@ -628,16 +636,6 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         value === 11)
     )
       return false
-    // The full wings are already beneath the glove. Clear only the
-    // resting fist and its contour where the new cuff meets the sleeve.
-    if (bird) {
-      const lifted = (hand: Hand) => {
-        const dx = Math.abs(i - hand.x), dy = Math.abs(j - hand.y)
-        if (value >= 55 && value <= 57) return dx < 12 && dy < 10
-        return dx <= 5 && dy <= 5 && dx + dy <= 8 && value === 0
-      }
-      return (!!(p.both || p.right) && lifted(pose.near)) || (!!(p.both || p.left) && lifted(pose.far))
-    }
     const held = (hand: Hand) => {
       const outer = (i - hand.x) * (hand === pose.near ? -1 : 1)
       const edge = id === 'grimalkin' || tailless ? 96 : tail || horse ? 7 : 96
@@ -663,13 +661,15 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   // the spiral. The adjacent lock begins outside its illustrated rim.
   const locks = style ? style.back : extra && crown === undefined ? extraLocks[id]?.[a.hair]
     : crown === 1 && rear ? [rear, [51, 43]] : rear && [rear]
-  const longHair = !headOnly && !helmet && (locks || (cut && id !== 'goblin'))
+  const longHair = !headOnly && !helmet && (avian?.lift || locks || (cut && id !== 'goblin'))
   const back = (u: number, v: number) => {
+    if (avian?.behindWrist(x-w/2+u*w,bottom-H+v*H)) return true
     if (locks) {
       for (const [left, top] of locks)
         if (u * headTile[0].length >= left && v * headTile.length >= top) return true
       return false
     }
+    if (avian && !cut) return false
     const dx = x - w / 2 + u * w - pose.neck[0]
     return bottom - H + v * H >= chin + (Math.abs(dx) < (extensionSockets[id]?.[6] ?? 11) ? 3 : -2)
   }
@@ -678,7 +678,13 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, (u, v) => !back(u, v))
   }
   b.layer?.('body')
-  if (!headOnly) {
+  if (!headOnly && avian) {
+    // Flight feathers trail the forearm behind the legs. The cuffs and
+    // fingers are painted over the coat, using the same two grip sockets.
+    if (p.left || p.right) carry(birdPaint, p, pose, b, a.outfit, id, stances[id], 'primaries')
+    avian.draw(pose, birdPaint)
+  }
+  else if (!headOnly) {
     if (suit?.lining && travel?.lining && (p.both || p.right)) {
       const lining = travel.lining
       draw(lining, suit.lining[0], suit.lining[1], lining[0].length, lining.length, 0, 0, 0)
@@ -696,34 +702,22 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
     }
-    // Only the body and its raised-arm underlays carry wing pigments.
-    const wing = bird && a.wingColor && palette[a.wingColor]
-    const drawBody = wing
-      ? painter(b, { ...pigments, 58: wing[0], 59: wing[0], 60: wing[1], 61: wing[2] }, occluded)
-      : draw
-    if (bird) {
-      // Leave space behind the larger plumes. Both flight drawings use
-      // the same shoulder line, width and wing dyes across all outfits.
-      const low = addedCut >= 0
-      const wings = tiles[(low ? 18 : 16) + Number(feminine)]
-      drawBody(wings, 48, low ? 82 : 86, wings[0].length, wings.length, 0, 0.5, 1)
-    }
     const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {
       const [panel, x, y] = cuff.lining
       const lining = garment(tiles[panel])
-      drawBody(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
+      draw(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
     }
     bodyPass = true
     if (suit && outfitTile) {
-      drawBody(garment(outfitTile), suit.x, foot, outfitTile[0].length, outfitTile.length, 0, 0, 1)
+      draw(garment(outfitTile), suit.x, foot, outfitTile[0].length, outfitTile.length, 0, 0, 1)
     } else if (!clothes && weight < 0) {
-      if (bird || id === 'acid-kindled') drawBody(garment(tiles[8 + slot]), 0, 30, 96, 62, 0, 0, 0)
-      else drawBody(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
+      if (id === 'acid-kindled') draw(garment(tiles[8 + slot]), 0, 30, 96, 62, 0, 0, 0)
+      else draw(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
     } else {
       const body = tailless ? withoutTail[clothes ? 14 : 8 + armorSlot]
         : clothes ? alternateBodies[clothes[0]] : armored[row[0] + armorSlot]
-      drawBody(garment(body), 0, 30, body[0].length, body.length, 0, 0, 0)
+      draw(garment(body), 0, 30, body[0].length, body.length, 0, 0, 0)
     }
   }
   bodyPass = false
@@ -733,7 +727,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, longHair ? back : undefined)
-    ornament = features(b, draw, a, id, pose.face, headTile, head, style?.beard)
+    ornament = features(b, draw, a, id, pose.face, headTile, head, style?.beard, !!avian?.fit)
   }
   // Long props pass behind the face and fringe, but in front of trailing hair.
   function behindFace(i: number, j: number) {
@@ -759,7 +753,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
   equipmentPass = true
-  if (!headOnly) carry(draw, p, pose, b, a.outfit, id, stances[id])
+  if (!headOnly) carry(birdPaint, p, pose, b, a.outfit, id, stances[id], avian ? 'grip' : undefined)
 }
 
 export function illustration(b: Brush, tile: Tile) {

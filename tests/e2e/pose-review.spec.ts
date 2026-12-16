@@ -20,7 +20,10 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
     const campaign = !!process.env.VAGABOND_LAUREWIND
     const expanded = !!process.env.VAGABOND_ADDITION_REVIEW
     const saved: string[] = []
-    const looks = reference
+    const prototype = ancestry === 'harpy' && !!process.env.VAGABOND_PERCH
+    const poses = ['', 'longsword', 'longsword/shield', 'greatsword', 'longbow', 'staff', 'torch-basic', 'hooded-lantern', 'crossbow']
+    if (prototype) { board.columns = 11; board.rows = 7 }
+    const looks = prototype ? poses.flatMap((kit) => [kit, kit]) : reference
       ? (Array(6).fill('') as string[])
       : [
           'longsword/shield',
@@ -74,6 +77,15 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           grip: items.length === 2 || item === 'staff' ? '1h' : '2h',
         })),
       }
+      if (prototype) {
+        choices.appearance = { ...defaults, outfit: 'laurewind' }
+        if (kit === 'longsword') choices.weapons[0].grip = '1h'
+        if (kit === 'staff') choices.weapons[0].grip = '2h'
+        if (kit === 'torch-basic' || kit === 'hooded-lantern') {
+          choices.heldLights = { right: kit }
+          choices.weapons = []
+        }
+      }
       if (expanded && additions) {
         const replace = (ancestry === 'goblin' || ancestry === 'fiend') && i >= 4 && !(i % 2)
         choices.appearance = {
@@ -97,6 +109,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         trimColor: 'ice',
       }
       const sheet = deriveCharacter(choices)
+      if (prototype) expect(sheet.sprite.right).toBe([undefined, 'sword', 'sword', 'sword', 'bow', 'staff', 'torch', 'lantern', 'crossbow'][Math.floor(i / 2)])
       if (kit) expect(sheet.sprite.right).toBeTruthy()
       if (items.length === 2) expect(sheet.sprite.left).toBeTruthy()
       // Reload the actual draft for each loadout, preserving the editor's
@@ -196,8 +209,8 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         board.tokens.push({
           id,
           heroId: id,
-          x: 1 + i,
-          y: 2 + side,
+          x: 1 + (prototype ? Math.floor(i / 2) : i),
+          y: 2 + side + (prototype ? (i % 2) * 2 : 0),
           name: '',
           facing,
           kind: 'hero',

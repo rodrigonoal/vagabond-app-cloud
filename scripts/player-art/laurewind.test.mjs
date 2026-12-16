@@ -88,33 +88,66 @@ test('the raised workshop sleeve reveals a continuous tail in the selected skin'
   }
 })
 
-test('both banking sweeps clear the large plumes, hands and talons',async()=>{
-  const {render}=await import('../sprite-render.mjs')
+test('the flight reference set remains intact',()=>{
   const dir=base+'flight/harpy/'
   for(const [name,hash] of Object.entries(json(dir+'evidence.json').images))
     assert.equal(sha(read(dir+name)),hash)
   for(const gender of ['masculine','feminine']){
-    const b={ancestry:'harpy',gender}
-    const {defaults,options:o}=api.catalog(b)
     const page=json(dir+'bank-'+gender+'.json')
     assert.deepEqual(page.errors,{})
     assert.equal(page.colors.length,6)
-    assert.equal(page.perFacing,o.outfit.length*o.hair.length*337*6)
+    assert.equal(page.perFacing,page.outfits*page.heads*337*6)
     assert.ok(Math.min(...page.minWing)>=30 && page.minClaw>=20)
-    const tile=book.harpy.plates.split('\n\n')[Number(gender==='feminine')].split('\n')
-    const toes=tile.flatMap((row,y)=>[...row].flatMap((key,x)=>
-      y>=30&&'DEF'.includes(key)?[[x+book.harpy.suits[Number(gender==='feminine')].x,y+42,'DEF'.indexOf(key)+13]]:[]))
-    assert.ok(toes.length>60)
-    for(const hair of o.hair)for(const trimColor of ['jade','ice']){
-      const p={...b,appearance:{...defaults,trimColor,hair,outfit:'laurewind'}}
-      let layer,pigment
-      const gold=[]
-      render(p,false,{
-        layer(v){layer=v},index(n){pigment=n},pixel(x,y){
-          if(layer==='body'&&y>=72&&pigment>=13&&pigment<=15)gold.push([x,y,pigment])
+  }
+})
+
+test('all outfits, both Harpy postures, fitted heads and the whole talon mask',async()=>{
+  const {render}=await import('../sprite-render.mjs')
+  const dir=base+'perch/harpy/'
+  const archive=json(dir+'evidence.json')
+  const wardrobe=json('apps/web/src/art/atlas/harpy-poses.json')
+  for(const [name,hash] of Object.entries(archive.images))
+    assert.equal(sha(read(dir+name)),hash,name)
+  execFileSync(process.execPath,['scripts/player-art/harpy-poses.mjs','--check'])
+  assert.deepEqual(json('test-results-art/perch/masters.json'),archive.masters)
+  execFileSync(process.execPath,['scripts/player-art/face-review.mjs','harpy','--verify','--planted'],{env:{...process.env,ART_REVIEW:'test-results-art/perch/check'}})
+  for(const [sex,gender] of ['masculine','feminine'].entries()){
+    const b={ancestry:'harpy',gender}
+    const {defaults,options:o,additions}=api.catalog(b)
+    const page=json(dir+'bank-'+gender+'.json')
+    assert.deepEqual(page.errors,{})
+    assert.equal(page.colors.length,6)
+    assert.equal(page.perFacing,o.outfit.length*o.hair.length*413*6)
+    assert.ok(Math.min(...page.minWing)>=30 && page.minClaw>=20)
+    for(const outfit of o.outfit){
+      const suit=wardrobe.bodies[outfit===additions[2]?'sky':outfit]
+      assert.equal(suit.plates.split('\n\n').length,4)
+      for(const hair of o.hair)for(const trimColor of ['jade','ice']){
+        const appearance={...defaults,trimColor,hair,outfit}
+        const heads=[]
+        for (const [j,kit] of [{},{right:'sword'},{left:'lantern'},{right:'bow',both:true}].entries()){
+          let layer,pigment,nx
+          const gold=[],face=[]
+          const i=sex+(j?2:0),floor=j?91:82
+          const tile=suit.plates.split('\n\n')[i].split('\n')
+          const start=floor-tile.length
+          render({...b,...kit,appearance},false,{
+            pose(p){nx=p.neck[0];assert.equal(p.foot,91)},
+            layer(v){layer=v},index(n){pigment=n},pixel(x,y){
+              if(layer==='head')face.push([x,y,pigment])
+              if(layer==='body'&&y>=floor-14&&pigment>=13&&pigment<=15)gold.push([x,y,pigment])
+            }
+          })
+          const toes=tile.flatMap((row,y)=>[...row].flatMap((key,x)=>
+            y+start>=floor-14&&'DEF'.includes(key)?[[x+nx-suit.socket[i],y+start,'DEF'.indexOf(key)+13]]:[]))
+          assert.ok(toes.length>=35,[gender,outfit,hair,kit.right,toes.length].join(' '))
+          assert.deepEqual(gold,toes)
+          const shape=face.map(([x,y,p])=>[x-nx,y+(j?0:2),p])
+          heads.push(sha(JSON.stringify(shape)))
         }
-      })
-      assert.deepEqual(gold,toes)
+        assert.notEqual(heads[0],heads[1])
+        assert.equal(new Set(heads.slice(1)).size,1)
+      }
     }
   }
 })

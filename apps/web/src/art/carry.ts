@@ -2,6 +2,7 @@ import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
 import type { Paint, Tile } from './miniature'
 import type { Pose } from './registration'
+import type { harpyWardrobe } from './harpy'
 import type { Brush } from './pixels'
 
 type Point = [x: number, y: number]
@@ -545,6 +546,8 @@ export const stances: Record<Origin, Stance> = {
 // widths. Height always follows the illustration's aspect ratio.
 type Single = [plate: number, width: number, socketX: number, socketY: number, near: number, far: number]
 const singles: Record<Prop, Single> = {
+  torch: [30, 17, .48, .77, 0, 4],
+  lantern: [31, 19, .5, .08, 12, 13],
   sword: [22, 28, 0.69, 0.77, 0, 4],
   knife: [23, 17, 0.64, 0.74, 12, 13],
   axe: [24, 34, 0.73, 0.71, 1, 5],
@@ -579,7 +582,7 @@ const braces: Partial<Record<Prop, Brace>> = {
   sling: [25, [5, 6], [22, 5], [15, 10], -13, 9],
   instrument: [26, [12, 9], [34, 18], [0, 11], -16, 6],
 }
-const cloth = [50, 50, 52],
+const flight = [78, 79, 80], cloth = [50, 50, 52],
   hide = [5, 42, 43],
   steel = [21, 22, 24],
   linen = [18, 19, 20],
@@ -627,13 +630,16 @@ function sleeve(tile: Tile, fabric: number[]) {
   return { back, fingers }
 }
 const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
-export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
-  const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36)]
+export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>) {
+  const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
+  const pinions = gestures.length
+  sockets.set(pinions,birds.sockets)
+  gestures = [...gestures,...birds.arms.slice(0,16)]
   const fabricSets = new Map(
     Array.from(sockets.keys(), (start) => [
       start,
       new Map(
-        [cloth, hide, steel, linen, skin].map((key) => [
+        [cloth, hide, steel, linen, skin, flight].map((key) => [
           key,
           fists.map((_, i) => sleeve(gestures[start + i], key)),
         ]),
@@ -648,18 +654,21 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
     outfit: Appearance['outfit'],
     id: Origin,
     stance: Stance,
+    wingPass?: 'primaries' | 'grip',
   ) {
     const {
       near,
       far,
       neck: [cx],
     } = pose
-    const { size, arm, lift } = stance
+    const { size, lift } = stance
+    const folded = !!wingPass
+    const arm = folded ? 1 : stance.arm
     const shoulder = near.sy
-    const set = stance.sleeve ?? 0
+    const set = folded ? pinions : stance.sleeve ?? 0
     const points = sockets.get(set)!
     const fabrics = fabricSets.get(set)!
-    const sleeves = fabrics.get(material(outfit, id))!
+    const sleeves = fabrics.get(folded && outfit==='laurewind' ? flight : folded && !outfit.endsWith('-armor') && outfit !== 'robe' ? cloth : material(outfit, id))!
     // The white half stays on the anatomical right when a Changeling
     // raises a hand, crosses both arms or turns around.
     const split = id === 'changeling' && ['court', 'mantle', 'robe', 'coat', 'laurewind'].includes(outfit)
@@ -671,6 +680,16 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
         top = y - Math.round(v * arm)
       const w = Math.round(back[0].length * arm),
         h = Math.round(back.length * arm)
+      if (wingPass === 'primaries') {
+        const prop=forward?p.right:p.both?p.right:p.left
+        const base=prop==='shield'?4:p.both?2:prop==='lantern'||prop==='torch'?0:6
+        const fan=birds.fans[base+Number(!forward)]
+        const wide=fan[0].length
+        const root=prop==='shield'?x+(forward?-4:4):forward?Math.min(x+6,cx-14):Math.max(x-4,cx+14)
+        const level=prop==='shield'?Math.min(y,63):Math.min(60,y+1)
+        draw(fan,root-(forward?wide-5:4),level,wide,fan.length,0,0,0)
+        return () => {}
+      }
       b.layer?.('sleeve')
       draw(back, left, top, w, h, 0, 0, 0, mirrored)
       return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
@@ -690,6 +709,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
       const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
       const closeFar = hand(rear, z, false),
         closeNear = hand(front, a, true)
+      if (wingPass === 'primaries') return
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0)
       b.grips?.([a, z])
@@ -709,6 +729,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
       const z: Point = [x + Math.round(w * 0.87), y + Math.round(h * 0.42)]
       const closeFar = hand(13, z, false),
         closeNear = hand(12, a, true)
+      if (wingPass === 'primaries') return
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0)
       b.grips?.([a, z])
@@ -724,7 +745,8 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
       const side = right ? -1 : 1
       const wrist = right ? near : far
       const reach = !right && (item === 'spear' || item === 'bow' || item === 'staff') && stance.farReach
-      const index = reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      const lamp = folded && (item==='torch'||item==='lantern')
+      const index = lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
       const distance =
         item === 'knife' || item === 'focus'
           ? -2
@@ -743,7 +765,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
       const dx = Math.round((reverse ? 1 - u : u) * w),
         dy = Math.round(v * h)
       const target =
-        wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard))
+        wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
       const x = clamp(target - dx, 2, 94 - w)
       const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
       const y = clamp(
@@ -753,6 +775,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
       )
       const socket: Point = [x + dx, y + dy]
       const close = hand(index, socket, right, !!reach)
+      if (wingPass === 'primaries') return
       b.layer?.('equipment')
       draw(tile, x, y, w, h, 0, 0, 0, reverse)
       b.grips?.([socket])

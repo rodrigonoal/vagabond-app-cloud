@@ -32,6 +32,10 @@ for (const ancestry of process.env.VAGABOND_MARK_REVIEW?.split(',') ?? []) {
           ...initialDecisions,
           ...base,
           heroClass: 'hunter',
+          ...(ancestry === 'harpy' && process.env.VAGABOND_PERCH && {
+            purchases: [{ id: 'longsword', quantity: 1 }],
+            weapons: [{item:'longsword', copy: 1, grip:'1h' as const,hand:'right' as const}],
+          }),
           appearance: normalizeAppearance(base, { ...defaults, beard: 'none', detail: 'plain' }),
         }
         await page.evaluate(

@@ -340,7 +340,7 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
       assert.equal(sha(JSON.stringify(cases)), revised.inputs)
       assert.equal(sha(current(replacement + '-replay.png')), revised.image)
     }
-    const corrections = ['flight','faces']
+    const corrections = ['flight','faces','perch']
       .map(stage => join(stage, id, 'pair-deltas.json.gz'))
       .filter(name => existsSync(join(sources, '..', name)))
       .map(loadCases)

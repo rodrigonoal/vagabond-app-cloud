@@ -503,7 +503,7 @@ const chinDrop: Record<Origin, [number, number]> = {
   'spark-kindled': [1, 1],
   human: [2, 1],
 }
-export function registration(id: Origin, head: number, slot: number, tile: Uint8Array[]) {
+export function registration(id: Origin, head: number, slot: number, tile: Uint8Array[], lift = 0) {
   const sex = Number(head >= 4)
   const [span, h, cx] = bodies[id][sex]
   const outfit = coats[id][slot]
@@ -512,7 +512,8 @@ export function registration(id: Origin, head: number, slot: number, tile: Uint8
     bird = id === 'harpy'
   const tail = ['fiend', 'draken', 'kobold', 'grimalkin'].includes(id)
   const foot = 91
-  const [x, y, l, ly, r, ry, syArm] = outfit
+  const [x, restingY, l, ly, r, ry, syArm] = outfit
+  const y = restingY - lift
   const [left, crown, right, chin, nx, ny, mx, my, cheekX, cheekY, ax, , jaw] = face
   const dx = x - ax,
     // Each cut has its own source chin. The same neck socket receives
