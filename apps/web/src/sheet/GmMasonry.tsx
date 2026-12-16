@@ -14,7 +14,7 @@ import { sceneDepth } from './gm-environment'
 type MasonryToken = Pick<GmToken, 'id' | 'scenery' | 'surface' | 'spellIce' | 'terrain' | 'symbol' | 'mapRole'
   | 'doorway' | 'x' | 'y' | 'width' | 'height' | 'footprint'> & { kind: string }
 
-export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>) {
+export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>, stoneHall = false) {
   const rails = new Map<string, 'fence' | 'palisade'>()
   const props=new Map<NonNullable<MasonryToken['scenery']>,GmPoint>()
   let cutaway=false
@@ -47,8 +47,8 @@ export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoi
       ;(gate ? openings : occupied).add(cell)
     }
   }
-  const masonry = props.has('cellBars')||props.has('pennant')||props.has('statue')||props.has('riverOne')||props.has('starOwl')||props.has('fiveLintel')
-  return { pieces, owners, occupied, openings, rails, decks, materials, props, cutaway, masonry }
+  const masonry = stoneHall||props.has('cellBars')||props.has('pennant')||props.has('statue')||props.has('riverOne')||props.has('starOwl')||props.has('fiveLintel')
+  return { pieces, owners, occupied, openings, rails, decks, materials, props, cutaway, masonry, stoneHall }
 }
 
 // Join a pair of materials along their exposed runs, including after a drag.
@@ -128,7 +128,7 @@ export function wallWindows(layout:ReturnType<typeof masonryLayout>,tokens:Mason
     if(!rear||!exposed(0))continue
     const {joins,along}=wallSection(layout,col,row)
     const post=(dy:number)=>joins(0,dy)&&!joins(-1,dy)&&!joins(1,dy)
-    if(bar&&along&&(!joins(-1,0)||!joins(1,0)||post(-1)||post(1)))
+    if((bar||layout.stoneHall)&&along&&(!joins(-1,0)||!joins(1,0)||post(-1)||post(1)))
       windows.push({id:sections.get(key)!,x:col+.45,y:row+.78,fixture:'sconce'})
     if(exposed(-1))continue
     const {count,span,image}=wallBays(layout,col,row,bar)
@@ -217,7 +217,7 @@ export function GmMasonry({ emission, layout, id, point, pitch = 1, focus = [], 
         <img className="gm-ale-sign" style={{ left: cells((sign+.5)*span) }}
           alt="" src="/environment/ale-sign.png" />}
       {corner && !layout.masonry && <img alt="" className="gm-end-post" data-obscures={obscures(1,rear ? 3 : 2)} src="/environment/oak-post.png" />}
-      {bar && rear && corner && <><img className="gm-sconce" alt="" src="/environment/sconce.png" /><GmEmission name="sconce" emission={emission?.get(id)}/></>}
+      {(bar || layout.stoneHall) && rear && corner && <><img className="gm-sconce" alt="" src="/environment/sconce.png" /><GmEmission name="sconce" emission={emission?.get(id)}/></>}
     </span>
   })}</>
   return <>{piece.points.map(({ x, y }) => {

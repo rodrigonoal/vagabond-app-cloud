@@ -21,7 +21,7 @@ import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { englishSkills } from '@vagabond/rulebook/locale'
 import { statusRules } from '@vagabond/rulebook/status'
 import { DiceResults } from '../sheet/DiceResults'
-import { GmMap } from '../sheet/GmMap'
+import { LeagueMap } from './LeagueMap'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import { leagueBurns, leagueFreezeSpeedPenalty, leaguePoison } from './combat-conditions'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
@@ -54,8 +54,6 @@ import { leagueDoorProfile } from './doors'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import '../sheet/gm.css'
 
-const noop = () => {}
-const saveMap = () => false
 type Submit = (command: LeagueBattleCommand) => boolean
 
 const reactionRows = gmRuleTables.find(({ id }) => id === 'reacao')!.rows
@@ -699,8 +697,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         }
       }} />
     <div className="league-combat-layout">
-      <GmMap previewOnly compactEnemyLabels encounter={map} heroes={heroes} edit={noop} saveUnderlay={saveMap}
-        selected={marker?.id} onSelect={noop} onPlace={noop} cancelPlacement={noop} onHeroAppearance={noop}
+      <LeagueMap compactEnemyLabels encounter={map} heroes={heroes} outdoors={!inRoom}
+        selected={marker?.id}
         movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}

@@ -170,7 +170,8 @@ export const environmentRecipes = {
       door(c-c%2,h-1,2)
       place('beacon',c-1,5)
       place('winch',east?c+1:c-2,5,'solid',east)
-      place('stoneSteps',east?3:w-5,h-5,'free')
+      // In a wide tower the steps rise inward along the flank.
+      place('stoneSteps',east?3:w-5,h-5,'free',w>17&&!east,w>17?[2,1]:undefined)
       place('streetlamp',3,3)
       place('streetlamp',w-4,3)
       place(pick({barrel:2,crate:2,chest:1}),east?w-4:3,h-5)

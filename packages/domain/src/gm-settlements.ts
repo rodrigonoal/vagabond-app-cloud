@@ -70,7 +70,10 @@ function castle(p: Plan) {
   place('statue', axis - 1, 1)
   for (const x of [axis - 2, axis + 1]) {
     place('pennant', x, 1)
-    place('stairs', x, 2, 'free')
+    // A broad dais can take opposing returns outside the processional aisle.
+    const left = x < axis
+    if (w < 20 || !place('stairs', x - Number(left), 2, 'free', !left, [2, 1]))
+      place('stairs', x, 2, 'free')
   }
   columns(4, h - 4, 3, range(3, 5))
   ground('wood', axis - 2, 1, 4, 1)

@@ -488,7 +488,7 @@
   },
   "aspect": {
     "source": "9ea310e94cd704ee576c0b860823683d4f0856516dc6b1711dc90c6397b9e8c1",
-    "prompt": "4d195f6de4d5c4825e29043f35eea1654240c6ef9cb4e62c90c8e1e65c4fb214",
+    "prompt": "e489ff2a03dc94b95c0ee74babeedebbf0fa58783c2f095be9293533867c57ea",
     "plates": {
       "bookshelf-side": {
         "width": 49,
@@ -549,7 +549,7 @@
   },
   "orthographic": {
     "source": "ce2dea38412487630a58fae2d9a2924e038f9250533f62efdb316f331ad4d54e",
-    "prompt": "e93ff25f1e86e428f266e288c414775b648c6ccd3eb273f0a5f8a07475f2843f",
+    "prompt": "e54ddbaf31013af7c3fcc00a7d299d899253494648cd959af4643f43d00adf70",
     "plates": {
       "table": {
         "width": 76,

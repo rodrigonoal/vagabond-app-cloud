@@ -21,7 +21,7 @@ export const facades: Record<string, Box[]> = {
     [125, 66, 139, 86],
     [41, 118, 56, 142],
     [125, 118, 139, 142],
-    [84, 35, 96, 46],
+    [86, 33, 95, 43],
   ],
   station: [
     [35, 109, 54, 143],
@@ -137,8 +137,15 @@ export function maskPixels(id: string, modes: PaneLight[], width: number, source
           g = source[i + 1],
           b = source[i + 2]
         if (!source[i + 3]) continue
+        // The small dormer was painted in shadow. Key its muted glass
+        // separately so its crossbars stay dark even when occupied.
+        const dormer = id === 'townhouse' && y <= 43
         if (
-          magic ? b < 185 || g < 141 || (id !== 'starOwl' && b < r + 6) : r < 209 || g < 98 || r < b + 18 || g < b + 8
+          dormer
+            ? r < 73 || g < 75
+            : magic
+              ? b < 185 || g < 141 || (id !== 'starOwl' && b < r + 6)
+              : r < 209 || g < 98 || r < b + 18 || g < b + 8
         )
           continue
         const f = g / 255

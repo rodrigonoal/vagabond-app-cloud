@@ -26,6 +26,31 @@ const house: GmToken = {
 }
 const light = { id: 'fixture', on: true, color: '#aa33ff', appearance: 'orb', squares: 2.5 } as const
 describe('GM light sources', () => {
+  it('lights the altar from its candle in darkness and respects explicit overrides in both views', () => {
+    const encounter = initialGmTable().sessions[0].encounters[0]
+    encounter.lighting = night
+    encounter.surface = 'stone'
+    const altar: GmToken = { ...house, scenery: 'altar', height: 1, publication: { visible: true, showTerrain: true } }
+    for (const [options, feet] of [
+      [{}, 5],
+      [{ windowLight: false }, 0],
+      [{ lights: [] }, 0],
+      [{ lights: [{ id: 'candle-basic', on: false }] }, 0],
+      [{ lights: [{ id: 'candle', on: true }] }, 5],
+      [{ lights: [{ id: 'candle', on: true, band: 'near' }] }, 30],
+    ] as [Partial<GmToken>, number][]) {
+      encounter.tokens = [{ ...altar, ...options }]
+      if (options.lights) expect(validSources(options.lights)).toBe(true)
+      const scene = projectGmScene({ encounter, heroes: [] }, initialGmPresentationSettings, 'pt')
+      for (const actors of [encounter.tokens, scene.tokens]) {
+        const field = illumination(12, 9, actors, undefined, 'dark')
+        expect(field.emitters.map((e) => e.feet)).toEqual(feet ? [feet] : [])
+        expect(field.at({ x: 3, y: 3 }).condition).toBe(feet ? 'lit' : 'dark')
+        expect(field.at({ x: 3, y: 4 }).condition).toBe(feet === 30 ? 'lit' : 'dark')
+        expect(emissionFor(actors[0], night, !!feet).panes).toEqual([feet ? 'warm' : 'closed'])
+      }
+    }
+  })
   it('round trips the visual controls, bounded custom radii and stationary sources without publishing extinguished lights', () => {
     const table = initialGmTable()
     const encounter = table.sessions[0].encounters[0]

@@ -106,7 +106,7 @@
 
 /* Allow an upright back course above the first row. The grid bounds still
    describe the playable floor exactly. */
-.gm-desk .gm-map-scroll[data-diorama] {
+:is(.gm-desk, .ruinous-league) .gm-map-scroll[data-diorama] {
   padding-block: calc(var(--gm-cell) * var(--gm-clearance,1.6)) calc(var(--gm-cell) * .4);
   background: radial-gradient(ellipse at 50% 45%, #564453, #302837 72%, #231d2b);
 }
@@ -417,7 +417,7 @@
 
 /* The scene margin is visual overflow. Its box stays exactly the size of
    the board so neither the scroll range nor fit-to-map includes the art. */
-.gm-desk .gm-map-scroll[data-diorama][data-surroundings],
+:is(.gm-desk, .ruinous-league) .gm-map-scroll[data-diorama][data-surroundings],
 .gm-public-stage[data-diorama][data-surroundings] { background: #191822; }
 [data-surroundings] > .gm-grid[data-diorama][data-surface] {
   box-shadow: none;

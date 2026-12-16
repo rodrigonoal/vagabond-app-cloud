@@ -60,10 +60,11 @@ export function useSceneArt(
   profiles?: Map<number, string | undefined>,
   columns = Infinity,
   ground?: import('./GmRelief').Ground,
+  stoneWalls = false,
 ) {
   return useMemo(() => {
     const pitch = scenePitch(diorama)
-    const masonry = masonryLayout(hex ? [] : tokens, moving)
+    const masonry = masonryLayout(hex ? [] : tokens, moving, stoneWalls)
     const positioned = tokens.map((t) => ({ ...t, ...moving?.get(t.id) }))
     const profileOf = (t: Piece) => (t.sprite && 'id' in t.sprite ? t.sprite.id : profiles?.get(t.id))
     const poses = new Map<number, NonNullable<ReturnType<typeof monsterPose>>>()
@@ -217,5 +218,5 @@ export function useSceneArt(
         if (variants.get(t.id)?.clutter)
           panes.push({ id: t.id, x: t.x + (t.width ?? 1) * 0.65, y: t.y + (t.height ?? 1) - 0.35, fixture: 'lantern' })
     return { actors, clearance, gutter, piece, floor, contacts, panes }
-  }, [tokens, hex, diorama, surface, moving, profiles, columns, ground])
+  }, [tokens, hex, diorama, surface, moving, profiles, columns, ground, stoneWalls])
 }

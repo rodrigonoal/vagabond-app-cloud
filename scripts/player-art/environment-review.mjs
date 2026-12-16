@@ -7,7 +7,8 @@ import { resolve } from 'node:path'
 
 import { inspectPair } from './environment-parity.mjs'
 
-const paired=!!process.env.GM_PAIRED
+const details=!!process.env.GM_DETAILS
+const paired=details || !!process.env.GM_PAIRED
 const out = resolve('test-results-art', process.env.STUDY || 'offline')
 mkdirSync(out, { recursive: true })
 const host = await preview({ root: resolve('apps/web'), preview: { host: '127.0.0.1', port: 0 } })
@@ -77,11 +78,11 @@ try {
       // benchmark relief, then stress high and sunken surfaces separately.
       if(coherence){
         const b=draft.board
-        const ambient=seed===32?'lit':seed===49?'dim':'dark'
+        const ambient=seed===32||seed===5?'lit':seed===49?'dim':'dark'
         b.lighting={profile:name==='jungle'?'jungle':b.lighting?.profile??'dungeon',level:'atmospheric',ambient}
         const party=b.tokens.filter(t=>t.kind==='hero')
         if(!party.length)throw Error('Missing carriers')
-        if(seed!==32){
+        if(seed!==32 && seed!==5){
           const level=seed===49?2:-1
           if(b.relief?.length) b.relief=b.relief.map(({trim,...c})=>({...c,level}))
           else {
@@ -107,6 +108,19 @@ try {
           b.tokens.push(piece)
         }
         b.enemies=[]
+      }
+      if(${details} && name==='dungeon'){
+        // Exercise both axes of a closed door and the unstyled arch
+        // fallback on a disposable copy of a generated encounter.
+        let side=false
+        for(const t of draft.board.tokens.filter(t=>t.door)){
+          if(t.y===0){delete t.doorway;continue}
+          if(t.y===draft.board.rows-1 || (!side && t.height>1)){
+            t.door='closed'
+            t.terrain='wall'
+            if(t.height>1)side=true
+          }
+        }
       }
       if(${paired}) for(const t of draft.board.tokens)t.publication={visible:true,showTerrain:true}
       const saved=gmBackup(table)
@@ -172,7 +186,7 @@ try {
     `})
   }
   for (const name of names) {
-    for (const [index, seed] of (coherence ? [32, 49, 106] : [32, 7, 19, 49, 81, 106, 13, 42, 64, 97])
+    for (const [index, seed] of (details ? [name==='sweetWorkshop'?5:32] : coherence ? [32, 49, 106] : [32, 7, 19, 49, 81, 106, 13, 42, 64, 97])
       .slice(0, Number(process.argv[3] || 10))
       .entries()) {
       const size = coherence
@@ -247,6 +261,18 @@ try {
               process.exitCode=1
             })
             await page.screenshot({path:out+'/'+name+'-'+seed+(wide?'-wide':'')+'.jpg',quality:90})
+          }
+          if(details && name==='dungeon'){
+            entry.tactical=await page.evaluate(async()=>{
+              const main=document.querySelector('body > main')
+              const button=Array.from(main.querySelectorAll('button')).find(b=>/Tática|Tactical/.test(b.textContent))
+              button.click()
+              await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+              const art=[...main.querySelectorAll('.gm-masonry img')]
+              await Promise.all(art.map(im=>im.decode()))
+              return [...new Set(art.map(im=>im.src.split('/').pop().split('.')[0]))]
+            })
+            await page.screenshot({path:out+'/doors.jpg',clip:{x:0,y:0,width:900,height:520}})
           }
           if(entry.fit && entry.wide && entry.fit.width.some((w,i)=>w<=entry.wide.width[i]))throw Error('Zoom did not change '+name+' '+seed)
           continue

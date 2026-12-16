@@ -99,7 +99,8 @@ type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'sp
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview,
   movementCells, onMeasureDestination, rangeCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
-  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
+  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, previewProjection, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
+  previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
   previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
   onPreviewCell?: (point: Square, item?: GmToken) => boolean
   concealedCells?: readonly Square[]
@@ -200,8 +201,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const settings = encounter.grid ?? defaultGmGrid
   const hex = settings.mode === 'hex'
   const [angled, setAngled] = useState(false)
-  const supportsDiorama = sizedParticipants && !hex && !previewOnly
-  const diorama = angled && supportsDiorama
+  const supportsDiorama = !hex && (previewOnly ? !!previewProjection : sizedParticipants)
+  const diorama = (previewProjection?.diorama ?? angled) && supportsDiorama
   const pitch = scenePitch(diorama)
   const ground=useGround(hex||encounter.underlay?undefined:encounter.relief,pitch)
   const [elevationOverlay,setElevationOverlay]=useState(false)
@@ -262,7 +263,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     gmHeroForm(encounter,token.heroId)?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)])),[encounter,enemiesById])
   const [coverage,setCoverage]=useState(false)
   const light=useIllumination(encounter.columns,encounter.rows,encounter.tokens,ground,encounter.lighting,heroesById,previewById,east,mapProfiles)
-  const { actors, clearance, gutter, floor, piece, contacts, panes } = useSceneArt(encounter.tokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground)
+  const { actors, clearance, gutter, floor, piece, contacts, panes } = useSceneArt(encounter.tokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
     : heroesById.get(heroId)
@@ -687,7 +688,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     return () => onAreaPreview()
   }, [completeArea, onAreaPreview])
   const baseCell = previewOnly
-    ? Math.max(1, Math.min((availableWidth - 4) / size.width, (availableHeight - 4) / size.height))
+    ? Math.max(1, Math.min((availableWidth - 4) / (size.width + 2 * gutter), (availableHeight - 4) / (size.height * pitch + (diorama ? clearance + .4 : 0))))
     : Math.max(sizedParticipants ? 34 : 28, availableWidth / size.width)
   const cellSize = baseCell * zoom
   const camera = () => {
@@ -715,7 +716,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         y: mapFraction(center.y, bounds.top, bounds.height),
       } }
     }
-    setAngled(next)
+    if (previewProjection) previewProjection.change(next)
+    else setAngled(next)
   }
   const zoomTo = (value: number, point?: Square, from?: Square) => {
     const target = viewport.current
@@ -1028,10 +1030,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           <button type="button" className="gm-button" aria-label={label.pan} aria-pressed={tool === 'pan'}
             onClick={() => changeTool(tool === 'pan' ? 'move' : 'pan')}><Hand size={16} aria-hidden="true" /></button>
         </HelperText>}
-        {!hex && (sizedParticipants || previewOnly) && <button className="gm-button" type="button" aria-pressed={showFinds}
+        {!hex && (sizedParticipants || previewOnly) && (!previewProjection || !!encounter.discoveries?.length) && <button className="gm-button" type="button" aria-pressed={showFinds}
           onClick={()=>setShowFinds(!showFinds)}>{t('Descobertas','Discoveries')}</button>}
         {!footerSwitch && viewSelector}
-        {(!compact||previewOnly)&&supportsDiorama&&!encounter.underlay&&<GroundControls coverage={coverage} setCoverage={setCoverage} board={encounter} edit={edit} overlay={elevationOverlay} setOverlay={setElevationOverlay} jump={jump} setJump={setJump} diorama={diorama}/>}
+        {diorama && previewProjection?.controls}
+        {!previewOnly&&!compact&&supportsDiorama&&!encounter.underlay&&<GroundControls coverage={coverage} setCoverage={setCoverage} board={encounter} edit={edit} overlay={elevationOverlay} setOverlay={setElevationOverlay} jump={jump} setJump={setJump} diorama={diorama}/>}
         {(previewOnly || sizedParticipants) && cameraControls}
         {!previewOnly && compact && <button type="button" className="gm-button gm-map-tools-toggle" ref={mapToolsToggle}
           aria-label={t('Ferramentas do mapa', 'Map tools')} aria-expanded={mapToolsOpen} aria-controls="gm-map-tool-panel"
