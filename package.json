@@ -26,6 +26,7 @@
     "preview": "npm run preview --workspace @vagabond/web --",
     "build:api": "node scripts/build-api.mjs",
     "measure": "node --import tsx scripts/measure-session.mjs",
+    "measure:generation": "node --import tsx scripts/measure-generation.mjs",
     "measure:sheet": "node --import tsx scripts/measure-sheet.mjs",
     "measure:soak": "node --import tsx scripts/soak-session.mjs",
     "review:surfaces": "node --import tsx scripts/review-surfaces.mjs"
