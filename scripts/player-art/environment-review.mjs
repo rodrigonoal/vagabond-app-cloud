@@ -46,7 +46,7 @@ try {
     const heroes=party(), nothing=()=>{}
     Object.assign(window,{gmEnvironments:[...gmEnvironments,'snow','fishing'],study,view})
     let board,root
-    function study({name,seed,size}){
+    function study({name,seed,size,coherence}){
       const variant=name==='snow'||name==='fishing'?name:undefined
       const environment=variant==='snow'?'woodlandCamp':variant?'sailingShip':name
       const layout={environment,variant}
@@ -58,6 +58,28 @@ try {
       const table=initialGmTable()
       table.heroes=heroes
       table.sessions[0].encounters[0]=draft.board
+      // Review-only edits use the ordinary save/load path. Keep the
+      // benchmark relief, then stress high and sunken surfaces separately.
+      if(coherence){
+        const b=draft.board
+        const ambient=seed===32?'lit':seed===49?'dim':'dark'
+        b.lighting={profile:b.lighting?.profile??'dungeon',level:'atmospheric',ambient}
+        const party=b.tokens.filter(t=>t.kind==='hero')
+        if(!party.length)throw Error('Missing carriers')
+        if(seed!==32){
+          const level=seed===49?2:-1
+          if(b.relief?.length) b.relief=b.relief.map(({trim,...c})=>({...c,level}))
+          else {
+            const {x,y}=party[0]
+            b.relief=[]
+            for(let u=Math.max(0,x-1);u<=Math.min(b.columns-1,x+1);u++)
+            for(let v=Math.max(0,y-1);v<=y;v++)
+              if(!b.tokens.some(t=>t.terrain==='wall'&&gmFootprintsOverlap(t,{x:u,y:v})))
+                b.relief.push({x:u,y:v,level,material:'stone',walkable:true,rim:'climb',...(u===x&&v===y&&{edges:{south:'stairs'}})})
+          }
+          for(const [i,t] of party.slice(0,seed===49?1:2).entries())t.lights=[{id:i?'torch-frigidflame':'torch-basic',on:true}]
+        }
+      }
       const saved=gmBackup(table)
       localStorage.setItem(gmStorageKey,saved)
       board=readGmBackup(localStorage.getItem(gmStorageKey)).sessions[0].encounters[0]
@@ -107,56 +129,95 @@ try {
     body > main .gm-map-scroll{position:fixed!important;inset:0 auto auto 0!important;width:900px!important;height:520px!important;max-height:none!important;z-index:500;background:#ded6c9}
   `,
   })
+  if (process.env.GM_NEUTRAL)
+    await page.evaluate(() => localStorage.setItem('vagabond-gm-map-labels', JSON.stringify({ neutral: true })))
   const names = (await page.evaluate(() => window.gmEnvironments)).filter((s) =>
     new RegExp(process.argv[2] || '.').test(s),
   )
   const report = []
+  const coherence = !!process.env.GM_COHERENCE
   for (const name of names) {
-    for (const [index, seed] of [32, 7, 19, 49, 81, 106, 13, 42, 64, 97]
+    for (const [index, seed] of (coherence ? [32, 49, 106] : [32, 7, 19, 49, 81, 106, 13, 42, 64, 97])
       .slice(0, Number(process.argv[3] || 10))
       .entries()) {
-      const size = ['medium', 'small', 'medium', 'large', 'medium', 'medium', 'small', 'large', 'medium', 'veryLarge'][
-        index
-      ]
+      const size = coherence
+        ? seed === 49
+          ? 'large'
+          : 'medium'
+        : ['medium', 'small', 'medium', 'large', 'medium', 'medium', 'small', 'large', 'medium', 'veryLarge'][index]
       const entry = await page
-        .evaluate((args) => window.study(args), { name, seed, size })
+        .evaluate((args) => window.study(args), { name, seed, size, coherence })
         .catch((error) => {
           console.error(error.message)
           process.exitCode = 1
         })
       if (!entry) continue
       report.push(entry)
-      for (const populated of [true, false]) {
-        await page.evaluate(async (populated) => {
-          window.view(populated)
-          const main = document.querySelector('body > main')
-          const button = Array.from(main.querySelectorAll('button')).find((b) => b.textContent === 'Diorama')
-          if (button.getAttribute('aria-pressed') !== 'true') button.click()
-          const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
-          await frame()
-          main.querySelector('[aria-label="Ajustar e centralizar mapa"]').click()
-          await frame()
-          await Promise.all([...main.querySelectorAll('img')].map((img) => img.decode()))
-          await frame()
-          const top = main.querySelector('.gm-map-scroll').getBoundingClientRect().top
-          for (const ridge of main.querySelectorAll('.gm-rock-bed img')) {
-            const rect = ridge.getBoundingClientRect()
-            if (!rect.width || rect.top < top - 1) throw Error('Hidden or clipped rock at ' + rect.top)
-          }
-        }, populated)
-        if(populated&&index===0&&process.env.GM_RELIEF_TIMINGS){
-          entry.render=await page.evaluate(()=>{
-            const results={}
-            for(const flat of [true,false]){
-              window.flat=flat
-              const times=[]
-              for(let i=0;i<15;i++){
-                const t=performance.now()
+      for (const populated of coherence ? [true] : [true, false]) {
+        await page.evaluate(
+          async ({ populated, zoomOut }) => {
+            window.view(populated)
+            const main = document.querySelector('body > main')
+            const button = Array.from(main.querySelectorAll('button')).find((b) => b.textContent === 'Diorama')
+            if (button.getAttribute('aria-pressed') !== 'true') button.click()
+            const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+            await frame()
+            main.querySelector('[aria-label="Ajustar e centralizar mapa"]').click()
+            await frame()
+            for (let step = 0; step < zoomOut; step++) {
+              main.querySelector('[aria-label="Diminuir zoom"]').click()
+              await frame()
+            }
+            await Promise.all([...main.querySelectorAll('img')].map((img) => img.decode()))
+            await frame()
+            const top = main.querySelector('.gm-map-scroll').getBoundingClientRect().top
+            for (const ridge of main.querySelectorAll('.gm-rock-bed img')) {
+              const rect = ridge.getBoundingClientRect()
+              if (!rect.width || rect.top < top - 1) throw Error('Hidden or clipped rock at ' + rect.top)
+            }
+          },
+          { populated, zoomOut: Number(process.env.GM_REVIEW_ZOOM_OUT || 0) },
+        )
+        const margin = await page.locator('body > main .gm-map-scroll').getAttribute('data-surroundings')
+        if (populated) entry.surroundings = margin
+        if (process.env.GM_NEUTRAL && margin) throw Error('Neutral setting ignored')
+        if (margin)
+          await page.evaluate(async () => {
+            const nodes = document.querySelectorAll('body > main .gm-surroundings image')
+            await Promise.all(
+              [...new Set([...nodes].map((n) => n.getAttribute('href')))].map(async (src) => {
+                const img = new Image()
+                img.src = src
+                await img.decode()
+              }),
+            )
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+          })
+        if (populated) {
+          await page.waitForFunction(
+            () =>
+              document.querySelectorAll('body > main canvas[data-miniature]').length >= 3 &&
+              [...document.querySelectorAll('body > main canvas.pixel-sprite')].every((c) => {
+                const ctx = c.getContext('2d')
+                return ctx && ctx.getImageData(0, 0, c.width, c.height).data.some((a, i) => i % 4 === 3 && a)
+              }),
+          )
+          entry.lights = await page.locator('body > main [data-emitter]').count()
+          if (coherence && entry.lights !== index) throw Error('Review lights missing for ' + name)
+        }
+        if (populated && index === 0 && process.env.GM_RELIEF_TIMINGS) {
+          entry.render = await page.evaluate(() => {
+            const results = {}
+            for (const flat of [true, false]) {
+              window.flat = flat
+              const times = []
+              for (let i = 0; i < 15; i++) {
+                const t = performance.now()
                 window.view(true)
                 document.querySelector('body > main .gm-grid').getBoundingClientRect()
-                if(i>=3) times.push(performance.now()-t)
+                if (i >= 3) times.push(performance.now() - t)
               }
-              results[flat?'flatMs':'reliefMs']=times.sort((a,b)=>a-b)[6]
+              results[flat ? 'flatMs' : 'reliefMs'] = times.sort((a, b) => a - b)[6]
             }
             return results
           })
@@ -166,6 +227,15 @@ try {
           quality: 90,
           clip: { x: 0, y: 0, width: 900, height: 520 },
         })
+        if (process.env.GM_NEUTRAL && coherence) {
+          const style = await page.addStyleTag({ content: 'body > main .gm-map-scroll{background:#302837!important}' })
+          await page.screenshot({
+            path: out + '/' + name + '-' + seed + '-matte.jpg',
+            quality: 90,
+            clip: { x: 0, y: 0, width: 900, height: 520 },
+          })
+          await style.evaluate((node) => node.remove())
+        }
       }
     }
     writeFileSync(out + '/' + name + '.json', JSON.stringify(report.filter((row) => row.name === name)))

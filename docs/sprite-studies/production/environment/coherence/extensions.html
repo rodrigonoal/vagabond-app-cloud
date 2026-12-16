@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entorno · Mesa do Mestre</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:2.6vw;background:#18161e;color:#f8eed8;max-width:1700px;font:16px/1.5 system-ui}
+header{margin-bottom:2rem}h1,h2{font-family:Georgia,serif;font-weight:400;margin:0 0 .4em}h1{font-size:clamp(2rem,4vw,4rem)}h2{font-size:1.75rem;margin-top:1.7em}p{color:#d2c8bc;max-width:78ch;margin:.4rem 0 1rem}
+a,summary,b{color:#ebc488}summary{cursor:pointer;padding:1em 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:1rem}
+figure{margin:0}img{border:1px solid #554953;border-radius:4px;width:100%;display:block}figcaption{padding:0 0 .5em;font-size:.92em}details{border-top:1px solid #514550}
+form{display:flex;flex-wrap:wrap;gap:18px;margin:1.5em 0}label{display:grid;gap:4px;font-size:.92em;color:#d9c9ae}select{font:inherit;background:#322b37;color:#fff4de;padding:.6em 2em .6em .7em;border:1px solid #876f59;border-radius:4px}details img{max-width:1215px;margin:0 auto 2em}#compare img{aspect-ratio:900/520}
+header{margin-bottom:1em}h1{font-size:clamp(2rem,4vw,3rem)}
+body{max-width:1460px;padding:2vw}form{align-items:flex-end;margin-bottom:1.2em}
+#reason{min-height:3em}#wide{max-width:960px;margin:1.5em auto}img{aspect-ratio:900/520}
+#compare{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){#compare{grid-template-columns:1fr}}
+</style>
+<header><b>VAGABOND · MESA DO MESTRE</b><h1>Além da grade</h1>
+<p>A linha fina delimita o terreno jogável. O entorno acompanha o mapa ao mover ou ampliar. Em <b>Rótulos do mapa</b>, marque <b>Fundo neutro no Diorama</b> para desligar as extensões nas duas janelas.</p></header>
+<form>
+<label>Ambiente<select id="location"><option value="railStation" data-note="Os trilhos e o tablado continuam no mesmo nível, inclusive sob a locomotiva. A estação permanece a céu aberto.">Estação</option><option value="cave" data-note="A pedra da borda se prolonga em afloramentos escuros. O contorno claro marca o limite de jogo.">Caverna</option><option value="forest" data-note="A trilha continua entre grupos de árvores e arbustos com menos contraste.">Floresta</option><option value="sailingShip" data-note="O padrão de água usa a mesma origem e escala dos dois lados da borda.">Navio</option><option value="desert" data-note="A areia se prolonga até escurecer. Restam poucos afloramentos de arenito.">Deserto</option><option value="snow" data-note="A trilha e a neve continuam entre pinheiros baixos.">Neve</option><option value="tavern" data-note="As paredes e o telhado recortado definem o salão. O espaço exterior fica neutro.">Taverna</option><option value="richDistrict" data-note="O panorama de telhados saiu. Prolongar cada pequeno canteiro criava faixas e falsas ruas, então o entorno fica neutro.">Bairro urbano</option><option value="temple" data-note="O salão fechado fica sobre fundo neutro. Os santuários a céu aberto acompanham a vegetação do terreno.">Templo</option><option value="railCarriage" data-note="O entorno é neutro. A extensão dos trilhos fica reservada aos trechos que chegam à borda do mapa.">Vagão</option><option value="bank" data-note="A água sai pela borda exata da margem e se curva ao afastar-se do mapa.">Margem do rio</option><option value="swamp" data-note="A água e as passarelas seguem os contornos do mapa. Mangues e juncos acompanham as margens.">Pântano</option><option value="iceCave" data-note="A rocha escura conecta os trechos de gelo e os afloramentos nevados.">Caverna de gelo</option><option value="snowStreet" data-note="A neve e o calçamento acompanham a rua, sem prédios além da grade.">Rua nevada</option></select></label>
+<label>Luz e semente<select id="variant">
+<option value="32">Luz plena · 32</option>
+<option value="49">Penumbra · 49</option>
+<option value="106">Escuridão · 106</option></select></label>
+</form>
+<p id="reason"></p>
+<section id="compare">
+<figure><figcaption>Antes · fundo ilustrado</figcaption><a><img id="old" alt="Fundo anterior"></a></figure>
+<figure><figcaption>Agora · vista ajustada</figcaption><a><img id="new" alt="Entorno atualizado"></a></figure>
+</section>
+<figure id="wide"><figcaption>Agora · dois passos de zoom para trás</figcaption><a><img id="distant" alt="Margem visível com o zoom afastado"></a></figure>
+<p>As capturas de cada par usam a mesma semente e escala. Algumas imagens anteriores precedem a atualização das miniaturas. Clique na imagem para vê-la no tamanho original.</p>
+<script>
+const choose = document.querySelector('#location')
+function render(){
+  const key = choose.value+'-'+document.querySelector('#variant').value
+  document.querySelector('#reason').textContent = choose.selectedOptions[0].dataset.note
+  for (const id of ['old','new','distant']) {
+    const img = document.getElementById(id)
+    img.parentNode.href = img.src = 'margins/'+key+'-'+id+'.jpg'
+  }
+}
+document.querySelector('form').addEventListener('change',render)
+render()
+</script>
+</html>
