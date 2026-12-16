@@ -397,6 +397,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       cascade: {rings: [14, 'eye', 16, 6], paint: [6, 'eye', 7, 2, 6], scar: [8, 'eye', 7, 0, 6]},
     },
   ],
+  'dwarf': [
+    {
+      braids: {rings: [14, 'eye', 21, 6], freckles: [9, 'eye', 4, 4, 6], scar: [8, 'eye', 5, 0, 6]},
+      bare: {rings: [14, 'eye', 19, 7], freckles: [9, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 0, 6]},
+      crop: {rings: [14, 'eye', 20, 6], freckles: [9, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      tied: {rings: [14, 'eye', 19, 7], freckles: [9, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      highFan: {rings: [14, 'eye', 18, 7], freckles: [9, 'eye', 6, 4, 6], scar: [8, 'eye', 6, 0, 6]},
+      wildWaves: {rings: [14, 'eye', 18, 7], freckles: [9, 'eye', 6, 4, 6], scar: [8, 'eye', 6, 0, 6]},
+    },
+    {
+      sweep: {rings: [14, 'eye', 16, 6], freckles: [9, 'eye', 6, 4, 6], scar: [8, 'eye', 6, 3, 6]},
+      braids: {rings: [14, 'eye', 16, 7], freckles: [9, 'eye', 5, 5, 6], scar: [8, 'eye', 5, 3, 6]},
+      curls: {rings: [14, 'eye', 20, 5], freckles: [9, 'eye', 2, 5, 6], scar: [8, 'eye', 4, 3, 6]},
+      tied: {rings: [14, 'eye', 17, 5], freckles: [9, 'eye', 2, 5, 6], scar: [8, 'eye', 4, 3, 6]},
+      croppedTuft: {rings: [14, 'eye', 16, 9], freckles: [9, 'eye', 4, 5, 6], scar: [8, 'eye', 5, 3, 6]},
+      cloudCurls: {rings: [14, 'eye', 21, 5], freckles: [9, 'eye', 1, 5, 6], scar: [8, 'eye', 3, 4, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {

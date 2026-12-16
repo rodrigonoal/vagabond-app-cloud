@@ -1,0 +1,31 @@
+{
+  "id": "dwarf",
+  "samples": 960,
+  "browser": 48,
+  "images": {
+    "before.json": "3fc82ae96e27d28c81a122b522a2c7a15ba13ad154075f9b07ce26a3b9a0ac3e",
+    "before.png": "e8e7e6b44a2a7168a53eb2421af4d43b31cf997d9f9f92c3af883f31cad0a825",
+    "before-1.png": "e4b4a8244b47230857393e197ea84a0d6cf5f2353b38c34b92f5d455cc59042a",
+    "before-2.png": "3f761843e5b3a8f96cca9698dbdde4037021b4b3cdf8c8c7ed4a334b1c6a159c",
+    "before-3.png": "e3b255b4cfb809d5a35c3f1306b3b603f18c7e6166244c640deca6a8732d5908",
+    "native.json": "47afb875b3107e350f6e3e370c2b67807806325d1898f0b3a7c7dd60bf6ba43c",
+    "native.png": "2ca095baeb42391ad549c6bb59c0a186d4ab6928b15be5817501967c0713d394",
+    "native-1.png": "0c2422b520837ac70f199425b741712980cc46caf9ddd9d492700a793d541fec",
+    "native-2.png": "8ae9382f4819ae8a6e72a88b81b5033b43ba53d4cb58890a7071b23c0d24bd7d",
+    "native-3.png": "a398ba4d9532def68eefa7d27c0ca3e1572e2462b2fe427c9266bfcdee07d2af",
+    "gm.png": "c1b7fbd49e863248ba3d2ac04fcb920a9a853e93776b390e7c888592909b48d6",
+    "masculine.png": "f1d9774083fb7d907c7be0abbe093fd37d53a061626ce9a81520c4c928679388",
+    "feminine.png": "e4f039559d337c3f6b3980d4617f4fd5099306e5a53fd47d222946b5af496500"
+  },
+  "history": {
+    "additions": {
+      "inspection": "fb5b9e3d86ab3ab0830565a8248626be82d795449c069e3989b7e6bf49766505",
+      "review": "035f2fc8542c7aef0c36600b45e3fb37972976337e670f81b9baaf9a56f38d83"
+    },
+    "laurewind": {
+      "inspection": "ce15bec26f4b23561016872246c111ebd7d421781f050069019a7499779e875e",
+      "review": "a793e358fa59d460ba6f64ca235c18ec00947f669215db01a52fd4091cee31df"
+    }
+  },
+  "note": "Freckles were concentrated on the tip of the nose. Moved them to exposed cheek between eyebrow and beard. Shorter scars retain their diagonal. The lobe on cloud curls is seven pixels to the right of the old target. Inspected open hoops and all seven jaw choices."
+}
