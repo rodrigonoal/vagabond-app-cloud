@@ -1,0 +1,122 @@
+[
+  {
+    "name": "castle",
+    "seed": 32,
+    "role": "gm",
+    "sha": "a75ea5c698cefad5f247f3614ed8c88570fdf935aa43edd519bb6cc9ce7117f9",
+    "cell": "35.083333333333336px",
+    "tokens": 7,
+    "terrain": 48,
+    "access": 3,
+    "lights": 7,
+    "errors": []
+  },
+  {
+    "name": "castle",
+    "seed": 32,
+    "role": "player",
+    "sha": "a75ea5c698cefad5f247f3614ed8c88570fdf935aa43edd519bb6cc9ce7117f9",
+    "cell": "87.25px",
+    "tokens": 7,
+    "terrain": 48,
+    "access": 3,
+    "lights": 7,
+    "errors": []
+  },
+  {
+    "name": "pit",
+    "seed": 32,
+    "role": "gm",
+    "sha": "242ac91de7653f988d9ce89f8b5d061b2893455d7468c57763028fae752a8f20",
+    "cell": "35.083333333333336px",
+    "tokens": 7,
+    "terrain": 37,
+    "access": 2,
+    "lights": 7,
+    "errors": []
+  },
+  {
+    "name": "pit",
+    "seed": 32,
+    "role": "player",
+    "sha": "242ac91de7653f988d9ce89f8b5d061b2893455d7468c57763028fae752a8f20",
+    "cell": "87.25px",
+    "tokens": 7,
+    "terrain": 37,
+    "access": 2,
+    "lights": 7,
+    "errors": []
+  },
+  {
+    "name": "woodlandCamp",
+    "seed": 32,
+    "role": "gm",
+    "sha": "45c0f33fd322baa283c90209e142c707d4375803eb63d7a182f5afb9274f7e1a",
+    "cell": "35.083333333333336px",
+    "tokens": 78,
+    "terrain": 12,
+    "access": 1,
+    "lights": 36,
+    "errors": []
+  },
+  {
+    "name": "woodlandCamp",
+    "seed": 32,
+    "role": "player",
+    "sha": "45c0f33fd322baa283c90209e142c707d4375803eb63d7a182f5afb9274f7e1a",
+    "cell": "87.25px",
+    "tokens": 78,
+    "terrain": 12,
+    "access": 1,
+    "lights": 36,
+    "errors": []
+  },
+  {
+    "name": "tavern",
+    "seed": 32,
+    "role": "gm",
+    "sha": "685a38456b5b43ceb01c7f026eff31e615f0acb4219c490002568310d1f7654c",
+    "cell": "34px",
+    "tokens": 35,
+    "terrain": 12,
+    "access": 1,
+    "lights": 40,
+    "errors": []
+  },
+  {
+    "name": "tavern",
+    "seed": 32,
+    "role": "player",
+    "sha": "685a38456b5b43ceb01c7f026eff31e615f0acb4219c490002568310d1f7654c",
+    "cell": "87.25px",
+    "tokens": 35,
+    "terrain": 12,
+    "access": 1,
+    "lights": 40,
+    "errors": []
+  },
+  {
+    "name": "cave",
+    "seed": 32,
+    "role": "gm",
+    "sha": "222c7cfae2bf127e19080e91f42f847e148865aa285ded516f5353fb2ce1f5fe",
+    "cell": "35.083333333333336px",
+    "tokens": 33,
+    "terrain": 12,
+    "access": 1,
+    "lights": 23,
+    "errors": []
+  },
+  {
+    "name": "cave",
+    "seed": 32,
+    "role": "player",
+    "sha": "222c7cfae2bf127e19080e91f42f847e148865aa285ded516f5353fb2ce1f5fe",
+    "cell": "99.71428571428571px",
+    "tokens": 28,
+    "terrain": 12,
+    "access": 1,
+    "lights": 18,
+    "errors": []
+  }
+]
