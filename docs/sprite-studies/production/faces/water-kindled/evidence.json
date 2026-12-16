@@ -1,0 +1,25 @@
+{
+  "id": "water-kindled",
+  "samples": 144,
+  "browser": 48,
+  "images": {
+    "before.json": "7f2c2d1d93a3d194160b9b50079a52d639924aa7339580115407a656c4b9e927",
+    "before.png": "95945e488094ca0a8400a04222e6d46b24f0a364d3be1733bd167888f88fd844",
+    "native.json": "b1547f07d4d8b36691787798cb7db479ae7416c2dc34edd40c0efaabeefd5b82",
+    "native.png": "1ecfebaf8b076551db150a79663f13adbdcc99743a754fa2cb9a1320a52895cc",
+    "gm.png": "9ada67d224b4b882468e0518e8c9e8eaabd4266a85f0931ddce4211d420e24ee",
+    "masculine.png": "ae0fe01e59e997b4399a842699701349e79c63ec333858833faa752a8487b928",
+    "feminine.png": "d46a537614fefe4000d561547cc9c55797fcf2d6098d5441ea237cf8247761a0"
+  },
+  "history": {
+    "additions": {
+      "inspection": "0233325cc61d8a5332a0d24c56bbe23dead437d3d8c0ddd7379a822e452b68f6",
+      "review": "aa86f4eee22384206bb6682de8674a3f00a8e455336c15748d98c11a3dd1b74f"
+    },
+    "laurewind": {
+      "inspection": "ca503ce802a56f72964c5fd93540f479092fdb1326153c51459bd522d7681ce2",
+      "review": "b55e2178acc5730f4245f14ff84f1c1ab4278748d93fc591abd0f8ce3e4a1571"
+    }
+  },
+  "note": "Seat the crystal inside each fin root and reserve the clear strip behind the near eye for bubbles. Bring the highlight farther back to separate it from the eye on the fine foam cuts. Retain the blue crystal in the ice palette."
+}

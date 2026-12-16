@@ -523,6 +523,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       sunDisc: {paint: [6, 'eye', -2, 8, 9], sparks: [10, 'eye', -2, 8, 7], jewel: [13, 'eye', 11, 8, 6]},
     },
   ],
+  'water-kindled': [
+    {
+      wave: {spots: [9, 'eye', 8, 2, 7], jewel: [13, 'eye', 14, 2, 6], sparks: [12, 'eye', 10, 2, 7]},
+      drop: {spots: [9, 'eye', 9, 2, 7], jewel: [13, 'eye', 14, 2, 6], sparks: [12, 'eye', 11, 2, 7]},
+      foam: {spots: [9, 'eye', 8, 1, 7], jewel: [13, 'eye', 14, 2, 6], sparks: [12, 'eye', 10, 1, 7]},
+      swirl: {spots: [9, 'eye', 9, 1, 7], jewel: [13, 'eye', 14, 2, 6], sparks: [12, 'eye', 11, 1, 7]},
+      splashCrown: {spots: [9, 'eye', 8, 1, 7], jewel: [13, 'eye', 15, 3, 6], sparks: [12, 'eye', 10, 1, 7]},
+      tidalCurl: {spots: [9, 'eye', 8, 2, 7], jewel: [13, 'eye', 15, 2, 6], sparks: [12, 'eye', 10, 2, 7]},
+    },
+    {
+      wave: {spots: [9, 'eye', 9, 2, 7], jewel: [13, 'eye', 14, 3, 6], sparks: [12, 'eye', 11, 2, 7]},
+      drop: {spots: [9, 'eye', 8, 2, 7], jewel: [13, 'eye', 13, 3, 6], sparks: [12, 'eye', 10, 2, 7]},
+      foam: {spots: [9, 'eye', 10, 4, 7], jewel: [13, 'eye', 14, 4, 6], sparks: [12, 'eye', 12, 4, 7]},
+      swirl: {spots: [9, 'eye', 9, 1, 7], jewel: [13, 'eye', 14, 2, 6], sparks: [12, 'eye', 11, 1, 7]},
+      tidePools: {spots: [9, 'eye', 8, 2, 7], jewel: [13, 'eye', 13, 4, 6], sparks: [12, 'eye', 10, 2, 7]},
+      waterGlobe: {spots: [9, 'eye', 9, 2, 7], jewel: [13, 'eye', 13, 3, 6], sparks: [12, 'eye', 11, 2, 7]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {
