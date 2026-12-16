@@ -164,7 +164,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   fiend: {
+    beside: ['shield', 'focus'],
     rest: [1, 7, 1],
+    lower: 0,
     lightReach: [19, 19],
     size: 0.93,
     arm: 0.95,

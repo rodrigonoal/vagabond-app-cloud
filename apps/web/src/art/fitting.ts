@@ -324,6 +324,7 @@ export const outerLocks: Partial<Record<Origin, Partial<Record<string, number>>>
   goblin: { plaits: 7 },
   'acid-kindled': { swirl: 8 },
   dwarf: { wildWaves: 8 },
+  fiend: { curls: 11 },
 }
 
 export const earClearance: Partial<Record<Origin, { angle: number; pivot?: number; nearAngle?: number; curl?: [number, number] }>> = {

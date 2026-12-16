@@ -1,0 +1,11 @@
+{
+  "id": "fiend",
+  "stage": "locks",
+  "perFacing": 4473,
+  "paired": 4068,
+  "lights": 756,
+  "joins": 0,
+  "minimumContact": 37,
+  "errors": {},
+  "sha256": "70c8641b8aac380af311c9e1cef55d0fd48699b6b87cfff39b48125caab7fe40"
+}

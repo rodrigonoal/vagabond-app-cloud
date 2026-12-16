@@ -4,6 +4,6 @@
 
 The [joint and hand review](audit.json) covers 12834 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
 
-## Relaxed carry
+## Natural equipment
 
-The tilted silhouettes preserve the white fringe and eyes on both bases. The nearer hand stays forward of the short jacket, with the far side of the tail visible against armor and the dancer outfit. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+The outer curl hid the one-handed blade. Eight pixels from the nose intruded on the forward iris with the ram horns. Eleven clears all three horn sets. Kept the original staff, supported poses and ready bow while opening up the covered coat beneath the focus and large shield. See the [front lock](clearance.png) and [all loadouts on affected cuts](locks.json). Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
