@@ -1,0 +1,41 @@
+{
+  "id": "spark-kindled",
+  "why": "The Stray’s fighter shelters behind a single suspended woven front that reaches the knees. Both side slits free the wrapped hands. The existing scarf only crosses one shoulder and wraps leave both arms bare above the elbows.",
+  "feature": "Fighter's poncho",
+  "god": "The Stray",
+  "notes": "The poncho gives the torso a broad continuous chevron. Both feminine fists stay at (32,64) and (63,64), matching the short arm correction. The trim crosses the whole garment below the chin. Checked open cuffs, fitted legs and low point at rest, on the lifted wrist and in both directions in the editor, tactical map and three dioramas. After the first review corrected the separated supporting sleeve. All six affected poses now have upper sleeve contact. See cuff-fit under additions.",
+  "masters": {
+    "spark-kindled-laurewind": [
+      "ead467ec83a6227b70aa4858abd990d221164de7a39e8cb7953d8eeca98beed7",
+      "ff8efa55310afab69795f9341b6e40e6d71cf2b1c1ec322b6024aac7213339b9"
+    ]
+  },
+  "recipeDigest": "6369ccd1ede915a8c1ae3fda14c37848eb42f22db0fb015fb13a2d9121332af8",
+  "images": {
+    "bodies.png": "1b3404e6afbbc986f3446c3f3faaee1215367a1ed44163a4beca48a5001b9fff",
+    "screen.png": "156b011122d6ab37f996ec2b1974884655d0af67c429b0fe56a4641d4d7f51ea",
+    "joins.png": "87d762158338df5fee9ca3090a43b29d16bb670dbecb2d91317149f4ba8dd945",
+    "map.png": "909c69dd990e7a18e51e391fdda340c227024fa82412f8374651108508b08f33",
+    "editor.png": "80716012df023d6a052edd986818c67c4d827d37bc4e7de11c8dd0e14988b394",
+    "raw.png": "bdfae7535a71c5450d4156c49543094ca59e9b71c0cc2123126578dffa558cfb",
+    "fitting.png": "bf52068de3ca96a8b47200cc347b7d81c500122678db470ef230720a26b1cd6d",
+    "details.png": "bc6a8e0d8344c8799bba6eac218890a489b4cbee8e37264573d71cf34576d889",
+    "swatches.png": "84256017b807b669db12a67afc4e20a21eda90fad8e1484f519009d9e706a14c",
+    "gm.png": "207bf867bc47d5f909d0afab41a2d6822e5986965a0800e1b9a70c1356833938",
+    "dyes-0.png": "4bdff8393733eebe0056de056620faca9c728cd3398910d36501f9c8c3c162c2",
+    "dyes-1.png": "be6a573a46397691dce6687fd57bee1bdb850fe014c793af7cb49eb60ffb4927",
+    "editor-0.png": "9880908a2f553f92388b81e7ffe2823b0a69255117674bf1ecf32cf9ccfc5580",
+    "editor-1.png": "f9be3b7ac5165cda9698f740483e2b09a9d43c3fd4f5307eba09a32032f4b367",
+    "portrait-0.png": "f96e890c76f87d9f840673e9dcc45fd7933fb71c13631ac45aba2233d62a10dd",
+    "portrait-1.png": "8ae834a1802d9d9e6e3a58d023f1dcf880ebe6918245207d89a05e9286fb784d",
+    "portrait-2.png": "94a3f312641ce6bffb202d9636d3ef6b1bd08d129375547232b45cf59660df19",
+    "portrait-3.png": "01021f6fe45bafee6f467f337bd955b401c54cee2fb24ecdab5e83c3086712da",
+    "portrait-4.png": "f89b2971d856897f7d401e61eaa49dfdfa296b4f55a5fd2504cf34cc7024663c",
+    "portrait-5.png": "0e86554ab004af03fd9e022c7b79e0f05d5e4d426b59c51d2c03a05c5409ca5c",
+    "portrait-6.png": "b5f497ef37b8e485ad506689e6d797aca0005d734831f18d5f383f89dc498d24",
+    "portrait-7.png": "793b9031f2e6db649e14e97e0f6022d8edbc5e4de2a29f6c95b3e1011e74e694",
+    "tavern.png": "5a0c9ac673f140ee538e86afd4a0ad6b92a540290fabf03ceea4bbb6d212cd47",
+    "field.png": "36cd2374be9d3527fa3284de6141ed4cf523ad65cb3357886d3a86c0a13ecc57",
+    "cave.png": "eeb25c4a05c3e6b4e38cd6aa7ae3ae1140fedede40ce0d2db9077c34484dcf63"
+  }
+}

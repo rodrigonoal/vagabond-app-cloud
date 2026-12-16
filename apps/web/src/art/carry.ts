@@ -64,7 +64,9 @@ sockets.set(52, [
 type Stance = {
   sleeve?: number
   farReach?: Point
-  carry?: Partial<Record<Prop, Point>>
+  // Some sleeves need the entire pose closer to the shoulder. Both hands
+  // and the carried illustration move together.
+  carry?: Partial<Record<Prop, [front: number, rear: number, dx?: number, dy?: number]>>
   size: number
   arm: number
   lead: number
@@ -497,13 +499,13 @@ export const stances: Record<Origin, Stance> = {
     heavy: [10, 13],
     farReach: [3, 2],
     carry: {
-      sword: [13, 11],
+      sword: [13, 15, 1, -7],
       bow: [8, 2],
-      axe: [12, 10],
-      hammer: [10, 11],
-      club: [12, 9],
-      staff: [0, 9],
-      spear: [12, 11],
+      axe: [12, 15, 1, -7],
+      hammer: [10, 15, 1, -7],
+      club: [12, 15, 1, -7],
+      staff: [0, 15, 1, -7],
+      spear: [12, 15, 1, -7],
       gun: [2, 8],
       crossbow: [0, 10],
     },
@@ -649,13 +651,13 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
     const hold = pair && braces[pair]
     if (hold) {
       const [slot, [u, v], [secondX, secondY], arms, reach, level] = hold
-      const [front, rear] = (pair && stance.carry?.[pair]) || arms
+      const [front, rear, dx = 0, dy = 0] = (pair && stance.carry?.[pair]) || arms
       const tile = gestures[slot]
       const w = Math.round(tile[0].length * size),
         h = Math.round(tile.length * size)
       const archery = pair === 'bow'
-      const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace), 2, 94 - w)
-      const y = clamp(shoulder + (level - v) * size + lift, pose.face.chin + 4 - v * size, 91 - h)
+      const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace) + dx, 2, 94 - w)
+      const y = clamp(shoulder + (level - v) * size + lift + dy, pose.face.chin + 4 - v * size, 91 - h)
       const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
       const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
       const closeFar = hand(rear, z, false),

@@ -14,6 +14,7 @@ const result = await build({
     contents: `
  export * from './${art}/fitting'
  export * from './${art}/miniature'
+ ${existsSync(art + '/carry.ts') ? "export { stances } from './" + art + "/carry'" : ''}
  export * from './${art}/pixels'
  ${existsSync(art + '/garment-accents.ts') ? "export * from './" + art + "/garment-accents'" : ''}
  export * from '@vagabond/domain/appearance'

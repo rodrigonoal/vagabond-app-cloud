@@ -6,7 +6,7 @@
     "renders": 19916,
     "changedPixels": 5221179
   },
-  "notes": "Compared four new cuts against the original storm silhouettes. Registered each patch over the near iris. Shifted the cheek scar away from the mouth, turned the brow scar across the brow. The two enclosed pockets in the flowing locks match the master. Restored edge ink on the illustrated undercut. Both female outfits have fresh illustrated short arms with wrists at (32,64) and (63,64), down from y 72 and 70 in the first relaxed pair. Compare arms-before with editor in proportions/spark-kindled. Rejected the intermediate cuffs study for long forearms. Retained the cropped cowl and strap on the traveler and cream bandages and rope on the wraps. Registered the smaller lining behind the far arm. Reopened via normal controls, checked both GM directions including the equipped traveler. 63 previous looks remained unchanged and the two earlier map cases using traveler are pinned separately. Verified both directions in the full patch comparison.",
+  "notes": "Compared four new cuts against the original storm silhouettes. Registered each patch over the near iris. Shifted the cheek scar away from the mouth, turned the brow scar across the brow. The two enclosed pockets in the flowing locks match the master. Restored edge ink on the illustrated undercut. Both female outfits have fresh illustrated short arms with wrists at (32,64) and (63,64), down from y 72 and 70 in the first relaxed pair. Compare arms-before with editor in proportions/spark-kindled. Rejected the intermediate cuffs study for long forearms. Retained the cropped cowl and strap on the traveler and cream bandages and rope on the wraps. Registered the smaller lining behind the far arm. Reopened via normal controls, checked both GM directions including the equipped traveler. 63 previous looks remained unchanged and the two earlier map cases using traveler are pinned separately. Verified both directions in the full patch comparison. The old diagonal support sleeve stood away from the torso. Compare cuff-fit pairs across six affected poses, both directions, with the corrected vertical forearm. The top of the new sleeve meets the upper body before the knuckles on every outfit.",
   "masters": {
     "spark-kindled-horizon": [
       "d9a61af84eefa9cc0118a2ed55ac44aa6ebae5bad2ace07831b05db792f8180e",
@@ -21,11 +21,11 @@
   "images": {
     "comparison.png": "52295790db780724b4d3cb7f66808ad4d59f313098d72ce6322195167b511efe",
     "raw.png": "23800f87ae443bdc7faff301d2dcc359b80a469f16477e183459e425953b76a9",
-    "joins.png": "827cceac3767e4e9f7e7545980bfba5779ad358e1bfba25b7158cc1d0c4dbd3c",
+    "joins.png": "a62bf282e94440acebbe5dad6e9cdc9c849c063db9d2bb9e00b609655af5d1c1",
     "details.png": "2298ac0981a439962beb0f39652c960454d66fbf5ab6eaf959b867033e6598fa",
-    "fitting.png": "5cc4eb97fdc9efedff1c5818dd311f37934b5f7a4baf78651b1a205637222ed1",
+    "fitting.png": "0d1edfa60d3eb325cba069a9b20ccad2532a88845776eba0e641d381d3982b0e",
     "storm.png": "8f911334fa5fb4569d727d56580e21a80780c12afd8497ad47057de0973ccffb",
-    "gm.png": "f25f883e41416c3b7bc5d5e754e9ea21c23ca29b40af4aee09f1fb8a7c558dc9",
+    "gm.png": "ab45b5df6e316308d8e09c3bd13a35c20adb9eb05eef0e8108dd94e7240f31bc",
     "editor-0.png": "a8048d8ef1d2a3d991d7f6eca5b26ffb254d02c720586f15bf0b11c6c3f706f9",
     "editor-1.png": "d73ed1088b53874cd680d8db208bc8ce30eb03369acbb082fcbc48b518ad6106",
     "portrait-0.png": "09ac4d4068e97bc99d5bd42d7a181fb6a34b92e5001c7adba15df2bd4ac1c4d6",
@@ -35,7 +35,7 @@
     "portrait-4.png": "d3a733d9ecbea03edbe45fbd46c6bd366658482108c5748e10d0ee65f30da3eb",
     "portrait-5.png": "1fd56e59baf4730e7542c19eb0ce69a7310adb8ea0eca2016736ab020b83dd15",
     "portrait-6.png": "2f985fdec8ade3704632d1a04449767b4c7b84de2583bf9539e98246101d0014",
-    "portrait-7.png": "2d70452211092bb0243fcaae5459dd73aa6abee65a71213fa79c32db4e02e234",
+    "portrait-7.png": "bdc36bcef532dfca0c8e9e5cccad8ff8e9443016d992bda69480e0a11f03dfea",
     "additions-masks.png": "b85dcd8a64e9f05e950f303593f08ef52c3bec695eeda9d7b215e6ddc729a5ae",
     "contrast.png": "f8ae36fb94e8f19c72604c520661bc81b1e2d52e04eb7f105c544210459b9a14",
     "tavern.png": "83eeb14fca65b2795077af97aa48df7f70a7d71d85b0e4be31fc6663817dd617",

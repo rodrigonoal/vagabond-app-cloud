@@ -563,7 +563,7 @@ const initialTrim: Record<Origin, [Color, Color]> = {
   human: ['jade', 'gold'],
 }
 
-const laurewind: Origin[] = ['human', 'draken', 'orc', 'frost-kindled', 'halfling', 'lepus']
+const laurewind: Origin[] = ['human', 'draken', 'orc', 'frost-kindled', 'halfling', 'lepus', 'spark-kindled']
 export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'bestiary' = 'player') {
   const id = originId(ancestry)
   const body = bases[id]

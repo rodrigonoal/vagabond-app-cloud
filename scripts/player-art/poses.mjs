@@ -49,7 +49,7 @@ const inspect = (p) => {
       observer.layer(name)
       layer = name
       if (layer === 'sleeve') {
-        arm = { contact: 0 }
+        arm = { contact: 0, top: Infinity, first: Infinity }
         arms.push(arm)
       }
     },
@@ -57,14 +57,22 @@ const inspect = (p) => {
       observer.pixel(x, y, color)
       const n = (y + api.headroom) * 96 + x
       if (layer === 'body') body[n] = 1
-      if (layer === 'sleeve' && (body[n] || body[n - 1] || body[n + 1] || body[n - 96] || body[n + 96]))
+      if (layer === 'sleeve') arm.top = Math.min(arm.top, y)
+      if (layer === 'sleeve' && (body[n] || body[n - 1] || body[n + 1] || body[n - 96] || body[n + 96])) {
         arm.contact++
+        arm.first = Math.min(arm.first, y)
+      }
     },
   })
   const east = render(p, true)
   hash.update(west).update(east)
   const issues = check.finish()
   if (arms.some((arm) => !arm.contact)) issues.add('detached sleeve')
+  // A hand overlapping the hem can conceal a gap above the elbow.
+  // The supporting sleeve is painted first for these two-handed poses.
+  if (ancestry === 'spark-kindled' && p.both &&
+      ['sword','hammer','club','axe','spear','staff'].includes(p.right) &&
+      (!arms.length || arms[0].first > arms[0].top + 2)) issues.add('gap above the supporting cuff')
   for (let i = 0; i < west.length; i++)
     if (west[i] !== east[i + 95 - 2 * (i % 96)]) throw Error('Facing ' + JSON.stringify(p))
   for (const error of issues) {
