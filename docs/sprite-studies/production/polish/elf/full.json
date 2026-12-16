@@ -1,0 +1,11 @@
+{
+  "id": "elf",
+  "stage": "full",
+  "perFacing": 61628,
+  "paired": 56296,
+  "lights": 10416,
+  "joins": 0,
+  "minimumContact": 12,
+  "errors": {},
+  "sha256": "0408fa69d88419cafe7fb440f4f2c80768b7fb693d07be35bba25bd068705ca6"
+}

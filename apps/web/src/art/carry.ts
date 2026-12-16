@@ -174,6 +174,8 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   elf: {
+    lightDrop: 5,
+    lightReach: [18, 18],
     size: 0.98,
     arm: 0.95,
     lead: 3,

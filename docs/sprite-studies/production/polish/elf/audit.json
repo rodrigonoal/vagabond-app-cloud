@@ -1,0 +1,11 @@
+{
+  "id": "elf",
+  "stage": "audit",
+  "perFacing": 9939,
+  "paired": 8626,
+  "lights": 1596,
+  "joins": 496,
+  "minimumContact": 12,
+  "errors": {},
+  "sha256": "2a989ffe27a918717ebab7571af366c37690d9a81022768d6f50c1259362ddb8"
+}
