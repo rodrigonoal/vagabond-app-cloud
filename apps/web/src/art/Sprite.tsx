@@ -13,6 +13,7 @@ const CreatureSprite = lazy(() => import('./CreatureSprite'))
 
 export const Sprite = memo(function Sprite({
   portrait,
+  handLight,
   litHands,
   id,
   variant,
@@ -20,6 +21,7 @@ export const Sprite = memo(function Sprite({
   sample,
   east = false,
 }: {
+  handLight?: import('@vagabond/domain/gm-lights').HandLight
   litHands?: LitHands
   portrait?: Portrait
   id?: string
@@ -28,7 +30,7 @@ export const Sprite = memo(function Sprite({
   sample?: Sample
   east?: boolean
 }) {
-  if (portrait) return <HeroSprite litHands={litHands} east={east} portrait={portrait} sample={sample} />
+  if (portrait) return <HeroSprite litHands={litHands} handLight={handLight} east={east} portrait={portrait} sample={sample} />
   return (
     <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
       <CreatureSprite facing={facing} east={east} variant={variant} id={id ?? ''} />
@@ -36,7 +38,7 @@ export const Sprite = memo(function Sprite({
   )
 })
 
-function HeroSprite({ portrait, sample, east, litHands }: { portrait: Portrait; litHands?: LitHands; sample?: Sample; east: boolean }) {
+function HeroSprite({ portrait, sample, east, litHands, handLight }: { litHands?: LitHands; handLight?: import('@vagabond/domain/gm-lights').HandLight; portrait: Portrait; sample?: Sample; east: boolean }) {
   const size = nativeSize(portrait)
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
@@ -44,10 +46,10 @@ function HeroSprite({ portrait, sample, east, litHands }: { portrait: Portrait; 
     if (!ctx) return
     if (sample) return drawSample(ctx, portrait, sample)
     const brush = pixels(ctx)
-    adventurer({ ...brush, litHands }, portrait)
+    adventurer({ ...brush, handLight, litHands }, portrait)
     const bounds = brush.finish(east)
     if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas, bounds)
-  }, [portrait, sample, east, litHands])
+  }, [portrait, sample, east, litHands, handLight])
   return (
     <canvas
       aria-hidden="true"

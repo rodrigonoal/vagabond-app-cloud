@@ -1,11 +1,25 @@
+import { GmLightIcons } from './GmLightIcons'
 import { memo, useMemo, useId } from 'react'
+import { castsShadow, reflective } from './gm-environment-materials'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
+import { emissionFor, lamps as lampColors, type Emission } from './gm-emission'
+import type { GmSurface } from '@vagabond/domain/gm-table'
+import { extent } from './gm-perimeter'
+import { windowLights } from './gm-light-film'
 import { GmLightFalloff } from './GmLightFalloff'
-import { feetPerSquare } from '@vagabond/domain/distance'
+import { castShadow, falloff, fixturePosition, lightDistance, visualLights, type CastLamp } from './gm-light-model'
 import type { GmLighting } from '@vagabond/domain/gm-relief'
 import { heldLightPoints } from '../art/held-light'
 import type { PublicToken } from '@vagabond/domain/gm-presentation'
-import { litHands, type LitHands, activeLights, illumination, lightPaths } from '@vagabond/domain/gm-lights'
+import {
+  litHands,
+  type LitHands,
+  handLight,
+  type HandLight,
+  activeLights,
+  illumination,
+  lightPaths,
+} from '@vagabond/domain/gm-lights'
 import type { LightCarrier } from '@vagabond/domain/gm-lights'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
@@ -25,17 +39,8 @@ const grades: Record<GmLighting['profile'], [string, string, string]> = {
   swamp: ['#aabe84', '#24534a', '#212c39'],
   desert: ['#ffda79', '#bb633b', '#602e41'],
   laboratory: ['#ded5fa', '#3b3e5b', '#201738'],
+  jungle: ['#bee678', '#204a43', '#182039'],
   station: ['#ffe398', '#604c57', '#322541'],
-}
-const colors: Record<string, string> = {
-  fireplace: '#ff9733',
-  fire: '#ffb53d',
-  grainHearth: '#ffbe5e',
-  crystal: '#3afff6',
-  amethyst: '#bf85ff',
-  pierLamp: '#ffd875',
-  streetlamp: '#ffb052',
-  beacon: '#88fcff',
 }
 const trees = new Set(['oak', 'pine', 'snow-pine', 'mangrove', 'canopy'])
 type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east'> & { heroId?: number }
@@ -52,63 +57,105 @@ export function useIllumination(
 ) {
   const ambient = lighting?.ambient ?? 'lit'
   return useMemo(() => {
-    const actors = tokens.map((t) => ({
-      ...t,
-      ...moving?.get(t.id),
-      controlled: t.lights !== undefined,
-      lights: activeLights(t.lights, heroes?.get(t.heroId ?? -1)?.combat?.heldLights),
-    }))
+    const hands = new Map<number, HandLight>()
+    const actors = tokens.map((t) => {
+      const combat = heroes?.get(t.heroId ?? -1)?.combat
+      const lights = t.lights === undefined ? undefined : activeLights(t.lights, combat?.heldLights)
+      if (t.kind === 'hero' && lighting && lighting.level !== 'off' && ground.pitch !== 1) {
+        const painted =
+          t.sprite && 'handLight' in t.sprite ? t.sprite.handLight : handLight(combat?.sprite, lights ?? [])
+        if (painted) hands.set(t.id, painted)
+      }
+      return {
+        ...t,
+        ...moving?.get(t.id),
+        controlled: t.lights !== undefined && (!t.lights.length || t.lights.some((s) => !s.appearance)),
+        lights,
+      }
+    })
+    let freeId = 0
+    for (const p of lighting?.points ?? [])
+      if (p.light.on) {
+        actors.push({ id: --freeId, kind: 'light', symbol: 'box', x: p.x, y: p.y, lights: [p.light], controlled: true })
+      }
     const field = illumination(columns, rows, actors, ground.relief, ambient, lighting?.dim)
-    const hands = new Map<number, LitHands>()
+    const lights = visualLights(field, actors)
+    const slots = new Map<number, LitHands>()
     const offsets = new Map<number, GmPoint>()
     for (const actor of actors) {
-      if (!actor.lights.length || profiles?.get(actor.id)) continue
+      if (!actor.lights?.length || profiles?.get(actor.id)) continue
       const published = actor.sprite && 'portrait' in actor.sprite ? actor.sprite : undefined
-      const lit = published?.litHands ?? litHands(actor.lights)
       const portrait = published?.portrait ?? heroes?.get(actor.heroId ?? -1)?.combat?.sprite
+      const lit = published?.litHands ?? litHands(actor.lights, portrait)
       if (!lit || !portrait) continue
-      hands.set(actor.id, lit)
+      slots.set(actor.id, lit)
       if (ground.pitch === 1) continue
       const points = heldLightPoints(portrait, lit, actor.east ?? east?.has(actor.id) ?? false)
       // Match the projected marker size in gm-diorama.css, including the
       // 98% ground anchor. Cell coverage stays at the carrier's support.
-      const width = actor.width ?? 1, height = actor.height ?? 1
-      const scale = 1.17 * Math.min(width, height) / 96
+      const width = actor.width ?? 1,
+        height = actor.height ?? 1
+      const scale = (1.17 * Math.min(width, height)) / 96
       for (const [i, emitter] of field.emitters.entries()) {
         if (emitter.carrier !== actor.id) continue
         const point = points.get(actor.lights.indexOf(emitter.source))
-        if (point) offsets.set(i, {
-          x: actor.x + width / 2 + point.x * scale,
-          y: actor.y + height * .98 + point.y * scale / ground.pitch - ground.base(actor, actor),
-        })
+        if (point)
+          offsets.set(i, {
+            x: actor.x + width / 2 + point.x * scale,
+            y: actor.y + height * 0.98 + (point.y * scale) / ground.pitch - ground.base(actor, actor),
+          })
       }
     }
     // A single rigid plate can span several squares. Sample only occupied
     // squares, using exactly the field visible in this window.
     const shades = new Map<number, string>()
-    if (ground.pitch !== 1 && (ambient !== 'lit' || lighting?.dim?.length))
+    const emission = new Map<number, Emission>()
+    if (ground.pitch !== 1 && lighting && lighting.level !== 'off') {
+      const active = new Set(field.emitters.filter((e) => !e.source.appearance).map((e) => e.carrier))
+      for (const a of actors) if (a.kind === 'object') emission.set(a.id, emissionFor(a, lighting, active.has(a.id)))
+    }
+    if (ground.pitch !== 1 && (ambient !== 'lit' || lighting?.dim?.length)) {
+      const painted = new Set(lighting?.dim?.map((p) => p.y * columns + p.x))
+      const sources = lights.map((lamp, i) => ({
+        ...lamp,
+        covered: new Set(field.emitters[i].cells),
+        level: ground.at(Math.floor(lamp.x), Math.floor(lamp.y))?.level ?? 0,
+      }))
       for (const actor of actors) {
         const body = gmFootprintCells(actor)
+        const sheen = actor.scenery && reflective(actor.scenery) ? 0.06 : 0
         const exposure =
           body.reduce((sum, p) => {
-            const condition = field.at(p).condition
-            return sum + (condition === 'dark' ? 1 : condition === 'dim' ? 0.38 : 0)
+            const cell = p.y * columns + p.x
+            let shade = painted.has(cell) || ambient === 'dim' ? 0.38 : ambient === 'dark' ? 1 : 0
+            for (const l of sources) {
+              if (!shade || !l.covered.has(cell)) continue
+              const d2 = (p.x + 0.5 - l.x) ** 2 + (p.y + 0.5 - l.y) ** 2
+              const d = lightDistance(d2, l.lift, l.level - (ground.at(p.x, p.y)?.level ?? 0))
+              shade *= 1 - falloff(d, l.radius)
+            }
+            // Only lift the lit part of the falloff. Unlit material stays dark.
+            return sum + shade * (1 - sheen * (1 - shade) * (field.cells[cell]?.count ? 1 : 0))
           }, 0) / Math.max(1, body.length)
         if (!exposure) continue
         const amount = exposure * (actor.kind === 'object' ? 0.46 : 0.31)
         shades.set(actor.id, 'brightness(' + (1 - amount) + ') saturate(' + (1 - exposure * 0.28) + ')')
       }
+    }
     return {
       actors,
+      lights,
       field,
       shades,
+      emission,
       hands,
+      slots,
       offsets,
       columns,
       rows,
       ground,
     }
-  }, [columns, rows, tokens, ground, ambient, lighting?.dim, heroes, moving, east, profiles])
+  }, [columns, rows, tokens, ground, ambient, lighting, heroes, moving, east, profiles])
 }
 type SceneLight = ReturnType<typeof useIllumination>
 
@@ -117,9 +164,15 @@ export const GmLightingLayer = memo(function GmLightingLayer({
   contacts,
   lighting,
   overlay,
+  extended,
+  panes,
+  surface,
 }: {
+  surface?: GmSurface
+  panes?: Parameters<typeof windowLights>[3]
+  extended?: boolean
   data: SceneLight
-  contacts: ReadonlyMap<number, { y: number; dx?: number }>
+  contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   lighting?: GmLighting
   overlay?: boolean
 }) {
@@ -138,7 +191,8 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         field.emitters.flatMap((e, i) => {
           const host = actors.find((a) => a.id === e.carrier)
           const moon =
-            (!!host?.scenery && ['crystal', 'amethyst', 'retort', 'orrery', 'beacon'].includes(host.scenery)) ||
+            (!!host?.scenery &&
+              ['monolith', 'crystal', 'amethyst', 'stormShard', 'orrery', 'starOwl'].includes(host.scenery)) ||
             e.source.id === 'moon' ||
             e.source.id === 'torch-frigidflame' ||
             e.source.id === 'moonlit-blade'
@@ -178,44 +232,37 @@ export const GmLightingLayer = memo(function GmLightingLayer({
     dim = region('dim'),
     dark = region('dark')
   const fixtures = actors.filter((t) => t.kind === 'object')
-  const visible =
-    lighting?.ambient === 'lit' ? [] : fixtures.filter((t) => t.scenery && colors[t.scenery] && !t.controlled)
+  const visible = fixtures.filter(
+    (t) => t.scenery && lampColors[t.scenery] && !t.controlled && data.emission.get(t.id)?.panes[0] === 'warm',
+  )
   const paths = lightPaths(columns, fixtures, ground.relief)
-  const smooth = atmosphere && muted && (field.emitters.length > 0 || visible.length > 0 || shaded.size > 0)
-  const lamps: Lamp[] =
+  const windows = atmosphere ? windowLights(columns, rows, fixtures, panes, data.emission) : []
+  const smooth =
+    atmosphere && (windows.length > 0 || visible.length > 0 || field.emitters.length > 0 || shaded.size > 0)
+  const area = extent(columns, rows)
+  const lamps: CastLamp[] =
     atmosphere && muted
-      ? field.emitters.map((e, i) => ({
-          id: e.carrier,
-          x: data.offsets.get(i)?.x ?? e.origin.x + 0.5,
-          y: data.offsets.get(i)?.y ?? e.origin.y + 0.45 - ground.shift(e.origin),
-          radius: e.feet / feetPerSquare,
-          level: ground.at(e.origin.x, e.origin.y)?.level ?? 0,
-          covered: new Set(e.cells.filter((k) => !daylight || shaded.has(k))),
+      ? data.lights.map((lamp, i) => ({
+          ...lamp,
+          x: data.offsets.get(i)?.x ?? lamp.x,
+          y: (data.offsets.get(i)?.y ?? lamp.y) + (data.offsets.has(i) ? ground.shift(field.emitters[i].origin) : 0),
+          level: ground.at(Math.floor(lamp.x), Math.floor(lamp.y))?.level ?? 0,
+          covered: new Set(field.emitters[i].cells.filter((k) => !daylight || shaded.has(k))),
         }))
       : []
   const blooms = visible.map((a) => {
-    const x = a.x + (a.width ?? 1) / 2,
-      y = a.y + (a.height ?? 1) - ground.base(a, a) - 0.32
-    const reflected = a.scenery === 'crystal' || a.scenery === 'amethyst'
-    const r = a.scenery === 'fireplace' ? 4.4 : reflected ? 1.15 : 2.55
+    const { x, y, lift } = fixturePosition(a)
+    const r = a.scenery === 'retort' ? 1.65 : 2.55
     const origin = { x: Math.floor(x), y: a.y + (a.height ?? 1) - 1 }
     const reaches = paths(origin, gmFootprintCells(a))
     const covered = new Set<number>()
     for (let i = 0; i < field.cells.length; i++) {
       const p = { x: i % columns, y: Math.floor(i / columns) }
-      if (
-        field.cells[i].condition !== 'dark' &&
-        Math.abs(p.x - origin.x) <= r + 1 &&
-        Math.abs(p.y - origin.y) <= r * 1.14 + 1 &&
-        reaches(p)
-      )
-        covered.add(i)
+      if (Math.abs(p.x - origin.x) <= r + 1 && Math.abs(p.y - origin.y) <= r * 1.14 + 1 && reaches(p)) covered.add(i)
     }
-    // Crystals pick up a local tint in available light. Only flames and
-    // luminous fixtures can motivate a cast without a registered source.
-    if (covered.size && !reflected)
-      lamps.push({ id: a.id, x, y, radius: r, covered, level: ground.at(origin.x, origin.y)?.level ?? 0 })
-    return { id: a.id, x, y: y + ground.base(a, a), radius: r, color: colors[a.scenery!] }
+    if (covered.size && !daylight)
+      lamps.push({ id: a.id, x, y, lift, radius: r, covered, level: ground.at(origin.x, origin.y)?.level ?? 0 })
+    return { id: a.id, x, y, lift, radius: r, color: lampColors[a.scenery!] }
   })
   const halo = (c: string, key: string) => (
     <radialGradient id={id + key} key={key}>
@@ -238,27 +285,29 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         height="100%"
       >
         <defs>
-          <linearGradient id={id + 'cast'}>
-            <stop stopColor={shadow} stopOpacity=".93" />
-            <stop offset=".54" stopColor={shadow} stopOpacity=".63" />
+          <radialGradient id={id + 'cast'} fx=".16" fy=".5">
+            <stop stopColor={shadow} stopOpacity=".94" />
+            <stop offset=".44" stopColor={shadow} stopOpacity=".56" />
             <stop offset="1" stopColor={shadow} stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id={id + 'sky'} x2=".55" y2="1">
+          </radialGradient>
+          <linearGradient
+            id={id + 'sky'}
+            x2=".55"
+            y2="1"
+            gradientUnits={extended ? 'userSpaceOnUse' : undefined}
+            gradientTransform={extended ? 'scale(' + columns + ' ' + rows + ')' : undefined}
+          >
             <stop stopColor={wash} stopOpacity=".56" />
             <stop offset=".66" stopColor={shade} stopOpacity=".48" />
             <stop offset="1" stopColor={shade} stopOpacity=".82" />
           </linearGradient>
           {halo(shadow, 'shadow')}
           {halo('#fff0a0', 'leaf')}
-          <clipPath id={id + 'lit'}>
-            <path d={lit} />
-          </clipPath>
         </defs>
         {atmosphere && (
           <g opacity={soft ? 0.68 : 1}>
             <rect
-              width={columns}
-              height={rows}
+              {...(extended ? area : { width: columns, height: rows })}
               fill={'url(#' + id + 'sky)'}
               opacity={lighting.profile === 'cavern' ? 0.54 : 0.38}
             />
@@ -288,8 +337,9 @@ export const GmLightingLayer = memo(function GmLightingLayer({
                 )
               })}
             </g>
-            <g clipPath={'url(#' + id + 'lit)'}>
+            <g>
               {lighting.profile === 'forest' &&
+                daylight &&
                 fixtures
                   .filter((a) => trees.has(a.scenery ?? ''))
                   .map((a) => (
@@ -299,7 +349,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
                       cy={a.y + 1.6 - ground.base(a, a)}
                       rx="1.85"
                       ry="1.23"
-                      opacity=".34"
+                      opacity={shaded.size ? 0.1 : 0.19}
                       fill={'url(#' + id + 'leaf)'}
                     />
                   ))}
@@ -311,6 +361,14 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         )}
         {muted && (
           <g shapeRendering="crispEdges" visibility={smooth ? 'hidden' : undefined}>
+            {extended && !daylight && (
+              <path
+                d={`M${area.x} ${area.y}h${area.width}v${area.height}h-${area.width}ZM0 0H${columns}V${rows}H0Z`}
+                fillRule="evenodd"
+                fill={lighting?.ambient === 'dark' ? '#090d2a' : '#202444'}
+                opacity={lighting?.ambient === 'dark' ? 0.59 : 0.205}
+              />
+            )}
             <path data-condition="dark" d={dark} fill="#090d2a" opacity=".59" />
             <path data-condition="dim" d={dim} fill="#202444" opacity=".205" />
           </g>
@@ -328,7 +386,18 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         ))}
         {atmosphere && <CastShadows contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
       </svg>
-      {smooth && <GmLightFalloff {...data} lighting={lighting} cold={cold} decorations={blooms} />}
+      {atmosphere && <GmLightIcons hands={data.hands} actors={actors} field={field} ground={ground} />}
+      {smooth && (
+        <GmLightFalloff
+          extended={extended}
+          {...data}
+          surface={surface}
+          windows={windows}
+          lighting={lighting}
+          cold={cold}
+          decorations={blooms}
+        />
+      )}
       {overlay && (
         <svg
           className="gm-light-overlay"
@@ -375,7 +444,6 @@ export const GmLightingLayer = memo(function GmLightingLayer({
 
 // Cast from the contact point of each upright plate, away from the strongest
 // visible lamp. Only one shadow per object keeps overlapping lamps restrained.
-type Lamp = { level: number; id: number; x: number; y: number; radius: number; covered: Set<number> }
 function CastShadows({
   data,
   lamps,
@@ -383,9 +451,9 @@ function CastShadows({
   soft,
   contacts,
 }: {
-  contacts: ReadonlyMap<number, { y: number; dx?: number }>
+  contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   data: SceneLight
-  lamps: Lamp[]
+  lamps: CastLamp[]
   paint: string
   soft: boolean
 }) {
@@ -394,9 +462,9 @@ function CastShadows({
   return (
     <g fill={'url(#' + paint + ')'} aria-hidden="true">
       {actors.map((a) => {
+        if (a.kind === 'light') return null
         const prop = a.scenery && gmScenery[a.scenery]
-        if (a.kind === 'object' && (!prop || prop.layer === 'floor' || prop.layer === 'span' || prop.layer === 'face'))
-          return null
+        if (a.kind === 'object' && (!prop || !castsShadow(prop.layer))) return null
         if (lamps.some((l) => l.id === a.id)) return null
         const width = a.width ?? 1,
           height = a.height ?? 1
@@ -406,27 +474,20 @@ function CastShadows({
         const base = ground.base(a, a)
         const y = a.y - base + (support?.y ?? height * 0.91)
         const level = Math.max(...body.map((p) => ground.at(p.x, p.y)?.level ?? 0))
-        const source = lamps.reduce<{ angle: number; strength: number; id: number; rise: number } | undefined>(
-          (best, lamp) => {
-            const dx = x - lamp.x,
-              dy = y - lamp.y
-            const rise = lamp.level - level
-            const d = Math.hypot(dx, dy, rise)
-            const strength = 1 - d / (lamp.radius + 1)
-            if (
-              strength < 0.08 ||
-              strength <= (best?.strength ?? 0) ||
-              !body.some((p) => lamp.covered.has(p.y * columns + p.x))
-            )
-              return best
-            return { angle: (Math.atan2(dy, dx) * 180) / Math.PI, strength, id: lamp.id, rise }
-          },
-          undefined,
+        const tall = prop ? Math.max(0.35, Math.min(2.35, prop.height)) : Math.min(2, 1.21 * height)
+        const source = castShadow(
+          lamps,
+          body.map((p) => p.y * columns + p.x),
+          x,
+          y + base,
+          level,
+          tall,
         )
         if (!source) return null
-        const tall = prop ? Math.max(0.7, Math.min(2.35, prop.height)) : Math.min(2, 1.21 * height)
-        const length = 0.34 + (tall * (1 + source.strength * 0.55)) / Math.max(0.76, 1 + source.rise * 0.34)
-        const radius = prop ? Math.min(1.2, Math.max(0.27, prop.contact * 0.42)) : Math.min(1.05, 0.32 * width)
+        const { length } = source
+        const radius = prop
+          ? Math.min(1.2, Math.max(0.27, (support?.span ?? prop.contact) * 0.42))
+          : Math.min(1.05, 0.32 * width)
         return (
           <g
             key={a.id}
@@ -435,10 +496,9 @@ function CastShadows({
             transform={
               'translate(' + x + ' ' + y + ') rotate(' + source.angle + ') scale(' + length + ' ' + radius + ')'
             }
-            opacity={(soft ? 0.54 : 0.6) * (0.33 + 0.67 * source.strength)}
+            opacity={source.opacity * (soft ? 0.76 : 1)}
           >
-            <ellipse cx=".33" cy="0" rx=".55" ry=".91" opacity=".23" />
-            <path d="M-.07 -.61 Q0 -1 .24 -.8 L.82 -.57 Q1.09 -.42 1 0 Q1.06 .5 .82 .57 L.24 .8 Q0 1 -.07 .61Z" />
+            <ellipse cx=".44" cy="0" rx=".56" ry=".96" />
           </g>
         )
       })}

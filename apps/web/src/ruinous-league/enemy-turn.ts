@@ -1,3 +1,5 @@
+import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { hasVerticalPoses } from '../art/monster-render'
 import { leaguePerceived } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
@@ -180,7 +182,7 @@ export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes:
     point.x === destination.x && point.y === destination.y && option === mode)
   if (!move) return board
   const movement = token.movement?.enabled ? token.movement : newGmMovement(token)
-  const moved = { ...token, ...move.point, movementMode: mode,
+  const moved = { ...gmMoveTo(token, move.point, hasVerticalPoses(enemy.profileId)), movementMode: mode,
     movement: { ...movement, spent: movement.spent + move.cost } }
   return aimLeagueAntimagic({ ...board, tokens: board.tokens.map((entry) => entry.id === token.id ? moved : entry) }, heroes, enemy.id)
 }

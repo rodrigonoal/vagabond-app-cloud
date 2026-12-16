@@ -1,3 +1,4 @@
+import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { resolveLeagueFade } from './spell-fade'
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
@@ -425,7 +426,7 @@ function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { k
   if (!choice) return
   const board = rules.dazed ? markActed(state.encounter, 'heroIds', hero.id) : state.encounter
   const encounter = { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
-    ? { ...token, ...command.point, movementMode: command.mode, movement: { ...movement, dazedAction: rules.dazed || movement.dazedAction,
+    ? { ...gmMoveTo(token, command.point), movementMode: command.mode, movement: { ...movement, dazedAction: rules.dazed || movement.dazedAction,
       spent: movement.spent + choice.cost } } : entry) }
   let moved = { ...state, encounter }
   if (state.focus && hero.effects?.some(isLeagueRayEffect)) {

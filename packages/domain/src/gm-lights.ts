@@ -4,8 +4,9 @@ import { gmTokenFacing } from './gm-facing'
 import { gmTraceMovement } from './gm-path'
 import { gmAreaCoverage } from './gm-area-geometry'
 import { gmActionCellDistance } from './gm-action-range'
+import { feetPerSquare } from './distance'
 import { rangeLimits } from './gear'
-import { lightBand } from './light-items'
+import { sourceBand } from './light-items'
 import type { GmLightSource, HeldLight } from './light-items'
 import type { GmToken } from './gm-table'
 import { reliefIndex, reliefVectors, reliefDirections } from './gm-relief'
@@ -13,18 +14,73 @@ import type { GmConditionLight, GmRelief } from './gm-relief'
 
 export type LightCarrier = Pick<
   GmToken,
-  'id' | 'x' | 'y' | 'width' | 'height' | 'footprint' | 'facing' | 'symbol' | 'terrain' | 'scenery' | 'lights' | 'door'
+  | 'id'
+  | 'x'
+  | 'y'
+  | 'width'
+  | 'height'
+  | 'footprint'
+  | 'facing'
+  | 'symbol'
+  | 'terrain'
+  | 'scenery'
+  | 'lights'
+  | 'door'
+  | 'mirrored'
+  | 'windowLight'
+  | 'surface'
 > & { kind: string }
+export const naturalFlames = new Set(['fire', 'fireplace', 'cookpot', 'altar'])
+// Existing saves need no migration. Undefined uses the natural flame. An
+// explicit list (including an empty public list) is always authoritative.
+export function sceneryLights(
+  token: Pick<LightCarrier, 'kind' | 'scenery' | 'lights' | 'windowLight'>,
+): GmLightSource[] {
+  if (token.lights !== undefined) return token.lights
+  if (token.kind !== 'object' || !token.scenery || !naturalFlames.has(token.scenery)) return []
+  if (token.scenery === 'altar') return [{ id: 'candle-basic', on: token.windowLight !== false }]
+  return [{ id: 'fixture', on: true, band: 'near' }]
+}
 export function activeLights(lights?: GmLightSource[], held?: HeldLight[]) {
   return lights?.filter((l) => l.on && (!l.slot || held?.some((s) => s.id === l.id && s.slot === l.slot))) ?? []
+}
+export type HandLight = Partial<Record<'left' | 'right', 'warm' | 'cold' | 'off'>>
+// Publish only the visible pigments on painted props, never inventory slots.
+export function handLight(portrait: import('./sprite').Portrait | undefined, lights: readonly GmLightSource[]) {
+  if (!portrait) return
+  const glow: HandLight = {}
+  for (const hand of ['left', 'right'] as const) {
+    const prop = portrait[hand]
+    if (prop !== 'torch' && prop !== 'lantern') continue
+    const light = lights.find(
+      (s) =>
+        s.on &&
+        (!s.slot || s.slot === hand) &&
+        (prop === 'torch' ? s.id.startsWith('torch-') : s.id.endsWith('lantern') || s.id === 'lamp'),
+    )
+    glow[hand] = !light ? 'off' : light.id === 'torch-frigidflame' ? 'cold' : 'warm'
+  }
+  return glow.left || glow.right ? glow : undefined
 }
 // Public, visual references into the list of active sources. Off and stored
 // items have no entry. The actual inventory and GM bindings remain private.
 export type LitHands = Partial<Record<'right' | 'left', number>>
-export function litHands(active: GmLightSource[]): LitHands | undefined {
+export function litHands(active: GmLightSource[], portrait?: import('./sprite').Portrait): LitHands | undefined {
   const result: LitHands = {}
   for (const [index, { slot }] of active.entries()) {
     if (slot === 'left' || slot === 'right') result[slot] = index
+  }
+  // A GM can also attach a source directly, without linking an inventory slot.
+  for (const hand of ['left', 'right'] as const) {
+    const prop = portrait?.[hand]
+    if (result[hand] !== undefined || (prop !== 'torch' && prop !== 'lantern')) continue
+    const index = active.findIndex(
+      (s, i) =>
+        !s.slot &&
+        !Object.values(result).includes(i) &&
+        (prop === 'torch' ? s.id.startsWith('torch-') : s.id.endsWith('lantern') || s.id === 'lamp'),
+    )
+    if (index >= 0) result[hand] = index
   }
   return result.left !== undefined || result.right !== undefined ? result : undefined
 }
@@ -56,23 +112,24 @@ export function illumination(
   const paths = lightPaths(columns, tokens, relief)
   const at = relief?.length ? reliefIndex(relief) : undefined
   const emitters: LightField['emitters'] = []
-  const sources = tokens.filter((t) => t.lights?.some((s) => s.on))
-  for (const t of sources) {
+  for (const t of tokens) {
+    const sources = sceneryLights(t)
+    if (!sources.some((s) => s.on)) continue
     const footprint = gmFootprintCells(t)
     const center = { x: t.x + ((t.width ?? 1) - 1) / 2, y: t.y + ((t.height ?? 1) - 1) / 2 }
     const d = (p: GmPoint) => Math.hypot(p.x - center.x, p.y - center.y)
     const origin = footprint.reduce((best, p) => (d(p) < d(best) ? p : best))
     const reaches = paths(origin, footprint)
-    for (const source of t.lights ?? []) {
+    for (const source of sources) {
       const [dx, dy] =
         reliefVectors[
           reliefDirections.indexOf(
             source.id === 'bullseye-lantern' ? gmTokenFacing(t) : (source.direction ?? gmTokenFacing(t)),
           )
         ]
-      const band = lightBand(source.id) ?? source.band
-      if (!band || !source.on || (source.id === 'bullseye-lantern' && !source.beam)) continue
-      const feet = rangeLimits[band]
+      const band = sourceBand(source)
+      if ((!band && !source.squares) || !source.on || (source.id === 'bullseye-lantern' && !source.beam)) continue
+      const feet = band ? rangeLimits[band] : source.squares! * feetPerSquare
       const beam =
         source.beam &&
         gmAreaCoverage({

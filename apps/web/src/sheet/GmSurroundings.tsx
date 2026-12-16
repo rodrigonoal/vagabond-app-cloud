@@ -1,10 +1,10 @@
-import { memo, useId, type ReactElement } from 'react'
+import { memo, useId } from 'react'
 import type { GmLighting } from '@vagabond/domain/gm-relief'
 import type { GmSurface } from '@vagabond/domain/gm-table'
 import { gmScenery, type GmSceneryId } from '@vagabond/domain/gm-scenery'
-import { TerrainPatterns, landscape } from './GmLandscape'
 import { masonryLayout } from './GmMasonry'
 import type { Surroundings } from './gm-diorama-backdrop'
+import { marginX, marginY, extent } from './gm-perimeter'
 
 type Props = {
   columns: number
@@ -16,211 +16,362 @@ type Props = {
   pitch: number
 }
 
-// All coordinates, including the negative margin, are in board squares.
-// Nothing in this layer is a marker, a light source or a traversal surface.
-export const GmSurroundings = memo(function GmSurroundings({
-  columns: w,
-  rows: h,
-  surface,
-  lighting,
-  tokens,
-  kind,
-  pitch,
-}: Props) {
-  const prefix = useId().replace(/:/g, '')
-  const layout = masonryLayout(tokens)
-  const plan = landscape(layout, { columns: w, rows: h, surface })
-  const rock = kind === 'cavern' || kind === 'mountain'
-  const base = rock ? 'stone' : kind === 'sea' && surface !== 'water' ? 'sea' : (plan?.base ?? surface)
-  const materials = new Set<GmSurface>([base])
-  const paint = (s: GmSurface) => 'url(#' + prefix + '-' + s + ')'
-  const frozen = surface === 'ice' || surface === 'snow'
-  const edge = (x: number, y: number) => {
-    const tile = layout.materials.get(x + ',' + y) ?? base
-    if (kind === 'sea' || kind === 'desert') return base
-    if (rock && tile !== 'sea' && tile !== 'water') return 'stone'
-    return tile
-  }
-  const banks = [],
-    clusters: ReactElement[] = []
-  // Merge adjacent tiles into strips. Follow actual materials including
-  // water at the mouth of a river and paving at the ends of the platform.
-  for (const [side, horizontal, far] of [
-    ['north', true, true],
-    ['south', true, false],
-    ['west', false, true],
-    ['east', false, false],
-  ] as const) {
-    const length = horizontal ? w : h
-    const at = (i: number) => (horizontal ? edge(i, far ? 0 : h - 1) : edge(far ? 0 : w - 1, i))
-    for (let i = 0; i < length;) {
-      const start = i,
-        material = at(i++)
-      while (i < length && at(i) === material) i++
-      materials.add(material)
-      const x = horizontal ? (start === 0 ? -4 : start) : far ? -4 : w
-      const y = horizontal ? (far ? -6 : h) : start
-      const width = horizontal ? (i === w ? w + 4 : i) - x : 4
-      if (material === base) continue
-      // Let a shoreline or path bend beyond the border. Endpoints land
-      // on the surveyed tile edges. Platform boards keep straight ends.
-      if (material === 'water' || material === 'sea' || material === 'dirt') {
-        const a = horizontal ? x : start,
-          b = horizontal ? x + width : i
-        const reach = horizontal ? 6 : 4,
-          k = (start + length) % 2 ? 1 : -1
-        const leftBend = start && at(start - 1) === base ? k : 0
-        const rightBend = i < length && at(i) === base ? k : 0
-        const origin = horizontal ? (far ? 0 : h) : far ? 0 : w
-        const p = (u: number, v: number) => {
-          const d = origin + (far ? -v : v)
-          return (horizontal ? [u, d] : [d, u]).join(' ')
-        }
-        const curve = [
-          'M',
-          p(a, 0),
-          'Q',
-          p(a + leftBend * 0.75, 1.7),
-          p(a - leftBend * 0.48, reach),
-          'L',
-          p(b + rightBend * 0.38, reach),
-          'Q',
-          p(b + rightBend * 0.84, 2),
-          p(b, 0),
-          'Z',
-        ].join(' ')
-        banks.push(<path key={side + start} data-bank={side} d={curve} fill={paint(material)} />)
-      } else {
-        banks.push(
-          <rect
-            key={side + start}
-            data-bank={side}
-            x={x}
-            y={y}
-            width={width}
-            height={horizontal ? 6 : i - start}
-            fill={paint(material)}
-          />,
-        )
-      }
-    }
+type Box = { x: number; y: number; width: number; height: number }
+type Plate = Box & { id: GmSceneryId }
+const intersects = (a: Box, b: Box) =>
+  a.x < b.x + b.width + 0.12 && b.x < a.x + a.width + 0.12 && a.y < b.y + b.height + 0.18 && b.y < a.y + a.height + 0.18
 
-    // Break the tree line into thickets with clearings between them. The
-    // cavern has a continuous bed of rock with scattered outcrops.
-    const snowy = kind === 'snow' && surface === 'snow'
-    if (!rock && !snowy && kind !== 'forest' && kind !== 'desert') continue
-    for (let i = 0; i < length;) {
-      const n = (w * 7 + h * 11 + side.charCodeAt(0) * 13 + Math.floor(i * 10) * 17) % 37
-      const step = rock ? 2.2 + (n % 7) * 0.46 : kind === 'desert' ? 10 + (n % 7) : 2.4 + (n % 6) * 0.94
-      const along = i + (kind === 'desert' ? 2 + (n % 6) : 0.6 + (n % 6) * 0.34)
-      i += step
-      const tile = at(Math.min(length - 1, Math.floor(along)))
-      if (
-        tile === 'sea' ||
-        tile === 'water' ||
-        tile === 'planks' ||
-        tile === 'cobblestone' ||
-        (tile === 'dirt' && surface !== 'dirt')
+type Region =
+  | 'station'
+  | 'winterStreet'
+  | 'forest'
+  | 'swamp'
+  | 'mountain'
+  | 'jungle'
+  | 'village'
+  | 'snow'
+  | 'desert'
+  | 'sea'
+  | 'street'
+  | 'shore'
+type Grove = { density: number; canopy: GmSceneryId[]; ground: GmSceneryId[] }
+const groves: Record<Region, Grove> = {
+  forest: {
+    density: 2.08,
+    canopy: ['oak', 'pine', 'pine', 'oak'],
+    ground: ['bush', 'bush', 'boulder', 'log', 'stump', 'windfall'],
+  },
+  jungle: {
+    density: 2.78,
+    canopy: ['mangrove', 'oak', 'mangrove'],
+    ground: ['bush', 'hibiscus', 'reeds', 'bush', 'windfall'],
+  },
+  swamp: {
+    density: 1.42,
+    canopy: ['mangrove', 'mangrove', 'windfall'],
+    ground: ['reeds', 'reeds', 'bush', 'log', 'stump'],
+  },
+  mountain: { density: 1.06, canopy: ['ridge', 'ridge', 'boulder'], ground: ['boulder', 'rubble', 'broken'] },
+  village: {
+    density: 0.77,
+    canopy: ['oak', 'pine', 'oak', 'fence', 'bush'],
+    ground: ['bush', 'boulder', 'fence', 'garden', 'firewood', 'well', 'bush'],
+  },
+  snow: { density: 0.91, canopy: ['snow-pine', 'snow-pine', 'snowRock'], ground: ['snowRock', 'scree', 'snow-pine'] },
+  desert: { density: 0.23, canopy: ['butte', 'cactus'], ground: ['cactus', 'rubble'] },
+  sea: { density: 0.05, canopy: ['skiff'], ground: ['skiff'] },
+  winterStreet: {
+    density: 0.71,
+    canopy: ['snow-pine', 'snow-pine', 'snow-wall', 'snow-stall'],
+    ground: ['snowRock', 'firewood', 'barrel', 'snow-pine', 'snowRock'],
+  },
+  station: { density: 0.4, canopy: ['luggage', 'trolley', 'crate'], ground: ['luggage', 'sacks', 'barrel', 'cargo'] },
+  street: { density: 0.46, canopy: ['fence', 'garden', 'fruitCart'], ground: ['garden', 'cart', 'crate', 'barrel'] },
+  shore: { density: 0.33, canopy: ['boulder', 'reeds'], ground: ['boulder', 'reeds', 'log'] },
+}
+function clusters({ columns: w, rows: h, surface, tokens, kind, lighting, pitch }: Props) {
+  const scene = masonryLayout(tokens)
+  const ice = surface === 'snow' || surface === 'ice'
+  const region: Region =
+    kind === 'forest'
+      ? scene.props.has('cottage')
+        ? 'village'
+        : lighting?.profile === 'swamp'
+          ? 'swamp'
+          : lighting?.profile === 'jungle' || scene.props.has('mangrove')
+            ? 'jungle'
+            : 'forest'
+      : kind === 'snow' && !ice
+        ? 'winterStreet'
+        : kind === 'station'
+          ? 'station'
+          : kind === 'cavern'
+            ? 'mountain'
+            : kind
+  const { density, canopy, ground } = groves[region]
+  let seed = w * 7547 + h * 3481
+  for (const c of region + surface) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
+  const clear = new Set<string>()
+  const obstacles: Box[] = []
+  for (const t of tokens) {
+    if (t.kind !== 'object') continue
+    if (
+      t.mapRole === 'opening' ||
+      t.symbol === 'door' ||
+      t.scenery === 'tracks' ||
+      t.scenery === 'engine' ||
+      t.scenery === 'bridge' ||
+      t.scenery === 'gangway'
+    ) {
+      for (let x = t.x; x < t.x + (t.width ?? 1); x++)
+        for (let y = t.y; y < t.y + (t.height ?? 1); y++) clear.add(x + ',' + y)
+    }
+    if (!t.scenery) continue
+    const a = gmScenery[t.scenery]
+    if (a.layer === 'floor') continue
+    obstacles.push({
+      x: t.x + (t.width ?? 1) / 2 - a.width * 0.5,
+      y: t.y + (t.height ?? 1) - a.height / pitch - 0.18,
+      width: a.width,
+      height: a.height / pitch + 0.18,
+    })
+  }
+  for (const [key, value] of scene.materials) {
+    for (const c of key + value) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
+    if (
+      region !== 'sea' &&
+      (['water', 'sea', 'planks', 'cobblestone'].includes(value) || (value === 'dirt' && surface !== 'dirt'))
+    )
+      clear.add(key)
+  }
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const goal = Math.ceil((w + h * pitch) * 2 * density * (region === 'snow' ? 0.55 + random() * 0.85 : 1))
+  const plates: Plate[] = []
+  const clamp = (i: number, n: number) => Math.max(0, Math.min(n - 1, i))
+  function blocksPath(p: Box) {
+    // Leave room for the bent continuation of the road or water contour.
+    for (let i = Math.floor(p.x - 0.55); i <= Math.floor(p.x + p.width + 0.55); i++)
+      for (let j = Math.floor(p.y - 0.7); j <= Math.floor(p.y + p.height + 0.7); j++)
+        if (clear.has(clamp(i, w) + ',' + clamp(j, h))) return true
+    return false
+  }
+  // Start irregular patches along all four sides. Scatter companions
+  // around a real root in projected space. Crowns may cross but trunks
+  // keep their own ground contact. No placement samples a boundary row.
+  for (let attempt = 0; attempt < goal * 24 && plates.length < goal; attempt++) {
+    const neighbour =
+      plates.length > 0 && random() < (region === 'mountain' ? 0.81 : 0.68)
+        ? plates[Math.floor(random() * plates.length)]
+        : undefined
+    const high = random() < (region === 'mountain' ? 0.75 : region === 'swamp' ? 0.46 : 0.6)
+    const list = high ? canopy : ground
+    const id = list[Math.floor(random() * list.length)]
+    if ((id === 'well' || id === 'skiff' || id === 'snow-stall') && plates.some((p) => p.id === id)) continue
+    const art = gmScenery[id]
+    const scale = 0.81 + random() * 0.31
+    const width = art.width * scale,
+      height = (art.height * scale) / pitch
+    const horizontal = random() < (w + 4) / (w + h * pitch + 8)
+    const side = random() < 0.5
+    const d = 0.08 + random() ** 1.45 * Math.max(0.5, 5 - (horizontal ? height * pitch : width))
+    let x = horizontal ? random() * (w + 7) - 3.5 : side ? -width - d : w + d
+    let y = horizontal ? (side ? -height - d / pitch : h + d / pitch) : random() * (h + 12) - 6
+    if (neighbour) {
+      const theta = random() * Math.PI * 2
+      const spread = 0.65 + random() * 1.63
+      x = neighbour.x + (neighbour.width - width) / 2 + Math.cos(theta) * spread
+      y = neighbour.y + neighbour.height - height + (Math.sin(theta) * spread) / pitch
+    }
+    const p = { id, x, y, width, height }
+    if (x < -marginX || x + width > w + marginX || y < -marginY || y + height > h + marginY) continue
+    if (x + width > -0.04 && x < w + 0.04 && y + height > -0.08 && y < h + 0.08) continue
+    if (blocksPath(p) || obstacles.some((b) => intersects(b, p))) continue
+    if (
+      plates.some((b) => {
+        const dx = Math.abs(b.x + b.width / 2 - x - width / 2),
+          dy = Math.abs(b.y + b.height - y - height) * pitch
+        const separation =
+          (width + b.width) *
+          (region === 'mountain' ? 0.23 : region === 'jungle' ? 0.21 : region === 'village' ? 0.4 : 0.29)
+        return (
+          Math.hypot(dx, dy * 1.25) < separation ||
+          (b.id === id && Math.hypot(dx, dy) < Math.max(0.84, separation * 1.15))
+        )
+      })
+    )
+      continue
+    plates.push(p)
+  }
+  return plates.sort((a, b) => a.y + a.height - b.y - b.height)
+}
+
+// Sample the entire apron in two dimensions. Neither marker ids, private
+// fixtures, actors nor the camera take part in the seed.
+export function distantScenery(props: Props) {
+  if (props.kind !== 'cavern') return clusters(props)
+  const { columns: w, rows: h, surface, kind, tokens, pitch } = props
+  const species: GmSceneryId[] =
+    surface === 'ice' || surface === 'snow'
+      ? ['glacier', 'snowRock', 'grotto', 'serac', 'ledge']
+      : ['boulder', 'stalagmite', 'ledge', 'scree']
+  const plates: Plate[] = []
+  if (!species.length) return plates
+  const fixtures = tokens.filter((t) => t.kind === 'object' && !!t.scenery)
+  const occupied: Box[] = [{ x: 0, y: 0, width: w, height: h }]
+  for (const t of fixtures) {
+    const art = gmScenery[t.scenery!]
+    const height = art.height / pitch
+    occupied.push({
+      x: t.x + (t.width ?? 1) / 2 - art.width * art.anchor[0],
+      y: t.y + (t.height ?? 1) - height * art.anchor[1] - 0.25,
+      width: art.width,
+      height: height + 0.25,
+    })
+  }
+  const { materials } = masonryLayout(tokens)
+  let seed = w * 7547 + h * 3481
+  for (const c of kind + surface) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
+  for (const [key, value] of materials) for (const c of key + value) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const clamp = (n: number, max: number) => Math.min(max - 1, Math.max(0, Math.floor(n)))
+  const blocked = (x: number, y: number) => {
+    const material = materials.get(clamp(x, w) + ',' + clamp(y, h)) ?? surface
+    return (
+      material === 'sea' ||
+      material === 'water' ||
+      material === 'planks' ||
+      material === 'cobblestone' ||
+      (material === 'dirt' && surface !== 'dirt')
+    )
+  }
+  const span = w + h * pitch
+  const count = Math.min(Math.ceil(span * 0.51), Math.ceil(fixtures.length * 0.78))
+  for (let i = 0; i < 96 * count && plates.length < count; i++) {
+    const id = species[Math.floor(random() * species.length)]
+    const art = gmScenery[id]
+    const scale = (id === 'boulder' ? 1.32 : 0.77) + random() * 0.29
+    const width = art.width * scale,
+      height = (art.height * scale) / pitch
+    // Mix clearings and small groups, with an independent offset and species
+    // for every neighbouring plate.
+    const nearby = plates.length && random() < 0.47 ? plates[Math.floor(random() * plates.length)] : undefined
+    const cx = nearby ? nearby.x + nearby.width / 2 + (random() - 0.5) * 5.8 : random() * (w + 8) - 4,
+      cy = nearby ? nearby.y + nearby.height / 2 + ((random() - 0.5) * 5.8) / pitch : random() * (h + 13) - 6.5
+    const distance = Math.hypot(Math.max(-cx, cx - w, 0), pitch * Math.max(-cy, cy - h, 0))
+    if (distance < 0.45 || distance > 3.8) continue
+    const plate = { id, x: cx - width / 2, y: cy - height / 2, width, height }
+    if (occupied.some((b) => intersects(b, plate))) continue
+    if (
+      plates.some(
+        (b) =>
+          b.id === id &&
+          Math.hypot(cx - b.x - b.width / 2, (cy - b.y - b.height / 2) * pitch) <
+            (id === 'oak' || id === 'pine' ? 3.3 : 5.2),
       )
-        continue
-      const plate = (id: GmSceneryId, offset: number, depth: number, scale: number) => {
-        const art = gmScenery[id]
-        const width = art.width * scale,
-          height = (art.height * scale) / pitch
-        const setback = rock ? depth : Math.max(width * 0.5, depth)
-        const x = horizontal ? along + offset : far ? -setback : w + setback
-        const y = horizontal ? (far ? -depth : h + height + depth) : along + offset + height * 0.55
-        clusters.push(
-          <image
-            key={clusters.length}
-            href={'/environment/' + id + '.png'}
-            transform={'translate(' + x + ' ' + y + ') scale(' + (n % 2 ? 1 : -1) + ' 1)'}
-            x={-width / 2}
-            y={-height}
-            width={width}
-            height={height}
-            preserveAspectRatio="none"
-          />,
-        )
-      }
-      const depth = 0.15 + (n % 6) * 0.19
-      if (rock) {
-        const stones = frozen
-          ? (['glacier', 'snowRock', 'grotto', 'ledge', 'serac'] as const)
-          : (['boulder', 'stalagmite', 'ledge', 'boulder', 'crag'] as const)
-        const id = stones[n % stones.length]
-        const scale = id === 'boulder' ? 1.68 : id === 'stalagmite' ? 1.14 : 0.79
-        if (n % 3 === 0) plate(frozen ? 'snowRock' : 'ledge', 1.15, depth + 1, 0.83)
-        plate(id, 0, depth - 0.3, scale + (n % 4) * 0.085)
-      } else if (kind === 'desert') {
-        if (along >= length - 1) continue
-        plate('butte', 0, 1.3 + depth, 0.56 + (n % 4) * 0.055)
-        if (n % 3 === 0) plate('butte', 0.96, 1 + depth, 0.44)
-      } else if (lighting?.profile === 'swamp') {
-        plate('mangrove', 0, depth, 0.81)
-        plate('reeds', 1, depth + 0.2, 1.02)
-      } else {
-        const pine = snowy ? 'snow-pine' : 'pine'
-        if (n % 3 !== 1) plate(pine, 0.95, depth + 1.08, 0.88)
-        if (n % 5 !== 0) plate(n % 3 || snowy ? pine : 'oak', 0, depth, 0.86 + (n % 4) * 0.04)
-        if (n % 2) plate(snowy ? 'snowRock' : 'bush', 1.35, depth + 0.15, 0.9)
-      }
-    }
+    )
+      continue
+    if ([-1, 0, 1].some((d) => blocked(cx + d * width * 0.53, cy) || blocked(cx, cy + d * height * 0.5))) continue
+    occupied.push(plate)
+    plates.push(plate)
   }
+  return plates
+}
 
+// A smoothstep on each axis gives a flat derivative at both ends. Composite
+// the dusk colour over the finished landscape and light, outside the board.
+function fadeStops(size: number, margin: number, outdoor: boolean) {
+  const stops = []
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12
+    // Cover the last antialiased pixel of all underlying SVGs.
+    const offset = (1 + (1 - t) * margin * 0.85 + 0.15 * margin) / (size + 2 * (margin + 1))
+    const alpha = (t * t * (3 - 2 * t)) ** (outdoor ? 1.38 : 1)
+    stops.push({ offset, alpha }, { offset: 1 - offset, alpha })
+  }
+  return stops
+    .sort((a, b) => a.offset - b.offset)
+    .map(({ offset, alpha }) => <stop key={offset} offset={offset} stopOpacity={alpha} stopColor="#191822" />)
+}
+
+export const GmSurroundings = memo(function GmSurroundings(props: Props) {
+  const { columns: w, rows: h, kind, tokens, lighting } = props
+  const prefix = useId().replace(/:/g, '')
+  const bounds = extent(w, h)
+  const plates = distantScenery(props)
+  const area = { x: bounds.x - 1, y: bounds.y - 1, width: bounds.width + 2, height: bounds.height + 2 }
+  const viewBox = [0, 0, w, h].join(' ')
   return (
-    <div className="gm-surroundings" aria-hidden="true" data-kind={kind} data-light={lighting?.ambient ?? 'lit'}>
-      <svg viewBox={[0, 0, w, h].join(' ')} preserveAspectRatio="none">
+    <>
+      <div className="gm-surroundings" aria-hidden="true" data-kind={kind} data-light={lighting?.ambient ?? 'lit'}>
+        <svg viewBox={viewBox} preserveAspectRatio="none">
+          {kind === 'station' && (
+            <>
+              <defs>
+                <pattern id={prefix + '-rail'} width="3" height="2" patternUnits="userSpaceOnUse">
+                  <image href="/environment/tracks.png" width="3" height="2" preserveAspectRatio="none" />
+                </pattern>
+              </defs>
+              {tokens.map((t) => {
+                if (t.scenery !== 'tracks' && t.scenery !== 'engine') return null
+                const end = t.x + (t.width ?? 1)
+                return [t.x === 0 ? -marginX : null, end === w ? w : null].map((x) =>
+                  x === null ? null : (
+                    <rect
+                      key={t.id + ',' + x}
+                      data-rail={t.y}
+                      x={x}
+                      width={marginX}
+                      height="2"
+                      transform={'translate(0 ' + t.y + ') scale(1 ' + (t.height ?? 1) / 2 + ')'}
+                      fill={'url(#' + prefix + '-rail)'}
+                    />
+                  ),
+                )
+              })}
+            </>
+          )}
+          {kind === 'desert' &&
+            plates
+              .filter((p) => p.id === 'cactus' && (p.x < -2 || p.x > w + 1 || p.y < -2 || p.y > h + 1))
+              .slice(0, 3)
+              .map((p, i) => (
+                <g
+                  key={'dune' + i}
+                  transform={
+                    'translate(' +
+                    (p.x + p.width / 2) +
+                    ' ' +
+                    (p.y + p.height - 0.1) +
+                    ') scale(' +
+                    p.width * 1.35 +
+                    ' ' +
+                    p.height +
+                    ')'
+                  }
+                >
+                  <path d="M-1 .08 Q-.4 -.1 .18 -.42 Q.43 -.22 1 0 Q.12 .26 -1 .08" fill="#ad5834" opacity=".19" />
+                  <path d="M-1 .08 Q-.4 -.1 .18 -.42 L.3 -.35 Q-.14 -.03 -1 .08" fill="#ffebb4" opacity=".45" />
+                </g>
+              ))}
+          {plates.map(({ id, ...box }, i) => (
+            <image
+              key={i}
+              opacity={
+                kind === 'cavern'
+                  ? 1
+                  : 1 -
+                    0.26 *
+                      Math.min(
+                        1,
+                        Math.hypot(
+                          Math.max(0, -box.x - box.width / 2, box.x + box.width / 2 - w),
+                          props.pitch * Math.max(0, -box.y - box.height / 2, box.y + box.height / 2 - h),
+                        ) / 5,
+                      )
+              }
+              href={'/environment/' + id + '.png'}
+              {...box}
+              preserveAspectRatio="none"
+            />
+          ))}
+        </svg>
+      </div>
+      <svg aria-hidden="true" className="gm-distance-fade" viewBox={viewBox} preserveAspectRatio="none">
         <defs>
-          {/* Keep the SVG viewport on the board. Only its paint extends
-              beyond it, so zoom and the scrollable range are unchanged. */}
-          <linearGradient id={prefix + '-sides'}>
-            <stop stopColor="black" />
-            <stop offset={4 / (w + 8)} stopColor="white" />
-            <stop offset={(w + 4) / (w + 8)} stopColor="white" />
-            <stop offset={1} stopColor="black" />
-          </linearGradient>
+          <linearGradient id={prefix + '-sides'}>{fadeStops(w, marginX, kind !== 'cavern')}</linearGradient>
           <linearGradient id={prefix + '-ends'} x2="0" y2="1">
-            <stop stopColor="black" />
-            <stop offset={6 / (h + 12)} stopColor="black" stopOpacity="0" />
-            <stop offset={(h + 6) / (h + 12)} stopColor="black" stopOpacity="0" />
-            <stop offset={1} stopColor="black" />
+            {fadeStops(h, marginY, kind !== 'cavern')}
           </linearGradient>
-          <mask id={prefix + '-fade'} maskUnits="userSpaceOnUse" x={-4} y={-6} width={w + 8} height={h + 12}>
-            <rect x={-4} y={-6} width={w + 8} height={h + 12} fill={'url(#' + prefix + '-sides)'} />
-            <rect x={-4} y={-6} width={w + 8} height={h + 12} fill={'url(#' + prefix + '-ends)'} />
-          </mask>
-          <TerrainPatterns materials={[...materials]} prefix={prefix} cutaway={rock} />
-          <clipPath id={prefix + '-edge'}>
-            <path clipRule="evenodd" d={'M-4 -6H' + (w + 4) + 'V' + (h + 6) + 'H-4ZM0 0H' + w + 'V' + h + 'H0Z'} />
-          </clipPath>
-          <pattern id={prefix + '-rail'} width="3" height="2" patternUnits="userSpaceOnUse">
-            <image href="/environment/tracks.png" width="3" height="2" preserveAspectRatio="none" />
-          </pattern>
         </defs>
-        <g mask={'url(#' + prefix + '-fade)'} clipPath={'url(#' + prefix + '-edge)'}>
-          <rect x={-4} y={-6} width={w + 8} height={h + 12} fill={paint(base)} />
-          {banks}
-          {kind === 'station' &&
-            tokens.map((t) => {
-              if (t.scenery !== 'tracks' && t.scenery !== 'engine') return null
-              const end = t.x + (t.width ?? 1)
-              if (t.x !== 0 && end !== w) return null
-              return (
-                <rect
-                  key={t.id}
-                  data-rail={t.y}
-                  transform={'translate(' + t.x + ' ' + t.y + ') scale(1 ' + (t.height ?? 1) / 2 + ')'}
-                  x={t.x === 0 ? -4 : 0}
-                  width={(t.width ?? 1) + (t.x === 0 && end === w ? 8 : 4)}
-                  height="2"
-                  fill={'url(#' + prefix + '-rail)'}
-                />
-              )
-            })}
-          <g opacity={rock ? 0.29 : kind === 'desert' ? 0.43 : 0.65}>{clusters}</g>
-        </g>
+        <rect {...area} fill={'url(#' + prefix + '-sides)'} />
+        <rect {...area} fill={'url(#' + prefix + '-ends)'} />
       </svg>
-    </div>
+    </>
   )
 })

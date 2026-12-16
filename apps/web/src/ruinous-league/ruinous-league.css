@@ -117,3 +117,10 @@
   .league-combat-layout { grid-template-columns: minmax(0, 1fr); }
   .league-combat .gm-map-scroll { block-size: clamp(14rem, 35dvh, 23rem); }
 }
+
+.league-map-lights { max-inline-size: 100%; font-size: .9rem; }
+.league-map-lights summary { cursor: pointer; font-weight: 600; }
+.league-map-lights label { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-block-start: .35rem; }
+.league-combat-layout .gm-map-panel { min-width: 0; }
+.league-combat-layout .gm-map-actions { flex-wrap: wrap; }
+.league-combat-layout .gm-map-actions select { max-inline-size: 100%; }

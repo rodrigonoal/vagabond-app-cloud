@@ -1,4 +1,5 @@
 import { metersPerSquare } from '@vagabond/domain/distance'
+import { beacon, hasWindow, lamps as lampColors } from './gm-emission'
 import { useState } from 'react'
 import {
   reliefDirections,
@@ -83,6 +84,20 @@ export function GroundControls({
           <option value="dark">{t('Escuridão total', 'Total darkness')}</option>
         </select>
       </label>
+      {diorama && lights.level !== 'off' && (
+        <label>
+          {t('Janelas', 'Windows')}
+          <select
+            aria-label={t('Luz das janelas', 'Window light')}
+            value={lights.windows ?? ''}
+            onChange={(e) => patch({ windows: (e.target.value || undefined) as GmLighting['windows'] })}
+          >
+            <option value="">{t('Automática', 'Automatic')}</option>
+            <option value="on">{t('Acesas', 'Lit')}</option>
+            <option value="off">{t('Apagadas', 'Unlit')}</option>
+          </select>
+        </label>
+      )}
       <button type="button" className="gm-button" aria-pressed={coverage} onClick={() => setCoverage(!coverage)}>
         {t('Cobertura de luz', 'Light coverage')}
       </button>
@@ -179,6 +194,7 @@ export function GroundInspector({
     t('Deserto', 'Desert'),
     t('Laboratório', 'Laboratory'),
     t('Estação', 'Station'),
+    t('Selva', 'Jungle'),
   ]
   const describe = (n: number) =>
     metresLabel(n) +
@@ -245,18 +261,24 @@ export function GroundInspector({
       {edit && (
         <>
           {neighbours.some(({ via }) => via === 'ladder' || via === 'climb') && (
-            <small>{t(
-              'Sem Escalada ou Aderência, o trecho vertical custa o dobro e a criatura fica Vulnerável enquanto escala.',
-              'Without Climb or Cling, climbing costs double on the vertical section and makes the creature Vulnerable during the crossing.',
-            )}</small>
+            <small>
+              {t(
+                'Sem Escalada ou Aderência, o trecho vertical custa o dobro e a criatura fica Vulnerável enquanto escala.',
+                'Without Climb or Cling, climbing costs double on the vertical section and makes the creature Vulnerable during the crossing.',
+              )}
+            </small>
           )}
-          {(!!cell?.level || neighbours.some(n => n.level !== 0)) && (
+          {(!!cell?.level || neighbours.some((n) => n.level !== 0)) && (
             <div className="gm-relief-fields" role="group" aria-label={t('Teste por desnível', 'Elevation check')}>
               <span>{t('Teste por desnível', 'Elevation check')}</span>
-              {(['favor', 'hinder'] as const).map(edge => (
-                <button key={edge} type="button" className="gm-button"
+              {(['favor', 'hinder'] as const).map((edge) => (
+                <button
+                  key={edge}
+                  type="button"
+                  className="gm-button"
                   title={edge === 'favor' ? 'd20 + d6' : 'd20 − d6'}
-                  onClick={() => openQuickDice([{ sides: 20, count: 1, edge }])}>
+                  onClick={() => openQuickDice([{ sides: 20, count: 1, edge }])}
+                >
                   {edge === 'favor' ? t('Favor', 'Favor') : t('Impedimento', 'Hinder')}
                 </button>
               ))}
@@ -431,8 +453,9 @@ export function GroundInspector({
 
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { formatGridDistance } from '@vagabond/domain/distance'
-import { lightBand, lightIds } from '@vagabond/domain/light-items'
+import { lightBand, lightIds, sourceBand } from '@vagabond/domain/light-items'
 import type { GmLightSource, HeldLight, LightId } from '@vagabond/domain/light-items'
+import { sceneryLights } from '@vagabond/domain/gm-lights'
 import type { LitCell } from '@vagabond/domain/gm-lights'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import { useLanguage } from './language'
@@ -451,7 +474,8 @@ export function LightInspector({
   const t = useT(),
     en = useLanguage() === 'en'
   const [id, choose] = useState<LightId>(token?.scenery ? 'fixture' : 'torch-basic')
-  const lamps = token?.lights ?? []
+  const lamps = token ? sceneryLights(token) : []
+  const natural = token && sceneryLights({ ...token, lights: undefined }).length > 0
   const name = (key: LightId) =>
     key === 'fixture'
       ? t('Luz do cenário', 'Scenery light')
@@ -478,7 +502,7 @@ export function LightInspector({
           ? [...lamps, { ...s, ...change }]
           : lamps.map((item, i) => (i === index ? { ...s, ...change } : item)),
       )
-    const band = lightBand(s.id) ?? s.band
+    const band = sourceBand(s)
     const label = name(s.id)
     return (
       <div className="gm-relief-fields" key={s.slot ? s.slot + s.id + index : index}>
@@ -499,7 +523,7 @@ export function LightInspector({
         {!lightBand(s.id) && (
           <label>
             {t('Alcance do mestre', 'GM range')}
-            <select value={s.band ?? ''} onChange={(e) => patch({ band: e.target.value as GmLightSource['band'] })}>
+            <select value={band ?? ''} onChange={(e) => patch({ band: e.target.value as GmLightSource['band'] })}>
               <option value="" disabled>
                 {t('Escolher', 'Select')}
               </option>
@@ -555,9 +579,11 @@ export function LightInspector({
         ) : (
           <small>{t('Guardado · sem luz', 'Unequipped · off')}</small>
         )}
-        {index >= 0 && (
+        {index >= 0 && token?.lights && (
           <button type="button" className="gm-button" onClick={() => update(lamps.filter((_, i) => index !== i))}>
-            {t('Remover luz', 'Remove light')}
+            {natural && lamps.length === 1
+              ? t('Restaurar luz padrão', 'Restore default light')
+              : t('Remover luz', 'Remove light')}
           </button>
         )}
       </div>
@@ -580,6 +606,50 @@ export function LightInspector({
           <summary>
             {t('Fontes de luz', 'Light sources')} · {token.name || '#' + token.id}
           </summary>
+          {token.kind === 'object' &&
+            (hasWindow(token) || token.scenery === 'counter' || (token.scenery && lampColors[token.scenery])) &&
+            !token.lights?.some((s) => !s.appearance) && (
+              <div className="gm-relief-fields">
+                <label>
+                  {t('Brilho decorativo', 'Decorative glow')}
+                  <select
+                    value={token.windowLight === undefined ? '' : token.windowLight ? 'on' : 'off'}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      edit(
+                        (b) => ({
+                          ...b,
+                          tokens: b.tokens.map((m) =>
+                            m.id === token.id ? { ...m, windowLight: value ? value === 'on' : undefined } : m,
+                          ),
+                        }),
+                        true,
+                        t('Brilho decorativo', 'Decorative glow'),
+                      )
+                    }}
+                  >
+                    <option value="">{t('Automático', 'Automatic')}</option>
+                    <option value="on">{t('Aceso', 'Lit')}</option>
+                    <option value="off">{t('Apagado', 'Unlit')}</option>
+                  </select>
+                </label>
+                <small>
+                  {t(
+                    'Apenas visual. Para alterar a cobertura, adicione uma fonte e escolha o alcance.',
+                    'Visual only. Add a source and choose a range to change coverage.',
+                  )}
+                </small>
+              </div>
+            )}
+          {beacon(token.scenery) && !lamps.length && (
+            <button
+              type="button"
+              className="gm-button"
+              onClick={() => update([{ id: 'fixture', beam: 'cone', direction: 'south', on: false }])}
+            >
+              {t('Configurar feixe fixo do farol', 'Configure stationary beacon')}
+            </button>
+          )}
           {held.map((h) => {
             const i = lamps.findIndex((s) => s.id === h.id && s.slot === h.slot)
             return render(
@@ -588,7 +658,17 @@ export function LightInspector({
             )
           })}
           {lamps.map((s, i) =>
-            s.slot ? (held.some((h) => s.slot === h.slot && s.id === h.id) ? null : render(s, i, false)) : render(s, i),
+            s.appearance ? (
+              <small key={i}>
+                {t('Luz vinculada · edite em Fonte de luz', 'Attached light · edit in Light source')}
+              </small>
+            ) : s.slot ? (
+              held.some((h) => s.slot === h.slot && s.id === h.id) ? null : (
+                render(s, i, false)
+              )
+            ) : (
+              render(s, i)
+            ),
           )}
           <div className="gm-relief-fields">
             <label>

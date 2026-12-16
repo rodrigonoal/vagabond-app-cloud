@@ -118,7 +118,8 @@ test('registered high ground and the equipped beam track the carrier in both win
   }
   for (const p of [page, pub]) {
     await expect(p.locator('.gm-relief-top')).toHaveCount(12)
-    await expect(p.locator('[data-bloom="99"]')).toHaveCount(1)
+    // The crystal is reflective until the GM assigns a source.
+    await expect(p.locator('[data-bloom="99"]')).toHaveCount(0)
   }
   const source = (p: Page) => p.locator('.gm-grid [data-emitter]').evaluate(node =>
     [Number(node.getAttribute('data-hand-x')), Number(node.getAttribute('data-hand-y'))])
@@ -180,7 +181,7 @@ test('registered high ground and the equipped beam track the carrier in both win
   for (const state of ['dim', 'lit', 'dark']) {
     await ambient.selectOption(state)
     await expect(pub.locator('.gm-atmosphere')).toHaveAttribute('data-ambient', state)
-    await expect(pub.locator('[data-source-glow]')).toHaveCount(state === 'lit' ? 0 : 1)
+    await expect(pub.locator('[data-source-glow]')).toHaveCount(1)
     await sync(7, 8, 1, 0)
     await pub.locator('.gm-grid').screenshot({ path: info.outputPath(state + '.png') })
   }
@@ -480,4 +481,304 @@ test('a torch crosses the stair beside a large base at two zooms without exposin
   await page.locator('.gm-map-scroll').screenshot({ path: info.outputPath('overlay.png') })
   await button(pub, 'Diminuir zoom').click()
   await pub.locator('.gm-grid').screenshot({ path: info.outputPath('ascent.png') })
+})
+
+test('architectural light tracks ambient in both views without becoming a source', async ({ page, context }, info) => {
+  await enableGmAccount(context)
+  const table = initialGmTable()
+  const board = table.sessions[0].encounters[0]
+  Object.assign(board, {
+    surface: 'stone',
+    columns: 22,
+    rows: 9,
+    lighting: { profile: 'station', level: 'atmospheric', ambient: 'dim' },
+  })
+  const prop = {
+    kind: 'object',
+    name: '',
+    color: 'ink',
+    symbol: 'box',
+    publication: { visible: true, showTerrain: true },
+  } as const
+  board.tokens.push(
+    { ...prop, id: 1, x: 2, y: 0, width: 2, scenery: 'lancet', terrain: 'wall' },
+    {
+      ...prop,
+      id: 2,
+      x: 6,
+      y: 0,
+      width: 2,
+      scenery: 'carWindow',
+      terrain: 'wall',
+      lights: [{ id: 'fixture', on: true, band: 'close' }],
+    },
+    { ...prop, id: 3, x: 0, y: 5, symbol: 'door', doorway: 'arch', door: 'open' },
+    { ...prop, id: 4, x: 8, y: 5, scenery: 'lancet', terrain: 'wall', facing: 'west' },
+    { ...prop, id: 5, x: 20, y: 3, scenery: 'fire' },
+    { ...prop, id: 6, x: 20, y: 8, scenery: 'cookpot' },
+    { ...prop, id: 7, x: 1, y: 8, scenery: 'fire', lights: [{ id: 'fixture', on: false }] },
+    { ...prop, id: 8, x: 15, y: 1, width: 2, scenery: 'fireplace' },
+  )
+  await context.addInitScript(
+    ([k, v]) => {
+      if (location.hash === '#gm' && !localStorage.getItem(k)) localStorage.setItem(k, v)
+    },
+    [gmStorageKey, gmBackup(table)],
+  )
+  await page.setViewportSize({ width: 1720, height: 1200 })
+  await page.goto('/#gm')
+  await button(page, 'Diorama').click()
+  const opened = context.waitForEvent('page')
+  await button(page, 'Exibir aos jogadores').click()
+  const pub = await opened
+  const sample = async (p: Page) =>
+    p.locator('.gm-grid canvas.gm-light-falloff').evaluate((el) => {
+      const c = el as HTMLCanvasElement
+      const px = (x: number, y: number) =>
+        c.getContext('2d')!.getImageData((x * c.width) / 22, (y * c.height) / 9, 1, 1).data[3]
+      return [px(2.5, 1.3), px(1.3, 5.5), px(7.7, 5.5), px(4.5, 7.5), px(1.5, 8.65)]
+    })
+  let cells = ''
+  for (const ambient of ['dim', 'lit', 'dark']) {
+    await page.getByLabel('Luz de fundo', { exact: true }).selectOption(ambient)
+    for (const p of [page, pub]) {
+      await expect(p.locator('.gm-grid .gm-atmosphere')).toHaveAttribute('data-ambient', ambient)
+      await expect(p.locator('.gm-surroundings')).toHaveCount(0)
+      const source = p.locator('.gm-grid [data-emitter="2"]')
+      await expect(p.locator('.gm-grid [data-emitter]')).toHaveCount(4)
+      for (const id of [5, 6, 8])
+        await expect(p.locator('.gm-grid [data-emitter="' + id + '"]')).toHaveAttribute('data-radius', '30')
+      await expect(p.locator('.gm-grid [data-emitter="7"]')).toHaveCount(0)
+      for (const id of [5, 6, 8]) {
+        const glow = p.locator('.gm-grid [data-token="' + id + '"] .gm-prop-emission')
+        await expect(glow).toBeVisible()
+        await expect(glow).toHaveCSS('pointer-events', 'none')
+      }
+      await expect(p.locator('.gm-grid [data-token="7"] .gm-prop-emission')).toHaveCount(0)
+      await expect(source).toHaveCount(1)
+      await expect(source).toHaveAttribute('data-emitter', '2')
+      cells ||= (await source.getAttribute('data-cells'))!
+      await expect(source).toHaveAttribute('data-cells', cells)
+    }
+    const pixels = await sample(page)
+    expect(await sample(pub)).toEqual(pixels)
+    expect(pixels[4]).toBe(pixels[3])
+    for (const alpha of pixels.slice(0, 3)) {
+      if (ambient === 'dark') expect(alpha).toBe(pixels[3])
+      else expect(alpha).toBeGreaterThan(pixels[3])
+    }
+    await pub.locator('.gm-grid').screenshot({ path: info.outputPath('windows-' + ambient + '.png') })
+  }
+  await button(page, 'Inspecionar mapa').click()
+  const fire = page.locator('.gm-grid [data-token="5"]')
+  const box = (await fire.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.locator('.gm-light-editor summary').click()
+  await button(page, 'Apagar · Luz do cenário').click()
+  for (const p of [page, pub]) {
+    await expect(p.locator('[data-emitter="5"]')).toHaveCount(0)
+    await expect(p.locator('[data-token="5"] .gm-prop-emission')).toHaveCount(0)
+  }
+  await button(page, 'Acender · Luz do cenário').click()
+  for (const p of [page, pub]) await expect(p.locator('[data-emitter="5"]')).toHaveAttribute('data-radius', '30')
+})
+
+test('a GM light moves from a square to a carrier and can be recolored, extinguished and removed', async ({
+  page,
+  context,
+}, info) => {
+  await enableGmAccount(context)
+  const table = initialGmTable()
+  table.heroes = party()
+  const room = table.sessions[0].encounters[0]
+  Object.assign(room, {
+    heroIds: [1],
+    surface: 'stone',
+    columns: 13,
+    rows: 10,
+    lighting: { profile: 'temple', level: 'atmospheric', ambient: 'dark' },
+  })
+  const board = gmPlaceSizedParticipant(room, { type: 'hero', id: 1 }, { x: 6, y: 6 })
+  const actor = board.tokens[0].id
+  board.relief = [{ x: 6, y: 7, material: 'stone', level: 1, rim: 'stairs', walkable: true }]
+  board.tokens.push({
+    kind: 'object',
+    name: '',
+    id: 80,
+    x: 8,
+    y: 4,
+    scenery: 'statue',
+    color: 'ink',
+    symbol: 'box',
+    publication: { visible: true },
+  })
+  table.sessions[0].encounters[0] = board
+  await context.addInitScript(
+    ([k, v]) => {
+      if (location.hash === '#gm' && !localStorage.getItem(k)) localStorage.setItem(k, v)
+    },
+    [gmStorageKey, gmBackup(table)],
+  )
+  await page.setViewportSize({ width: 1720, height: 1200 })
+  await page.goto('/#gm')
+  const opened = context.waitForEvent('page')
+  await button(page, 'Exibir aos jogadores').click()
+  const pub = await opened
+  await button(page, 'Diorama').click()
+  const tool = page.locator('.gm-source-tool')
+  const choose = async () => {
+    await button(page, 'Fonte de luz').click()
+    await tool.locator('select').first().selectOption({ index: 1 })
+  }
+  const save = () => button(page, 'Salvar luz').click()
+  const source = (p: Page) => p.locator('.gm-grid [data-emitter]')
+  await button(page, 'Fonte de luz').click()
+  await tool.getByLabel('Alcance').selectOption('custom')
+  await tool.locator('input[type=number]').fill('2.5')
+  await tool.locator('input[type=color]').fill('#ff5566')
+  const at = await page.locator('.gm-grid').boundingBox()
+  await page.mouse.click(at!.x + (at!.width * 3.5) / 13, at!.y + (at!.height * 3.5) / 10)
+  await expect(button(page, 'Criar luz')).toBeEnabled()
+  await page.screenshot({ path: info.outputPath('custom-light.png') })
+  await button(page, 'Criar luz').click()
+  for (const p of [page, pub]) {
+    await expect(source(p)).toHaveAttribute('data-radius', '12.5')
+    await expect(source(p)).toHaveAttribute('data-emitter', '-1')
+    await expect(p.locator('[data-light-icon=orb]')).toHaveCSS('color', 'rgb(255, 85, 102)')
+  }
+  await choose()
+  await tool.getByLabel('Vincular a').selectOption(String(actor))
+  await tool.getByLabel('Representação').selectOption('flame')
+  await save()
+  const token = page.locator('[data-token="' + actor + '"]')
+  const pos = () => pub.locator('[data-light-icon=flame]').evaluate((n) => n.getAttribute('style'))
+  await expect(source(pub)).toHaveAttribute('data-emitter', String(actor))
+  const before = await pos()
+  const height = (p: Page) =>
+    p
+      .locator('[data-light-icon=flame]')
+      .evaluate(
+        (n) => (parseFloat(getComputedStyle(n).top) / n.closest('.gm-grid')!.getBoundingClientRect().height) * 10,
+      )
+  const baseline = await height(pub)
+  await token.press('ArrowDown')
+  await expect.poll(pos).not.toBe(before)
+  for (const p of [page, pub]) await expect.poll(async () => (await height(p)) - baseline).toBeCloseTo(0.725, 2)
+  const after = await pos()
+  await token.click()
+  await page.locator('.gm-map-orientation').getByRole('button', { name: 'Girar à direita' }).click()
+  await expect.poll(pos).not.toBe(after)
+  await choose()
+  await page.locator('.gm-grid [data-token="80"]').click()
+  await tool.getByLabel('Representação').selectOption('none')
+  await tool.getByLabel('Alcance').selectOption('near')
+  await save()
+  for (const p of [page, pub]) {
+    await expect(source(p)).toHaveAttribute('data-emitter', '80')
+    await expect(source(p)).toHaveAttribute('data-radius', '30')
+    await expect(p.locator('[data-light-icon]')).toHaveCount(0)
+  }
+  await choose()
+  await tool.getByLabel('Fonte acesa').uncheck()
+  await save()
+  for (const p of [page, pub]) await expect(source(p)).toHaveCount(0)
+  await choose()
+  await tool.getByLabel('Fonte acesa').check()
+  await save()
+  await expect(source(pub)).toHaveCount(1)
+  await choose()
+  await button(page, 'Remover luz').click()
+  for (const p of [page, pub]) await expect(source(p)).toHaveCount(0)
+})
+
+test('GM switches a stationary lighthouse and a moving guard independently of the windows', async ({
+  page,
+  context,
+}, info) => {
+  await enableGmAccount(context)
+  const table = initialGmTable()
+  let b = table.sessions[0].encounters[0]
+  Object.assign(b, {
+    surface: 'snow',
+    columns: 16,
+    rows: 13,
+    lighting: { profile: 'snow', level: 'atmospheric', ambient: 'dark' },
+  })
+  b = addProfileEnemies(b, 'guard', 'Guard', 1)
+  b = gmPlaceSizedParticipant(b, { type: 'creature', id: b.enemies[0].id }, { x: 8, y: 8 })
+  const guard = b.tokens.find((t) => t.enemyId)!
+  guard.publication = { visible: true, showName: true }
+  guard.lights = [{ id: 'torch-basic', on: true }]
+  const prop = { kind: 'object', name: '', color: 'ink', symbol: 'box', publication: { visible: true } } as const
+  b.tokens.push(
+    { ...prop, scenery: 'lighthouse', x: 3, y: 3, width: 4, height: 2, id: 21 },
+    { ...prop, scenery: 'townhouse', windowLight: undefined, x: 11, y: 3, width: 4, height: 2, id: 22 },
+  )
+  table.sessions[0].encounters[0] = b
+  await context.addInitScript(
+    ([k, v]) => {
+      if (location.hash === '#gm' && !localStorage.getItem(k)) localStorage.setItem(k, v)
+    },
+    [gmStorageKey, gmBackup(table)],
+  )
+  await page.setViewportSize({ width: 1720, height: 1200 })
+  await page.goto('/#gm')
+  const opened = context.waitForEvent('page')
+  await button(page, 'Exibir aos jogadores').click()
+  const pub = await opened
+  await button(page, 'Diorama').click()
+  const source = (p: Page, id: number) => p.locator('[data-emitter="' + id + '"]')
+  const enemy = page.locator('.gm-grid [data-token="' + guard.id + '"]')
+  const pane = (p: Page) => p.locator('[data-mask=townhouse].gm-prop-emission')
+  for (const state of ['off', 'on']) {
+    await page.getByLabel('Luz das janelas').selectOption(state)
+    for (const p of [page, pub]) {
+      await expect(pane(p)).toHaveCount(state === 'on' ? 1 : 0)
+      await expect(p.locator('.gm-grid [data-emitter]')).toHaveCount(1)
+      await expect(p.locator('.gm-grid [data-light-icon=torch]')).toBeVisible()
+    }
+  }
+  const pos = () => pub.locator('[data-light-icon=torch]').evaluate((el) => el.getAttribute('style'))
+  const from = await pos()
+  await enemy.press('ArrowDown')
+  await expect.poll(pos).not.toBe(from)
+  await button(page, 'Inspecionar mapa').click()
+  await enemy.click()
+  const editor = page.locator('.gm-light-editor')
+  await editor.locator('summary').click()
+  await editor
+    .locator('button')
+    .filter({ hasText: /Apagar/ })
+    .first()
+    .click()
+  await expect(source(pub, guard.id)).toHaveCount(0)
+  await button(page, 'Remover luz').click()
+  await editor.getByLabel('Fonte manual').selectOption('hooded-lantern')
+  await button(page, 'Adicionar luz').click()
+  await editor
+    .locator('button')
+    .filter({ hasText: /Acender/ })
+    .first()
+    .click()
+  await expect(pub.locator('[data-light-icon=lantern]')).toBeVisible()
+  await page.locator('.gm-grid [data-token="21"]').click()
+  if (!(await editor.evaluate((el) => el.hasAttribute('open')))) await editor.locator('summary').click()
+  await button(page, 'Configurar feixe fixo do farol').click()
+  await editor.getByLabel('Alcance do mestre').selectOption('near')
+  await editor.getByLabel('Direção').selectOption('south')
+  await button(page, 'Acender · Luz do cenário').click()
+  for (const p of [page, pub]) {
+    await expect(source(p, 21)).toHaveAttribute('data-radius', '30')
+    await expect(p.locator('[data-mask=lighthouse].gm-prop-emission')).toBeVisible()
+    await expect(p.locator('[data-light-icon=lantern]')).toBeVisible()
+  }
+  const beam = await source(pub, 21).getAttribute('data-cells')
+  expect(beam!.split(',').map(Number)).toContain(7 * 16 + 4)
+  await pub.locator('.gm-grid').screenshot({ path: info.outputPath('lighthouse.png') })
+  await editor.getByLabel('Direção').selectOption('east')
+  await expect.poll(() => source(pub, 21).getAttribute('data-cells')).not.toBe(beam)
+  await button(page, 'Apagar · Luz do cenário').click()
+  await expect(source(pub, 21)).toHaveCount(0)
+  await expect(pub.locator('[data-mask=lighthouse].gm-prop-emission')).toHaveCount(0)
+  await expect(source(pub, guard.id)).toHaveCount(1)
 })

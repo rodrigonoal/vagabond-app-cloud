@@ -1,4 +1,4 @@
-// Source identifiers in gear.ts and magic.ts. The table uses torch range for both lanterns.
+// Portable identifiers from gear.ts and magic.ts.
 export const portableLights = [
   'torch-basic',
   'torch-frigidflame',
@@ -27,11 +27,18 @@ export function lightBand(id: LightId) {
 export type HeldLight = { id: LightId; slot: 'left' | 'right' | 'gear' }
 export type GmLightSource = {
   id: LightId
+  squares?: number
+  color?: string
+  appearance?: 'orb' | 'flame' | 'none'
   slot?: HeldLight['slot']
   on: boolean
   band?: 'close' | 'near'
   beam?: 'cone' | 'line'
   direction?: 'north' | 'east' | 'south' | 'west'
+}
+// Preserve explicit ranges on older generic candle records.
+export function sourceBand(s: GmLightSource) {
+  return lightBand(s.id) ?? s.band ?? (s.id === 'candle' ? 'close' : undefined)
 }
 export function validSources(a: unknown): a is GmLightSource[] {
   return (
@@ -41,9 +48,20 @@ export function validSources(a: unknown): a is GmLightSource[] {
       (s) =>
         s &&
         typeof s === 'object' &&
-        Object.keys(s).every((k) => ['id', 'slot', 'on', 'band', 'beam', 'direction'].includes(k)) &&
+        Object.keys(s).every((k) =>
+          ['id', 'slot', 'on', 'band', 'beam', 'direction', 'squares', 'color', 'appearance'].includes(k),
+        ) &&
         isLightId(s.id) &&
         typeof s.on === 'boolean' &&
+        (s.squares === undefined ||
+          (s.id === 'fixture' &&
+            s.band === undefined &&
+            Number.isFinite(s.squares) &&
+            s.squares > 0 &&
+            s.squares <= 1000)) &&
+        (s.color === undefined ||
+          (s.id === 'fixture' && typeof s.color === 'string' && /^#[a-f0-9]{6}$/i.test(s.color))) &&
+        (s.appearance === undefined || (s.id === 'fixture' && ['orb', 'flame', 'none'].includes(s.appearance))) &&
         (s.slot === undefined || ['left', 'right', 'gear'].includes(s.slot)) &&
         (s.band === undefined || (!lightBand(s.id) && ['close', 'near'].includes(s.band))) &&
         (s.beam === undefined ||
@@ -51,7 +69,7 @@ export function validSources(a: unknown): a is GmLightSource[] {
             ['cone', 'line'].includes(s.beam))) &&
         (s.direction === undefined ||
           (s.id !== 'bullseye-lantern' && !!s.beam && ['north', 'east', 'south', 'west'].includes(s.direction))) &&
-        (!s.on || ((lightBand(s.id) || s.band) && (s.id !== 'bullseye-lantern' || s.beam))),
+        (!s.on || ((sourceBand(s) || s.squares) && (s.id !== 'bullseye-lantern' || s.beam))),
     )
   )
 }

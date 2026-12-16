@@ -329,7 +329,8 @@ describe('continuous atmospheric field', () => {
     expect(illumination(16, 14, [actor], undefined, 'dark').emitters).toEqual(before.emitters)
   })
   it('uses a continuous radial contour and preserves the interior of a marked dim zone', () => {
-    const lamp = { ...source(6), y: 6 }
+    // A carried torch is offset toward its holder's hand. Use a centred fixture for radial symmetry.
+    const lamp: GmToken = { ...pawn(6, 6),kind:'object',lights:[{id:'fixture',on:true,band:'near'}] }
     const alpha = film([lamp])
     // Transpose samples about the source centre, including in the last square.
     expect(alpha(12.13, 7.15)).toBe(alpha(7.15, 12.13))

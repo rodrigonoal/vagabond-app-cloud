@@ -60,12 +60,20 @@ function castle(p: Plan) {
   place('bookshelf', service, 1)
   place('ledger', service + 2, 1)
   place('chair', service + 2, 2, 'free')
-  place('cabinet', service, h - 2)
-  place('bed', service + 1, h - 2)
+  if (wing) {
+    place('bookshelf', service, h - 2)
+    place('bed', service + 2, h - 3, 'solid', false, [1, 2])
+  } else {
+    place('cabinet', service, h - 2)
+    place('bed', service + 1, h - 2)
+  }
   place('statue', axis - 1, 1)
   for (const x of [axis - 2, axis + 1]) {
     place('pennant', x, 1)
-    place('stairs', x, 2, 'free')
+    // A broad dais can take opposing returns outside the processional aisle.
+    const left = x < axis
+    if (w < 20 || !place('stairs', x - Number(left), 2, 'free', !left, [2, 1]))
+      place('stairs', x, 2, 'free')
   }
   columns(4, h - 4, 3, range(3, 5))
   ground('wood', axis - 2, 1, 4, 1)
@@ -96,6 +104,8 @@ function stock(p: Plan, shop = false) {
     for (let x = start; x < end - 1; x += 2) place(x === start ? 'bookshelf' : pick({ cabinet: 2, bookshelf: 1 }), x, 1)
     for (let x = start + 1; x < end - 3; x += 2) place('counter', x, till)
     place('stall', end - 2, till + 2)
+    place('bookshelf', work, 2, 'solid', false, [1, 2])
+    place('counter', work + 1, h - 2)
     for (let y = till + 3; y < h - 3; y += 3) {
       place(full() ? 'fruitCart' : 'garden', start, y)
       supper(end - 5, y + 1)
@@ -113,6 +123,7 @@ function stock(p: Plan, shop = false) {
     }
     place('trolley', start, h - 3)
     place('reel', end - 1, h - 2)
+    place('grate', work + 2, h - 3, 'free')
   }
   region((x, y) => x >= loading && x < loading + 3 && y >= h - 5, 'planks', undefined)
 }

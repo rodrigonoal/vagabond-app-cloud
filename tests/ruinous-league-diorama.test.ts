@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { illumination } from '@vagabond/domain/gm-lights'
+import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
+import { validSources } from '@vagabond/domain/light-items'
+import { hasVerticalPoses, monsterPlate } from '../apps/web/src/art/monster-render'
+import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
+import { leagueDiorama, leagueLights } from '../apps/web/src/ruinous-league/league-diorama'
+import { savedExploration } from './fixtures/league-exploration'
+
+describe('Ruinous League diorama', () => {
+  it('projects only revealed material, without changing the saved room or party', () => {
+    const save = savedExploration()
+    const board = save.exploration!.rooms[0]
+    const hero = leagueCombatHero(save.heroes[0])
+    board.tokens.push({ ...board.tokens[1], id: 8, x: 5, scenery: 'fire', publication: { visible: false } })
+    const original = JSON.stringify(save)
+    const scene = leagueDiorama(board, [hero], false, 'dark', {})
+    expect(scene.tokens.map((t) => t.id)).toEqual([1, 2])
+    expect(scene.tokens[1]).toMatchObject({ door: 'locked', doorway: 'arch', terrain: 'wall' })
+    expect(scene.surface).toBe('stone')
+    expect(scene.lighting).toMatchObject({ ambient: 'dark', profile: 'dungeon' })
+    expect(leagueDiorama(board, [hero], true, 'lit', {}).surface).toBe('grass')
+    expect(leagueDiorama(save.exploration!.rooms[1], [], false, 'dim', {}).tokens[1].surface).toBe('water')
+    expect(JSON.stringify(save)).toBe(original)
+  })
+
+  it('keeps candle emission independent of the ambient light and the other hand', () => {
+    const save = savedExploration()
+    const board = save.exploration!.rooms[0]
+    const hero = leagueCombatHero(save.heroes[0])
+    hero.combat!.heldLights = [
+      { id: 'candle-basic', slot: 'left' },
+      { id: 'lamp', slot: 'right' },
+      { id: 'bullseye-lantern', slot: 'gear' },
+    ]
+    const [candle, lamp, beam] = leagueLights(hero, {})
+    expect([candle.selection, lamp.selection, beam.selection]).toEqual(['close', 'off', 'off'])
+    const scene = leagueDiorama(board, [hero], false, 'dark', {})
+    const field = illumination(scene.columns, scene.rows, scene.tokens, undefined, 'dark')
+    expect(field.emitters).toHaveLength(1)
+    expect(field.at({ x: 1, y: 2 }).condition).toBe('lit')
+    expect(field.at({ x: 1, y: 3 }).condition).toBe('dark')
+    const pair = leagueDiorama(board, [hero], false, 'dark', {
+      [candle.key]: 'off',
+      [lamp.key]: 'near',
+      [beam.key]: 'cone',
+    })
+    expect(validSources(pair.tokens[0].lights)).toBe(true)
+    expect(illumination(pair.columns, pair.rows, pair.tokens, undefined, 'dark').emitters).toHaveLength(2)
+    expect(board.tokens[0].lights).toBeUndefined()
+    board.tokens[0].lights = []
+    expect(leagueDiorama(board, [hero], false, 'dark', {}).tokens[0].lights).toEqual([])
+  })
+
+  it('turns on the last leg of a move, with a stable side for two-view actors and unchanged footprints', () => {
+    const board = savedExploration().exploration!.rooms[0]
+    const [hero, door] = board.tokens
+    const east = gmRecordManualMove(board, hero, { x: 4, y: 1 }, [])
+    expect(east.facing).toBe('east')
+    expect(gmMoveTo(east, { x: 4, y: 3 }).facing).toBe('east')
+    expect(gmMoveTo(east, { x: 3, y: 1 }).facing).toBe('west')
+    expect(gmMoveTo(east, east)).toBe(east)
+    expect(gmMoveTo(door, { x: 0, y: 1 }).facing).toBeUndefined()
+    const long = { ...east, width: 5, height: 1 }
+    const step = gmMoveTo(long, { x: 1, y: 3 }, hasVerticalPoses('sea-serpent'), [{ x: 1, y: 1 }])
+    expect(step).toMatchObject({ x: 1, y: 3, width: 5, height: 1, facing: 'south' })
+    expect(monsterPlate('sea-serpent', step.facing)).toBe('facings/sea-serpent-south')
+    expect(gmMoveTo(step, { x: 1, y: 2 }, true).facing).toBe('north')
+    expect(hasVerticalPoses('goblin')).toBe(false)
+  })
+})

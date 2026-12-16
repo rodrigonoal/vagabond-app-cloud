@@ -1,3 +1,4 @@
+import {lightTiles as exposeLights} from './hand-light'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
 import type { Paint, Tile } from './miniature'
@@ -731,6 +732,7 @@ function sleeve(tile: Tile, fabric: number[]) {
 const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
 export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>, angled: Tile[]) {
   const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
+  const lightTiles=exposeLights(birds.lights)
   const pinions = gestures.length
   sockets.set(pinions,birds.sockets)
   gestures = [...gestures,...birds.arms.slice(0,16)]
@@ -873,7 +875,10 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       // The short arm and projecting muzzle need a separate painted
       // view. The flame stays upright above the sloping handle.
       const outward = stance.angledTorch && right && item === 'torch'
-      const tile = outward ? angled[Number(source === undefined)] : upright[light && source === undefined ? slot + 2 : slot]
+      const tone = b.handLight?.[right ? 'right' : 'left']
+      const tile = !outward && light && tone && tone !== 'off'
+        ? lightTiles[tone][item === 'torch' ? 0 : 1]
+        : outward ? angled[Number(source === undefined)] : upright[light && source === undefined ? slot + 2 : slot]
       const heavy = item === 'axe' || item === 'hammer' || item === 'club'
       const ready = item === 'sword'
       const side = right ? -1 : 1

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Page, Locator } from '@playwright/test'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -13,6 +13,16 @@ import { savedAcidTrapExploration, savedArrivalTrapExploration, savedContainerEx
 import { selectChoice } from './selection'
 import { savedMimicBattle, savedProceduralContainerExploration, savedProceduralWaresExploration } from '../fixtures/league-exploration'
 import { chooseCatalog } from './catalog'
+
+// Fractional grid coordinates select the same square in either camera.
+async function clickLeagueCell(grid: Locator, col:number, row:number) {
+  const position=await grid.evaluate((el,[x,y])=>{
+    const css=getComputedStyle(el)
+    const cell=parseFloat(css.getPropertyValue('--gm-cell'))
+    return {x:x*cell, y:y*cell*Number(css.getPropertyValue('--gm-pitch'))}
+  },[col,row])
+  await grid.click({position})
+}
 
 function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
   const hero = { id: 1, choices: { ...advancedPlayClass(klass, 1), name: 'Lia' } }
@@ -364,16 +374,15 @@ test('atravessa gelo suspenso e restaura a barreira quando o cone vira offline',
   const grid = page.locator('.gm-grid')
   const ice = grid.getByRole('button', { name: 'Gelo · 3, 2 · 2 PV' })
   await expect(grid).toBeVisible()
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
   await expect(ice).toHaveCount(0)
   await expect(grid.locator('[data-tactical="movement"][data-x="2"][data-y="1"]')).toBeAttached()
-  await grid.click({ position: { x: 2.5 * cellSize, y: 1.5 * cellSize } })
+  await clickLeagueCell(grid, 2.5, 1.5)
   await page.reload()
   await expect(ice).toHaveCount(0)
   const inside = await stored()
   expect(inside.encounter.tokens[0]).toMatchObject({ x: 2, y: 1, movement: { spent: 10 } })
   expect(inside.encounter.tokens.at(-1)).toMatchObject({ id: 9, spellIce: { hp: 2, concentrated: true } })
-  await grid.click({ position: { x: 4.5 * cellSize, y: 3.5 * cellSize } })
+  await clickLeagueCell(grid, 4.5, 3.5)
   await expect.poll(async () => (await stored()).encounter.tokens[0]).toMatchObject({ x: 4, y: 3 })
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   await page.reload()
@@ -416,8 +425,7 @@ test('avança as chamas mágicas suspensas e permite abafá-las ao sair da antim
   expect((await stored()).heroes[0].choices.tracking.hp).toBe(4)
   await page.screenshot({ path: info.outputPath('chamas-magicas-suspensas.png'), animations: 'disabled', fullPage: true })
   const grid = page.locator('.gm-grid')
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 2.5 * cellSize, y: 2.5 * cellSize } })
+  await clickLeagueCell(grid, 2.5, 2.5)
   await expect(roster).toContainText('Em Chamas')
   await douse.click()
   await page.reload()
@@ -722,8 +730,7 @@ test('retoma um Movimento preparado e reavalia o alcance do inimigo', async ({ p
   await hero.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   await expect(hero.getByRole('heading', { name: 'Movimento preparado · Lia' })).toBeVisible()
   const grid = page.locator('.gm-grid')
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 1.5 * cellSize, y: 3.5 * cellSize } })
+  await clickLeagueCell(grid, 1.5, 3.5)
   await expect(page.getByRole('button', { name: /Lia · 2, 4/ })).toBeVisible()
   await page.reload()
   await expect(hero.getByRole('heading', { name: 'Movimento preparado · Lia' })).toBeVisible()
@@ -1006,7 +1013,7 @@ test('mantém o dano das chamas ao recarregar e gasta uma Ação para abafá-las
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
   const burned = await stored()
-  expect(frozen.lastBurn).toEqual({ round: 2, hits: [{ hero: 1, damage: 1 }] })
+  expect(burned.lastBurn).toEqual({ round: 2, hits: [{ hero: 1, damage: 1 }] })
   await page.reload()
   await expect(page.getByText('Dano das chamas · Lia −1 PV')).toBeVisible()
   await expect(page.getByRole('list', { name: 'PV dos heróis' }).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Em Chamas')
@@ -1694,8 +1701,7 @@ for (const abandoned of [false, true]) {
     const marker = grid.getByRole('button', { name: new RegExp(name) })
     const x = Number(await marker.getAttribute('data-x'))
     const y = Number(await marker.getAttribute('data-y'))
-    const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-    await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
+    await clickLeagueCell(grid, (x - 0.5), (y + 0.5))
     await marker.click()
     const panel = page.getByRole('region', { name, exact: true })
     const items = panel.getByRole('combobox', { name: abandoned ? 'Item' : 'Item para comprar', exact: true })
@@ -1727,8 +1733,7 @@ for (const ambush of [false, true]) {
     const marker = grid.getByRole('button', { name: /^Recipiente ·/ })
     const x = Number(await marker.getAttribute('data-x'))
     const y = Number(await marker.getAttribute('data-y'))
-    const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-    await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
+    await clickLeagueCell(grid, (x - 0.5), (y + 0.5))
     await marker.click()
     const contents = page.getByRole('region', { name: 'Recipiente', exact: true })
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
@@ -1809,8 +1814,7 @@ test('mantém oculta a armadilha sorteada e resolve o perigo da sala gerada offl
   await page.reload()
   expect(await saved()).toEqual(generated)
   await expect(marker).toHaveCount(0)
-  const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 6.5 * size, y: 6.5 * size } })
+  await clickLeagueCell(grid, 6.5, 6.5)
   const pending = page.getByRole('region', { name: 'Armadilha acionada' })
   await expect(pending).toContainText('Fortitude')
   await pending.getByRole('button', { name: 'Rolar Resistência' }).click()
@@ -2199,8 +2203,7 @@ test('interrompe a travessia numa armadilha do piso e retoma a Resistência offl
   const trap = page.getByRole('region', { name: 'Armadilha acionada' })
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).exploration)
   const destination = async () => {
-    const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-    await grid.click({ position: { x: 1.5 * size, y: 3.5 * size } })
+    await clickLeagueCell(grid, 1.5, 3.5)
   }
   await expect(grid.getByRole('button', { name: /Armadilha no piso/ })).toHaveCount(0)
   await destination()
@@ -2235,8 +2238,7 @@ test('preserva a escolha entre dano e perda de equipamento na armadilha de ácid
   const grid = page.locator('.gm-grid')
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
-  const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 1.5 * size, y: 3.5 * size } })
+  await clickLeagueCell(grid, 1.5, 3.5)
   const trap = page.getByRole('region', { name: 'Armadilha acionada' })
   await trap.getByRole('button', { name: 'Rolar Resistência' }).click()
   await page.reload()
@@ -2272,8 +2274,7 @@ test('salva a Detecção, o dano de queda e a recuperação da postura no fosso 
   const grid = page.locator('.gm-grid')
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
-  const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 1.5 * size, y: 3.5 * size } })
+  await clickLeagueCell(grid, 1.5, 3.5)
   const trap = page.getByRole('region', { name: 'Armadilha acionada' })
   await trap.getByRole('button', { name: 'Rolar Detecção' }).click()
   await page.reload()
@@ -2307,8 +2308,7 @@ test('preserva o gás da armadilha e aplica o dano na Cena seguinte offline', as
   }
   const grid = page.locator('.gm-grid')
   const destination = async () => {
-    const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-    await grid.click({ position: { x: 1.5 * size, y: 3.5 * size } })
+    await clickLeagueCell(grid, 1.5, 3.5)
   }
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
@@ -2741,8 +2741,7 @@ test('desaba no último segmento e ressuscita o grupo no próximo amanhecer offl
   await expect(clocks.getByRole('img', { name: 'Relógio 6 · 5/6' })).toBeVisible()
   await expect(clocks.getByRole('status')).toContainText('1 até o desabamento · Encontros 6d6')
   const grid = page.locator('.gm-grid')
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 1.5 * cellSize, y: 2.5 * cellSize } })
+  await clickLeagueCell(grid, 1.5, 2.5)
   await page.reload()
   const collapse = page.getByRole('region', { name: 'Desabamento' })
   await expect(collapse.getByRole('img', { name: 'Relógio 6 · 6/6' })).toBeVisible()
@@ -2945,8 +2944,7 @@ test('mantém gelo e redução de Velocidade com Concentração após recarregar
   await cast.getByRole('button', { name: 'Confirmar teste' }).click()
   await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
   await startFreeze('2', 'freeze-water')
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 1.5 * cellSize, y: 3.5 * cellSize } })
+  await clickLeagueCell(grid, 1.5, 3.5)
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
   await actions.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
@@ -3001,8 +2999,7 @@ test('combina dano e Congelar água, e derrete o gelo com Fogo após recarregar 
   await setup.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('line')
   await setup.getByRole('combobox', { name: 'Modo de Conjuração', exact: true }).selectOption('freeze-water-both')
   const grid = page.locator('.gm-grid')
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 2.5 * cellSize, y: 1.5 * cellSize } })
+  await clickLeagueCell(grid, 2.5, 1.5)
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
@@ -3061,8 +3058,7 @@ test('congela água e quebra o gelo após recarregar offline', async ({ page, co
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('freeze')
   await setup.getByRole('combobox', { name: 'Modo de Conjuração', exact: true }).selectOption('freeze-water')
   const grid = page.locator('.gm-grid')
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 1.5 * cellSize, y: 2.5 * cellSize } })
+  await clickLeagueCell(grid, 1.5, 2.5)
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   await page.reload()
@@ -3203,8 +3199,7 @@ test('preserva a petrificação suspensa e a reativa ao sair do cone offline', a
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const before = await stored()
   expect(before.effects['1']).toMatchObject([{ name: 'petrification', die: 4 }])
-  const cellSize = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 2.5 * cellSize, y: 2.5 * cellSize } })
+  await clickLeagueCell(grid, 2.5, 2.5)
   await page.reload()
   await expect(roster.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Lia' }) })).toContainText('Petrificado')
   await expect(grid.locator('[data-tactical="movement"]')).toHaveCount(0)
@@ -3439,7 +3434,7 @@ test('preserva o avanço da geleia sobre um quadrado ocupado offline', async ({ 
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
   const targets = page.getByRole('combobox', { name: 'Alvo', exact: true })
-  await expect(targets.locator('option')).toHaveText(['Geleia ocre', 'Geleia ocre 2'])
+  await expect(targets.locator('option')).toHaveText(['#4 · Geleia ocre', '#5 · Geleia ocre 2'])
 })
 
 test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline', async ({ page, context }, info) => {
@@ -3484,7 +3479,9 @@ test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline',
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
-  expect((await saved()).lastDefense.damage.groups).toMatchObject([{ sides: 6, dice: [[3]] }])
+  const groups = (await saved()).lastDefense.damage.groups
+  expect(groups).toHaveLength(1)
+  expect(groups[0]).toMatchObject({ sides: 6, dice: [[6]] })
 })
 
 test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da rodada', async ({ page, context }) => {
@@ -3708,13 +3705,12 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
   const dungeon = await enterLeagueDungeon(page, seed, choices)
   await beforeCrossing?.()
   const grid = page.locator('.gm-grid')
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await clickLeagueCell(grid, 4.5, 2.5)
   await grid.locator('.gm-marker[data-token="3"]').click()
   const door = page.getByRole('region', { name: 'Porta selecionada' })
   await door.getByRole('button', { name: 'Abrir porta', exact: true }).click()
   await door.getByRole('button', { name: 'Atravessar porta' }).click()
-  return { ...dungeon, grid, cell }
+  return { ...dungeon, grid }
 }
 
 test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro combate', async ({ page, context }, info) => {
@@ -3760,8 +3756,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   await page.getByRole('button', { name: 'Confirmar rastreamento' }).click()
   await expect(page.getByText(/Rastros encontrados/)).toBeVisible()
   const grid = page.locator('.gm-grid')
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await clickLeagueCell(grid, 4.5, 2.5)
   await grid.locator('.gm-marker[data-token="3"]').click()
   const door = page.getByRole('region', { name: 'Porta selecionada' })
   await door.getByRole('button', { name: 'Liberar uma mão' }).click()
@@ -3790,9 +3785,8 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
       nodes.map((node) => ({ x: Number(node.getAttribute('data-x')), y: Number(node.getAttribute('data-y')) }))
         .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y)), { x: enemy.x, y: enemy.y })
     expect(cells.length).toBeGreaterThan(0)
-    const combatCell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
     const { x, y } = cells[0]
-    await grid.click({ position: { x: (x + .5) * combatCell, y: (y + .5) * combatCell } })
+    await clickLeagueCell(grid, (x + .5), (y + .5))
     if (round === 1 && !await attackButton.isEnabled()) {
       await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
       await expect(page.getByText('Rodada 2 · Turno dos heróis')).toBeVisible()
@@ -3833,8 +3827,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   expect(volley.hunterMarks[3]).toBeDefined()
   const storedBattle = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   await roster.getByRole('button', { name: 'Selecionar Iara' }).click()
-  const step = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  const moveTo = (x: number, y: number) => grid.click({ position: { x: (x + .5) * step, y: (y + .5) * step } })
+  const moveTo = (x: number, y: number) => clickLeagueCell(grid, (x + .5), (y + .5))
   await moveTo(5, 7)
   await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
   await actions.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption('5')
@@ -3973,7 +3966,6 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   const facing = page.getByRole('group', { name: 'Orientação do herói' })
   const grid = page.locator('.gm-grid')
   const marker = grid.locator('[data-facing]').filter({ hasText: 'Lia' })
-  const gridCell = () => grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
   const { saved } = await enterFirstGeneratedLeagueRoom(page, 13, async () => {
     await facing.getByRole('button', { name: 'Virar à direita' }).click()
     await expect(marker).toHaveAttribute('data-facing', 'east')
@@ -3990,9 +3982,12 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   await expect(marker).toHaveAttribute('data-facing', 'east')
   await facing.getByRole('button', { name: 'Virar à esquerda' }).click()
   await expect(marker).toHaveAttribute('data-facing', 'north')
-  const combatCell = await gridCell()
-  await grid.click({ position: { x: 5.5 * combatCell, y: 5.5 * combatCell } })
+  const startX = Number(await marker.getAttribute('data-x'))
+  await clickLeagueCell(grid, 5.5, 5.5)
   await expect(marker).toHaveAttribute('data-x', '5')
+  const afterMove = startX < 5 ? 'east' : startX > 5 ? 'west' : 'north'
+  await expect(marker).toHaveAttribute('data-facing', afterMove)
+  expect(await marker.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none')
   const actions = page.getByRole('region', { name: 'Ações do herói' })
   await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
   await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
@@ -4005,13 +4000,12 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
-  await expect(marker).toHaveAttribute('data-facing', 'north')
+  await expect(marker).toHaveAttribute('data-facing', afterMove)
   await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
   expect((await saved()).battle.lastAttack).toMatchObject({ sneak: 1, defeated: true, thrown: { item: { id: 'dagger', quantity: 1 } } })
   await page.getByRole('button', { name: 'Continuar exploração' }).click()
   const dropped = grid.getByRole('button', { name: /^Armas arremessadas ·/ })
-  const explorationCell = await gridCell()
-  await grid.click({ position: { x: 9.5 * explorationCell, y: 5.5 * explorationCell } })
+  await clickLeagueCell(grid, 9.5, 5.5)
   await dropped.click()
   await page.getByRole('button', { name: 'Recolher item' }).click()
   const returned = await saved()
@@ -4027,8 +4021,7 @@ test('prepara o Imbuir contínuo do Paladino e mostra a dificuldade até resolve
     await page.getByRole('button', { name: 'Preparar imbuimento' }).click()
     await expect(page.getByText(/^Imbuir contínuo ·/)).toBeVisible()
   }, choices)
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 5.5 * cell, y: 5.5 * cell } })
+  await clickLeagueCell(grid, 5.5, 5.5)
   const actions = page.getByRole('region', { name: 'Ações do herói' })
   await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
   await expect(actions.getByRole('checkbox', { name: /^Acionar imbuimento ao acertar/ })).toBeChecked()
@@ -4159,8 +4152,7 @@ test('arromba uma porta de madeira com as duas mãos ocupadas', async ({ page, c
     weapons: [{ item: 'longsword', copy: 1, grip: '2h' }],
   })
   const grid = page.locator('.gm-grid')
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await clickLeagueCell(grid, 4.5, 2.5)
   const marker = grid.locator('.gm-marker[data-token="3"]')
   await marker.click()
   const door = page.getByRole('region', { name: 'Porta selecionada' })
@@ -4223,8 +4215,7 @@ test('investiga uma pista de armadilha e recolhe um esconderijo na primeira sala
   await expect(grid.locator('[data-tone="trap-clue"]')).toHaveCount(4)
   await expect(grid.getByRole('button', { name: /Armadilha/ })).toHaveCount(0)
   await expect(finds.getByRole('button', { name: 'Esconderijo' })).toBeVisible()
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  const move = (x: number, y: number) => grid.click({ position: { x: (x + .5) * cell, y: (y + .5) * cell } })
+  const move = (x: number, y: number) => clickLeagueCell(grid, (x + .5), (y + .5))
   await move(7, 5)
   await move(7, 6)
   await clue.getByRole('button', { name: 'Investigar pista' }).click()
@@ -4258,8 +4249,7 @@ test('consulta a ficha e libera uma mão para abrir a porta da masmorra', async 
     weapons: [{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }, { item: 'dagger', copy: 2, grip: '1h', hand: 'right' }],
   })
   const grid = page.locator('.gm-grid')
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await clickLeagueCell(grid, 4.5, 2.5)
   const marker = grid.locator('.gm-marker[data-token="3"]')
   await marker.click()
   const door = page.getByRole('region', { name: 'Porta selecionada' })
@@ -4315,7 +4305,7 @@ test('consulta a ficha e abre uma porta durante o combate ao abrir mão do movim
 })
 
 test('encontra oposição da Liga numa sala gerada de uma partida nova', async ({ page, context }) => {
-  const { grid, road, cell, saved } = await enterFirstGeneratedLeagueRoom(page, 13)
+  const { grid, road, saved } = await enterFirstGeneratedLeagueRoom(page, 13)
   const round = page.getByText('Rodada 1 · Turno dos heróis')
   await expect(round).toBeVisible()
   const opponent = (await saved()).exploration.rooms.find(({ id }: { id: number }) => id === 2).enemies
@@ -4337,7 +4327,7 @@ test('encontra oposição da Liga numa sala gerada de uma partida nova', async (
   await page.reload()
   await expect(entrance).toBeVisible()
   const staircase = grid.locator('.gm-marker[data-token="1"]')
-  await grid.click({ position: { x: 2.5 * cell, y: 4.5 * cell } })
+  await clickLeagueCell(grid, 2.5, 4.5)
   await staircase.click()
   await page.getByRole('button', { name: 'Sair para o exterior' }).click()
   for (let shift = 0; shift < 2; shift++) {
@@ -4400,9 +4390,8 @@ test('enfrenta os goblins sorteados numa expedição da Liga', async ({ page, co
 
 async function spendEntranceScenes(page: Page, count: number) {
   const grid = page.locator('.gm-grid')
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
   for (let scene = 0; scene < count; scene++) {
-    await grid.click({ position: { x: (scene % 2 === 0 ? 2.5 : 3.5) * cell, y: 3.5 * cell } })
+    await clickLeagueCell(grid, (scene % 2 === 0 ? 2.5 : 3.5), 3.5)
   }
 }
 
@@ -4513,7 +4502,7 @@ test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', 
     trainings: { 0: 'ranged' as const, 1: 'survival' as const },
     progress: { method: 'normal' as const, xp: 7, milestones: 0 },
     purchases: [{ id: 'arbalest', quantity: 1 }, { id: 'bolt-case', quantity: 1 }] }
-  const { road, grid, cell, saved } = await enterFirstGeneratedLeagueRoom(page, 310953, () => spendEntranceScenes(page, 15), choices)
+  const { road, grid, saved } = await enterFirstGeneratedLeagueRoom(page, 310953, () => spendEntranceScenes(page, 15), choices)
   await expect(page.getByText(/^Linha de energia · Na área/)).toBeVisible()
   const entered = await saved()
   expect(entered.exploration.lastEncounterRoll.faces).toEqual([6, 6, 6, 1])
@@ -4548,7 +4537,7 @@ test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', 
   await page.getByRole('button', { name: 'Continuar exploração' }).click()
   await page.getByRole('button', { name: 'Atravessar porta' }).click()
   await expect(page.getByRole('heading', { name: 'Área 1', exact: true })).toBeVisible()
-  await grid.click({ position: { x: 2.5 * cell, y: 4.5 * cell } })
+  await clickLeagueCell(grid, 2.5, 4.5)
   await grid.locator('.gm-marker[data-token="1"]').click()
   await page.getByRole('button', { name: 'Sair para o exterior' }).click()
   for (let shift = 0; shift < 2; shift++) {
@@ -4594,7 +4583,7 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   const wizard = advancedPlayClass('wizard', 1)
   const choices = { ...wizard, name: 'Lia', spells: { ...wizard.spells, 'class-1': 'zap' },
     purchases: [{ id: 'trinket', quantity: 1 }], heldFocus: 'trinket', focusHand: 'left' as const }
-  const { road, grid, cell, saved } = await enterFirstGeneratedLeagueRoom(page, 13, undefined, choices)
+  const { road, grid, saved } = await enterFirstGeneratedLeagueRoom(page, 13, undefined, choices)
   const initial = await saved()
   expect(initial.battle.encounter.enemies[0]).toMatchObject({ profileId: 'potead-small', hp: 1 })
   await page.locator('.league-cast-setup summary').click()
@@ -4606,6 +4595,7 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
   await cast.getByRole('button', { name: 'Confirmar teste' }).click()
   if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4622,7 +4612,7 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   }
   const leaveEntrance = async () => {
     await expect(page.getByRole('heading', { name: 'Área 1', exact: true })).toBeVisible()
-    await grid.click({ position: { x: 2.5 * cell, y: 4.5 * cell } })
+    await clickLeagueCell(grid, 2.5, 4.5)
     await grid.locator('.gm-marker[data-token="1"]').click()
     await page.getByRole('button', { name: 'Sair para o exterior' }).click()
     await travel('Voltar a Llerirell')
@@ -4646,7 +4636,7 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   expect(again.exploration.random).not.toBe(firstReturn.exploration.random)
   expect(again.heroes[0].choices.tracking).toMatchObject({ mana: 4, fatigue: 1, currency: rested.heroes[0].choices.tracking.currency })
   expect(again.heroes[0].choices.heldFocus).toBe('trinket')
-  await grid.click({ position: { x: 4.5 * cell, y: 2.5 * cell } })
+  await clickLeagueCell(grid, 4.5, 2.5)
   await grid.locator('.gm-marker[data-token="3"]').click()
   await page.getByRole('button', { name: 'Abrir porta', exact: true }).click()
   const cross = page.getByRole('button', { name: 'Atravessar porta' })
@@ -4666,8 +4656,7 @@ test('encontra e recolhe uma besta de mão pela tabela d66 em uma partida nova',
   const marker = grid.getByRole('button', { name: /^Recipiente ·/ })
   const x = Number(await marker.getAttribute('data-x'))
   const y = Number(await marker.getAttribute('data-y'))
-  const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-  await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
+  await clickLeagueCell(grid, (x - 0.5), (y + 0.5))
   await marker.click()
   await page.getByRole('button', { name: 'Abrir recipiente' }).click()
   expect((await saved()).exploration.containers[0].items).toEqual([{ id: 'league-hand-crossbow', quantity: 1 }])
@@ -4689,8 +4678,7 @@ for (const { nextLevel, cost } of [{ nextLevel: 3, cost: 15 }, { nextLevel: 4, c
     const marker = grid.getByRole('button', { name: /^Recipiente ·/ })
     const x = Number(await marker.getAttribute('data-x'))
     const y = Number(await marker.getAttribute('data-y'))
-    const cell = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-    await grid.click({ position: { x: (x - 0.5) * cell, y: (y + 0.5) * cell } })
+    await clickLeagueCell(grid, (x - 0.5), (y + 0.5))
     await marker.click()
     await page.getByRole('button', { name: 'Abrir recipiente' }).click()
     const found = (await saved()).exploration.containers[0]
@@ -4710,8 +4698,7 @@ for (const { nextLevel, cost } of [{ nextLevel: 3, cost: 15 }, { nextLevel: 4, c
       const door = grid.locator(`.gm-marker[data-token="${id}"]`)
       const doorX = Number(await door.getAttribute('data-x'))
       const doorY = Number(await door.getAttribute('data-y'))
-      const size = await grid.evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
-      await grid.click({ position: { x: (doorX + dx + 0.5) * size, y: (doorY + dy + 0.5) * size } })
+      await clickLeagueCell(grid, (doorX + dx + 0.5), (doorY + dy + 0.5))
       await door.click()
     }
     const before = await saved()
@@ -5276,3 +5263,32 @@ for (const thrown of [true, false]) {
     await expect(actions.getByRole('button', { name: 'Atacar', exact: true })).toBeDisabled()
   })
 }
+
+test('League diorama keeps the party, hides private markers and works offline in either projection', async ({ page, context }, info) => {
+  const save = savedCombatFixture()
+  await page.addInitScript((data) => localStorage.setItem('vagabond-ruinous-league', data), JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 30000 })
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await context.setOffline(true)
+    await page.reload()
+  }
+  const map=page.locator('.gm-map-panel')
+  const grid=map.locator('.gm-grid')
+  await expect(grid).toHaveAttribute('data-diorama','true')
+  await expect(grid.locator('[data-kind=hero] canvas[data-miniature]')).toBeVisible()
+  await expect(grid.locator('[data-kind=enemy] canvas')).toBeVisible()
+  await expect(grid.locator('[data-token="4"]')).toHaveCount(0)
+  await expect(map.locator('.gm-map-navigation')).toHaveCount(0)
+  await expect(map.getByRole('button',{name:'Inspecionar mapa'})).toHaveCount(0)
+  await map.getByLabel('Luz ambiente').selectOption('dark')
+  await expect(grid.locator('img[src*="/environment/"]').first()).toBeVisible()
+  await grid.evaluate(async el=>Promise.all(Array.from(el.querySelectorAll('img'),im=>im.decode())))
+  await map.screenshot({path:info.outputPath('league-dark.png')})
+  await map.getByRole('button',{name:'Tática',exact:true}).click()
+  await expect(grid).not.toHaveAttribute('data-diorama','true')
+  await map.getByRole('button',{name:'Diorama',exact:true}).click()
+  await expect(grid).toHaveAttribute('data-diorama','true')
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle.encounter.tokens)).toEqual(save.battle.encounter.tokens)
+})

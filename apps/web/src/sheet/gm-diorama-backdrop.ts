@@ -16,6 +16,7 @@ export function dioramaBackdrop(
   if (lighting?.profile === 'cavern') return 'cavern'
   if (surface === 'wood' || (surface === 'planks' && lighting?.profile !== 'snow')) return
   if (surface === 'snow' || surface === 'frost' || surface === 'ice' || lighting?.profile === 'snow') return 'snow'
+  if (surface === 'cobblestone' && (fixtures.has('townhouse') || fixtures.has('fruitCart'))) return 'street'
   if (surface === 'sand') return lighting?.profile === 'forest' ? 'shore' : 'desert'
   if (surface === 'sea' || surface === 'water') return 'sea'
   if (surface === 'grass' || surface === 'dirt') return 'forest'

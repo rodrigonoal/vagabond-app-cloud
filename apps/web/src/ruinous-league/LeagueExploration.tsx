@@ -5,7 +5,7 @@ import { Trash2 } from 'lucide-react'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
-import { GmMap } from '../sheet/GmMap'
+import { LeagueMap } from './LeagueMap'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { useLanguage, useT } from '../sheet/language'
 import { DoorControls } from './LeagueCombat'
@@ -36,8 +36,6 @@ import type { PartySave } from './party-save'
 import { LeaguePartyRoster } from './LeaguePartyRoster'
 import { LeagueKnock } from './LeagueKnock'
 
-const noop = () => {}
-const saveMap = () => false
 
 export default function LeagueExploration({ exploration, party, save, deleteSave, writeIssue }: {
   exploration: Exploration; party: PartySave; save: (party: PartySave) => boolean; deleteSave: () => void; writeIssue: boolean
@@ -63,8 +61,13 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
     if (token.enemyId !== undefined && board.encounter.enemies.some(({ id, hp }) => id === token.enemyId && hp === 0)) return []
     if (token.heroId === undefined && !gmFootprintCells(token).some(isRevealed)) return []
     if (token.publication?.visible !== false) {
-      const loot = !token.name && explorationContainer(party, token.id)
-      return [loot ? { ...token, name: loot.recovery ? t('Armas arremessadas', 'Thrown weapons') : t('Esconderijo', 'Cache') } : token]
+      const loot = explorationContainer(party, token.id)
+      if (!loot || token.door) return [token]
+      return [{
+        ...token,
+        scenery: token.scenery ?? (loot.recovery ? undefined : 'chest'),
+        name: token.name || (loot.recovery ? t('Armas arremessadas', 'Thrown weapons') : t('Esconderijo', 'Cache')),
+      }]
     }
     if (!token.door || token.terrain !== 'wall' || !exploration.searchables?.some(({ room, token: id }) =>
       room === exploration.current && id === token.id)) return []
@@ -142,9 +145,9 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
     <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
       select={(id) => chooseNavigator(id, !!(container || merchant))} />
     <div className="league-combat-layout">
-      <GmMap previewOnly encounter={encounter} heroes={heroes} edit={noop} saveUnderlay={saveMap}
+      <LeagueMap encounter={encounter} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
-        onSelect={noop} onPlace={noop} cancelPlacement={noop} onHeroAppearance={noop} movementCells={search || exploration.tracking ? undefined : moves}
+         movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
         highlights={searchAnchor ? searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))
           : clue && searchArea(clue).filter(isRevealed).map((point) => ({ ...point, tone: 'trap-clue' }))}

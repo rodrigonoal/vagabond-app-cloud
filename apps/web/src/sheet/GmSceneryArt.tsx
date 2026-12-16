@@ -1,48 +1,14 @@
+import type { Emission } from './gm-emission'
+import { GmEmission } from './GmEmission'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import type { GmSceneryId } from '@vagabond/domain/gm-scenery'
 import { gmMapCells as cells } from './gm-map-geometry'
 import type { masonryLayout } from './GmMasonry'
 
-import type { GmToken } from '@vagabond/domain/gm-table'
-import { gmFootprintHasCell } from '@vagabond/domain/gm-grid'
-
-// Derive orientation from the actual neighbours after edits and drags.
-// Width and ground contact are independent of the mechanical rectangle.
-type Furniture = Pick<GmToken,'scenery'|'x'|'y'|'height'|'width'|'mirrored'|'footprint'>
-export function furnishing(token: Furniture, furniture: Furniture[]) {
-  const { x, y, scenery, width = 1, height = 1 } = token
-  const near = (dx: number, dy: number, id: GmSceneryId) =>
-    furniture.some(other => other.scenery === id && gmFootprintHasCell(other,{ x:x+dx,y:y+dy }))
-  const plate = (name: string, width: number, ratio: number, mirrored = !!token.mirrored, offset = 0, clutter = false) =>
-    ({ name, width, height: width*ratio, mirrored, offset, clutter })
-  // Adjacent outcrops and stands share a palette but vary in crown
-  // height. Keep the trunk and the surveyed footprint fixed.
-  if (scenery && ['pine','snow-pine','oak','ridge','butte','mangrove'].includes(scenery)) {
-    const art=gmScenery[scenery]
-    const scale=.86+.035*((x*7+y*11+x*y)%5)
-    return plate(scenery,art.width*scale,art.height/art.width,!!token.mirrored)
-  }
-  if (scenery==='ledge'&&height>1)return plate(width===3?'crag':'ledge',width+.55,.46)
-  if ((scenery==='glacier'||scenery==='grotto'||scenery==='serac')&&width>=2)
-    return plate(scenery,width+.40,gmScenery[scenery].height/gmScenery[scenery].width)
-  if (scenery === 'chair') {
-    const ring=furniture.find(t=>t.scenery==='circusRing'&&y>=t.y&&y<=t.y+(t.height??1))
-    if(ring)return plate('seat-side',.62,40/31,x>ring.x)
-    if (near(1,0,'table')) return plate('seat-side',.51,40/31,false,.35)
-    if (near(-1,0,'table')) return plate('seat-side',.51,40/31,true,-.35)
-    if (near(0,-1,'counter') || near(0,-1,'table') || near(0,-1,'ledger') || near(0,-1,'toolBench')) return plate('seat-back',.45,40/28)
-  }
-  if (scenery === 'table') return height > width ? plate('feast-end',.94,74/53) :
-    (x*3+y*5+x*y)%7<4 ? plate('feast',1.79,39/76,(x+y)%2===0) : plate('table',1.57,43/60)
-  if (scenery === 'counter') {
-    if (height > width) return plate('bar-end',.96,76/46)
-    const joined = near(-1,0,'counter') || near(width,0,'counter')
-    return plate('counter',joined ? 2.045 : 1.94,48/88,!!token.mirrored,0,joined && !near(-1,0,'counter'))
-  }
-  if (scenery === 'barrel') return plate('barrel',.63,58/53)
-}
+import type { furnishing } from './gm-furnishing'
 
 type Props = {
+  emission?: Emission
   woodland: boolean
   pitch: number
   focus: { x:number; y:number }[]
@@ -53,7 +19,7 @@ type Props = {
   layout: ReturnType<typeof masonryLayout>
 }
 
-export function GmSceneryArt({ id, mirrored, faded, point, layout, variant, focus, lift, woodland, pitch }: Props) {
+export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, variant, focus, lift, woodland, pitch }: Props) {
   const { x, y, width = 1, height = 1 } = point
   const key = (dx: number, dy: number) => (x + dx) + ',' + (y + dy)
   // Natural cut edges occupy a whole run, with only the exposed face upright.
@@ -92,9 +58,10 @@ export function GmSceneryArt({ id, mirrored, faded, point, layout, variant, focu
       backgroundImage:'url("/environment/tracks.png")',backgroundSize:cells(3)+' 100%',backgroundRepeat:'repeat-x',
     }} />
     if(id==='tracks')return rail
-    return <>{rail}<img alt="" className="gm-prop-art" draggable={false} src="/environment/engine.png"
-      style={{width:cells(gmScenery.engine.width),opacity:faded?.3:undefined,
-        transform:'translate(-50%, -100%) scaleX('+(mirrored?-1:1)+')'}}/></>
+    const engineStyle={width:cells(gmScenery.engine.width),opacity:faded?.3:undefined,
+      transform:'translate(-50%, -100%) scaleX('+(mirrored?-1:1)+')'}
+    return <>{rail}<img alt="" className="gm-prop-art" draggable={false} src="/environment/engine.png" style={engineStyle}/>
+      <GmEmission name="engine" emission={emission} style={engineStyle}/></>
   }
   const deck = (dx: number, dy: number) => layout.decks.has(key(dx, dy))
   if (id === 'deck' || ((id === 'bridge' || id === 'footbridge') &&
@@ -123,6 +90,14 @@ export function GmSceneryArt({ id, mirrored, faded, point, layout, variant, focu
     src={`/environment/${id}.png`} style={{top:'19%',height:'82%',transform:mirrored?'scaleX(-1)':undefined}} />
   if (prop.layer === 'face') return <>{bed}<img alt="" className="gm-edge-face" draggable={false}
     src={`/environment/${id}.png`} style={{transform:mirrored?'scaleX(-1)':undefined}} /></>
+  // Steps already include their tread depth and the upright risers.
+  if(pitch!==1&&(id==='stairs'||id==='stoneSteps')){
+    const name=variant?.name??id
+    const ratio=variant?variant.height/variant.width:prop.height/prop.width
+    const span=Math.min(width,(height*pitch+.1)/ratio)
+    return <img alt="" className="gm-ground-detail" draggable={false} src={`/environment/${name}.png`}
+      style={{width:cells(span),transform:`translate(-50%, -50%) scaleX(${(variant?.mirrored??mirrored)?-1:1})`}} />
+  }
   if (prop.layer === 'floor') return <>{bed}<img alt="" className="gm-ground-detail" draggable={false}
     src={`/environment/${id}.png`} style={{ width: cells(id==='grate'?Math.min(width,height):Math.min(width,prop.width)), transform: `translate(-50%, -50%) scaleY(var(--gm-pitch, 1)) scaleX(${mirrored ? -1 : 1})` }} /></>
   const left = variant?.offset ? `calc(50% + ${cells(variant.offset)})` : undefined
@@ -132,14 +107,20 @@ export function GmSceneryArt({ id, mirrored, faded, point, layout, variant, focu
   const plinth = ['counter','bookshelf','cabinet','fireplace','altar','pillar','statue','crate','bed','stage'].includes(id)
   const contact = trunk ? prop.contact*.6 : variant ? variant.width*.91 : prop.contact
   const sill = id==='ledge'&&height>1 ? 'calc(100% / '+height+' - var(--gm-cell) * .1)' : undefined
+  const artStyle = {
+    left, top:sill, width: cells(variant?.width ?? (prop.bed ? Math.max(width+.25,prop.width) : prop.width)),
+    opacity: faded ? .3 : undefined,
+    transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${flip ? -1 : 1})`,
+  }
   return <>
     {bed}
-    {variant?.clutter && <img className="gm-bar-detail" alt="" draggable={false} src="/environment/lantern.png"
-      style={{ opacity: faded ? .3 : undefined }} />}
+    {variant?.clutter && <><img className="gm-bar-detail" alt="" draggable={false} src="/environment/lantern.png"
+      style={{ opacity: faded ? .3 : undefined }} />
+      <GmEmission name="lantern" style={{opacity:faded?.3:undefined}} emission={emission}/></>}
     <span className="gm-prop-contact" aria-hidden="true" data-base={legs?'legs':plinth?'plinth':undefined}
       style={{ left, top:sill, width:cells(contact), opacity:faded?.24:undefined }} />
     <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${variant?.name ?? id}.png`}
-      style={{ left, top:sill, width: cells(variant?.width ?? (prop.bed ? Math.max(width+.25,prop.width) : prop.width)), opacity: faded ? .3 : undefined,
-        transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${flip ? -1 : 1})` }} />
+      style={artStyle} />
+    <GmEmission name={id} emission={emission} style={artStyle}/>
   </>
 }

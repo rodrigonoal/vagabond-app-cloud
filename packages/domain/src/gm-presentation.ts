@@ -30,11 +30,12 @@ export const initialGmPresentationSettings: GmPresentationSettings = {
   healthBars: true, overlays: true, followCamera: false,
 }
 
-import {activeLights, litHands, type LitHands} from './gm-lights'
-import {validSources} from './light-items'
-export type PublicToken = Pick<GmToken, 'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
+import {activeLights,litHands,type LitHands,handLight,type HandLight} from './gm-lights'
+import {validSources,type GmLightSource} from './light-items'
+export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
-  sprite?: { portrait: Portrait; litHands?: LitHands } | { id: string; variant?: number }
+  door?: 'open'
+  sprite?: { portrait: Portrait; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number }
   east?: boolean
   label: boolean
   name?: string
@@ -99,6 +100,9 @@ function portraitFor(hero?: GmHero): Portrait {
       hornShape:a.hornShape, tailStyle:a.tailStyle, hornColor:a.hornColor, tailColor:a.tailColor } }
 }
 
+function publicLight({id,on,band,beam,direction,squares,color,appearance}:GmLightSource){
+  return {id,on,...(band&&{band}),...(beam&&{beam}),...(direction&&{direction}),...(squares&&{squares}),...(color&&{color}),...(appearance&&{appearance})}
+}
 export function projectGmScene({ encounter, heroes, view, clocks = [], camera, actionArea, previewArea }: GmPresentationSource,
   settings: GmPresentationSettings, language: GmPublicScene['language']): GmPublicScene {
   // The Desk's camera mode is local. Only a rendered square backdrop
@@ -125,7 +129,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const max = participant?.maxHp
     const profile = form ?? creature
     const lights = activeLights(token.lights, hero?.combat?.heldLights)
-    const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights)
+    const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights,hero?.combat?.sprite)
     const sprite = profile?.profileId && gmReferenceProfileById.has(profile.profileId)
       ? { id: profile.profileId, variant:profile.variant }
       : hero || token.kind === 'hero' ? {portrait:portraitFor(hero), ...(hands && { litHands: hands })} : undefined
@@ -138,13 +142,16 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
         ? statusRules[effect.condition][language].name : undefined)
       return name ? [{ id: effect.id, name, die: effect.die, remaining: effect.remaining }] : []
     }) : undefined
+    const manual=token.lights?.some(s=>!s.appearance)
+    const windowLight=manual&&lights.length&&lights.every(s=>s.appearance)?false:token.windowLight
+    const glow=settings.background&&!hex&&!encounter.underlay&&encounter.lighting&&encounter.lighting.level!=='off'&&sprite&&'portrait' in sprite&&handLight(sprite.portrait,lights)
     return [{
-      ...(settings.background&&!encounter.underlay&&encounter.grid?.mode!=='hex'&&(lights.length||token.kind==='object'&&token.lights?.length)&&{lights:lights.map(({id,on,band,beam,direction})=>({id,on,...(band&&{band}),...(beam&&{beam}),...(direction&&{direction})})),facing:gmTokenFacing(token)}),
+      ...(settings.background&&!encounter.underlay&&encounter.grid?.mode!=='hex'&&(lights.length||token.kind==='object'&&(manual||token.lights?.length===0))&&{lights:lights.map(publicLight),...(token.facing&&{facing:token.facing})}),
       id: token.id, x: token.x, y: token.y, width: token.width, height: token.height, kind, label, shape: token.shape,
       ...(token.footprint && {footprint:{archetype:token.footprint.archetype,count:token.footprint.count,
         cells:token.footprint.cells.map(({x,y})=>({x,y}))}}),
       ...(kind !== 'object' && { facing:gmTokenFacing(token) }),
-      ...(sprite && {sprite, east:gmTokenFacing(token) === 'east' ||
+      ...(sprite && {sprite:glow?{...sprite,handLight:glow}:sprite, east:gmTokenFacing(token) === 'east' ||
         (gmTokenFacing(token) !== 'west' && !!view?.east.has(token.id))}),
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
       symbol: shape ? 'paw' : hero?.symbol ?? (kind === 'object' ? gmMapPublishedSymbol(token) : 'initials'),
@@ -152,9 +159,12 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       ...(kind === 'object' && (publication?.showTerrain || backdrop && publication?.showTerrain !== false) &&
         (token.symbol === 'wall' || token.symbol === 'door' || token.doorway || token.terrain==='wall') && {
           symbol:token.symbol, doorway:token.doorway,
+          ...(token.door==='open' && {door:'open' as const,...(token.facing && {facing:token.facing})}),
           ...(token.terrain==='wall' && {terrain:'wall' as const}),
         }),
       ...(kind === 'object' && (!token.terrain || publication?.showTerrain || backdrop && publication?.showTerrain !== false) && {
+        ...(settings.background && !encounter.underlay && encounter.grid?.mode!=='hex' && windowLight!==undefined && {windowLight}),
+        ...(token.scenery && token.facing && {facing:token.facing}),
         ...(token.scenery && { scenery: token.scenery, mirrored: token.mirrored }),
         ...(token.surface && !encounter.underlay && settings.background && { surface: token.surface }),
       }),
@@ -170,7 +180,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     diorama: true,
     ...(view?.neutral && {neutral:true}),
     ...(settings.background && !underlay && !hex && encounter.relief?.length && {relief:encounter.relief.map(({x,y,level,trim,walkable,rim,material,edges})=>({x,y,level,...(trim&&{trim}),walkable,rim,material,...(edges&&{edges:{...edges}})}))}),
-    ...(settings.background && !underlay && !hex && encounter.lighting && {lighting:{...(encounter.lighting.dim&&{dim:encounter.lighting.dim.map(({x,y})=>({x,y}))}),profile:encounter.lighting.profile,level:encounter.lighting.level,...(encounter.lighting.ambient&&{ambient:encounter.lighting.ambient})}}),
+    ...(settings.background && !underlay && !hex && encounter.lighting && {lighting:{...(encounter.lighting.points?.some(p=>p.light.on)&&{points:encounter.lighting.points.filter(p=>p.light.on).map(({x,y,light})=>({x,y,light:publicLight(light)}))}),...(encounter.lighting.windows&&{windows:encounter.lighting.windows}),...(encounter.lighting.dim&&{dim:encounter.lighting.dim.map(({x,y})=>({x,y}))}),profile:encounter.lighting.profile,level:encounter.lighting.level,...(encounter.lighting.ambient&&{ambient:encounter.lighting.ambient})}}),
     ...(settings.background && !underlay && !hex && encounter.surface && { surface: encounter.surface }),
     grid: { columns, rows, hex, visible: settings.grid && gridStyle?.visible !== false,
       color: gridStyle?.color, opacity: gridStyle?.opacity },
@@ -243,12 +253,15 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
     && (value.scene.relief===undefined||validRelief(value.scene.relief,value.scene.grid.columns,value.scene.grid.rows))
     && (value.scene.surface === undefined || gmSurfaces.includes(value.scene.surface as NonNullable<GmEncounter['surface']>))
     && Array.isArray(value.scene.tokens) && value.scene.tokens.length <= gmLimits.tokens && value.scene.tokens.every((token) => record(token) &&
+      (token.windowLight===undefined||token.kind==='object'&&typeof token.windowLight==='boolean') &&
       (token.lights===undefined||validSources(token.lights)&&token.lights.every(s=>s.on&&!s.slot)) &&
       [token.width, token.height].every(side => side === undefined || nonNegativeInteger(side) && side >= 1 && side <= gmLimits.maxGrid) &&
       (token.kind === 'hero' || !record(token.health) || token.health.points === undefined) &&
       (token.sprite === undefined || record(token.sprite) &&
         (typeof token.sprite.id === 'string' && gmReferenceProfileById.has(token.sprite.id) ||
-        record(token.sprite.portrait) && typeof token.sprite.portrait.ancestry === 'string')) &&
+        record(token.sprite.portrait) && typeof token.sprite.portrait.ancestry === 'string' &&
+        (token.sprite.handLight===undefined||record(token.sprite.handLight)&&Object.entries(token.sprite.handLight).every(([k,v])=>['left','right'].includes(k)&&(v==='warm'||v==='cold'||v==='off'))))) &&
+      (token.door===undefined || token.kind==='object' && token.door==='open') &&
       (!record(token.sprite) || token.sprite.litHands === undefined ||
         record(token.sprite.litHands) && Object.entries(token.sprite.litHands).every(([side, index]) =>
           (side === 'left' || side === 'right') && nonNegativeInteger(index) && Array.isArray(token.lights) && index < token.lights.length)) &&

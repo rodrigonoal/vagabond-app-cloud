@@ -19,7 +19,7 @@ function station(p: Plan) {
   place('streetlamp', stop - 1, 2)
   place('bench', stop + 1, 3)
   place('bench', loading + 1, 2)
-  place('bench', stop + 3, 3)
+  place('bench', stop + 3, 2, 'solid', false, [1, 2])
   if (full()) place('openTrunk', loading + 3, 2)
   if (p.condition === 'damaged') place('rubble', loading, line - 3, 'difficult')
   const engine = left ? 3 * Math.floor((w - 6) / 3) : 0

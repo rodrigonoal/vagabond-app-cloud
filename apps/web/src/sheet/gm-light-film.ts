@@ -1,4 +1,8 @@
-import { feetPerSquare } from '@vagabond/domain/distance'
+import { gmScenery } from '@vagabond/domain/gm-scenery'
+import type { GmSurface } from '@vagabond/domain/gm-table'
+import { emissionFor, facades, type Emission, type PaneLight } from './gm-emission'
+import { material, reflective } from './gm-environment-materials'
+import { smooth, falloff, visualLights, lightDistance } from './gm-light-model'
 import { gmAreaBounds } from '@vagabond/domain/gm-area-geometry'
 import { gmTokenFacing } from '@vagabond/domain/gm-facing'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
@@ -11,8 +15,62 @@ import type { Ground } from './GmRelief'
 // Fixed resolution in map space. The CSS projection compresses circles into
 // ellipses along the same axis as the floor. No image or sprite is sampled.
 export const density = 12
-export type DecorativeLight = { id: number; x: number; y: number; radius: number; color: string }
+export type DecorativeLight = { id: number; x: number; y: number; radius: number; lift?: number; color: string }
+type Pane = DecorativeLight & { nx: number; ny: number; warm?: boolean }
+type Bay = { id: number; x: number; y: number; fixture?: 'sconce' | 'lantern' }
+
+// Resolve the same illuminated panes as the upright artwork. Window normals
+// on indoor walls point into the room. Exterior facades face the street.
+export function windowLights(
+  columns: number,
+  rows: number,
+  fixtures: readonly (LightCarrier & { controlled?: boolean })[],
+  bays: readonly Bay[] = [],
+  emission?: ReadonlyMap<number, Emission>,
+) {
+  const panes: Pane[] = []
+  function add(id: number, x: number, y: number, nx: number, ny: number, radius: number, mode?: PaneLight) {
+    if (mode === 'closed') return
+    const warm = mode === 'warm'
+    panes.push({ id, x, y, nx, ny, radius, warm, color: warm ? '#ffbf63' : '#b9dcff' })
+  }
+  for (const bay of bays) {
+    const wall = fixtures.find((a) => a.id === bay.id)
+    if (!wall || (wall.controlled ?? wall.lights !== undefined)) continue
+    const light = emission?.get(bay.id)
+    if (bay.fixture) {
+      if (light?.lamp === 'warm') add(bay.id, bay.x, bay.y, 0, 1, 1.65, 'warm')
+    } else add(bay.id, bay.x, bay.y, 0, 1, 2.55, light?.panes[0])
+  }
+  for (const a of fixtures) {
+    if ((a.controlled ?? a.lights !== undefined) || a.door === 'closed' || a.door === 'locked') continue
+    const window = a.scenery === 'carWindow' || a.scenery === 'lancet'
+    const facade = a.scenery && facades[a.scenery]
+    const w = a.width ?? 1,
+      h = a.height ?? 1
+    const distances = [a.y, rows - a.y - h, a.x, columns - a.x - w]
+    const near = Math.min(...distances)
+    if (!window && !facade && !(near === 0 && a.door === 'open')) continue
+    const side = a.facing ? ['south', 'north', 'east', 'west'].indexOf(a.facing) : facade ? 0 : distances.indexOf(near)
+    const nx = side === 2 ? 1 : side === 3 ? -1 : 0,
+      ny = side === 0 ? 1 : side === 1 ? -1 : 0
+    const span = nx ? h : w
+    const light = emission?.get(a.id) ?? emissionFor(a, { profile: 'station', level: 'atmospheric' }, false)
+    for (let i = 0; i < (facade ? facade.length : span); i++) {
+      const box = facade?.[i]
+      const anchor = box ? (box[0] + box[2] + 1) / (2 * gmScenery[a.scenery!].native[0]) : (i + 0.5) / span
+      const offset = span * (a.mirrored ? 1 - anchor : anchor)
+      const x = a.x + (nx ? (nx > 0 ? w - 0.22 : 0.22) : offset)
+      const y = a.y + (ny ? (ny > 0 ? h - 0.22 : 0.22) : offset)
+      const mode = window || facade ? light.panes[i % light.panes.length] : undefined
+      add(a.id, x, y, nx, ny, a.scenery === 'carWindow' ? 2.15 : 2.65, mode)
+    }
+  }
+  return panes
+}
 export type Film = {
+  surface?: GmSurface
+  windows?: Pane[]
   columns: number
   rows: number
   ground: Ground
@@ -22,11 +80,6 @@ export type Film = {
   cold: ReadonlySet<number>
   decorations: DecorativeLight[]
   offsets?: ReadonlyMap<number, { x: number; y: number }>
-}
-
-function smooth(a: number, b: number, x: number) {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
 }
 
 // Traverse cell boundaries between two continuous positions. The far side
@@ -42,6 +95,7 @@ function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: num
     ay = dy === 0 ? Infinity : Math.abs(1 / dy)
   let tx = dx === 0 ? Infinity : (dx < 0 ? sx - u : u + 1 - sx) * ax
   let ty = dy === 0 ? Infinity : (dy < 0 ? sy - v : v + 1 - sy) * ay
+  let open = 1
   while (tx < 1 || ty < 1) {
     if (tx < ty) {
       u += ix
@@ -50,9 +104,19 @@ function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: num
       v += iy
       ty += ay
     }
-    if (blocks[v * w + u] > level) return 0
+    // Once a ray has left the board it cannot meet any more occluders.
+    if (u < 0 || u >= w || v < 0 || v * w >= blocks.length) break
+    const terrain = blocks[v * w + u]
+    if (terrain === Infinity) return 0
+    // A ridge can shade a lower surface, but the receiving slope cannot
+    // block itself. Fade as the ray clears the crest.
+    if (terrain > level && (tx < 1 || ty < 1)) {
+      const beyond = (1 - Math.min(tx, ty)) * Math.hypot(dx, dy)
+      open = Math.min(open, 1 - smooth(0, 0.65, beyond) * smooth(0, 1.3, terrain - level))
+    }
+    if (!open) return 0
   }
-  return 1
+  return open
 }
 
 // A short span across the emitter gives narrow openings a soft penumbra.
@@ -68,13 +132,18 @@ function transmission(
   y: number,
   d: number,
 ) {
-  if (d < 0.5) return 1
+  if (d < 0.5) return ray(w, blocks, level, sx, sy, x, y)
   const rx = (sy - y) / d,
     ry = (x - sx) / d
   let sum = 0
   for (let k = -3; k <= 3; k++) {
     const shift = k * 0.115
-    sum += ray(w, blocks, level, sx + rx * shift, sy + ry * shift, x, y) * (4 - Math.abs(k))
+    const u = sx + rx * shift,
+      v = sy + ry * shift
+    // Keep an offset sample out of an adjoining wall or doorway.
+    const outside =
+      u < 0 || u >= w || v < 0 || v * w >= blocks.length || blocks[Math.floor(v) * w + Math.floor(u)] === Infinity
+    sum += ray(w, blocks, level, outside ? sx : u, outside ? sy : v, x, y) * (4 - Math.abs(k))
   }
   return sum / 16
 }
@@ -120,66 +189,173 @@ function floorSamples({ columns, rows, ground }: Film) {
   return yAt
 }
 
-export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
+// Adjust only incident colour. Snow diffuses it evenly, while water
+// retains a small broken reflection where the light is strongest.
+function materialResponse(name: string) {
+  if (material.get(name) === 'metal') return { gain: 0.94, neutral: 29, gloss: 0.09 }
+  switch (name) {
+    case 'snow':
+    case 'frost':
+      return { gain: 1.04, neutral: 39, gloss: 0 }
+    case 'water':
+    case 'sea':
+    case 'eddy':
+    case 'puddle':
+    case 'tarn':
+      return { gain: 0.95, neutral: 26, gloss: 0.18 }
+    case 'ice':
+    case 'slush':
+    case 'floes':
+      return { gain: 0.98, neutral: 30, gloss: 0.11 }
+    case 'wood':
+    case 'planks':
+    case 'timber':
+    case 'bridge':
+      return { gain: 0.94, neutral: 24, gloss: 0 }
+    case 'stone':
+    case 'rock':
+    case 'cobblestone':
+      return { gain: 0.81, neutral: 32, gloss: 0 }
+    case 'grass':
+    case 'oak':
+    case 'pine':
+    case 'snow-pine':
+    case 'mangrove':
+    case 'canopy':
+      return { gain: 0.69, neutral: 35, gloss: 0 }
+    default:
+      return { gain: 1, neutral: 0, gloss: 0 }
+  }
+}
+
+// The raster may extend past the board. Sample the same falloff and
+// occlusion there, without adding any cells to the mechanical light field.
+export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 0, marginY = 0) {
   const { columns, rows, actors, lighting, field, ground, cold, decorations } = film
-  const w = columns * density,
-    h = rows * density,
+  const padX = marginX * density,
+    padY = marginY * density
+  const w = columns * density + 2 * padX,
+    h = rows * density + 2 * padY,
     n = w * h
   const soft = lighting.level === 'soft',
     day = (lighting.ambient ?? 'lit') === 'lit'
   const dark = lighting.ambient === 'dark'
   const walls = lightWalls(columns, actors)
   const height = Float32Array.from(field.cells, (_, i) => ground.at(i % columns, Math.floor(i / columns))?.level ?? 0)
+  const materials: string[] = new Array(columns * rows).fill(film.surface ?? '')
+  for (const a of actors) {
+    const material = a.surface ?? (a.scenery && gmScenery[a.scenery].bed)
+    if (material) for (const p of gmFootprintCells(a)) materials[p.y * columns + p.x] = material
+  }
+  for (let i = 0; i < materials.length; i++) {
+    const m = ground.at(i % columns, Math.floor(i / columns))?.material
+    if (m && m !== 'gap') materials[i] = m
+  }
+  for (const a of actors) {
+    if (
+      a.scenery &&
+      ((gmScenery[a.scenery].layer === 'floor' && reflective(a.scenery)) ||
+        ['oak', 'pine', 'snow-pine', 'mangrove', 'canopy'].includes(a.scenery))
+    )
+      for (const p of gmFootprintCells(a)) materials[p.y * columns + p.x] = a.scenery
+  }
+  const response = materials.map(materialResponse)
   const obstacles = height.slice()
   for (const i of walls) obstacles[i] = Infinity
   const yAt = floorSamples(film)
+  const pixel = (u: number, v: number) => (v + padY) * w + u + padX
+  const columnAt = (u: number) => Math.max(0, Math.min(columns - 1, Math.floor(u / density)))
+  // Interpolate projected columns and receiver heights only for the film.
+  // Terrain art, the aperture mask and GM-painted regions keep their geometry.
+  const raised = !!ground.relief?.length || height.some(Boolean)
+  const worldY = (v: number, u: number) => {
+    if (!raised) return (v + 0.5) / density
+    const row = Math.min(rows * density - 1, Math.max(0, v))
+    const x = Math.min(columns - 1, Math.max(0, (u + 0.5) / density - 0.5))
+    const left = Math.floor(x),
+      i = row * columns + left
+    return yAt[i] + (x - left) * (yAt[row * columns + Math.ceil(x)] - yAt[i]) + (v - row) / density
+  }
+  const elevation = (x: number, y: number) => {
+    if (!raised) return 0
+    x = Math.min(columns - 1, Math.max(0, x - 0.5))
+    y = Math.min(rows - 1, Math.max(0, y - 0.5))
+    const u = Math.floor(x),
+      v = Math.floor(y)
+    const tx = smooth(0, 1, x - u),
+      ty = smooth(0, 1, y - v)
+    const top = v * columns,
+      bottom = Math.ceil(y) * columns
+    return (
+      (1 - ty) * ((1 - tx) * height[top + u] + tx * height[top + Math.ceil(x)]) +
+      ty * ((1 - tx) * height[bottom + u] + tx * height[bottom + Math.ceil(x)])
+    )
+  }
   const dim = new Float32Array(n)
   // A GM-marked dim area may have no connection to a lamp. Feather its
   // outline separately, leaving the middle of the marked area unchanged.
   for (const p of lighting.dim ?? []) {
-    for (let v = Math.max(0, (p.y - 1) * density); v < Math.min(h, (p.y + 2) * density); v++) {
-      for (let u = Math.max(0, p.x * density - density / 2); u < Math.min(w, (p.x + 1) * density + density / 2); u++) {
+    for (let v = Math.max(-padY, (p.y - 1) * density); v < Math.min(h - padY, (p.y + 2) * density); v++) {
+      for (
+        let u = Math.max(-padX, p.x * density - density / 2);
+        u < Math.min(w - padX, (p.x + 1) * density + density / 2);
+        u++
+      ) {
         const dx = (u + 0.5) / density - p.x - 0.5,
-          dy = yAt[v * columns + Math.floor(u / density)] - p.y - 0.5
+          dy = worldY(v, u) - p.y - 0.5
         // Adjacent samples sum to one throughout a continuous painted area.
         const a = smooth(1, 0, Math.abs(dx)) * smooth(1, 0, Math.abs(dy))
-        dim[v * w + u] = Math.min(1, dim[v * w + u] + a)
+        dim[pixel(u, v)] = Math.min(1, dim[pixel(u, v)] + a)
       }
     }
   }
   const energy = new Float32Array(n),
-    warmth = new Float32Array(n)
+    warmth = new Float32Array(n),
+    cool = new Float32Array(n)
   const glow = new Float32Array(n),
     red = new Float32Array(n),
     green = new Float32Array(n),
     blue = new Float32Array(n)
-  const lamps = field.emitters.map((e, i) => ({
-    id: e.carrier,
-    x: e.origin.x + 0.5,
-    y: e.origin.y + 0.5,
-    radius: e.feet / feetPerSquare,
-    color: '',
-    index: i,
-  }))
-  for (const lamp of [...lamps, ...decorations.map((d) => ({ ...d, index: -1 }))]) {
+  const lamps = visualLights(field, actors)
+  const panes = (film.windows ?? []).filter((p) => p.warm || !dark)
+  const sources: (DecorativeLight & { index: number; pane?: Pane })[] = [
+    ...lamps,
+    ...decorations.map((d) => ({ ...d, index: -1 })),
+    ...panes.map((pane) => ({ ...pane, pane, index: -2 })),
+  ]
+  for (const lamp of sources) {
     const { x: sx, y: sy, radius: r, index, color } = lamp
     const hand = film.offsets?.get(index)
     const actor = actors.find((a) => a.id === lamp.id)!
     const from = Math.floor(sy) * columns + Math.floor(sx)
-    const start = height[from]
+    const start = height[from] ?? 0
+    const lift = lamp.lift ?? 0.6
     const decorative = index < 0
-    const shape = decorative ? undefined : aperture(actor, field.emitters[index])
+    const { pane } = lamp
+    const shape = pane
+      ? (dx: number, dy: number) => {
+          const depth = pane.nx * dx + pane.ny * dy
+          const lateral = Math.abs(pane.ny * dx - pane.nx * dy)
+          return smooth(-0.04, 0.31, depth) * smooth(0.82 + depth * 0.14, 0, lateral)
+        }
+      : decorative
+        ? undefined
+        : aperture(actor, field.emitters[index])
     const rgb = parseInt(color.slice(1), 16)
     const body = gmFootprintCells(actor).map((p) => p.y * columns + p.x)
     for (const i of body) obstacles[i] = -Infinity
-    const limit = decorative ? r + 0.3 : r + 0.8
-    const left = Math.max(0, Math.floor((sx - limit) * density)),
-      right = Math.min(w, Math.ceil((sx + limit) * density))
-    const top = Math.max(0, Math.floor((sy - limit - 0.5) * density)),
-      bottom = Math.min(h, Math.ceil((sy + limit + 0.5) * density))
+    const limit = decorative ? r : r === 1 ? 1.82 : r + 0.8
+    const left = Math.max(-padX, Math.floor((sx - limit) * density)),
+      right = Math.min(w - padX, Math.ceil((sx + limit) * density))
+    const top = Math.max(-padY, Math.floor((sy - limit - 0.5) * density)),
+      bottom = Math.min(h - padY, Math.ceil((sy + limit + 0.5) * density))
     let blocked = false
-    for (let j = Math.floor(top / density); j < Math.ceil(bottom / density) && !blocked; j++)
-      for (let i = Math.floor(left / density); i < Math.ceil(right / density); i++)
+    for (
+      let j = Math.max(0, Math.floor(top / density));
+      j < Math.min(rows, Math.ceil(bottom / density)) && !blocked;
+      j++
+    )
+      for (let i = Math.max(0, Math.floor(left / density)); i < Math.min(columns, Math.ceil(right / density)); i++)
         if (obstacles[j * columns + i] > start) {
           blocked = true
           break
@@ -188,8 +364,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
     const samples = new Float32Array(stride * (bottom - top))
     for (let v = top; v < bottom; v++) {
       for (let u = left; u < right; u++) {
-        const col = Math.floor(u / density),
-          y = yAt[v * columns + col],
+        const y = worldY(v, u),
           x = (u + 0.5) / density
         const dx = x - sx,
           dy = y - sy,
@@ -198,18 +373,17 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
         // Project only the aperture and visual source. Trace visibility
         // from the carrier's ground support even at a ledge or map edge.
         const bx = hand ? x - hand.x : dx
-        const by = hand ? (v + .5) / density - hand.y : dy
+        const by = hand ? (v + 0.5) / density - hand.y : dy
         const beam = shape?.(bx, by, Math.hypot(bx, by)) ?? 1
         if (!beam) continue
-        const cell = Math.max(0, Math.min(rows - 1, Math.floor(y))) * columns + col
-        const level = Math.max(start, height[cell])
+        const level = Math.max(start + lift, elevation(x, y))
         const exposed = blocked ? transmission(columns, obstacles, level, sx, sy, x, y, Math.sqrt(d2)) : 1
         samples[(v - top) * stride + u - left] = beam * exposed
       }
     }
     for (let v = top; v < bottom; v++) {
       for (let u = left; u < right; u++) {
-        const i = v * w + u
+        const i = pixel(u, v)
         const j = (v - top) * stride + u - left
         // Antialias the aperture across a fraction of a square, independent
         // of the radial gradient. Solid walls have zero transmission.
@@ -228,31 +402,38 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
         }
         if (!open) continue
         const dx = (u + 0.5) / density - sx,
-          dy = yAt[v * columns + Math.floor(u / density)] - sy
-        const row = Math.max(0, Math.min(rows - 1, Math.floor(sy + dy)))
-        const dz = decorative ? 0 : Math.abs(start - height[row * columns + Math.floor(u / density)])
-        if (r === 1 && dz > 1) continue
-        const d = Math.sqrt(dx * dx + dy * dy + (r === 1 ? 0 : dz * dz))
+          dy = worldY(v, u) - sy
+        const drop = start - elevation(sx + dx, sy + dy)
+        const radial = hand
+          ? ((u + 0.5) / density - hand.x) ** 2 + ((v + 0.5) / density - hand.y) ** 2
+          : dx * dx + dy * dy
+        const d = lightDistance(radial, lift, drop)
+        const local = smooth(Math.min(3.2, r + 0.4), 0, d)
         if (decorative) {
-          const a = open * (soft ? 0.68 : 1) * (0.65 * smooth(r, 0, d) + 0.29 * smooth(0.82, 0, d))
-          const weight = a * (1 - glow[i])
+          const a =
+            open *
+            (soft ? 0.68 : 1) *
+            (pane
+              ? (pane.warm ? (day ? 0.11 : dark ? 0.31 : 0.22) : day ? 0.16 : 0.11) * smooth(r * 0.84, 0, d)
+              : (day ? 0.14 : dark ? 0.35 : 0.25) * smooth(r, 0, d))
+          const weight = a
           glow[i] += weight
           red[i] += (rgb >> 16) * weight
           green[i] += ((rgb >> 8) & 255) * weight
           blue[i] += (rgb & 255) * weight
         } else {
-          // Close includes the four diagonals. Use a single circular boundary
-          // through their centres. Near uses the unrounded tactical radius.
-          const edge = r === 1 ? Math.SQRT2 : r
-          const reach = smooth(edge + (r === 1 ? 0.39 : 0.66), edge - (r === 1 ? 0.49 : 0.9), d)
-          // Preserve the tactical radius and wall coverage. Only the
-          // visual falloff peaks at the projected flame or lantern glass.
-          const distance2 = hand
-            ? ((u + .5) / density - hand.x) ** 2 + ((v + .5) / density - hand.y) ** 2
-            : d * d
-          const intensity = (open * reach) / (1 + (0.32 * distance2) / (edge * edge))
+          const intensity = open * falloff(d, r)
           energy[i] += intensity * (1 - energy[i])
-          warmth[i] += ((cold.has(index) ? -1 : 1) * open * reach) / (1 + (5 * distance2) / (r * r))
+          const bounce = day ? dim[i] + (1 - dim[i]) * local * 0.65 : 1
+          const strength = (intensity * bounce * (0.6 + 0.78 * local)) / (1 + (3 * d * d) / (r * r))
+          if (color) {
+            const weight = strength * (soft ? 0.24 : 0.35)
+            glow[i] += weight
+            red[i] += (rgb >> 16) * weight
+            green[i] += ((rgb >> 8) & 255) * weight
+            blue[i] += (rgb & 255) * weight
+          } else if (cold.has(index)) cool[i] += strength
+          else warmth[i] += strength
         }
       }
     }
@@ -262,18 +443,45 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
     const base = day ? dim[i] * 52 : dark ? 150 - 98 * dim[i] : 52
     const amount = base * (1 - energy[i])
     const night = smooth(52, 150, amount)
-    const tint = warmth[i]
-    const a = Math.min(0.38, Math.abs(tint) * (soft ? 0.24 : 0.35)) * (day ? dim[i] : 1)
-    // Composite the source color, darkness and scenery in that order.
-    // Painted fixtures alone contribute nothing in unlit darkness.
+    // Combine overlapping colours by weight and bound their opacity. Even
+    // many identical lights cannot bleach the floor. A static broken glint
+    // is visible only where light actually reaches a reflective surface.
+    const tint = warmth[i] + cool[i]
+    const coldFraction = tint ? cool[i] / tint : 0
+    const direct = ((soft ? 0.34 : 0.48) * tint) / (0.47 + tint)
+    const core = smooth(0.15, 0.52, direct)
+    const ambientGlow = glow[i]
+    const fog = Math.min(soft ? 0.29 : 0.43, ambientGlow)
+    const sum = direct + fog
+    let gain = 1,
+      neutral = 0
+    if (sum > 0) {
+      const u = (i % w) - padX,
+        v = Math.floor(i / w) - padY
+      const col = columnAt(u),
+        row = Math.max(0, Math.min(rows - 1, Math.floor(worldY(v, u))))
+      const material = response[row * columns + col]
+      gain = material.gain
+      neutral = material.neutral
+      if (material.gloss) {
+        const grain = Math.imul(v + Math.floor(u / 4) * 631, 1597334677) >>> 0
+        gain += material.gloss * smooth(0.055, 0.27, sum) * (grain % 11 < 3 ? 1 : 0.42)
+      }
+    }
+    const a = Math.min(soft ? 0.36 : 0.48, sum * gain)
     const shade = (amount / 255) * (1 - a)
-    const visibility = dark ? Math.max(dim[i], energy[i]) : 1
-    const under = (1 - a - shade) * visibility
-    const alpha = a + shade + glow[i] * under
+    const alpha = a + shade
     if (alpha <= 0) continue
-    pixels[4 * i] = ((32 - 23 * night) * shade + (tint < 0 ? 143 : 255) * a + red[i] * under) / alpha
-    pixels[4 * i + 1] = ((36 - 23 * night) * shade + 205 * a + green[i] * under) / alpha
-    pixels[4 * i + 2] = ((68 - 26 * night) * shade + (tint < 0 ? 255 : 87) * a + blue[i] * under) / alpha
+    const beam = sum ? (direct * a) / sum : 0
+    const glowWeight = ambientGlow ? (a - beam) / ambientGlow : 0
+    pixels[4 * i] =
+      ((32 - 23 * night) * shade + (255 - coldFraction * (112 - 32 * core)) * beam + red[i] * glowWeight) / alpha
+    pixels[4 * i + 1] = ((36 - 23 * night) * shade + (205 + 26 * core) * beam + green[i] * glowWeight) / alpha
+    pixels[4 * i + 2] =
+      ((68 - 26 * night) * shade +
+        (255 - (1 - coldFraction) * (155 - 45 * core - neutral)) * beam +
+        blue[i] * glowWeight) /
+      alpha
     pixels[4 * i + 3] = 255 * alpha
   }
 }

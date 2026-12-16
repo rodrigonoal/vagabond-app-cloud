@@ -56,7 +56,7 @@ import angledTorch from './atlas/angled-torch.txt?raw'
 // tail scales (62..64), horns and shine (65..68), lightning (69) and spines (70..72).
 // Slots 73..77 are garment accents and 78..80 are secondary fabric.
 const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~[]+'
-const fixed =
+export const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
     .split(' ')
     .map((s) => '#' + s)

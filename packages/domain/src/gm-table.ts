@@ -10,7 +10,7 @@ import { ancestryAppearances } from './ancestry-appearance'
 import { itemById } from './gear'
 import type { GmHeroCombat } from './gm-hero-combat'
 import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
-import { gmFacings } from './gm-facing'
+import { gmFacings, gmMoveTo } from './gm-facing'
 import type { GmFacing } from './gm-facing'
 import { gmValidFootprint } from './gm-footprint'
 import type { GmFootprintDefinition } from './gm-footprint'
@@ -121,6 +121,7 @@ export type GmMovementLog = {
 import {validSources,isLightId} from './light-items'
 import type {GmLightSource} from './light-items'
 export type GmToken = {
+  windowLight?: boolean
   lights?: GmLightSource[]
   id: number
   name: string
@@ -313,7 +314,7 @@ export function moveGmToken(encounter: GmEncounter, id: number, x: number, y: nu
   const token = encounter.tokens.find((item) => item.id === id)
   if (!token || token.x === x && token.y === y || !canPlaceToken(encounter, x, y) ||
     !canPlaceToken(encounter, x + (token.width ?? 1) - 1, y + (token.height ?? 1) - 1)) return encounter
-  return { ...encounter, tokens: encounter.tokens.map((item) => item === token ? { ...token, x, y } : item) }
+  return { ...encounter, tokens: encounter.tokens.map((item) => item === token ? (encounter.grid?.mode === 'hex' ? { ...token, x, y } : gmMoveTo(token, { x, y })) : item) }
 }
 
 export function linkedToken(encounter: GmEncounter, link: GmLink) {
@@ -516,6 +517,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.mapRole, (item) => contains(gmMapRoles, item)) &&
   optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
   optional(value.allowPassage, bool) &&
+  optional(value.windowLight, item => value.kind === 'object' && bool(item)) &&
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
   optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
