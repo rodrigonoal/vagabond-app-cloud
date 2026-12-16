@@ -195,12 +195,15 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
           dy = y - sy,
           d2 = dx * dx + dy * dy
         if (d2 >= limit * limit) continue
-        const d = Math.sqrt(d2)
-        const beam = shape?.(dx, dy, d) ?? 1
+        // Project only the aperture and visual source. Trace visibility
+        // from the carrier's ground support even at a ledge or map edge.
+        const bx = hand ? x - hand.x : dx
+        const by = hand ? (v + .5) / density - hand.y : dy
+        const beam = shape?.(bx, by, Math.hypot(bx, by)) ?? 1
         if (!beam) continue
         const cell = Math.max(0, Math.min(rows - 1, Math.floor(y))) * columns + col
         const level = Math.max(start, height[cell])
-        const exposed = blocked ? transmission(columns, obstacles, level, sx, sy, x, y, d) : 1
+        const exposed = blocked ? transmission(columns, obstacles, level, sx, sy, x, y, Math.sqrt(d2)) : 1
         samples[(v - top) * stride + u - left] = beam * exposed
       }
     }
@@ -242,7 +245,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
           // through their centres. Near uses the unrounded tactical radius.
           const edge = r === 1 ? Math.SQRT2 : r
           const reach = smooth(edge + (r === 1 ? 0.39 : 0.66), edge - (r === 1 ? 0.49 : 0.9), d)
-          // Preserve the tactical radius, aperture and wall coverage. Only the
+          // Preserve the tactical radius and wall coverage. Only the
           // visual falloff peaks at the projected flame or lantern glass.
           const distance2 = hand
             ? ((u + .5) / density - hand.x) ** 2 + ((v + .5) / density - hand.y) ** 2

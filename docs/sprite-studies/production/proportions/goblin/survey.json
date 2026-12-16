@@ -444,7 +444,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "0742e91c26250588f09e"
+        "digest": "4a77e71ddae8915efbac"
       },
       {
         "outfit": "scavenger",
@@ -1740,7 +1740,7 @@
     ]
   },
   "images": {
-    "bodies": "c0ceea537234901460420d31786f13753b7b308067987b864d44092ef5927b15",
-    "joins": "8d5a55712704700111347aef07f84126ef636cd7ea0a97d40ac1760f03c9f681"
+    "bodies": "3c750bf49edcd6f7d474f5159685c843feba4195f4e7771b3381bc515a5bcca0",
+    "joins": "05580435315d6ff04a1271f08dd1fe5c04879339ef66739d7ea8af4e10708d20"
   }
 }

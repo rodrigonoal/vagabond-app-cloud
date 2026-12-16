@@ -65,6 +65,7 @@ sockets.set(52, [
 type Stance = {
   sleeve?: number
   farReach?: Point
+  lightReach?: Point
   // Some sleeves need the entire pose closer to the shoulder. Both hands
   // and the carried illustration move together.
   carry?: Partial<Record<Prop, [front: number, rear: number, dx?: number, dy?: number]>>
@@ -187,6 +188,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   goblin: {
+    lightReach: [19, 19],
     farReach: [7, 2],
     size: 0.76,
     arm: 0.9,
@@ -656,6 +658,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     id: Origin,
     stance: Stance,
     wingPass?: 'primaries' | 'grip',
+    lightPaint?: Paint,
   ) {
     const {
       near,
@@ -758,8 +761,11 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       const side = right ? -1 : 1
       const wrist = right ? near : far
       const reach = !right && (item === 'spear' || item === 'bow' || item === 'staff') && stance.farReach
-      const lamp = folded && (item==='torch'||item==='lantern')
-      const index = lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      // A raised flame must clear the hair and both ears. Register the
+      // illustrated extended sleeve to its own shoulder on this base.
+      const extendedLight = light && stance.lightReach
+      const lamp = folded && light
+      const index = extendedLight ? 8 : lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
       const distance =
         item === 'knife' || item === 'focus'
           ? -2
@@ -777,20 +783,22 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
         : (slot >= 20 || item === 'fist') && !right
       const dx = Math.round((reverse ? 1 - u : u) * w),
         dy = Math.round(v * h)
-      const target =
-        wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
+      const target = extendedLight
+        ? wrist.sx + side * extendedLight[right ? 0 : 1]
+        : wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
       const x = clamp(target - dx, 2, 94 - w)
       const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
       const y = clamp(
-        shoulder + lift + (reach ? reach[1] : drop * arm) + (!right && p.right ? 3 : 0) - dy,
+        shoulder + lift + (reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
         -20,
         92 - h,
       )
       const socket: Point = [x + dx, y + dy]
-      const close = hand(index, socket, right, !!reach)
+      const close = hand(index, socket, right, !!reach || (!!extendedLight && !right))
       if (wingPass === 'primaries') return
       b.layer?.('equipment')
-      draw(tile, x, y, w, h, 0, 0, 0, reverse)
+      const paint = light && lightPaint ? lightPaint : draw
+      paint(tile, x, y, w, h, 0, 0, 0, reverse)
       if (source !== undefined) {
         // Centers of the painted flame and glass, measured on harpy-roost.
         const flame = item === 'torch'

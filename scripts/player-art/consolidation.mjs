@@ -1,5 +1,7 @@
 // Validate a single approved base at a time. Raw observations are collected
 // before the final contour, then the actual raster is checked in both facings.
+import { isMainThread, Worker, parentPort, workerData } from 'node:worker_threads'
+import { availableParallelism } from 'node:os'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -17,6 +19,43 @@ const kits = [
   ...held.flatMap(right => held.map(left => ({ right, left }))),
   ...shared.map(right => ({ right, both: true })),
 ]
+// Partition a single ancestry by equipment. Six fixed shards keep hashes
+// reproducible across machines without running different ancestries together.
+const shards = 6
+if (stage === 'full' && isMainThread) {
+  const parts = []
+  const pending = Array.from({length: shards}, (_,i) => i)
+  async function next() {
+    while (pending.length) {
+      const index = pending.shift()
+      const worker = new Worker(new URL(import.meta.url), { argv: [id, stage], workerData: index })
+      parts[index] = await new Promise((resolve,reject) => {
+        worker.once('message',resolve)
+        worker.once('error',reject)
+        worker.once('exit',code => { if(code) reject(Error('Worker exited with '+code)) })
+      })
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(shards, Math.max(1,availableParallelism()-2)) }, next))
+  const total = { ...parts[0], errors: {} }
+  for(const key of ['perFacing','paired','lights','joins']) total[key]=parts.reduce((sum,p)=>sum+p[key],0)
+  total.minimumContact = Math.min(...parts.map(p=>p.minimumContact))
+  total.sha256 = createHash('sha256').update(parts.map(p=>p.sha256).join('')).digest('hex')
+  for(const part of parts) for(const [name,value] of Object.entries(part.errors)) {
+    const row=(total.errors[name]??={count:0,examples:[]})
+    row.count+=value.count
+    row.examples.push(...value.examples.slice(0,4-row.examples.length))
+  }
+  save(total)
+} else {
+  validate()
+}
+function save(record) {
+  writeFileSync(dir+stage+'.json', JSON.stringify(record,null,2)+'\n')
+  console.log(id,stage,record.perFacing,record.minimumContact,JSON.stringify(record.errors))
+  if(Object.keys(record.errors).length) process.exitCode = 1
+}
+function validate() {
 const isLight = prop => prop === 'torch' || prop === 'lantern'
 const hash = createHash('sha256')
 const record = { id, stage, perFacing: 0, paired: 0, lights: 0, joins: 0, minimumContact: 999, errors: {} }
@@ -30,7 +69,7 @@ function inspect(p, litHands) {
   const { observer } = check
   const body = new Uint8Array(96 * api.portraitHeight)
   let layer, key, sleeve
-  const cuffs = [], emitters = [], grips = []
+  const cuffs = [], emitters = [], grips = [], lightInk = new Set()
   const west = render(p, false, {
     ...observer,
     litHands,
@@ -54,6 +93,7 @@ function inspect(p, litHands) {
     pixel(x, y, color) {
       observer.pixel(x, y, color)
       const n = (y + api.headroom) * 96 + x
+      if (litHands && layer === 'equipment') lightInk.add(n)
       if (layer === 'body') body[n] = 1
       if (layer === 'sleeve') {
         sleeve.push(n)
@@ -78,7 +118,8 @@ function inspect(p, litHands) {
   }
   if (emitters.length !== Object.keys(litHands ?? {}).length) issue('light mismatch', p)
   for (const {x,y} of emitters) {
-    if (!west[Math.floor(x) + (Math.floor(y)+api.headroom)*96]) issue('empty emitter', p)
+    const pos = Math.floor(x) + (Math.floor(y)+api.headroom)*96
+    if (!west[pos] || !lightInk.has(pos)) issue('empty emitter', p)
   }
   const east = render(p, true, {litHands})
   for (let i=0; i<west.length; i++) {
@@ -128,6 +169,7 @@ for (const gender of ['masculine', 'feminine']) {
   if (stage === 'joins') continue
   for (const [i, outfit] of o.outfit.entries()) {
     for (const [j, kit] of kits.entries()) {
+      if (!isMainThread && j%shards !== workerData) continue
       const lamps = ['right','left'].filter(k=>isLight(kit[k]))
       const cuts = stage === 'full' ? o.hair : [o.hair[(j+i)%o.hair.length]]
       for (const [h,hair] of cuts.entries()) {
@@ -143,11 +185,12 @@ for (const gender of ['masculine', 'feminine']) {
       }
     }
   }
+  if (!isMainThread) continue
   const spread = []
   for (let k=0;k<all.length;k+=20) spread.push(all.slice(k,k+20))
   sheet(id+'/pairs-'+gender,pad(spread,20))
 }
 record.sha256 = hash.digest('hex')
-writeFileSync(dir+stage+'.json', JSON.stringify(record,null,2)+'\n')
-console.log(id,stage,record.perFacing,record.minimumContact,JSON.stringify(record.errors))
-if(Object.keys(record.errors).length) process.exitCode = 1
+if (isMainThread) save(record)
+else parentPort.postMessage(record)
+}

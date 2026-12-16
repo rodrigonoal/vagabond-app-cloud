@@ -737,7 +737,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     ornament = features(b, draw, a, id, pose.face, headTile, head, style?.beard, !!avian?.fit)
   }
   // Long props pass behind the face and fringe, but in front of trailing hair.
-  function behindFace(i: number, j: number) {
+  function behindFace(i: number, j: number, extendedLight = false) {
     const f = pose.face
     // The ear is part of the foreground contour when it carries jewelry.
     if (ornament) {
@@ -748,6 +748,14 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
         return true
     }
     if (j > f.chin) return false
+    // An outstretched light sits in front of the ear tips and loose locks.
+    // The central face and the visible piercing still occlude the item.
+    if (extendedLight) {
+      // Some bounds include braids and ears. Use the exposed face landmarks.
+      const front = Math.min(f.noseX, f.eyeX, f.mouthX) - 6
+      const rear = Math.max(f.eyeX, f.cheekX) + 6
+      if (i < front || i > rear) return false
+    }
     // The tips of the ears extend beyond the cheeks. Trailing hair
     // still belongs behind the held item, just as it does behind the coat.
     if (earClearance[id]) {
@@ -760,7 +768,13 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
   equipmentPass = true
-  if (!headOnly) carry(birdPaint, p, pose, b, a.outfit, id, stances[id], avian ? 'grip' : undefined)
+  if (!headOnly) {
+    const stance = stances[id]
+    const lightPaint = stance.lightReach && (p.left === 'torch' || p.right === 'torch')
+      ? painter(b, pigments, (i, j) => behindFace(i, j, true))
+      : undefined
+    carry(birdPaint, p, pose, b, a.outfit, id, stance, avian ? 'grip' : undefined, lightPaint)
+  }
 }
 
 export function illustration(b: Brush, tile: Tile) {

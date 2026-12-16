@@ -296,7 +296,7 @@ describe('whole-square elevation', () => {
 })
 
 describe('continuous atmospheric field', () => {
-  function film(tokens: GmToken[], dim: { x: number; y: number }[] = []) {
+  function film(tokens: GmToken[], dim: { x: number; y: number }[] = [], offsets?: Map<number, {x: number; y: number}>) {
     const columns = 16,
       rows = 14
     const field = illumination(columns, rows, tokens, undefined, 'dark', dim)
@@ -304,6 +304,7 @@ describe('continuous atmospheric field', () => {
     paintLightFilm(
       {
         actors: tokens,
+        offsets,
         columns,
         rows,
         ground: { at: reliefIndex(), shift: () => 0, inverse: (p) => p, base: () => 0, pitch: 0.6, relief: undefined },
@@ -317,6 +318,16 @@ describe('continuous atmospheric field', () => {
     return (x: number, y: number) =>
       pixels[4 * (Math.floor(y * density) * columns * density + Math.floor(x * density)) + 3]
   }
+  it('moves the visual beam to the painted glass while preserving the ground source', () => {
+    const actor: GmToken = { ...source(6), y: 6, facing: 'east',
+      lights: [{id: 'bullseye-lantern', beam: 'line', on: true}] }
+    const before = illumination(16, 14, [actor], undefined, 'dark')
+    const high = film([actor], [], new Map([[0, point(6.7, 6.05)]]))
+    const low = film([actor], [], new Map([[0, point(6.7, 6.95)]]))
+    expect(high(8, 6.1)).toBeLessThan(low(8, 6.1))
+    expect(high(8, 6.9)).toBeGreaterThan(low(8, 6.9))
+    expect(illumination(16, 14, [actor], undefined, 'dark').emitters).toEqual(before.emitters)
+  })
   it('uses a continuous radial contour and preserves the interior of a marked dim zone', () => {
     const lamp = { ...source(6), y: 6 }
     const alpha = film([lamp])
