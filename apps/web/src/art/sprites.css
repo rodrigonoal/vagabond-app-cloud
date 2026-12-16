@@ -192,7 +192,7 @@
   filter: drop-shadow(0 1px 1px black);
 }
 .look-row[data-field=tailStyle] button,
-.look-row[data-field=trimColor] button:last-child {
+.look-row:is([data-field=trimColor], [data-field=wingColor]) button:last-child {
   width: min(5.5rem, 2 * var(--cell) + var(--gap));
   min-width: max-content;
   aspect-ratio: auto;
@@ -204,7 +204,6 @@
 @container (max-width: 36rem) {
   .look-options { padding: .75rem; gap: .8rem; }
   .look-row { --swatches: 8; --samples: 5; }
-  .look-row[data-field=outfit] { --samples: 4; }
 }
 @media (max-width: 39rem) and (min-height: 28rem), (max-width: 32rem) {
   .look-editor { grid-template-columns: 100%; grid-template-rows: auto minmax(0, 1fr); }
@@ -241,7 +240,7 @@
 @container (height < 23rem) and (width > 25rem) {
   .look-options { gap: .35rem; padding-block: .35rem; }
   .look-row { --swatches: 16; --gap: .18rem; }
-  .look-row:is([data-field=outfit], [data-field=beard]) { --samples: 8; }
+  .look-row[data-field=outfit] { --samples: 10; }
 }
 @container (width > 25rem) {
   .look-options[data-category=head], .look-options:has([data-field=tailStyle]) {
@@ -263,20 +262,61 @@
   .look-options[data-category=head] .look-row:has(.look-sample):not(:has(button:nth-of-type(5))) { --samples: 4; }
   .look-options[data-category=outfit] .look-row { --swatches: 16; }
   .look-options .look-row[data-field=outfit] { --samples: 7; --sample-size: 5.375rem; }
-  /* The extra garment makes two rows of four. Keep both palettes beside them. */
+  /* Keep the dyes beside all rows of garment choices. */
   .look-options[data-category=outfit]:has([data-field=outfit] button:nth-of-type(8)) {
     grid-template-columns: 1.08fr 1fr;
     column-gap: .625rem;
     padding-inline: .5rem;
     align-items: start;
     .look-row { --swatches: 8; --samples: 4; --gap: .1875rem; }
-    .look-row[data-field=outfit] { grid-row: span 2; }
+    .look-row[data-field=outfit] { grid-row: span 2; --samples: 5; }
+    &:has([data-field=secondaryColor]) .look-row[data-field=outfit] { grid-row: span 3; }
   }
 }
 @container (width > 36rem) and (height >= 23rem) {
   .look-options:not([data-category=head]) { padding-block: 1.25rem; row-gap: 1.125rem; }
 }
-.look-options .look-row[data-field=hair]:has(button:nth-of-type(6)) { --samples: 6; }
+/* Keep all three Laurewind palettes in reach beneath the outfit choices. */
+@container (width <= 25rem) {
+  .look-options[data-category=outfit]:has([data-field=secondaryColor]) {
+    padding: .28rem .55rem;
+    gap: .24rem;
+    .look-row[data-field=outfit] { --sample-size: clamp(2.4rem, 27cqh - 3rem, 4.5rem); }
+    .look-row:has(i) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) repeat(8, max(24px, 7.7cqw));
+      align-items: center;
+      --gap: .15rem;
+    }
+    .look-row:has(i) strong {
+      grid-row: 1 / span 2;
+      display: block;
+      font-size: .86rem;
+      line-height: 1.18;
+      overflow-wrap: anywhere;
+      small { display: block; font-size: .82rem; }
+    }
+    .look-row:has(i) button { width: 100%; }
+    .look-row[data-field=trimColor] button:last-child { grid-column: span 2; }
+  }
+}
+@container (width > 25rem) and (height < 23rem) {
+  .look-options[data-category=outfit]:has([data-field=secondaryColor]) {
+    padding: .18rem .5rem;
+    gap: .18rem;
+    .look-row { --gap: .15rem; --swatch-size: 1.55rem; }
+    .look-row strong { line-height: 1.1; }
+  }
+}
+@container (width > 25rem) and (height >= 23rem) {
+  .look-options[data-category=outfit]:has([data-field=secondaryColor]) {
+    padding-block: .6rem;
+    row-gap: .5rem;
+  }
+}
+.look-options .look-row:is([data-field=hair], [data-field=detail]):has(button:nth-of-type(6)) { --samples: 6; }
+.look-options .look-row[data-field=hair]:has(button:nth-of-type(7)) { --samples: 7; }
+.look-options .look-row[data-field=hair]:has(button:nth-of-type(8)) { --samples: 8; }
 .look-options .look-row[data-field=beard]:has(button:nth-of-type(7)) { --samples: 7; }
 @container (height < 17rem) and (width > 25rem) {
   .look-options[data-category=head] { grid-template-columns: 1fr 1.16fr; gap: .25rem .5rem; padding: .2rem .5rem; }
@@ -302,6 +342,7 @@
     grid-template-columns: minmax(0, 1fr) repeat(auto-fit, min(var(--swatch-size), 8cqw));
   }
   .look-options:not([data-category=outfit]) .look-row:has(i) button { width: 100%; }
+  .look-row[data-field=wingColor] button:last-child { grid-column: span 5; }
 }
 @container (width <= 25rem) and (height < 36rem) {
   .look-options[data-category=head] .look-row:has(.look-sample) {

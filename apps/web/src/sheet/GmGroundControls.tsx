@@ -11,6 +11,7 @@ import type { GmReliefCell, GmLighting } from '@vagabond/domain/gm-relief'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { EncounterEdit, GmEncounter } from '@vagabond/domain/gm-table'
 import { useT } from './language'
+import { openQuickDice } from './QuickDiceRoller'
 import { metresLabel } from './GmRelief'
 import type { Ground } from './GmRelief'
 
@@ -223,13 +224,23 @@ export function GroundInspector({
       )}
       {edit && (
         <>
-          {(!!cell || !!neighbours.length) && (
-            <small>
-              {t(
-                'O mestre decide se a altura concede Favor ou Impedimento.',
-                'The GM decides whether height grants Favor or Hinder.',
-              )}
-            </small>
+          {neighbours.some(({ via }) => via === 'ladder' || via === 'climb') && (
+            <small>{t(
+              'Sem Escalada ou Aderência, o trecho vertical custa o dobro e a criatura fica Vulnerável enquanto escala.',
+              'Without Climb or Cling, climbing costs double on the vertical section and makes the creature Vulnerable during the crossing.',
+            )}</small>
+          )}
+          {(!!cell?.level || neighbours.some(n => n.level !== 0)) && (
+            <div className="gm-relief-fields" role="group" aria-label={t('Teste por desnível', 'Elevation check')}>
+              <span>{t('Teste por desnível', 'Elevation check')}</span>
+              {(['favor', 'hinder'] as const).map(edge => (
+                <button key={edge} type="button" className="gm-button"
+                  title={edge === 'favor' ? 'd20 + d6' : 'd20 − d6'}
+                  onClick={() => openQuickDice([{ sides: 20, count: 1, edge }])}>
+                  {edge === 'favor' ? t('Favor', 'Favor') : t('Impedimento', 'Hinder')}
+                </button>
+              ))}
+            </div>
           )}
           <details>
             <summary>{t('Editar relevo e ambiente', 'Edit relief and ambience')}</summary>
