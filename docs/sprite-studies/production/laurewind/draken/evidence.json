@@ -1,0 +1,41 @@
+{
+  "id": "draken",
+  "why": "The previous court garments open below a belt. The One joins two blade-shaped falls from a single shoulder band, parting again above the tail. A high side vent accommodates both spines and a bare back.",
+  "feature": "Split mantle",
+  "god": "The One",
+  "notes": "Both split panels end above a splayed foot. Retained the independently registered folded tail with three types of horn and a tailless option. Kept wraps and toenails ivory when changing skin.",
+  "masters": {
+    "draken-laurewind": [
+      "dca854129223858bdc2ada0ed387b489037a08b12cf21d0338d43d578a04d419",
+      "1d28d043f9f81231e29c0b98a6a34f7c5c5ca12ef2248d5ba7880f20b800c950"
+    ]
+  },
+  "recipeDigest": "ff80850bb74ebdd97a0daeabf6b0790da89a9c37e789124929ea5e2a51444abd",
+  "images": {
+    "bodies.png": "cc1bf47792bde7839e8a3bc63021665bfce22137a2aa28c400c36d62165870a9",
+    "screen.png": "dfee944e4592d5a3b0a1ca4c617871f0ebe44b3e8ce85a44f2f80d31c80ba2fa",
+    "joins.png": "4a2e8e048bec427a6d03943659ff21734def7ca11bb1dd795439d32e9e5f5e29",
+    "map.png": "c00cf4391761adde6868aad046163e258c0c8236dcb275753d10606d7cbf5982",
+    "editor.png": "e287acbbf38a291e2f27174e6b91fedf47609b1069a74559abfd2fef6677aaf2",
+    "raw.png": "0267826442f74896da4a872eea2479050959aaf55e603ecd120be903f190d5c9",
+    "fitting.png": "94145c621fd71ac0b2b1e76c095692b1a6ec1b1854096a1d433b842b3b360f16",
+    "details.png": "ac86417465be3ecb489ab5fa2d7b807ade090c93569cd256917cc09942c7e123",
+    "swatches.png": "6654160e3048e46fe09768524963d80c03f2d80e5eb3eafb8349baa684e9f143",
+    "gm.png": "fed55ede9d6c2ff716d56124061b55d721b13993130e9227a3e32a51f28fc47f",
+    "dyes-0.png": "89da8b5fd831e1b8f23ce79b9b2264de27de018f37463fde435afc8404d348f0",
+    "dyes-1.png": "7dc6e741adc5e2cbc8403767a0050b5fb71410b6206bd07ff413c2c69d8fb306",
+    "editor-0.png": "c02b95b669df06bacd5497b569466e8d85d70818fd8433b3c4b97bc92549eb8a",
+    "editor-1.png": "5fd15f7845be3c641ff5d4103610b519e0f59b0141e93a7c596a1d459902d3da",
+    "portrait-0.png": "b606fd592eef29336ae49b257c59ad0c52b56470e380fe3180933734ad434580",
+    "portrait-1.png": "3b881f423766eb674af4c1728ccb9485b218ba73d3439d05e0d287bfc3160dad",
+    "portrait-2.png": "1abfe169fbf032293f2be42f4231b2acb19592baef3e2c0eb8007c84df8b6559",
+    "portrait-3.png": "57d7688c0981d9f890bad1dc48ff0b62ef8cd47461efe5f91c829bbcb036ab46",
+    "portrait-4.png": "fe665863aafad89adaef85aa28f5945a1340fd79151b25e1a9587cc9ab0ed451",
+    "portrait-5.png": "7708284ba333c7b15b0d709e2177dd99be441dc38e5788b45cbbaf906ae80de6",
+    "portrait-6.png": "8bbccdf80b2f816bdfa024ce72fd39e959e1a32159e1abed4c0f7694e861bdc6",
+    "portrait-7.png": "1bb60bcb0637e317f92957beab21fd1e70e25b4f2209f1e2529fdd173da1326d",
+    "tavern.png": "09d4720ce1497bfcee49e9dfadce4c7688dd7320ff84220ef89e461c2c6eef14",
+    "field.png": "7a5ed3e679d0a17bf443d46d479590269044aa1811fd321562bc79bf8345beeb",
+    "cave.png": "b26a9bf7f12deeefc48c52e2c1394f1fce3606485bacf05ea0d87521e66a5c8e"
+  }
+}
