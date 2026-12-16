@@ -1,7 +1,4 @@
 .gm-tactical-builder .MuiDialog-paper {
-  max-inline-size: min(46rem, calc(100vw - 2rem));
-}
-.gm-tactical-builder-preview .MuiDialog-paper {
   max-inline-size: min(68rem, calc(100vw - 2rem));
 }
 .gm-tactical-builder .MuiDialogContent-root {
@@ -116,6 +113,7 @@
   padding: .8rem;
 }
 .gm-generation-result-group { gap: .35rem; }
+.gm-generation-result-group .gm-generation-disclosure fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .gm-generation-result-group + * {
   border-block-start: 1px solid var(--rule);
   padding-block-start: .65rem;
@@ -134,6 +132,27 @@
 .gm-generation-enemies li > small { white-space: nowrap; }
 
 @media (min-width: 62rem) {
+  .gm-tactical-builder .MuiDialogContent-root { padding: .65rem .85rem; }
+  .gm-generation-settings {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: .55rem .8rem;
+    align-items: start;
+    grid-auto-rows: min-content;
+  }
+  .gm-generation-settings > fieldset { grid-column: 1; padding: .35rem .65rem .55rem; gap: .45rem; }
+  .gm-generation-settings > .gm-generation-terrain { grid-column: 2; grid-row: 1 / span 4; }
+  .gm-generation-settings .gm-generation-reproducibility { margin: 0; }
+  .gm-generation-settings .gm-generation-fields { gap: .42rem; }
+  .gm-generation-settings .gm-generation-disclosure > summary { padding-block: .28rem; }
+  .gm-generation-settings .gm-generation-creature { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .gm-generation-settings .gm-generation-segments label > span { line-height: 1.1; }
+  .gm-generation-settings .gm-generation-section { align-content: start; }
+  .gm-generation-settings .gm-generation-fields:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gm-generation-map > .gm-map-panel > .gm-panel-heading { margin-bottom: .25rem; padding-bottom: .2rem; }
+  .gm-generation-map .gm-map-help { margin-block: .2rem; }
+  .gm-generation-result { padding: .55rem; gap: .45rem; }
   .gm-generation-preview-layout:has(.gm-generation-map) {
     grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
   }
@@ -147,6 +166,12 @@
 }
 @media (min-width: 62rem) and (max-height: 46rem) {
   .gm-generation-map .gm-map-scroll { block-size: clamp(11rem, 37dvh, 29rem); }
+}
+@media (max-width: 61.99rem) {
+  .gm-tactical-builder .MuiDialogContent-root { padding: .6rem; }
+  .gm-generation-settings, .gm-generation-section { gap: .5rem; }
+  .gm-generation-section { padding: .4rem .55rem; }
+  .gm-generation-reproducibility { margin: 0; }
 }
 @media (max-width: 37rem) {
   .gm-generation-creature { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }

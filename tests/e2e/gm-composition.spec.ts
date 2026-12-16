@@ -38,7 +38,6 @@ for (const [id, label, prop, ground] of [
     })
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto('/#gm')
-    await page.getByLabel('Encontros', { exact: true }).click()
     await page.getByRole('button', { name: 'Gerar encontro tático' }).click()
     const dialog = page.getByRole('dialog')
     await selectChoice(dialog.getByLabel('Ambiente', { exact: true }), id)

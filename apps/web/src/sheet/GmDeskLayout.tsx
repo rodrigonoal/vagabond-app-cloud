@@ -20,7 +20,7 @@ const storageKey = 'vagabond-gm-desk-layout'
 const minimumWidth = 216
 const maximumWidth = 448
 const defaults: DeskPreferences = {
-  participants: 248, sidebar: 370, participantsOpen: true, sidebarOpen: true, mapFocus: false,
+  participants: 228, sidebar: 332, participantsOpen: true, sidebarOpen: true, mapFocus: false,
 }
 
 function clampWidth(width: number, max = maximumWidth) {

@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import Button from '@mui/material/Button'
 import Alert from '@mui/material/Alert'
@@ -41,7 +42,7 @@ const preparationSupplies = ['rations', 'waterskin', 'torch-basic', 'lockpick', 
 const LeagueCombat = lazy(() => import('./LeagueCombat'))
 const LeagueExploration = lazy(() => import('./LeagueExploration'))
 
-export const leagueSheetPath = new URLSearchParams(location.search).has('local') ? '/mesa-local/ficha' : '/ficha'
+export const leagueSheetPath = routePath('ficha')
 
 export function RuinousLeague({ draft, title, offline }: {
   draft?: Decisions; title: string; offline?: 'pending' | 'ready' | 'unavailable'

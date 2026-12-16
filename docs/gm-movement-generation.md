@@ -1,6 +1,6 @@
 # Geração tática e economia de movimento
 
-Na Mesa do Mestre, abra **Encontros → Gerar encontro tático**. Escolha as criaturas, os protagonistas, o tamanho e o terreno. A semente reproduz a planta com a mesma composição e as mesmas opções. A prévia calcula os destinos do participante selecionado. **Criar novo encontro** grava a planta em um encontro separado e salva uma preparação restaurável. Quando foram usadas fichas de referência, o novo mapa recebe bandeiras nas posições iniciais do grupo.
+Na Mesa do Mestre, selecione **Gerar encontro** no cabeçalho. No celular, abra **Ferramentas da mesa** para acessar o gerador. Escolha as criaturas, os protagonistas, o tamanho e o terreno. A semente reproduz a planta com a mesma composição e as mesmas opções. A prévia calcula os destinos do participante selecionado. **Criar novo encontro** grava a planta em um encontro separado e salva uma preparação restaurável. Quando foram usadas fichas de referência, o novo mapa recebe bandeiras nas posições iniciais do grupo.
 
 ## Regras aplicadas
 

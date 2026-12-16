@@ -13,6 +13,7 @@ test('clean routes preserve editor state, history, legacy bookmarks and nested r
   const nav = page.locator('.main-nav')
   await expect(nav.locator('a[href^="#"]')).toHaveCount(0)
   const origin = await page.evaluate(() => performance.timeOrigin)
+  await nav.getByRole('button', { name: 'Biblioteca' }).click()
   await nav.locator('a[href="/sobre"]').click()
   await expect(page.locator('#sobre')).toBeVisible()
   await page.goBack()
@@ -46,6 +47,7 @@ for (const gm of [false, true]) {
     await page.goto('/#ficha')
     const navigation = page.getByRole('navigation', { name: /Navegação principal|Main navigation/ })
     if (gm) {
+      await navigation.getByRole('button', { name: 'Biblioteca' }).click()
       await navigation.getByRole('link', { name: 'Referência do Mestre', exact: true }).click()
       await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark')
     } else {
@@ -67,11 +69,17 @@ for (const gm of [false, true]) {
       }
       const english = index % 2 === 1
       await page.getByRole('button', { name: english ? 'EN — English' : 'PT — Português' }).click()
+      const library = navigation.locator('.nav-library > button')
+      if (!compact) {
+        if (gm) await expect(library).toHaveAttribute('data-active', 'true')
+        await library.press('Enter')
+        await expect(library).toHaveAttribute('aria-expanded', 'true')
+      }
       await expect(navigation.locator('[aria-current=page]')).toHaveText(gm ? (english ? 'GM Reference' : 'Referência do Mestre') : (english ? 'Sheet' : 'Ficha'))
       const labels = gm
         ? (english
-          ? ['Sheet', 'GM Table', 'GM Guide', 'Reference', 'GM Reference', 'Heroes', 'About']
-          : ['Ficha', 'Mesa', 'Guia do Mestre', 'Referência', 'Referência do Mestre', 'Heróis', 'Sobre'])
+          ? ['Sheet', 'GM Table', 'Heroes', 'GM Guide', 'Reference', 'GM Reference', 'About']
+          : ['Ficha', 'Mesa', 'Heróis', 'Guia do Mestre', 'Referência', 'Referência do Mestre', 'Sobre'])
         : (english ? ['Sheet', 'Player Guide', 'Reference', 'About'] : ['Ficha', 'Guia do Jogador', 'Referência', 'Sobre'])
       await expect(navigation.getByRole('link')).toHaveText(labels)
       await expect((compact ? menu : page.locator('.masthead')).getByRole('button', { name: /Arquivos da ficha|Sheet files/ })).toHaveCount(0)
@@ -93,11 +101,13 @@ for (const gm of [false, true]) {
         await expect(menu).toBeHidden()
         await expect(toggle).toBeFocused()
       } else {
-        expect(new Set(layout.map(({ y }) => y)).size).toBe(1)
-        const stacked = gm ? width === 1024 : width === 768
+        expect(new Set(layout.slice(0, gm ? 3 : 1).map(({ y }) => y)).size).toBe(1)
+        await page.keyboard.press('Escape')
+        await expect(library).toBeFocused()
+        await expect(library).toHaveAttribute('aria-expanded', 'false')
         const top = await page.locator('.masthead .brand').boundingBox()
         expect(top).not.toBeNull()
-        expect(layout[0].y > (top?.y ?? 0) + (top?.height ?? 0)).toBe(stacked)
+        expect(layout[0].y > (top?.y ?? 0) + (top?.height ?? 0)).toBe(false)
       }
       if (gm) await expect(files).toHaveCount(0)
       else await expect(files).toBeVisible()

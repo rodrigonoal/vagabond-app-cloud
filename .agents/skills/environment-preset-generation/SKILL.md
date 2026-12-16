@@ -11,6 +11,8 @@ Check the [staggered dining groups](../../../docs/sprite-studies/production/envi
 
 Use `gm-movement-judge.ts` and `gm-path.ts` for legal routes. Terrain and mechanical light belong to the domain. Use `GmRelief.tsx` for projection and inverse selection. Compare the target recipe with `npx playwright test gm-composition gm-expedition -g snowStreet`, substituting its ID. Run the full expedition matrix for shared generation changes.
 
+Use the [shared generator flow](../../../docs/navigation-ux/README.md) from Gerar encontro, under Ferramentas da mesa on small screens. Keep recipe fields in the relevant configuration group and show them only for modes that use them. Check both the wide two-column layout and the narrow single column. Keep preview and confirmation separate, preserve unrelated values on revision, and verify the footer is reachable with the keyboard.
+
 Start in packages/domain/src/gm-environment-recipes.ts. Copy the snowStreet entry, choose a stable key, bilingual name, version, habitat, size bounds, material and weighted objects. Plan negative space and approaches first. Keep geometry and detail randomness separate. Use the shared builder for ordinary editable objects and ground tokens. For example, place façades on each side of the street opening, reserve a through lane, then dress the curb.
 
 Trace gm-encounter-layout.ts → gm-tactical-draft.ts → apps/web/src/sheet/GmEncounterGenerator.tsx. Use the existing TL selection, regeneration, backup validation and placement judge. Never store a render-only collision map. Check `npm run typecheck` and `npm test -- tests/gm-tactical-draft.test.ts`. Pass when a replay is identical, the material survives saving and every actor has a legal deployment and move. Preserve the tavern.

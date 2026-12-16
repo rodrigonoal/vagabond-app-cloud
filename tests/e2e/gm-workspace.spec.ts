@@ -6,7 +6,7 @@ import { currentGmEncounter, currentGmSession } from '@vagabond/domain/gm-table'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { downloadCharacter } from './export'
 
-import { enableGmAccount } from './account-navigation'
+import { openLibraryLinks, enableGmAccount } from './account-navigation'
 import { closeSessionTools, openCompactMapTools, openSessionTool, savedGmTable } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
@@ -65,8 +65,10 @@ test('mantém a preparação, os relógios da sessão e cada inimigo sob control
   await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toBeVisible()
   await page.goto('/#gm')
   await expect(page.getByRole('heading', { name: 'Mesa do Mestre' })).toBeVisible()
+  await openLibraryLinks(page)
   await expect(page.getByRole('link', { name: 'Referência', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Guia do Mestre', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   await addGoblin(page, '2')
   await expectEnemyHp(page, 'Goblin', '4/4')
   await expectEnemyHp(page, 'Goblin 2', '4/4')
@@ -210,6 +212,7 @@ test('consulta regras e resolve tabelas somente com o resultado informado', asyn
   await bestiary.getByRole('button', { name: 'Adicionar ao encontro' }).click()
   await expectEnemyHp(page, 'Cão', '4/4')
   await expect(inspector(page).getByRole('button', { name: 'Moral', exact: true }).locator('xpath=../following-sibling::dd')).toHaveText('7')
+  await openLibraryLinks(page)
   await page.getByRole('link', { name: 'Guia do Mestre', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Guia do Mestre' })).toBeVisible()
   await page.locator('#guia').getByLabel('Buscar regras').fill('tesouro')
@@ -778,7 +781,9 @@ test('faz zoom, desenha áreas e cancela posicionamentos sem alterar PV', async 
   await form.getByRole('button', { name: 'Fechar' }).click()
   await page.getByRole('button', { name: 'Mover', exact: true }).click()
   await marker.click()
-  await page.getByRole('button', { name: 'Retirar marcador' }).click()
+  await page.getByRole('button', { name: 'Ações do marcador' }).click()
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('menuitem', { name: 'Retirar marcador' }).click()
   await expect(marker).toHaveCount(0)
   await expectEnemyHp(page, 'Goblin', '4/4')
 })

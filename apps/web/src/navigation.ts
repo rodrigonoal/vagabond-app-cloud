@@ -1,6 +1,8 @@
 // The installed app uses the same pages under its service worker scope.
 export const localTable = typeof location !== 'undefined' && location.pathname.startsWith('/mesa-local/')
-const base = localTable ? '/mesa-local/' : '/'
+export const localLeague = typeof location !== 'undefined' && location.pathname.startsWith('/liga-ruinosa/')
+  && new URLSearchParams(location.search).has('local')
+const base = localTable || localLeague ? '/mesa-local/' : '/'
 const pageName = /^(?:ficha|herois|sobre|guia(?:-[a-z0-9-]+)?|referencia(?:-[a-z0-9-]+)?|gm(?:-(?:guia|referencia(?:-[a-z0-9-]+)?|apresentacao)(?:\/[a-z0-9-]+)?)?)$/
 export const routePath = (page: string) => base + page
 export const routeName = () => location.pathname.slice(base.length).replace(/\/$/, '')

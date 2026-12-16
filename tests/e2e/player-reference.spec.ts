@@ -14,7 +14,7 @@ import {
 	reasonTraining,
 } from './catalog';
 import { downloadCharacter, expectSheetExport } from './export';
-import { openNavigation, switchNavigationLanguage } from './account-navigation';
+import { openLibraryLinks, openNavigation, switchNavigationLanguage } from './account-navigation';
 
 test('apresenta a Fúria revisada e as duas concessões do Orc sem pré-requisitos', async ({ page }) => {
 	await page.goto('/');
@@ -528,6 +528,7 @@ test('mantém os nomes editoriais e as chaves estáveis no JSON em português', 
 	await expect(page.locator('.character-identity-line')).toHaveText(
 		'Hobbit · Cavaleira Arcana',
 	);
+	await openLibraryLinks(page);
 	await page.getByRole('link', { name: 'Referência', exact: true }).click();
 	await page
 		.getByRole('navigation', { name: 'Catálogos de regras' })
@@ -593,7 +594,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	};
 	const before = await exportFile();
 	await context.setOffline(true);
-	await openNavigation(page);
+	await openLibraryLinks(page);
 	const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
 	await expect(navigation.getByRole('link')).toHaveText([
 		'Ficha', 'Guia do Jogador', 'Referência', 'Sobre',
@@ -616,7 +617,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 		name: 'Guia do Jogador',
 		exact: true,
 	});
-	await openNavigation(page);
+	await openLibraryLinks(page);
 	await guideLink.focus();
 	await page.keyboard.press('Enter');
 	const guide = page.getByRole('main');
@@ -741,11 +742,11 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await expect(
 		guide.getByRole('heading', { name: 'Player Guide' }),
 	).toBeVisible();
-	await openNavigation(page);
+	await openLibraryLinks(page);
 	await page.getByRole('link', { name: 'About', exact: true }).click();
 	await expect(about.getByRole('heading', { name: 'About Vagabond Codex' })).toBeVisible();
 	await expect(about).toContainText('pulp fantasy tabletop RPG');
-	await openNavigation(page);
+	await openLibraryLinks(page);
 	await page.getByRole('link', { name: 'Player Guide' }).click();
 	await expect(guide).toHaveAttribute('lang', 'en');
 	const englishSearch = guide.getByRole('searchbox', {

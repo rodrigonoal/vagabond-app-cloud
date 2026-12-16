@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
 import type { GmHero } from '@vagabond/domain/gm-table'
@@ -16,7 +17,18 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
 }) {
   const t = useT()
   const language = useLanguage()
-  return <ul className="league-party-roster" aria-label={t('PV dos heróis', 'Hero HP')}>
+  const roster = useRef<HTMLUListElement>(null)
+  const combat = !!turn
+  useLayoutEffect(() => {
+    const list = roster.current
+    if (!combat || !list || list.scrollWidth <= list.clientWidth) return
+    const active = list.querySelector('[data-selected="true"]')
+    if (!active) return
+    const card = active.getBoundingClientRect()
+    const bounds = list.getBoundingClientRect()
+    if (card.left < bounds.left || card.right > bounds.right) list.scrollLeft += card.left - bounds.left
+  }, [combat, selected, heroes.length])
+  return <ul ref={roster} className="league-party-roster" aria-label={t('PV dos heróis', 'Hero HP')}>
     {heroes.map((hero) => {
       const { id, hp, maxHp, mana, maxMana, name, combat } = hero
       const member = members.find((entry) => entry.id === id)
@@ -39,8 +51,6 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       if (status?.missed) conditions.push(t('Perdeu o primeiro turno', 'Missed the first Turn'))
       if (status?.second) details.push(t('Segunda arma disponível', 'Second weapon ready'))
       if (status?.reaction) details.push(t('Reação disponível', 'Reaction available'))
-      if (status && !!hp && !status.missed) details.push(status.ready ? t('1 Ação', '1 Action') : t('0 Ações', '0 Actions'))
-      if (status?.movement) details.push(status.movement)
       return <li key={id} data-selected={id === selected} data-injured={hp != null && maxHp != null && hp < maxHp}>
         <button type="button" aria-label={t(`Selecionar ${name}`, `Select ${name}`)} aria-pressed={id === selected}
           disabled={locked || !hp} onClick={() => select(id)}>
@@ -50,6 +60,10 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
         </button>
         <span className="league-party-resources"><strong>{hp} / {maxHp} {t('PV', 'HP')}</strong>
           {mana != null && maxMana != null && <span>{mana} / {maxMana} Mana</span>}</span>
+        {status && !!hp && !status.missed && <span className="league-turn-resources">
+          <b data-ready={status.ready}>{status.ready ? t('1 Ação', '1 Action') : t('0 Ações', '0 Actions')}</b>
+          {status.movement && <span>{status.movement}</span>}
+        </span>}
         {!!conditions.length && <span className="league-party-conditions">{conditions.join(' · ')}</span>}
         {!!details.length && <span className="league-party-detail">{details.join(' · ')}</span>}
       </li>

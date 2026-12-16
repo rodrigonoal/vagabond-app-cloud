@@ -151,7 +151,7 @@
   .gm-add-participant span { display: none; }
 }
 
-@media (width < 70rem) {
+@media (width < 62rem) {
   .gm-desk-columns.gm-board {
     grid-template-areas: 'participants stage' 'sidebar sidebar';
     grid-template-columns: minmax(0, var(--gm-left-track)) minmax(0, 1fr);

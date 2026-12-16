@@ -75,7 +75,7 @@
   .gm-session-control .gm-toolbar-menu summary :is(span), .gm-session-control .gm-toolbar-menu summary::after { display: none; }
   .gm-session-control .gm-compact-menu-icon { display: block; }
   .gm-session-control:first-child .gm-toolbar-menu > div { inset-inline: 0 auto; }
-  .gm-toolbar .gm-time { grid-column: 1 / -1; }
+  .gm-toolbar .gm-round-controls { grid-column: 1 / -1; }
   .gm-workspace .gm-header { gap: .3rem; }
   .gm-header .gm-actions-row { gap: .25rem; }
 }

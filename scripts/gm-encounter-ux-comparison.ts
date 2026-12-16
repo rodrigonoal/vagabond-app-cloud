@@ -28,8 +28,9 @@ try {
       await page.locator('.gm-workspace').waitFor()
       const tools = page.getByRole('button', { name: 'Ferramentas da mesa', exact: true })
       if (await tools.isVisible()) await tools.click()
-      await page.getByLabel('Encontros', { exact: true }).click()
-      await page.getByRole('button', { name: 'Gerar encontro tático' }).click()
+      const generator = page.getByRole('button', { name: 'Gerar encontro tático' })
+      if (!await generator.isVisible()) await page.getByLabel('Encontros', { exact: true }).click()
+      await generator.click()
       const dialog = page.getByRole('dialog')
       if (phase === 'stacked') await page.addStyleTag({ content:
         '.gm-generation-preview-layout:has(.gm-generation-map) { grid-template-columns: minmax(0, 1fr) !important; }' })

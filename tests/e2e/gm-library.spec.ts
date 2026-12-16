@@ -1,6 +1,6 @@
 import { expectChoice, selectChoice, withSelectionOptions } from './selection'
 import { expect, test } from '@playwright/test'
-import { enableGmAccount, switchNavigationLanguage } from './account-navigation'
+import { openLibraryLinks, enableGmAccount, switchNavigationLanguage } from './account-navigation'
 import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
@@ -16,6 +16,7 @@ test('consulta regras e sorteios encadeados sem alterar os dados da Mesa', async
   await page.getByRole('button', { name: 'Salvar preparação', exact: true }).click()
   await expect(page.getByText('Preparação salva.', { exact: true })).toBeVisible()
   const before = await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))
+  await openLibraryLinks(page)
   await page.getByRole('link', { name: 'Guia do Mestre', exact: true }).click()
 
   const started = Date.now()
@@ -98,11 +99,13 @@ test('consulta um perfil exclusivo e retorna ao catálogo com busca, filtros e o
   await expect(page.getByRole('dialog', { name: 'Golem de Ferro' })).toBeVisible()
   await page.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(page).toHaveURL(/\/gm-referencia-bestiario$/)
+  await openLibraryLinks(page)
   await page.getByRole('link', { name: 'Referência', exact: true }).click()
   await page.getByRole('navigation', { name: 'Catálogos de regras' }).getByRole('link', { name: 'Bestiário' }).click()
   await expect(page).toHaveURL(/\/referencia-bestiario$/)
   await expectChoice(page.getByRole('combobox', { name: 'Consultar' }), 'druid')
   await page.getByRole('link', { name: 'Ficha', exact: true }).click()
+  await openLibraryLinks(page)
   await expect(page.getByRole('link', { name: 'Referência do Mestre', exact: true })).toBeVisible()
 })
 

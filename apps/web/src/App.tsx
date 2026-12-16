@@ -14,9 +14,8 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Snackbar from '@mui/material/Snackbar'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, ClipboardList, Cloud, FolderOpen, Grid2X2, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
+import { Bookmark, Cloud, FolderOpen, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
 import { SiteHeader } from './sheet/SiteHeader'
-import { ThemeToggle } from './sheet/ThemeToggle'
 import { useDialogViewport } from './sheet/dialog-viewport'
 import { gmCompactQuery } from './sheet/gm-compact'
 import { localTable, navigateTo, routeName, routePath, subscribeRoute } from './navigation'
@@ -857,10 +856,8 @@ export default function App() {
   const [calculatorRequest, setCalculatorRequest] = useState<{ spellId: string; activation?: 'glyph' | 'imbue' | 'snareroot' }>()
   const narrowSheet = useMediaQuery('(max-width: 49rem)')
   const compactViewport = useMediaQuery(gmCompactQuery)
-  const navWidth = gm ? (gmView || heroesVisible ? 74 : 66) : cloudAccount || deskAccess ? 57 : 50
-  const narrowMasthead = useMediaQuery(`(width < ${gm ? 56 : 46}rem)`)
+  const narrowMasthead = useMediaQuery(`(width < ${cloudAccount || deskAccess ? 58 : 46}rem)`)
   const compactMasthead = narrowMasthead || compactViewport
-  const stackedMasthead = useMediaQuery(`(width < ${navWidth}rem)`) && !compactMasthead
   useEffect(() => { if (!compactMasthead) setMenuOpen(false) }, [compactMasthead])
   useEffect(() => { if (!cloudAccount) setMenuOpen(false) }, [cloudAccount])
   const compactSheetHeader = useMediaQuery('(max-width: 44rem), (max-width: 70rem) and (pointer: coarse)')
@@ -1146,44 +1143,39 @@ export default function App() {
   </EditorSummary>
   return <LanguageContext.Provider value={language}>
     <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : routePath(page)}>{t('Ir para o conteúdo', 'Skip to content')}</a>
-    <SiteHeader compact={compactMasthead} stacked={stackedMasthead} open={menuOpen} onOpenChange={setMenuOpen}
+    <SiteHeader compact={compactMasthead} open={menuOpen} onOpenChange={setMenuOpen}
+      sheetActive={editing} deskAccess={deskAccess} deskActive={!!gmView} setLanguage={setLanguage}
       links={<>
-          <a href={routePath('ficha')} aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
-          {deskAccess && <a href={routePath('gm')} aria-current={gmView === 'gm' ? 'page' : undefined}>
-            <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
+          {cloudAccount && <a href={routePath('herois')} aria-current={heroesVisible ? 'page' : undefined}>
+            <UsersRound size={16} aria-hidden="true" />{t('Heróis', 'Heroes')}
           </a>}
+      </>}
+      libraryActive={guide || !!reference || gmReference || about}
+      library={<>
           <a href={routePath('guia')} aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
           <a href={routePath(reference ? page : referencePages.spells)} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
           {gm && <>
             <a href={gmLibraryHref(gmLibrary?.category === 'tables' ? 'tables' : 'bestiary')}
               aria-current={gmLibrary && gmLibrary.category !== 'guide' ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência do Mestre', 'GM Reference')}</a>
           </>}
-          {cloudAccount && <a href={routePath('herois')} aria-current={heroesVisible ? 'page' : undefined}>
-            <UsersRound size={16} aria-hidden="true" />{t('Heróis', 'Heroes')}
-          </a>}
           <a href={routePath('sobre')} aria-current={about ? 'page' : undefined}><Info size={16} aria-hidden="true" />{t('Sobre', 'About')}</a>
       </>}
-      preferences={<div className="header-actions" role="group" aria-label={t('Preferências e conta', 'Preferences and account')}>
-          <div className="preference-switch" role="group" aria-label={t('Idioma', 'Language')}>
-            <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={!english} onClick={() => setLanguage('pt')}>PT</button>
-            <button type="button" lang="en" aria-label="EN — English" aria-pressed={english} onClick={() => setLanguage('en')}>EN</button>
-          </div>
-          <ThemeToggle />
+      account={<>
           {(gmView || heroesVisible) && cloudAccount && <button className="button header-cloud" type="button"
-            aria-haspopup="dialog" onClick={(event) => {
+            aria-label={campaignLabel} title={campaignLabel} aria-haspopup="dialog" onClick={(event) => {
               if (compactMasthead) event.currentTarget.focus({ preventScroll: true })
               setCloudOpen(true)
             }}>
-            <Cloud size={17} aria-hidden="true" />{campaignLabel}
+            <Cloud size={17} aria-hidden="true" /><span>{campaignLabel}</span>
           </button>}
           {localTable ? <span className="quiet">{t('Mesa local', 'Local table')}</span> :
-          <button className="button header-cloud" type="button" aria-haspopup="dialog" onClick={(event) => {
+          <button className="button header-cloud" type="button" aria-label={accountLabel} title={accountLabel} aria-haspopup="dialog" onClick={(event) => {
             if (compactMasthead) event.currentTarget.focus({ preventScroll: true })
             setAccountDialog(true)
           }}>
-            <AccountIcon size={17} aria-hidden="true" />{accountLabel}
+            <AccountIcon size={17} aria-hidden="true" /><span>{accountLabel}</span>
           </button>}
-      </div>} />
+      </>} />
     {!localTable && <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
       onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}

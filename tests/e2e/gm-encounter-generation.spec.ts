@@ -19,7 +19,6 @@ async function builder(page: Page) {
   await page.locator('.gm-workspace').waitFor()
   const tools = page.getByRole('button', { name: 'Ferramentas da mesa', exact: true })
   if (await tools.isVisible()) await tools.click()
-  await page.getByLabel('Encontros', { exact: true }).click()
   await page.getByRole('button', { name: 'Gerar encontro tático' }).click()
   return page.getByRole('dialog')
 }
@@ -205,7 +204,7 @@ test('gera com os padrões e preserva os valores ao trocar de modo', async ({ pa
   await expect(budget).toHaveValue('3')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByLabel('Encontros', { exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Gerar encontro tático' })).toBeFocused()
 })
 
 test('gera uma sala vazia sem obstáculos nem terreno especial', async ({ page }) => {

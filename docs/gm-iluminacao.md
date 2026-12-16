@@ -1,6 +1,6 @@
 # Iluminação da Mesa do Mestre
 
-Abra **Mapa → Diorama** em uma grade quadrada com cenário da mesa. Em **Ambiente**, escolha Luz plena, Luz limitada ou Escuridão total. A opção **Luz** controla os efeitos visuais. A **Cobertura de luz** mostra a classificação de cada quadrado para o mestre. Favor, Impedimento, combustível, duração e efeitos de magia continuam a critério da mesa.
+Abra **Mapa → Diorama** em uma grade quadrada com cenário da mesa. Abra **Ambiente** na barra do mapa ou **Ferramentas do mapa** no celular. Escolha Luz plena, Luz limitada ou Escuridão total. A opção **Luz** controla os efeitos visuais. A **Cobertura de luz** mostra a classificação de cada quadrado para o mestre. Favor, Impedimento, combustível, duração e efeitos de magia continuam a critério da mesa.
 
 ## Janelas, lampiões e velas
 

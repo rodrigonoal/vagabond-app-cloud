@@ -35,6 +35,40 @@ async function place(page: Page, touch = false) {
   return grid(page).getByRole('button', { name: /^Goblin ·/ })
 }
 
+test('preserva a câmera no notebook durante seleção, PV e ajustes do ambiente', async ({ page }) => {
+  const { table, encounter } = presentationFixture()
+  delete encounter.underlay
+  await page.addInitScript(([key, data]) => localStorage.setItem(key, data), [gmStorageKey, gmBackup(table)])
+  await page.setViewportSize({ width: 1024, height: 640 })
+  await page.goto('/#gm')
+  const viewport = page.locator('.gm-desk-stage .gm-map-scroll')
+  await expect(viewport).toBeInViewport({ ratio: 1 })
+  await button(page, 'Aumentar zoom').click()
+  await viewport.evaluate(el => el.scrollTo(32, 55))
+  const camera = () => viewport.evaluate(el => {
+    const { top, width, height } = el.getBoundingClientRect()
+    return { top, width, height, x: el.scrollLeft, y: el.scrollTop, zoom: document.querySelector('.gm-map-zoom-level')?.textContent }
+  })
+  const before = await camera()
+  expect(before.height).toBeGreaterThan(170)
+  expect(before.y).toBeGreaterThan(0)
+  await button(creature(page, 'Vera'), 'Vera').click()
+  await button(inspector(page), 'Reduzir PV em 1').click()
+  await expect(creature(page, 'Vera')).toContainText('PV 3/8')
+  await expect(creature(page, 'Emboscador secreto').getByRole('img', { name: 'Oculto dos jogadores' })).toBeVisible()
+  const environment = page.locator('.gm-environment > summary')
+  await environment.click()
+  await button(page, 'Elevação').click()
+  await page.keyboard.press('Escape')
+  await expect(environment).toBeFocused()
+  await expect(button(page, 'Elevação')).toBeHidden()
+  expect(await camera()).toEqual(before)
+  for (const tool of ['Deslocar vista', 'Régua', 'Mover']) {
+    await button(page.locator('.gm-map-tools'), tool).click()
+    expect(await camera()).toEqual(before)
+  }
+})
+
 test('mantém a lista de participantes compacta e reúne o combate no Tático', async ({ page }) => {
   const { table, hero, encounter, creature: enemy } = presentationFixture()
   hero.combat = { attacks: [{ names: ['Espada longa', 'Longsword'], damage: 'd8', range: 5, crit: 20 }],

@@ -8,6 +8,11 @@ import { gmPlaceSizedParticipant } from '@vagabond/domain/gm-size'
 import { selectChoice } from './selection'
 import { party } from '../fixtures/gm-expedition'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+async function openEnvironment(page: Page) {
+  const toggle = page.locator('.gm-environment:not([open]) > summary')
+  if (await toggle.isVisible()) await toggle.click()
+}
+
 test('player can equip and put away both kinds of lantern and a torch', async ({ page }) => {
   const wizard = advancedPlayClass('wizard', 5)
   const choices = {
@@ -126,6 +131,7 @@ test('registered high ground and the equipped beam track the carrier in both win
   await sync(7, 7, 1, 0)
   await token.press('ArrowDown')
   await sync(7, 8, 1, 0)
+  await openEnvironment(page)
   await button(page, 'Cobertura de luz').click()
   await expect(page.locator('.gm-light-overlay text')).toHaveCount(240)
   await expect(pub.locator('.gm-light-overlay')).toHaveCount(0)
@@ -134,6 +140,7 @@ test('registered high ground and the equipped beam track the carrier in both win
   await expect(pub.locator('[data-bloom]')).toHaveCount(0)
   await button(pub, 'Aumentar zoom').click()
   await sync(7, 8, 1, 0)
+  await openEnvironment(page)
   await button(page, 'Cobertura de luz').click()
   await button(page, 'Inspecionar mapa').click()
   const tile = grid.locator('[data-relief-cell="7,8"]')
@@ -146,6 +153,7 @@ test('registered high ground and the equipped beam track the carrier in both win
   await expect(pub.locator('[data-emitter]')).toHaveCount(0)
   await button(page, 'Acender · Lanterna de feixe').click()
   await sync(7, 8, 1, 0)
+  await openEnvironment(page)
   await page.getByLabel('Iluminação', { exact: true }).selectOption('soft')
   await pub.locator('.gm-grid').screenshot({ path: info.outputPath('beam.png') })
   const ambient = page.getByLabel('Luz de fundo', { exact: true })
@@ -169,14 +177,17 @@ test('registered high ground and the equipped beam track the carrier in both win
   await inspector.getByRole('combobox', { name: 'Altura', exact: true }).selectOption('2')
   await button(page, 'Aplicar relevo').click()
   await expect(pub.locator('[data-relief-cell="7,8"]')).toHaveAttribute('data-level', '2')
+  await openEnvironment(page)
   await button(page, 'Elevação').click()
   await expect(page.locator('.gm-elevation-overlay')).toContainText('+4 m')
   await expect(page.locator('.gm-elevation-overlay span')).toHaveCount(2)
   await expect(pub.locator('.gm-elevation-overlay')).toHaveCount(0)
+  await openEnvironment(page)
   await button(page, 'Elevação').click()
   await button(page, 'Acender · Lanterna de feixe').click()
   await expect(page.locator('[data-light-condition]')).toHaveAttribute('data-light-condition', 'lit')
   await button(page, 'Fechar inspetor').click()
+  await openEnvironment(page)
   await button(page, 'Cobertura de luz').click()
   await page.locator('.gm-map-scroll').screenshot({ path: info.outputPath('adjudication.png') })
 })
@@ -196,7 +207,6 @@ test('map generator explains all three natural light levels and saves the GM sel
   )
   await page.setViewportSize({ width: 1500, height: 1100 })
   await page.goto('/#gm')
-  await page.getByLabel('Encontros', { exact: true }).click()
   await button(page, 'Gerar encontro tático').click()
   const dialog = page.getByRole('dialog')
   await selectChoice(dialog.getByLabel('Ambiente', { exact: true }), 'tavern')
@@ -289,10 +299,12 @@ test('a stationary lamp reaches a furnished corridor only when the door opens in
   await inspect(true)
   expect(await strength(pub, 8)).toBeLessThan(120)
   const cells = await coverage(page).getAttribute('data-cells')
+  await openEnvironment(page)
   await page.getByLabel('Iluminação', { exact: true }).selectOption('off')
   await expect(cast(pub)).toHaveCount(0)
   await expect(pub.locator('canvas.gm-light-falloff')).toHaveCount(0)
   await expect(coverage(pub)).toHaveAttribute('data-cells', cells!)
+  await openEnvironment(page)
   await page.getByLabel('Iluminação', { exact: true }).selectOption('atmospheric')
   await page.locator('.gm-grid [data-token="1"]').press('ArrowLeft')
   await expect(cast(pub)).toHaveCount(1)
@@ -353,6 +365,7 @@ test('a moving lamp reverses both pillar and creature shadows in the two windows
   await check(1)
   for (let i = 0; i < 6; i++) await page.locator('.gm-grid [data-token="81"]').press('ArrowRight')
   await check(-1)
+  await openEnvironment(page)
   await page.getByLabel('Luz de fundo', { exact: true }).selectOption('lit')
   for (const p of [page, pub]) await expect(p.locator('.gm-atmosphere [data-cast]')).toHaveCount(0)
 })
@@ -445,6 +458,7 @@ test('a torch crosses the stair beside a large base at two zooms without exposin
     await expect.poll(() => lift(p, bearer.id, 7)).toBeCloseTo(0.36, 1)
     expect(await lift(p, dragon.id, dragon.y)).toBeCloseTo(0.72, 1)
   }
+  await openEnvironment(page)
   await button(page, 'Elevação').click()
   await expect(page.locator('.gm-elevation-overlay span')).toHaveCount(3)
   await expect(pub.locator('.gm-elevation-overlay,.gm-find-pin')).toHaveCount(0)
@@ -511,6 +525,7 @@ test('architectural light tracks ambient in both views without becoming a source
     })
   let cells = ''
   for (const ambient of ['dim', 'lit', 'dark']) {
+    await openEnvironment(page)
     await page.getByLabel('Luz de fundo', { exact: true }).selectOption(ambient)
     for (const p of [page, pub]) {
       await expect(p.locator('.gm-grid .gm-atmosphere')).toHaveAttribute('data-ambient', ambient)
@@ -703,6 +718,7 @@ test('GM switches a stationary lighthouse and a moving guard independently of th
   const enemy = page.locator('.gm-grid [data-token="' + guard.id + '"]')
   const pane = (p: Page) => p.locator('[data-mask=townhouse].gm-prop-emission')
   for (const state of ['off', 'on']) {
+    await openEnvironment(page)
     await page.getByLabel('Luz das janelas').selectOption(state)
     for (const p of [page, pub]) {
       await expect(pane(p)).toHaveCount(state === 'on' ? 1 : 0)
