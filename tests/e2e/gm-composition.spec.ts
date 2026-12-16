@@ -3,10 +3,9 @@ import { savedGmTable } from './gm-workspace-navigation'
 import { expect, test } from '@playwright/test'
 import { party } from '../fixtures/gm-expedition'
 import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
-import { generateGmTacticalDraft } from '../../packages/domain/src/gm-tactical-draft'
-import { gmAreaCoverage } from '../../packages/domain/src/gm-area-geometry'
+import { reviewBoard } from './expedition-review'
 import { enableGmAccount } from './account-navigation'
-import { recipeIds } from '../../packages/domain/src/gm-environment-recipes'
+import { environmentRecipes, recipeIds } from '../../packages/domain/src/gm-environment-recipes'
 
 for (const environment of recipeIds) {
   test('study ' + environment, async ({ page, context }, info) => {
@@ -15,46 +14,11 @@ for (const environment of recipeIds) {
     await page.setViewportSize({ width: 1720, height: 1180 })
     const table = initialGmTable()
     table.heroes = party()
-    await page.goto('/')
     for (const seed of [32, 7, 19, 49, 81, 106]) {
-      const draft = generateGmTacticalDraft(
-        {
-          seed,
-          heroes: table.heroes,
-          size: 'medium',
-          distance: 'standard',
-          mode: 'full',
-          layout: { environment },
-          manual: ['bandit', 'archer', seed === 106 ? 'dragon-young' : 'thug'].map((profileId) => ({
-            profileId,
-            copies: 1,
-          })),
-        },
-        gmAreaCoverage,
-      )
-      expect(draft.status, environment + ' ' + seed).toBe('ready')
-      const board = draft.board!
-      for (const populated of [true, false]) {
-        table.sessions[0].encounters[0] = populated
-          ? board
-          : { ...board, enemies: [], tokens: board.tokens.filter((t) => t.kind === 'object') }
-        await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
-          key: gmStorageKey,
-          value: gmBackup(table),
-        })
-        if (seed === 32 && populated) await page.goto('/#gm')
-        await page.reload()
-        const grid = page.locator('.gm-grid')
-        await expect(grid).toBeVisible({ timeout: 30000 })
-        await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(populated ? 6 : 0)
-        await page.getByRole('button', { name: 'Diorama', exact: true }).click()
-        await page.getByRole('button', { name: 'Ajustar e centralizar mapa' }).click()
-        await expect(grid).toHaveAttribute('data-diorama', /.+/)
-        await grid.locator('img').evaluateAll((imgs: HTMLImageElement[]) => Promise.all(imgs.map((el) => el.decode())))
-        await page
-          .locator('.gm-map-scroll')
-          .screenshot({ path: info.outputPath(environment + '-' + seed + (populated ? '' : '-empty') + '.png') })
-      }
+      const capture = reviewBoard(table, environment, seed)
+      // The expedition test captures the populated benchmark immediately before play.
+      if (seed !== environmentRecipes[environment].benchmark) await capture(page, info, true)
+      await capture(page, info, false)
     }
   })
 }

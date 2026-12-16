@@ -2,8 +2,7 @@ import { recipeFor, recipeIds, environmentRecipes } from '../../packages/domain/
 import { expect, test } from '@playwright/test'
 import { party } from '../fixtures/gm-expedition'
 import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
-import { generateGmTacticalDraft } from '../../packages/domain/src/gm-tactical-draft'
-import { gmAreaCoverage } from '../../packages/domain/src/gm-area-geometry'
+import { reviewBoard } from './expedition-review'
 import { enableGmAccount } from './account-navigation'
 import { expectChoice, selectChoice } from './selection'
 import { savedGmTable } from './gm-workspace-navigation'
@@ -17,23 +16,8 @@ for (const environment of recipeIds) {
     const table = initialGmTable()
     table.heroes = party()
     await page.setViewportSize({width:1720,height:1180})
-    for (const seed of [7,19,49,81,106,recipe.benchmark]) {
-      const draft = generateGmTacticalDraft({ seed, heroes:table.heroes, size:'medium', distance:'standard', mode:'full',
-        layout:{environment}, manual:['bandit','archer',seed===106?'dragon-young':'thug'].map(profileId=>({ profileId, copies:1 })) },gmAreaCoverage)
-      expect(draft.status,environment+' '+seed).toBe('ready')
-      table.sessions[0].encounters[0] = { ...draft.board!, name:environment+' '+seed }
-      if (seed === 7) await page.goto('/')
-      await page.evaluate(({key,value})=> localStorage.setItem(key,value),{key:gmStorageKey,value:gmBackup(table)})
-      if (seed === 7) await page.goto('/#gm')
-      await page.reload()
-      const grid = page.locator('.gm-grid')
-      await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6,{timeout:30000})
-      await page.getByRole('button',{name:'Diorama',exact:true}).click()
-      await page.getByRole('button',{name:'Ajustar e centralizar mapa'}).click()
-      await expect(grid).toHaveAttribute('data-surface',recipe.ground)
-      await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
-      await page.locator('.gm-map-scroll').screenshot({path:info.outputPath(environment+'-'+seed+'.png')})
-    }
+    // The paired composition study covers the five shared seeds at this same viewport.
+    await reviewBoard(table, environment, recipe.benchmark)(page, info, true)
     const grid = page.locator('.gm-grid')
     const pawn = table.sessions[0].encounters[0].tokens.find(t=>t.heroId===table.heroes[0].id)!
     const actor = grid.locator('[data-kind=hero][data-token="'+pawn.id+'"]')
@@ -71,6 +55,7 @@ for (const environment of recipeIds) {
     await page.getByRole('button',{name:'Manter no mapa',exact:true}).click()
     await page.getByRole('button',{name:'Salvar sobreposição',exact:true}).click()
     await page.reload()
+    await expect(grid).toBeVisible({ timeout: 30000 })
     await expect(grid.locator('.gm-saved-shape .gm-shape-sphere, .gm-saved-shape.gm-shape-sphere')).toBeVisible()
     const board = (await savedGmTable(page))!.sessions[0].encounters[0]
     expect(board.tokens.find(t=>t.scenery===recipe.required[0])?.mirrored).toBe(!before)
