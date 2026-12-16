@@ -1,0 +1,11 @@
+{
+  "id": "orc",
+  "stage": "audit",
+  "perFacing": 9979,
+  "paired": 8626,
+  "lights": 1596,
+  "joins": 536,
+  "minimumContact": 12,
+  "errors": {},
+  "sha256": "0cb99c9835477726adaca93346d703dbc85669885a9c0ea9d27c4a252643b5b0"
+}

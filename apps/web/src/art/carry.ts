@@ -247,6 +247,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   orc: {
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [19, 19],
     sleeve: 36,
     size: 1.04,
     arm: 1.06,

@@ -1,0 +1,11 @@
+{
+  "id": "orc",
+  "stage": "full",
+  "perFacing": 66598,
+  "paired": 60836,
+  "lights": 11256,
+  "joins": 0,
+  "minimumContact": 12,
+  "errors": {},
+  "sha256": "90c9d1c6df8f0931811bc860c83612adc476b9bec8099c60d97384f886be73ab"
+}
