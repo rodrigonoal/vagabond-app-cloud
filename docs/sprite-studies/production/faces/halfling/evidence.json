@@ -1,0 +1,29 @@
+{
+  "id": "halfling",
+  "samples": 720,
+  "browser": 48,
+  "images": {
+    "before.json": "e552253c16a5a2c6f8defd1cb8d1305b0234002e7fdcdaab320fb645ca1c4c5f",
+    "before.png": "289cfe0f91ffd5096a1553f81cc3b2fc6f28d1d0ef38d4e691675b8e4cfdbfbb",
+    "before-1.png": "024afcb7c12f7f73f42e1dde1e70b62d35cd29848a2c6af8583964cd868d0eb5",
+    "before-2.png": "89b9a05744a2a4e0116303e7c23c62cfa3e96ca94e599ffc0627f34fd4bc45bd",
+    "native.json": "2b7776a78f224aa9239cbf93a4763bcbc23a4b19749e2c8a7a11a915400c6dd3",
+    "native.png": "3d3c935d650e4d3841c0e708785c785d493f44aa1497a412ac2be388aaf92d48",
+    "native-1.png": "699e27659fa89a8dc08d91da51811a59f4f3bd3e89365315b0cd734f21128a12",
+    "native-2.png": "fb9d7cdeac22611da9d3647fd2ff8e49455385e5de237f8c8fd5ae4dd6abaf85",
+    "gm.png": "7b7c43adb64b0f3a13c3b61140d3d60caaf83839e3faa3d12d37b98434905a38",
+    "masculine.png": "5890415854cd759169f7c710bebd4ce7db7ba4a53f587dc0ba6e78fa3aa4e0b6",
+    "feminine.png": "fe7984d1039cd8e9311c7914974236e85b2e8dc363ea5251254aa9ce87868014"
+  },
+  "history": {
+    "additions": {
+      "inspection": "48be8a816ad8b04c123c6854f9da7fe1af5ddcda1f65d27ac9474df4f6ff5d11",
+      "review": "e4064124ed169841845a51b5f4a3435f8530b7d6e1339b1f597ef8c77a456eb2"
+    },
+    "laurewind": {
+      "inspection": "90f9a76893ffcc12aecb64b85180d1dac129bf15227df771332e1343fd021cfb",
+      "review": "36c6a8304bf792af09c2e77578112cdc46efd60c6115e68fa5d3601b342f328a"
+    }
+  },
+  "note": "The old gem touched the mantle below the small ear. Fitted the green gem to the lobe and reduced both cheek motifs to clear the smile and shorter beard. Used the open cheek across from the pageboy lock."
+}
