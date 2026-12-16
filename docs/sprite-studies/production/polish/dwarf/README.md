@@ -7,3 +7,7 @@ The flame under wild waves and cloud curls moves with an extended arm at 17 pixe
 The [joint and hand review](audit.json) covers 10674 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
 
 [Pathfinder material check](materials.png) pairs the compact plate at a20231ee with the corrected plate. The fixed gold at the clasp, buckle and cuff and the leather at the strap end used seven cloak indices. Only those seven pixels change in each facing. The connected orange mantle remains the selectable accent.
+
+## Relaxed carry
+
+The shorter reach avoids extending the arm past the heavy shoulder. In the new apron and skirt silhouettes the beard still reads all the way to its tip, and the forward arm leaves the waist clear. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
