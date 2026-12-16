@@ -20,6 +20,7 @@ type EquippedWeapon = { item: string; copy: number; grip: Grip; hand?: Hand }
 export type Decisions = {
   name: string
   gender?: CharacterGender
+  appearance?: import('./appearance').Appearance
   notes: string
   ancestry: string
   heroClass: string
@@ -47,6 +48,7 @@ export type Decisions = {
   focusHand?: Hand
   heldInstrument?: string
   instrumentHand?: Hand
+  heldLights?: Partial<Record<Hand, string>>
   ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'> & { bound?: true }
   rulings: Record<string, string>
   tracking?: SheetTracking

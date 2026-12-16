@@ -40,7 +40,7 @@ export const demoCampaign = 'Piloto · Mesa ao Vivo'
 export const demoPorts = [5173, 5174, 5175]
 
 export async function startLiveDatabase(origins: readonly string[], beforeRpc?: (name: string) => Promise<void>,
-  { largeEncounters = false, postgres, objectStore }: { largeEncounters?: boolean; postgres?: string; objectStore?: CampaignObjectStore } = {}) {
+  { spritePreview = false, largeEncounters = false, postgres, objectStore }: { spritePreview?: boolean; largeEncounters?: boolean; postgres?: string; objectStore?: CampaignObjectStore } = {}) {
   const local = postgres ? undefined : new PGlite()
   const db = local ?? nativeCampaignDatabase(postgres!)
   await initializeCampaignDatabase(db, Object.values(demoAccounts))
@@ -147,7 +147,7 @@ export async function startLiveDatabase(origins: readonly string[], beforeRpc?: 
     for (const [index, role] of (['player', 'second'] as const).entries()) {
       await expectJson(await call('gm', path + '/members', 'POST', { userId: demoAccounts[role], role: 'player' }))
       const record = await expectJson<HeroRecord>(await call(role, '/heroes', 'POST', {
-        estado: index === 0 ? { ...wizard, name: 'Lia', ancestry: 'fiend', resistance: '', spells: { ...wizard.spells, ancestry: 'gas' } }
+        estado: index === 0 ? { ...wizard, name: 'Lia', ...(spritePreview && { gender:'feminine', appearance:{hair:'cascade',outfit:'dancer',hornShape:'swept',hornColor:'ice'} }), ancestry: 'fiend', resistance: '', spells: { ...wizard.spells, ancestry: 'gas' } }
           : nilo,
       }))
       heroes.push(record)

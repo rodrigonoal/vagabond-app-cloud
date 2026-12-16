@@ -1,0 +1,360 @@
+.pixel-sprite { width: 4rem; height: auto; image-rendering: pixelated; pointer-events: none; }
+.gm-grid .gm-marker > .pixel-sprite {
+  position: absolute;
+  max-width: none;
+  width: min(calc(var(--gm-marker-size-x) * var(--fit-width, 1)), calc((var(--gm-marker-size-y) - var(--label-space, 0px)) * var(--fit-height, 1)));
+  height: auto;
+  left: var(--fit-left, 50%);
+  top: calc(var(--fit-top, 50%) - var(--label-space, 0px) * var(--label-offset, .5));
+  transform: translate(var(--fit-x, -50%),var(--fit-y, -50%));
+}
+/* Stacking each hero separately lets the next crest cover a neighbour's
+   caption. Keep the labels and tactical indicators above all portraits. */
+.gm-grid[data-dense] button.gm-marker[data-kind]:has(> canvas[data-grounded]):not([data-primary=true],[aria-pressed=true]) {
+  z-index: auto;
+}
+.gm-grid[data-dense] button.gm-marker[data-kind]:has(> canvas[data-grounded]) > :is(.gm-marker-caption,.gm-marker-health,.gm-map-conditions) { z-index: 3; }
+/* Feet stay on the same baseline with a short crop, horns or raised gear. */
+.gm-grid .gm-marker > canvas.pixel-sprite[data-grounded] {
+  z-index: 2;
+  width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.06);
+  left: 50%;
+  top: 98%;
+  transform: translate(-50%, var(--ground-offset));
+}
+/* Keep the button and every occupied cell as the interaction surface. */
+.gm-grid[data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite) {
+  --marker-inset: 0px;
+  overflow: visible;
+  --gm-footprint-fill: transparent;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+.gm-grid .gm-marker[data-shape]:has(> .pixel-sprite)::before { content: none; }
+.gm-grid .gm-marker:has(> .pixel-sprite) .gm-footprint-cell::before {
+  box-shadow: none;
+}
+.gm-grid .gm-marker:has(> .pixel-sprite):not([aria-pressed=true],:focus-visible,[data-tactical-target],[data-chosen-target]) .gm-footprint-cell::before {
+  content: none;
+}
+.gm-grid .gm-marker:has(> .pixel-sprite):is([aria-pressed=true],:focus-visible,[data-chosen-target]) {
+  --gm-footprint-fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.gm-grid[data-dense=false] .gm-marker[data-caption=true]:not([data-silhouette]) > .pixel-sprite,
+.gm-grid .gm-marker[data-primary=true]:not([data-silhouette]) > .pixel-sprite {
+  --label-space: min(.72rem, calc(var(--gm-cell) * .22));
+}
+.gm-grid .gm-marker:has(> .pixel-sprite)::after {
+  z-index: 3;
+  inline-size: min(.63rem, calc(var(--gm-cell) * .19));
+  background: #fff3ce;
+  filter: drop-shadow(0 1px 1px #211627);
+}
+.gm-grid .gm-marker[data-facing=north]:has(> .pixel-sprite)::after { top: -4px; }
+.gm-grid .gm-marker[data-facing=south]:has(> .pixel-sprite)::after { bottom: -3px; }
+.gm-grid .gm-marker:has(> .pixel-sprite) :is(.gm-footprint-front,.gm-marker-health) { z-index: 2; }
+.gm-grid .gm-marker[data-caption=true][data-silhouette] > .pixel-sprite {
+  --label-space: min(.85rem, calc(var(--gm-cell) * .26));
+}
+.gm-workspace .gm-grid[data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
+  inset: auto 0 0; width: max-content; max-width: 100%; margin-inline: auto; transform: none;
+  padding: 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: clamp(.55rem,calc(var(--gm-cell) * .22),.78rem);
+  border: 0; color: #fffaf0; background: #211a2ceb; line-height: 1.1;
+  pointer-events: none;
+}
+.gm-grid .gm-marker:has(> .pixel-sprite) .gm-map-conditions {
+  top: 0; right: 0; bottom: auto; z-index: 3; pointer-events: none;
+  padding-inline: .15rem; font-size: min(.7rem, calc(var(--gm-cell) * .28));
+}
+.gm-grid .gm-marker:has(> .pixel-sprite) .gm-marker-health { display: block; bottom: auto; top: 0; inset-inline: 3% 62%; height: max(2px, min(.22rem, var(--gm-cell) * .06)); }
+.look-editor {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-block-size: 0;
+}
+.look-preview {
+  display: grid;
+  grid-template-rows: minmax(0, 13rem) auto;
+  align-content: center;
+  gap: .6rem;
+  padding: .75rem 1rem;
+  background: radial-gradient(ellipse at center, var(--paper), var(--recess));
+  border-inline-end: 1px solid var(--rule);
+}
+.look-stage { container-type: size; display: grid; place-items: center; }
+.look-stage .pixel-sprite { display: block; width: min(10rem, 100cqw, 80cqh); image-rendering: pixelated; }
+.look-actions { display: grid; gap: .35rem; }
+.look-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .3rem;
+  min-height: 2.125rem;
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: .85rem;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.look-actions button:hover { background: var(--hover); }
+.look-controls {
+  container-type: size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.look-controls .look-tabs { min-height: 0; border-bottom: 1px solid var(--rule); }
+.look-tabs .MuiTab-root {
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: .4rem .1rem;
+  font-size: .95rem;
+  overflow-wrap: anywhere;
+}
+.look-tabs .MuiTab-root.Mui-selected {
+  background: var(--selection);
+  box-shadow: inset 0 -2px currentColor;
+}
+.look-tabs .MuiTabs-indicator { display: none; }
+.look-tabs .MuiTab-root:focus:not(:focus-visible) { outline: none; }
+.look-tabs .MuiTab-root:focus-visible { outline: 2px dashed var(--focus); outline-offset: -5px; }
+.look-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.look-row {
+  --gap: .3rem;
+  --swatches: 16;
+  --swatch-size: 2.6rem;
+  --sample-size: 5rem;
+  --samples: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: var(--gap);
+}
+.look-row strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .1rem .6rem;
+  width: 100%;
+  font-size: .98rem;
+  line-height: 1.35;
+}
+.look-row small { font-size: .88rem; font-weight: 400; color: var(--muted); text-transform: capitalize; }
+.look-row button {
+  --cell: calc((100% + var(--gap)) / var(--swatches) - var(--gap));
+  width: min(var(--swatch-size), var(--cell));
+  min-width: 24px;
+  min-height: 24px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: .4rem;
+  background: var(--recess);
+}
+.look-row button:has(.look-sample) {
+  width: min(var(--sample-size), (100% + var(--gap)) / var(--samples) - var(--gap));
+  aspect-ratio: auto;
+}
+.look-row [aria-pressed=true] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  background: var(--selection);
+}
+.look-row button:hover { border-color: var(--ink); }
+.look-row button:focus-visible { outline-offset: 1px; }
+.look-row i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: .23rem; }
+.look-row [aria-pressed=true] i::after {
+  content: '';
+  width: .38rem;
+  height: .7rem;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-10%) rotate(45deg);
+  filter: drop-shadow(0 1px 1px black);
+}
+.look-row[data-field=tailStyle] button,
+.look-row:is([data-field=trimColor], [data-field=wingColor]) button:last-child {
+  width: min(5.5rem, 2 * var(--cell) + var(--gap));
+  min-width: max-content;
+  aspect-ratio: auto;
+  font-size: .82rem;
+}
+.look-sample { display: block; position: relative; width: 100%; aspect-ratio: 72 / 66; overflow: hidden; }
+.look-sample .pixel-sprite { position: absolute; display: block; max-width: none; }
+
+@container (max-width: 36rem) {
+  .look-options { padding: .75rem; gap: .8rem; }
+  .look-row { --swatches: 8; --samples: 5; }
+  .look-row[data-field=outfit] { --samples: 4; }
+}
+@media (max-width: 39rem) and (min-height: 28rem), (max-width: 32rem) {
+  .look-editor { grid-template-columns: 100%; grid-template-rows: auto minmax(0, 1fr); }
+  .look-preview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 0;
+    align-items: center;
+    padding: .25rem max(.75rem, (100% - 24rem) / 2);
+    border-inline-end: none;
+    border-bottom: 1px solid var(--rule);
+  }
+  .look-stage { height: clamp(6rem, 18dvh, 10.5rem); }
+  .look-actions button { min-height: 2.75rem; }
+  .look-tabs .MuiTab-root { font-size: .88rem; }
+}
+/* Size the densest panels against the space left after the preview and dialog actions. */
+@container (height < 28rem) or ((height < 32rem) and (width <= 36rem)) {
+  .look-options { gap: .5rem; padding: .5rem .75rem; }
+  .look-row {
+    --gap: .22rem;
+    --swatch-size: clamp(1.75rem, 12cqh - 1rem, 2.5rem);
+    --sample-size: clamp(3rem, 22cqh - 2rem, 5rem);
+  }
+  .look-row strong { font-size: .9rem; }
+}
+@container (height < 23rem) and (width <= 25rem) {
+  .look-options { padding-block: .3rem; gap: .3rem; }
+  .look-row { --swatch-size: 1.6rem; --sample-size: 2.7rem; --gap: .15rem; }
+  .look-row strong { line-height: 1.3; }
+  .look-options[data-category=head] { gap: .2rem; padding-block: .2rem; }
+  .look-options[data-category=head] .look-row { --sample-size: 2.35rem; }
+}
+@container (height < 23rem) and (width > 25rem) {
+  .look-options { gap: .35rem; padding-block: .35rem; }
+  .look-row { --swatches: 16; --gap: .18rem; }
+  .look-row:is([data-field=outfit], [data-field=beard]) { --samples: 8; }
+}
+@container (width > 25rem) {
+  .look-options[data-category=head], .look-options:has([data-field=tailStyle]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+    align-items: start;
+  }
+  .look-options[data-category=head] .look-row, .look-options:has([data-field=tailStyle]) .look-row {
+    --swatches: 8;
+    --samples: 5;
+  }
+  .look-row[data-field=skin] { grid-column: 2; grid-row: 1; }
+  .look-row[data-field=eyes] { grid-column: 2; grid-row: 2; }
+  .look-row[data-field=beard] { grid-column: 1; }
+  .look-row[data-field=beard] + [data-field=detail] { grid-column: 2; grid-row: 3; }
+}
+@container (width > 25rem) and (height >= 23rem) {
+  .look-options .look-row { --swatch-size: 2.25rem; --sample-size: 4.5rem; }
+  .look-options[data-category=head] .look-row:has(.look-sample):not(:has(button:nth-of-type(5))) { --samples: 4; }
+  .look-options[data-category=outfit] .look-row { --swatches: 16; }
+  .look-options .look-row[data-field=outfit] { --samples: 7; --sample-size: 5.375rem; }
+  /* Keep the dyes beside all rows of garment choices. */
+  .look-options[data-category=outfit]:has([data-field=outfit] button:nth-of-type(8)) {
+    grid-template-columns: 1.08fr 1fr;
+    column-gap: .625rem;
+    padding-inline: .5rem;
+    align-items: start;
+    .look-row { --swatches: 8; --samples: 4; --gap: .1875rem; }
+    .look-row[data-field=outfit] { grid-row: span 2; --samples: 5; }
+    &:has([data-field=secondaryColor]) .look-row[data-field=outfit] { grid-row: span 3; }
+  }
+}
+@container (width > 36rem) and (height >= 23rem) {
+  .look-options:not([data-category=head]) { padding-block: 1.25rem; row-gap: 1.125rem; }
+}
+.look-options .look-row[data-field=hair]:has(button:nth-of-type(6)) { --samples: 6; }
+.look-options .look-row[data-field=beard]:has(button:nth-of-type(7)) { --samples: 7; }
+@container (height < 17rem) and (width > 25rem) {
+  .look-options[data-category=head] { grid-template-columns: 1fr 1.16fr; gap: .25rem .5rem; padding: .2rem .5rem; }
+  .look-options[data-category=head] .look-row { --gap: .15rem; --swatch-size: 1.55rem; --sample-size: 2.6rem; }
+}
+@container (width <= 25rem) {
+  .look-options:not([data-category=outfit]) .look-row:has(i) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(8, min(var(--swatch-size), 8cqw));
+    align-items: center;
+  }
+  .look-options:not([data-category=outfit]) .look-row:has(i) strong {
+    grid-row: 1 / span 2;
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .look-options:not([data-category=outfit]) .look-row:has(i) small { display: block; }
+  .look-options[data-category=head] .look-row[data-field=skin]:has(button:nth-of-type(9)) {
+    grid-template-columns: minmax(0, 1fr) repeat(9, max(24px, 7cqw));
+  }
+  .look-options[data-category=head] .look-row:is([data-field=skin], [data-field=dye]) strong { grid-row: 1; }
+  .look-options[data-category=head] .look-row[data-field=dye] {
+    grid-template-columns: minmax(0, 1fr) repeat(auto-fit, min(var(--swatch-size), 8cqw));
+  }
+  .look-options:not([data-category=outfit]) .look-row:has(i) button { width: 100%; }
+  .look-row[data-field=wingColor] button:last-child { grid-column: span 5; }
+}
+@container (width <= 25rem) and (height < 36rem) {
+  .look-options[data-category=head] .look-row:has(.look-sample) {
+    flex-wrap: nowrap;
+    align-items: center;
+    strong { flex: 0 0 25%; display: block; overflow-wrap: anywhere; }
+    small { display: block; }
+    button { width: var(--sample-size); }
+  }
+}
+@media (max-height: 44rem) {
+  .look-tabs .MuiTab-root { min-height: 2.5rem; }
+}
+@media (max-width: 39rem) and (max-height: 48rem) {
+  .look-preview { padding-block: .1rem; }
+  .look-stage { height: 6rem; }
+  .look-actions { gap: .25rem; }
+}
+@media (32rem < width <= 44rem) and (height < 28rem) {
+  .look-editor { grid-template-columns: 10rem minmax(0, 1fr); }
+  .look-preview { padding: .35rem; }
+  .look-stage { height: auto; }
+}
+.look-options:has([data-field=tailStyle]) { row-gap: .5rem; padding-block: .6rem; }
+.look-row[data-field=tailStyle] {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.look-row[data-field=tailStyle] strong { flex: 1; width: auto; }
+.look-row[data-field=tailStyle] small { display: none; }
+.look-row[data-field=tailStyle] button { padding: .3rem .4rem; }
+@container (height < 25rem) {
+  .look-options:has([data-field=tailStyle]) { row-gap: .2rem; padding-block: .15rem; }
+  .look-options:has([data-field=tailStyle]) .look-row { --gap: .15rem; }
+}
+@container (width <= 25rem) and (height < 28rem) {
+  .look-row[data-field=hornShape] { flex-wrap: nowrap; align-items: center; }
+  .look-row[data-field=hornShape] strong { flex: 1; width: auto; }
+}
+@container (width > 25rem) {
+  .look-options:has([data-field=tailStyle]) .look-row[data-field=hornColor] { grid-column: 1; grid-row: 2; }
+  .look-row[data-field=tailStyle] { grid-column: 2; grid-row: 1; align-self: center; }
+  .look-row[data-field=spineColor] { grid-column: 2; }
+}
+@container (height < 17rem) and (width > 25rem) {
+  .look-options:has([data-field=tailStyle]) .look-row[data-field=hornShape] { grid-row: 1 / span 2; --samples: 3; }
+  .look-options:has([data-field=tailStyle]) .look-row[data-field=hornColor] { grid-row: 3; }
+}
+.reference-card-title .pixel-sprite { width: 2.5rem; vertical-align: middle; margin-right: .4rem; }
+.gm-profile-reader > .pixel-sprite { float: right; width: 6rem; margin-inline-start: .5rem; }
+.gm-inspector-identity > .pixel-sprite { width: 3rem; flex: none; }
+.gm-inspector-identity > .pixel-sprite[data-wide] { width: 4rem; }
+
+.pixel-sprite[data-miniature] { image-rendering: auto; }

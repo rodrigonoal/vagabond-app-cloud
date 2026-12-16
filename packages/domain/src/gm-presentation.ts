@@ -25,6 +25,7 @@ export const initialGmPresentationSettings: GmPresentationSettings = {
 }
 
 export type PublicToken = Pick<GmToken, 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
+  sprite?: import('./sprite').Portrait
   kind: 'hero' | 'object' | 'marker'
   label: boolean
   name?: string

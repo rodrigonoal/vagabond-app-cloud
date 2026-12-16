@@ -1,0 +1,70 @@
+// Integer masks share a local origin. Empty cells leave lower layers untouched.
+export const ink = '#241c32'
+export const cream = '#fff3ce'
+export const gold = '#ffbf52'
+// Preserve the original ground-relative artwork coordinates. The upper band
+// holds tall ears, crests and equipment above the former square.
+export const headroom = 24
+export const portraitHeight = 96 + headroom
+export function pixels(
+  ctx: CanvasRenderingContext2D,
+  observe?: (x: number, y: number, color: string) => void,
+) {
+  const { width, height } = ctx.canvas
+  const rise = width === 96 && height === portraitHeight ? headroom : 0
+  const grid = Array<string>(width * height).fill('')
+  function box(x: number, y: number, w: number, h: number, color: string) {
+    observe?.(x, y, color)
+    y += rise
+    for (let j = Math.max(y, 0); j < Math.min(y + h, height); j++)
+      for (let i = Math.max(x, 0); i < Math.min(x + w, width); i++) grid[j * width + i] = color
+  }
+  function stamp(
+    x: number,
+    y: number,
+    rows: string,
+    colors: string[],
+    flip = false,
+    allowed?: (x: number, y: number) => boolean,
+  ) {
+    rows.split('/').forEach((row, j) =>
+      [...row].forEach((c, i) => {
+        const color = c === 'x' ? ink : c === '*' ? cream : colors[Number(c)]
+        if (color && (!allowed || allowed(x + i, y + j)))
+          box(flip ? width - 1 - x - i : x + i, y + j, 1, 1, color)
+      }),
+    )
+  }
+  function finish(east = false) {
+    let left = width,
+      top = height,
+      right = 0,
+      bottom = 0
+    ctx.clearRect(0, 0, width, height)
+    grid.forEach((value, i) => {
+      const x = i % width
+      if (
+        !value &&
+        !(grid[i - width] || grid[i + width] || (x && grid[i - 1]) || (x < width - 1 && grid[i + 1]))
+      )
+        return
+      ctx.fillStyle = value || ink
+      const col = east ? width - 1 - x : x,
+        row = Math.floor(i / width)
+      left = Math.min(left, col)
+      right = Math.max(right, col + 1)
+      top = Math.min(top, row)
+      bottom = Math.max(bottom, row + 1)
+      ctx.fillRect(col, row, 1, 1)
+    })
+    return { left, right, top, bottom }
+  }
+  return { box, stamp, finish, rise }
+}
+export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
+export type Brush = ReturnType<typeof pixels> & {
+  pose?: (value: import('./registration').Pose) => void
+  grips?: (points: number[][]) => void
+  layer?: (name: Layer) => void
+  index?: (value: number) => void
+}

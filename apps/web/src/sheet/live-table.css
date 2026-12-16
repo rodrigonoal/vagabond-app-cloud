@@ -270,3 +270,19 @@ body:has(.live-player) .quick-dice { --quick-dice-edge: .9rem; }
 .quick-dice-attribution { margin: .25rem .65rem; color: var(--muted); font-size: .82rem; }
 .live-drag-meter[data-fit='blocked'] { border-inline-start-color: var(--error); }
 .live-map-hover[data-fit='blocked'] { outline: 1px dashed var(--error); outline-offset: -2px; box-shadow: none; }
+
+.gm-public-marker .gm-public-marker-icon:has(> canvas[data-miniature]) {
+  overflow: visible;
+  clip-path: none;
+}
+.gm-public-marker-icon > canvas.pixel-sprite[data-miniature] {
+  position: absolute;
+  left: 50%;
+  bottom: -7%;
+  transform: translateX(-50%);
+  width: 136%;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+}

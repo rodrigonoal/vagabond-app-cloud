@@ -5,6 +5,7 @@ import { campaignImageBucket, campaignImageMaxBytes } from '@vagabond/contracts/
 import type { CampaignImageType } from '@vagabond/contracts/assets'
 import type { LiveGrant, LiveMove, LiveMoveConfirmation, LiveMovement, LivePawnRevision, LiveOperatorState, LivePublication, LiveRoom, LiveScene } from '@vagabond/contracts/live-table'
 import { gmDeclareRush, gmLiveMovementLeg, gmMovementTerrain, gmMoveTrackedPawn, gmParticipantMovement, gmResetMovement, newGmMovement } from '@vagabond/domain/gm-movement'
+import { livePortrait } from './live-portrait'
 import { gmDruidProfile, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmHeroActions, gmProfileAbilities, gmProfileActions } from '@vagabond/domain/gm-action-range'
 import { gmMovementModes } from '@vagabond/domain/gm-speed'
@@ -177,6 +178,8 @@ function scene(room: Room, account: string): LiveScene {
         kind: hero ? 'hero' as const : pawn.kind === 'object' ? 'object' as const : 'marker' as const,
         label, name, color: hero?.color ?? creature?.color ?? pawn.color, symbol: hero?.symbol ?? creature?.symbol ?? gmMapPublishedSymbol(pawn),
         ...gmPublishedMapElement(pawn),
+        ...(movement && label && hero && pin.hero && pin.hero === hero.cloudHeroId && !gmHeroForm(room.state, pawn.heroId)
+          && { sprite: livePortrait(hero.combat?.sprite) }),
         ...(movement && { control: pin.version, rollerHero: pin.hero, rollerName: pin.heroName ?? (pin.hero === hero?.cloudHeroId ? hero?.name : undefined),
           movement, moveVersion: moveVersion(terrain, movement), participant: participant(room, pawn, pin, hero, creature) }),
       }]

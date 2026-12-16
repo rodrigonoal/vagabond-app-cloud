@@ -403,7 +403,7 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
     }
   }
   const inventoryChanged = patch.pack !== undefined || patch.purchases !== undefined || patch.stored !== undefined
-  if (inventoryChanged || state.heldFocus || state.heldInstrument || state.ritualDagger) {
+  if (inventoryChanged || state.heldFocus || state.heldInstrument || state.heldLights || state.ritualDagger) {
     const current = deriveCharacter(state)
     const pack = current.gear.pack
     const newPack = pack && state.pack !== previous.pack
@@ -443,6 +443,10 @@ function revise(editor: Editor, patch: Partial<Decisions>): Editor {
       delete state.heldFocus
       delete state.focusHand
       if (!newPack) mention('Foco em mãos indisponível', 'unavailable held Trinket')
+    }
+    if (state.heldLights && current.gear.heldLights.length !== Object.keys(state.heldLights).length) {
+      state.heldLights = Object.fromEntries(current.gear.heldLights.map(({ hand, line }) => [hand, line.key]))
+      if (!newPack) mention('iluminação em mãos indisponível', 'unavailable held light')
     }
     if (state.heldInstrument && !current.gear.heldInstrument) {
       delete state.heldInstrument

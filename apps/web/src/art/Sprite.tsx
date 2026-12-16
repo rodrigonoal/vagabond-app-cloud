@@ -1,0 +1,55 @@
+import { nativeSize } from './miniature'
+import { lazy, Suspense, memo, useLayoutEffect, useRef } from 'react'
+import type { Portrait } from '@vagabond/domain/sprite'
+import { fitCharacter } from './map-fit'
+import { drawSample, type Sample } from './sample-fit'
+import { pixels, portraitHeight } from './pixels'
+import { adventurer } from './adventurer'
+import './sprites.css'
+
+const CreatureSprite = lazy(() => import('./CreatureSprite'))
+
+export const Sprite = memo(function Sprite({
+  portrait,
+  id,
+  variant,
+  sample,
+  east = false,
+}: {
+  portrait?: Portrait
+  id?: string
+  variant?: number
+  sample?: Sample
+  east?: boolean
+}) {
+  if (portrait) return <HeroSprite east={east} portrait={portrait} sample={sample} />
+  return (
+    <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
+      <CreatureSprite east={east} variant={variant} id={id ?? ''} />
+    </Suspense>
+  )
+})
+
+function HeroSprite({ portrait, sample, east }: { portrait: Portrait; sample?: Sample; east: boolean }) {
+  const size = nativeSize(portrait)
+  const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx) return
+    if (sample) return drawSample(ctx, portrait, sample)
+    const brush = pixels(ctx)
+    adventurer(brush, portrait)
+    brush.finish(east)
+    if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas)
+  }, [portrait, sample, east])
+  return (
+    <canvas
+      aria-hidden="true"
+      ref={ref}
+      width={size}
+      height={portraitHeight}
+      data-miniature
+      className="pixel-sprite"
+    />
+  )
+}

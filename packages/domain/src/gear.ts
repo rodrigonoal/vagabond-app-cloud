@@ -8,7 +8,8 @@ import { metalsEn } from '@vagabond/rulebook/gear-en'
 import { alchemyItems } from '@vagabond/rulebook/magic'
 import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 import { check, skills } from './choices'
-import type { Decisions, Grip, IssueReporter, Purchase, Skill } from './choices'
+import { handLights } from './hand-lights'
+import type { Decisions, Hand, Grip, IssueReporter, Purchase, Skill } from './choices'
 import type { deriveAbilities } from './abilities'
 import { deckItem } from './card-draw'
 import { potionAttackDamage } from './item-use'
@@ -140,6 +141,8 @@ function packSupplyForInventory(entry: Purchase, state: Decisions, legacyPackLot
   return quantity < 0 || spent > quantity * legacy.materialValue
     || stored > quantity - Math.floor(spent / legacy.materialValue) || note && quantity === 0 ? legacy : entry
 }
+
+const lights = new Set(Object.values(handLights).flatMap((ids) => ids.split(' ')))
 
 export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueReporter, legacyPackLots = false) {
   const vanguard = abilities.heroClass?.id === 'vanguard'
@@ -316,6 +319,15 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const asHeldItem = (line: Line) => ({ line, hands: (line.item.slots ?? 1) >= 2 ? 2 : 1 })
   const instrumentOptions = sortedLines.filter(({ carried, item }) => carried > 0 && isMusicalInstrument(item)).map(asHeldItem)
   const heldInstrument = instrumentOptions.find(({ line }) => line.key === (state.heldInstrument ?? state.heldFocus))
+  const lightOptions = sortedLines.filter(({ carried, item }) => carried > 0 && lights.has(item.id)).map(asHeldItem)
+  const heldLights = (['left', 'right'] as Hand[]).flatMap((hand) => {
+    const key = state.heldLights?.[hand]
+    if (!key) return []
+    const light = lightOptions.find(({ line }) => line.key === key)
+    if (light && (hand === 'left' || key !== state.heldLights?.left)) return [{ ...light, hand }]
+    issue('equipamento', 'held-light', 'Escolha uma tocha ou lanterna disponível na carga.', 'error')
+    return []
+  })
   const ordinaryFoci = canLearnSpells ? [...lines.values()].flatMap((line) => {
     const { item } = line
     const isFocus = item.focus || item.id === 'trinket'
@@ -362,9 +374,9 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const incapacitated = state.tracking?.conditions?.some(({ id }) =>
     id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
   const organicMaul = state.tracking?.organicMaul === true && abilities.countPerk('bully') > 0
-    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus && !heldInstrument
+    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus && !heldInstrument && !heldLights.length
   const hands = organicMaul ? 2 : equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1),
-    (heldFocus?.hands ?? 0) + (heldInstrument?.hands ?? 0))
+    (heldFocus?.hands ?? 0) + (heldInstrument?.hands ?? 0) + heldLights.length)
   const weaponSlots = equipped.reduce((sum, { line }) => sum + (line.equippedSlots ?? 0), 0)
   if (hands > 2 || weaponSlots > inventoryRules.equippedWeaponSlots) {
     issue('equipamento', 'wielding', 'Use no máximo duas mãos e três espaços de armas equipadas.', 'error')
@@ -403,7 +415,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     if (row.worn && line && slot && row.copy <= line.carried) accessories.set(slot, { line, copy: row.copy })
   }
   const equippedRelics = new Set([
-    ...[wornArmor, wornBackpack, wornClothing, heldFocus?.line, heldInstrument?.line].flatMap((line) => line ? [instanceKey(line, line === wornArmor ? wornArmorCopy : 1)] : []),
+    ...[wornArmor, wornBackpack, wornClothing, heldFocus?.line, heldInstrument?.line, ...heldLights.map(({ line }) => line)].flatMap((line) => line ? [instanceKey(line, line === wornArmor ? wornArmorCopy : 1)] : []),
     ...equipped.map(({ line, copy }) => instanceKey(line, copy)),
     ...[...accessories.values()].map(({ line, copy }) => instanceKey(line, copy)),
   ])
@@ -567,7 +579,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
     relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
     attacks: attacks.map(updateAttack), throwableAttacks: throwableAttacks.map(updateAttack),
-    heldFocus, heldInstrument, instrumentOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
+    heldFocus, heldInstrument, instrumentOptions, heldLights, lightOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
   }
 }
 

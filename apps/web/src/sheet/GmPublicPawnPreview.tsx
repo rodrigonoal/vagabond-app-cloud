@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import type { PublicToken } from '@vagabond/domain/gm-presentation'
+import { Sprite } from '../art/Sprite'
 import { GmFootprintBody } from './GmFootprintBody'
 import { gmMapCells } from './gm-map-geometry'
 import { initials, markerIcons } from './gm-marker-icons'
@@ -21,7 +22,7 @@ export function GmPublicPawnBody({ token, number, health, hex }: {
   const { width = 1, height = 1, footprint, facing, name } = token
   return footprint && !hex ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing}>{health}</GmFootprintBody>
     : <div className="gm-public-marker-icon">
-      {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : number}</b>}
+      {token.sprite ? <Sprite portrait={token.sprite} east={facing === 'east'} /> : Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : number}</b>}
       {health}
     </div>
 }

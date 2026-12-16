@@ -1,0 +1,787 @@
+import type { Appearance, Origin } from '@vagabond/domain/appearance'
+import type { Portrait, Prop } from '@vagabond/domain/sprite'
+import type { Paint, Tile } from './miniature'
+import type { Pose } from './registration'
+import type { harpyWardrobe } from './harpy'
+import type { Brush } from './pixels'
+
+type Point = [x: number, y: number]
+// Local hand socket on each complete illustrated forearm. No elbow segments.
+const fists: Point[] = [
+  [5, 5],
+  [5, 13],
+  [4, 6],
+  [6, 5],
+  [15, 5],
+  [15, 12],
+  [15, 4],
+  [14, 4],
+  [5, 6],
+  [5, 16],
+  [4, 13],
+  [5, 17],
+  [5, 10],
+  [13, 10],
+  [5, 8],
+  [6, 12],
+]
+const sockets = new Map<number, Point[]>([[0, fists]])
+sockets.set(36, [
+  [5, 5],
+  [6, 13],
+  [5, 7],
+  [6, 5],
+  [15, 5],
+  [14, 13],
+  [15, 5],
+  [15, 4],
+  [5, 8],
+  [6, 15],
+  [5, 11],
+  [5, 17],
+  [6, 10],
+  [13, 10],
+  [5, 10],
+  [7, 13],
+])
+sockets.set(52, [
+  [7, 6],
+  [6, 14],
+  [6, 9],
+  [6, 5],
+  [17, 6],
+  [16, 13],
+  [17, 6],
+  [18, 5],
+  [6, 8],
+  [7, 15],
+  [5, 12],
+  [6, 16],
+  [7, 12],
+  [14, 12],
+  [6, 11],
+  [8, 14],
+])
+type Stance = {
+  sleeve?: number
+  farReach?: Point
+  // Some sleeves need the entire pose closer to the shoulder. Both hands
+  // and the carried illustration move together.
+  carry?: Partial<Record<Prop, [front: number, rear: number, dx?: number, dy?: number]>>
+  size: number
+  arm: number
+  lead: number
+  guard: number
+  lift: number
+  brace: number
+  draw: number
+  ready: Point
+  heavy: Point
+}
+export const stances: Record<Origin, Stance> = {
+  dwarf: {
+    sleeve: 36,
+    size: 0.91,
+    arm: 1,
+    lead: -1,
+    guard: 0,
+    lift: 2,
+    brace: -2,
+    draw: -5,
+    ready: [12, 7],
+    heavy: [10, 13],
+    carry: {
+      sword: [5, 11, 0, -7],
+      axe: [12, 11, 0, -7],
+      hammer: [10, 11, 0, -7],
+      bow: [2, 8],
+      staff: [12, 11, 0, -7],
+      spear: [0, 15, 4, -7],
+      club: [15, 11, 0, -7],
+    },
+  },
+  centaur: {
+    size: 0.76,
+    arm: 0.82,
+    lead: 1,
+    guard: 4,
+    lift: 2,
+    brace: -2,
+    draw: -3,
+    ready: [0, 6],
+    heavy: [12, 5],
+    carry: {
+      sword: [13, 15, 3, -4],
+      axe: [15, 15, 3, -4],
+      hammer: [12, 15, 3, -4],
+      bow: [2, 8],
+      crossbow: [0, 10],
+      staff: [12, 15, 3, -4],
+      spear: [0, 15, 3, -4],
+      gun: [0, 14],
+    },
+  },
+  harpy: {
+    size: 0.86,
+    arm: 0.86,
+    lead: 3,
+    guard: 4,
+    lift: 1,
+    brace: 0,
+    draw: -2,
+    ready: [0, 7],
+    heavy: [12, 5],
+    carry: {
+      sword: [13, 11],
+      bow: [8, 2],
+      axe: [15, 9],
+      hammer: [10, 9],
+      staff: [12, 10],
+      spear: [0, 11],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
+  fiend: {
+    size: 0.93,
+    arm: 0.95,
+    lead: 3,
+    guard: 1,
+    lift: 1,
+    brace: -1,
+    draw: -3,
+    ready: [3, 7],
+    heavy: [1, 13],
+    carry: {
+      sword: [13, 11],
+      bow: [8, 2],
+      axe: [15, 9],
+      hammer: [10, 9],
+      staff: [12, 10],
+      spear: [0, 11],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
+  elf: {
+    size: 0.98,
+    arm: 0.95,
+    lead: 3,
+    guard: 3,
+    lift: 0,
+    brace: 1,
+    draw: -2,
+    ready: [0, 7],
+    heavy: [1, 13],
+    carry: {
+      club: [15, 15, 1, -5],
+      sword: [13, 15, 1, -5],
+      bow: [8, 2],
+      axe: [15, 15, 1, -5],
+      hammer: [10, 15, 1, -5],
+      staff: [12, 15, 1, -5],
+      spear: [0, 15, 1, -5],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
+  goblin: {
+    farReach: [7, 2],
+    size: 0.76,
+    arm: 0.9,
+    lead: 3,
+    guard: 0,
+    lift: 2,
+    brace: -3,
+    draw: -5,
+    ready: [2, 5],
+    heavy: [10, 7],
+    carry: {
+      sword: [13, 15],
+      bow: [2, 8],
+      axe: [0, 15, 2, -5],
+      hammer: [12, 15, 2, -5],
+      staff: [0, 15, 2, -5],
+      spear: [14, 15, 2, -5],
+      gun: [12, 8],
+      crossbow: [2, 10],
+      club: [12, 15, 2, -5],
+    },
+  },
+  halfling: {
+    size: 0.73,
+    arm: 0.78,
+    lead: 0,
+    guard: 0,
+    lift: 2,
+    brace: -1,
+    draw: -2,
+    ready: [12, 4],
+    heavy: [1, 5],
+    carry: {
+      sword: [13, 15, 2, -4],
+      axe: [10, 11],
+      bow: [2, 8],
+      hammer: [12, 15, 2, -4],
+      staff: [0, 15, 2, -4],
+      spear: [12, 15, 2, -4],
+      gun: [0, 10],
+      crossbow: [12, 9],
+      club: [12, 15],
+    },
+  },
+  orc: {
+    sleeve: 36,
+    size: 1.04,
+    arm: 1.06,
+    lead: 2,
+    guard: 2,
+    lift: 1,
+    brace: 1,
+    draw: 0,
+    ready: [3, 6],
+    heavy: [10, 5],
+    carry: {
+      sword: [5, 9],
+      axe: [10, 11],
+      bow: [8, 14],
+      hammer: [10, 9],
+      staff: [15, 15, 0, -1],
+      spear: [0, 15, 0, -1],
+      gun: [12, 8],
+      crossbow: [2, 10],
+      club: [1, 9],
+    },
+  },
+  draken: {
+    farReach: [8, 3],
+    size: 0.91,
+    arm: 0.96,
+    lead: 3,
+    guard: -1,
+    lift: 0,
+    brace: -2,
+    draw: -3,
+    ready: [0, 6],
+    heavy: [12, 7],
+    carry: {
+      sword: [13, 11],
+      axe: [1, 15, 2, -5],
+      bow: [8, 2],
+      hammer: [10, 11],
+      staff: [0, 15, 2, -5],
+      spear: [14, 15, 2, -5],
+      gun: [12, 10],
+      crossbow: [0, 14],
+      club: [1, 15],
+    },
+  },
+  'acid-kindled': {
+    size: 0.91,
+    arm: 0.9,
+    lead: 3,
+    guard: 3,
+    lift: 1,
+    brace: -1,
+    draw: -4,
+    ready: [0, 6],
+    heavy: [10, 13],
+    carry: {
+      club: [15, 15, 1, -6],
+      sword: [13, 15, 1, -6],
+      bow: [8, 2],
+      axe: [15, 15, 1, -6],
+      hammer: [10, 15, 1, -6],
+      staff: [12, 15, 1, -6],
+      spear: [0, 15, 1, -6],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
+  kobold: {
+    size: 0.83,
+    arm: 0.83,
+    lead: 3,
+    guard: 1,
+    lift: 1,
+    brace: -1,
+    draw: -3,
+    ready: [12, 7],
+    heavy: [10, 5],
+    carry: {
+      club: [15, 15, 2, -5],
+      sword: [13, 15, 2, -5],
+      axe: [15, 15, 2, -5],
+      hammer: [10, 15, 2, -5],
+      spear: [0, 15, 2, -5],
+      bow: [8, 2],
+      staff: [12, 15, 2, -5],
+      gun: [12, 14],
+      crossbow: [0, 9],
+    },
+  },
+  grimalkin: {
+    size: 0.91,
+    arm: 0.94,
+    lead: 1,
+    guard: -2,
+    lift: 1,
+    brace: -1,
+    draw: -5,
+    ready: [3, 7],
+    heavy: [10, 13],
+    carry: {
+      sword: [13, 15, 1, -5],
+      axe: [1, 11],
+      hammer: [10, 15, 1, -5],
+      spear: [14, 11],
+      bow: [8, 2],
+      staff: [12, 15, 1, -5],
+      gun: [12, 8],
+      crossbow: [2, 10],
+    },
+  },
+  lepus: {
+    size: 0.87,
+    arm: 0.9,
+    lead: 3,
+    guard: 2,
+    lift: 2,
+    brace: 1,
+    draw: -4,
+    ready: [0, 7],
+    heavy: [1, 13],
+    carry: {
+      club: [15, 15, 1, -6],
+      sword: [13, 15, 1, -6],
+      bow: [8, 2],
+      axe: [15, 15, 1, -6],
+      hammer: [10, 15, 1, -6],
+      staff: [12, 15, 1, -6],
+      spear: [0, 15, 1, -6],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
+  changeling: {
+    farReach: [5, 3],
+    size: 0.97,
+    arm: 0.95,
+    lead: 3,
+    guard: 1,
+    lift: 3,
+    brace: 1,
+    draw: -3,
+    ready: [3, 6],
+    heavy: [1, 7],
+    carry: {
+      sword: [5, 15, 3, -7],
+      axe: [12, 15, 3, -7],
+      bow: [8, 14],
+      hammer: [10, 15, 3, -7],
+      staff: [0, 15, 3, -7],
+      spear: [2, 15, 3, -7],
+      crossbow: [0, 9],
+      gun: [12, 8],
+    },
+  },
+  golem: {
+    sleeve: 52,
+    farReach: [2, 2],
+    size: 1.04,
+    arm: 1,
+    lead: 2,
+    guard: 0,
+    lift: 2,
+    brace: -1,
+    draw: -5,
+    ready: [10, 7],
+    heavy: [14, 13],
+    carry: {
+      sword: [13, 11],
+      bow: [8, 2],
+      axe: [15, 11, 0, -3],
+      hammer: [10, 11],
+      club: [12, 11],
+      staff: [12, 11, 0, -3],
+      spear: [0, 11, 0, -3],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
+  'flame-kindled': {
+    size: 0.97,
+    arm: 0.92,
+    lead: 3,
+    guard: 1,
+    lift: 2,
+    brace: 1,
+    draw: -4,
+    ready: [0, 7],
+    heavy: [1, 13],
+    carry: {
+      club: [15, 15, 3, -6],
+      sword: [13, 15, 3, -6],
+      bow: [8, 2],
+      axe: [15, 15, 3, -6],
+      hammer: [10, 15, 3, -6],
+      staff: [12, 15, 3, -6],
+      spear: [0, 15, 3, -6],
+      gun: [12, 14],
+      crossbow: [0, 10],
+    },
+  },
+  'water-kindled': {
+    size: 0.91,
+    arm: 0.89,
+    lead: 3,
+    guard: 2,
+    lift: 2,
+    brace: -1,
+    draw: -5,
+    ready: [3, 6],
+    heavy: [12, 5],
+    farReach: [3, 2],
+    carry: {
+      sword: [13, 15, 4, -5],
+      bow: [2, 8],
+      axe: [15, 15, 4, -5],
+      hammer: [10, 15, 4, -5],
+      club: [12, 15, 4, -5],
+      staff: [0, 15, 4, -5],
+      spear: [12, 15, 4, -5],
+      gun: [12, 8],
+      crossbow: [2, 10],
+    },
+  },
+  'air-kindled': {
+    size: 0.91,
+    arm: 0.88,
+    lead: 3,
+    guard: 3,
+    lift: 1,
+    brace: 0,
+    draw: -2,
+    ready: [0, 7],
+    heavy: [10, 5],
+    farReach: [3, 3],
+    carry: {
+      sword: [13, 11, 0, -2],
+      bow: [8, 14],
+      axe: [12, 11, 1, -3],
+      hammer: [10, 11, 1, -3],
+      club: [15, 11, 0, -2],
+      staff: [0, 11, 0, -2],
+      spear: [12, 11, 1, -3],
+      gun: [12, 14],
+      crossbow: [0, 11],
+    },
+  },
+  'frost-kindled': {
+    sleeve: 36,
+    size: 0.96,
+    arm: 0.96,
+    lead: 1,
+    guard: 2,
+    lift: 2,
+    brace: -1,
+    draw: -4,
+    ready: [12, 7],
+    heavy: [1, 5],
+    farReach: [3, 3],
+    carry: {
+      sword: [13, 11],
+      bow: [8, 2],
+      axe: [10, 9],
+      hammer: [12, 11],
+      club: [15, 9],
+      staff: [12, 15, 1, -6],
+      spear: [0, 15, 1, -6],
+      gun: [12, 14],
+      crossbow: [2, 11],
+    },
+  },
+  'spark-kindled': {
+    size: 0.93,
+    arm: 0.87,
+    lead: 3,
+    guard: 2,
+    lift: 2,
+    brace: 1,
+    draw: -3,
+    ready: [3, 7],
+    heavy: [10, 13],
+    farReach: [3, 2],
+    carry: {
+      sword: [13, 15, 1, -7],
+      bow: [8, 2],
+      axe: [12, 15, 1, -7],
+      hammer: [10, 15, 1, -7],
+      club: [12, 15, 1, -7],
+      staff: [0, 15, 1, -7],
+      spear: [12, 15, 1, -7],
+      gun: [2, 8],
+      crossbow: [0, 10],
+    },
+  },
+  human: {
+    size: 1,
+    arm: 1,
+    lead: 2,
+    guard: 2,
+    lift: 0,
+    brace: 0,
+    draw: 0,
+    ready: [0, 4],
+    heavy: [1, 5],
+    carry: {
+      staff: [15, 15, 1, -5],
+      spear: [12, 15, 1, -5],
+      sword: [5, 15, 1, -5],
+    },
+  },
+}
+
+// The upright views use their painted shaft. Widths here are native delivery
+// widths. Height always follows the illustration's aspect ratio.
+type Single = [plate: number, width: number, socketX: number, socketY: number, near: number, far: number]
+const singles: Record<Prop, Single> = {
+  torch: [30, 17, .48, .77, 0, 4],
+  lantern: [31, 19, .5, .08, 12, 13],
+  sword: [22, 28, 0.69, 0.77, 0, 4],
+  knife: [23, 17, 0.64, 0.74, 12, 13],
+  axe: [24, 34, 0.73, 0.71, 1, 5],
+  hammer: [25, 32, 0.73, 0.71, 1, 5],
+  staff: [28, 35, 0.64, 0.7, 2, 6],
+  spear: [27, 32, 0.64, 0.69, 14, 7],
+  shield: [29, 33, 0.5, 0.46, 10, 5],
+  club: [26, 27, 0.74, 0.77, 1, 5],
+  crossbow: [10, 33, 0.23, 0.55, 10, 13],
+  gun: [11, 31, 0.18, 0.72, 12, 13],
+  fist: [12, 20, 0.48, 0.5, 3, 7],
+  bow: [6, 23, 0.77, 0.5, 2, 6],
+  focus: [16, 24, 0.44, 0.77, 0, 4],
+  bottle: [18, 17, 0.5, 0.7, 12, 13],
+  whip: [19, 28, 0.15, 0.83, 1, 5],
+  sling: [20, 26, 0.76, 0.53, 14, 7],
+  instrument: [21, 29, 0.58, 0.72, 0, 6],
+}
+// Front and trailing grip sockets measured on the oblique illustrations.
+// Plate, forward hand, supporting hand, two sleeves, lead relative to neck.
+type Brace = [plate: number, lead: Point, rear: Point, arms: Point, forward: number, height: number]
+const braces: Partial<Record<Prop, Brace>> = {
+  sword: [16, [43, 26], [56, 33], [5, 11], -4, 9],
+  axe: [17, [29, 23], [50, 32], [15, 11], -13, 8],
+  hammer: [18, [29, 22], [50, 32], [15, 11], -12, 7],
+  spear: [19, [31, 20], [58, 32], [12, 11], -15, 4],
+  staff: [20, [32, 22], [54, 32], [15, 9], -11, 6],
+  club: [21, [31, 20], [50, 29], [15, 11], -11, 7],
+  bow: [22, [16, 20], [46, 20], [8, 14], -28, 2],
+  crossbow: [23, [19, 19], [42, 21], [12, 10], -19, 7],
+  gun: [24, [18, 12], [39, 14], [12, 10], -17, 8],
+  sling: [25, [5, 6], [22, 5], [15, 10], -13, 9],
+  instrument: [26, [12, 9], [34, 18], [0, 11], -16, 6],
+}
+const flight = [78, 79, 80], cloth = [50, 50, 52],
+  hide = [5, 42, 43],
+  steel = [21, 22, 24],
+  linen = [18, 19, 20],
+  skin = [55, 56, 57]
+function material(outfit: Appearance['outfit'], id: Origin) {
+  switch (outfit) {
+    case 'heavy-armor':
+      return steel
+    case 'light-armor':
+      return hide
+    case 'medium-armor':
+    case 'habit':
+      return cloth
+    case 'waistcoat':
+    case 'overcoat':
+    case 'silk':
+    case 'traveler':
+    case 'wraps':
+      return linen
+    case 'scout':
+      return hide
+    default:
+      return ['orc', 'goblin', 'harpy', 'water-kindled', 'acid-kindled', 'flame-kindled', 'golem'].includes(
+        id,
+      )
+        ? skin
+        : cloth
+  }
+}
+function sleeve(tile: Tile, fabric: number[]) {
+  // Extract the knuckles and their contour from the SAME indexed drawing.
+  // Leave the palm behind the handle and the closing fingers in front.
+  const flesh = (v: number) => v >= 55 && v <= 57
+  const fingers = tile.map((row, y) =>
+    row.map((v, x) => {
+      const rim =
+        v === 0 &&
+        (flesh(row[x - 1]) || flesh(row[x + 1]) || flesh(tile[y - 1]?.[x]) || flesh(tile[y + 1]?.[x]))
+      return rim || flesh(v) ? v : 255
+    }),
+  )
+  const back = tile.map((row) =>
+    row.map((v) => (v === 50 ? fabric[0] : v === 52 ? fabric[1] : v === 53 ? fabric[2] : v)),
+  )
+  return { back, fingers }
+}
+const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
+export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>) {
+  const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
+  const pinions = gestures.length
+  sockets.set(pinions,birds.sockets)
+  gestures = [...gestures,...birds.arms.slice(0,16)]
+  const fabricSets = new Map(
+    Array.from(sockets.keys(), (start) => [
+      start,
+      new Map(
+        [cloth, hide, steel, linen, skin, flight].map((key) => [
+          key,
+          fists.map((_, i) => sleeve(gestures[start + i], key)),
+        ]),
+      ),
+    ]),
+  )
+  return function carry(
+    draw: Paint,
+    p: Portrait,
+    pose: Pose,
+    b: Brush,
+    outfit: Appearance['outfit'],
+    id: Origin,
+    stance: Stance,
+    wingPass?: 'primaries' | 'grip',
+  ) {
+    const {
+      near,
+      far,
+      neck: [cx],
+    } = pose
+    const { size, lift } = stance
+    const folded = !!wingPass
+    const arm = folded ? 1 : stance.arm
+    const shoulder = near.sy
+    const set = folded ? pinions : stance.sleeve ?? 0
+    const points = sockets.get(set)!
+    const fabrics = fabricSets.get(set)!
+    const sleeves = fabrics.get(folded && outfit==='laurewind' ? flight : folded && !outfit.endsWith('-armor') && outfit !== 'robe' ? cloth : material(outfit, id))!
+    // The white half stays on the anatomical right when a Changeling
+    // raises a hand, crosses both arms or turns around.
+    const split = id === 'changeling' && ['court', 'mantle', 'robe', 'coat', 'laurewind'].includes(outfit)
+    const nearSleeves = split ? fabrics.get(linen)! : sleeves
+    const hand = (index: number, [x, y]: Point, forward: boolean, mirrored = false) => {
+      const [u, v] = points[index]
+      const { back, fingers } = (forward ? nearSleeves : sleeves)[index]
+      const left = x - Math.round((mirrored ? back[0].length - 1 - u : u) * arm),
+        top = y - Math.round(v * arm)
+      const w = Math.round(back[0].length * arm),
+        h = Math.round(back.length * arm)
+      if (wingPass === 'primaries') {
+        const prop=forward?p.right:p.both?p.right:p.left
+        const base=prop==='shield'?4:p.both?2:prop==='lantern'||prop==='torch'?0:6
+        const fan=birds.fans[base+Number(!forward)]
+        const wide=fan[0].length
+        const root=prop==='shield'?x+(forward?-4:4):forward?Math.min(x+6,cx-14):Math.max(x-4,cx+14)
+        const level=prop==='shield'?Math.min(y,63):Math.min(60,y+1)
+        draw(fan,root-(forward?wide-5:4),level,wide,fan.length,0,0,0)
+        return () => {}
+      }
+      b.layer?.('sleeve')
+      draw(back, left, top, w, h, 0, 0, 0, mirrored)
+      return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
+    }
+    const pair = p.both && p.right
+    const hold = pair && braces[pair]
+    if (hold) {
+      const [slot, [u, v], [secondX, secondY], arms, reach, level] = hold
+      const [front, rear, dx = 0, dy = 0] = (pair && stance.carry?.[pair]) || arms
+      const tile = gestures[slot]
+      const w = Math.round(tile[0].length * size),
+        h = Math.round(tile.length * size)
+      const archery = pair === 'bow'
+      const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace) + dx, 2, 94 - w)
+      const y = clamp(shoulder + (level - v) * size + lift + dy, pose.face.chin + 4 - v * size, 91 - h)
+      const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
+      const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
+      const closeFar = hand(rear, z, false),
+        closeNear = hand(front, a, true)
+      if (wingPass === 'primaries') return
+      b.layer?.('equipment')
+      draw(tile, x, y, w, h, 0, 0, 0)
+      b.grips?.([a, z])
+      closeFar()
+      closeNear()
+      return
+    }
+    if (pair === 'shield' || pair === 'focus') {
+      // A greatshield or a two-handed focus is supported at both rims.
+      const shield = pair === 'shield'
+      const tile = upright[shield ? 7 : 16]
+      const w = Math.round((shield ? 34 : 29) * size),
+        h = Math.round((w * tile.length) / tile[0].length)
+      const x = Math.round(cx - w / 2 - 2),
+        y = Math.min(91 - h, pose.face.chin + 2)
+      const a: Point = [x + Math.round(w * 0.13), y + Math.round(h * 0.46)]
+      const z: Point = [x + Math.round(w * 0.87), y + Math.round(h * 0.42)]
+      const closeFar = hand(13, z, false),
+        closeNear = hand(12, a, true)
+      if (wingPass === 'primaries') return
+      b.layer?.('equipment')
+      draw(tile, x, y, w, h, 0, 0, 0)
+      b.grips?.([a, z])
+      closeFar()
+      closeNear()
+      return
+    }
+    function single(item: Prop, right: boolean) {
+      const [slot, width, u, v, a, z] = singles[item]
+      const tile = upright[slot]
+      const heavy = item === 'axe' || item === 'hammer' || item === 'club'
+      const ready = item === 'sword'
+      const side = right ? -1 : 1
+      const wrist = right ? near : far
+      const reach = !right && (item === 'spear' || item === 'bow' || item === 'staff') && stance.farReach
+      const lamp = folded && (item==='torch'||item==='lantern')
+      const index = lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      const distance =
+        item === 'knife' || item === 'focus'
+          ? -2
+          : item === 'shield'
+            ? -1
+            : item === 'spear' || item === 'staff' || item === 'bow'
+              ? 5
+              : heavy
+                ? 2
+                : 1
+      const w = Math.round(width * size),
+        h = Math.round((tile.length * w) / tile[0].length)
+      const reverse = ['crossbow', 'gun', 'whip', 'bow'].includes(item)
+        ? right
+        : (slot >= 20 || item === 'fist') && !right
+      const dx = Math.round((reverse ? 1 - u : u) * w),
+        dy = Math.round(v * h)
+      const target =
+        wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
+      const x = clamp(target - dx, 2, 94 - w)
+      const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
+      const y = clamp(
+        shoulder + lift + (reach ? reach[1] : drop * arm) + (!right && p.right ? 3 : 0) - dy,
+        -20,
+        92 - h,
+      )
+      const socket: Point = [x + dx, y + dy]
+      const close = hand(index, socket, right, !!reach)
+      if (wingPass === 'primaries') return
+      b.layer?.('equipment')
+      draw(tile, x, y, w, h, 0, 0, 0, reverse)
+      b.grips?.([socket])
+      if (item !== 'shield' && item !== 'fist') close()
+    }
+    if (p.left) single(p.left, false)
+    if (p.right) single(p.right, true)
+  }
+}
