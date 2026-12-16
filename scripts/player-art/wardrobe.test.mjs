@@ -147,3 +147,15 @@ test('the cowl and overskirt cannot tint either Harpy talon', async () => {
     }
   }
 })
+
+test('both new Orc underbites keep two ivory tusks on the seam of a broad jaw', () => {
+  const tiles = library.orc.plates.split('\n\n')
+  for (const i of [2,3]) {
+    const rows = tiles[i].split('\n')
+    const { mouth: [x,y] } = library.orc.heads[i]
+    const seam = rows[y].slice(x-11,x+14)
+    assert.match(seam, /[IJK]{3,}0{9,14}[IJK]{3,}/)
+    // The four kindred heads retain a wide chin below the tusks.
+    for (let dy=3;dy<=5;dy++) assert.match(rows[y+dy], /[tuv]{21,}/)
+  }
+})

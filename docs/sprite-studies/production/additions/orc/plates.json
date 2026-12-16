@@ -777,17 +777,17 @@
       "page": "additions",
       "cell": 2,
       "size": [
-        61,
-        58
+        63,
+        53
       ],
-      "plate": "3f563cde8627fe4a8aba9405a793eb0818b1b3d2cf4a577688d945e6937371a6",
-      "mask": "82cadfd6d1fd07a755d7ed16005ee70c94806f7277f83a0c64d26d2583c89120",
+      "plate": "848e2a887cfdf625ff3c769414efce17a40043c4478cb139ea4f3a4b78821f64",
+      "mask": "5565c2584a979abc48b38fed9a4f5f76d24dc6e0334e7f9d5cb199b01d6b10cc",
       "counts": {
-        "outline": 902,
-        "hair": 1085,
-        "skin": 551,
-        "eye": 24,
-        "fixed": 25
+        "outline": 851,
+        "hair": 1069,
+        "skin": 577,
+        "eye": 32,
+        "fixed": 45
       },
       "detached": [],
       "holes": []
@@ -798,26 +798,20 @@
       "page": "additions",
       "cell": 3,
       "size": [
-        75,
-        58
+        77,
+        47
       ],
-      "plate": "2c6fcd782acf50e0b160fc4fa6df3b99604c726db55706bac285f04842c20224",
-      "mask": "0aaf53936003df9c21de08c6a942ae064366d7fef9e4970c346290206b2de9f5",
+      "plate": "fb8f0db40f9652af6a605e39d02d5b762faa4924bf63b66c6a39b3c8ec1128b0",
+      "mask": "302639568986d7e92f690bffa4622aebe7c7e3b303912334b69013c3e39afedc",
       "counts": {
-        "outline": 1095,
-        "hair": 1120,
-        "skin": 465,
-        "eye": 22,
-        "fixed": 41
+        "outline": 917,
+        "hair": 1161,
+        "skin": 471,
+        "eye": 24,
+        "fixed": 52
       },
       "detached": [],
-      "holes": [
-        [
-          6,
-          25,
-          17
-        ]
-      ]
+      "holes": []
     },
     {
       "source": "orc-horizon",

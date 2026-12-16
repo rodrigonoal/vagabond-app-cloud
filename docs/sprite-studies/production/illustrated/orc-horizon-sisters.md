@@ -1,0 +1,9 @@
+# orc-horizon-sisters
+
+Integrated ImageGen · transparent production master
+
+Image 1 · `docs/sprite-studies/production/illustrated/orc-kindred.png`
+
+Image 2 · `docs/sprite-studies/production/../v2/assets/C-art.png`
+
+Use the first uploaded image as a strict character model. Illustrate just TWO new hairstyles on that exact same female Orc, as two separate isolated heads side by side, in one horizontal row, equal size, transparent background. No text. Reference both faces in the bottom row of image 1 for the jaws. Same compact yellow-green orc faces, head tilted 3/4 to viewer LEFT. It is absolutely crucial that this orc has an oversized boxy broad protruding lower jaw with a long nearly horizontal flat base, two plump ivory tusks growing UP out of the left and right ends of one BLACK HORIZONTAL MOUTH SEAM just like the female Orc in the bottom right reference. Both tusks must touch this seam. Underbite, no nose, absolutely no pointy chin, no lips or smile, NO additional protruding features. One large tilted golden eye under a single arched brow with a sharp dark lash and the small sliver of the far yellow eye. One large exposed green ear pointing to viewer right. Exact thickness of the dark midnight blue stepped outlines of image 1, same limited palette, flat bold clusters, no gradients. Reference 2 for compact RPG proportions only. HEADS ONLY, NO shoulders or necks. On left give her a dramatic smooth round chin-length blunt asymmetrical chestnut bob with one broad side lock ending just below the jaw on the left, exposed ear. On right give her a large windswept chestnut mane swept back in three big fluttering waves toward the right with one thick short windblown braid flowing behind the ear to the right, with a bone-white tie. Keep the two faces exactly the same width and height. Make this look like the next row of the artist's original sheet. Large gap between sprites, blank margins.
