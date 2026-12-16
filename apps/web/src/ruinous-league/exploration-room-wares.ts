@@ -50,5 +50,5 @@ export function placeLeagueRoomWares(room: GmEncounter, table: RoomWaresTable, d
   const { token, encounter } = placed
   const location = { room: room.id, token: token.id }
   return abandoned ? { encounter, container: { ...location, opened: true, items, ...(coins && { coins }), ...(unresolved && { unresolved }) } }
-    : { encounter, merchant: { ...location, stock: items, ...(unresolved && { unresolved }) } }
+    : { encounter, merchant: { ...location, portraitSeed: dice.state, stock: items, ...(unresolved && { unresolved }) } }
 }

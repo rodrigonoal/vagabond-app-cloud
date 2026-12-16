@@ -18,7 +18,7 @@ import { advanceExplorationScene } from './exploration-clock'
 import type { Exploration } from './exploration'
 import type { PartyHero, PartySave } from './party-save'
 
-export type ExplorationMerchant = { room: number; token: number; stock: Purchase[]; unresolved?: string[]; theft?: 'stolen' | 'caught' }
+export type ExplorationMerchant = { portraitSeed?: number; room: number; token: number; stock: Purchase[]; unresolved?: string[]; theft?: 'stolen' | 'caught' }
 type Trade = { hero: number; token: number; item: string }
 export type PickpocketCheck = Trade & { check?: QuickDiceResult }
 export type PickpocketCommand = (Trade & { kind: 'pickpocket-start' }) | { kind: 'pickpocket-cancel' }
@@ -31,6 +31,7 @@ export function validExplorationMerchants(value: unknown, rooms: readonly GmEnco
   const keys = new Set<string>()
   return value.every((merchant) => {
     if (!merchant || typeof merchant !== 'object' || !validExpeditionStock(merchant.stock)
+      || merchant.portraitSeed !== undefined && (!Number.isSafeInteger(merchant.portraitSeed) || merchant.portraitSeed < 0 || merchant.portraitSeed > 0xffffffff)
       || merchant.theft !== undefined && merchant.theft !== 'stolen' && merchant.theft !== 'caught'
       || merchant.unresolved !== undefined && !validUnresolvedTreasure(merchant.unresolved)) return false
     const room = rooms.find(({ id }) => id === merchant.room)

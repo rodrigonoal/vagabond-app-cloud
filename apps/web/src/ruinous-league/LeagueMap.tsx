@@ -3,7 +3,8 @@ import { itemById } from '@vagabond/domain/gear'
 import type { GmConditionLight } from '@vagabond/domain/gm-relief'
 import { GmMap } from '../sheet/GmMap'
 import { useLanguage, useT } from '../sheet/language'
-import { leagueDiorama, leagueLights, type LeagueLamps } from './league-diorama'
+import type { ExplorationMerchant } from './exploration-merchants'
+import { leagueDiorama, leagueMerchants, leagueLights, type LeagueLamps } from './league-diorama'
 
 type Props = Pick<
   ComponentProps<typeof GmMap>,
@@ -16,7 +17,7 @@ type Props = Pick<
   | 'highlights'
   | 'concealedCells'
   | 'onPreviewCell'
-> & { outdoors: boolean }
+> & { outdoors: boolean; merchants?: ExplorationMerchant[] }
 const noop = () => {}
 const saveMap = () => false
 const key = 'vagabond-league-view'
@@ -28,7 +29,7 @@ function readView() {
   }
 }
 
-export function LeagueMap({ encounter, heroes, outdoors, ...play }: Props) {
+export function LeagueMap({ encounter, heroes, outdoors, merchants, ...play }: Props) {
   const t = useT(),
     en = useLanguage() === 'en'
   const [diorama, setDiorama] = useState(readView)
@@ -95,6 +96,8 @@ export function LeagueMap({ encounter, heroes, outdoors, ...play }: Props) {
       {...play}
       encounter={board}
       heroes={heroes}
+      npcPortraits={leagueMerchants(board, merchants)}
+      enemyHealthBars
       previewOnly
       previewProjection={encounter.underlay ? undefined : { diorama, change, controls }}
       edit={noop}

@@ -5,7 +5,7 @@ import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
 import { validSources } from '@vagabond/domain/light-items'
 import { hasVerticalPoses, monsterPlate } from '../apps/web/src/art/monster-render'
 import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
-import { leagueDiorama, leagueLights } from '../apps/web/src/ruinous-league/league-diorama'
+import { leagueDiorama, leagueLights, leagueMerchants } from '../apps/web/src/ruinous-league/league-diorama'
 import { savedExploration } from './fixtures/league-exploration'
 
 describe('Ruinous League diorama', () => {
@@ -35,8 +35,10 @@ describe('Ruinous League diorama', () => {
       { id: 'bullseye-lantern', slot: 'gear' },
     ]
     const [candle, lamp, beam] = leagueLights(hero, {})
-    expect([candle.selection, lamp.selection, beam.selection]).toEqual(['close', 'off', 'off'])
-    const scene = leagueDiorama(board, [hero], false, 'dark', {})
+    expect([candle.selection, lamp.selection, beam.selection]).toEqual(['close', 'near', 'cone'])
+    const all = leagueDiorama(board, [hero], false, 'dark', {})
+    expect(illumination(all.columns, all.rows, all.tokens, undefined, 'dark').emitters).toHaveLength(3)
+    const scene = leagueDiorama(board, [hero], false, 'dark', { [lamp.key]: 'off', [beam.key]: 'off' })
     const field = illumination(scene.columns, scene.rows, scene.tokens, undefined, 'dark')
     expect(field.emitters).toHaveLength(1)
     expect(field.at({ x: 1, y: 2 }).condition).toBe('lit')
@@ -51,6 +53,18 @@ describe('Ruinous League diorama', () => {
     expect(board.tokens[0].lights).toBeUndefined()
     board.tokens[0].lights = []
     expect(leagueDiorama(board, [hero], false, 'dark', {}).tokens[0].lights).toEqual([])
+  })
+
+  it('keeps each revealed merchant recognizable across purchases and reloads', () => {
+    const room = savedExploration().exploration!.rooms[0]
+    const vendor = { room: room.id, token: 98, stock: [], portraitSeed: 127 }
+    room.tokens.push({ ...room.tokens[0], id: 98, kind: 'npc', heroId: undefined })
+    const first = leagueMerchants(room, [vendor]).get(98)
+    expect(first?.appearance).toBeDefined()
+    expect(leagueMerchants(room, [{ ...vendor, stock: [{ id: 'dagger', quantity: 1 }] }]).get(98)).toEqual(first)
+    expect(leagueMerchants(room, [{ ...vendor, portraitSeed: 129 }]).get(98)).not.toEqual(first)
+    room.tokens[room.tokens.length - 1].publication = { visible: false }
+    expect(leagueMerchants(room, [vendor]).size).toBe(0)
   })
 
   it('turns on the last leg of a move, with a stable side for two-view actors and unchanged footprints', () => {

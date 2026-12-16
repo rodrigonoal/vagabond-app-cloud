@@ -461,7 +461,8 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   </section>
 }
 
-export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn }: {
+export default function LeagueCombat({ battle, save, leave, inRoom, merchants, returnAtDawn }: {
+  merchants?: import('./exploration-merchants').ExplorationMerchant[]
   battle: LeagueBattle
   save: (battle: LeagueBattle) => boolean
   leave: () => void
@@ -532,7 +533,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const weapons = sheet?.gear.attacks.map((attack, index) => ({ id: attack.id, attack,
     label: english ? hero?.combat?.attacks[index]?.names[1] ?? attack.name : attack.name, thrown: false })) ?? []
   const throws = partyHero && sheet ? leagueThrowableWeapons(partyHero, sheet).map(({ attack, line }) => ({
-    id: `${attack.id}:throw`, attack, label: `${english ? line.item.original ?? attack.name : attack.name} · ${t('Arremesso', 'Throw')}`, thrown: true,
+    id: `${attack.id}:throw`, attack, label: english ? line.item.original ?? attack.name : attack.name, thrown: true,
   })) : []
   const second = hero && battle.secondWeapons?.[hero.id]
   const attacks = [...weapons, ...throws].filter(({ attack }) => !second || attack.id === second)
@@ -541,6 +542,11 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
       return match && sheet?.gear.equipped.some((other) => other !== match && other.line === match.line)
         ? { ...option, label: `${option.label} #${match.copy}` } : option
     })
+  const throwingOptions = attacks.filter(option => option.thrown)
+  const hands = partyHero && sheet && handLoadout(partyHero.choices, sheet.gear)
+  const needsFreeHand = !second && hands?.left && hands.right && sheet?.gear.lines.some(line =>
+    line.carried && line.item.weapon?.properties.includes('thrown') &&
+    !sheet.gear.equipped.some(item => item.line === line))
   const selectedWeapon = attacks.find(({ id }) => id === weaponId) ?? attacks.find(({ attack }) => attack.mechanics.ammunition) ?? attacks[0]
   const weapon = selectedWeapon?.attack
   const ammo = weapon?.mechanics.ammunition
@@ -579,7 +585,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
   const shotBlock = marker && weapon && destination
     ? leagueShotBlock(attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain,
       marker, destination, selectedWeapon?.thrown ? null : weapon.rangeFeet, !!attackSurface?.spellIce) : undefined
-  const loadout = heroTurn && sheet && partyHero && !ammo && handLoadout(partyHero.choices, sheet.gear)
+  const loadout = heroTurn && !ammo && hands
   const drawHand = loadout && (!loadout.right ? 'right' as const : !loadout.left ? 'left' as const : undefined)
   const drawable = sheet && loadout && drawHand ? handChoices(sheet.gear, loadout, drawHand).filter((option) =>
     option.kind === 'weapon' && !weapons.some(({ id }) => id === `${option.line.key}-${option.copy}`)) : []
@@ -697,7 +703,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         }
       }} />
     <div className="league-combat-layout">
-      <LeagueMap compactEnemyLabels encounter={map} heroes={heroes} outdoors={!inRoom}
+      <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={heroes} outdoors={!inRoom}
         selected={marker?.id}
         movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
@@ -722,7 +728,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
         </Button>}
         {hero && marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
           turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
-        {heroTurn && partyHero && <LeagueImbue key={partyHero.id} hero={partyHero}
+        {heroTurn && partyHero && <LeagueImbue key={`imbue-${partyHero.id}`} hero={partyHero}
           valid={(weapon, spell, steps) => !!advanceLeagueBattle(battle, { kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })}
           prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })} />}
         {battle.lastDoor && <p className="quiet" role="status">{({
@@ -824,9 +830,23 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
             })}
           </details>}
           {virtuosoBenefits.filter((entry) => leagueVirtuoso(hero.effects, entry)).map((entry) => <p role="status" key={entry}>{benefitNames[entry]} · {t('Nesta rodada', 'This round')}</p>)}
+          {held !== 'move' && !!throwingOptions.length && <div className="league-party-actions">
+            {throwingOptions.map(({id, label}) => <Button key={id} size="small"
+              variant={selectedWeapon.id === id ? 'contained' : 'outlined'} aria-pressed={selectedWeapon.id === id}
+              onClick={() => { setWeapon(id); setSkill('') }}>
+              {t('Mirar arremesso', 'Aim throw')} · {label}
+            </Button>)}
+          </div>}
+          {held !== 'move' && selectedWeapon?.thrown && <p className="quiet">
+            {t('Próximo (12 m) ou Distante com Desvantagem. A arma cai junto ao alvo.',
+              'Near (30 ft) or Far with Hinder. The weapon lands by the target.')}
+          </p>}
+          {held !== 'move' && needsFreeHand && <Button variant="outlined" onClick={()=>setHeroSheetOpen(true)}>
+            {t('Liberar mão para arremessar', 'Free a hand to throw')}
+          </Button>}
           {weapon && held !== 'move' && <div className="league-combat-fields">
             <label className="field">{t('Arma', 'Weapon')}<select value={selectedWeapon.id} onChange={(event) => { setWeapon(event.target.value); setSkill('') }}>
-              {attacks.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              {attacks.map(({ id, label, thrown }) => <option key={id} value={id}>{label}{thrown && t(' · Arremesso', ' · Throw')}</option>)}
             </select></label>
             <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
               {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
@@ -871,7 +891,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
               onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
             {!(second && actionWindow) && (heroTurn || actionWindow) && !!leaguePoison(hero.effects).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'antitoxin', hero: hero.id })}
               onClick={() => submit({ kind: 'antitoxin', hero: hero.id })}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
-            {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery key={partyHero.id} hero={partyHero}
+            {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery key={`recovery-${partyHero.id}`} hero={partyHero}
               enabled={actionWindow || !!carriedAction || !battle.encounter.acted?.heroIds.includes(hero.id)}
               drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
             {reaction !== undefined ? <Button onClick={() => submit({ kind: 'decline-reaction', hero: reaction })}>
@@ -899,7 +919,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, returnAtDawn
           {hasExit && <p className="quiet">{t('Reúna os heróis de pé na mesma saída, com Ação disponível e Movimento restante.',
             'Gather the standing Heroes at the same exit with an Action and movement remaining.')}</p>}
         </section>}
-        {partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow) && <LeagueSpellSetup key={partyHero.id}
+        {partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow) && <LeagueSpellSetup key={`spell-${partyHero.id}`}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
           reaction={actionWindow || !!carriedAction} submit={submit}
           geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} onPreview={setCastPreview} />}

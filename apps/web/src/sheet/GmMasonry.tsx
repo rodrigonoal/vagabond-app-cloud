@@ -169,7 +169,8 @@ export function GmMasonry({ emission, layout, id, point, pitch = 1, focus = [], 
       const asset = open && piece.doorway ? side?'sideLeaf':piece.doorway==='gate'?'ironGate':rear?'archNorth':'cutSouth'
         : side || open && !rear ? 'door-side' : open ? 'arch' : 'oak-door'
       return <span key="gate" aria-hidden="true" className="gm-doorway" data-facing={facing} data-side={side || undefined}
-        data-open={open || undefined} data-obscures={obscures(side ? 1 : length,3)}
+        data-open={open || undefined} data-obscures={obscures(side ? 1 : length,3) || (open && focus.some(p =>
+          p.x >= col && p.x < col + (side ? 1 : length) && p.y >= row && p.y < row + (side ? length : 1))) || undefined}
         style={{ ...style, zIndex: style.zIndex + (side ? 2*length : 0), width: cells(side ? 1 : length), height: cells(pitch * (side ? length : 1)) }}>
         <img alt="" src={`/environment/${asset}.png`} />
         {open && !piece.doorway && !rear && <>

@@ -1699,6 +1699,10 @@ for (const abandoned of [false, true]) {
     await page.reload()
     const name = abandoned ? 'Mercadorias no chão' : 'Mercador'
     const marker = grid.getByRole('button', { name: new RegExp(name) })
+    if (!abandoned) {
+      await expect(marker.locator('canvas.pixel-sprite')).toBeVisible()
+      await page.screenshot({path:info.outputPath('merchant-map.png'),animations:'disabled'})
+    }
     const x = Number(await marker.getAttribute('data-x'))
     const y = Number(await marker.getAttribute('data-y'))
     await clickLeagueCell(grid, (x - 0.5), (y + 0.5))
@@ -3960,7 +3964,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   await expect(page.getByText('Iara → #1 · Errou')).toBeVisible()
 })
 
-test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Liga', async ({ page, context }) => {
+test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Liga', async ({ page, context }, info) => {
   const choices = { ...advancedPlayClass('rogue', 1), name: 'Lia', tracking: { hp: 1, luck: 4 },
     purchases: [{ id: 'dagger', quantity: 1 }, { id: 'rations', quantity: 1 }] }
   const facing = page.getByRole('group', { name: 'Orientação do herói' })
@@ -3989,7 +3993,12 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   await expect(marker).toHaveAttribute('data-facing', afterMove)
   expect(await marker.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none')
   const actions = page.getByRole('region', { name: 'Ações do herói' })
-  await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
+  await actions.getByRole('button', {name:/Mirar arremesso.*Adaga/}).first().click()
+  await expect(actions.getByRole('combobox', {name:'Arma',exact:true})).toHaveValue('dagger-1:throw')
+  const bar=grid.locator('.gm-marker-health[data-estimate]').first()
+  await expect(bar).toBeVisible()
+  expect(await bar.getAttribute('title')).toBeNull()
+  await page.screenshot({path:info.outputPath('throw-map.png'),animations:'disabled'})
   await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
@@ -5291,4 +5300,71 @@ test('League diorama keeps the party, hides private markers and works offline in
   await map.getByRole('button',{name:'Diorama',exact:true}).click()
   await expect(grid).toHaveAttribute('data-diorama','true')
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle.encounter.tokens)).toEqual(save.battle.encounter.tokens)
+})
+
+test('grupo entra na sala sem cobrir a porta nem o mercador', async ({ page }, info) => {
+  const save = savedProceduralWaresExploration(5440)
+  const room = save.exploration!.rooms[0]
+  save.heroes[0].choices.name = room.tokens[0].name = 'Lyria Laurewind'
+  save.heroes.push({ id: 2, choices: { ...advancedPlayClass('rogue', 1), name: 'Luna Laurewind' } })
+  room.heroIds.push(2)
+  room.tokens.push({ ...room.tokens[0], id: 3, heroId: 2, x: 1, y: 2, name: 'Luna Laurewind' })
+  await page.setViewportSize({ width: 1460, height: 950 })
+  await page.addInitScript((data) => localStorage.setItem('vagabond-ruinous-league', data), JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  const grid = page.locator('.gm-grid')
+  await grid.getByRole('button', { name: /Porta de ferro/ }).click()
+  await page.getByRole('button', { name: 'Atravessar porta' }).click()
+  await expect(grid.getByRole('button', { name: /Mercador/ }).locator('canvas.pixel-sprite')).toBeVisible()
+  const actors = grid.locator('.gm-marker[data-kind=hero]')
+  await expect(actors).toHaveCount(2)
+  expect(await actors.evaluateAll((nodes) => nodes.every((el) => Number(el.getAttribute('data-x')) > 0))).toBe(true)
+  await page.mouse.move(0, 0)
+  await page.locator('.gm-map-panel').screenshot({ path: info.outputPath('party-entry.png'), animations: 'disabled' })
+})
+
+test('alternar herói mantém um único Imbuir e permite arremessar azagaia', async ({ page }, info) => {
+  const {
+    battle: { encounter },
+  } = savedCombatFixture()
+  const heroes = [1, 2].map((id) => ({
+    id,
+    choices: {
+      ...advancedPlayClass('revelator', 1),
+      name: id === 1 ? 'Lia' : 'Lu',
+      purchases: [
+        { id: 'dagger', quantity: 1 },
+        { id: 'javelin', quantity: 1 },
+      ],
+      weapons: [{ item: 'dagger', copy: 1, grip: '1h' as const }],
+    },
+  }))
+  encounter.heroIds.push(2)
+  encounter.tokens.push({ ...encounter.tokens[0], id: 5, heroId: 2, y: 3, name: 'Lu' })
+  encounter.tokens[1].x = 3
+  encounter.enemies[0].hp = 6
+  const battle = beginLeagueBattle(encounter, heroes, 21)!
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.addInitScript(
+    (data) => localStorage.setItem('vagabond-ruinous-league', data),
+    JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }),
+  )
+  await page.goto('/liga-ruinosa/index.html')
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  for (const id of ['2', '1', '2', '1']) {
+    await actions.getByRole('combobox', { name: 'Herói', exact: true }).selectOption(id)
+    await expect(page.locator('.league-imbue-setup')).toHaveCount(1)
+  }
+  await actions.getByRole('button', { name: /Mirar arremesso.*Azagaia/ }).click()
+  const bar = page.locator('.gm-marker-health[data-estimate]')
+  await expect(bar).toBeVisible()
+  expect(
+    await bar.evaluate((el) => el.getBoundingClientRect().top >= el.closest('button')!.getBoundingClientRect().bottom),
+  ).toBe(true)
+  expect(
+    await bar.evaluate((el) => el.firstElementChild!.getBoundingClientRect().width / el.getBoundingClientRect().width),
+  ).toBeCloseTo(0.5, 1)
+  await page.locator('.gm-map-panel').screenshot({ path: info.outputPath('life-bar.png'), animations: 'disabled' })
+  await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Ataque pendente' })).toBeVisible()
 })
