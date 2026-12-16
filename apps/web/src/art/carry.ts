@@ -184,6 +184,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   elf: {
+    beside: ['shield', 'focus'],
+    rest: [1, 5, 0],
+    lower: 0,
     lightDrop: 5,
     lightReach: [18, 18],
     size: 0.98,
