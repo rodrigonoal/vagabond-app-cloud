@@ -87,7 +87,9 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
               expected[n] = tone === 'ebony' ? 0xfff0bb : 0x6c3e42
             else if (k === -5 && ancestry === 'grimalkin' && tone === 'stone' && p.appearance.detail === 'spots')
               expected[n] = 0xfff0bb
-            else if (k === -5 && ancestry === 'kobold' && p.appearance.detail === 'spots')
+            else if (k === -5 && ancestry === 'kobold' && (p.appearance.detail === 'spots' ||
+              (p.appearance.detail === 'scar' && ['sailfin','ramCurl','oryx','quills'].includes(p.appearance.hair) &&
+                ['bronze','rose'].includes(tone))))
               expected[n] = 0x6c3e42
             else if (k === -5 && ancestry === 'acid-kindled' && p.appearance.detail === 'spots' &&
               (p.appearance.hair === 'foam' || ['teal', 'coral', 'amethyst'].includes(tone)))

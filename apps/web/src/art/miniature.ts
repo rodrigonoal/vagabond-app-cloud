@@ -386,6 +386,9 @@ function features(
   if (a.detail === 'spots' && id === 'grimalkin' && a.skin === 'stone') shade = fixed[16]
   // Brow and muzzle scales always sit on the highlight (57).
   if (a.detail === 'spots' && id === 'kobold') shade = fixed[5]
+  // These high ridges put the scar across a broad peach highlight.
+  if (id === 'kobold' && a.detail === 'scar' && (a.skin === 'bronze' || a.skin === 'rose') &&
+    (a.hair === 'sailfin' || a.hair === 'ramCurl' || a.hair === 'oryx' || a.hair === 'quills')) shade = fixed[5]
   // The gel hood recesses the entire cheek. Keep the motif a single
   // color even when a curl casts a shadow across just part of it.
   if (a.detail === 'spots' && id === 'acid-kindled' &&

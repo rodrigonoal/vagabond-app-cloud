@@ -86,7 +86,7 @@ for (const id of ['fiend','goblin']) test('registration changes cover only the r
   }
 })
 
-for (const [ancestry, shade] of [['acid-kindled',1], ['grimalkin',0]])
+for (const [ancestry, shade] of [['acid-kindled',1], ['grimalkin',0], ['kobold',2]])
 test('new spots stay on the same illustrated plane on every skin • '+ancestry, async () => {
   const { render } = await import('../sprite-render.mjs')
   for (const gender of ['masculine','feminine']) {

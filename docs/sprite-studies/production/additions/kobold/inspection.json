@@ -1,0 +1,9 @@
+{
+  "ancestry": "kobold",
+  "faces": 48,
+  "joins": 96,
+  "combinations": 384,
+  "perFacing": 768,
+  "errors": {},
+  "sha256": "dce7da9e02279f98ab9597473b576fb162334e622140badc9cc03124d1c11a2e"
+}
