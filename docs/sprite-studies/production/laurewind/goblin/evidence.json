@@ -1,0 +1,45 @@
+{
+  "id": "goblin",
+  "why": "Ren’s merchant wears a short open-front counter jacket with a double stack of contrasting lapels. The single wide sample case opens across the front to hold bolts of cloth. The old vest, leathers and scavenger all carry a small closed hip pouch.",
+  "feature": "Market jacket",
+  "god": "The Seeker",
+  "notes": "Male shortened in the second drawing to align with the loose sleeves of the scavenger. Female keeps the original open flared jacket, yielding a higher hand like her armored sleeves. Checked both cuff boundaries under the raised bow. The independent dyes follow lapels, jacket and lining. The rolls and case still read under a sidearm. The large shield can hide both cuffs and the dyed sample. Clasps stay metal.",
+  "masters": {
+    "goblin-laurewind-trade": [
+      "e778ebc70711b75c3c01343f571d10a890bcc2c7b56ef3e92bc024803aee9ba8",
+      "223d445705a77d0e2df495ea8a9c24dc22addb7dc8359c3b39811ac80e66a8d9"
+    ],
+    "goblin-laurewind": [
+      "7cd841e39843ff6b9b2d2e8403cec6ca1ae3444bcc7352fdef649d3669165e47",
+      "c4ebc887de9870a6d9b5ea857b0dbe803cb80eeea1574e7ab22c13c70b8114aa"
+    ]
+  },
+  "recipeDigest": "0bcb2a0cc5b4df1866e246ffdd1609c9008d6f7cf3ade5b942dfb003920e1c8e",
+  "images": {
+    "bodies.png": "fd7df3a8e7c33693d9d2d2c9ee36d983f00684c444ac159ef68d1e95f338611c",
+    "screen.png": "4f1863cfe39ca1c702c0cd417e9b5b96904eceaef28ee4e7ca1e56083e9aecbb",
+    "joins.png": "28b906b0e7e6cede8312b0c7310a313314b4aa9f61631fb116b2afd1ab2a15d4",
+    "map.png": "9f7ab1fc8e2aa276b88c0b11bbe68600eb3822e3c08e14387f99600350cc7984",
+    "editor.png": "7234fdff83440625d7df4c211acb32692d034fc9f548ba53e54ce8359d0b00a5",
+    "raw.png": "767f7873481c47a6a6b28a7fc6052961d2f8a370bf61e3613e8719b7f4f11887",
+    "fitting.png": "7d4c48e321ff594940c24a8bc5d04e88fc9ddcf59f0e825f9085aa01002cbcbe",
+    "details.png": "55493df7b1b5283dd40833f1b7134687ca9e308932695a35c46b478e46cfe883",
+    "swatches.png": "4d369127b6befd523c3b23eca6e25f535210f47a98e5e741fb7ae34fd4f40112",
+    "gm.png": "274d53c172f1929b5c0bb7daa0136a1775d37607031e24b48b2b6e56e1e62701",
+    "dyes-0.png": "80ec2d60ff39126ccaba6da619738aaa763412e4e5c5f775b4001fec6d93695d",
+    "dyes-1.png": "fadceaebd70bcac23364259ba6deb86244d7f8a9a3c26e5f1ba68e4f3029efd1",
+    "editor-0.png": "b5a67b174c2c6d327180bedd464e89a299b5d6b2faadd48ca42d2c901d25f20b",
+    "editor-1.png": "d91a8203f128d545b7010c9d7ed6ebf0dca8ebb4f2171d0cbadd273e1cc6d9ce",
+    "portrait-0.png": "47f9a509f96ac12db57330049bcafd74081986a5fceab8e203af1372305a1621",
+    "portrait-1.png": "d4621f20f24ee7f9d7b3268791514cbd1eeff70c05708a64f3de581c02242649",
+    "portrait-2.png": "cb61481c3b8a3de4556b9d4ec3463c7e6eb557d32c702d4ac1d30723146ff26a",
+    "portrait-3.png": "c1a6a9c5f2a2f5f29d9d1cba6357af3ab4938ec2c14fbed09c0484dfb126b846",
+    "portrait-4.png": "8c87dc26e8c235308a018c931d3d1f07960a1b8b7c03974375210ee6c2b7c83a",
+    "portrait-5.png": "9fd1f2424425a2535c4cb5db0ff295d6120e9df8f66f8956c40fecfa7fe164b0",
+    "portrait-6.png": "75096e2c0496d5d048c6516499b794a46db6e89b7edd6458952c06966e5d6457",
+    "portrait-7.png": "e81385ba50a2c23aa44978d037078f5aa3f9e8f6de6fcd44418028c793582cb1",
+    "tavern.png": "98d9b36c3dc01487a1135547e7527944f61eaace4895e9070495bdb50846383c",
+    "field.png": "87a2b3d9ee6eccdbbc500b1fcfe4776202c5aa885a41f2983efe5ce71c4016c0",
+    "cave.png": "94f0a88111af76c56bef44cfa97bd042a645b5decc8954b210cabeaff68db586"
+  }
+}

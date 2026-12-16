@@ -197,13 +197,13 @@ export const stances: Record<Origin, Stance> = {
     carry: {
       sword: [13, 15],
       bow: [2, 8],
-      axe: [0, 10],
-      hammer: [12, 11],
-      staff: [0, 9],
-      spear: [14, 10],
+      axe: [0, 15, 2, -5],
+      hammer: [12, 15, 2, -5],
+      staff: [0, 15, 2, -5],
+      spear: [14, 15, 2, -5],
       gun: [12, 8],
       crossbow: [2, 10],
-      club: [12, 9],
+      club: [12, 15, 2, -5],
     },
   },
   halfling: {

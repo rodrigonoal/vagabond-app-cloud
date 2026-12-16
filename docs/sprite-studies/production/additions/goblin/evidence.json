@@ -6,7 +6,7 @@
     "renders": 16978,
     "changedPixels": 7707955
   },
-  "notes": "Replaced the masculine crest with the high swept-back study, using the original nose, eye, ears and jaw below the hairline. Cleared two obsolete hair keys at the far temple. Registered the twin plaits behind the shoulder and retained the yellow bands as fixed fittings. The scavenger scarf and acrobat sash take the accent. Both buckles remain independent. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew scavenger with the stance of vest, at 29 pixels between shoulder joints. Kept the thin triangle of visible cloth between the bag and the hand at 42,25 on plate 4. It corresponds to the teal wedge in the master. Hand highlights follow the selected skin.",
+  "notes": "Replaced the masculine crest with the high swept-back study, using the original nose, eye, ears and jaw below the hairline. Cleared two obsolete hair keys at the far temple. Registered the twin plaits behind the shoulder and retained the yellow bands as fixed fittings. The scavenger scarf and acrobat sash take the accent. Both buckles remain independent. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew scavenger with the stance of vest, at 29 pixels between shoulder joints. Kept the thin triangle of visible cloth between the bag and the hand at 42,25 on plate 4. It corresponds to the teal wedge in the master. Hand highlights follow the selected skin. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
   "masters": {
     "goblin-horizon": [
       "aaf79d6273756cc160abf8df8a6343e00a851587f7f51a9289f57f2fd5459742",
@@ -21,11 +21,11 @@
   "images": {
     "comparison.png": "4598a75c50f6fa9c4c314b962289a9a3842b592f899846063553ceb78e047e0a",
     "raw.png": "b1d127c44a0f1aeec2885e9085feaf4e2a83685dd958ddda0e7b214df68e9f09",
-    "joins.png": "7583d678722c1ed47a8c5f7038ebecc108c42dedfccbb8091c8ae7b9171a3972",
+    "joins.png": "27f83173ab1269f7463de8532cf4e4da9857f57a343307d2f84c5d9223e67681",
     "details.png": "f3923778dd2357221855a3001686c3c52c2cae0d7d8a2b78db41ac210d39d0ea",
-    "fitting.png": "43751194a9fc0e4b42cddc47650c9148132d792d5463e7ca8505dc8b4efd881f",
+    "fitting.png": "609d4beec90700fb11b76d0eaef9b448acfcfc4e69a95d81b59fee52dfb1a746",
     "crest.png": "f2c05655608f7e999416a3c582dec1959e370ca61649f581f31f3698f309e8ba",
-    "gm.png": "5213401dd7dbbb43bd8569454014e627b1f0cc83dc797c871650e17165adcdd3",
+    "gm.png": "cbaf1ae45277a314053e1ff05b7a8f951217c53146bb4558c0b2bfc38add98bf",
     "editor-0.png": "3651a10e12ae28405b2ab53c0510ec004fab4bd62e69cadb6fd0b38045031508",
     "editor-1.png": "e32884def49e9d19da7c563be052bca872cdd0fc99bfec85b4cffd7829972b85",
     "portrait-0.png": "c588a093d508bb1183dc5521a22a24605b0fe2f8da08c7ca9749979047b4eed7",
@@ -35,7 +35,7 @@
     "portrait-4.png": "2df6a7c4b55c70b55ea4824468910a3b81d7ec06aee1bccd6f713e78d69dd793",
     "portrait-5.png": "4f14b77e5d9876d392a6b6074c1a1dc2f6c33943220e7b1c5beeaf7bd5256d99",
     "portrait-6.png": "dda745fa5faa4007253d0a6faa1e4e391cfafa9d1ec08743f08c0c84a1202f39",
-    "portrait-7.png": "8cb459946679eaff7c31a8bb3872c71429e7f6f2632a3b8d150fc39b15ee050e",
+    "portrait-7.png": "b795458291ff74275c8359eb60f2ae48d85d69b8bd90e1555672c5cf3d31b4b8",
     "additions-masks.png": "3de14044938eceba90a6129c377701705cde81cd58f4f13a7eaad458a25d34f4",
     "contrast.png": "feb9e6150f537fb6420e77926b8e3fc3572d8f1e65a1ca51bbf2f84e4d6800de",
     "tavern.png": "b463864d50e51dfb4b08e8ea3c0cbf1d9a8cf14ec42f4f0a53118d700602b81f",
