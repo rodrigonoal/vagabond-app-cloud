@@ -58,7 +58,7 @@ const names=['Aventureiro','Elfa','Anão','Goblin','Cavaleiro','Cajado','Arco','
 const enabled=id=>$(id).getAttribute('aria-pressed')==='true'
 function art(k,i){
  const tex=enabled('native')||k==='original'
- return '<div class="art '+(tex?'pixel':'')+'" role="img" aria-label="'+names[i]+'" style="background-image:url(assets/'+k+(tex?'':'-art')+'.png);background-position:'+i%4*100/3+'% '+Math.floor(i/4)*100/3+'%"></div>'
+ return '<div class="art '+(tex?'pixel':'')+'" role="img" aria-label="'+names[i]+'" style="background-image:url('+(k==='original'?'v2/':'')+'assets/'+k+(tex?'':'-art')+'.png);background-position:'+i%4*100/3+'% '+Math.floor(i/4)*100/3+'%"></div>'
 }
 function row(id,render){$(id).innerHTML=keys.map(k=>'<figure><figcaption>'+titles[k]+'</figcaption>'+render(k)+'</figure>').join('')}
 function draw(){
@@ -71,7 +71,7 @@ function maps(){
  const mode=$('scene').value,full=enabled('wide')
  $('zoom').hidden=mode==='mobile'||full
  row('maps',k=>{
- const src='mesa/'+k+mode+(full?'-desk':mode==='mobile'?'0':$('zoom').value)+'.png'
+ const src=(k==='original'?'v2/':'')+'mesa/'+k+mode+(full?'-desk':mode==='mobile'?'0':$('zoom').value)+'.png'
  return '<a href="'+src+'" target="_blank"><img src="'+src+'" alt="Mesa · '+titles[k]+'"></a>'
  })
 }

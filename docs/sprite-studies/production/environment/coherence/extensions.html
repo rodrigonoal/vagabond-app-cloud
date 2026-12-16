@@ -38,7 +38,8 @@ function render(){
   document.querySelector('#reason').textContent = choose.selectedOptions[0].dataset.note
   for (const id of ['old','new','distant']) {
     const img = document.getElementById(id)
-    img.parentNode.href = img.src = 'margins/'+key+'-'+id+'.jpg'
+    const shared = id === 'old' && ['cave','forest','railStation','sailingShip','tavern'].includes(choose.value)
+    img.parentNode.href = img.src = shared ? key+'-latest.jpg' : 'margins/'+key+'-'+id+'.jpg'
   }
 }
 document.querySelector('form').addEventListener('change',render)
