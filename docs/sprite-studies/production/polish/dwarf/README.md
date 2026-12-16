@@ -5,3 +5,5 @@ The [original](../../source/dwarf.png), [smith](../../illustrated/dwarf-laurewin
 The flame under wild waves and cloud curls moves with an extended arm at 17 pixels from the shoulder. The lowest lamp clears the sole. Rechecked 960 face cases and 540 contour cases. The new apron pocket, cuffs and trim remain independently selectable.
 
 The [joint and hand review](audit.json) covers 10674 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
+
+[Pathfinder material check](materials.png) pairs the compact plate at a20231ee with the corrected plate. The fixed gold at the clasp, buckle and cuff and the leather at the strap end used seven cloak indices. Only those seven pixels change in each facing. The connected orange mantle remains the selectable accent.

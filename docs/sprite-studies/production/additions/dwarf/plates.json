@@ -1408,13 +1408,13 @@
         62,
         38
       ],
-      "plate": "42cfecde492be1e49b981e9a712ecdab5271f8617e253b6aeba324264a74a764",
-      "mask": "8c8f2b7b353e7315210876bac263b65343f3e9e58b66b53be15a53cb849a7a70",
+      "plate": "53689c9c487b69d5fa3073760e779052be9aa35c1c9cd661ce41e6fac50d79e5",
+      "mask": "a5f3d26ebb63db0852e264805d64297922db4d8dbf8e03632ecf85767ec9e0ea",
       "counts": {
         "outline": 887,
-        "trim": 237,
+        "trim": 230,
         "skin": 131,
-        "fixed": 448,
+        "fixed": 455,
         "fabric": 179
       },
       "detached": [],

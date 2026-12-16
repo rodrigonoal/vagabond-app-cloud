@@ -890,7 +890,7 @@
       "deepestLock": 0,
       "edgeInk": 0,
       "edgeFill": 0,
-      "digest": "6f94377534c21165fe53",
+      "digest": "5b31865286e20853e48b",
       "waist": 72,
       "hip": 76,
       "torso": 16,
@@ -1250,7 +1250,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "6f94377534c21165fe53"
+        "digest": "5b31865286e20853e48b"
       },
       {
         "outfit": "light-armor",
@@ -1620,7 +1620,7 @@
     ]
   },
   "images": {
-    "bodies": "ed875a04865ac71f64a3b3b927558bfc0e8869d7a800197b2743e44be378175b",
-    "joins": "78241971c4bb41b73dfbc63dc2765470ae1cea8bd259449a103f14975e9af148"
+    "bodies": "02219385d85f6e83d062a5d79e1a168a6401a165c26176b79abec42c038a543d",
+    "joins": "6e2e85f0ed926c7e438bc61e55240cb9a8e9c937ce390141892e5ec1cd92f826"
   }
 }

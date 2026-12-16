@@ -961,7 +961,7 @@
       "deepestLock": 0,
       "edgeInk": 0,
       "edgeFill": 0,
-      "digest": "6f94377534c21165fe53",
+      "digest": "5b31865286e20853e48b",
       "waist": 72,
       "hip": 76,
       "torso": 16,
@@ -1321,7 +1321,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "6f94377534c21165fe53"
+        "digest": "5b31865286e20853e48b"
       },
       {
         "outfit": "laurewind",
@@ -1762,7 +1762,7 @@
     ]
   },
   "images": {
-    "bodies": "ed82a3e0aa097dcafba4f61c1e01082ab4b36f5bc0ff10a58b3d70a751f429c6",
-    "joins": "6eb4cf99eb522aea45b0e90f4661d77fa7ecc90d8f43249318f05091b72e68d8"
+    "bodies": "59ca6787c348c1dfe21d2e788bd9f61648a63022cb4b635b5787ab7ec161baa7",
+    "joins": "1a7ab6d83f72093a39191fffedc2413e7740379d52005bc957cb509b6d58e496"
   }
 }
