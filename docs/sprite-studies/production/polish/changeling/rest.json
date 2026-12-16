@@ -1,0 +1,11 @@
+{
+  "id": "changeling",
+  "stage": "rest",
+  "perFacing": 1404,
+  "paired": 324,
+  "lights": 0,
+  "joins": 0,
+  "minimumContact": 36,
+  "errors": {},
+  "sha256": "7c18dbf5dba39d9cb417b57e69583c1fc82e11d42818451b86e72f8088c3bd34"
+}

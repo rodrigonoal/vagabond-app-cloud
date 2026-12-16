@@ -5,3 +5,7 @@ The [first sheet](../../source/changeling.png) and the [later heads](../../illus
 [Compare the pairs](compare.png), [portrait](portrait-1.png) and [GM tokens](gm.png). The first forehead paint on curls left a single pixel. Refitting both masculine brow marks preserved 11 and 14 pixels. Rechecked 1,152 combinations of face, beard, detail and skin. The open space behind the long curl is intentional. The outstretched ivory sleeve holds the flame outside the bangs on razor, twin buns and streamer.
 
 The [joint and hand review](audit.json) covers 10242 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
+
+## Relaxed carry
+
+The new posture keeps the white sleeve on the anatomical right in both views. The mask and contrasting sides of the mantle remain visible above the bow and alongside the shield. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.

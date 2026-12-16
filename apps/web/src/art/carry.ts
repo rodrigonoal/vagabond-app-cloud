@@ -398,6 +398,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   changeling: {
+    rest: [1, 7, 1],
     lightReach: [20, 20],
     farReach: [5, 3],
     size: 0.97,
