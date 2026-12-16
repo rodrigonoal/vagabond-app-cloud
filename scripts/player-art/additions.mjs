@@ -39,6 +39,7 @@ function pigment(i, u, v, r, g, b) {
       if (r > 140 && r > g * 1.12 && g > b * 1.04) return g >= 200 ? 'v' : g >= 141 ? 'u' : 't'
       return '0'
     }
+    if (id === 'halfling' && r > 165 && g >= 132 && b > 104 && (g > r * .8 || v < (i === 4 ? .38 : .32) || (i === 4 && (v < .445 && u > .225 && u < .755)))) return g > 202 ? 'K' : 'J'
     if (teal) return g < 84 ? 'o' : g < 117 ? 'p' : g < 146 ? 'q' : 'r'
     if (gold || (g > 64 && r > 165 && b < 70 && r > g * 1.1))
       return g < 115 ? 'D' : g < 170 ? 'E' : 'F'
