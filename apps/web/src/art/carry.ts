@@ -110,6 +110,8 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   centaur: {
+    rest: [1, 5, 0],
+    lower: 2,
     lightReach: [14, 19],
     lightDrop: 3,
     size: 0.76,

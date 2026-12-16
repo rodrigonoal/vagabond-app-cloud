@@ -5,3 +5,7 @@ The resting [clothes](../../source/centaur.png) and [armor](../../illustrated/ce
 The new light grip is three pixels below the original shoulder pose. The longer rear sleeve clears the mane without obscuring the barding. Rechecked 720 faces, 540 contour cases and both trim extremes on every lining.
 
 The [joint and hand review](audit.json) covers 10242 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
+
+## Relaxed carry
+
+The relaxed wrist stays at its painted height. Two pixels of drop for the ranged pose leave the waist panel and the raised foreleg readable in armor, the mantle and the shorter coats. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
