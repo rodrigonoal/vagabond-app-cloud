@@ -3,7 +3,7 @@
   "why": "Every cold-weather coat already uses a short fur collar or belted opening. The One draws the weatherproof front all the way to one low corner. The broad wind flap and stepped hem leave the other leg free for a stride.",
   "feature": "Trail overcoat",
   "god": "The One",
-  "notes": "Replaced the narrow first drawing with the broader coat. Registered each crease of the resting hands as skin. The initial lifted bow left a two-pixel break. Retained the upper sleeve behind the fitted arm and checked the restored contact on both bases.",
+  "notes": "Replaced the narrow first drawing with the broader coat. Registered each crease of the resting hands as skin. The initial lifted bow left a two-pixel break. Retained the upper sleeve behind the fitted arm and checked the restored contact on both bases. Reviewed shoulder contact on all 337 loadouts. Repositioned the supporting arm for spear, staff. See the previous and final positions in additions/orc/cuff-fit.png.",
   "masters": {
     "orc-laurewind-broad": [
       "d0339c58bc776202ac2ebcb8650f0a0f9c9ad7a2d23491d14d4dca8fe40aa3c9",
@@ -21,9 +21,9 @@
     "fitting.png": "762f33a4246f958684fbb75f5260d5c8676a2d09c981dfd3605e50a42b95e168",
     "details.png": "5810373197f35f09948d9fbf4c43de1f94839d0c67b12e7ced2afaad3c979974",
     "swatches.png": "ff4e3beff5521af96a1e0b41ab23eab2b8a5f03599b7b88edae22daebfa444fe",
-    "gm.png": "5e51cb92667ac7427a3f25c676e94bd8f2f9eece5f14819eafe0d8946ba7d125",
+    "gm.png": "4a631499bc2800de6c655ce02041fc707c75a8f6bd8451ab96339f989e4d433e",
     "dyes-0.png": "605cd291df73bce7a7417c2b6452c368a8cbd1077806df9ba4a05d7867bdd382",
-    "dyes-1.png": "6995aaf79e3f0cbee3b06288d51af96a1d3e53d9a3e26fbc7a66a41c66dcb06f",
+    "dyes-1.png": "28248d66c2cab2975d1e86cf51d0b18c42c255ff2c7a07c676f2129ba2bf2705",
     "editor-0.png": "69e7804b9ad8dc48bba329ceda7106b31080977ad0d5000af01000bdf29c7b44",
     "editor-1.png": "d25884fda58df85185c0f9f5b7f93562f5e079c7c65e74facf2d483ceedff99a",
     "portrait-0.png": "068311e1827c964bbf1c47052e931b1f0cb9721d5982dac45542d6f685588cf4",
@@ -33,7 +33,7 @@
     "portrait-4.png": "3983cf09e952a380b7561ee8e86c61997eef9d5a2c2f96184ae97b783e1bda68",
     "portrait-5.png": "9ba082a11c5059587a3c442d62efe443eacaa62a084256f646d2c9b3674c4229",
     "portrait-6.png": "5094c7d5991ca430cc3bc7a4824e8cffb41aacc595bd9dc85b8a9da4428d8f1e",
-    "portrait-7.png": "fe21b6e3e1b0c00a52243b301de794ddc0a1bfe1c12d35e1f0405044543f4cba",
+    "portrait-7.png": "49b1e05fdb150b22f54bb34bd10a7b1c2fddc86ea37663e41165dda6e638c5d9",
     "tavern.png": "ad720cd3e8bae71935451a10718bfd884ef16c88b27e6031681cee7c753eebbb",
     "field.png": "630fae7a590fb60fa890aa63a1178df05eb286fb1ca61ece3286198778dae254",
     "cave.png": "9e9ba862f04d820d575363a817cd90ad5c3f2c4a8b6c36f57b7ee6f0641eaa25"

@@ -6,7 +6,7 @@
     "renders": 17692,
     "changedPixels": 10109564
   },
-  "notes": "The first feminine bob and windswept designs tapered at the chin. On review with the owner, replaced only those two new plates from the sisters master, using orc-kindred as the anatomical reference. See first-fit, lineup-before, lineup-after and comparison. Both tusks now sit on a single 11–12 pixel dark horizontal seam with a broad flat jaw beneath. Confirmed ring attachment, trailing hair, braid past the collar and both map facings. Retained the previously corrected broad shoulder silhouettes and low stance, five-pixel wrist cleanup and centered wrestler. All 600 contour cases and all 76 old looks passed.",
+  "notes": "The first feminine bob and windswept designs tapered at the chin. On review with the owner, replaced only those two new plates from the sisters master, using orc-kindred as the anatomical reference. See first-fit, lineup-before, lineup-after and comparison. Both tusks now sit on a single 11–12 pixel dark horizontal seam with a broad flat jaw beneath. Confirmed ring attachment, trailing hair, braid past the collar and both map facings. Retained the previously corrected broad shoulder silhouettes and low stance, five-pixel wrist cleanup and centered wrestler. All 600 contour cases and all 76 old looks passed. Reviewed shoulder contact on all 337 loadouts. Repositioned the supporting arm for spear, staff. See the previous and final positions in additions/orc/cuff-fit.png.",
   "masters": {
     "orc-horizon": [
       "e8ccfec3033331be8d758c034445280e16a51e78a16b0c4216d5e47218711f30",
@@ -28,7 +28,7 @@
     "joins.png": "80e39636662cba0f9acb19c29f8aaea34b0ac0241c124177c1330070ab31f2c5",
     "details.png": "42327e4bc0ed8d49e6587413d7b9208da1aa5989b002e434d24dcb8ae6650b1b",
     "fitting.png": "09700dbdfa6b24dca837b5d27fd01b43188e8583eb8127bbdd55db14fa81024c",
-    "gm.png": "4a6bd60f224885ab0217b9ed35c162d69154195f20f55e76a25c807387a49361",
+    "gm.png": "499f99c27bf3886c6dfc767c0d575b4ca01774a6eb34ccc3604b8c11fef3615b",
     "editor-0.png": "822eddfcb8268d44d3655dba5c855c4c76c9fa016e0d537c43c92451a559e2c7",
     "editor-1.png": "f5cc44dfdf1ea68df472c91f15d581ee41527674486e68ea9c99a0c51f7fc11f",
     "portrait-0.png": "64896993b0c466ce68d4606d461140f4906dfe81aaa63d59f93b1c8a6fd0584f",
@@ -38,7 +38,7 @@
     "portrait-4.png": "db373065e250b928b03c69ac0d0933c1d173d3638ff5b75c2465c3917d4899c7",
     "portrait-5.png": "d209a90de2ee04732d1e3311a35f9aae9a3895f591df66f15716190e33b1fa5b",
     "portrait-6.png": "2c51a8653eb52feed1f55c10db2425e16a2ecf826a52140fd24cd8988cdf1086",
-    "portrait-7.png": "f8c4edf4c69d944c7b367b467678c541577561e6c50376db59da40065eea7155",
+    "portrait-7.png": "37d616aaec9c29d15ca4f9cf4c579e35609f118773464e719da3612d6f475140",
     "additions-masks.png": "591344e1c9c421a473a98837bc9ca545c101d0b638c7cae9abcca90e516f4b92",
     "contrast.png": "bfd57b6b76d4621f90b9aa87c738d4da66e469ce7fa35a32590718197a88e6a3",
     "tavern.png": "e5e43dd37f0120bae55860869234c41594c09b78eed34d1e831611602d901c53",
