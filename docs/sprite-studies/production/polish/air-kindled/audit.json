@@ -1,0 +1,11 @@
+{
+  "id": "air-kindled",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 7938,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 9,
+  "errors": {},
+  "sha256": "b698bf8f0b0dca7392ea19d1f76759c151ed76b3d74e594dd1e135ee753cbf23"
+}
