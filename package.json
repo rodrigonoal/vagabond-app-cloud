@@ -18,7 +18,7 @@
     "lint": "node scripts/check-boundaries.mjs",
     "test": "vitest run --exclude \"tests/e2e/**\"",
     "test:quick": "vitest run tests/play-draft.test.ts tests/gm-presentation.test.ts tests/gm-surface.test.ts --maxWorkers=1",
-    "test:integration": "npm run lint && npm run typecheck && npm test -- tests/integration tests/backup.test.ts tests/gm-table.test.ts tests/gm-presentation.test.ts tests/play-draft.test.ts tests/gm-surface.test.ts",
+    "test:integration": "npm run lint && npm run typecheck && npm test -- --maxWorkers=1 tests/integration tests/backup.test.ts tests/gm-table.test.ts tests/gm-presentation.test.ts tests/play-draft.test.ts tests/gm-surface.test.ts",
     "test:release": "npm run lint && npm run build && npm test && npm run test:e2e && npm run test:offline && npm run test:offline:league",
     "test:offline": "playwright test",
     "test:offline:league": "playwright test",
