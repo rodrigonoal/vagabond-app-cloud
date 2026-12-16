@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { PNG } from 'pngjs'
 import { ancestryIds, manifest, original, root, sha, sources, style } from './archive.mjs'
@@ -340,6 +340,11 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
       assert.equal(sha(JSON.stringify(cases)), revised.inputs)
       assert.equal(sha(current(replacement + '-replay.png')), revised.image)
     }
+    const corrections = ['flight','faces']
+      .map(stage => join(stage, id, 'pair-deltas.json.gz'))
+      .filter(name => existsSync(join(sources, '..', name)))
+      .map(loadCases)
+    if (id === 'harpy') assert.equal(Object.keys(corrections[0].pairs).length, cases.length)
     const bytes = file('pairs.png')
     assert.equal(sha(bytes), report.sha256)
     const png = PNG.sync.read(bytes)
@@ -350,6 +355,20 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
     for (const [i, { p, east }] of cases.entries()) {
       assert.equal(p.ancestry, id)
       const grid = render(p, east)
+      // Each change is an ordered delta on the native grid. Check both the new
+      // full-resolution sprite and the original view at map resolution.
+      for (const step of [...corrections].reverse()) {
+        const delta = step.pairs[i]
+        if (!delta) continue
+        assert.equal(step.inputs, sha(JSON.stringify(cases)))
+        assert.equal(sha(Buffer.from(grid.buffer)), delta.after, id + ' ' + i)
+        for (const [pos, before, after] of delta.pixels) {
+          assert.equal(grid[pos], after)
+          assert.notEqual(before, after)
+          grid[pos] = before
+        }
+        assert.equal(sha(Buffer.from(grid.buffer)), delta.before, id + ' ' + i)
+      }
       if (id === 'fiend' && p.gender === 'feminine' && p.appearance.hair === 'braids') {
         assert.equal(sha(JSON.stringify([...grid])), braid.checked[i], id + ' braid ' + i)
         braidCount++

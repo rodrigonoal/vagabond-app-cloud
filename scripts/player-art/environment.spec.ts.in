@@ -18,7 +18,8 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? []) {
       table.heroes = gmRepresentativeHeroes()
       for (const [i, hero] of table.heroes.entries()) {
         const sprite = hero.combat!.sprite!
-        sprite.ancestry = ancestry
+        const mixed = process.env.VAGABOND_MIXED && ancestry === 'harpy'
+        sprite.ancestry = mixed && i === 2 ? ['human','centaur','goblin'][scene] : ancestry
         const loadouts = [
           {right:'sword',left:'shield'}, {right:'bow',both:true}, {right:'knife',left:'axe'},
           {right:'staff'}, {right:'hammer',both:true}, {right:'crossbow',both:true},
@@ -38,6 +39,13 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? []) {
           hair: additions ? additions[(scene + i) % 2 as 0 | 1] : o.hair[(scene + i) % o.hair.length],
           beard: o.beard[(scene + i + 1) % o.beard.length],
           detail: o.detail[1 + (scene + i) % (o.detail.length - 1)],
+          ...(mixed && i < 2 && {
+            wingColor: (['coal','pearl','plum'] as const)[scene],
+            dye: (['coal','pearl','plum'] as const)[scene],
+            outfit: (['laurewind','light-armor','medium-armor','heavy-armor','robe','mantle'] as const)[scene * 2 + i],
+            hair: o.hair[5 - scene * 2 - i],
+            beard: 'none' as const,
+          }),
         }
       }
       const draft = generateGmTacticalDraft({
@@ -63,6 +71,8 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? []) {
         await page.getByRole('button', { name: 'Tática', exact: true }).click()
       const pixels = () => actors.evaluateAll((els: HTMLCanvasElement[]) => els.map(el => el.toDataURL()))
       const flat = await pixels()
+      if (process.env.VAGABOND_MIXED)
+        await page.locator('.gm-map-scroll').screenshot({ path: info.outputPath(ancestry, environment + '-flat.png') })
       await page.getByRole('button', { name: 'Diorama', exact: true }).click()
       await expect(grid).toHaveAttribute('data-diorama', 'true')
       await page.getByRole('button', { name: 'Ajustar e centralizar mapa' }).click()

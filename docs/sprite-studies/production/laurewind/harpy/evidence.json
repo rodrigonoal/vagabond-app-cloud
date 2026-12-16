@@ -1,0 +1,41 @@
+{
+  "id": "harpy",
+  "why": "Ren’s flying messenger wears a short open field vest with two broad cargo pockets. A narrow flying neckerchief passes outside the arm. Unlike the closed sky scout cowl, the breast panels leave a bright shirt front and the hem has no skirt or long coat tails.",
+  "feature": "Expedition vest",
+  "god": "The Seeker",
+  "notes": "Use Crosswind behind the original heads and Lowbank behind the four longer cuts. Keep the two vest panels and the sleeve dyes separate from the primary feathers and the bare gold shanks. A short scarf replaces a hanging cloak to keep clearance under the higher primaries. Reviewed mixed parties and full equipment coverage in flight/harpy.",
+  "masters": {
+    "harpy-laurewind": [
+      "667aea8223dae6f8036672f0780e11d3dad2ceeaf5a8641a4dfbe398282e9245",
+      "501a87f37cdab622a04a0cf9259032d008c61532e61246ba1220a9f37f6656d7"
+    ]
+  },
+  "recipeDigest": "8ed06a91f4e18843666b59bcce69a4fbf2112e51d6d914c4998734d2372005f8",
+  "images": {
+    "bodies.png": "452ae3307c73aef4c83f5d8ff48de4b4229f0cec2adc1c509c7a20eca252af50",
+    "screen.png": "af401d4cb24691758aad8d0952a36c4edefa3ac6e6b6cdb01516da1e106c60f7",
+    "joins.png": "defbc1a8335779ced3c4093baacb0801df085b8776b7188fdb2d8ec142f87c5a",
+    "map.png": "0d3ebfb705865f28cab8684ed18859db02f3c52a64c581f4c9e25ae2c2045f31",
+    "editor.png": "189a9bdda56bb541b2fecbf1a2a3b470b48786b8a3eec0ed913c4ddc7bae3d9e",
+    "raw.png": "7e49df75b4651fd9470ece1ad1695bad2b5f3feb82caa9175fae7b542adbda82",
+    "fitting.png": "dbf938aef3848d0f19ac781e6aed7d852b18914c635900a126ed6de419a9647a",
+    "details.png": "17bea2900ba4f339357d7b6e283658d611ba131cbcd42db1241512a33cc6ff1e",
+    "swatches.png": "88060c9f34bd7694d7c144a859145e854c6b754e570d2d6eb8fb1ede3c1ef41a",
+    "gm.png": "fc1a0a671aaa922d7cd32881a749b13d132e099aa91213cfba698429ec6552b6",
+    "dyes-0.png": "d55a4ca8664de024a057be6b4a66c7150e02d7181cd42f84e8916bf6affd474d",
+    "dyes-1.png": "2da80ef2a867d15fee2593051b5226038ec436f034f11ef2bdb94fde723ef681",
+    "editor-0.png": "34f031843431b535f166f5cb49015d519fc9e44e2c9ef9cf9b485d21e386bcec",
+    "editor-1.png": "866f8c2788e57c5932954833e81a7e1ef62f41b5ff545c86bda18e84b651b629",
+    "portrait-0.png": "9ad616ea6f4661a63128bcd18a05ca87a48790736a5dc342926e6599f7554750",
+    "portrait-1.png": "db4d603cbf11acc8923f3e6dd760061ffec10dac35d09518f59bab642f57468a",
+    "portrait-2.png": "ad42e022941c7d1d7c1c2ad2a1b505d6e11a7678d940514cbc7ff004607f7fc3",
+    "portrait-3.png": "1990e8520a76f34e2835d6890531e75b5c2aeac4bbc71409bbd5c463c9564183",
+    "portrait-4.png": "81800f738a0d11ddfb12aacd9df6054b2dddf997dc381dae8a13dbf684fc2491",
+    "portrait-5.png": "433e91c5fd899f3d6278b2c619494818c6ae8d0f2a2f9cdf7d741ad69894d65a",
+    "portrait-6.png": "13b85916ba5c937448f7da8071c5a0cde88b33e4c179610c143dce6d0190ddcd",
+    "portrait-7.png": "7c3f45d9ed2cba24b7389b87470341ef97edc595b210d5e3d6961c5c4677d3f3",
+    "tavern.png": "fc54024eea76ea966d039000958d8a53febfcbe9bd3019350b976e3f31d1b1ac",
+    "field.png": "52b8dc9a1d3bff5c26f715f5971697d5fd08bc739f5e56e4b0333b651116d39d",
+    "cave.png": "a7a537424be778487109f5fb63b831586a8d899dd5f3dd973668f98923c1e3a5"
+  }
+}

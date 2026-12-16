@@ -10,7 +10,8 @@
     "Compared all 14 garments with linked and independent wing colors in both facings. Checked the reset and saved editor portrait against both map facings.",
     "The old Aerie and Aegis sources put both feet and wing tips at equal height. The new Updraft pilot takes its hem direction and suspended rear foot from Air Kindled. Compare pilot-first and flight. Lowering the wing assembly four native pixels separates the high wing from the crest. The art director accepted flight before production.",
     "Tailwind completes the ordinary outfits and Skyguard supplies the suits. A separate feminine sheet restores distinct waist and skirt shapes. One illustrated sweep per base runs behind every garment and both raised wrists.",
-    "The Glide sheet replaces the eight previous upright portraits. See README.md for the head-only comparison, independent pigment checks and selection of the inclined neck fit. The diagonal gaps in the tuft and fan are the notches between locks on the master."
+    "The Glide sheet replaces the eight previous upright portraits. See README.md for the head-only comparison, independent pigment checks and selection of the inclined neck fit. The diagonal gaps in the tuft and fan are the notches between locks on the master.",
+    "Crosswind and Lowbank replace the tall sweep after testing six matching and contrasting palettes. Keep the low primaries behind the four longer and wider new Harpy plumes. The 87-pixel female high bank clears a one-pixel sampling hole between the top two primaries."
   ],
   "combinations": 5880,
   "browser": "  1 passed (29.6s)",
@@ -623,13 +624,13 @@
       "cell": 0,
       "size": [
         91,
-        72
+        56
       ],
-      "plate": "f5c4cfe0b4fb5b42cdc6d5a0af8b35e99a4ee70949e77386a03788bd0ab80f14",
-      "mask": "5ea411cb09fc505f137693fa972e6db41048d5d42a3b8f273f4ad9dcc26b0ba0",
+      "plate": "d74c460c77731f735dbb9799b9d13153fe76aec87fd8e610cc375a8af66a3ba7",
+      "mask": "6ba27b6495555b12acaffacd9b8497565f8f8df515610ec3d538ad7ba6fffcbd",
       "counts": {
-        "outline": 803,
-        "hair": 1716
+        "outline": 743,
+        "hair": 1342
       },
       "detached": [],
       "holes": [],
@@ -641,14 +642,52 @@
       "page": "accessories",
       "cell": 1,
       "size": [
-        89,
-        73
+        87,
+        54
       ],
-      "plate": "e96fdccd1efb83134982916045a66e87d567ccb55ca131aca913a0b7431dc484",
-      "mask": "181435dee1b102a51a8d4145a70092ecce727c27046f9095a71f855f8fa904d8",
+      "plate": "6cef43acb5952048ce7a3c239b788adde5b4a6952f516809af62c665413e57f1",
+      "mask": "f0baa7161d324810fc2b2e469d28fa12f75d04eea364418dd74fb6b79a8b27d4",
       "counts": {
-        "outline": 857,
-        "hair": 1889
+        "outline": 628,
+        "hair": 1007
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 18,
+      "page": "accessories",
+      "cell": 2,
+      "size": [
+        91,
+        33
+      ],
+      "plate": "b4a2f84b92488bd95d38e5753fb9776a96ddc6641ecb5ad49e03b991eb696ad8",
+      "mask": "385e89f546d4998b3e6d8f730388b9f82cfba42d9e49d91dae162b55da9a26ca",
+      "counts": {
+        "outline": 564,
+        "hair": 998
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "harpy",
+      "index": 19,
+      "page": "accessories",
+      "cell": 3,
+      "size": [
+        89,
+        31
+      ],
+      "plate": "3853605f79906715082bf3dd3c24611d3879b7703bd9a0bdafc2fb462d83f1e2",
+      "mask": "84e3e0efbef223f2029852c3dfb8179161941ded4f5f80e94171effc698954b1",
+      "counts": {
+        "outline": 573,
+        "hair": 789
       },
       "detached": [],
       "holes": [],

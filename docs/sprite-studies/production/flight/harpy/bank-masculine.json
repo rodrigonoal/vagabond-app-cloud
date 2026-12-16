@@ -1,0 +1,40 @@
+{
+  "gender": "masculine",
+  "colors": [
+    [
+      "plum",
+      "plum"
+    ],
+    [
+      "pearl",
+      "pearl"
+    ],
+    [
+      "coal",
+      "coal"
+    ],
+    [
+      "copper",
+      "copper"
+    ],
+    [
+      "sun",
+      "sun"
+    ],
+    [
+      "coal",
+      "ice"
+    ]
+  ],
+  "kits": 337,
+  "heads": 6,
+  "outfits": 9,
+  "perFacing": 109188,
+  "minWing": [
+    128,
+    45
+  ],
+  "minClaw": 28,
+  "errors": {},
+  "sha256": "cf90ed7c0b02d09bf1c4883267aa57c81adc675999fd7388f21c8b7179f620fa"
+}

@@ -47,7 +47,7 @@ export function pilot(src, result) {
 }
 
 export function updraft(src, recipe, result, reviewedKeys, align) {
-  const [left, right, scarf, skirt] = pilot(src, result)
+  const [, , scarf, skirt] = pilot(src, result)
   const png = src('-tailwind.png')
   result.mantleSource = sha(png)
   result.mantleBrief = sha(src('-tailwind.md').toString('utf8').replaceAll('\r', ''))
@@ -62,7 +62,26 @@ export function updraft(src, recipe, result, reviewedKeys, align) {
   const clothes = outfits.map((piece, i) => align(piece, recipe.centers[i]))
   for (const [slot, edits] of Object.entries(recipe.keys ?? {}))
     clothes[slot] = reviewedKeys(clothes[slot], edits, slot)
-  const wings = [left, right]
+  // A lower, more horizontal bank leaves sky between the mane and the
+  // primaries. Keep the two original airborne body anchors unchanged.
+  const source = src('-crosswind.png')
+  result.crosswindSource = sha(source)
+  result.crosswindBrief = sha(src('-crosswind.md').toString('utf8').replaceAll('\r', ''))
+  const wings = extract(source, {
+    columns: 2, rows: 1,
+    ratio: (i, w) => (i ? 87 : 91) / w,
+    material: (i, u, v, r, g) => feather(r, g),
+    color: () => '0',
+  })
+  const low = src('-lowbank.png')
+  result.lowbankSource = sha(low)
+  result.lowbankBrief = sha(src('-lowbank.md').toString('utf8').replaceAll('\r', ''))
+  wings.push(...extract(low, {
+    columns: 2, rows: 1,
+    ratio: (i, w) => (i ? 89 : 91) / w,
+    material: (i, u, v, r, g) => feather(r, g),
+    color: () => '0',
+  }))
   check(clothes)
   check(wings)
   result.civilian = sha(serialize(clothes))

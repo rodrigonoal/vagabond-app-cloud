@@ -444,8 +444,12 @@
         "updraft": "1a256b84d38e67ceaf397e0204f55e6a9ee82c045902ad8b5f6bde1b5339b18f",
         "mantleSource": "08eedff20cbbd0bd2d9ab5bc9a5d7e37031675caa790cd9ec1275b0c3e774547",
         "mantleBrief": "800a20949fa284cc9693f5c7a8c506289451bf67f4055e1fbefa512abf677da1",
+        "crosswindSource": "db1d5d89b2202d4c70eef08b8090437cda3291cd654abf7501cf6a7f72d3b92b",
+        "crosswindBrief": "a12ae03cc14cbf83c2a915da220fb797f2d066178ec5afd62347910fd51bfc3f",
+        "lowbankSource": "373520750c546a86ef49466e4eeeaeb3bce27b2ee819d8904be58953c3497bbe",
+        "lowbankBrief": "efb57dfe13a7b1ddd9400ced322190ce143462dbdfcc6c8c1337e86b0be4f902",
         "civilian": "efdb78f5c40d1675a9b19032828837e04563248e0c35f25156befaf127df9820",
-        "wings": "5053f93115e9869eaa3e6255a02256daea4d6c4d6627a79ac8ed7537031876be",
+        "wings": "02a203010f67a5293e4e8f2978d98cdb0c0fe517c9707666e6be0f9f3ba5e836",
         "headsSource": "de7fdd8eed2c5d50a674f5d890e7eefdfb9fd324b00329256b0072b5ed1cbe34",
         "headsBrief": "c1711b1bb3bd881ebedc29fadfa14d2e092f1dccaf336977d763ae4c5d7f7d44",
         "heads": "2b966bee6366d6ed87a6772c279a688bdfd761893a93c0e1871acf353bd903ab",
@@ -923,11 +927,11 @@
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 763,
+      "assets": 765,
       "byPage": {
         "heads": 232,
         "garments": 314,
-        "accessories": 33,
+        "accessories": 35,
         "gestures": 32,
         "beards": 96,
         "shared": 56

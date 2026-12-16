@@ -1,0 +1,24 @@
+{
+  "reference": "710d8e81",
+  "images": {
+    "bank-feminine-0.png": "6aa9f80c92595f0da1b02654bb7c81608a076afcbbe3d9ab36e46f8f1147fddf",
+    "bank-feminine-16.png": "2e48bd86c65dd5dcd93c22b9c0abfcafb1f079253013a0e0564740ab00a8d8aa",
+    "bank-feminine-24.png": "5b1d1f99ce9eba59d6f61b4926b7a506230dfaad734f39ac79c51555454979ec",
+    "bank-feminine-8.png": "b9d2419a2f150b2ae269e63a931829d14d7ec65d527a73c567f4651cfc5ace10",
+    "bank-feminine.json": "7887008f648843b432733f78b2d7cac46d8075b9e389b96ffa32b3cb67f6084c",
+    "bank-masculine-0.png": "113789738a918b6266cfef2ee7c018dd442fa1e15341ee17d55e70babab94121",
+    "bank-masculine-16.png": "a645777ec7c5ada88d4e638beb3d3d84924e3b88faf73e5198c63094888f05d6",
+    "bank-masculine-24.png": "a5c6a11541b49319f46b62f1e75eb6212f4640a1ede4f7298cb4b6627717553a",
+    "bank-masculine-8.png": "85f0e1c92d24771e6da3644b540d88ac96828f6f73610b638757adcdaad0e457",
+    "bank-masculine.json": "de65673b0f2ebf008953ebc875012d08dbc530c56b536d8c7dc65e2ebe0b3e16",
+    "baseflight.png": "eae265ec12b35336bb3cd8111245718a84117a848640e542342a1d1dad7d31c4",
+    "change.png": "6d3e41b013460053a69e60ae36ed4475d7fee89770ae6ed8e031fa4ad7619dca",
+    "mixed-cave-flat.png": "adfd561443a1c33498b748161096b6f58f8cbcdb3e18ae6114b7fbb2d1ddccbe",
+    "mixed-cave.png": "9f4d321e006c4c66ca43f5838bc31d2611d037849076640a9bdeec93f8addef8",
+    "mixed-field-flat.png": "b3e51aa695db616ba4924013c330b1ab0befc630845a0b44fa73696c44245b15",
+    "mixed-field.png": "3307fee475aa2768ad3a2a6aae92e47a609d884c620b9a7435fc6c24a1d44043",
+    "mixed-tavern-flat.png": "dc3cb4999b060b4b53d05b793fbca13c9a1b8a8cae9ba4d3800299c751ccec8b",
+    "mixed-tavern.png": "d437a6c7115ee60fb3169a89d50eaaa8bdb0b4d0e7127d16cfb0a0ea3813e117"
+  },
+  "notes": "Compare baseflight with change at 1x. The old upper primaries rose directly through the rear hair. Crosswind banks outward on the original heads. The second pass, Lowbank, opens the space behind the four larger cuts, including the high ponytail. Fixed head and talon registration, paired gloves and cuirasses use the existing landmarks. The flat and diorama samples include Human, Centaur and Goblin heroes with matching dark, light and plum feathers on Harpies. The 152 historic map cases replay with source-limited deltas. The 1,626 earlier registrations are preserved here for review."
+}

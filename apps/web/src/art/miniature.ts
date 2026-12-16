@@ -697,9 +697,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       ? painter(b, { ...pigments, 58: wing[0], 59: wing[0], 60: wing[1], 61: wing[2] }, occluded)
       : draw
     if (bird) {
-      // Both civilian and armored outfits share the same illustrated sweep.
-      const wings = tiles[feminine ? 17 : 16]
-      drawBody(wings, 48, 86, wings[0].length, wings.length, 0, 0.5, 1)
+      // Leave space behind the larger plumes. Both flight drawings use
+      // the same shoulder line, width and wing dyes across all outfits.
+      const low = addedCut >= 0
+      const wings = tiles[(low ? 18 : 16) + Number(feminine)]
+      drawBody(wings, 48, low ? 82 : 86, wings[0].length, wings.length, 0, 0.5, 1)
     }
     const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {
