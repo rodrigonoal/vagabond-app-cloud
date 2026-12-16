@@ -340,6 +340,26 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       bob: {rings: [14, 'eye', 14, 5], jewel: [0, 'eye', 14, 5, 7], paint: [6, 'eye', -6, 4, 6]},
     },
   ],
+  'orc': [
+    {
+      crest: {rings: [14, 'eye', 20, 6], paint: [4, 'eye', 9, 3, 7], scar: [8, 'eye', 9, 2, 7]},
+      buzz: {rings: [14, 'eye', 19, 8], paint: [4, 'eye', 9, 3, 7], scar: [8, 'eye', 9, 2, 7]},
+      crop: {rings: [14, 'eye', 22, 7], paint: [4, 'eye', 9, 3, 7], scar: [8, 'eye', 9, 2, 7]},
+      bare: {rings: [14, 'eye', 19, 7], paint: [4, 'eye', 9, 2, 7], scar: [8, 'eye', 9, 1, 7]},
+      braids: {rings: [14, 'eye', 19, 8], paint: [4, 'eye', 9, 3, 7], scar: [8, 'eye', 9, 2, 7]},
+      ringlets: {rings: [14, 'eye', 20, 7], paint: [4, 'eye', 9, 3, 7], scar: [8, 'eye', 9, 2, 7]},
+      mane: {rings: [14, 'eye', 19, 7], paint: [4, 'eye', 9, 4, 7], scar: [8, 'eye', 9, 3, 7]},
+      locs: {rings: [14, 'eye', 17, 7], paint: [4, 'eye', 9, 4, 7], scar: [8, 'eye', 9, 3, 7]},
+    },
+    {
+      braids: {rings: [14, 'eye', 19, 10], paint: [4, 'eye', 8, 3, 7], scar: [8, 'eye', 8, 3, 7]},
+      crest: {rings: [14, 'eye', 19, 6], paint: [4, 'eye', 9, 3, 7], scar: [8, 'eye', 9, 3, 7]},
+      crop: {rings: [14, 'eye', 17, 6], paint: [4, 'eye', 8, 3, 7], scar: [8, 'eye', 8, 3, 7]},
+      tied: {rings: [14, 'eye', 19, 5], paint: [4, 'eye', 10, 2, 7], scar: [8, 'eye', 10, 2, 7]},
+      bob: {rings: [14, 'eye', 17, 7], paint: [4, 'eye', 9, 3, 7], scar: [8, 'eye', 9, 3, 7]},
+      windswept: {rings: [14, 'eye', 15, 6], paint: [4, 'eye', 8, 2, 6], scar: [8, 'eye', 8, 2, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {

@@ -1,0 +1,25 @@
+{
+  "id": "orc",
+  "samples": 280,
+  "browser": 56,
+  "images": {
+    "before.json": "d89185ff669b450df7fce8d04216a091a4d84bf88595f20355b42601db0982f2",
+    "before.png": "11a10647d64ff2c3417225e8cf5ddcc3d63d16509fe50f36e3a0166f7ad7385a",
+    "native.json": "54cd31287917d778e2c9fc4b76d99e163eef89297bb05abb39aa58a626007a00",
+    "native.png": "9993105cac986bbe1fef5892e19f38ae3c4e4f7d15da9899d0b2cd328a3fb8f9",
+    "gm.png": "d7eca569afa4f0b423f31f40b83e41624d61d35be2de2c29f0fafd9951491aaa",
+    "masculine.png": "1fd1d566f2664ad974e84fedf491e55678287394a9ca5d5128f3a936cd47ee75",
+    "feminine.png": "3d56b29657fd90339d0c99fb0432746e0feb59acdd119a8b799ef2637c2f54a0"
+  },
+  "history": {
+    "additions": {
+      "inspection": "cbfe99d6fb53e6fb5c42cbb883a4299c7cd28c4edc1f6a15897fa4c61b55b35f",
+      "review": "376ce9acc73b6a0b2b47a05a17f69c9a02479d467094808cfc296c45d6e94549"
+    },
+    "laurewind": {
+      "inspection": "6a4f5d09ee3b26885e35e7d592c0284a8c73d38a6f1256e544e8a04514080d2d",
+      "review": "3b0267a95d57eeead7dc1974929948ce28b5f8e15b9234d542e08d9d1c5696b9"
+    }
+  },
+  "note": "The old hoop sat inside the cheek plane on two short ears and below the rim on tied hair. Moved the piercing to the visible edge of each of the 14 ears. Shortened stripes and scars between the iris and tusk, with a tighter fit under windswept hair."
+}
