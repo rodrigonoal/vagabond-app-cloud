@@ -6,7 +6,7 @@
     "renders": 85825,
     "changedPixels": 20272692
   },
-  "notes": "The quiff leaves the temple shorn, the wolf mane flows out past the ear, the two buns frame the crown, and the blunt bob is cut square to the jaw. All three painted horn profiles are fitted at the eyes. After checking the first draft against the standard stance, redrew both outfits to restore the wide planted feet and registered the separate tails below the mane. Stance across the bottom six rows now spans 51 and 47 pixels. Checked the colored spikes against the scales in both directions with both hands occupied, without any tail and with relaxed gloves. The strap and cowl change independently of the gloves.",
+  "notes": "The quiff leaves the temple shorn, the wolf mane flows out past the ear, the two buns frame the crown, and the blunt bob is cut square to the jaw. All three painted horn profiles are fitted at the eyes. After checking the first draft against the standard stance, redrew both outfits to restore the wide planted feet and registered the separate tails below the mane. Stance across the bottom six rows now spans 51 and 47 pixels. Checked the colored spikes against the scales in both directions with both hands occupied, without any tail and with relaxed gloves. The strap and cowl change independently of the gloves. Reviewed shoulder contact on all 337 loadouts. Repositioned the supporting arm for axe, spear, staff. See the previous and final positions in additions/draken/cuff-fit.png.",
   "masters": {
     "draken-horizon": [
       "1318fbc7d4399d1ee6cd19055d8344fade40b9ac07cc78962715dc44981aac14",
@@ -21,11 +21,11 @@
   "images": {
     "comparison.png": "7b66b7c70445d4d9bae8794456b697a4f62e1385256e005107eebe4c6aa18666",
     "raw.png": "c1b47fc9a61ca759aaf479ff36a07d78b17f1581650f0e82c1381c0c47900db3",
-    "joins.png": "8e89769a8c8db6261f80d95bea3790daa7118a8a167292f79ecd2cac24ef47c5",
+    "joins.png": "6744fc97b5bcefcfbce01541a5773f585e7baffdcebc57eb9757be2261580ef6",
     "details.png": "29eb27f7ac95290764767b92fc1c5a884797dad4b781f874710713c55807cf48",
-    "fitting.png": "9975449f7c30f0cd45c103d16f24a7ed3d0eae714386ed2cfcd7e9a5ba399945",
+    "fitting.png": "67fb42d4b9e64a7933d426c17e757ca0dc06a130d3afb873c662a7187679608f",
     "screen.png": "a39c7d8bfc11b912830c65515afabfcec4121136de37e81eb9e22ef8880da130",
-    "gm.png": "27a9ec21e5767044efb1bef09cefbe7f27a2258cbbd5b0c8211cd55ece3dac67",
+    "gm.png": "52b7b0e9d67c6d1e8111f07afcfb5d603a5871cbf2b26f7296ce0d7205eb40f0",
     "editor-0.png": "b6eece224d7e153d10f8a834bfcc3f0754bfa79ffd6c1f692a21a843dc6192b4",
     "editor-1.png": "5521d653a16033b858a24352eb4a484553ddefd650442c8b95d6e1d08cb60fe2",
     "portrait-0.png": "6d87424e45379c6f4bce5add7d0eae4e889c90ef73fccb1029881b5f3f698a2c",
@@ -35,7 +35,7 @@
     "portrait-4.png": "6c4d8e4ae1d6f82996265540392684997ce254e50c4bec7c542a08353c4f671e",
     "portrait-5.png": "f2d2f66eacfbbde2aea7ae82e771dc3348c7aa2b01764bab7c2e979bddeb8caa",
     "portrait-6.png": "80e3bf3d75c7c083a9fd25cc9cadc5c1e8224fc0f23c4ec84e87b54a2dae112b",
-    "portrait-7.png": "4ab580a642d426fc2a9557794baafae2eb6e4591857d5c7a9d136f4ed18cc317",
+    "portrait-7.png": "e34b7dd44406ca7b30ea49444d1b4d67f8be8297feea6297da086445f8747f36",
     "additions-masks.png": "c3d536d76b410de040133d874c0ba7f908e1c102c54aee0bce39c7d789e26429",
     "contrast.png": "b786157a87a859aea06e9fa982e671770d128c4ebdb5d53cb785723f355fce51",
     "tavern.png": "515ecbed7bb165734dc8ff5cd72372401bc76e8d4029fccef1fd7384d63ee19d",
