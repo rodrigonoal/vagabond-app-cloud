@@ -1,0 +1,11 @@
+{
+  "id": "human",
+  "stage": "full",
+  "perFacing": 53676,
+  "paired": 49032,
+  "lights": 9072,
+  "joins": 0,
+  "minimumContact": 8,
+  "errors": {},
+  "sha256": "6347225f026ee70e54de1c4c90b8967d5fba75803903c5c77dbc55186c840fc6"
+}

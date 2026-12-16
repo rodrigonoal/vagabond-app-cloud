@@ -1,0 +1,11 @@
+{
+  "id": "human",
+  "stage": "audit",
+  "perFacing": 10566,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 1620,
+  "minimumContact": 8,
+  "errors": {},
+  "sha256": "b45dcdfeea29540da30b897279cf10187c79778e59fa03f27d89ddbc8f9486f4"
+}
