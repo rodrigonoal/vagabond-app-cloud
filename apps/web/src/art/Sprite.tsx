@@ -1,3 +1,4 @@
+import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { nativeSize } from './miniature'
 import { lazy, Suspense, memo, useLayoutEffect, useRef } from 'react'
 import type { Portrait } from '@vagabond/domain/sprite'
@@ -13,11 +14,13 @@ export const Sprite = memo(function Sprite({
   portrait,
   id,
   variant,
+  facing,
   sample,
   east = false,
 }: {
   portrait?: Portrait
   id?: string
+  facing?: GmFacing
   variant?: number
   sample?: Sample
   east?: boolean
@@ -25,7 +28,7 @@ export const Sprite = memo(function Sprite({
   if (portrait) return <HeroSprite east={east} portrait={portrait} sample={sample} />
   return (
     <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
-      <CreatureSprite east={east} variant={variant} id={id ?? ''} />
+      <CreatureSprite facing={facing} east={east} variant={variant} id={id ?? ''} />
     </Suspense>
   )
 })
@@ -39,8 +42,8 @@ function HeroSprite({ portrait, sample, east }: { portrait: Portrait; sample?: S
     if (sample) return drawSample(ctx, portrait, sample)
     const brush = pixels(ctx)
     adventurer(brush, portrait)
-    brush.finish(east)
-    if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas)
+    const bounds = brush.finish(east)
+    if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas, bounds)
   }, [portrait, sample, east])
   return (
     <canvas

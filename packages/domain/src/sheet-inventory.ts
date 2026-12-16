@@ -345,10 +345,8 @@ export function planInventoryChange(state: Decisions, sheet: Character, change: 
     ...(whenEmpty(state.armor) && { armor: '' }), ...(whenEmpty(state.clothing) && { clothing: '' }),
     ...(whenEmpty(state.backpack) && { backpack: '' }),
     ...(whenEmpty(state.heldFocus) && { heldFocus: undefined, focusHand: undefined }),
+    ...(state.heldLights&&{heldLights:Object.fromEntries(Object.entries(state.heldLights).filter(([,v])=>v!==key||inPersonalInventory>0).filter(([,v],i)=>v!==key||i===0||state.heldLights?.left!==key||inPersonalInventory>1))}),
     ...(whenEmpty(state.heldInstrument) && { heldInstrument: undefined, instrumentHand: undefined }),
-    ...(state.heldLights && Object.values(state.heldLights).some(whenEmpty) && {
-      heldLights: Object.fromEntries(Object.entries(state.heldLights).filter(([, id]) => !whenEmpty(id))),
-    }),
     ...(removeDagger && { ritualDagger: undefined }),
     ...(daggerCopy !== undefined && dagger && daggerCopy !== dagger.copy && { ritualDagger: { ...dagger, copy: daggerCopy } }),
     ...(metal && item.metal === 'table' && { rulings: { ...state.rulings, [`metal-${key}`]: 'confirmed' } }),

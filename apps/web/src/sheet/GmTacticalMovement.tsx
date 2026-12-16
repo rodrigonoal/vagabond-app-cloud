@@ -9,7 +9,9 @@ import type { EncounterEdit, GmMovementLog, GmMovementMode, GmToken } from '@vag
 import { GmInspectorSection } from './GmParticipantInspector'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalMovement({ movement, token, edit, visible, show, measurement, measure, manage = false }: {
+import { boardLevels } from '@vagabond/domain/gm-relief'
+export function GmTacticalMovement({ board,movement, token, edit, visible, show, measurement, measure, manage = false }: {
+  board?:Parameters<typeof boardLevels>[0]
   movement: ReturnType<typeof gmParticipantMovement>; token?: GmToken; edit: EncounterEdit
   visible: boolean; show: (value: boolean) => void; measurement?: { point?: GmPoint }; measure: () => void
   manage?: boolean
@@ -29,7 +31,7 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
   const track = (change: Partial<GmMovementLog>) =>
     patch((marker) => ({ ...marker, movement: { ...marker.movement ?? newGmMovement(marker), ...change } }))
   const origin = token && (tracker?.enabled ? tracker.center ?? gmFootprintCenter(tracker.origin, token) : gmFootprintCenter(token))
-  const measured = measurement?.point && origin && gmMovementDistance(origin, measurement.point)
+  const measured = measurement?.point && origin && gmMovementDistance(origin, measurement.point,board&&boardLevels(board))
   const speed = effective === undefined ? t('Sem velocidade definida', 'Speed unspecified') : gmFormatMovement(effective, english)
   const movementSummary = tracker?.enabled && remaining !== undefined && effective !== undefined
     ? t('Restante', 'Remaining') + ' ' + gmFormatMovement(Math.max(0, remaining), english) + ' / ' + speed : speed

@@ -63,6 +63,7 @@ type Advice = {
   action: GmTacticalAction; timing: 'positioned' | 'approach' | 'manual'; targets: GmPotentialTarget[]
 }
 
+import { boardLevels } from './gm-relief'
 export function gmEnemyAdvice(encounter: GmEncounter, enemy: GmEnemy, targets: GmPotentialTarget[], actions = gmCreatureActions(enemy)) {
   if (enemy.hp === 0 || gmImmobile(enemy.conditions)) return
   const actor = linkedToken(encounter, { type: 'creature', id: enemy.id })
@@ -84,9 +85,10 @@ export function gmEnemyAdvice(encounter: GmEncounter, enemy: GmEnemy, targets: G
     const range = action.range
     if (!actor || !range || encounter.grid?.mode === 'hex') return { action, timing: 'manual', targets: candidates }
     const needsPlacement = range.centered === 'chosen' || range.area === 'cone' || range.area === 'line'
-    const positioned = candidates.filter(({ token }) => token && gmInGeometricRange(actor, token, range))
+    const at=boardLevels(encounter)
+    const positioned = candidates.filter(({ token }) => token && gmInGeometricRange(actor, token, range,at))
     if (positioned.length) return { action, timing: needsPlacement ? 'manual' : 'positioned', targets: positioned }
-    const possible = candidates.filter(({ token }) => token && positions().some((point) => gmInGeometricRange(point, token, range)))
+    const possible = candidates.filter(({ token }) => token && positions().some((point) => gmInGeometricRange(point, token, range,at)))
     if (possible.length) return { action, timing: 'approach', targets: possible }
     const unplaced = candidates.filter(({ token }) => !token)
     if (unplaced.length) return { action, timing: 'manual', targets: unplaced }

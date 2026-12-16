@@ -7,3 +7,6 @@ export function gmSeededRandom(seed: number) {
     return ((bits ^ bits >>> 14) >>> 0) / 4294967296
   }
 }
+export function gmLayerSeed(seed: number, revision: number, layer: number) {
+  return (seed ^ Math.imul(0x9e3779b9, layer + 1) ^ Math.imul(revision, 0x85ebca6b)) >>> 0
+}

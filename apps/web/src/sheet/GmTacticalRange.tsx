@@ -23,8 +23,10 @@ const perkCatalog = new Map(perks.map((perk) => [perk.id, perk]))
 const spellCatalog = new Map(spells.map((spell) => [spell.id, spell]))
 const weaponCatalog = new Map(equipment.filter(({ weapon }) => weapon).map(({ original, weapon }) => [original, weapon!]))
 
-export function GmTacticalRange({ actions, action, actor, targets, nameOf, delivery, selectAction, selectDelivery, aiming, aim,
+import { boardLevels } from '@vagabond/domain/gm-relief'
+export function GmTacticalRange({ board,actions, action, actor, targets, nameOf, delivery, selectAction, selectDelivery, aiming, aim,
   conditions, blocked, recharging, locked, showTest = true, aimOutOfRange, areaShared, toggleSharedArea }: {
+  board:Parameters<typeof boardLevels>[0]
   actions: readonly GmTacticalAction[]; action?: GmTacticalAction; actor?: GmToken; targets: readonly GmToken[]
   nameOf: (target: GmToken) => string; delivery: DeliveryId; selectAction: (id: string) => void
   selectDelivery: (id: DeliveryId) => void; aiming: boolean; aim: () => void
@@ -72,7 +74,7 @@ export function GmTacticalRange({ actions, action, actor, targets, nameOf, deliv
           <small className="gm-tactical-note">{t('Alvos geométricos nas posições atuais. Confirme visibilidade, cobertura, audição e demais requisitos.',
             'Geometric targets at current positions. Confirm visibility, cover, hearing and other requirements.')}</small>
           {targets.length ? <ul className="gm-tactical-targets">{targets.map((target) => <li key={target.id}>
-            {nameOf(target)} · {gmFormatMovementGrid(gmActionDistance(actor, target), english)}
+            {nameOf(target)} · {gmFormatMovementGrid(gmActionDistance(actor, target,boardLevels(board)), english)}
           </li>)}</ul> : <small className="quiet">{t('Nenhum marcador na área atual.', 'No markers in the current area.')}</small>}
         </>}
       </GmInspectorSection>}

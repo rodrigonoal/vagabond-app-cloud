@@ -1,5 +1,6 @@
 import { creatureVariants, gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import type { GmFootprintFamily, gmFootprintTemplates } from '@vagabond/rulebook/gm-footprint-templates'
+import { boardLevels } from './gm-relief'
 import { gmFootprintDistance } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import { gmFacings, gmTokenFacing, gmTurnFacing } from './gm-facing'
@@ -172,8 +173,9 @@ export function gmFlankers(board: GmEncounter, target: GmToken, heroes: readonly
   if (board.grid?.mode === 'hex') return []
   const targetSize = gmProfileSize(gmHeroForm(board, target.heroId))
   const size = targetSize ? gmSizes.indexOf(targetSize) : gmTokenSize(target, board.enemies, heroes)
+  const at=boardLevels(board)
   const eligible = board.tokens.filter((token) => gmOpposingTokens(token, target) &&
     board.enemies.find(({ id }) => id === token.enemyId)?.hp !== 0 && heroes.find(({ id }) => id === token.heroId)?.hp !== 0 &&
-    gmFootprintDistance(token, target, false) <= 1 && size <= gmTokenSize(token, board.enemies, heroes) + 1)
+    gmFootprintDistance(token, target, false,at) <= 1 && size <= gmTokenSize(token, board.enemies, heroes) + 1)
   return eligible.length >= 2 ? eligible : []
 }

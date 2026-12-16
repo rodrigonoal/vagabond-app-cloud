@@ -4,7 +4,7 @@ type Plan = Parameters<NonNullable<Recipe['compose']>>[0]
 
 // Keep the edge groves connected to the outside of the clearing. Tree crowns
 // overlap, but the path between the two openings passes below the tents.
-export function camp({ columns: w, rows: h, shape, detail, pick, place, region }: Plan, snow = false) {
+export function camp({ condition, density, columns: w, rows: h, shape, detail, pick, place, region }: Plan, snow = false) {
   const east = shape() < 0.5
   const fire = Math.floor(w / 2) + (east ? 1 : -1)
   const hearth = Math.floor(h * 0.53) + Math.floor(shape() * 2)
@@ -34,13 +34,13 @@ export function camp({ columns: w, rows: h, shape, detail, pick, place, region }
   place('log', fire + 2, hearth)
   for (let x = 0; x < w; x++) {
     if (x >= fire - groove && x <= fire + 1) continue
-    tree(x, 0, x % 3 === 0)
+    if (x < 2 || x >= w-2 || shape() < .65) tree(x, x < 2 ? 0 : Math.floor(shape()*2), x % 3 === 0)
     if (x < 2 || x >= w - 2) tree(x, 1, x === 1)
   }
   for (const side of [0, 1]) {
     const edge = (x: number) => (side ? w - 1 - x : x)
     const entrance = side ? right : left
-    for (let y = 2; y < entrance - 1; y++) tree(edge(0), y, y % 3 === 0)
+    for (let y = 2; y < entrance - 1; y++) if(shape() < .72) tree(edge(0), y, y % 3 === 0)
     if (entrance > 4) tree(edge(1), entrance - 2, true)
     // The front copse is cut down to scrub along the trail.
     const n = 2 + Math.floor(shape() * Math.max(1, w * 0.22))
@@ -54,6 +54,22 @@ export function camp({ columns: w, rows: h, shape, detail, pick, place, region }
     if (detail() < 0.7 && y < hearth) place('sacks', x < fire ? x : x + 1, y + 1)
   }
   place('stump', fire + (east ? -2 : 2), hearth + 3)
+  // Keep the fire visible between the log seats. Bedding lies in the tent aprons.
+  place('cookpot', fire - 1, hearth, 'free')
+  place('firewood', fire + 2, hearth + 1, 'free')
+  for (const [x, y] of pitches.slice(0, 2)) {
+    if (place('bedroll', x, y + 1, 'free', x > fire)) break
+  }
+  place(snow ? 'slush' : 'puddle', low ? 1 : w - 3, low ? left : right)
+  for(let x=2;x<w-2;x+=4){
+    if(detail()<density)tree(x,0,x<fire)
+    if(detail()<density)place(snow?'drift':'bush',x,h-2,'difficult')
+  }
+  const stock = east ? 2 : w - 5
+  if (condition==='occupied' || detail()<density) place('cart',stock,1)
+  place(condition==='abandoned' ? 'openTrunk' : 'crate', stock, 2)
+  if (condition==='damaged') place('rubble',stock+1,2,'difficult')
+  else if(detail()<density) place('coil',stock+1,2,'free')
   region(
     (x, y) =>
       Math.abs(y - trail(x)) <= Number(x % 4 !== 1) ||
@@ -67,7 +83,7 @@ export function camp({ columns: w, rows: h, shape, detail, pick, place, region }
 
 // Two scalloped chambers eroded into one mass, with a displaced throat.
 // Each buttress is a single deep bed with a painted lip, even on large maps.
-export function cavern({ columns: w, rows: h, shape, detail, pick, place, passage, region }: Plan) {
+export function cavern({ density, columns: w, rows: h, shape, detail, pick, place, passage, region }: Plan) {
   const neck = 6 + Math.floor(shape() * (w - 13))
   const center = Math.floor(h / 2)
   const bend = shape() < 0.5 ? -1 : 1
@@ -116,21 +132,37 @@ export function cavern({ columns: w, rows: h, shape, detail, pick, place, passag
   }
   const lake = wide ? 2 : w - 6
   const far = wide ? w - 5 : 2
-  place('tarn', lake, center - 1, 'difficult')
-  place('tarn', far, center - 1, 'difficult', true, [3, 3])
+  if (!place('tarn', lake, center - 1, 'difficult'))
+    place('tarn', lake, center - 1, 'difficult', false, [3, 2])
+  const fissure = north[far]+1
+  place('amethyst', far, fissure)
+  place('crystal', far+1, fissure-1, 'free', true)
+  place('scree', far+1, fissure, 'difficult')
   place('crystal', 1, north[1])
   place('stalagmite', w - 2, north[w - 2])
   place('amethyst', neck - 2, north[neck - 2])
+  // Use the inner bank when the outer lip abuts the cutaway.
+  if (!place('slush', far, center + 2)) place('slush', far + (wide ? -1 : 1), center + 2)
+  place('flotsam', lake + 1, south[lake + 1] - 1, 'difficult', wide)
+  place('scree', lake, center - 2, 'free')
+  place('crystal', lake + 1, north[lake + 1], 'free', true)
+  place('rubble', neck + 2, north[neck + 2], 'difficult')
   place('scree', neck + 2, south[neck + 2] - 1, 'free')
+  for(let x=3;x<w-2;x+=4){
+    if(detail()<density&&south[x]-north[x]>6){
+      place(pick({stalagmite:2,amethyst:1}),x,north[x])
+      place('scree',x,south[x]-1,'difficult')
+    }
+  }
   region(
-    (x, y) => Math.hypot((x - lake - 1.5) * 0.8, y - center) < 2.5 || Math.hypot(x - far - 1, y - center) < 2.2,
+    (x, y) => Math.hypot((x - lake - 1.5) * 0.8, y - center) < 2.5 || Math.hypot(x - far, (y - fissure)*1.5) < 1.8,
     'ice',
     undefined,
   )
 }
 
 // The tactical beam varies independently of the continuous painted rail.
-export function vessel({ columns: w, rows: h, shape, detail, pick, place, region }: Plan, fishing = false) {
+export function vessel({ density, columns: w, rows: h, shape, detail, pick, place, region }: Plan, fishing = false) {
   const cy = Math.floor(h / 2)
   const reach = Math.min(fishing ? 4 : 6, cy - 3) - Number(shape() < 0.35)
   const taper = Math.floor(w * (0.26 + shape() * 0.15))
@@ -175,10 +207,29 @@ export function vessel({ columns: w, rows: h, shape, detail, pick, place, region
     place('sacks', mast - 1, upper + 2)
     if (detail() < 0.7) place('crate', fore + 1, upper + 2)
   }
+  // Keep a working lane between the capstan and hatch, even on a narrow deck.
+  place('reel', 5, cy - 1)
+  place('coil', 5, cy, 'free')
+  place('puddle', w - 7, cy + 1)
+  place(fishing ? 'fishTub' : 'barrel', 4, cy + 2)
+  place('coil', w - 4, cy, 'free', true)
+  if (fishing) place('fishTub', w - 6, cy - 1)
+  else {
+    place('ledger', 4, upper + 1, 'free')
+    place('trolley', aft ? 5 : fore - 1, cy + reach - 1, 'solid', aft)
+  }
+  // The boarding plank ends at the tender, outside the gunwale.
+  const berth=cy+beam(gate)+1
+  if(berth+1<h)place('skiff',gate-1,berth,'free',aft)
+  if(detail()<density){
+    place('coil',gate-1,berth-2,'free')
+    place(fishing?'fishTub':'chest',mast+1,upper+2)
+    if(w>22)place('cargo',fore-2,cy-2)
+  }
   region(water, 'sea', 'water', () => 'hull')
 }
 
-export function harbour({ columns: w, rows: h, shape, pick, place, region, passage }: Plan) {
+export function harbour({ density, columns: w, rows: h, shape, pick, place, region, passage }: Plan) {
   const quay = Math.max(5, Math.round(h * 0.25)) + Math.floor(shape() * Math.max(2, h * 0.14))
   const left = 1 + Math.floor(shape() * 2)
   const width = Math.max(3, Math.floor(w / 7), passage)
@@ -225,11 +276,23 @@ export function harbour({ columns: w, rows: h, shape, pick, place, region, passa
     place('bollard', landing, quay + 2)
     place('creel', landing, quay + 1)
   } else if (w > 18) place('floes', Math.floor(w / 2) - 1, quay, 'free')
+  place('trolley', left + 5, 2)
+  place('fishTub', left, quay + 1)
+  place('puddle', left + 1, quay + 2)
+  place('reel', right + width - 1, quay + 1)
+  place('coil', right + width - 1, quay + 2, 'free')
+  place('slush', right - 3, 3)
+  if(shape()<density){
+    place('sacks',left,3)
+    place('pierLamp',right+1,3)
+    if(end-quay>6)place('bollard',long?left:right+width-1,end-4)
+    if(w>21)place('cargo',Math.floor(w/2)-1,0)
+  }
   region(water, 'sea', 'water', (x, y) => (y === shore(x) ? 'ice-shelf' : 'wharf'))
   region((x, y) => y < shore(x), 'frost', undefined)
 }
 
-export function street({ columns: w, rows: h, shape, detail, pick, place, row, region }: Plan) {
+export function street({ density, columns: w, rows: h, shape, detail, pick, place, row, region }: Plan) {
   const west = shape() < 0.5
   const north = 6 + Math.floor(shape() * (w - 14))
   const south = Math.max(4, Math.min(w - 7, north + (west ? 1 : -1) * (2 + Math.floor(shape() * 3))))
@@ -270,7 +333,18 @@ export function street({ columns: w, rows: h, shape, detail, pick, place, row, r
   place('snow-stall', annex, h - 3, 'solid', !west)
   place(pick({ crate: 1, sacks: 2 }), annex + Number(west), h - 2)
   place('bench', west ? w - 4 : 2, h - 3)
-  if (detail() < 0.65) place('drift', yard, 2, 'free')
+  place('flour', shop + Number(west), 4)
+  place('fishTub', annex + Number(!west), h - 2)
+  place('trolley', yard, 5, 'difficult', west)
+  place('firewood', west ? w - 3 : 1, h - 2, 'free')
+  place('slush', north, cross)
+  place('puddle', annex, h - 4)
+  if (detail() < density) place('drift', yard, 2, 'free')
+  for(let x=2;x<w-3;x+=4){
+    if(Math.abs(x-south-1)<3||detail()>density)continue
+    place(pick({'snow-stall':3,cart:1}),x,h-3)
+    place(pick({crate:1,barrel:2,creel:1}),x,h-2)
+  }
   region(
     (x, y) =>
       Math.abs(y - cross) <= 1 ||

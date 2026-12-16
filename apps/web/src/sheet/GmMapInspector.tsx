@@ -87,11 +87,14 @@ export const GmMapLegend = memo(function GmMapLegend({ tokens, geometry, publicV
 })
 
 export function GmMapInspector<T extends GmMapItem>({ tokens, inspection, hex = false, onChange, onClose, rules, reference,
-  referenceModes, onMode, getLabel, onEdit, onRemove, onLock, locked, onParticipant, areas, publicView = false }: {
+  surface,ground,discovery, referenceModes, onMode, getLabel, onEdit, onRemove, onLock, locked, onParticipant, areas, publicView = false }: {
   tokens: readonly T[]; inspection: GmMapInspection; hex?: boolean; onChange: (selection: GmMapInspection) => void; onClose: () => void
   rules?: GmMapInspectorRules; reference?: string; referenceModes?: GmMapInspectorRules['movementMode'][]
   onMode?: (mode: GmMapInspectorRules['movementMode']) => void; getLabel?: (item: T) => string
   onEdit?: (item: T) => void; onRemove?: (item: T) => void; onLock?: (item: T) => void; locked?: (item: T) => boolean
+  surface?:import('@vagabond/domain/gm-relief').GmReliefCell
+  ground?: React.ReactNode
+  discovery?: React.ReactNode
   onParticipant?: (item: T) => void; publicView?: boolean; areas?: readonly InspectionArea[]
 }) {
   const t = useT()
@@ -102,6 +105,7 @@ export function GmMapInspector<T extends GmMapItem>({ tokens, inspection, hex = 
   const markedAreas = useMemo(() => hex ? [] : gmInspectableAreas(areas ?? [], point), [areas, point.x, point.y, hex])
   const markedArea = markedAreas.find((area) => area.id === id)
   const type = item ? gmMapSemantic(item) : markedArea ? 'area' : 'normal'
+  const deck=type==='water'&&surface?.material==='bridge'
   const state = item && (!publicView || item.terrain || item.mapRole)
     ? gmMapElementRules(item, rules ?? noSpecialMovement) : undefined
   const count = item ? gmFootprintCells(item, hex).length : 1
@@ -143,14 +147,14 @@ export function GmMapInspector<T extends GmMapItem>({ tokens, inspection, hex = 
     </ChoiceField>}
     <div className="gm-map-inspector-facts">
       <span>{semanticName(type)}{!markedArea && ` · ${item?.width ?? 1} × ${item?.height ?? 1} · ${count} ${t('cél.', 'cells')}`}</span>
-      <span>{descriptions[type]}</span>
+      <span>{deck?t('Água sob a ponte. A travessia usa o piso da ponte.','Water below the bridge. Movement uses the deck.'):type==='normal'&&surface?t('Consulte os acessos abaixo.','Check the access routes below.'):descriptions[type]}</span>
       {reference && <span>{t('Referência', 'Reference')} · {reference}{rules?.movementMode && ` · ${modes.get(rules.movementMode)}`}</span>}
       {reference && onMode && referenceModes && referenceModes.length > 1 && <ChoiceField className="field" label={t('Tipo de movimento', 'Movement type')}>
         <Selection value={rules?.movementMode} onChange={(id) => onMode(id as GmMapInspectorRules['movementMode'])}>
           {referenceModes.flatMap((id) => id ? [<ChoiceOption key={id} value={id}>{modes.get(id)}</ChoiceOption>] : [])}
         </Selection>
       </ChoiceField>}
-      {(type === 'normal' && !publicView || state && type !== 'creature') && !hex && <span>
+      {(type === 'normal' && !publicView || state && type !== 'creature') && !hex && !deck && (!surface||state?.wall||state?.difficult) && <span>
         {state?.blocked ? t('Passagem bloqueada. Movimento em Fase pode atravessar.', 'Passage blocked. Phase can pass through.')
           : state?.wall ? t('Fase pode atravessar. Terminar aqui não é um destino legal.', 'Phase can pass through. Ending here is not a legal destination.')
           : state?.difficult ? t('Travessia com custo dobrado.', 'Traversal costs double.')
@@ -164,6 +168,8 @@ export function GmMapInspector<T extends GmMapItem>({ tokens, inspection, hex = 
       {['wall', 'barrier', 'obstacle', 'difficult', 'magical', 'water', 'climb'].includes(type) &&
         <small>{t('Regras · Velocidade, terreno e ocupação (Alpha 5)', 'Rules · Speed, terrain and spaces (Alpha 5)')}</small>}
     </div>
+    {ground}
+    {discovery}
     {item && (onEdit || onRemove || onLock || onParticipant && type === 'creature') && <div className="gm-map-inspector-actions">
       {onEdit && <button className="gm-button" type="button" onClick={() => onEdit(item)}>{t('Editar elemento', 'Edit element')}</button>}
       {onRemove && <button className="gm-button" type="button" onClick={() => { onRemove(item); onChange({ point }) }}>{t('Retirar elemento', 'Remove element')}</button>}

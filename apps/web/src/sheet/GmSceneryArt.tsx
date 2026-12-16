@@ -8,7 +8,8 @@ import { gmFootprintHasCell } from '@vagabond/domain/gm-grid'
 
 // Derive orientation from the actual neighbours after edits and drags.
 // Width and ground contact are independent of the mechanical rectangle.
-export function furnishing(token: GmToken, furniture: GmToken[]) {
+type Furniture = Pick<GmToken,'scenery'|'x'|'y'|'height'|'width'|'mirrored'|'footprint'>
+export function furnishing(token: Furniture, furniture: Furniture[]) {
   const { x, y, scenery, width = 1, height = 1 } = token
   const near = (dx: number, dy: number, id: GmSceneryId) =>
     furniture.some(other => other.scenery === id && gmFootprintHasCell(other,{ x:x+dx,y:y+dy }))
@@ -18,9 +19,11 @@ export function furnishing(token: GmToken, furniture: GmToken[]) {
   if ((scenery==='glacier'||scenery==='grotto'||scenery==='serac')&&width>=2)
     return plate(scenery,width+.40,gmScenery[scenery].height/gmScenery[scenery].width)
   if (scenery === 'chair') {
+    const ring=furniture.find(t=>t.scenery==='circusRing'&&y>=t.y&&y<=t.y+(t.height??1))
+    if(ring)return plate('seat-side',.62,40/31,x>ring.x)
     if (near(1,0,'table')) return plate('seat-side',.51,40/31,false,.35)
     if (near(-1,0,'table')) return plate('seat-side',.51,40/31,true,-.35)
-    if (near(0,-1,'table')) return plate('seat-back',.45,40/28)
+    if (near(0,-1,'counter') || near(0,-1,'table') || near(0,-1,'ledger') || near(0,-1,'toolBench')) return plate('seat-back',.45,40/28)
   }
   if (scenery === 'table') return height > width ? plate('feast-end',.94,74/53) :
     (x+y)%3 ? plate('feast',1.80,39/76) : plate('table',1.55,43/60)
@@ -42,6 +45,34 @@ type Props = {
 export function GmSceneryArt({ id, mirrored, faded, point, layout, variant }: Props) {
   const { x, y, width = 1, height = 1 } = point
   const key = (dx: number, dy: number) => (x + dx) + ',' + (y + dy)
+  // Natural cut edges occupy a whole run, with only the exposed face upright.
+  if((id==='boulder'||id==='broken')&&(width>1||height>1)){
+    // Stagger the existing plates over the rock bed. A vertical return
+    // needs exposed stone up its length, not only at the south end.
+    const courses = id === 'broken' ? 1 : Math.ceil(height / (width === 1 ? 1.25 : 2))
+    const count = Math.ceil(width / 2)
+    return <span aria-hidden="true" className="gm-rock-bed" data-shallow={height<=2||undefined} style={{opacity:faded?.35:1}}>
+      {Array.from({ length: courses * count }, (_,i) => {
+        const col = i % count, row = Math.floor(i / count)
+        const phase = (x + 3*y + width + row*2 + col*3) % 7
+        const plate = id === 'broken' ? id : row === 0 && y === 0 && phase < 4 ? 'ridge' :
+          width === 1 && phase < 3 ? 'ridge' : 'boulder'
+        const scale = id === 'broken' ? 106 : 103 + phase * 2
+        return <img key={i} alt="" draggable={false} src={'/environment/'+plate+'.png'}
+          style={{width: scale/count+'%', left: (100*col+(100-scale)/2)/count+'%',
+            bottom: 100*(courses-row-1)/courses+'%', transform: phase%2?'scaleX(-1)':undefined}}/>
+      })}
+    </span>
+  }
+  if (id==='tracks'||id==='engine'){
+    const rail=<span className="gm-deck" aria-hidden="true" style={{
+      backgroundImage:'url("/environment/tracks.png")',backgroundSize:cells(3)+' 100%',backgroundRepeat:'repeat-x',
+    }} />
+    if(id==='tracks')return rail
+    return <>{rail}<img alt="" className="gm-prop-art" draggable={false} src="/environment/engine.png"
+      style={{width:cells(gmScenery.engine.width),opacity:faded?.3:undefined,
+        transform:'translate(-50%, -100%) scaleX('+(mirrored?-1:1)+')'}}/></>
+  }
   const deck = (dx: number, dy: number) => layout.decks.has(key(dx, dy))
   if (id === 'deck' || ((id === 'bridge' || id === 'footbridge') &&
     (deck(-1,0) || deck(width,0) || deck(0,-1) || deck(0,height)))) {

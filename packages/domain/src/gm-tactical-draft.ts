@@ -1,3 +1,8 @@
+import {generateTerrain} from './gm-terrain-plan'
+import { gmLayerSeed as bits } from './gm-generation-random'
+import { generateDiscoveries, normalDiscoveries } from './gm-discoveries'
+import type { DiscoverySettings } from './gm-discoveries'
+import { syncDiscoveryHosts } from './gm-discovery-state'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-threat'
 import { feetPerSquare } from './distance'
@@ -12,7 +17,7 @@ import { gmRepresentativeHeroes } from './gm-generation-party'
 import { gmSeededRandom } from './gm-generation-random'
 import { gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap } from './gm-grid'
 import { gmMapSemantic } from './gm-map-semantics'
-import { gmParticipantMovement } from './gm-movement'
+import { gmParticipantMovement, gmSquareVisibility } from './gm-movement'
 import { judgeGmMovementEconomy } from './gm-movement-judge'
 import type { GmPlanningAreaCoverage } from './gm-movement-judge'
 import { gmEnemyZone } from './gm-opposition'
@@ -29,6 +34,7 @@ export type GmTacticalDraftRequest = {
   seed: number; heroes: readonly GmHero[]; size: typeof gmDraftSizes[number]
   distance: typeof gmDraftDistances[number]; mode: typeof gmDraftModes[number]; layout: GmLayoutControls
   manual?: readonly GmCreatureOrder[]; composition?: GmCompositionRequest; locale?: 'pt' | 'en'
+  discoveries?: DiscoverySettings
   source?: GmEncounter; useExisting?: boolean; locked?: readonly number[]
   regenerate?: typeof gmRegenerationLayers[number]; revision?: number
 }
@@ -95,11 +101,8 @@ function totalThreat(enemies: GmEncounter['enemies']) {
 function sourceDraft(source: GmEncounter) {
   // A preparation is a new encounter. Session counters, combat state and imported assets stay with their existing owners.
   return { ...newEncounter(1), columns: source.columns, rows: source.rows, grid: source.grid,
-    gridStyle: source.gridStyle, surface: source.surface, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays }
-}
-
-function bits(seed: number, revision: number, layer: number) {
-  return (seed ^ Math.imul(0x9e3779b9, layer + 1) ^ Math.imul(revision, 0x85ebca6b)) >>> 0
+    gridStyle: source.gridStyle, surface: source.surface, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays,
+    ...(source.discoveries && { discoveries: source.discoveries }) }
 }
 
 function formFor(request: GmTacticalDraftRequest) {
@@ -116,15 +119,19 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
   const random = gmSeededRandom(seed)
   const tokens = [...board.tokens]
   const recipe = recipeFor(request.layout.environment,request.layout.variant)
-  const walls = tokens.filter((token) => ['wall', 'barrier', 'obstacle'].includes(gmMapSemantic(token)) ||
+  const walls = tokens.filter((token) => recipe && (token.mapRole==='opening' || token.scenery && gmScenery[token.scenery].layer!=='floor' && !token.terrain) || ['wall', 'barrier', 'obstacle'].includes(gmMapSemantic(token)) ||
     request.layout.environment === 'tavern' && (token.scenery || token.mapRole === 'opening'))
   const screens = recipe ? walls.flatMap(t=>{
     if (!t.scenery) return []
     const art = gmScenery[t.scenery]
+    if(art.layer==='floor')return []
     const cx = t.x + (t.width ?? 1)/2
     const base = t.y + (t.scenery==='ledge'?1:t.height ?? 1)
     return [{left:cx-art.width/2,right:cx+art.width/2,top:base-art.height/.58,base}]
   }) : []
+  const sees = recipe && gmSquareVisibility(board)
+  const unsafe=new Set(board.relief?.filter(c=>!c.walkable).map(c=>c.y*board.columns+c.x))
+  const decks=new Set(board.relief?.filter(c=>c.material==='bridge'||!c.walkable).map(c=>c.y*board.columns+c.x))
   const water = tokens.filter((token) => token.terrain === 'water')
   const entries = tokens.filter((token) => token.mapRole === 'opening')
   const length = spec.rotated ? board.rows : board.columns
@@ -179,8 +186,9 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
         const candidate = { ...footprint, x, y }
         if (walls.some((token) => gmFootprintsOverlap(token, candidate)) ||
           pawns.some((token) => gmFootprintsOverlap(token, candidate))) continue
+        if(unsafe.size&&gmFootprintCells(candidate).some(p=>unsafe.has(p.y*board.columns+p.x)))continue
         if (recipe && !aquatic && water.some(t=>gmFootprintsOverlap(t,candidate))) continue
-        if (aquatic && !gmFootprintCells(candidate).every((point) => water.some((token) => gmFootprintHasCell(token, point)))) continue
+        if (aquatic && !gmFootprintCells(candidate).every((point) => !decks.has(point.y*board.columns+point.x)&&water.some((token) => gmFootprintHasCell(token, point)))) continue
         const center = { x: x + (width - 1) / 2, y: y + (height - 1) / 2 }
         const along = spec.rotated ? center.y : center.x
         const toward = spec.reverse ? length - 1 - along : along
@@ -191,8 +199,9 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
         const cramped = (recipe || request.layout.environment === 'tavern') && (walls.some(t =>
           t.scenery && t.y === y + height && t.x < x+width && t.x+(t.width ?? 1) > x) ||
           pawns.some(t => t.x === x && Math.abs(t.y-y) <= 2))
-        const obscured = screens.some(s=>s.base>y+height && s.top<y+height+.34 && s.left<x+width-.1 && s.right>x+.1)
-        const score = (recipe && (y+height===board.rows || y===0) ? 5 : 0) + (obscured ? 7 : 0) + (cramped ? 2.8 : 0) + Math.abs(toward - depth) * 1.65 + Math.abs(across - lateral) +
+        const obscured = screens.some(s=>s.base>y+height && s.top<y+height+.95 && s.left<x+width-.1 && s.right>x+.1)
+        const isolated=sees && teammates.length && !teammates.some(other=>sees(candidate,other))
+        const score = (isolated?(isHero?14:4):0) + (recipe && (y+height===board.rows || y===0) ? 5 : 0) + (obscured ? 16 : 0) + (cramped ? 2.8 : 0) + Math.abs(toward - depth) * 1.65 + Math.abs(across - lateral) +
           crowding * (formation === 'cluster' ? .35 : 1.1) +
           (isHero || formation === 'entry' ? entryDistance * .27 : 0) +
           (formation === 'defense' && walls.some((wall) =>
@@ -360,7 +369,8 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       return kept
     })
     if (geometry.length > gmLimits.tokens - actors.length) continue
-    const board = { ...base, ...(!source && (recipe || tavern) && { surface: recipe?.ground ?? 'wood' as const }), columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
+    const board = { ...base, ...(!source && { surface: recipe?.ground ?? (tavern||habitat==='interior'?'wood':habitat==='underground'?'stone':habitat==='aquatic'?'sand':'grass') as GmEncounter['surface'] }), columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
+    if(!source || regenerate==='terrain')generateTerrain(board,request.layout,bits(request.seed,regenerate==='terrain'?revision:0,7))
     const separation = request.distance === 'close' ? Math.max(2, spec.columns * .25) : request.distance === 'distant'
       ? Math.max(2, spec.columns * .62) : Math.max(2, Math.min(spec.columns * .52, length / movementLengths[request.size] * 1.24))
     const tiles = tileAt(board)
@@ -385,7 +395,7 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     }) || actors.some(({ enemy, aquatic }) => aquatic && placement.board.tokens.some((token) =>
       token.enemyId === enemy?.id && gmFootprintCells(token).some(({ x, y }) => tiles[y * board.columns + x]?.terrain !== 'water')))
     const valid = !invalid && dryConnected && acceptsSurface && (environment.connected || !!source && regenerate !== 'obstacles')
-    const score = valid ? (environment.connected ? 4 : 0) + .8 * placement.scatter -
+    const score = valid ? (board.relief?.length ? .08 : 0) + (environment.connected ? 4 : 0) + .8 * placement.scatter -
       .14 * growth - .75 * Number(environment.floors < bodies * 1.6) : null
     audit?.candidate?.({ environment, validPlacement: !invalid, score })
     if (score === null) continue
@@ -400,7 +410,8 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   let best: (typeof candidates)[number] & { metrics?: Metrics; accepted: boolean } | undefined
   let tested = 0
   const scan = request.mode === 'full' ? Math.min(candidates.length, actors.length > 12 ? 2 : 3) : 1
-  for (const candidate of candidates.slice(0, scan)) {
+  for (const candidate of candidates) {
+    if(tested>=scan && (!recipe || best?.accepted || actors.length>12)) break
     const metrics = request.mode === 'geometry' ? undefined : measure('movement', () => judgeGmMovementEconomy(candidate.board, heroes, area, {
       rounds: 2, compareTerrain: false, openingOnly: true,
     }))
@@ -415,7 +426,11 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   const diagnostics: Diagnostics = { shape, formation, score, testedCandidates: tested,
     eligibleCandidates: candidates.length, connected: environment.connected, floors: environment.floors,
     waterRatio: environment.waterRatio, obstacles: environment.obstacles }
-  return { status: accepted ? 'ready' : 'review', board, representative: representative && request.mode === 'full',
+  // Resolve only the winning board. A reroll of a tactical layer should never restock a searched container.
+  const discoveries = source ? source.discoveries : generateDiscoveries(board, request.layout.environment,
+    request.discoveries ?? normalDiscoveries, bits(request.seed,0,5), bits(request.seed,0,6), request.locale==='en')
+  const complete = discoveries?.length ? syncDiscoveryHosts({ ...board, discoveries }) : board
+  return { status: accepted ? 'ready' : 'review', board: complete, representative: representative && request.mode === 'full',
     usedTl, budgetTl, metrics, diagnostics, archetype: composition?.pattern as string | undefined } as const
 }
 

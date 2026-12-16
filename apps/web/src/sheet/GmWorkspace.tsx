@@ -14,7 +14,7 @@ import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readG
 import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/gm-originals'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
-import type { GmPresentationCamera } from '@vagabond/domain/gm-presentation'
+import type { GmPresentationCamera, GmVisualView } from '@vagabond/domain/gm-presentation'
 import { gmImmobile, gmMovementGuide, gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
@@ -659,7 +659,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         }}
         confirmResolution={(enemyId, draft, action) => edit((table) =>
           gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action), encounterScope, t('Resolução de Ação', 'Action resolution'))}
-        onCameraChange={presentation.reportCamera} shareActionArea={shareActionArea} shareMapPreview={shareMapPreview}
+        onViewChange={presentation.reportView} onCameraChange={presentation.reportCamera} shareActionArea={shareActionArea} shareMapPreview={shareMapPreview}
         listShared={cloud?.sharedHeroes} account={account} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
         renderHeroSheet={renderHeroSheet}
         mapLibrary={table.mapLibrary} mapAssetInUse={(id) => gmMapAssetInUse(table, id)} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
@@ -837,7 +837,7 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 }
 
 function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
-  saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, shareActionArea, shareMapPreview,
+  saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
   listShared, account, confirmResolution, renderHeroSheet, canUseForce, changeDruidForm }: {
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
   sessionXp: GmRosterXp
@@ -847,6 +847,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
   deleteHero: (id: number) => void; onMorale: () => void
   confirmResolution: (enemy: number, draft: GmResolutionDraft, action: GmTacticalAction) => void
   onMoveHero: (id: number, neighborId: number) => void; sessionTools: ReactNode; listShared?: CampaignConnection['sharedHeroes']; onCameraChange?: (camera: GmPresentationCamera) => void
+  onViewChange?: (view: GmVisualView) => void
   shareActionArea: (cells?: readonly GmPoint[]) => void
   shareMapPreview: (area?: GmAreaGeometry) => void
   account?: string
@@ -1057,7 +1058,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
         edit={edit} visible={showMovement} show={setShowMovement} measure={() => {}} manage />}
   </GmInspectorGroup>
   const tacticalOverview = <>
-      {tacticalMap && (selectedToken || movement.effective !== undefined) && <GmTacticalMovement key={`movement-${participant}`}
+      {tacticalMap && (selectedToken || movement.effective !== undefined) && <GmTacticalMovement board={encounter} key={`movement-${participant}`}
         movement={movement} token={selectedToken} edit={edit} visible={showMovement} show={setShowMovement} measurement={measuring ? measurement : undefined}
         measure={() => {
           setTargeting(false); setAreaAim(undefined); setMeasurement(!measuring && selectedToken ? { token: selectedToken.id } : undefined)
@@ -1088,7 +1089,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
           : assistance && inspectorOpen && measuring ? (point) => setMeasurement({ token: measurement.token,
             point: point && selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point }) : undefined}
         mapLibrary={mapLibrary} mapAssetInUse={mapAssetInUse} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
-        onCameraChange={onCameraChange} onAreaPreview={shareMapPreview} onInspect={(token) => {
+        onViewChange={onViewChange} onCameraChange={onCameraChange} onAreaPreview={shareMapPreview} onInspect={(token) => {
           if (token) inspectMarker(token)
         }}
         cancelPlacement={() => setPlacement(undefined)} onPlace={(x, y) => {
@@ -1123,7 +1124,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
           inspectMarker(token)
         }} />
     </div>
-  const actionRange = actions.length > 0 && <GmTacticalRange key={`range-${participant}`} actions={actions} action={action} actor={tacticalMap ? selectedToken : undefined} targets={rangeTargets}
+  const actionRange = actions.length > 0 && <GmTacticalRange board={encounter} key={`range-${participant}`} actions={actions} action={action} actor={tacticalMap ? selectedToken : undefined} targets={rangeTargets}
         conditions={actingConditions} blocked={actionBlocked} recharging={selectedCreature?.recharges} locked={!!pendingAction} showTest={!currentTarget}
         aimOutOfRange={actionField?.aimOutOfRange}
         areaShared={!!sharedCells} toggleSharedArea={areaCells && rangeKey ? () => setAreaAim({

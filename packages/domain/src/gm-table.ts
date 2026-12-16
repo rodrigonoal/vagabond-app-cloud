@@ -1,3 +1,5 @@
+import { discoveryLimit, syncDiscoveryHosts, validDiscovery } from './gm-discovery-state'
+import type { GmDiscovery } from './gm-discovery-state'
 import { isScenery } from './gm-scenery'
 import type { GmSceneryId } from './gm-scenery'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -116,7 +118,10 @@ export type GmMovementLog = {
   center?: { x: number; y: number }
   displacement: typeof gmDisplacements[number]; dazedAction?: boolean
 }
+import {validSources,isLightId} from './light-items'
+import type {GmLightSource} from './light-items'
 export type GmToken = {
+  lights?: GmLightSource[]
   id: number
   name: string
   kind: typeof tokenKinds[number]
@@ -137,6 +142,7 @@ export type GmToken = {
   leyline?: true
   waterUntilRound?: number
   spellIce?: { hp: number; untilRound: number; concentrated?: true }
+  doorway?: 'arch' | 'gate' | 'timber'
   door?: 'open' | 'closed' | 'locked'
   doorDurability?: { hp: number; armor: number }
   spiderWeb?: { hp: number; hero: number }
@@ -152,8 +158,16 @@ export type GmToken = {
   x: number
   y: number
 }
-export function gmMarkerIsPublic(token: Pick<GmToken, 'publication' | 'heroId' | 'kind'>) {
-  return token.publication?.visible ?? (token.heroId !== undefined || token.kind === 'enemy')
+// Unlabelled scenery on a rendered floor is the diorama backdrop. Private
+// markers, annotations, custom underlays and deployment flags remain opt-in.
+export function gmBackdrop(token: Partial<GmToken>, board: Pick<GmEncounter,'surface'|'underlay'>) {
+  return !!board.surface && !board.underlay && token.kind === 'object' && !token.name?.trim() &&
+    !token.notes && !token.spellIce && token.mapRole !== 'start' &&
+    !!(token.surface || token.scenery || token.doorway || token.symbol === 'wall' || token.symbol === 'door')
+}
+
+export function gmMarkerIsPublic(token: Partial<GmToken>, backdrop = false) {
+  return token.publication?.visible ?? (token.heroId !== undefined || token.kind === 'enemy' || backdrop)
 }
 
 export type GmClock = { id: number; name: string; segments: number; filled: number; consequence: string; description?: string; archived?: boolean; public?: boolean }
@@ -169,7 +183,11 @@ export type GmDruidForm = {
   centerOffset?: { x: number; y: number }
 }
 export type GmDruidChoice = Omit<GmDruidForm, 'heroId' | 'originalMarker' | 'centerOffset'> & { upcast?: number }
+import { validRelief,validLighting,upgradeRelief } from './gm-relief'
+import type { GmLighting,GmRelief } from './gm-relief'
 export type GmEncounterState = {
+  relief?: GmRelief
+  lighting?: GmLighting
   columns: number
   rows: number
   underlay?: GmUnderlay
@@ -177,6 +195,7 @@ export type GmEncounterState = {
   gridStyle?: GmGridStyle
   surface?: GmSurface
   overlays?: GmOverlay[]
+  discoveries?: GmDiscovery[]
   acted?: { heroIds: number[]; enemyIds: number[] }
   clocks?: GmClock[]
   counters?: GmCounter[]
@@ -245,7 +264,7 @@ export function patchGmEncounter(table: GmTable, sessionId: number, encounterId:
   return patchGmSession(table, sessionId, (session) => {
     const encounter = session.encounters.find(({ id }) => id === encounterId)
     if (!encounter) return session
-    const next = apply(encounter)
+    const next = syncDiscoveryHosts(apply(encounter))
     return next === encounter ? session : { ...session, encounters: session.encounters.map((item) => item === encounter ? next : item) }
   })
 }
@@ -396,6 +415,7 @@ const combat = (value: unknown) => record(value) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
     optional(item.notes, bilingualNotes) && text(item.damage)) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
+  optional(value.heldLights, a=>Array.isArray(a)&&a.length<=6&&a.every(l=>record(l)&&isLightId(l.id)&&['left','right','gear'].some(s=>s===l.slot))) &&
   optional(value.equipment, (items) => Array.isArray(items) && items.every((item) => record(item) &&
     pairedText(item.names) && integer(item.quantity, 1, Number.MAX_SAFE_INTEGER))) &&
   Array.isArray(value.modes) && value.modes.length <= gmMovementModes.length && value.modes.every((mode) => contains(gmMovementModes, mode)) &&
@@ -480,6 +500,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.leyline, (item) => item === true && value.kind === 'object' && value.terrain === undefined
     && value.enemyId === undefined && value.heroId === undefined && value.door === undefined && value.spellIce === undefined) &&
   optional(value.waterUntilRound, (round) => value.kind === 'object' && value.terrain === 'water' && integer(round, 1)) &&
+  optional(value.doorway, style=>value.kind==='object'&&value.symbol==='door'&&(style==='arch'||style==='gate'||style==='timber')) &&
   optional(value.door, (door) => value.kind === 'object' && value.symbol === 'door' && value.heroId === undefined
     && value.enemyId === undefined && (door === 'open' ? value.terrain === undefined
       : (door === 'closed' || door === 'locked') && value.terrain === 'wall')) &&
@@ -495,7 +516,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.mapRole, (item) => contains(gmMapRoles, item)) &&
   optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
   optional(value.allowPassage, bool) &&
-  optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
+  optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
   optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
@@ -527,8 +548,10 @@ function encounterState(value: unknown): value is GmEncounterState {
     !rows(value.enemies, gmLimits.enemies, enemy) || !rows(value.tokens, gmLimits.tokens, token) ||
     !optional(value.underlay, underlay) || !optional(value.grid, grid) || !optional(value.gridStyle, gridStyle) ||
     !optional(value.surface, (item) => contains(gmSurfaces, item)) ||
+    !optional(value.lighting, l=>validLighting(l,value.columns,value.rows)) || !optional(value.relief,item=>validRelief(item,value.columns,value.rows)) ||
     !optional(value.counters, counters) || !optional(value.clocks, (items) => rows(items, gmLimits.clocks, clock))) return false
   const { columns, rows: height, enemies, tokens, time } = value
+  if (!optional(value.discoveries, (items) => rows(items, discoveryLimit, (item): item is GmDiscovery => validDiscovery(item, columns, height)))) return false
   if (!optional(value.overlays, (items) => rows(items, gmLimits.overlays, (item): item is GmOverlay => overlay(item, columns, height)))) return false
   const links = tokens.flatMap(({ enemyId }) => enemyId === undefined ? [] : [enemyId])
   const heroLinks = tokens.flatMap(({ heroId }) => heroId === undefined ? [] : [heroId])
@@ -636,6 +659,11 @@ export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<strin
         record(area) ? { ...area, underlay: attach(area.underlay),
           prepared: record(area.prepared) ? { ...area.prepared, underlay: attach(area.prepared.underlay) } : area.prepared } : area) } : item)
     }
+    const levels = (item:unknown) => record(item)&&item.relief!==undefined ? {...item,relief:upgradeRelief(item.relief)} : item
+    if(Array.isArray(sessions))sessions=sessions.map(s=>record(s)&&Array.isArray(s.encounters)?{...s,encounters:s.encounters.map(a=>{
+      const area=levels(a)
+      return record(area)&&area.prepared ? {...area,prepared:levels(area.prepared)}:area
+    })}:s)
     if (!rows(heroes, gmLimits.heroes, isGmHero) || !rows(clocks, gmLimits.clocks, clock) || !text(notes, gmLimits.notes)) return
     if (favorites !== undefined && (!Array.isArray(favorites) || favorites.length > gmLimits.favorites ||
       !favorites.every((item) => typeof item === 'string' && /^[a-z\d][a-z\d-]{0,119}$/i.test(item)) || new Set(favorites).size !== favorites.length)) return

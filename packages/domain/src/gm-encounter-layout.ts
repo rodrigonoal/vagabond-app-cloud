@@ -1,4 +1,5 @@
 import { gmFootprintCells } from './gm-grid'
+import type { GmSceneryId } from './gm-scenery'
 import type { GmPoint } from './gm-grid'
 import type { GmEncounterHabitat } from './gm-enemy-composition'
 import { recipeFor, recipeIds } from './gm-environment-recipes'
@@ -21,7 +22,11 @@ export const gmBarrierDistributions = ['auto', 'scattered', 'edges', 'lanes'] as
 export type GmEnvironment = typeof gmEnvironments[number]
 export type GmLayoutControls = {
   environment: GmEnvironment
+  ambient?: import('./gm-relief').GmConditionLight
   variant?: LandscapeVariant
+  furnishing?: 'sparse'|'normal'|'dense'
+  columns?:number
+  rows?:number
   shape?: typeof gmMapShapes[number]
   sections?: number
   obstacles?: typeof gmDensity[number]
@@ -55,10 +60,10 @@ export const gmEnvironmentPresets: Record<GmEnvironment, Preset> = {
   clearing: { habitat: 'outdoor', shape: ['open', 'open', 'octagon'], aspect: .92, obstacle: 'obstacle', surface: 'difficult' },
   woods: { habitat: 'outdoor', shape: ['open', 'rectangle'], aspect: .88, obstacle: 'obstacle', surface: 'difficult' },
   road: { habitat: 'outdoor', shape: ['open', 'long'], aspect: .55, obstacle: 'barrier', surface: 'difficult' },
-  rocky: { habitat: 'outdoor', shape: ['open', 'irregular'], aspect: .81, obstacle: 'obstacle', surface: 'climb' },
+  rocky: { habitat: 'outdoor', shape: ['open', 'irregular'], aspect: .81, obstacle: 'obstacle', surface: 'difficult' },
   ruins: { habitat: 'outdoor', shape: ['open', 'l', 'alcoves'], aspect: .76, obstacle: 'barrier', surface: 'difficult' },
   cave: { habitat: 'underground', shape: ['octagon', 'irregular', 'l'], aspect: .83, walls: true, surface: 'difficult' },
-  tunnel: { habitat: 'underground', shape: ['long', 'l', 't'], aspect: .50, walls: true, surface: 'climb' },
+  tunnel: { habitat: 'underground', shape: ['long', 'l', 't'], aspect: .50, walls: true, surface: 'difficult' },
   naturalChamber: { habitat: 'underground', shape: ['octagon', 'irregular', 'cross'], aspect: .96, walls: true, obstacle: 'obstacle', surface: 'difficult' },
   choke: { habitat: 'underground', shape: ['connected', 'long'], aspect: .65, obstacle: 'barrier' },
   connectedCaves: { habitat: 'underground', shape: ['connected', 'cross', 'alcoves'], aspect: .84, walls: true, surface: 'difficult' },
@@ -82,14 +87,14 @@ export function gmLayoutDimensions(control: GmLayoutControls, length: number, wi
     const [w,h] = recipe.min
     const columns = cap(Math.ceil(Math.max(w,widthFloor,10+length*.44)) + Math.floor(random()*3),w,gmLimits.maxGrid)
     const rows = cap(Math.max(Math.ceil(heightFloor),Math.round(columns*(recipe.aspect+random()*.08))),h,gmLimits.maxGrid)
-    return {columns,rows,shape:'rectangle' as const,mirrored:false,rotated:false,reverse:false}
+    return {columns:cap(control.columns??columns,w,gmLimits.maxGrid),rows:cap(control.rows??rows,h,gmLimits.maxGrid),shape:'rectangle' as const,mirrored:false,rotated:false,reverse:false}
   }
   if (control.environment === 'tavern') {
     // All room dimensions are in world coordinates. Furniture stays against
     // the back wall regardless of which side the party arrives from.
     const columns = cap(Math.ceil(Math.max(14, widthFloor, 10 + length * .4)) + Math.floor(random()*3), 14, gmLimits.maxGrid)
-    const rows = cap(Math.max(11, Math.ceil(heightFloor), Math.round(columns * (.69 + random() * .13))), 11, gmLimits.maxGrid)
-    return { columns, rows, shape: 'rectangle' as const, mirrored: false, rotated: false, reverse: false }
+    const rows = cap(Math.max(11, Math.ceil(heightFloor), Math.round(columns * (.63 + random() * .4))), 11, gmLimits.maxGrid)
+    return {columns:cap(control.columns??columns,14,gmLimits.maxGrid),rows:cap(control.rows??rows,11,gmLimits.maxGrid),shape:'rectangle' as const, mirrored: false, rotated: false, reverse: false }
   }
   const shape = control.shape && control.shape !== 'auto' ? control.shape : preset.shape[Math.floor(random() * preset.shape.length)]
   const columns = cap(Math.round(Math.max(widthFloor, length)), gmLimits.minGrid, gmLimits.maxGrid)
@@ -188,20 +193,29 @@ export function buildGmGeometry(dimensions: Dimensions, shape: Shape, control: G
   seed: number, obstacleSeed: number, terrainSeed: number, passage: number) {
   const { columns, rows } = dimensions
   const recipe = recipeFor(control.environment,control.variant)
-  if (recipe) return composeEnvironment(recipe,columns,rows,seed,obstacleSeed,passage)
+  if (recipe) return composeEnvironment(recipe,columns,rows,seed,obstacleSeed,passage,control.furnishing)
   if (control.environment === 'tavern')
-    return furnishTavern(columns, rows, seed, obstacleSeed, control.arrival, passage)
+    return furnishTavern(columns, rows, seed, obstacleSeed, control.arrival, passage,control.furnishing)
   const preset = gmEnvironmentPresets[control.environment]
   const random = gmSeededRandom(seed)
   const obstacles = gmSeededRandom(obstacleSeed)
   const terrain = gmSeededRandom(terrainSeed)
   const sections = control.sections ?? (shape === 'connected' ? 2 + Math.floor(random() * 2) : 1)
   const exterior = control.outerWalls === 'yes' || control.outerWalls !== 'no' && shape !== 'open' && !!preset.walls
+  const erosion = ['cave','naturalChamber','connectedCaves'].includes(control.environment) &&
+    (!control.shape || control.shape === 'auto')
+  const phase = random()*Math.PI*2
   const cells: Tile[] = Array.from({ length: columns * rows }, (_, i) => {
     const x = i % columns
     const y = Math.floor(i / columns)
     const u = (x + .5) / columns
     const v = (y + .5) / rows
+    if (erosion) {
+      const bend = .5 + .083 * Math.sin(phase + u * 7)
+      const lobe = Math.abs(Math.sin(u * sections * Math.PI))
+      const half = .15 + .29*lobe + .047*Math.cos(phase + 31*u + v*3)
+      if (Math.abs(v - bend) > Math.max(half,(passage+1)/(2*rows))) return concrete
+    }
     if (!shapeFloor(shape, u, v, x, columns, sections) ||
       exterior && (x === 0 || y === 0 || x === columns - 1 || y === rows - 1)) return concrete
     if (sections > 1 && shape !== 'connected' && x > 1 && x < columns - 2 &&
@@ -237,18 +251,29 @@ export function buildGmGeometry(dimensions: Dimensions, shape: Shape, control: G
     for (let y = 0; y < rows; y++) if (y < start || y >= start + passage) cells[index({ x, y })] = concrete
   }
 
-  const density = minDensity(control.obstacles, obstacles)
-  const obstacleCount = [0, 2, 5, 9][density] * (columns * rows >= 230 ? 2 : 1)
+  const automatic=!control.obstacles||control.obstacles==='auto'
+  const wild=preset.habitat!=='interior'
+  const sparse=control.environment==='room'||control.environment==='field'
+  const density=Math.max(automatic&&!sparse?1:0,minDensity(control.obstacles,obstacles))
+  const obstacleCount = [0, 2, 5, 9][density] * Math.max(1,Math.round(columns*rows/(wild?100:170)))
   const location = control.barriers && control.barriers !== 'auto' ? control.barriers :
     control.environment === 'road' || control.environment === 'clearing' ? 'edges'
       : control.environment === 'columns' ? 'lanes' : 'scattered'
   const solid = preset.obstacle === 'barrier' ? barrier : decor
+  const grove=control.environment==='woods'||control.environment==='clearing'
   for (let i = 0; i < obstacleCount; i++) {
     const x = location === 'lanes' ? cap(Math.floor((i % 4 + 1) * columns / 5), 1, columns - 2)
       : 1 + Math.floor(obstacles() * (columns - 2))
     const y = location === 'edges' ? (i % 2 ? 1 : rows - 2)
       : location === 'lanes' ? cap(Math.floor((i % 2 ? .72 : .28) * rows), 1, rows - 2)
         : 1 + Math.floor(obstacles() * (rows - 2))
+    if(grove){
+      for(const [a,b] of [[x,y],[x+1,y],[x,y+1]]){
+        const cell=b*columns+a
+        if(a<columns&&b<rows&&Math.abs(b-rows/2)>1&&cells[cell]===blank&&!allEntrances.has(cell))cells[cell]=decor
+      }
+      continue
+    }
     const length = solid === barrier && obstacles() < .65 ? 2 : 1
     for (let step = 0; step < length && y + step < rows - 1; step++) {
       const cell = index({ x, y: y + step })
@@ -269,16 +294,16 @@ export function buildGmGeometry(dimensions: Dimensions, shape: Shape, control: G
       for (let x = 0; x < columns; x++) {
         const u = (x + .5) / columns
         const v = (y + .5) / rows
-        const curve = Math.sin(v * 7 + salt * 5) * .08
+        const curve = Math.sin(v * 7 + salt * 5) * .1 + .034 * Math.sin(v*18 + salt*9)
         const water = wet === 'all' || wet === 'region' && u > .48 + curve && v > .12 && v < .89
-          || wet === 'edge' && u > 1 - bankWidth + curve || wet === 'river' && Math.abs(u - .51 - curve) < .18
+          || wet === 'edge' && u > 1 - bankWidth + curve || wet === 'river' && Math.abs(u - .51 - curve) < .17 + .032 * Math.cos(v * 13 + salt * 4)
           || wet === 'islands' && (passage >= 3 && v < .23 || !([.20, .52, .81].some((center, i) =>
             Math.hypot((u - center) * 1.15, v - (i % 2 === 0 ? .50 : .57)) < .21)))
         if (water && !cells[index({ x, y })].terrain) cells[index({ x, y })] = surfaces.water
       }
     }
   }
-  if (!wet || surface !== 'water') {
+  if (surface !== 'climb' && (!wet || surface !== 'water')) {
     for (let i = 0; i < [0, 1, 3, 5][surfaceDensity]; i++) {
       const dx = 1 + Math.floor(terrain() * Math.max(1, columns - 3))
       const dy = 1 + Math.floor(terrain() * Math.max(1, rows - 3))
@@ -293,7 +318,37 @@ export function buildGmGeometry(dimensions: Dimensions, shape: Shape, control: G
     }
   }
   const rectanglesAndEntrances = [...rectangles(cells, dimensions), ...openings.map((rect) => ({ ...rect, mapRole: 'opening' as const }))]
-  return { tokens: rectanglesAndEntrances.map((rect, i) => gmTerrainToken(rect, i + 1)), tiles: cells }
+  // Keep the simple geometry controls and their mechanical rectangles. Dress
+  // individual pieces in world coordinates so upright props never get spun.
+  const accents:Partial<Record<GmEnvironment, GmSceneryId[]>>={
+    room:['crate','barrel'],hall:['pennant','pillar'],columns:['pillar'],connectedRooms:['crate','chest'],
+    irregularRoom:['statue','pillar'],field:['stump','bush'],clearing:['bush','oak'],woods:['pine','oak'],
+    rocky:['boulder','rubble'],ruins:['broken','pillar'],road:['boulder','stump'],
+    cave:['stalagmite','boulder'],tunnel:['boulder'],naturalChamber:['stalagmite','amethyst'],
+    connectedCaves:['boulder','stalagmite'],bank:['reeds'],partialFlood:['reeds'],crossing:['boulder'],islands:['bush']
+  }
+  const palette=accents[control.environment]
+  const tokens=rectanglesAndEntrances.map((rect,i)=>{
+    const token=gmTerrainToken(rect,i+1)
+    if(token.terrain==='water')return {...token,surface:'water' as const}
+    if(wild&&token.mapRole==='opening')return {...token,surface:'dirt' as const}
+    if(wild&&token.terrain==='wall'&&(token.mapRole!=='obstacle'||rect.width>1||rect.height>1))
+      return {...token,scenery:control.environment==='ruins'?'broken' as const:'boulder' as const}
+    if(token.mapRole==='opening'&&preset.habitat==='interior')return {...token,door:'open' as const,doorway:'arch' as const}
+    if(!palette||!token.mapRole||token.terrain!=='wall'||rect.width!==1||rect.height!==1)return token
+    const scenery=palette[Math.floor(obstacles()*palette.length)]
+    return {...token,scenery}
+  })
+  if(control.environment==='road'&&rows>=5){
+    const y=Math.floor(rows/2)-1
+    for(let k=y;k<y+3;k++)for(let x=0;x<columns;){
+      const start=x
+      while(x<columns&&cells[k*columns+x]===blank&&!allEntrances.has(k*columns+x))x++
+      if(x>start)tokens.push({id:tokens.length+1,x:start,y:k,width:x-start,height:1,symbol:'box',name:'',kind:'object',color:'ink',surface:'dirt'})
+      else x++
+    }
+  }
+  return {tokens,tiles:cells}
 }
 
 export function judgeGmEnvironment(dimensions: Dimensions, tiles: readonly Tile[], environment: GmEnvironment) {

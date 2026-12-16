@@ -4,6 +4,7 @@ type Category = 'winter' | 'coast' | 'wilderness' | 'ruins' | 'interior' | 'camp
 type Pair = readonly [number, number]
 
 export type SceneryDetails = {
+  terrain?: 'difficult'
   layer?: 'floor' | 'span' | 'face'
   tags?: string
   season?: string
@@ -39,7 +40,101 @@ const harbor = (name: [string,string], native: Pair, width: number, footprint: P
 const winter = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string, extra?: SceneryDetails) =>
   prop('frostfair','winter',name,native,width,width*.92,footprint,[.5,1],{tags,season:'winter',...extra})
 const facade = { connects:'west east' }
+const keepsake = (category: Category, name: [string,string], native: Pair, width: number, cells: number, tags: string) =>
+  prop('keepsakes',category,name,native,width,width*.92,[cells,1],[.5,1],{tags})
+const quarters = (category: Category, name: [string,string], native: Pair, width: number, cells: number, tags: string, extra?: SceneryDetails) =>
+  prop('quarters',category,name,native,width,width*.9,[cells,1],[.5,1],{tags,...extra})
+const wetPatch = {layer:'floor',terrain:'difficult'} as const
 export const gmScenery = {
+  riverOne: prop('confluence','ruins',['Dragão da confluência','Confluence dragon'],[97,115],2,1.8,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  goldHare: prop('confluence','ruins',['Coelho dourado','Golden rabbit'],[71,100],1.65,1.48,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  starOwl: prop('confluence','ruins',['Coruja estelar','Star-eyed owl'],[91,94],1.65,1.48,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  whiteWolf: prop('strayGuardian','ruins',['Lobo branco','White wolf'],[96,109],1.94,1.75,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  greyStag: prop('confluence','ruins',['Cervo cinzento','Grey stag'],[99,112],2,1.8,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  riverFont: prop('confluence','ruins',['Fonte de mármore','Marble font'],[94,92],1.8,1.62,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  grainHearth: prop('confluence','ruins',['Lar do trigo','Wheat hearth'],[79,90],1.6,1.44,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  orrery: prop('confluence','ruins',['Esfera armilar','Armillary sphere'],[55,74],1.12,1,[1,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  trailCairn: prop('confluence','ruins',['Marco de trilha','Trail cairn'],[57,68],1.03,0.93,[1,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  stormShard: prop('confluence','ruins',['Pedra fendida','Split stone'],[80,82],1.45,1.3,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  fiveLintel: prop('confluence','ruins',['Pórtico dos Cinco','Fivefold pediment'],[132,104],2.85,2.56,[3,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  sevenRing: prop('confluence','ruins',['Anel dos Sete','Sevenfold ring'],[137,135],2.85,2.56,[3,1],[.5,1],{tags:'Laurewind temple shrine'}),
+  riverSeal: prop('confluence','ruins',['Mosaico das águas','Water mosaic'],[100,100],2,1.8,[2,2],[.5,1],{tags:'Laurewind temple shrine',layer:'floor'}),
+  grainSeal: prop('confluence','ruins',['Mosaico do trigo','Wheat mosaic'],[100,100],2,1.8,[2,2],[.5,1],{tags:'Laurewind temple shrine',layer:'floor'}),
+  starSeal: prop('confluence','ruins',['Mosaico das estrelas','Star mosaic'],[100,100],2,1.8,[2,2],[.5,1],{tags:'Laurewind temple shrine',layer:'floor'}),
+  trailSeal: prop('confluence','ruins',['Mosaico das pegadas','Paw mosaic'],[99,100],2,1.8,[2,2],[.5,1],{tags:'Laurewind temple shrine',layer:'floor'}),
+  archNorth: prop('thresholds','interior',['Portal norte','North arch'],[100,98],2,1.8,[2,1],[.5,1],{tags:'architecture',direction:'north'}),
+  cutSouth: prop('thresholds','interior',['Entrada sul','South entrance'],[100,62],2,1.8,[2,1],[.5,1],{tags:'architecture',direction:'south'}),
+  sideLeaf: prop('thresholds','interior',['Porta lateral','Side door'],[45,84],0.85,0.77,[1,2],[.5,1],{tags:'architecture',direction:'east west'}),
+  ironGate: prop('thresholds','interior',['Portão duplo','Double gate'],[136,107],3,2.7,[3,1],[.5,1],{tags:'architecture',connects:'west east'}),
+  cellBars: prop('thresholds','interior',['Grade de cela','Cell bars'],[92,83],2,1.8,[2,1],[.5,1],{tags:'architecture',connects:'west east'}),
+  ironFence: prop('thresholds','interior',['Gradil','Iron fence'],[92,69],2,1.8,[2,1],[.5,1],{tags:'architecture',connects:'west east'}),
+  headstone: prop('thresholds','ruins',['Lápide','Headstone'],[56,52],0.9,0.81,[1,1],[.5,1],{tags:'architecture'}),
+  crypt: prop('thresholds','ruins',['Mausoléu','Mausoleum'],[133,142],2.82,2.54,[3,2],[.5,1],{tags:'architecture'}),
+  cottage: prop('thresholds','camp',['Casa de palha','Thatched cottage'],[156,140],3.16,2.84,[3,2],[.5,1],{tags:'architecture'}),
+  garden: prop('thresholds','camp',['Horta','Kitchen garden'],[90,66],1.77,1.59,[2,1],[.5,1],{tags:'architecture'}),
+  pennant: prop('thresholds','interior',['Estandarte','Banner'],[44,82],0.83,0.75,[1,1],[.5,1],{tags:'architecture'}),
+  ivyArch: prop('thresholds','ruins',['Arco em ruínas','Overgrown arch'],[112,93],2.17,1.95,[2,1],[.5,1],{tags:'architecture'}),
+  mangrove: prop('thresholds','wilderness',['Mangue','Mangrove'],[123,123],2.24,2,[2,1],[.5,1],{tags:'architecture'}),
+  cactus: prop('thresholds','wilderness',['Cacto','Cactus'],[66,71],0.92,0.83,[1,1],[.5,1],{tags:'architecture'}),
+  butte: prop('thresholds','wilderness',['Pináculo de arenito','Sandstone spire'],[132,138],2.62,2.36,[3,2],[.5,1],{tags:'architecture'}),
+  ridge: prop('thresholds','wilderness',['Escarpa','Mountain cliff'],[146,145],3.04,2.74,[3,2],[.5,1],{tags:'architecture'}),
+  engine: prop('bayline','interior',['Locomotiva a vapor','Steam locomotive'],[196,146],4.1,3.69,[4,2],[.5,1],{tags:'Bay workshop city'}),
+  station: prop('bayline','interior',['Estação ferroviária','Railway station'],[194,173],4.08,3.67,[4,2],[.5,1],{tags:'Bay workshop city'}),
+  tracks: prop('bayline','interior',['Trilhos','Tracks'],[144,84],3,2.7,[3,2],[.5,1],{tags:'Bay workshop city',layer:'floor',terrain:'difficult',connects:'west east'}),
+  canopy: prop('bayline','interior',['Cobertura da plataforma','Platform canopy'],[132,103],2.95,2.66,[3,1],[.5,1],{tags:'Bay workshop city'}),
+  luggage: prop('bayline','interior',['Malas','Luggage'],[60,56],0.93,0.84,[1,1],[.5,1],{tags:'Bay workshop city'}),
+  carWindow: prop('bayline','interior',['Janela de vagão','Carriage window'],[100,76],2.08,1.87,[2,1],[.5,1],{tags:'Bay workshop city',connects:'west east'}),
+  plushSeat: prop('bayline','interior',['Poltrona dupla','Upholstered seat'],[84,68],1.53,1.38,[2,1],[.5,1],{tags:'Bay workshop city'}),
+  gearbox: prop('bayline','interior',['Engrenagens','Gear assembly'],[96,85],1.83,1.65,[2,1],[.5,1],{tags:'Bay workshop city'}),
+  toolBench: prop('bayline','interior',['Bancada de ferramentas','Tool bench'],[98,83],1.84,1.66,[2,1],[.5,1],{tags:'Bay workshop city'}),
+  chalkboard: prop('bayline','interior',['Quadro de aula','Lecture board'],[102,91],2.07,1.86,[2,1],[.5,1],{tags:'Bay workshop city'}),
+  lectern: prop('bayline','interior',['Atril','Lectern'],[59,64],1.03,0.93,[1,1],[.5,1],{tags:'Bay workshop city'}),
+  retort: prop('bayline','interior',['Alambique','Distillation apparatus'],[90,81],1.67,1.5,[2,1],[.5,1],{tags:'Bay workshop city'}),
+  reagents: prop('bayline','interior',['Reagentes','Reagents'],[56,46],0.94,0.85,[1,1],[.5,1],{tags:'Bay workshop city'}),
+  townhouse: prop('bayline','interior',['Palacete','Townhouse'],[180,175],3.62,3.26,[4,2],[.5,1],{tags:'Bay workshop city'}),
+  monolith: prop('bayline','ruins',['Monólito arcano','Arcane monolith'],[149,154],2.45,2.21,[3,2],[.5,1],{tags:'Bay workshop city'}),
+  colossus: prop('bayline','ruins',['Colosso tombado','Fallen colossus'],[144,119],2.9,2.61,[3,2],[.5,1],{tags:'Bay workshop city'}),
+  vardo: prop('showground','camp',['Carroça residencial','Living wagon'],[143,128],2.92,2.63,[3,2],[.5,1],{tags:'Laurewind caravan market'}),
+  horseLine: prop('showground','camp',['Cavalos no mourão','Hitching rail'],[138,106],2.82,2.54,[3,2],[.5,1],{tags:'Laurewind caravan market'}),
+  bigTop: prop('showground','camp',['Grande lona','Big top'],[192,177],3.98,3.58,[4,2],[.5,1],{tags:'Laurewind caravan market'}),
+  bleachers: prop('showground','camp',['Arquibancada','Grandstand'],[124,79],2.72,2.45,[3,1],[.5,1],{tags:'Laurewind caravan market'}),
+  trapeze: prop('showground','camp',['Trapézio','Trapeze'],[137,123],2.71,2.44,[3,1],[.5,1],{tags:'Laurewind caravan market'}),
+  hoops: prop('showground','camp',['Malabares','Juggling kit'],[64,58],1.05,0.95,[1,1],[.5,1],{tags:'Laurewind caravan market'}),
+  stage: prop('showground','camp',['Palco','Stage'],[171,156],3.65,3.29,[4,2],[.5,1],{tags:'Laurewind caravan market'}),
+  harp: prop('showground','camp',['Harpa','Harp'],[59,76],1.04,0.94,[1,1],[.5,1],{tags:'Laurewind caravan market'}),
+  shelter: prop('showground','camp',['Abrigo de chuva','Rain shelter'],[127,95],2.62,2.36,[3,1],[.5,1],{tags:'Laurewind caravan market'}),
+  fruitCart: prop('showground','camp',['Carroça de feira','Market cart'],[107,97],1.95,1.75,[2,1],[.5,1],{tags:'Laurewind caravan market'}),
+  unicorn: prop('showground','camp',['Brasão do unicórnio','Unicorn crest'],[71,86],1.36,1.22,[2,1],[.5,1],{tags:'Laurewind caravan market'}),
+  hibiscus: prop('showground','wilderness',['Hibisco','Hibiscus'],[71,60],1.23,1,[1,1],[.5,1],{tags:'Laurewind caravan market'}),
+  ruts: prop('showground','wilderness',['Sulcos de lama','Muddy ruts'],[102,62],2,1.8,[2,2],[.5,1],{tags:'Laurewind caravan market',layer:'floor',terrain:'difficult'}),
+  breach: prop('showground','wilderness',['Ponte rompida','Damaged bridge'],[141,87],3,2.7,[3,2],[.5,1],{tags:'Laurewind caravan market',layer:'floor',terrain:'difficult'}),
+  circusRing: prop('showground','camp',['Picadeiro','Circus ring'],[204,149],6,5.4,[6,5],[.5,1],{tags:'Laurewind caravan market',layer:'floor'}),
+  windfall: prop('showground','wilderness',['Árvore tombada','Uprooted tree'],[159,95],3.07,2.76,[3,1],[.5,1],{tags:'Laurewind caravan market'}),
+  pipes: keepsake('interior',['Tubos de cobre','Copper pipes'],[90,42],2.08,2,'caldeira cano boiler factory'),
+  valve: keepsake('interior',['Válvula','Valve'],[35,72],.68,1,'registro cano boiler pipe factory'),
+  gauge: keepsake('interior',['Manômetro','Pressure gauge'],[76,68],1.53,2,'caldeira cano boiler pipe factory'),
+  letters: keepsake('interior',['Cartas de Natal','Christmas letters'],[42,52],.75,1,'correio carta mailbox mail'),
+  cookies: keepsake('interior',['Leite e biscoitos','Milk and cookies'],[62,43],1.12,1,'bolacha mesa doce table treat'),
+  toyHeap: keepsake('winter',['Brinquedos quebrados','Broken toys'],[80,46],1.64,2,'urso oficina entulho workshop clutter'),
+  openTrunk: keepsake('interior',['Baú de roupas','Clothes trunk'],[56,56],.86,1,'roupa aberto dormitory luggage'),
+  flotsam: keepsake('coast',['Destroços na neve','Snowy flotsam'],[80,63],1.54,2,'madeira naufrágio wreck timber'),
+  pierLamp: keepsake('coast',['Lampião do cais','Pier lantern'],[39,65],.68,1,'porto luz dock light'),
+  screen: quarters('interior',['Biombo','Folding screen'],[88,75],1.85,2,'divisória privacidade partition dormitory'),
+  coatStand: quarters('interior',['Cabideiro','Coat stand'],[50,70],.86,1,'agasalho roupas cloak clothing'),
+  washstand: quarters('interior',['Lavatório','Washstand'],[60,53],.96,1,'água bacia toalha basin towel'),
+  firewood: quarters('camp',['Lenheiro','Firewood rack'],[64,45],1.25,2,'lenha madeira logs fireplace'),
+  toyBench: quarters('interior',['Bancada de brinquedos','Toy workbench'],[90,82],1.55,2,'marcenaria oficina cavalo carpenter workshop'),
+  reel: quarters('coast',['Carretel de cabo','Cable reel'],[60,48],1.02,1,'corda navio rope winch dock ship'),
+  linen: quarters('interior',['Cesto de roupa','Linen basket'],[46,38],.72,1,'lavanderia mantas blankets laundry'),
+  flour: quarters('interior',['Saco de farinha','Flour sack'],[42,44],.65,1,'despensa cozinha padaria kitchen bakery pantry'),
+  cookpot: quarters('camp',['Panela no tripé','Cooking tripod'],[64,58],1.1,1,'fogueira acampamento food camp pot'),
+  trolley: quarters('coast',['Carrinho de barris','Keg trolley'],[92,69],1.72,2,'carga armazém barril dock warehouse cargo'),
+  fishTub: quarters('coast',['Tina de peixes','Fish tub'],[50,46],.82,1,'pesca banca porto catch fishing market'),
+  ledger: quarters('interior',['Escrivaninha','Ledger desk'],[80,66],1.48,2,'livro registros escritório office book'),
+  puddle: quarters('interior',['Poça de água','Puddle'],[96,59],1.95,2,'molhado difícil lama wet spill difficult',wetPatch),
+  slush: quarters('winter',['Neve derretida','Slush'],[96,58],1.95,2,'gelo molhado poça difícil ice wet difficult',{...wetPatch,season:'winter'}),
+  coil: quarters('coast',['Corda enrolada','Rope coil'],[50,34],.9,1,'cabo porto navio dock ship',{layer:'floor'}),
+  bedroll: quarters('camp',['Saco de dormir','Bedroll'],[76,40],1.85,2,'manta cama tenda tent sleep',{layer:'floor'}),
   iceEdge: prop('returns','winter',['Parede de gelo lateral','Icy rock return'],[41,112],1.2,1,[1,3],[.5,1],
     {tags:'cave ice cliff edge',season:'winter',connects:'north south',layer:'floor'}),
   fallenSail: prop('returns','coast',['Vela rasgada','Torn sail'],[154,47],5.3,5,[5,1],[.5,1],
@@ -176,5 +271,6 @@ export const isScenery = (id: unknown): id is GmSceneryId =>
 
 export function sceneryDraft(scenery: GmSceneryId) {
   const [width, height] = gmScenery[scenery].footprint
-  return { scenery, name: '', kind: 'object', color: 'ink', symbol: 'box', width, height } satisfies Omit<GmToken, 'id' | 'x' | 'y'>
+  const terrain = gmScenery[scenery].terrain
+  return { scenery, name: '', kind: 'object', color: 'ink', symbol: 'box', width, height, ...(terrain && { terrain }) } satisfies Omit<GmToken, 'id' | 'x' | 'y'>
 }

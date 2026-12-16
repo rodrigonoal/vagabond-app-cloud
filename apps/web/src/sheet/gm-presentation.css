@@ -193,3 +193,39 @@
 .gm-public-clocks progress { width: 100%; accent-color: var(--accent); }
 .gm-public-status { inset-block-end: .8rem; inset-inline-start: .65rem; margin: 0; color: var(--muted); font-size: .875rem; }
 .gm-public-empty { align-self: center; justify-self: center; color: var(--muted); }
+
+/* Marker art shares the Desk's cell and pitch variables. The public grid
+   and inspection controls stay independent of the editable map controls. */
+.gm-public-map.gm-grid::before { content: none; }
+.gm-public-stage[data-diorama] { background: radial-gradient(ellipse at 50% 45%, #564453, #302837 72%, #231d2b); }
+.gm-public-map.gm-grid[data-diorama] {
+  overflow: visible;
+  box-shadow: 0 2px 0 #181126, 0 4px 0 #785044, 0 8px 0 #422b34, 0 10px 0 #181126, 0 14px 22px #110c1a8c;
+}
+.gm-public-map .gm-public-underlay { z-index: -2; }
+.gm-public-map .gm-public-grid[data-hex=false] { background-size: var(--gm-cell) var(--gm-row,var(--gm-cell)); z-index: -1; }
+.gm-public-plane { position:absolute; inset:0; transform-origin:0 0; pointer-events:none; z-index:70; overflow:clip; }
+.gm-public-map.gm-grid .gm-public-marker.gm-marker {
+  --marker-inset: 0px;
+  pointer-events: none;
+  background-color: transparent;
+  padding:0;
+  border:0;
+  overflow:visible;
+  font:inherit;
+  text-align:inherit;
+}
+.gm-public-map.gm-grid .gm-public-marker-label { z-index:75; }
+.gm-public-map .gm-public-marker-label .gm-public-health {
+  display:block;
+  position:static;
+  margin:.16em auto .08em;
+  width:clamp(2rem, var(--gm-cell), 5rem);
+  height:clamp(3px, calc(var(--gm-cell)*.075), 6px);
+  border:0;
+  background:#0f0d17;
+  box-shadow:0 0 0 1px #fff3cc42;
+}
+.gm-public-map[data-diorama] .gm-public-marker-label { font-size:clamp(.65rem,calc(var(--gm-cell)*.21),1rem); }
+.gm-public-map .gm-public-marker-label > strong { display:block; }
+.gm-public-map.gm-grid > .gm-map-inspection-cell { z-index:81; }

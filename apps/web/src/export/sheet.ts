@@ -87,7 +87,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     armaduraVestida: state.armor || null, roupaVestida: gear.wornClothing?.key ?? null, mochilaVestida: state.backpack || null,
     ...(gear.heldFocus && { focoEmpunhado: gear.heldFocus.line.key }),
     ...(gear.heldFocus && state.focusHand && { maoDoFoco: state.focusHand }),
-    ...(gear.heldLights.length > 0 && { luzesEmpunhadas: state.heldLights }),
+    ...(gear.heldLights.length>0&&{luzesEmpunhadas:gear.heldLights.map(({hand,line})=>({mao:hand,item:line.key}))}),
     ...(gear.heldInstrument && { instrumentoEmpunhado: gear.heldInstrument.line.key,
       maoDoInstrumento: state.heldInstrument ? state.instrumentHand : state.focusHand }),
     ...(state.ritualDagger && { adagaRitual: state.ritualDagger }),
@@ -191,8 +191,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
           const relic = gear.ritualDagger?.line === equipped && gear.ritualDagger.copy === copy
           return (relic ? gear.ritualDagger?.key : equipped.key) === line.key
         }).length
-          + Number(gear.heldFocus?.line.key === line.key) + Number(gear.heldInstrument?.line.key === line.key)
-          + Number(gear.heldLights.some(({ line: held }) => held.key === line.key)),
+          + Number(gear.heldFocus?.line.key === line.key) + Number(gear.heldInstrument?.line.key === line.key)+gear.heldLights.filter(l=>l.line.key===line.key).length,
         }
       }),
       regras: english ? equipmentRulesEn : equipmentRules,

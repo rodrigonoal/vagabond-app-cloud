@@ -1,3 +1,4 @@
+import { boardLevels } from '@vagabond/domain/gm-relief'
 import type { CSSProperties } from 'react'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
@@ -13,9 +14,10 @@ export type GmAreaTool = typeof gmAreaTools[number]
 export { gmAreaBounds, gmAreaCoverage, gmHasDirection } from '@vagabond/domain/gm-area-geometry'
 export type { GmArea } from '@vagabond/domain/gm-area-geometry'
 
-export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tokens'>, actor: GmToken, range: GmActionRange, aim?: GmPoint) {
+export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>, actor: GmToken, range: GmActionRange, aim?: GmPoint) {
   const origins = gmFootprintCells(actor)
-  const reachable = (cell: GmPoint) => range.feet === null || gmActionCellDistance(origins, cell) <= range.feet
+  const at=boardLevels(board)
+  const reachable = (cell: GmPoint) => range.feet === null || gmActionCellDistance(origins, cell,at) <= range.feet
   const chosenCenter = range.centered === 'chosen'
   const aimOutOfRange = chosenCenter && !!aim && !reachable(aim)
   const { area: tool, size: sizeFeet } = range

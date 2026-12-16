@@ -170,24 +170,26 @@ export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[
   return [...gmProfileActions(enemy.profileId ?? '', enemy.goblinRole), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
 }
 
-export function gmActionDistance(actor: GmToken, target: GmToken) {
+type Heights=import('./gm-relief').ReliefIndex
+export function gmActionDistance(actor: GmToken, target: GmToken, at?:Heights) {
   const origins = gmFootprintCells(actor)
-  return Math.min(...gmFootprintCells(target).map((cell) => gmActionCellDistance(origins, cell)))
+  return Math.min(...gmFootprintCells(target).map((cell) => gmActionCellDistance(origins, cell,at)))
 }
 
-export function gmActionCellDistance(origins: readonly GmPoint[], cell: GmPoint) {
+export function gmActionCellDistance(origins: readonly GmPoint[], cell: GmPoint, at?:Heights) {
   let minimum = Infinity
   for (const origin of origins) {
     const dx = Math.abs(origin.x - cell.x)
     const dy = Math.abs(origin.y - cell.y)
     // Close reach includes every adjacent square in Vagabond, including diagonals.
-    const distance = dx <= 1 && dy <= 1 ? Math.max(dx, dy) : Math.hypot(dx, dy)
+    const dz = at ? Math.abs((at(origin.x,origin.y)?.level??0)-(at(cell.x,cell.y)?.level??0)) : 0
+    const distance = dx <= 1 && dy <= 1 && dz<=1 ? Math.max(dx, dy,dz) : dz?Math.hypot(dx,dy,dz):Math.hypot(dx,dy)
     minimum = Math.min(minimum, distance)
   }
   return minimum * feetPerSquare
 }
 
-export function gmInGeometricRange(actor: GmToken, target: GmToken, range: GmActionRange) {
+export function gmInGeometricRange(actor: GmToken, target: GmToken, range: GmActionRange,at?:Heights) {
   if (actor.id === target.id) return !!range.self
-  return range.feet === null || gmActionDistance(actor, target) <= range.feet
+  return range.feet === null || gmActionDistance(actor, target,at) <= range.feet
 }

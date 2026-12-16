@@ -36,8 +36,8 @@ export function gmHexDistance(start: GmPoint, end: GmPoint) {
   return Math.max(Math.abs(r), Math.abs(q), Math.abs(r + q))
 }
 
-export const gmGridSteps = (from: GmPoint, to: GmPoint, hex: boolean) =>
-  hex ? gmHexDistance(from, to) : Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y))
+export const gmGridSteps = (from: GmPoint, to: GmPoint, hex: boolean, at?:import("./gm-relief").ReliefIndex) =>
+  hex ? gmHexDistance(from, to) : Math.max(Math.abs(from.x - to.x), Math.abs(from.y - to.y), at ? Math.abs((at(from.x,from.y)?.level??0)-(at(to.x,to.y)?.level??0)):0)
 
 type GmFootprint = GmPoint & GmFootprintLayout
 
@@ -65,11 +65,11 @@ export function gmFootprintsOverlap(a: GmFootprint, b: GmFootprint, hex = false)
   return a.footprint!.cells.some((cell) => gmFootprintHasCell(b, { x: a.x + cell.x, y: a.y + cell.y }))
 }
 
-export function gmFootprintDistance(from: GmFootprint, to: GmFootprint, hex: boolean) {
+export function gmFootprintDistance(from: GmFootprint, to: GmFootprint, hex: boolean, at?:import("./gm-relief").ReliefIndex) {
   let minimum = Infinity
   const targets = gmFootprintCells(to, hex)
   for (const cell of gmFootprintCells(from, hex)) {
-    for (const target of targets) minimum = Math.min(minimum, gmGridSteps(cell, target, hex))
+    for (const target of targets) minimum = Math.min(minimum, gmGridSteps(cell, target, hex,at))
   }
   return minimum
 }
