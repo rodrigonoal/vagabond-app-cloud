@@ -25,6 +25,10 @@ interface Suit {
   right: number[]
   // Stop before a tail or other feature beyond the relaxed fingers.
   edge?: number[]
+  // The split cloak hangs in front of the forward arm. Its lining
+  // becomes visible through the slit only when that hand lifts.
+  drape?: number[]
+  lining?: Point
   tail?: Point
   tailRoot?: Point
 }
@@ -63,19 +67,20 @@ export function laurewindPlates(decode: (s: string) => Tile[], register: (id: Or
     let tiles = loaded.get(id)
     if (!tiles) {
       tiles = decode(sheet.plates)
-      for (const [index, tile] of tiles.slice(0, 2).entries()) {
+      for (const [index, tile] of tiles.entries()) {
+        if (index >= 2 && !sheet.suits[0].lining) continue
         for (const row of tile) {
           for (let x = 0; x < row.length; x++) {
             const key = row[x]
             if (key >= 10 && key <= 12) row[x] = 78 + key - 10
           }
         }
-        register(id, 17 + index, tile)
+        if (index < 2) register(id, 17 + index, tile)
       }
       loaded.set(id, tiles)
     }
     const i = Number(feminine)
-    return { suit: sheet.suits[i], tile: tiles[i], tailRoot: tiles[2] }
+    return { suit: sheet.suits[i], tile: tiles[i], tailRoot: tiles[2], lining: tiles[2 + i] }
   }
 }
 
@@ -101,5 +106,8 @@ export function hideCuff(suit: Suit, tile: Tile, x: number, y: number, near: boo
   const u = x - suit.x
   const v = y - (91 - tile.length)
   const l = v - suit.left[0], r = v - suit.right[0]
-  return (near && l >= 0 && u <= suit.left[l + 1]) || (far && r >= 0 && u >= suit.right[r + 1] && u < (suit.edge?.[r] ?? Infinity))
+  return (
+    (near && l >= 0 && u <= suit.left[l + 1] && u >= (suit.drape?.[l] ?? 0)) ||
+    (far && r >= 0 && u >= suit.right[r + 1] && u < (suit.edge?.[r] ?? Infinity))
+  )
 }

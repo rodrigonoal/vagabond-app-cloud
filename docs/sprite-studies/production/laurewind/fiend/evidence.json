@@ -1,0 +1,46 @@
+{
+  "id": "fiend",
+  "why": "The Stray’s exile wears a heavy, torn half cloak. One long guard panel reaches the forward ankle with a notched, contrasting reverse. Leave the opposite hip bare beneath a crossed harness for the infernal tail. Earlier clothes had a centered mantle, a short scarf and a full coat.",
+  "feature": "Exile's cloak",
+  "god": "The Stray",
+  "notes": "Both straps end over the red tail with the earlier cuff ink cut at its inner rim. When the lead hand lifts, a new illustrated underlayer sits behind the ragged outer flap. Compare the body and hands sheets. Measured 121 and 133 tinted tail pixels respectively under every sleeve mask. Curls and full horns clear both shoulder seams.",
+  "masters": {
+    "fiend-laurewind": [
+      "cfee0be904b91e51b85659982fa0eaf9b0b40e42065a1e2ae1c47d55a3b04a3d",
+      "3bbcd92e6cb2c8f4fdbcd62c66b70f245bce2767af3ff733eca26052c06a2e2b"
+    ],
+    "fiend-laurewind-reverse": [
+      "7bab080241c02da20849a1fce930ab849c24dced58d03a6882ff4591377a8d50",
+      "7394d1ddb35674af4e57d19d57b4a80286233a786f3af70a464a560488a79caa"
+    ]
+  },
+  "recipeDigest": "9b1f9769c371f84c351f53d9451191a199fa5ad9f5f49610bbf25ee2d9f14473",
+  "images": {
+    "bodies.png": "079745eb815b00a55ae2936d5ed323fa265466c44300dfcd448b3e23128a4b64",
+    "hands.png": "c6f42f0c9241e1594fe2d84915f0b99e0a529dd997282cbb1ede4c1d7ed38da5",
+    "screen.png": "20d51a135920ae0b175caa6918a0251ddd23348670b0bb52acd8e077cecb6ab4",
+    "joins.png": "63e53d019f7020b0a6dd0e1c3e702773380a944f869120f46aabc3d7a2d874bc",
+    "map.png": "e5341852edbad8a8f611ecd4f99ab7b21e91d2dc2277489c50cef8a21a1c7c8d",
+    "editor.png": "db8f7c7dfac63c7541b3df4013e9ba0635a58fc6439c532456f90acb895326b8",
+    "raw.png": "076b02fc5bf34b909cebcb0484b8c4ceff2a7c4d35529a2f5feb54ce76ad7592",
+    "fitting.png": "a878e499a9f70077006052abbfd2449218e463b7dfa09bd0fd2de46c6167fb86",
+    "details.png": "4701235c4f34ef4d8bc5a764b6d329377b10496546b9d3bc78bdf7becc5ea6ff",
+    "swatches.png": "c9f2e2bd2a0733edaa2123502704eb9df2684713fe742098a2b57f77fa943fc7",
+    "gm.png": "0a1980e504b5c01fc8b5496afed56cf703c3a3f8306ac606a2cc366a97d25744",
+    "dyes-0.png": "aa33129fe67f455ddb9f948de141bc92ab3e63f77fc5fefc1fa458f649684278",
+    "dyes-1.png": "8ed191dcb4503e1957b1596e44067cedb6a8e88a9e04369675feb223cd590605",
+    "editor-0.png": "3cba99c6e1419452e65b87e201f44a5981f7b344b245b238d8f3f7795928f3aa",
+    "editor-1.png": "3a5a194fa0954039eba887c48f49011162b323ada14a9f60550154dba89693b7",
+    "portrait-0.png": "9cce9beb051725fd3a0bb19d125b67dfb7671d069e619c0393ac4371d74a52ae",
+    "portrait-1.png": "74b0d964e4c5f52b4ad0808abd63fb6c8a446a3f0f92f961554902b8d4f4e470",
+    "portrait-2.png": "b8c2380474a55d9f07e6ec65a69317d114ffb6c3c6a08f815ea2da4594392d3a",
+    "portrait-3.png": "5da4798e8da8b515e1e957c6f731a987be8a095b7ae0e6b30d8bd66f4f181339",
+    "portrait-4.png": "93452713e0b644e8add6ca01056035a4f406d6014fdcf331066d96da0c8872d6",
+    "portrait-5.png": "c4dbfa040fc411330a9065ad9c8096ec843c4dd6430b65f769da54f67bb0d38a",
+    "portrait-6.png": "3337c4fd438fb9ddd0c5acc2db00a1a3cce061bc9bb5a14cb10b2f4dc7c6de83",
+    "portrait-7.png": "75c7f8c8ed0c0f44d27ab29980bf83afc0bef47a5b7425b835813cb685b6b951",
+    "tavern.png": "d10b6c8ed198adb817ef2e333cf41a2a205e8e3ae2acc0fff278ad4ce4b9e13f",
+    "field.png": "24e92a723d471976775726b04acc4edb3530431f02fa83f2b93e4bc1e3a963ef",
+    "cave.png": "6e2c6cd48269e68cef2aac017a08f3a0e251f094d76f8d3b9e83d0ab5427e964"
+  }
+}

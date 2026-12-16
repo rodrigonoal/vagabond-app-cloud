@@ -25,6 +25,8 @@ const files = []
 // swatch bank only for these two plates. Metal and leather stay fixed.
 function pigment(i,u,v,r,g,b) {
   if (r < 50 && g < 51 && b < 84) return '0'
+  if (id === 'fiend' && u > .54 && r > 100 && r > g * 2.45 && b > g * .63)
+    return r < 164 ? '!' : '@'
   if (id === 'harpy' && v > .59 && g > 110 && r > 165 && b < 122)
     return g > 180 ? 'F' : g > 140 ? 'E' : 'D'
   if ((id === 'golem' || id === 'goblin') && g > b * 1.28 && g > 46 && g >= r * .89)
@@ -81,7 +83,7 @@ for(const [i,runs] of Object.entries(recipe.keys??{})){
   }
   files[i]=rows.join('\n')
 }
-assert.equal(files.length,id === 'kobold' ? 3 : 2)
+assert.equal(files.length, id === 'kobold' ? 3 : id === 'fiend' ? 4 : 2)
 check(files)
 const board=new PNG({width:192,height:84})
 board.data.fill(0)

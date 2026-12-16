@@ -678,6 +678,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   b.layer?.('body')
   if (!headOnly) {
+    if (suit?.lining && travel?.lining && (p.both || p.right)) {
+      const lining = travel.lining
+      draw(lining, suit.lining[0], suit.lining[1], lining[0].length, lining.length, 0, 0, 0)
+    }
     if (suit?.tailRoot && travel?.tailRoot && (p.both || p.left)) {
       // The short tail root sits behind the workshop smock's resting cuff.
       const root = travel.tailRoot
