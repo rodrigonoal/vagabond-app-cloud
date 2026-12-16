@@ -1,0 +1,25 @@
+{
+  "id": "kobold",
+  "samples": 240,
+  "browser": 48,
+  "images": {
+    "before.json": "5a58f0c73a7131c0efde5978f9d99cfca52456f88871776639ec7f9e28cc4f80",
+    "before.png": "5f9f38c9ec2ded26ca131c2c93d72346415783780c9032609b46a6868faa726a",
+    "native.json": "3474dc5da6c3b6435d3d19a133b56c89c2153afe02a5ed5739b94256420d08c8",
+    "native.png": "8ee2be174b3cb0f06cf73dfebf51f04f949a41f62f2d191beb53674877b3bc2c",
+    "gm.png": "2081bdfb7955b3ef79c5f640f3d83c11505fdbb694a7e48a61951230ccba53e1",
+    "masculine.png": "97b5d466a3a7fce93e18e08e3ef2549e4a113674298f479ba392ad2633156f3c",
+    "feminine.png": "6827887827601fe550ede64de1e7a7802256cf1b28c46c551a68ca2be83f3b1d"
+  },
+  "history": {
+    "additions": {
+      "inspection": "fecd8805880125bb7f12d3ce73cf510b5ecbaeb120dca3b327842de54601642e",
+      "review": "761ce1092bd80819dc0107b215be31a228c847936a36b9b8a7274c622f612948"
+    },
+    "laurewind": {
+      "inspection": "20a739e62aad83ed49e6fb9ac548aa2d840d6aed9c987848f9c10c3829cc0bfc",
+      "review": "a2022570391d4af25fe93ce39badf091c6806f8935aaa8f2d18621b2c712fd4d"
+    }
+  },
+  "note": "Repositioned the piercing along each snout so the face masks the rear and the front arc hangs past the lower nostril. Moved the scar onto the bridge between the eyes, with a shorter diagonal on the narrow heads. Kept all brow and muzzle scale planes independent of the fins."
+}

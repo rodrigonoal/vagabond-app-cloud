@@ -284,6 +284,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       snowCat: {rings: [14, 'eye', 22, -7], jewel: [3, 'eye', 21, -5, 7]},
     },
   ],
+  'kobold': [
+    {
+      horns: {rings: [14, 'eye', -29, 6], scar: [8, 'eye', -14, -2, 8]},
+      frill: {rings: [14, 'eye', -28, 8], scar: [8, 'eye', -12, -3, 8]},
+      fins: {rings: [14, 'eye', -27, 9], scar: [8, 'eye', -12, -3, 8]},
+      spines: {rings: [14, 'eye', -28, 9], scar: [8, 'eye', -12, -3, 8]},
+      sailfin: {rings: [14, 'eye', -26, 10], scar: [8, 'eye', -11, -3, 7]},
+      ramCurl: {rings: [14, 'eye', -26, 9], scar: [8, 'eye', -11, -3, 7]},
+    },
+    {
+      horns: {rings: [14, 'eye', -22, 11], scar: [8, 'eye', -10, 0, 7]},
+      frill: {rings: [14, 'eye', -24, 8], scar: [8, 'eye', -11, 0, 7]},
+      fins: {rings: [14, 'eye', -23, 9], scar: [8, 'eye', -10, -1, 7]},
+      spines: {rings: [14, 'eye', -23, 10], scar: [8, 'eye', -10, -2, 7]},
+      oryx: {rings: [14, 'eye', -23, 10], scar: [8, 'eye', -10, -1, 7]},
+      quills: {rings: [14, 'eye', -23, 10], scar: [8, 'eye', -10, -1, 7]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {
