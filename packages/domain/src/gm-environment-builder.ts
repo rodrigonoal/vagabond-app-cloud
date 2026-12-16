@@ -112,7 +112,7 @@ export function planEnvironment(columns: number, rows: number, seed: number, pro
       }
     }
   }
-  return { condition,wall,door,density,protect,region,columns,rows,passage,shape,detail,pick,place,ground,row,free,fits,tokens,tiles }
+  return { condition,wall,door,density,protect,isRoute:(x:number,y:number)=>routes.has(y*columns+x),region,columns,rows,passage,shape,detail,pick,place,ground,row,free,fits,tokens,tiles }
 }
 
 export function composeEnvironment(recipe: Recipe, columns: number, rows: number, seed: number, props: number, passage: number, furnishing?: 'sparse'|'normal'|'dense') {

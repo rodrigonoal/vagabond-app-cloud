@@ -92,7 +92,10 @@ export function GmMasonry({ layout, id, point, pitch = 1, focus = [], bar }: {
     const joins = (dx: number, dy: number) => wall(dx,dy) || openings.has(`${col+dx},${row+dy}`)
     const across = joins(-1,0) || joins(1,0)
     const along = joins(0,-1) || joins(0,1)
-    const corner = across && along && (row >= 2 || !joins(-1,0) || !joins(1,0))
+    // A post terminates a run or braces a narrow return. Interior
+    // cells of a thick wing are continuous sills, not junctions.
+    const returnAt = (dy:number) => joins(0,dy) && !joins(-1,dy) && !joins(1,dy)
+    const corner = across && along && (!joins(-1,0) || !joins(1,0) || returnAt(-1) || returnAt(1))
     const side = piece.type!=='wall' && piece.points.length>1 ? piece.points.some(p=>p.y>0) : along && !across
     const inset = row === 1 && wall(0,-1) && (wall(-1,0) || wall(1,0))
     const rear = across && (row === 0 || inset || row === 1 && !joins(0,-1))
@@ -127,10 +130,17 @@ export function GmMasonry({ layout, id, point, pitch = 1, focus = [], bar }: {
     const exposed = (dx: number) => wall(dx,0) &&
       !(row === 0 && wall(dx,1) && (wall(dx-1,1) || wall(dx+1,1)))
     if (!exposed(0)) return null
-    const first = !side && !exposed(-1)
+    // Fill the top of solid wings with their continuous material.
+    // Only the last exposed course needs a sill or end posts.
+    const deep = (dx:number) => row>1 && wall(dx,1) && (wall(dx-1,1)||wall(dx+1,1)) &&
+      (wall(dx-1,0)||wall(dx+1,0))
+    if (deep(0)) return <span key={x+','+y} className="gm-wall-core" aria-hidden="true"
+      style={{...style,backgroundImage:'url("/environment/'+(layout.masonry?'bedrock':'wood')+'.png")',
+        backgroundPosition:cells(-col)+' '+cells(-row*pitch)}}/>
+    const first = !side && (!exposed(-1)||deep(-1))
     if (!first && !startRail && !corner) return null
     let length = 1
-    if (first) while (exposed(length)) length++
+    if (first) while (exposed(length) && !deep(length)) length++
     const count = Math.max(1,Math.round(length / (layout.masonry?2:3)))
     const sign = rear && bar && bar.x >= col && bar.x < col + length
       ? Math.min(count-1,Math.floor((bar.x-col+.5) * count/length)) : -1

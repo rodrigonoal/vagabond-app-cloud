@@ -39,7 +39,7 @@ export function figureAnchor(
         '--pose-shadow': pose.shadow,
         '--pose-overflow': Math.max(0, -pose.top),
         '--pose-shadow-y': pose.long ? (0.5 - pose.support) * pose.span : 0,
-        '--pose-shadow-length': pose.long ? pose.span * 0.83 : 0.26,
+        '--pose-shadow-length': pose.long ? pose.span * 0.76 : 0.17,
       }),
       '--gm-anchor-x': (100 * x) / width + '%',
       '--gm-anchor-y': (100 * y) / height + '%',
@@ -57,7 +57,7 @@ export function useSceneArt(
   moving?: Map<number, GmPoint>,
   profiles?: Map<number, string | undefined>,
   columns = Infinity,
-  ground?:import('./GmRelief').Ground,
+  ground?: import('./GmRelief').Ground,
 ) {
   return useMemo(() => {
     const pitch = scenePitch(diorama)
@@ -71,11 +71,30 @@ export function useSceneArt(
       const pose = monsterPose(profile, gmTokenFacing(t), t.height ?? 1, pitch)
       if (pose) poses.set(t.id, pose)
     }
+    // Share the illustrated support line with the directional cast.
+    const contacts = new Map<number, { y: number; dx?: number }>()
+    for (const [id, pose] of poses)
+      contacts.set(id, { y: pose.y + (pose.long ? ((0.5 - pose.support) * pose.span) / pitch : 0) })
     const gutter =
       diorama && positioned.some((t) => poses.has(t.id) && (t.x === 0 || t.x + (t.width ?? 1) === columns)) ? 1.2 : 0
     const furniture = positioned.filter((t) => t.scenery)
+    const variants = new Map<number, ReturnType<typeof furnishing>>()
+    for (const t of furniture) {
+      const height = t.height ?? 1
+      if (hex || (!diorama && height <= (t.width ?? 1) && t.scenery !== 'chair')) continue
+      const variant = furnishing(t, furniture)
+      if (!variant) continue
+      variants.set(t.id, variant)
+      contacts.set(t.id, {
+        dx: variant.offset,
+        y: t.scenery === 'ledge' && height > 1 ? 1 - 0.1 / pitch : height * 0.91,
+      })
+    }
     const actors = diorama ? positioned.filter((t) => t.kind !== 'object') : []
-    const focus = actors.flatMap((t) => gmFootprintCells(t))
+    const focus = actors.flatMap((t) => {
+      const shift = ground?.base(t, t) ?? 0
+      return gmFootprintCells(t).map((p) => ({ ...p, y: p.y - shift }))
+    })
     const bar =
       diorama &&
       surface === 'wood' &&
@@ -86,10 +105,10 @@ export function useSceneArt(
     const clearance = diorama
       ? Math.max(
           1.6,
-          ...actors.map((t) => -(poses.get(t.id)?.top ?? 0) - (t.y-(ground?.base(t,t)??0)) * pitch + 0.2),
+          ...actors.map((t) => -(poses.get(t.id)?.top ?? 0) - (t.y - (ground?.base(t, t) ?? 0)) * pitch + 0.2),
           ...furniture.map((t) =>
             t.scenery && gmScenery[t.scenery].layer !== 'floor'
-              ? gmScenery[t.scenery].height - (t.y + (t.height ?? 1)-(ground?.base(t,t)??0)) * pitch + 0.2
+              ? gmScenery[t.scenery].height - (t.y + (t.height ?? 1) - (ground?.base(t, t) ?? 0)) * pitch + 0.2
               : 0,
           ),
         )
@@ -99,18 +118,22 @@ export function useSceneArt(
       const prop = !hex && scenery ? gmScenery[scenery] : undefined
       const structure = masonry.pieces.get(id)
       const position = { ...token, ...point }
-      const variant =
-        prop && (diorama || height > width || scenery === 'chair') ? furnishing(position, furniture) : undefined
+      const variant = variants.get(id)
+      const lift = ground?.base(point, token) ?? 0
       const art = prop?.layer === 'floor' ? undefined : (variant ?? prop)
       const faded =
         art &&
         (diorama
-          ? focus.some((cell) =>
-              coversFigure(
-                { ...position, x: point.x + (variant?.offset ?? 0) },
-                { width: art.width, height: art.height / pitch },
-                cell,
-              ),
+          ? focus.some(
+              (cell) =>
+                // A grazing overlap at the side of a wide facade should
+                // not fade the whole building.
+                Math.abs(position.x + width / 2 + (variant?.offset ?? 0) - cell.x - 0.5) < art.width / 2 + 0.24 &&
+                coversFigure(
+                  { ...position, x: point.x + (variant?.offset ?? 0), y: point.y - lift },
+                  { width: art.width, height: art.height / pitch },
+                  cell,
+                ),
             )
           : selected &&
             selected.kind !== 'object' &&
@@ -129,8 +152,8 @@ export function useSceneArt(
           return (
             body &&
             other.id !== id &&
-            point.y < other.y + body.y &&
-            point.y + 1 > other.y + body.top / pitch &&
+            point.y - lift < other.y + body.y - (ground?.base(other, other) ?? 0) &&
+            point.y - lift + 1 > other.y + body.top / pitch - (ground?.base(other, other) ?? 0) &&
             point.x >= other.x - 1 &&
             point.x <= other.x + (other.width ?? 1)
           )
@@ -140,7 +163,7 @@ export function useSceneArt(
           ? 3
           : Math.round(
               sceneDepth(
-                point.y - (ground?.base(point,token)??0),
+                point.y - lift,
                 pose?.y ?? (anchor ? anchor.y + 0.5 : height),
                 token.kind === 'object' ? 'object' : 'hero',
               ),
@@ -149,6 +172,10 @@ export function useSceneArt(
         <GmMasonry bar={bar} focus={focus} pitch={pitch} layout={masonry} id={id} point={point} />
       ) : prop && scenery ? (
         <GmSceneryArt
+          woodland={surface === 'grass'}
+          pitch={pitch}
+          focus={focus}
+          lift={lift}
           variant={variant}
           point={position}
           layout={masonry}
@@ -174,6 +201,6 @@ export function useSceneArt(
         </>
       )
     }
-    return { actors, clearance, gutter, piece, floor }
-  }, [tokens, hex, diorama, surface, moving, profiles, columns,ground])
+    return { actors, clearance, gutter, piece, floor, contacts }
+  }, [tokens, hex, diorama, surface, moving, profiles, columns, ground])
 }

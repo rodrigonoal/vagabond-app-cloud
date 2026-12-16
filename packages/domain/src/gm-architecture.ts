@@ -54,8 +54,13 @@ export function site(p: Plan) {
   function supper(x: number, y: number, turned = false) {
     if (!p.fits({ x, y, width: turned ? 1 : 4, height: turned ? 4 : 1 })) return
     if (!place('table', x + Number(!turned), y + Number(turned), 'solid', false, turned ? [1, 2] : [2, 1])) return
-    place('chair', x, y, 'free')
-    place('chair', x + Number(!turned) * 3, y + Number(turned) * 3, 'free')
+    // Pull a chair round to the long side when there is space. Keep the
+    // service aisle clear and preserve both seats in a narrow alcove.
+    const wrap = !turned && (x + 3 * y + axis) % 5 < 3
+    const seat = x + 1 + ((axis + y) % 2)
+    const side = wrap && !p.isRoute(seat, y + 1) && place('chair', seat, y + 1, 'free')
+    if (!side || seat === x + 2) place('chair', x, y, 'free')
+    if (!side || seat === x + 1) place('chair', x + Number(!turned) * 3, y + Number(turned) * 3, 'free')
   }
   function flank(x: number, y: number, a: Art, b: Art) {
     place(a, x, y)

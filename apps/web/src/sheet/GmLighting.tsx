@@ -34,9 +34,6 @@ const colors: Record<string, string> = {
   pierLamp: '#ffd875',
   streetlamp: '#ffb052',
   beacon: '#88fcff',
-  retort: '#55ffd8',
-  reagents: '#c690ff',
-  orrery: '#9caeff',
 }
 const trees = new Set(['oak', 'pine', 'snow-pine', 'mangrove', 'canopy'])
 type Marker = LightCarrier & { heroId?: number }
@@ -57,9 +54,26 @@ export function useIllumination(
       controlled: t.lights !== undefined,
       lights: activeLights(t.lights, heroes?.get(t.heroId ?? -1)?.combat?.heldLights),
     }))
+    const field = illumination(columns, rows, actors, ground.relief, ambient, lighting?.dim)
+    // A single rigid plate can span several squares. Sample only occupied
+    // squares, using exactly the field visible in this window.
+    const shades = new Map<number, string>()
+    if (ground.pitch !== 1 && (ambient !== 'lit' || lighting?.dim?.length))
+      for (const actor of actors) {
+        const body = gmFootprintCells(actor)
+        const exposure =
+          body.reduce((sum, p) => {
+            const condition = field.at(p).condition
+            return sum + (condition === 'dark' ? 1 : condition === 'dim' ? 0.38 : 0)
+          }, 0) / Math.max(1, body.length)
+        if (!exposure) continue
+        const amount = exposure * (actor.kind === 'object' ? 0.46 : 0.31)
+        shades.set(actor.id, 'brightness(' + (1 - amount) + ') saturate(' + (1 - exposure * 0.28) + ')')
+      }
     return {
       actors,
-      field: illumination(columns, rows, actors, ground.relief, ambient, lighting?.dim),
+      field,
+      shades,
       columns,
       rows,
       ground,
@@ -70,10 +84,12 @@ type SceneLight = ReturnType<typeof useIllumination>
 
 export const GmLightingLayer = memo(function GmLightingLayer({
   data,
+  contacts,
   lighting,
   overlay,
 }: {
   data: SceneLight
+  contacts: ReadonlyMap<number, { y: number; dx?: number }>
   lighting?: GmLighting
   overlay?: boolean
 }) {
@@ -120,7 +136,12 @@ export const GmLightingLayer = memo(function GmLightingLayer({
   const path = (index: number) => {
     const x = index % columns,
       y = Math.floor(index / columns)
-    return 'M' + x + ' ' + (y - ground.shift({ x, y })) + 'h1v1h-1z'
+    // The fallback wash also covers the exposed vertical face.
+    // End each run where the next projected top begins so adjoining
+    // dark and dim squares never leave a full-bright slit.
+    const top = y - ground.shift({ x, y })
+    const bottom = y + 1 - ground.shift({ x, y: y + 1 })
+    return 'M' + x + ' ' + top + 'h1V' + bottom + 'h-1z'
   }
   const region = (kind: string) => field.cells.map((c, i) => (c.condition === kind ? path(i) : '')).join('')
   const lit = region('lit'),
@@ -138,13 +159,15 @@ export const GmLightingLayer = memo(function GmLightingLayer({
           x: e.origin.x + 0.5,
           y: e.origin.y + 0.45 - ground.shift(e.origin),
           radius: e.feet / feetPerSquare,
+          level: ground.at(e.origin.x, e.origin.y)?.level ?? 0,
           covered: new Set(e.cells.filter((k) => !daylight || shaded.has(k))),
         }))
       : []
   const blooms = visible.map((a) => {
     const x = a.x + (a.width ?? 1) / 2,
       y = a.y + (a.height ?? 1) - ground.base(a, a) - 0.32
-    const r = a.scenery === 'fireplace' ? 4.4 : a.scenery === 'crystal' || a.scenery === 'amethyst' ? 2.9 : 2.55
+    const reflected = a.scenery === 'crystal' || a.scenery === 'amethyst'
+    const r = a.scenery === 'fireplace' ? 4.4 : reflected ? 1.15 : 2.55
     const origin = { x: Math.floor(x), y: a.y + (a.height ?? 1) - 1 }
     const reaches = paths(origin, gmFootprintCells(a))
     const covered = new Set<number>()
@@ -158,7 +181,10 @@ export const GmLightingLayer = memo(function GmLightingLayer({
       )
         covered.add(i)
     }
-    if (covered.size) lamps.push({ id: a.id, x, y, radius: r, covered })
+    // Crystals pick up a local tint in available light. Only flames and
+    // luminous fixtures can motivate a cast without a registered source.
+    if (covered.size && !reflected)
+      lamps.push({ id: a.id, x, y, radius: r, covered, level: ground.at(origin.x, origin.y)?.level ?? 0 })
     return { id: a.id, x, y: y + ground.base(a, a), radius: r, color: colors[a.scenery!] }
   })
   const halo = (c: string, key: string) => (
@@ -210,19 +236,24 @@ export const GmLightingLayer = memo(function GmLightingLayer({
               {fixtures.map((a) => {
                 const tree = trees.has(a.scenery ?? ''),
                   wall = a.terrain === 'wall' || a.symbol === 'wall'
-                if (!a.scenery && !wall) return null
+                // Illustrated props already carry contact at the painted base.
+                // Keep ambient occlusion local to the canopy and bare masonry.
+                if (!tree && (!wall || a.scenery)) return null
                 const w = a.width ?? 1,
                   h = a.height ?? 1
-                const x = a.x + w * 0.5,
-                  y = a.y + h - ground.base(a, a)
+                const y = a.y - ground.base(a, a)
+                if (tree)
+                  return <ellipse key={a.id} cx={a.x + w / 2} cy={y + h * 0.91} rx=".85" ry=".48" opacity=".19" />
                 return (
-                  <ellipse
+                  <rect
                     key={a.id}
-                    cx={x + (tree ? 0.68 : 0.12)}
-                    cy={y + (tree ? 0.54 : 0)}
-                    rx={w * 0.58 + (tree ? 1.18 : wall ? 0.69 : 0.29)}
-                    ry={tree ? 1.76 : wall ? 1.18 : 0.56}
-                    opacity={tree ? 0.7 : wall ? 0.51 : 0.44}
+                    x={a.x - 0.04}
+                    y={y + 0.06}
+                    width={w + 0.08}
+                    height={h + 0.06}
+                    fill={shadow}
+                    opacity=".27"
+                    rx=".08"
                   />
                 )
               })}
@@ -235,7 +266,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
                     <ellipse
                       key={a.id}
                       cx={a.x - 0.14}
-                      cy={a.y + 1.6}
+                      cy={a.y + 1.6 - ground.base(a, a)}
                       rx="1.85"
                       ry="1.23"
                       opacity=".34"
@@ -263,7 +294,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
             data-source-glow={smooth ? e.carrier : undefined}
           />
         ))}
-        {atmosphere && <CastShadows data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
+        {atmosphere && <CastShadows contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
       </svg>
       {smooth && <GmLightFalloff {...data} lighting={lighting} cold={cold} decorations={blooms} />}
       {overlay && (
@@ -312,8 +343,20 @@ export const GmLightingLayer = memo(function GmLightingLayer({
 
 // Cast from the contact point of each upright plate, away from the strongest
 // visible lamp. Only one shadow per object keeps overlapping lamps restrained.
-type Lamp = { id: number; x: number; y: number; radius: number; covered: Set<number> }
-function CastShadows({ data, lamps, paint, soft }: { data: SceneLight; lamps: Lamp[]; paint: string; soft: boolean }) {
+type Lamp = { level: number; id: number; x: number; y: number; radius: number; covered: Set<number> }
+function CastShadows({
+  data,
+  lamps,
+  paint,
+  soft,
+  contacts,
+}: {
+  contacts: ReadonlyMap<number, { y: number; dx?: number }>
+  data: SceneLight
+  lamps: Lamp[]
+  paint: string
+  soft: boolean
+}) {
   const { actors, columns, ground } = data
   if (!lamps.length) return null
   return (
@@ -325,25 +368,32 @@ function CastShadows({ data, lamps, paint, soft }: { data: SceneLight; lamps: La
         if (lamps.some((l) => l.id === a.id)) return null
         const width = a.width ?? 1,
           height = a.height ?? 1
-        const x = a.x + width / 2,
-          y = a.y + height - ground.base(a, a) - 0.12
         const body = gmFootprintCells(a)
-        const source = lamps.reduce<{ angle: number; strength: number; id: number } | undefined>((best, lamp) => {
-          const dx = x - lamp.x,
-            dy = y - lamp.y
-          const d = Math.hypot(dx, dy)
-          const strength = 1 - d / (lamp.radius + 1)
-          if (
-            strength < 0.08 ||
-            strength <= (best?.strength ?? 0) ||
-            !body.some((p) => lamp.covered.has(p.y * columns + p.x))
-          )
-            return best
-          return { angle: (Math.atan2(dy, dx) * 180) / Math.PI, strength, id: lamp.id }
-        }, undefined)
+        const support = contacts.get(a.id)
+        const x = body.reduce((n, p) => n + p.x + 0.5, 0) / body.length + (support?.dx ?? 0)
+        const base = ground.base(a, a)
+        const y = a.y - base + (support?.y ?? height * 0.91)
+        const level = Math.max(...body.map((p) => ground.at(p.x, p.y)?.level ?? 0))
+        const source = lamps.reduce<{ angle: number; strength: number; id: number; rise: number } | undefined>(
+          (best, lamp) => {
+            const dx = x - lamp.x,
+              dy = y - lamp.y
+            const rise = lamp.level - level
+            const d = Math.hypot(dx, dy, rise)
+            const strength = 1 - d / (lamp.radius + 1)
+            if (
+              strength < 0.08 ||
+              strength <= (best?.strength ?? 0) ||
+              !body.some((p) => lamp.covered.has(p.y * columns + p.x))
+            )
+              return best
+            return { angle: (Math.atan2(dy, dx) * 180) / Math.PI, strength, id: lamp.id, rise }
+          },
+          undefined,
+        )
         if (!source) return null
         const tall = prop ? Math.max(0.7, Math.min(2.35, prop.height)) : Math.min(2, 1.21 * height)
-        const length = 0.4 + tall * (1 + source.strength * 0.55)
+        const length = 0.34 + (tall * (1 + source.strength * 0.55)) / Math.max(0.76, 1 + source.rise * 0.34)
         const radius = prop ? Math.min(1.2, Math.max(0.27, prop.contact * 0.42)) : Math.min(1.05, 0.32 * width)
         return (
           <g

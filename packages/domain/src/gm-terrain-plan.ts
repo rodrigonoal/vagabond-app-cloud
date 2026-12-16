@@ -396,6 +396,9 @@ export function generateTerrain(board: GmEncounter, layout: GmLayoutControls, se
   if (!cells.length) cells = platform(board, plan, rand, hollow)
   if (!cells.length) cells = platform(board, plan, rand, hollow, true)
   if (!cells.length) return
+  // Use the inn's boards for the raised stage while retaining the
+  // generated footprint, rim and approaches. Explicit crags stay rocky.
+  if (id === 'unicornSpring' && layout.terrainType !== 'climb') for (const cell of cells) cell.material = 'timber'
   if (['castleHall', 'ruinedKeep', 'mountainPass'].includes(id) && seed % 5 === 2) for (const c of cells) c.level = 2
   // A second way up, away from the mandatory stair or ramp.
   if (cells[0].level >= 2) {
@@ -403,7 +406,11 @@ export function generateTerrain(board: GmEncounter, layout: GmLayoutControls, se
       (c) =>
         !c.edges &&
         !cells.some((q) => q.x === c.x && q.y === c.y + 1) &&
-        ![c.y, c.y + 1].some((y) => board.tokens.some((t) => t.scenery && footprint(t).includes(key(c.x, y)))),
+        ![c.y, c.y + 1].some((y) =>
+          board.tokens.some(
+            (t) => (t.scenery || t.door || wall(t) || t.mapRole === 'opening') && footprint(t).includes(key(c.x, y)),
+          ),
+        ),
     )
     if (landing) landing.edges = { south: 'ladder' }
   }
