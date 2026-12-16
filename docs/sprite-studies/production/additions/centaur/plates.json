@@ -1075,21 +1075,32 @@
       "page": "additions",
       "cell": 4,
       "size": [
-        61,
-        56
+        82,
+        52
       ],
-      "plate": "f27519d8b7e0c0887c6e7b477ddabab06c340243546b40193e61d18c192df845",
-      "mask": "5742a669b1ba90a55a13a5503d710bfd8c6380f234802c7479c09a53eabc9e38",
+      "plate": "3e1aa8543a7e2a8ba12b3c49ffb355d7aa89d9f6c30da1998b8beeb74d01a859",
+      "mask": "f4bbe855ca88b7fb23c4ae33eca6877afe3226b0bc4f2730aa66f68a9dff5afb",
       "counts": {
-        "outline": 1121,
-        "fixed": 197,
-        "trim": 134,
-        "fabric": 118,
-        "hair": 633,
-        "skin": 67
+        "outline": 1393,
+        "trim": 260,
+        "fixed": 239,
+        "fabric": 170,
+        "hair": 874,
+        "skin": 107
       },
       "detached": [],
-      "holes": []
+      "holes": [
+        [
+          54,
+          13,
+          53
+        ],
+        [
+          14,
+          20,
+          17
+        ]
+      ]
     },
     {
       "source": "centaur-horizon",
@@ -1097,25 +1108,25 @@
       "page": "additions",
       "cell": 5,
       "size": [
-        63,
-        56
+        81,
+        51
       ],
-      "plate": "14bcdf8e9751b057c201fa993a55730925ca28437517d8aaf7b37e6e5591dc79",
-      "mask": "5187cd9397ed70a072033c6b63c06a2025ae684c67c476fab464ca1f24ddf46b",
+      "plate": "f3caac352e4bb63422afa319d46504c3e2ef63e4268cc6478d994cbde474df13",
+      "mask": "e9bd1cfd9d4ae19caede5c15fc9986b3ba6eedc7806bbdde293593afdfc93505",
       "counts": {
-        "outline": 1036,
-        "fixed": 107,
-        "trim": 246,
-        "fabric": 131,
-        "skin": 81,
-        "hair": 601
+        "outline": 1216,
+        "trim": 339,
+        "fixed": 144,
+        "fabric": 163,
+        "hair": 804,
+        "skin": 121
       },
       "detached": [],
       "holes": [
         [
-          23,
-          15,
-          1
+          32,
+          17,
+          8
         ]
       ]
     }

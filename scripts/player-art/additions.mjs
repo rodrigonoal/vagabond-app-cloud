@@ -206,11 +206,15 @@ function pigment(i, u, v, r, g, b) {
     if (id === 'centaur' && i === 1 && u > .44 && b < r * .79 && g < r * .8 && r > 90) return 'f'
     if (id === 'centaur' && !head) {
       if (teal) return g > 95 ? 'q' : 'p'
+      // The outrider's double waist strap is leather, clear of the saddle cloth.
+      if (i === 5 && v > .34 && v < .515 && u > .17 && u < .376 && r > 110 && g < r * .78 && b < 106)
+        return r > 140 ? 'g' : 'f'
       if ((i === 4 && v < .29 || i === 5 && v > .397) && r >= 160 && b < 75) return g < 95 ? 'D' : g < 126 ? 'E' : 'F'
       if (i === 4 && v >= .31 && r > 110 && g < r * .78 && b < 106)
         return r > 190 ? '8' : r > 140 ? 'g' : 'f'
       if (i === 5 && v > .44 && u > .275 && r > 139 && g < r * .69 && b < 94) return g > 137 ? 'E' : 'D'
-      if (b > r * .8 && b > g * 1.15 && b > 53) return r < 66 ? 'w' : r < 91 ? 'x' : r < 142 ? 'y' : 'z'
+      // Separate hoof, coat shadow and lit coat (peaks 65, 91 and 134).
+      if (b > r * .8 && b > g * 1.15 && b > 53) return r < 75 ? 'w' : r < 111 ? 'x' : r < 154 ? 'y' : 'z'
       if (r > 165 && b > 131 && g > r * .8) return g > 214 ? 'K' : 'J'
     }
     if (id === 'changeling' && !head && ((i === 4 && v < .46 && u > .413) || (i === 5 && v > .34 && u > .32)) && r > 124 && r > g * 1.48 && b < 94) return g > 120 ? 'E' : 'D'
