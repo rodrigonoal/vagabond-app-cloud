@@ -1,0 +1,41 @@
+{
+  "id": "grimalkin",
+  "why": "The Stray’s hunting capelet has a deep sawtooth fold across one shoulder, tied beneath a cream shearling roll. The far shoulder is uncovered for motion. Short gaiters and a diagonal split leave a wide stance. The old leaf collar, court tunic, travelling scarf and symmetrical lunar cape all have different shoulders and hems.",
+  "feature": "Hunting capelet",
+  "god": "The Stray",
+  "notes": "The sawtooth fold breaks above both boots, through the wide stance and the side step. The diagonal seam and strap stay visible even when the chin covers the shearling. The hooked tail and both paws follow the fur palette. Re-seated the raised arm in three poses and checked the shoulders against all previous garments, including both lunar cape and travelling coat.",
+  "masters": {
+    "grimalkin-laurewind": [
+      "2cbc4954c27436c550fd82dd04b50586c67a8fec7e465cf5dda64a35c7773238",
+      "ca0bc71c8a67437293d41962b7da3828cd2935b7af1060414ddb70442ca3764c"
+    ]
+  },
+  "recipeDigest": "f2ac8a8921e8315f034495c29ea5c2001aa78bae12552f780b82ee6ac5320b00",
+  "images": {
+    "bodies.png": "ad7420e8212f31917242595b0edddcd2cecd95423c296a0edf209387936b89f9",
+    "screen.png": "188351f609f1508349f8c022dde9b6327c96df6142b3a717441c8bcdbe3ad8f7",
+    "joins.png": "16c0870338e127fffe878cf5c037cc1ff9fa58b5ba67f2114432d8b7fc09496e",
+    "map.png": "959f86d5d388847c6e990b681be726c40308cf434dab6323288768e7f1371f85",
+    "editor.png": "3de41029b36ae91d74e05c4f5d42de2a2c24cf33ad151a113818e47f36180571",
+    "raw.png": "b55a7a443366ca5b65fb41e11fa4ffc9b19cef3a308cf43d27aa92b7c0cd80af",
+    "fitting.png": "faf53aacc1d9940e2bc2461de6434bae27e6c682e2be745ab79ba96ec298c461",
+    "details.png": "723bfeee7828278cb71f7456a4db6cc37cbd8971727401627cb78e6225239884",
+    "swatches.png": "8e963115b9d34c9ba635fb4671cb5861d26eb59da3e2bfa01ce12b32a97e302d",
+    "gm.png": "656f59aef5959a7af8e83f0ef20eb13f105ad86b680f17d559e5e3f1561a3102",
+    "dyes-0.png": "f4e7440800e8d0a8ff2eab78c365eff9c22cd90225a4e7816541a4f12cfa574d",
+    "dyes-1.png": "bc7a1f38f52c222886f4ac652f2bb02e2b226b35086bfa56247428bdd378be22",
+    "editor-0.png": "c4b1e61be3fc51e206f2002286241f7e8feb6f8e022e5a928777404267113b3d",
+    "editor-1.png": "520e3024c26ace6e459790e8a39c8ec395eb7b9f09bb240b418135a0413cc4d1",
+    "portrait-0.png": "0ba91fd1b53b78d5852a41d4dc9d7640d0e405cf77625c54bfaec800743bf119",
+    "portrait-1.png": "afdbf398986e64003f94a25a04e3c87ef293baa70658f57eace39558029edd42",
+    "portrait-2.png": "038e89796c3fc26b402b408b0dcf5cd87d283dedc43077c1e1e9b35bb6c705c4",
+    "portrait-3.png": "e3275261cc5d360f63fe0423bc3ed27acb008e7b1b0acb8ceb2a4141972a55d1",
+    "portrait-4.png": "9ea0491440575c7c8842cb9ac0122e847452496013754fe5ec0d33af4de5dac6",
+    "portrait-5.png": "ae49c10a93e2dcccbc88970aa848bd5d1599b0d59df82a5623304863c35dc794",
+    "portrait-6.png": "4b624255bf0455f085caeebb4e94b92b2522ed8169c277278d45321efa2e3c89",
+    "portrait-7.png": "19c6858f741eb3b2fc3a0b2e9c6b33c951af2bbbb924e6ce4993f0f851eb5043",
+    "tavern.png": "ce9e08d8d79d8866d2435dc5750ffe34e7a43a6ad9e2ef7a8b1d2f6a5b3999e7",
+    "field.png": "260c953ab4f8e858b3323b0e4d94cebda12aed9ae143714b552163cd031e1a80",
+    "cave.png": "68a7de19bc5b0cf0b8f5f95226308ceac0d1d9b68fe355b33ca52a37d3a44e43"
+  }
+}

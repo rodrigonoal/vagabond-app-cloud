@@ -563,7 +563,6 @@ const initialTrim: Record<Origin, [Color, Color]> = {
   human: ['jade', 'gold'],
 }
 
-const laurewind: Origin[] = ['human', 'draken', 'orc', 'frost-kindled', 'halfling', 'lepus', 'spark-kindled', 'flame-kindled', 'changeling', 'water-kindled', 'centaur', 'dwarf', 'kobold', 'golem', 'goblin', 'harpy', 'air-kindled', 'elf', 'fiend', 'acid-kindled']
 export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'bestiary' = 'player') {
   const id = originId(ancestry)
   const body = bases[id]
@@ -601,7 +600,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
     eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice', 'black', 'jade', 'indigo', 'copper', 'crimson', 'lime', 'stone'],
     beard,
     detail: collection.marks,
-    outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : []), ...(additions ? [additions[2]] : []), ...(laurewind.includes(id) ? ['laurewind' as const] : [])],
+    outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : []), ...(additions ? [additions[2]] : []), 'laurewind' as const],
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {

@@ -29,7 +29,7 @@ function pigment(i,u,v,r,g,b) {
     return r < 164 ? '!' : '@'
   if (id === 'harpy' && v > .59 && g > 110 && r > 165 && b < 122)
     return g > 180 ? 'F' : g > 140 ? 'E' : 'D'
-  if ((id === 'golem' || id === 'goblin') && g > b * 1.28 && g > 46 && g >= r * .89)
+  if ((id === 'golem' || id === 'goblin' || id === 'grimalkin') && g > b * 1.28 && g > 46 && g >= r * .89)
     return g > 212 ? 'v' : g > 152 ? 'u' : 't'
   if (id === 'kobold') {
     if (g > b * 1.28 && g > 58 && g > r * .93) return g > 222 ? 'v' : g > 146 ? 'u' : 't'
