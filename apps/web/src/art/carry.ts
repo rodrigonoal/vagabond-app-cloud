@@ -328,6 +328,8 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   kobold: {
+    rest: [8, 5, 2],
+    lower: 2,
     lightReach: [17, 18],
     angledTorch: true,
     size: 0.83,

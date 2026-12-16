@@ -1,0 +1,11 @@
+{
+  "id": "kobold",
+  "stage": "rest",
+  "perFacing": 1404,
+  "paired": 324,
+  "lights": 0,
+  "joins": 0,
+  "minimumContact": 23,
+  "errors": {},
+  "sha256": "5ecfc8d8f3a18783ea370830931832a26b9649f53c603da837583310730d49b2"
+}
