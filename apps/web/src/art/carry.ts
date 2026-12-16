@@ -381,6 +381,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   lepus: {
+    rest: [1, 7, 1],
     lampBottom: 88,
     lightReach: [17, 17],
     size: 0.87,
