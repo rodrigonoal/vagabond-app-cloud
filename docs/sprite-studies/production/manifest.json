@@ -7,10 +7,10 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "be561fdc",
+      "revision": "8db5ec78",
       "status": "reviewed",
       "ancestries": 21,
-      "cells": 1194,
+      "cells": 1818,
       "report": "refinement/catalog/west.json",
       "config": "refinement/catalog/west.json.gz",
       "newDefects": 0
@@ -18,10 +18,10 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "be561fdc",
+      "revision": "8db5ec78",
       "status": "reviewed",
       "ancestries": 21,
-      "cells": 1194,
+      "cells": 1818,
       "report": "refinement/catalog/east.json",
       "config": "refinement/catalog/east.json.gz",
       "newDefects": 0
@@ -998,6 +998,213 @@
       "swatches": 364842,
       "changedPixels": 166080488,
       "fabricTrim": 131880
+    },
+    "expansion": {
+      "revision": "8db5ec78",
+      "extraHeadOptions": 84,
+      "extraGarments": 84,
+      "totals": {
+        "heads": 258,
+        "garments": 383,
+        "headOutfits": 2358,
+        "editorDetails": 1070,
+        "faceSamples": 14146,
+        "additionalPoses": 114917,
+        "laurewindPoses": 14154
+      },
+      "harpyBankEachFacing": 267624,
+      "harpyStandingFaceSamples": 720,
+      "rows": {
+        "spark-kindled": {
+          "heads": 13,
+          "garments": 19,
+          "headOutfits": 124,
+          "editorDetails": 78,
+          "faceSamples": 390,
+          "additionalPoses": 5729,
+          "laurewindPoses": 674
+        },
+        "draken": {
+          "heads": 13,
+          "garments": 19,
+          "headOutfits": 124,
+          "editorDetails": 52,
+          "faceSamples": 1248,
+          "additionalPoses": 5729,
+          "laurewindPoses": 674
+        },
+        "orc": {
+          "heads": 14,
+          "garments": 19,
+          "headOutfits": 134,
+          "editorDetails": 56,
+          "faceSamples": 280,
+          "additionalPoses": 5729,
+          "laurewindPoses": 674
+        },
+        "goblin": {
+          "heads": 13,
+          "garments": 19,
+          "headOutfits": 124,
+          "editorDetails": 52,
+          "faceSamples": 260,
+          "additionalPoses": 5729,
+          "laurewindPoses": 674
+        },
+        "elf": {
+          "heads": 13,
+          "garments": 19,
+          "headOutfits": 124,
+          "editorDetails": 52,
+          "faceSamples": 364,
+          "additionalPoses": 5729,
+          "laurewindPoses": 674
+        },
+        "dwarf": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 960,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "halfling": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 720,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "fiend": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 3888,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "changeling": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 1152,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "harpy": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 720,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "centaur": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 720,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "human": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 60,
+          "faceSamples": 900,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "air-kindled": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 288,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "flame-kindled": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 336,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "frost-kindled": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 336,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "golem": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 240,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "kobold": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 240,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "grimalkin": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 288,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "lepus": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 288,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "acid-kindled": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 384,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        },
+        "water-kindled": {
+          "heads": 12,
+          "garments": 18,
+          "headOutfits": 108,
+          "editorDetails": 48,
+          "faceSamples": 144,
+          "additionalPoses": 5392,
+          "laurewindPoses": 674
+        }
+      }
     }
   }
 }
