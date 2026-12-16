@@ -28,6 +28,26 @@ function pigment(i, u, v, r, g, b) {
   const skin = r > 165 && g >= 104 && r > g * 1.13 && g > b * 1.10 && b > 80 && g < 220 && b > g * 0.63
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
+  if (id === 'water-kindled' || id === 'acid-kindled') {
+    if (id === 'water-kindled') {
+      if (head && g > 185 && b > 110 && b > r && r < 164) return 's'
+      if (g > 212 && r > 167 && b > 137 && g >= r * .93) return 'K'
+      if (g > 45 && g > b * 1.33 && g >= r * .93) return g > 224 && r > 220 ? 'v' : g > 146 ? 'u' : 't'
+      if (head && g < 75) return '0'
+      if (i === 4 && v < .38 && r > 151 && g > 91 && b < 140) return 'F'
+    }
+    if (r > 142 && g > 161 && b > r * .79 && b > g * .65) return g > 224 ? 'K' : g > 181 ? 'O' : 'N'
+    if (g > 53 && g > b * 1.33 && g >= r * .95) return g > 221 ? 'v' : g > 154 ? 'u' : 't'
+    if (head) {
+      if (r > 153 && g > 96 && b < 107) return 's'
+      if (r > 136 && b > 54 && g < r * .72) return 'B'
+      return '0'
+    }
+    if (r > 119 && g > 49 && b < 94 && g < r * .65) return g > 108 ? 'E' : 'D'
+    if (gold && r > 163) return 'F'
+    if (teal) return g < 85 ? 'o' : g < 114 ? 'p' : g < 143 ? 'q' : 'r'
+    return luminance < 45 ? '0' : null
+  }
   if (id === 'flame-kindled') {
     if (head) {
       if (g > 74 && g > r * 1.4 && g > b * .76) return 's'

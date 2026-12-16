@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 56,
+  "combinations": 6720,
+  "colors": {
+    "renders": 10716,
+    "changedPixels": 5723029
+  },
+  "notes": "New jet crown, breaking wave, pools and high water globe matched the original fin ears. The mint irises needed a separate key from lime skin. Kept foam and speculars white. Both bow poses initially lost contact with the bare arm at the shoulder. Corrected the upper arm mask and moved the two wrist origins in reefDiver and surfSilk. Confirmed the joins, droplets, surf hem and sash in both directions in the editor, GM grid and environments. Separate director pass accepted.",
+  "masters": {
+    "water-kindled-horizon": [
+      "a2e5340559a454db4edb64480cbee68dd2e117cfeb6a4adcb737687b808c8b9e",
+      "4257f28dbe47f105b45bbb2b82faff13d482d8475a474164a6af4385be232087"
+    ]
+  },
+  "recipeDigest": "dba246908e313468b9f85ecc46952a9a2d8580b5f0d46997a158a959c7aafd40",
+  "images": {
+    "comparison.png": "bb1b7387f52b8dad8680787b25f73adb76ec70ac295685eaf8752731f62c23dd",
+    "raw.png": "e0731a3ed59318cb1228d6432cee0cfac9e0b5b685f382e534d370b55b1eebb2",
+    "joins.png": "ba3c09b237026f994da908a667785bd8f649951e9d9290b1f25829325dd51967",
+    "details.png": "e6a6c79b0bf19114f05decf380b419d352ef9352d456a8b0a71e6759c18573e5",
+    "fitting.png": "cc289b92b8cf70eeb69cc57f6f536f067b410a772de1a1da1b9fd2e10a8646f7",
+    "gm.png": "76c2d40552274fd938c49090ae773cf7cfcde46910b1420c1be38e0c5da87f29",
+    "editor-0.png": "593776df6e99b18a3dac8579c2962913c4d6750a533617ab068bf609a63b9115",
+    "editor-1.png": "fd4d32c77c91d3f25163e58b87724c6f451967d26158ab92528f98f9c67ac00c",
+    "portrait-0.png": "5f3cc4732329e94c54adeadac2e6d40e85a51ab0895d1d1d5f8cdc14c25f8b2f",
+    "portrait-1.png": "f6a1e06dbd37afe8721ecf4e7e70459908eec2392315c5e59f9cd125ec7babc1",
+    "portrait-2.png": "72c87cba930cb0e5b3e412661df3f59d186382c2366dacbd6ebaf93419513ae8",
+    "portrait-3.png": "96b94039783f3adbb7eb74c94a7b78c5b518b618b29e491a7c67f1e3af99d9a4",
+    "portrait-4.png": "dc4b451158af217bbfbf2039591c529897f256180adccaad5ae567099932d588",
+    "portrait-5.png": "c3b1462713dfc9259ef7c9e2277545d785c6e76e8121f44629fa699e20701067",
+    "portrait-6.png": "547cc01ac7bf9991d1477e9559aef389493d946a1da73b0ab66537e50f29b1ab",
+    "portrait-7.png": "e48ed0eca75f589a2ed0db4b84254abc391569a7891a1438d1c4f818b8ab68b5",
+    "additions-masks.png": "50a6653604e427bc2ee5fd6bdd4ca736b8feca83a2d0d7c40184b4e4c9963c65",
+    "contrast.png": "96223452bd432c5c8bc4ec7b275bbf524f72469e4958b6a4acce9e1534a5cc65",
+    "tavern.png": "85c840febdc8d332e12168ade52f9f585e667ca73956d9d3c6bdcfc8fc3d6a5c",
+    "field.png": "4900eb14aaf9b850fa6a3f125c1e26ff40560fc9907e83b496eac34b72c1e587",
+    "cave.png": "b1ba84bf47f0746132661852a8aea5ff6dbfc7b2d213898677b044f66da8db6e"
+  }
+}
