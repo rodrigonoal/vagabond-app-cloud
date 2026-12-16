@@ -8,6 +8,6 @@ The [joint and hand review](audit.json) covers 10674 cases per direction. The [f
 
 [Pathfinder material check](materials.png) pairs the compact plate at a20231ee with the corrected plate. The fixed gold at the clasp, buckle and cuff and the leather at the strap end used seven cloak indices. Only those seven pixels change in each facing. The connected orange mantle remains the selectable accent.
 
-## Relaxed carry
+## Natural equipment
 
-The shorter reach avoids extending the arm past the heavy shoulder. In the new apron and skirt silhouettes the beard still reads all the way to its tip, and the forward arm leaves the waist clear. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+The greatshield and focus covered the short apron, and wild waves hid over half the large hammer head. Kept the short bent sleeve for these three cases. Supported sword, spear, staff and bow still use the original paired hands. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.

@@ -87,7 +87,9 @@ type Stance = {
 }
 export const stances: Record<Origin, Stance> = {
   dwarf: {
+    beside: ['shield', 'hammer', 'focus'],
     rest: [1, 5, 1],
+    lower: 0,
     lampBottom: 89,
     lightReach: [17, 17],
     sleeve: 36,

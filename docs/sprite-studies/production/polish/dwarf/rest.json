@@ -2,10 +2,10 @@
   "id": "dwarf",
   "stage": "rest",
   "perFacing": 1404,
-  "paired": 324,
+  "paired": 1080,
   "lights": 0,
   "joins": 0,
   "minimumContact": 54,
   "errors": {},
-  "sha256": "3265aae3ec644476384b426e0eb411c4b573aa7dfa37a17da3ff6a678b9b8abb"
+  "sha256": "6772e6ec515a749be9c900eea56fa914daf58edb4a375b326b9ea29747168e5f"
 }
