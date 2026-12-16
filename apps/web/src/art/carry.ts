@@ -327,7 +327,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'acid-kindled': {
+    beside: ['shield', 'focus'],
     rest: [1, 7, 1],
+    lower: 0,
     lightDrop: 3,
     lightReach: [17, 18],
     size: 0.91,

@@ -2,10 +2,10 @@
   "id": "acid-kindled",
   "stage": "rest",
   "perFacing": 1404,
-  "paired": 324,
+  "paired": 1188,
   "lights": 0,
   "joins": 0,
-  "minimumContact": 11,
+  "minimumContact": 18,
   "errors": {},
-  "sha256": "deb8e6693dcb6ecc4f17054a15a9a4f6ab9940cc5541f75db1499fb5fb28dc94"
+  "sha256": "902211aecee90a6f636f7a8638ee04c85a221a0b4073fdbb64aa99a4d2e92540"
 }
