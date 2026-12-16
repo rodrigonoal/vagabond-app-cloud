@@ -38,6 +38,11 @@ const cells = extract(master, {
       ? (i === 7 && recipe.braidWidth ? recipe.braidWidth : headWidth) / w
       : heights[i === 8 ? 6 : i] / h,
   color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
+  // The ninth Goblin study uses a darker teal wash than its armor. Resolve
+  // the fold value after the material vote so the cord and cuffs stay intact.
+  shade(i, key, r, g) {
+    if (id === 'goblin' && i === 8 && 'oqr'.includes(key)) return g < 95 ? 'o' : g < 127 ? 'q' : 'r'
+  },
   material(i, u, v, r, g, b) {
     const head = i === 6 || i === 7
     if (b >= r && b > g && g < 48 && r < 50) return '0'

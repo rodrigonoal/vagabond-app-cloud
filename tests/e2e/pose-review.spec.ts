@@ -21,9 +21,12 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
     const expanded = !!process.env.VAGABOND_ADDITION_REVIEW
     const saved: string[] = []
     const prototype = ancestry === 'harpy' && !!process.env.VAGABOND_PERCH
+    const polish = !!process.env.VAGABOND_POLISH
     const poses = ['', 'longsword', 'longsword/shield', 'greatsword', 'longbow', 'staff', 'torch-basic', 'hooded-lantern', 'crossbow']
-    if (prototype) { board.columns = 11; board.rows = 10 }
-    const looks = prototype ? poses.flatMap((kit) => [kit, kit]) : reference
+    if (polish && ancestry === 'harpy') poses.splice(0, poses.length, 'staff','', 'longsword', 'longsword/shield','greatsword','longbow','torch-basic','hooded-lantern','crossbow')
+    if (prototype || polish) { board.columns = 11; board.rows = 10 }
+    const looks = polish && ancestry !== 'harpy' ? Array.from({length: 18}, (_, i) =>
+      i === 6 || i === 7 ? 'longsword/shield' : i === 16 || i === 17 ? 'staff' : '') : prototype ? poses.flatMap((kit) => [kit, kit]) : reference
       ? (Array(6).fill('') as string[])
       : [
           'longsword/shield',
@@ -81,6 +84,25 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
       if (cuff) choices.appearance = {
         ...defaults, hair: additions![0], outfit: ancestry === 'grimalkin' ? 'laurewind' : additions![2],
         fabric: 'rose', trimColor: 'ice',
+      }
+      if (polish) {
+        const order = [4,0,1,2,3,5,6,7,8]
+        const slot = Math.floor(i / 2)
+        choices.appearance = {
+          ...defaults,
+          outfit: options.outfit[ancestry === 'harpy' ? order[slot] : slot],
+          hair: options.hair[slot % options.hair.length],
+          ...(ancestry === 'harpy' && { hair: defaults.hair }),
+          ...(ancestry === 'goblin' && !i && { hair: 'cowl', outfit: 'habit' }),
+          ...(ancestry === 'goblin' && i === 2 && { hair: 'hood', outfit: 'habit', fabric: 'teal' }),
+          ...(ancestry === 'centaur' && (i === 6 || i === 7) && { hair: defaults.hair }),
+        }
+        if (kit === 'longsword') choices.weapons[0].grip = '1h'
+        if (kit === 'staff' && i === 0) choices.weapons[0].grip = '2h'
+        if (kit === 'torch-basic' || kit === 'hooded-lantern') {
+          choices.heldLights = { right: kit }
+          choices.weapons = []
+        }
       }
       if (prototype) {
         choices.appearance = { ...defaults, outfit: 'laurewind' }
@@ -149,12 +171,13 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         .nth(options.hair.indexOf(choices.appearance!.hair!))
         .click()
       if (reference) await editor.getByRole('tab', { name: 'Detalhes', exact: true }).click()
-      if (i < 2) {
+      if (i < (polish ? 4 : 2)) {
         await editor.getByRole('tab', { name: 'Roupa', exact: true }).click()
         const outfits = editor.locator('[data-field="outfit"] button')
         await expect(outfits).toHaveCount(options.outfit.length)
         const labels = await outfits.evaluateAll(buttons => buttons.map(button => button.getAttribute('title')))
         expect(labels.slice(-3)).toEqual(['Armadura leve', 'Armadura média', 'Armadura pesada'])
+        if (polish) await editor.screenshot({path: info.outputPath(ancestry,'picker-'+i+'.png')})
         if (campaign) {
           await outfits.nth(labels.findIndex(v=>v?.startsWith('Laurewind'))).click()
           for (const field of ['fabric','secondaryColor','trimColor'] as const) {
@@ -214,8 +237,8 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         board.tokens.push({
           id,
           heroId: id,
-          x: 1 + (prototype ? Math.floor(i / 2) : i),
-          y: 2 + (prototype ? side * 2 + (i % 2) * 4 : side),
+          x: 1 + (prototype || polish ? Math.floor(i / 2) : i),
+          y: (polish && ancestry !== 'goblin' ? 1 : 2) + (prototype || polish ? side * 2 + (i % 2) * 4 : side),
           name: '',
           facing,
           kind: 'hero',
@@ -246,7 +269,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
       .first()
       .evaluate((e: HTMLElement) => e.click())
     await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
-    if (prototype) {
+    if (prototype || polish) {
       const expected = await canvases.evaluateAll((list: HTMLCanvasElement[]) => list.map(c => c.toDataURL()).sort())
       const opening = context.waitForEvent('page')
       await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
