@@ -1,0 +1,11 @@
+{
+  "id": "draken",
+  "stage": "audit",
+  "perFacing": 10931,
+  "paired": 8626,
+  "lights": 1596,
+  "joins": 1488,
+  "minimumContact": 36,
+  "errors": {},
+  "sha256": "d6d365aac1c7290839059a01f138b21aeb3eadcf951fcc3c37e340152ec00c6b"
+}
