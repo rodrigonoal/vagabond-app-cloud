@@ -1,0 +1,29 @@
+{
+  "id": "centaur",
+  "samples": 720,
+  "browser": 48,
+  "images": {
+    "before.json": "058ab267016b88e12b099adaeb9ff18d1ada583dbb29bf0ce43153a1352b07be",
+    "before.png": "d1b152404b20048e55c958ba87a78d1cd91e7d4d39ba824f80632f42f3fe66a9",
+    "before-1.png": "059cba14d2f0ab0d62cb8877fb60dc518e02a0c762b50d80433dac2cdd174be2",
+    "before-2.png": "0dbc861ede3f0abb55760e8f6fbdd1b1a96e92b3a4a6c033835034de3cd079dc",
+    "native.json": "615a2f7710380e904f9070597a9488c10f5750cb47d7e599562960533026f9b9",
+    "native.png": "dca503ed9be3d247356969298f37ca7612066449c4af78ce2e3359c0d03f8588",
+    "native-1.png": "a90b3d7953696479e0937d3b5a6289e441ddfc8ac71692fdcba989b5417b6bf6",
+    "native-2.png": "cf5bcdd63cb062775ff8978147e687e7366864a1b57b36cd056e1ddf39f24cce",
+    "gm.png": "efd9024b57e550b0c58ac906a40363a65a003504250e7b0c1c40b3cbd2625aca",
+    "masculine.png": "03ff2c9cc7598271dba96352bf9088aa8d8df5adcc711a94059a60f4a87e7910",
+    "feminine.png": "a4f531f27db3a4ef9d0f7be657fef6fe0ce2646b3eaa7b9b6fb40d468e68cfdd"
+  },
+  "history": {
+    "additions": {
+      "inspection": "e428192a29a70049e88552e072f1bca5c903a50165ea4214f8f71f9c972d8416",
+      "review": "38b13e4d951a408eda7a9c10b2ebc230941ef5f41bb5242d298d8b0ff436192f"
+    },
+    "laurewind": {
+      "inspection": "2d40cd71b97032503e937ffb77586819dd34de07c3933b979e2351885a97fd9c",
+      "review": "823f429badb3e7a5ce411caa4d622e2f8eea3aa10e5f811787a94efa98506391"
+    }
+  },
+  "note": "The wider smear reached into the mane beside the shorter Centaur faces. Moved both markings to their own cheek plane, following the revised jaw on forelock and angled bob. Kept the ear mask. Checked every beard."
+}

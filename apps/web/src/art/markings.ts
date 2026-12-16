@@ -451,6 +451,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       coronet: {jewel: [0, 'eye', 15, 7, 7], freckles: [9, 'eye', 5, 6, 6], paint: [4, 'eye', 5, 6, 6]},
     },
   ],
+  'centaur': [
+    {
+      sweep: {freckles: [9, 'eye', 1, 4, 6], paint: [5, 'eye', 1, 4, 6]},
+      tied: {freckles: [9, 'eye', 1, 4, 6], paint: [5, 'eye', 1, 4, 6]},
+      braids: {freckles: [9, 'eye', 2, 4, 6], paint: [5, 'eye', 2, 4, 6]},
+      crop: {freckles: [9, 'eye', 1, 4, 6], paint: [5, 'eye', 1, 4, 6]},
+      maneRidge: {freckles: [9, 'eye', 2, 4, 6], paint: [5, 'eye', 2, 4, 6]},
+      maneStream: {freckles: [9, 'eye', 2, 4, 6], paint: [5, 'eye', 2, 4, 6]},
+    },
+    {
+      sweep: {freckles: [9, 'eye', 1, 5, 6], paint: [5, 'eye', 1, 5, 6]},
+      tied: {freckles: [9, 'eye', 1, 4, 6], paint: [5, 'eye', 1, 4, 6]},
+      braids: {freckles: [9, 'eye', 2, 4, 6], paint: [5, 'eye', 2, 4, 6]},
+      crop: {freckles: [9, 'eye', 1, 5, 6], paint: [5, 'eye', 1, 5, 6]},
+      forelock: {freckles: [9, 'eye', 4, 3, 6], paint: [5, 'eye', 4, 3, 6]},
+      angledBob: {freckles: [9, 'eye', 3, 4, 6], paint: [5, 'eye', 3, 4, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {
