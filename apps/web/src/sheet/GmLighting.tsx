@@ -60,7 +60,7 @@ export function useIllumination(
     const hands = new Map<number, HandLight>()
     const actors = tokens.map((t) => {
       const combat = heroes?.get(t.heroId ?? -1)?.combat
-      const lights = t.lights === undefined ? undefined : activeLights(t.lights, combat?.heldLights)
+      const lights = t.lights === undefined && !combat?.heldLights?.length ? undefined : activeLights(t.lights, combat?.heldLights)
       if (t.kind === 'hero' && lighting && lighting.level !== 'off' && ground.pitch !== 1) {
         const painted =
           t.sprite && 'handLight' in t.sprite ? t.sprite.handLight : handLight(combat?.sprite, lights ?? [])

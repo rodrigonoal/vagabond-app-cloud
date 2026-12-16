@@ -167,3 +167,39 @@
   background: var(--paper);
   padding-block: .2rem;
 }
+.gm-turn-bar, .gm-turn-balance, .gm-shot-key, .gm-shot-key span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .28rem .48rem;
+  font-size: .82rem;
+}
+.gm-turn-bar { margin: .25rem 0; min-width: 0; }
+.gm-turn-bar strong, .gm-shot-key button { overflow-wrap: anywhere; max-width: 100%; }
+.gm-workspace[data-compact] .gm-turn-bar { gap: .25rem .4rem; }
+.gm-workspace[data-compact] .gm-turn-bar .gm-button { min-height: 2.4rem; }
+.gm-workspace[data-compact] .gm-turn-balance meter { width: 3rem; }
+.gm-turn-bar .gm-button { min-height: 1.8rem; font-size: inherit; padding: .2rem .48rem; }
+.gm-turn-bar .gm-button[aria-pressed=true] { color: var(--paper); background: var(--ink); }
+.gm-turn-bar[data-active] + .gm-map-help[data-idle] { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.gm-turn-balance meter { width: 4.5rem; height: 1rem; }
+.gm-turn-balance[data-empty] { color: var(--warning, #b85431); }
+.gm-shot-key span::before { content: ''; width: .82rem; height: .82rem; border: 1px solid currentColor; border-radius: .18rem; }
+.gm-shot-key [data-shot=range]::before { background: #9878ef; }
+.gm-shot-key [data-shot=blocked]::before, .gm-grid .gm-tactical-cell[data-tactical=blocked] {
+  background: repeating-linear-gradient(135deg, #55172480 0 4px, #ef735c99 4px 6px);
+  box-shadow: inset 0 0 0 1px #ffac9e70;
+}
+.gm-shot-key [data-shot=cover]::before, .gm-grid .gm-tactical-cell[data-tactical=cover] {
+  background: radial-gradient(circle, #ffdb74 1px, transparent 1.5px) 0 0/7px 7px, #cb822345;
+  box-shadow: inset 0 0 0 1px #ffd06e;
+}
+
+.gm-kit-intro, .gm-kit-add { display: flex; align-items: center; gap: .75rem; }
+.gm-kit-intro .pixel-sprite { width: 5.5rem; height: 5.5rem; object-fit: contain; flex: none; }
+.gm-kit-intro p { margin: .25rem 0; }
+.gm-kit-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10.5rem),1fr)); gap: .55rem; }
+.gm-kit-add { margin-top: .6rem; align-items: end; border-top: 1px solid var(--rule); padding-top: .75rem; }
+.gm-kit-add .field { flex: 1; }
+.gm-kit .field { min-width: 0; }
+.gm-kit .field select { width: 100%; max-width: 100%; height: 2.45rem; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: .35rem; padding-inline: .4rem; }

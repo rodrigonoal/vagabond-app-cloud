@@ -42,6 +42,7 @@ async function openBats(page: Page, withHeroes = false, change?: (encounter: GmE
   }, { key: gmStorageKey, content: gmBackup(table) })
   await page.setViewportSize({ width: 1440, height: 940 })
   await page.goto('/#gm')
+  await expect(page.locator('.gm-grid')).toBeVisible({timeout:15_000})
 }
 
 test('mede o destino dos morcegos gigantes sem mover marcadores', async ({ page }) => {
@@ -671,4 +672,132 @@ test.describe('assistência tática no celular', () => {
     await expect(inspector.getByText('Peça ao jogador', { exact: true })).toBeInViewport()
     await expect(inspector.getByText('Reflexo · 13', { exact: true })).toBeInViewport()
   })
+})
+
+test('contar turno preserva o saldo individual entre ações, trocas e recarga', async ({ page }, info) => {
+  await openBats(page, true, (board) => {
+    board.tokens[0].speeds = { walk: 10 }
+    board.tokens[0].movementMode = 'walk'
+  })
+  const hero = page.locator('.gm-marker[data-token="10"]')
+  const bat = page.locator('.gm-marker[data-token="1"]')
+  const bar = page.locator('.gm-turn-bar')
+  await bar.getByRole('button', { name: 'Contar turno' }).click()
+  await hero.click()
+  await hero.press('ArrowDown')
+  await expect(bar).toContainText('Restam 10 m / 12 m')
+  await bat.click()
+  await bat.press('ArrowUp')
+  const action = page
+    .getByRole('region', { name: 'Participante selecionado' })
+    .getByRole('button', { name: 'Ação realizada', exact: true })
+  await action.click()
+  await hero.click()
+  await expect(bar).toContainText('Restam 10 m / 12 m')
+  await hero.press('ArrowDown')
+  await expect(bar).toContainText('Restam 8 m / 12 m')
+  await bat.click()
+  await expect(bar).toContainText('Restam 2 m / 4 m')
+  await bat.press('ArrowDown')
+  await expect(bar).toContainText('Restam 0 m / 4 m')
+  await bat.press('ArrowDown')
+  await expect(bat).toHaveAttribute('data-y', '1')
+  await page.reload()
+  await hero.click()
+  await expect(bar).toContainText('Restam 8 m / 12 m')
+  await page.screenshot({ path: info.outputPath('saldo.png') })
+  await bar.getByRole('button', { name: /Nova rodada/ }).click()
+  await expect(bar).toContainText('Restam 12 m / 12 m')
+  await bat.click()
+  await expect(action).toHaveAttribute('aria-pressed', 'false')
+  await expect(bar).toContainText('Restam 4 m / 4 m')
+})
+
+test('mostra alcance remoto, barreiras e cobertura no diorama', async ({ page }, info) => {
+  await openBats(page, true, (board) => {
+    board.surface = 'grass'
+    board.tokens.push({
+      id: 20,
+      name: 'Banco',
+      kind: 'object',
+      color: 'ink',
+      symbol: 'box',
+      mapRole: 'obstacle',
+      x: 2,
+      y: 4,
+    })
+  })
+  await page.getByRole('button', { name: 'Diorama', exact: true }).click()
+  await expect(page.getByLabel('Iluminação', { exact: true })).toHaveValue('atmospheric')
+  await page.locator('.gm-marker[data-token="10"]').click()
+  const inspector = page.getByRole('region', { name: 'Participante selecionado' })
+  await selectChoice(inspector.getByLabel('Ação para consultar'), 'spell-adhere')
+  await expect(page.locator('[data-tactical=range][data-x="4"][data-y="2"]')).toBeVisible()
+  await expect(page.locator('[data-tactical=blocked][data-x="7"][data-y="2"]')).toBeVisible()
+  await expect(page.locator('[data-tactical=cover][data-x="3"][data-y="6"]')).toBeVisible()
+  await expect(page.locator('[data-tactical=movement]')).toHaveCount(0)
+  await expect(inspector.getByText(/Linha de visão bloqueada.*Nilo/)).toBeVisible()
+  await page.screenshot({ path: info.outputPath('alcance.png') })
+})
+
+test('equipar altera a cópia da mesa, a miniatura e as ações', async ({ page }, info) => {
+  await openBats(page, true)
+  const hero = page.locator('.gm-marker[data-token="10"]')
+  await hero.click()
+  const inspector = page.getByRole('region', { name: 'Participante selecionado' })
+  await inspector.getByRole('button', { name: 'Equipar', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: /Equipar/ })
+  for (const id of ['torch-basic', 'dagger', 'light-armor']) {
+    await dialog.getByLabel('Adicionar ao inventário da mesa').selectOption(id)
+    await dialog.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  }
+  await dialog.getByLabel('Mão direita').selectOption('weapon:dagger|1|1h')
+  await dialog.getByLabel('Mão esquerda').selectOption('light:torch-basic')
+  await dialog.getByRole('combobox', { name: 'Armadura', exact: true }).selectOption('light-armor')
+  await page.screenshot({ path: info.outputPath('equipar.png') })
+  await dialog.getByRole('button', { name: 'Aplicar na mesa' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.reload()
+  await hero.click()
+  const saved = (await savedGmTable(page))!.heroes[0]
+  expect(saved.combat?.sprite).toMatchObject({ left: 'torch', right: 'knife', armor: 'light' })
+  expect(saved.combat?.heldLights).toEqual([{ id: 'torch-basic', slot: 'left' }])
+  expect(saved.combat?.attacks.some((a) => a.names[1] === 'Dagger')).toBe(true)
+  expect(saved.combat?.spells).toEqual(['adhere'])
+  await inspector.getByRole('button', { name: 'Equipar', exact: true }).click()
+  await expect(dialog.getByLabel('Mão direita')).toHaveValue('weapon:dagger|1|1h')
+  await dialog.getByLabel('Mão esquerda').selectOption('')
+  await dialog.getByRole('button', { name: 'Aplicar na mesa' }).click()
+  await expect.poll(async () => (await savedGmTable(page))?.heroes[0].combat?.heldLights).toEqual([])
+})
+
+test('o arqueiro vê o bloqueio e pode alternar entre a ação e o movimento', async ({ page }) => {
+  await openBats(page, true, (board) => {
+    board.enemies[0].profileId = 'archer'
+  })
+  await page.locator('.gm-marker[data-token="1"]').click()
+  const inspector = page.getByRole('region', { name: 'Participante selecionado' })
+  await selectChoice(inspector.getByLabel('Ação para consultar'), 'creature-0')
+  await expect(page.locator('[data-tactical=blocked][data-x="7"][data-y="2"]')).toBeVisible()
+  await expect(page.locator('.gm-marker[data-token="11"]')).not.toHaveAttribute('data-tactical-target', 'true')
+  await expect(page.locator('.gm-marker[data-token="10"]')).toHaveAttribute('data-tactical-target', 'true')
+  const toggle = page.locator('.gm-turn-bar').getByRole('button', { name: /Arco longo/ })
+  await toggle.click()
+  await expect(page.locator('[data-tactical=blocked]')).toHaveCount(0)
+  await expect(page.locator('[data-tactical=movement]').first()).toBeVisible()
+  await toggle.click()
+  await expect(page.locator('[data-tactical=blocked]').first()).toBeVisible()
+})
+
+test('contagem e equipamento cabem no celular', async ({ page }, info) => {
+  await openBats(page, true)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Contar turno' }).click()
+  await page.locator('.gm-marker[data-token="10"]').click()
+  await expect(page.locator('.gm-turn-balance')).toBeInViewport()
+  await page.getByRole('button', { name: 'Equipar', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: /Equipar/ })
+  await expect(dialog.getByRole('button', { name: 'Aplicar na mesa' })).toBeInViewport()
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2)
+  await page.screenshot({ animations: 'disabled', path: info.outputPath('mobile-kit.png') })
 })

@@ -82,7 +82,7 @@ test('public diorama syncs art, facing, projection, damage and private visibilit
   await viewer.setViewportSize({ width: 1360, height: 850 })
   const map = viewer.locator('.gm-public-map')
   await expect(map).toHaveAttribute('data-diorama', 'true')
-  await expect(map.locator('canvas')).toHaveCount(5)
+  await expect(map.locator('.gm-public-marker > canvas.pixel-sprite')).toHaveCount(5)
   const desk = page.locator('.gm-map-scroll')
   const stage = viewer.locator('.gm-public-stage')
   for (const surface of [desk, stage]) await expect(surface.locator('.gm-surroundings')).toHaveCount(0)

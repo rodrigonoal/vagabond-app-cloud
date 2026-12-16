@@ -26,12 +26,13 @@ const weaponCatalog = new Map(equipment.filter(({ weapon }) => weapon).map(({ or
 import { boardLevels } from '@vagabond/domain/gm-relief'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 export function GmTacticalRange({ board,actions, action, actor, targets, nameOf, delivery, selectAction, selectDelivery, aiming, aim,
-  conditions, blocked, recharging, locked, showTest = true, aimOutOfRange, areaShared, toggleSharedArea }: {
+  conditions, blocked, recharging, locked, showTest = true, aimOutOfRange, aimBlocked, blockedTargets, coverTargets, areaShared, toggleSharedArea }: {
   board:Parameters<typeof boardLevels>[0]
   actions: readonly GmTacticalAction[]; action?: GmTacticalAction; actor?: GmToken; targets: readonly GmToken[]
   nameOf: (target: GmToken) => string; delivery: DeliveryId; selectAction: (id: string) => void
   selectDelivery: (id: DeliveryId) => void; aiming: boolean; aim: () => void
   conditions: readonly GmCondition[]; blocked: boolean; recharging?: GmEnemy['recharges']; locked?: boolean; showTest?: boolean; aimOutOfRange?: boolean
+  aimBlocked?: boolean; blockedTargets?: readonly GmToken[]; coverTargets?: ReadonlySet<number>
   areaShared: boolean; toggleSharedArea?: () => void
 }) {
   const t = useT()
@@ -87,6 +88,7 @@ export function GmTacticalRange({ board,actions, action, actor, targets, nameOf,
             'Geometric targets at current positions. Confirm visibility, cover, hearing and other requirements.')}</small>
           {targets.length ? <ul className="gm-tactical-targets">{targets.map((target) => <li key={target.id}>
             {nameOf(target)} · {gmFormatMovementGrid(gmActionDistance(actor, target, levels), english)}{heightNote(target)}
+            {coverTargets?.has(target.id) && t(' · possível cobertura', ' · possible cover')}
           </li>)}</ul> : <small className="quiet">{t('Nenhum marcador na área atual.', 'No markers in the current area.')}</small>}
         </>}
       </GmInspectorSection>}
@@ -96,6 +98,8 @@ export function GmTacticalRange({ board,actions, action, actor, targets, nameOf,
           {range.centered === 'chosen' ? t('Medir centro da área', 'Measure area center') : t('Medir direção da área', 'Measure area direction')}
         </button>}
       {aiming && <small>{t('Marque uma célula no mapa.', 'Choose a cell on the map.')}</small>}
+      {!!blockedTargets?.length && <small className="warning">{t('Linha de visão bloqueada', 'Blocked line of sight')} · {blockedTargets.map(nameOf).join(', ')}</small>}
+      {aimBlocked && <small className="warning">{t('O centro da área está atrás de uma barreira.', 'The area center is behind a barrier.')}</small>}
       {aimOutOfRange && <small className="warning">{t('O centro da área está fora do alcance.', 'The area center is out of range.')}</small>}
       {toggleSharedArea && <button type="button" className="gm-button" onClick={toggleSharedArea}>
         {areaShared ? t('Ocultar área dos jogadores', 'Hide area from players') : t('Mostrar área aos jogadores', 'Show area to players')}

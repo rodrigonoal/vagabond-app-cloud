@@ -15,7 +15,7 @@ import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/g
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmPresentationCamera, GmVisualView } from '@vagabond/domain/gm-presentation'
-import { gmImmobile, gmMovementGuide, gmParticipantMovement } from '@vagabond/domain/gm-movement'
+import { gmImmobile, gmMovementGuide, gmParticipantMovement, gmTrackTurns } from '@vagabond/domain/gm-movement'
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -26,7 +26,8 @@ import { gmCanUseForceOfNature, gmDruidLevel, gmFormConditions, gmHeroForm } fro
 import { GmDruidPanel } from './GmDruidPanel'
 import type { GmDruidChoice } from '@vagabond/domain/gm-table'
 import { gmFootprintFamilies, gmGenerateFootprint, gmPrintFootprint } from '@vagabond/domain/gm-footprint'
-import { gmCenterAnchor, gmFootprintCenter } from '@vagabond/domain/gm-path'
+import { formatGridDistance } from '@vagabond/domain/distance'
+import { gmCenterAnchor, gmFootprintCenter, gmFormatMovement } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { GmClocks } from './GmClocks'
@@ -490,7 +491,13 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   }
   const adjustTime = (unit: typeof gmRounds[number], delta: number) => editSession((item) => {
     const value = Math.max(0, Math.min(gmLimits.number, item.time[unit] + delta))
-    return value === item.time[unit] ? item : { ...item, time: { ...item.time, [unit]: value } }
+    if (value === item.time[unit]) return item
+    const board = currentGmEncounter(item)
+    const counting = unit === 'round' && board.trackTurns && !board.tacticalOff && board.grid?.mode !== 'hex'
+    return { ...item, time: { ...item.time, [unit]: value },
+      encounters: counting ? item.encounters.map(entry => entry !== board ? entry : {
+        ...(delta > 0 ? gmTrackTurns(board, true, true) : board), time: { ...board.time, round: value },
+      }) : item.encounters }
   }, true, t('Contador de tempo', 'Time counter'))
   const syncSeverity = sync === 'failed' ? 'error'
     : sync === 'conflict' || sync === 'maps-unavailable' || sync === 'quota' ? 'warning' : undefined
@@ -628,7 +635,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     {cloud && <div className="gm-notice" role="status">
       {syncSeverity ? <Alert severity={syncSeverity} role="none">{syncStatus}</Alert> : syncStatus}
     </div>}
-    <GmEncounterPanels key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
+    <GmEncounterPanels round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
         canUseForce={(hero) => gmCanUseForceOfNature(hero, session)}
@@ -817,9 +824,10 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
   </div>
 }
 
-function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
+function GmEncounterPanels({ round, nextRound, encounter, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
   listShared, account, confirmResolution, renderHeroSheet, canUseForce, changeDruidForm }: {
+  round: number; nextRound: () => void
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
   sessionXp: GmRosterXp
   saveUnderlay: SaveUnderlay
@@ -840,6 +848,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
   const t = useT()
   const english = useLanguage() === 'en'
   const [selected, setSelected] = useState<GmLink | { type: 'marker'; id: number }>()
+  const [rangeHidden, setRangeHidden] = useState<string>()
   const [showMovement, setShowMovement] = useState(true)
   const [measurement, setMeasurement] = useState<{ token: number; point?: GmPoint }>()
   const [delivery, setDelivery] = useState<DeliveryId>('remote')
@@ -897,17 +906,27 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
   const aimPoint = areaTarget?.point
   const mapPicking = !!areaTarget?.aiming || (measuring && !measurement.point)
   const focusMap = () => mapSection.current?.querySelector<HTMLElement>('.gm-map-scroll')?.focus({ preventScroll: true })
-  const actionField = useMemo(() => range && selectedToken && tacticalMap && (inspectorOpen || targeting)
-    ? gmActionField(encounter, selectedToken, range, aimPoint) : undefined,
-  [encounter, selectedToken, range, aimPoint, tacticalMap, inspectorOpen, targeting])
+  const actionField = useMemo(() => range && selectedToken && tacticalMap && assistance
+    ? gmActionField(encounter, selectedToken, range, aimPoint, action?.kind !== 'melee') : undefined,
+  [encounter, selectedToken, range, aimPoint, tacticalMap, assistance, action?.kind])
+  const showRange = !!actionField && (targeting || !!areaTarget?.aiming || (!measuring && rangeHidden !== rangeKey))
+  const guideVisible = assistance && (inspectorOpen || encounter.trackTurns) && !showRange && showMovement && tacticalMap
+  const movementCells = useMemo(() => guideVisible && selectedToken && selectedToken.kind !== 'object'
+    ? gmMovementGuide(encounter, selectedToken, gmParticipantMovement(selectedToken, selectedHero, selectedCreature, form), heroes)
+    : undefined, [guideVisible, selectedToken, selectedHero, selectedCreature, form, encounter, heroes])
   const areaCells = assistance && actionField?.hasArea && actionField.cells.length ? actionField.cells : undefined
-  const sharedCells = areaTarget?.shared ? areaCells : undefined
+  // Share the requested shape only. Private walls must never leave holes in the public overlay.
+  const sharedCells = useMemo(() => areaTarget?.shared && areaCells && selectedToken && range
+    ? gmActionField(encounter, selectedToken, range, aimPoint, false).cells : undefined,
+  [areaTarget?.shared, areaCells, selectedToken, range, encounter, aimPoint])
   useEffect(() => {
     shareActionArea(sharedCells)
     return () => shareActionArea()
   }, [shareActionArea, sharedCells])
   const rangeTargets = actionField?.targets ?? []
   const selectAction = (id: string) => {
+    setRangeHidden(undefined)
+    setMeasurement(undefined)
     setActionChoice(participant && id ? { participant, id } : undefined)
     setAreaAim(undefined)
     if (!selectedCreature || selectedCreature.kind === 'npc' || pendingAction) return
@@ -1051,6 +1070,37 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
           : t('Possível flanqueamento. Vulnerável e dano de ataque +2 se confirmado.', 'Possible flank. Vulnerable and attack damage +2 if confirmed.')}{' '}
           {flankers.map(nameOf).join(', ')}</small>}
   </>
+  const track = encounter.trackTurns
+  const allowance = (movement.effective ?? 0) + (selectedToken?.movement?.extra ?? 0)
+  const left = Math.max(0, movement.remaining ?? 0)
+  const turnBar = <div className="gm-turn-bar" data-active={track || undefined}>
+    <button type="button" className="gm-button" aria-pressed={!!track}
+      title={t('Conta os trechos de cada participante. Pausar mantém o saldo.', 'Track each participant’s moves. Pausing keeps the balance.')}
+      onClick={() => edit(board => ({ ...gmTrackTurns(board, !track), time: { ...board.time, round } }), true, t('Contar turno', 'Track turn'))}>
+      {t('Contar turno', 'Track turn')}</button>
+    {track && <button type="button" className="gm-button" disabled={round >= gmLimits.number} onClick={nextRound}
+      title={t('Renova o movimento e limpa as ações de todos neste encontro.', 'Refresh movement and clear actions for everyone in this encounter.')}>
+      {t('Nova rodada', 'New round')} · {round + 1}</button>}
+    {selectedToken && selectedToken.kind !== 'object' && (selectedToken.movement?.enabled ?? track) &&
+      <output className="gm-turn-balance" data-empty={movement.remaining !== undefined && left < 5 || undefined}>
+        <strong>{nameOf(selectedToken)}</strong>
+        {movement.remaining === undefined ? t('Sem velocidade definida', 'Speed unspecified') : <>
+          <meter min={0} max={Math.max(1, allowance)} value={left} aria-label={t('Movimento restante', 'Remaining movement')} />
+          {t('Restam', 'Left')} {gmFormatMovement(left, english)} / {gmFormatMovement(allowance, english)}
+        </>}
+      </output>}
+    {actionField && action && range && <div className="gm-shot-key">
+      <button type="button" className="gm-button" aria-pressed={showRange} disabled={targeting || !!areaTarget?.aiming}
+        onClick={() => { setRangeHidden(showRange ? rangeKey : undefined); setMeasurement(undefined) }}>
+        {action.names[english ? 1 : 0]} · {range.feet === null ? t('Distante', 'Far') : formatGridDistance(range.feet, english)}
+      </button>
+      {showRange && <>
+        <span data-shot="range">{t('Em alcance', 'In range')}</span>
+        {!!actionField.coverCells.length && <span data-shot="cover">{t('Possível cobertura', 'Possible cover')}</span>}
+        {!!actionField.blockedCells.length && <span data-shot="blocked">{t('Bloqueado', 'Blocked')}</span>}
+      </>}
+    </div>}
+  </div>
   const map = <div className="gm-map-region" ref={mapSection} data-picking={mapPicking || undefined}>
       {mapPicking && <button className="gm-button gm-map-pick-cancel" type="button" onClick={() => {
         setAreaAim(areaTarget ? { ...areaTarget, aiming: false } : undefined)
@@ -1060,12 +1110,14 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
       <GmMap encounter={encounter} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} placement={pending?.name}
         ref={mapControls} targeting={targeting} targetMarker={targetMarker}
         sizedParticipants placementFootprint={pendingFootprint}
-        movementCells={assistance && inspectorOpen && showMovement && selectedToken && encounter.grid?.mode !== 'hex'
-          ? gmMovementGuide(encounter, selectedToken, movement, heroes) : undefined}
-        rangeCells={assistance ? actionField?.cells : undefined}
+        turnBar={assistance && tacticalMap && turnBar}
+        movementCells={movementCells}
+        rangeCells={showRange ? actionField?.cells : undefined}
+        blockedCells={showRange ? actionField?.blockedCells : undefined}
+        coverCells={showRange ? actionField?.coverCells : undefined}
         rangeTargets={targeting ? new Set(recipients.flatMap(({ token }) =>
           token && (!actionField || rangeTargets.some(({ id }) => id === token.id)) ? [token.id] : []))
-          : assistance && inspectorOpen && rangeTargets.length ? new Set(rangeTargets.map(({ id }) => id)) : undefined}
+          : showRange && rangeTargets.length ? new Set(rangeTargets.map(({ id }) => id)) : undefined}
         onMeasureDestination={assistance && inspectorOpen && areaTarget?.aiming ? (point) => setAreaAim({ ...areaTarget, point, aiming: false })
           : assistance && inspectorOpen && measuring ? (point) => setMeasurement({ token: measurement.token,
             point: point && selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point }) : undefined}
@@ -1107,11 +1159,12 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
     </div>
   const actionRange = actions.length > 0 && <GmTacticalRange board={encounter} key={`range-${participant}`} actions={actions} action={action} actor={tacticalMap ? selectedToken : undefined} targets={rangeTargets}
         conditions={actingConditions} blocked={actionBlocked} recharging={selectedCreature?.recharges} locked={!!pendingAction} showTest={!currentTarget}
-        aimOutOfRange={actionField?.aimOutOfRange}
+        aimOutOfRange={actionField?.aimOutOfRange} aimBlocked={actionField?.aimBlocked}
+        blockedTargets={actionField?.blockedTargets} coverTargets={actionField?.coverTargets}
         areaShared={!!sharedCells} toggleSharedArea={areaCells && rangeKey ? () => setAreaAim({
           id: rangeKey, point: aimPoint, aiming: !!areaTarget?.aiming, shared: !areaTarget?.shared,
         }) : undefined}
-        nameOf={nameOf} delivery={delivery} selectAction={selectAction} selectDelivery={(value) => { setDelivery(value); setAreaAim(undefined) }}
+        nameOf={nameOf} delivery={delivery} selectAction={selectAction} selectDelivery={(value) => { setDelivery(value); setRangeHidden(undefined); setAreaAim(undefined) }}
         aiming={!!areaTarget?.aiming} aim={() => {
           setMeasurement(undefined)
           if (rangeKey) setAreaAim({ id: rangeKey, point: aimPoint, aiming: !areaTarget?.aiming, shared: areaTarget?.shared })
@@ -1127,7 +1180,8 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
   const resolution = assistance && selectedCreature?.kind !== 'npc' && selectedCreature &&
     <GmTacticalResolution key={`resolution-${selectedCreature.id}`} targetRef={resolutionTarget}
       enemy={selectedCreature} actions={actions} recipients={recipients} picking={targeting} chooseTarget={chooseTarget}
-      outsideRange={!!(actionField && resolvedTargetToken && !rangeTargets.some(({ id }) => id === resolvedTargetToken.id))}
+      lineBlocked={!!resolvedTargetToken && actionField?.blockedTargets.includes(resolvedTargetToken)}
+      outsideRange={!!(actionField && resolvedTargetToken && !actionField.blockedTargets.includes(resolvedTargetToken) && !rangeTargets.some(({ id }) => id === resolvedTargetToken.id))}
       pickTarget={() => {
         setAreaAim(undefined); setMeasurement(undefined); setTargeting(!targeting)
         if (!targeting && window.matchMedia(gmCompactQuery).matches) focusMap()

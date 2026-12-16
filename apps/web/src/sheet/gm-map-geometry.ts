@@ -2,6 +2,7 @@ import { boardLevels } from '@vagabond/domain/gm-relief'
 import type { CSSProperties } from 'react'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
+import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmActionCellDistance } from '@vagabond/domain/gm-action-range'
 import type { GmActionRange } from '@vagabond/domain/gm-action-range'
 import { canPlaceToken, gmOverlayTools } from '@vagabond/domain/gm-table'
@@ -14,37 +15,69 @@ export type GmAreaTool = typeof gmAreaTools[number]
 export { gmAreaBounds, gmAreaCoverage, gmHasDirection } from '@vagabond/domain/gm-area-geometry'
 export type { GmArea } from '@vagabond/domain/gm-area-geometry'
 
-export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>, actor: GmToken, range: GmActionRange, aim?: GmPoint) {
+export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>, actor: GmToken, range: GmActionRange, aim?: GmPoint, sight = true) {
   const origins = gmFootprintCells(actor)
   const at=boardLevels(board)
-  const reachable = (cell: GmPoint) => range.feet === null || gmActionCellDistance(origins, cell,at) <= range.feet
+  const reaches = (from: GmPoint, to: GmPoint) => range.feet === null || gmActionCellDistance([from], to, at) <= range.feet
   const chosenCenter = range.centered === 'chosen'
-  const aimOutOfRange = chosenCenter && !!aim && !reachable(aim)
   const { area: tool, size: sizeFeet } = range
   const directed = tool === 'cone' || tool === 'line'
-  const areaOrigins = chosenCenter ? (aim && !aimOutOfRange ? [aim] : []) : origins
+  // Match League sight lines. A low obstacle is a reminder for the GM, never
+  // an automatic penalty. Only a registered solid or closed door cuts a ray.
+  const solid: GmToken[] = [], low: GmToken[] = []
+  for (const token of sight ? board.tokens : []) {
+    if (token.kind !== 'object' || token.door === 'open') continue
+    if (token.door || token.terrain === 'wall' || (!token.terrain && token.symbol === 'wall'))
+      solid.push({ ...token, terrain: 'wall' })
+    else if (token.mapRole === 'obstacle') low.push({ ...token, terrain: 'wall' })
+  }
+  const visible = gmSquareVisibility({ ...board, tokens: solid })
+  const clear = low.length ? gmSquareVisibility({ ...board, tokens: low }) : undefined
+  const aimOutOfRange = chosenCenter && !!aim && !origins.some(origin => reaches(origin, aim))
+  const aimBlocked = chosenCenter && !!aim && !aimOutOfRange && !origins.some(origin => reaches(origin, aim) && visible(origin, aim))
+  const areaOrigins = chosenCenter ? (aim && !aimOutOfRange && !aimBlocked ? [aim] : []) : origins
   const coverages = tool && sizeFeet !== undefined && (!directed || aim)
-    ? areaOrigins.map((origin) => gmAreaCoverage({ origin, end: aim, tool, sizeFeet,
-      steps: 0, widthSteps: 0, heightSteps: 0 })).filter((coverage) => coverage !== undefined)
-    : []
-  const contains = coverages.length ? (cell: GmPoint) => coverages.some((covers) => covers(cell)) : reachable
-  const cells: GmPoint[] = []
-  const occupied = new Set<number>()
+    ? areaOrigins.flatMap(origin => {
+      const covers = gmAreaCoverage({ origin, end: aim, tool, sizeFeet, steps: 0, widthSteps: 0, heightSteps: 0 })
+      return covers ? [{ origin, covers }] : []
+    }) : []
+  const rays = coverages.length ? coverages : origins.map(origin => ({
+    origin, covers: (cell: GmPoint) => reaches(origin, cell),
+  }))
+  const cells: GmPoint[] = [], blockedCells: GmPoint[] = [], coverCells: GmPoint[] = []
   const key = ({ x, y }: GmPoint) => y * board.columns + x
-  if (coverages.length || range.feet !== null) {
-    for (let y = 0; y < board.rows; y++) {
-      for (let x = 0; x < board.columns; x++) {
-        const cell = { x, y }
-        if (!contains(cell)) continue
+  const status = new Map<number, 'clear' | 'cover' | 'blocked'>()
+  for (let y = 0; y < board.rows; y++) {
+    for (let x = 0; x < board.columns; x++) {
+      const cell = { x, y }
+      let line: 'clear' | 'cover' | 'blocked' | undefined
+      for (const { origin, covers } of rays) {
+        if (!covers(cell)) continue
+        if (!visible(origin, cell)) { line ??= 'blocked'; continue }
+        if (clear && !clear(origin, cell)) { line = 'cover'; continue }
+        line = 'clear'
+        break
+      }
+      if (!line) continue
+      status.set(key(cell), line)
+      if (line === 'blocked') blockedCells.push(cell)
+      else {
         cells.push(cell)
-        occupied.add(key(cell))
+        if (line === 'cover') coverCells.push(cell)
       }
     }
   }
-  const targets = board.tokens.filter((token) => token.kind !== 'object'
-    && (token.id !== actor.id || range.self || (chosenCenter && coverages.length > 0))
-    && (range.feet === null && !coverages.length || gmFootprintCells(token).some((cell) => occupied.has(key(cell)))))
-  return { cells, targets, aimOutOfRange, hasArea: coverages.length > 0 }
+  const targets: GmToken[] = [], blockedTargets: GmToken[] = []
+  const coverTargets = new Set<number>()
+  for (const token of board.tokens) {
+    if (token.kind === 'object' || (token.id === actor.id && !range.self && !(chosenCenter && coverages.length))) continue
+    const lines = gmFootprintCells(token).map(cell => status.get(key(cell)))
+    if (lines.includes('clear') || lines.includes('cover')) {
+      targets.push(token)
+      if (lines.includes('blocked') || !lines.includes('clear')) coverTargets.add(token.id)
+    } else if (lines.includes('blocked')) blockedTargets.push(token)
+  }
+  return { cells, targets, blockedCells, blockedTargets, coverCells, coverTargets, aimBlocked, aimOutOfRange, hasArea: coverages.length > 0 }
 }
 
 export function gmAreaStyle({ x, y, width, height, angle, forward, cubes }: NonNullable<ReturnType<typeof gmAreaBounds>>): CSSProperties {
