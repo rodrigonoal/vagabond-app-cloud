@@ -6,7 +6,7 @@
     "renders": 17028,
     "changedPixels": 4444297
   },
-  "notes": "Two initial horizontally extended hairstyles left too little room for the face. The second illustrated pair turns the braid and paired streamers upright. Restored the lost end of the Twister smile from the source line. Matched stance separately for the planted jacket and floating dancer, separating the trailing cape and ribbons from the raised cuffs. Excluded three gold hem pixels from the sash mask and verified all 231 sash pixels still respond. Inspected both sides on the actual GM board. The final one-pixel outer contour now ends on baseline 91 like the existing outfits.",
+  "notes": "Two initial horizontally extended hairstyles left too little room for the face. The second illustrated pair turns the braid and paired streamers upright. Restored the lost end of the Twister smile from the source line. Matched stance separately for the planted jacket and floating dancer, separating the trailing cape and ribbons from the raised cuffs. Excluded three gold hem pixels from the sash mask and verified all 231 sash pixels still respond. Inspected both sides on the actual GM board. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
   "masters": {
     "air-kindled-horizon": [
       "9981ffbad15dcb2979e6b4d6f76505a3866b9882a7d8cba7e1825cf03eeaad3a",
@@ -21,10 +21,10 @@
   "images": {
     "comparison.png": "e82af9abc99b87cd7402953bdce89187a3da2483496432e2f1fc05cfaed5dbad",
     "raw.png": "af84692b50198296b9abb05fbfecfad4c69c4c7a0c591bddef9d9c5da8bdfe53",
-    "joins.png": "db5b32c82d248513169f1801d4d2d9fa6817a418fe16ae73da7650b47ad85795",
+    "joins.png": "45001c5fbb202980dcbb6e8b1e78d82e317189dead1e30ea6eba9b99e9dce868",
     "details.png": "2949c408efdd0193cb623e15bedb0e6c1e832e8bd5d0e1313b144f8a7bc9991b",
-    "fitting.png": "3c7ff0baad91ed07d2322fcc1bd5278afccece69c11f41d4fcb030e4a50ec34b",
-    "gm.png": "a51ae9d8609ae0818c7d5362e4b0aea1fcb24598b011173d4933e2f36019bcf5",
+    "fitting.png": "33166555c3c11ede7fa1325f16f86abfbd2fc530f928305c62774db166d73f82",
+    "gm.png": "1086e06562f9a181f5baa7fe7d4950576cb288dfab91267172ef6380198a882a",
     "editor-0.png": "e9fc5181aa265ae8a8ec68fcdd8c1a4e21fa5356925fa250a566627604ea2c23",
     "editor-1.png": "32bf4e754f615d9e840464cbab206e3ba8964d42d0363b4afbda5453e27c3b52",
     "portrait-0.png": "f7bc990a06fa5b3abd996c61b8b4a2d28a4dcc0c1f806ed14bc1890c62c7b522",
@@ -34,7 +34,7 @@
     "portrait-4.png": "a2666436b125ad2914d1ce56a69ab59d3ca79d0226f295e6d9c8dff9aae016a6",
     "portrait-5.png": "936b923d6f80ce4d5d1037c9655c2900ef2c56c66f031e4f8c7893a478a5646f",
     "portrait-6.png": "818d9d92a52fb602a510fa399bc79df6a94893f8d49e866a2df16114a8cd32ce",
-    "portrait-7.png": "2b9cf60d00a6e3a2490665b639191bc2895ae2d214779fc396c88010be4a79cd",
+    "portrait-7.png": "9449d319340ccac5b92480c62fcbc3cb9f9731b70951df270a142a30071f5dd4",
     "additions-masks.png": "c501606c71c9b9a1b4f5baec9b6d300c4703f9e218bffd82d1da7a82702a8326",
     "contrast.png": "81aa538eb0b1f31664fe855899b5c184fddae32bdd43d89b1a3e95cafe0ccce6",
     "tavern.png": "18b34f199a178e1ab25cb9fc6dd1b77687cf885fb5620281c78d2737aadc2ca7",

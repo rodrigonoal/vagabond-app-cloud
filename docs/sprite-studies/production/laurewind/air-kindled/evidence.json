@@ -1,0 +1,41 @@
+{
+  "id": "air-kindled",
+  "why": "Ren’s mountain pathfinder carries a wind-cut coat with a split open front, turned-back lining and twin swallowtails joined to the hips. The existing elemental looks have wrapped robes with a fluttering collar or scarf. Keep the shoulders completely free of streamers.",
+  "feature": "Explorer's coat",
+  "god": "The Seeker",
+  "notes": "Keep the open facing straight under the male chin and tuck the raised wrists beneath the shoulders. The feminine elbow originally missed the sleeve and both cuffs disappeared behind a drawn bow. The upper fork now carries the trim, leaving three distinct cloth colors under every tested kit. Both clasp centers remain metal.",
+  "masters": {
+    "air-kindled-laurewind": [
+      "d1c198de46b68106cba7a63efd34621656f0ea8093559b1d8786558142cc8483",
+      "28315a5ab0185c26689a79bc4462f9d7cf0d66528d77cf63a1a9ed96de052d14"
+    ]
+  },
+  "recipeDigest": "78892a419c0d1a7427dd3de1172ea00762e709f3f5edd984d22d17b4f0c1b576",
+  "images": {
+    "bodies.png": "e6820f38f940289f625080bfd083f538d84d82725ab7529d245149cfead2c8cf",
+    "screen.png": "cfa29b7a00ed0ede700c849a5ba5b3655f1c19f787e8e2f7454cf83829e308ab",
+    "joins.png": "cf3a8d910be3e08dd11ce56dc785b5fcc3dd1cae0607eab1bd5bc79080e6e75c",
+    "map.png": "31e3e7a4f3eafb71d98623b760387ce352d8e3fc4da89f27272211fad9b1f872",
+    "editor.png": "d9b6765a065433f9104ad5a763ff326630ac5f9b61d6c128ac7c12dcd4064b26",
+    "raw.png": "8754add67aa1d8f43886619ef62af2ee3f73ea307d5610960257fa661665b499",
+    "fitting.png": "d89ff3ed88c5e435502985dc9fd60aa7b82e51adfb1d88743614b704a732209b",
+    "details.png": "66dedb35a6cd8a99fdc267dca290a029ce6944089ca23eacc0efa479450e8b7a",
+    "swatches.png": "265d99c7472c099fc7a9c59b42057fa0ff6e25a91751e52400725874ad1d31ba",
+    "gm.png": "79686dc2fc58251749d22567edd5876c798e29e2e075bb779007183ff28c36a2",
+    "dyes-0.png": "c3d0b57efdb5a99695b2268fae7df93d383ac63b2e598fe9f1335fb350384e0f",
+    "dyes-1.png": "9d2af4022af93eaa2c9937533f1e7f9e4020883ae223106f0c71d4bcb0efa9c7",
+    "editor-0.png": "fdea882b103c2e11d3beb2c2343b29d393d8250197e91081c57da5a37f7ce160",
+    "editor-1.png": "b47f9c39d1b65eef387ad75bc16479e67b8b63592cc67f0dd74a780b50c10c27",
+    "portrait-0.png": "cafbe7c53a2a3162dbcd17132ba8afe5d4b66adcbd9454722d67773ff2d664b4",
+    "portrait-1.png": "e3de7da66213ad8df758808b27cc2e907f9b6b9af41a4c0c1df1d64fca43200e",
+    "portrait-2.png": "432b83cf8bd959896433fe8d61b529490b1e2c0fd4fbcb671202dce214079f60",
+    "portrait-3.png": "ae5ae587bf779b5124d824f093e260892d6d23ea4ffed8c146f335b020f48484",
+    "portrait-4.png": "14abacae54d9b800c368b07920071fb9a2c173cc39f0e570d417f2b077bdc74a",
+    "portrait-5.png": "51d4d4bb701b565057286b0738af278a27dcadb6e91746cc534d2844ff24a402",
+    "portrait-6.png": "91a6c79383074a36570c22e7b01f73a8cd8f37755687cc3747527e773991c58f",
+    "portrait-7.png": "9b6e478a1957c8ab3c414f78954b48dce7fcb201b7e1cd987eb2bc5979f97950",
+    "tavern.png": "292da916c0dc2e9e976fe227873e08453b66a616403bd46341a642f7f67f5df4",
+    "field.png": "aede359829911b435d697bebe3d5769477c6727032cb66c3c12c6c2531afcab6",
+    "cave.png": "88b9a8b7ffe8a7f7fa03fbd7b0f18543775d67bba24aff41974437a050e405d9"
+  }
+}
