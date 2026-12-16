@@ -139,6 +139,16 @@ test('registered high ground and the equipped beam track the carrier in both win
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5)
   await expect(page.locator('.gm-ground-inspector').first()).toContainText('Iluminado')
   await expect(page.locator('.gm-ground-inspector').last()).toContainText('+2 m · +1 quadrado')
+  const heights = page.locator('.gm-ground-inspector').last()
+  for (const [label, edge] of [['Favor', 'favor'], ['Impedimento', 'hinder']]) {
+    const action = heights.getByRole('button', {name: label, exact: true})
+    await action.click()
+    const active = page.locator('.quick-dice-edge [aria-pressed=true]')
+    await expect(active).toHaveAttribute('data-edge', edge)
+    await expect(pub.locator('.quick-dice-edge')).toHaveCount(0)
+    await button(page, 'Fechar rolador').click()
+  }
+  await heights.screenshot({path: info.outputPath('height-roll.png')})
   await page.locator('.gm-light-editor summary').click()
   await button(page, 'Apagar · Lanterna de feixe').click()
   await expect(pub.locator('[data-emitter]')).toHaveCount(0)

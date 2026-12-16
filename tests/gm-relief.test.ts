@@ -60,7 +60,10 @@ describe('Terrain and movement', () => {
     expect(gmReliefMove(board, actor, point(5), []).cost).toBe(20)
     actor.speeds!.climb = 30
     actor.movementMode = 'climb'
-    expect(move().cost).toBe(10)
+    expect(move()).toMatchObject({ climbing: false, cost: 10 })
+    actor.speeds!.cling = 30
+    actor.movementMode = 'cling'
+    expect(move()).toMatchObject({ climbing: false, cost: 10 })
     actor.movementMode = 'walk'
     ledge.edges.west = 'stairs'
     expect(steps().some((p) => p.x === 4 && p.y === 3)).toBe(true)

@@ -1,5 +1,5 @@
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
-import { formatGridDistance } from '@vagabond/domain/distance'
+import { feetPerSquare, formatDistance, formatGridDistance } from '@vagabond/domain/distance'
 import { gmActionDistance, gmSpellDeliveries } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
@@ -24,6 +24,7 @@ const spellCatalog = new Map(spells.map((spell) => [spell.id, spell]))
 const weaponCatalog = new Map(equipment.filter(({ weapon }) => weapon).map(({ original, weapon }) => [original, weapon!]))
 
 import { boardLevels } from '@vagabond/domain/gm-relief'
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 export function GmTacticalRange({ board,actions, action, actor, targets, nameOf, delivery, selectAction, selectDelivery, aiming, aim,
   conditions, blocked, recharging, locked, showTest = true, aimOutOfRange, areaShared, toggleSharedArea }: {
   board:Parameters<typeof boardLevels>[0]
@@ -37,6 +38,17 @@ export function GmTacticalRange({ board,actions, action, actor, targets, nameOf,
   const english = useLanguage() === 'en'
   const lang = english ? 1 : 0
   const range = action?.range
+  const levels = boardLevels(board)
+  // Use the same support as movement for wide or irregular footprints.
+  const height = (token: GmToken) => levels
+    ? Math.max(...gmFootprintCells(token).map(({x,y}) => levels(x,y)?.level ?? 0)) : 0
+  const origin = actor && height(actor)
+  function heightNote(target: GmToken) {
+    const difference = height(target) - (origin ?? 0)
+    if (!difference) return ''
+    const distance = formatDistance(Math.abs(difference) * feetPerSquare, english, true)
+    return ' · ' + distance + ' ' + (difference > 0 ? t('acima', 'above') : t('abaixo', 'below'))
+  }
   const affecting = conditions.filter((id) => id !== 'fatigued' && id !== 'suffocating' && id !== 'burning')
   const { average, pool } = gmActionConsequences(action)
   const die = pool?.[0]
@@ -74,7 +86,7 @@ export function GmTacticalRange({ board,actions, action, actor, targets, nameOf,
           <small className="gm-tactical-note">{t('Alvos geométricos nas posições atuais. Confirme visibilidade, cobertura, audição e demais requisitos.',
             'Geometric targets at current positions. Confirm visibility, cover, hearing and other requirements.')}</small>
           {targets.length ? <ul className="gm-tactical-targets">{targets.map((target) => <li key={target.id}>
-            {nameOf(target)} · {gmFormatMovementGrid(gmActionDistance(actor, target,boardLevels(board)), english)}
+            {nameOf(target)} · {gmFormatMovementGrid(gmActionDistance(actor, target, levels), english)}{heightNote(target)}
           </li>)}</ul> : <small className="quiet">{t('Nenhum marcador na área atual.', 'No markers in the current area.')}</small>}
         </>}
       </GmInspectorSection>}
