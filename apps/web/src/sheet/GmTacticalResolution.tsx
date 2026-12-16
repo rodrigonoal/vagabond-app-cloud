@@ -17,14 +17,14 @@ import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, targetRef, picking, pickTarget, chooseTarget, outsideRange }: {
+export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, targetRef, picking, pickTarget, chooseTarget, outsideRange, lineBlocked }: {
   enemy: GmEnemy; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
   update: (apply: (draft?: GmResolutionDraft) => GmResolutionDraft | undefined) => void
   confirm: (draft: GmResolutionDraft, action: GmTacticalAction) => void; markActed: () => void; acted: boolean
   flanked: (target: GmToken) => boolean
   targetRef?: Ref<SelectionFocus>; picking: boolean; pickTarget: () => void
   chooseTarget: (target?: GmResolutionRecipient) => void
-  outsideRange: boolean
+  outsideRange: boolean; lineBlocked?: boolean
 }) {
   const t = useT()
   const locale = useLanguage()
@@ -96,6 +96,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           {picking ? t('Cancelar seleção', 'Cancel selection') : t('Visar no mapa', 'Target on map')}</button>}
         </div>
         {target && <>
+          {lineBlocked && <small className="warning">{t('Linha de visão bloqueada no mapa.', 'Line of sight blocked on the map.')}</small>}
           {outsideRange && <small className="warning">{t('Alvo fora do alcance geométrico.', 'Target outside geometric range.')}</small>}
           {draft.defense === 'save' && pendingAction?.alwaysHits && <small>{t('Este ataque acerta automaticamente.', 'This attack hits automatically.')}</small>}
           {(manualProcedure || draft.defense !== 'save' || !pendingAction?.alwaysHits) && <div className="gm-player-prompt">

@@ -23,7 +23,7 @@ Coordinates below measure from the top left of each original plate in pixels. Th
 | Pier lantern | 20 | 23 |
 | Street lamp | 40 | 35.5 |
 
-The light field still owns all distances, beams, walls and coverage. The projected source feeds the light film and cast direction. Both moving and stationary light masks use the environmental glow filter. The optical effect on glass is tighter. The partition cases use the same items in separate rooms and a raised tile that shades the barrel on the right. The renderer can turn off without changing the list of illuminated cells.
+The subsequent equipment updates from `3495ef31` and `572d24c9` preserve automatic activation from held items. An explicit off switch still wins. The gallery retains the original equal-scale GM comparisons. The added controls reduced the fitted GM viewport in a repeat run. The matching player captures were byte-identical across the integration. The light field still owns all distances, beams, walls and coverage. The projected source feeds the light film and cast direction. Both moving and stationary light masks use the environmental glow filter. The optical effect on glass is tighter. The partition cases use the same items in separate rooms and a raised tile that shades the barrel on the right. The renderer can turn off without changing the list of illuminated cells.
 
 ## Verification
 

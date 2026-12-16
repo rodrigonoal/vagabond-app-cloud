@@ -326,7 +326,7 @@ async function associations(request: Request, principal: Principal, environment:
     const { state } = lookup
     const sheet = deriveCharacter(state)
     const resources = currentResources(sheet, state.tracking)
-    const { effective, conditions, combat } = gmSharedSheetContext(sheet, state.tracking)
+    const { effective, conditions, combat } = gmSharedSheetContext(sheet, state.tracking, state)
     revision = lookup.revision
     shared = {
       id: heroId, name: state.name.trim(), ancestry: state.ancestry, heroClass: state.heroClass, gender: state.gender, level: sheet.level,

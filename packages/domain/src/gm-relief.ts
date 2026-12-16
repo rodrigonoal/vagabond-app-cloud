@@ -37,6 +37,10 @@ export type GmLighting = {
   profile: (typeof lightingProfiles)[number]
   level: (typeof lightLevels)[number]
 }
+export function defaultGmLighting(surface?: string): GmLighting {
+  const profile = surface === 'wood' ? 'tavern' : surface === 'grass' ? 'forest' : surface === 'snow' ? 'snow' : 'dungeon'
+  return { profile, level: 'atmospheric' }
+}
 type Direction = (typeof reliefDirections)[number]
 type Access = (typeof reliefAccess)[number]
 export type ReliefTransition = Access | 'flat' | 'jump'

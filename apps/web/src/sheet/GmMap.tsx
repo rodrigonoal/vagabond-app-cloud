@@ -17,6 +17,7 @@ import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapA
 import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { hasVerticalPoses } from '../art/monster-render'
+import { defaultGmLighting } from '@vagabond/domain/gm-relief'
 import { gmParticipantMovement, gmRecordManualMove, gmReliefMove } from '@vagabond/domain/gm-movement'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
@@ -99,7 +100,7 @@ type MapTool = typeof mapTools[number]
 type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' | 'enemy-area' | 'search' | 'trap-clue' | 'antimagic' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview,
-  movementCells, onMeasureDestination, rangeCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
+  turnBar, movementCells, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
   highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, previewProjection, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
   previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
@@ -108,6 +109,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   onInspectionMode?: (mode: GmToken['movementMode']) => void
   encounter: GmEncounter; heroes: GmHero[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
   movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
+  turnBar?: React.ReactNode
+  blockedCells?: readonly Square[]; coverCells?: readonly Square[]
   rangeCells?: readonly Square[]; rangeTargets?: ReadonlySet<number>
   mapLibrary?: GmMapAsset[]; mapAssetInUse?: (id: string) => boolean; renameMapAsset?: (id: string, name: string) => void
   deleteMapAsset?: (id: string) => Promise<boolean>
@@ -263,7 +266,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const mapProfiles = useMemo(() => new Map(encounter.tokens.map(token => [token.id,
     gmHeroForm(encounter,token.heroId)?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)])),[encounter,enemiesById])
   const [coverage,setCoverage]=useState(false)
-  const light=useIllumination(encounter.columns,encounter.rows,encounter.tokens,ground,hex || encounter.underlay ? undefined : encounter.lighting,heroesById,previewById,east,mapProfiles)
+  const lighting = useMemo(() => encounter.lighting ?? (diorama && !encounter.underlay ? defaultGmLighting(encounter.surface) : undefined),
+    [encounter.lighting, diorama, encounter.underlay, encounter.surface])
+  const light=useIllumination(encounter.columns,encounter.rows,encounter.tokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,previewById,east,mapProfiles)
   const { actors, clearance, gutter, floor, piece, contacts, panes } = useSceneArt(encounter.tokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
@@ -377,15 +382,19 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const next = new Map(positions.map((position) => [position.id, position]))
     let difficultClimb = false
     const leaping=jump&&!!ground.relief?.some(c=>c.material==='gap')&&!encounter.tacticalOff
-    if(!encounter.tacticalOff&&ground.relief?.length){
+    if(!hex&&!encounter.tacticalOff&&(ground.relief?.length || encounter.trackTurns)){
       for(const token of tokens){
         const destination=next.get(token.id)
         if(!destination||token.kind==='object'||token.movement&&token.movement.displacement!=='tactical')continue
         const result=gmReliefMove(encounter,token,destination,heroes,via.map(stop=>gmTranslatePoint(token,from,stop,false)).filter(stop=>gmMarkerFits(encounter,{...token,...stop})),leaping)
+        if(result.overBudget && !result.blocked){
+          setMessage(t('Movimento restante insuficiente. Ajuste o saldo ou use Reposicionamento em Gerenciar.', 'Not enough movement left. Adjust the allowance or use Reposition under Manage.'))
+          return
+        }
         difficultClimb ||= !leaping && result.climbing
         if(leaping&&!result.blocked&&result.levelChange&&!window.confirm(t(`O pouso muda a altura em ${result.levelChange*metersPerSquare} m. O salto mede apenas o avanço horizontal. Permitir o pouso?`,`The landing changes height by ${result.levelChange} squares. Jump measures only horizontal travel. Allow this landing?`)))return
         if(result.blocked){
-          setMessage(leaping?t('Confira o vão, o pouso e a metade da Velocidade disponível.','Check the gap, landing and available half Speed.'):result.gap?t('Há um vão. Use Saltar e escolha o pouso.','There is a gap. Use Jump and choose a landing.'):t('Desnível bloqueado. Procure uma passagem.','Blocked change of level. Find an accessible edge.'))
+          setMessage(leaping?t('Confira o vão, o pouso e a metade da Velocidade disponível.','Check the gap, landing and available half Speed.'):result.gap?t('Há um vão. Use Saltar e escolha o pouso.','There is a gap. Use Jump and choose a landing.'):t('Caminho bloqueado. Procure uma passagem.','Path blocked. Find a way through.'))
           return
         }
       }
@@ -1114,6 +1123,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     </div>}
     {lightTool&&!hex&&!encounter.underlay&&!previewOnly&&<GmLightTool board={encounter} edit={edit} at={destination} pick={pickLight}
       name={semanticLabel} close={()=>{setLightTool(false);setInspectMode(false)}}/>}
+    {turnBar}
     <p className="gm-map-help" id={helpId} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{lightTool ? '' : (inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
       : targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
       : moving ? t(`Escolha o destino de ${moving.name}.`, `Choose a destination for ${moving.name}.`)
@@ -1145,7 +1155,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       onPointerDown={beginPan} onPointerMove={updatePan} onLostPointerCapture={finishPan}>
       <div className="gm-grid" ref={grid} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}
         data-grid-hidden={gridStyle?.visible === false} data-diorama={diorama || undefined}
-        data-guides={diorama && (targeting || movementCells?.length || placement || moving || tool !== 'move' && tool !== 'pan') ? true : undefined}
+        data-guides={diorama && (targeting || rangeCells?.length || movementCells?.length || placement || moving || tool !== 'move' && tool !== 'pan') ? true : undefined}
         data-surface={!hex && !encounter.underlay ? encounter.surface : undefined}
         style={{ ...groundStyle(encounter), '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
           '--gm-pitch': pitch, width: cells(size.width), height: row(size.height) } as CSSProperties}
@@ -1193,10 +1203,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
         {surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
-          surface={encounter.surface} pitch={pitch} lighting={encounter.lighting} tokens={exterior} kind={surroundings}/>}
+          surface={encounter.surface} pitch={pitch} lighting={lighting} tokens={exterior} kind={surroundings}/>}
         {!encounter.underlay && floor(encounter.columns,encounter.rows,!!surroundings)}
         <GmReliefFloor ground={ground} overlay={elevationOverlay}/>
-        {!hex&&!encounter.underlay&&<GmLightingLayer surface={encounter.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={encounter.lighting} overlay={coverage}/>}
+        {!hex&&!encounter.underlay&&<GmLightingLayer surface={encounter.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={lighting} overlay={coverage}/>}
         {plane(<>
         {!hex && !!concealedCells?.length && <svg className="gm-map-concealed" aria-hidden="true"
           viewBox={`0 0 ${encounter.columns} ${encounter.rows}`} preserveAspectRatio="none">
@@ -1218,6 +1228,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           data-x={x} data-y={y} key={`${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y-ground.shift({x,y})) }} />)}
         {!hex && rangeCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="range"
           data-x={x} data-y={y} key={`range-${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y-ground.shift({x,y})) }} />)}
+        {!hex && blockedCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="blocked"
+          data-x={x} data-y={y} key={`blocked-${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y-ground.shift({x,y})) }} />)}
+        {!hex && coverCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="cover"
+          data-x={x} data-y={y} key={`cover-${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y-ground.shift({x,y})) }} />)}
         </>, 'reach')}
         {plane(<>
         {pendingObject && <span className="gm-tactical-cell" data-tactical="placement" aria-hidden="true"

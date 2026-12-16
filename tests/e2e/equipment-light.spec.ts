@@ -304,6 +304,7 @@ test('unlinked and cold lights only brighten the correct painted item', async ({
   carrier({ ancestry: 'kobold', gender: 'masculine', left: 'torch', right: 'torch' }, 4, 7, 'west')
   carrier({ ancestry: 'kobold', gender: 'masculine', left: 'torch', right: 'torch' }, 10, 7, 'west')
   // An unlinked light binds to just one matching prop, even with two identical torches.
+  table.heroes[0].combat!.heldLights = []
   board.tokens[0].lights = [{ id: 'torch-basic', on: true }]
   board.tokens[1].lights = [
     { id: 'torch-basic', slot: 'left', on: true },
@@ -332,5 +333,22 @@ test('unlinked and cold lights only brighten the correct painted item', async ({
         }),
       )
     expect(tones).toEqual([1, 1, -1])
+  }
+})
+
+test('equipped lights default on while an explicit off switch survives publication', async ({ page }) => {
+  const { table, board, carrier } = room()
+  const sprite = { ancestry: 'human', gender: 'feminine', left: 'lantern', right: 'torch' } as const
+  carrier(sprite, 4, 6, 'west')
+  carrier(sprite, 10, 6, 'east')
+  delete board.tokens[0].lights
+  board.tokens[1].lights = [{ id: 'torch-basic', slot: 'right', on: false }]
+  const pub = await open(page, table)
+  const sources = await compare(page, pub, 15, 15, 3)
+  expect(sources.map((s) => s.id)).toEqual(['1', '1', '2'])
+  for (const p of [page, pub]) {
+    await expect(map(p).locator('[data-token="1"] .gm-hand-emission')).toHaveCount(2)
+    await expect(map(p).locator('[data-token="2"] .gm-hand-emission')).toHaveCount(1)
+    await expect(map(p).locator('[data-light-icon]')).toHaveCount(0)
   }
 })

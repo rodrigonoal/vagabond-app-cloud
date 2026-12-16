@@ -2,6 +2,7 @@ import { metersPerSquare } from '@vagabond/domain/distance'
 import { beacon, hasWindow, lamps as lampColors } from './gm-emission'
 import { useState } from 'react'
 import {
+  defaultGmLighting,
   reliefDirections,
   reliefAccess,
   reliefMaterials,
@@ -39,19 +40,7 @@ export function GroundControls({
   setCoverage: (v: boolean) => void
 }) {
   const t = useT()
-  const lights =
-    board.lighting ??
-    ({
-      profile:
-        board.surface === 'wood'
-          ? 'tavern'
-          : board.surface === 'grass'
-            ? 'forest'
-            : board.surface === 'snow'
-              ? 'snow'
-              : 'dungeon',
-      level: 'off',
-    } as GmLighting)
+  const lights = board.lighting ?? defaultGmLighting(board.surface)
   const patch = (change: Partial<GmLighting>) =>
     edit((b) => ({ ...b, lighting: { ...lights, ...change } }), true, t('Iluminação', 'Lighting'))
   return (
@@ -405,8 +394,7 @@ export function GroundInspector({
                         return {
                           ...b,
                           lighting: {
-                            level: 'off',
-                            profile: 'dungeon',
+                            ...defaultGmLighting(b.surface),
                             ...b.lighting,
                             dim: dim.length ? dim : undefined,
                           },
@@ -428,7 +416,7 @@ export function GroundInspector({
                 onChange={(e) => {
                   const profile = e.target.value as GmLighting['profile']
                   edit(
-                    (b) => ({ ...b, lighting: { ...lighting, level: lighting?.level ?? 'soft', profile } }),
+                    (b) => ({ ...b, lighting: { ...lighting, level: lighting?.level ?? 'atmospheric', profile } }),
                     true,
                     t('Iluminação', 'Lighting'),
                   )
@@ -453,6 +441,7 @@ export function GroundInspector({
 
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { formatGridDistance } from '@vagabond/domain/distance'
+import { equippedLight } from '@vagabond/domain/gm-lights'
 import { lightBand, lightIds, sourceBand } from '@vagabond/domain/light-items'
 import type { GmLightSource, HeldLight, LightId } from '@vagabond/domain/light-items'
 import { sceneryLights } from '@vagabond/domain/gm-lights'
@@ -653,7 +642,7 @@ export function LightInspector({
           {held.map((h) => {
             const i = lamps.findIndex((s) => s.id === h.id && s.slot === h.slot)
             return render(
-              lamps[i] ?? { ...h, on: false, ...(h.id === 'bullseye-lantern' && { beam: 'cone' as const }) },
+              lamps[i] ?? equippedLight(h),
               i,
             )
           })}
