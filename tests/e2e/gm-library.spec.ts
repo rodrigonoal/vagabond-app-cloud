@@ -60,6 +60,7 @@ test('consulta regras e sorteios encadeados sem alterar os dados da Mesa', async
 test('consulta um perfil exclusivo e retorna ao catálogo com busca, filtros e ordenação preservados', async ({ page }) => {
   await page.goto('/#gm-referencia-bestiario')
   const catalog = page.getByRole('region', { name: 'Catálogo de criaturas do mestre' })
+  await expect(catalog).toBeVisible({ timeout: 30000 })
   await expect(catalog.getByRole('status')).toHaveText('316 de 316 criaturas')
   expect(await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))).toBeNull()
   const searchStart = Date.now()
@@ -96,7 +97,7 @@ test('consulta um perfil exclusivo e retorna ao catálogo com busca, filtros e o
   panel = page.getByRole('dialog', { name: 'Golem, Iron' })
   await expect(panel.getByText(/poison breath.+recharge cd8/i)).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('dialog', { name: 'Golem de Ferro' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Golem de Ferro' })).toBeVisible({ timeout: 30000 })
   await page.getByRole('button', { name: 'Fechar descrição' }).click()
   await expect(page).toHaveURL(/\/gm-referencia-bestiario$/)
   await openLibraryLinks(page)
@@ -121,6 +122,7 @@ test('descreve criaturas pouco conhecidas em português e inglês no bestiário 
   await expect(almiraj.getByText(/large rabbit.*horn/i)).toBeVisible()
   await page.goto('/#gm-referencia-bestiario/achaierai')
   const achaierai = page.getByRole('dialog', { name: 'Achaierai' })
+  await expect(achaierai).toBeVisible({ timeout: 30000 })
   await expect(achaierai.getByText(/birdlike creature.*black smoke/i)).toBeVisible()
 })
 

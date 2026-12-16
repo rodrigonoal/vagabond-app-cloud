@@ -131,7 +131,7 @@ test('retoma a tentativa de se soltar do mímico offline e recupera metade da Ve
   expect(await saved()).toEqual(after)
 })
 
-test('confirma um ataque de herói uma única vez após retomar o combate', async ({ page, context }) => {
+test('confirma um ataque de herói uma única vez após retomar o combate', async ({ page }) => {
   const save = savedCombatFixture()
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
@@ -613,7 +613,7 @@ test('preserva a retirada pela saída e permite voltar ao exterior offline', asy
   expect(outside.heroes).toEqual(after.heroes)
 })
 
-test('retoma uma perseguição offline e mantém o grupo em combate na rodada seguinte', async ({ page, context }) => {
+test('retoma uma perseguição offline e mantém o grupo em combate na rodada seguinte', async ({ page }) => {
   const save = savedCombatFixture()
   save.battle.encounter.tokens.push({ id: 5, name: 'Saída', x: 0, y: 0, kind: 'object', color: 'ink', symbol: 'flag', mapRole: 'start' })
   await page.addInitScript((initial) => {
@@ -667,7 +667,7 @@ test('interrompe o ataque inimigo com uma Ação preparada após recarregar offl
   expect(stored.lastDefense).toBeUndefined()
 })
 
-test('retoma um Movimento preparado e reavalia o alcance do inimigo', async ({ page, context }) => {
+test('retoma um Movimento preparado e reavalia o alcance do inimigo', async ({ page }) => {
   const save = savedCombatFixture()
   Object.assign(save.battle.encounter.enemies[0], { profileId: 'bat-giant' })
   save.battle.encounter.tokens[1].speeds = { fly: 0, walk: 0 }
@@ -821,7 +821,7 @@ test('preserva a área inimiga e o dano compartilhado entre Resistências offlin
   expect(result.encounter.enemies[0].dailyUses).toEqual([{ action: 'creature-0', spent: 1 }])
 })
 
-test('mantém a Resistência escolhida para um ataque em área após recarregar offline', async ({ page, context }) => {
+test('mantém a Resistência escolhida para um ataque em área após recarregar offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   Object.assign(save.battle.encounter.enemies[0], { profileId: 'hodag', name: 'Hodag' })
@@ -849,7 +849,7 @@ test('mantém a Resistência escolhida para um ataque em área após recarregar 
   await expect(defense).toHaveCount(0)
 })
 
-test('retoma offline um combo inimigo e ativa o cone após o golpe direto', async ({ page, context }) => {
+test('retoma offline um combo inimigo e ativa o cone após o golpe direto', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const { encounter } = save.battle
@@ -884,7 +884,7 @@ test('retoma offline um combo inimigo e ativa o cone após o golpe direto', asyn
   expect(pending.pending.exchange.queue.map(({ action }: { action: string }) => action)).toEqual(['creature-1'])
 })
 
-test('mantém a Fadiga inimiga e o dado compartilhado ao recarregar offline', async ({ page, context }) => {
+test('mantém a Fadiga inimiga e o dado compartilhado ao recarregar offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const { encounter } = save.battle
@@ -919,7 +919,7 @@ test('mantém a Fadiga inimiga e o dado compartilhado ao recarregar offline', as
   expect((await stored()).pending.exchange.area.fatigueRoll).toEqual(after.lastDefense.fatigueRoll)
 })
 
-test('mantém o dano das chamas ao recarregar e gasta uma Ação para abafá-las offline', async ({ page, context }) => {
+test('mantém o dano das chamas ao recarregar e gasta uma Ação para abafá-las offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   Object.assign(save.battle.encounter.enemies[0], { profileId: 'mage-fire', name: 'Mago' })
@@ -950,7 +950,7 @@ test('mantém o dano das chamas ao recarregar e gasta uma Ação para abafá-las
   expect(doused.heroes[0].choices.tracking.hp).toBe(burned.heroes[0].choices.tracking.hp)
 })
 
-test('preserva o dano periódico de Enjoado ao recarregar offline', async ({ page, context }) => {
+test('preserva o dano periódico de Enjoado ao recarregar offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   Object.assign(save.battle.encounter.enemies[0], { profileId: 'triffid', name: 'Trífide' })
@@ -976,7 +976,7 @@ test('preserva o dano periódico de Enjoado ao recarregar offline', async ({ pag
 })
 
 for (const activity of ['viagem', 'descanso'] as const) {
-  test(`continua o dano de Enjoado durante ${activity} e preserva a queda offline`, async ({ page, context }) => {
+  test(`continua o dano de Enjoado durante ${activity} e preserva a queda offline`, async ({ page }) => {
     const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia' }
     choices.tracking = { ...choices.tracking, hp: 1, currency: 900, conditions: [{ id: 'sickened', note: '' }] }
     const initial = { version: 1, elapsedShifts: 1, distanceFromTown: 0, sicknessRandom: 1, heroes: [{ id: 1, choices,
@@ -1009,7 +1009,7 @@ for (const activity of ['viagem', 'descanso'] as const) {
   })
 }
 
-test('bebe Antitoxina em combate e salva a remoção do veneno e a Ação gasta offline', async ({ page, context }) => {
+test('bebe Antitoxina em combate e salva a remoção do veneno e a Ação gasta offline', async ({ page }) => {
   const save = savedCombatFixture()
   const choices = save.heroes[0].choices
   choices.purchases = [...choices.purchases ?? [], { id: 'antitoxin', quantity: 1 }]
@@ -1040,7 +1040,7 @@ test('bebe Antitoxina em combate e salva a remoção do veneno e a Ação gasta 
   expect(deriveCharacter(treated.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'antitoxin')?.carried ?? 0).toBe(0)
 })
 
-test('remove o veneno fora de combate sem retirar outro enjoo nem avançar a Jornada', async ({ page, context }) => {
+test('remove o veneno fora de combate sem retirar outro enjoo nem avançar a Jornada', async ({ page }) => {
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia', purchases: [{ id: 'antitoxin', quantity: 2 }] }
   choices.tracking = { ...choices.tracking, conditions: [{ id: 'sickened', note: '' }] }
   const effect = { id: 1, name: '', condition: 'sickened', timing: 'round', endsCondition: true, die: 4,
@@ -1061,7 +1061,7 @@ test('remove o veneno fora de combate sem retirar outro enjoo nem avançar a Jor
   expect(deriveCharacter(treated.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'antitoxin')?.carried).toBe(1)
 })
 
-test('salva a cura de uma poção com Enjoado e gasta a Ação offline', async ({ page, context }) => {
+test('salva a cura de uma poção com Enjoado e gasta a Ação offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const choices = save.heroes[0].choices
@@ -1086,7 +1086,7 @@ test('salva a cura de uma poção com Enjoado e gasta a Ação offline', async (
   expect(deriveCharacter(state.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'potion-healing-i')?.carried ?? 0).toBe(0)
 })
 
-test('mantém o bloqueio da Poção de Mana offline até recuperar Mana com Descanso', async ({ page, context }) => {
+test('mantém o bloqueio da Poção de Mana offline até recuperar Mana com Descanso', async ({ page }) => {
   const wizard = advancedPlayClass('wizard', 1)
   const choices = { ...wizard, name: 'Iara', tracking: { ...wizard.tracking, mana: 0, currency: 900,
     inventory: [{ id: 'potion-mana-i', quantity: 2 }] } }
@@ -1112,7 +1112,7 @@ test('mantém o bloqueio da Poção de Mana offline até recuperar Mana com Desc
   expect(rested.heroes[0].choices.tracking.mana).toBeGreaterThan(2)
 })
 
-test('preserva a Poção de Regeneração e cura uma única vez após recarregar offline', async ({ page, context }) => {
+test('preserva a Poção de Regeneração e cura uma única vez após recarregar offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const choices = save.heroes[0].choices
@@ -1145,7 +1145,7 @@ test('preserva a Poção de Regeneração e cura uma única vez após recarregar
   expect(await stored()).toEqual(restored)
 })
 
-test('mantém Restauração em uma aliada disposta e encerra a Concentração offline', async ({ page, context }) => {
+test('mantém Restauração em uma aliada disposta e encerra a Concentração offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
@@ -1197,7 +1197,7 @@ test('mantém Restauração em uma aliada disposta e encerra a Concentração of
   expect(ended.encounter.acted.heroIds).toEqual([])
 })
 
-test('retoma Vida offline e ressuscita uma aliada que caiu no turno inimigo', async ({ page, context }) => {
+test('retoma Vida offline e ressuscita uma aliada que caiu no turno inimigo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
@@ -1239,7 +1239,7 @@ test('retoma Vida offline e ressuscita uma aliada que caiu no turno inimigo', as
   expect(revived.encounter.acted.heroIds).toEqual([1])
 })
 
-test('retoma Reviver com Concentração offline e ressuscita no próximo turno', async ({ page, context }) => {
+test('retoma Reviver com Concentração offline e ressuscita no próximo turno', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
@@ -1285,7 +1285,7 @@ test('retoma Reviver com Concentração offline e ressuscita no próximo turno',
   expect(revived.encounter.acted.heroIds).toEqual([])
 })
 
-test('retoma a reação de Escudo Arcano offline e aplica a redução uma vez', async ({ page, context }) => {
+test('retoma a reação de Escudo Arcano offline e aplica a redução uma vez', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const hero = save.heroes[0]
@@ -1325,7 +1325,7 @@ test('retoma a reação de Escudo Arcano offline e aplica a redução uma vez', 
   expect(resolved.wards).toBeUndefined()
 })
 
-test('decide a manutenção de Escudo Arcano no início do turno e retoma offline sem cobrança dupla', async ({ page, context }) => {
+test('decide a manutenção de Escudo Arcano no início do turno e retoma offline sem cobrança dupla', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   save.battle.encounter.enemies[0].conditions = ['paralyzed']
@@ -1366,7 +1366,7 @@ test('decide a manutenção de Escudo Arcano no início do turno e retoma offlin
   expect((await saved()).heroes[0].choices.tracking.mana).toBe(2)
 })
 
-test('retoma Escudo Arcano contra fogo amigo e preserva as duas cobranças offline', async ({ page, context }) => {
+test('retoma Escudo Arcano contra fogo amigo e preserva as duas cobranças offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const guardian = { id: 2, choices: { ...advancedPlayClass('wizard', 1), name: 'Iara' } }
@@ -1780,6 +1780,7 @@ test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro o
   await expect(take).toBeDisabled()
   await expect(container.getByText('A carga do herói está cheia.')).toBeVisible()
   expect(await getSave()).toEqual(afterGoblet)
+  await page.locator('.gm-grid').getByRole('button', { name: /^Lia ·/ }).click()
   await page.getByRole('button', { name: 'Sair para o exterior' }).click()
   await page.getByRole('button', { name: 'Voltar a Llerirell' }).click()
   await selectChoice(page.getByRole('combobox', { name: 'Ritmo' }), 'fast')
@@ -1809,6 +1810,7 @@ test('preserva o saque no mesmo dia e recompõe as ruínas após o amanhecer off
   await chest.getByRole('button', { name: 'Abrir recipiente' }).click()
   await chest.getByRole('button', { name: /Recolher moedas/ }).click()
   const looted = await getSave()
+  await map.getByRole('button', { name: /^Lia ·/ }).click()
   await exit.click()
   await page.reload()
   await enter.click()
@@ -2209,6 +2211,7 @@ test('encontra uma armadilha sem abrir o baú e preserva a descoberta offline', 
   await search.click()
   await expect(found).toBeVisible()
   await expect(page.getByRole('img', { name: 'Relógio 1 · 2/6' })).toBeVisible()
+  await page.locator('.gm-grid').getByRole('button', { name: /^Lia ·/ }).click()
   await page.getByRole('button', { name: 'Sair para o exterior' }).click()
   await page.reload()
   await enter.click()
@@ -2453,7 +2456,7 @@ test('ressuscita após uma derrota em combate nas ruínas offline', async ({ pag
   expect(restored.heroes[0].choices.tracking).toMatchObject({ hp: deriveCharacter(hero.choices).hp, fatigue: 1 })
 })
 
-test('viaja com a sobrevivente e reencontra uma aliada no amanhecer offline', async ({ page, context }) => {
+test('viaja com a sobrevivente e reencontra uma aliada no amanhecer offline', async ({ page }) => {
   const saved = savedExploration(true)
   saved.distanceFromTown = 2
   saved.road = { random: 10492, weather: {} }
@@ -2815,7 +2818,7 @@ test('congela água e quebra o gelo após recarregar offline', async ({ page }, 
   expect(stored.encounter.tokens).not.toContainEqual(expect.objectContaining({ symbol: 'snowflake' }))
 })
 
-test('preserva a redução de Velocidade de Congelar offline até o fim da rodada', async ({ page, context }) => {
+test('preserva a redução de Velocidade de Congelar offline até o fim da rodada', async ({ page }) => {
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
   caster.choices.spells = { ...caster.choices.spells, 'class-1': 'freeze' }
@@ -3179,7 +3182,7 @@ test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline',
   expect(groups[0]).toMatchObject({ sides: 6, dice: [[6]] })
 })
 
-test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da rodada', async ({ page, context }) => {
+test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da rodada', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
@@ -3215,7 +3218,7 @@ test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da 
   expect(next.pending).toBeUndefined()
 })
 
-test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offline', async ({ page, context }) => {
+test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const encounter = save.battle.encounter
@@ -3251,7 +3254,7 @@ test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offlin
   expect(next.pending).toBeUndefined()
 })
 
-test('retoma o empurrão de Hidrocinese offline e para na parede sem gastar Movimento do alvo', async ({ page, context }) => {
+test('retoma o empurrão de Hidrocinese offline e para na parede sem gastar Movimento do alvo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
@@ -3288,7 +3291,7 @@ test('retoma o empurrão de Hidrocinese offline e para na parede sem gastar Movi
   expect(resolved.encounter.acted.heroIds).toEqual([1])
 })
 
-test('retoma Hidrocinese sobre espaço ocupado e seca a água temporária offline', async ({ page, context }) => {
+test('retoma Hidrocinese sobre espaço ocupado e seca a água temporária offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
@@ -3392,7 +3395,7 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
   return { ...dungeon, grid }
 }
 
-test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro combate', async ({ page }, info) => {
+test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro combate', async ({ page, context }, info) => {
   for (const level of [1, 2, 3, 4] as const) {
     for (const choices of leagueReferenceParty(level)) {
       expect(deriveCharacter(choices), choices.name).toMatchObject({ level, ready: true })
@@ -3991,7 +3994,7 @@ test('consulta a ficha e abre uma porta durante o combate ao abrir mão do movim
   expect(battle.encounter.tokens.find(({ id }: { id: number }) => id === 5).door).toBe('open')
 })
 
-test('encontra oposição da Liga numa sala gerada de uma partida nova', async ({ page, context }) => {
+test('encontra oposição da Liga numa sala gerada de uma partida nova', async ({ page }) => {
   const { grid, road, saved } = await enterFirstGeneratedLeagueRoom(page, 13)
   const round = page.getByText('Rodada 1 · Turno dos heróis')
   await expect(round).toBeVisible()
@@ -4416,7 +4419,7 @@ for (const { nextLevel, cost } of [{ nextLevel: 3, cost: 15 }, { nextLevel: 4, c
   })
 }
 
-test('abre uma partida local salva antes do relógio da cidade e permite acampar em viagem solo', async ({ page, context }) => {
+test('abre uma partida local salva antes do relógio da cidade e permite acampar em viagem solo', async ({ page }) => {
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia', purchases: [{ id: 'rations', quantity: 1 }] }
   const previous = JSON.stringify({ version: 1, heroes: [{ id: 1, choices }] })
   await page.addInitScript(useClearRoadSeed)
@@ -4511,7 +4514,7 @@ test('mantém a coleta e o achado crítico offline e permite levar só uma parte
   expect(result.heroes[0].choices.tracking.inventory).toContainEqual(expect.objectContaining({ id: 'materials', quantity: 3, materialValue: 500 }))
 })
 
-test('registra uma falha no questionário, entrega XP no retorno e preserva o total no reload', async ({ page, context }) => {
+test('registra uma falha no questionário, entrega XP no retorno e preserva o total no reload', async ({ page }) => {
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia', progress: { method: 'epic', xp: 9, milestones: 0 } }
   await page.addInitScript((save) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
@@ -4541,7 +4544,7 @@ test('registra uma falha no questionário, entrega XP no retorno e preserva o to
   expect(saved.expedition).toBeUndefined()
 })
 
-test('resolve uma Jornada comum sem fixar os dados da estrada', async ({ page, context }) => {
+test('resolve uma Jornada comum sem fixar os dados da estrada', async ({ page }) => {
   const choices = { ...advancedPlayClass('vanguard', 4), name: 'Lia' }
   await page.addInitScript((save) => localStorage.setItem('vagabond-ruinous-league', save),
     JSON.stringify({ version: 1, heroes: [{ id: 1, choices }] }))

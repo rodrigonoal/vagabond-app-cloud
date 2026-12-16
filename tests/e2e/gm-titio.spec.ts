@@ -89,7 +89,9 @@ test('the adventure bestiary loads the ten illustrated Portuguese profiles',asyn
   await page.screenshot({path:info.outputPath('profiles.png'),fullPage:true})
   const entries=JSON.parse(readFileSync('packages/rulebook/src/titio.json','utf8'))
   for(const entry of entries){
-    await page.goto('/#gm-referencia-bestiario/titio-'+entry.key)
+    const card = catalog.getByRole('listitem').filter({ has: page.locator('canvas[data-art="titio/'+entry.key+'"]') })
+    await card.getByRole('button', { name: /Ver ficha de/ }).click()
+    await expect(page).toHaveURL(new RegExp('/gm-referencia-bestiario/titio-'+entry.key+'$'))
     const panel=page.getByRole('dialog')
     await expect(panel.locator('canvas[data-art="titio/'+entry.key+'"]')).toBeVisible()
     await expect(panel).toContainText(entry.speed)

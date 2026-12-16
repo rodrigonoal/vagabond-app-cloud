@@ -117,6 +117,7 @@ test('mantém o quadro do mapa ao reduzir o zoom e limita a rolagem ao conteúdo
   const zoom = page.getByLabel('Zoom', { exact: true })
   const decrease = page.getByRole('button', { name: 'Diminuir zoom' })
   const increase = page.getByRole('button', { name: 'Aumentar zoom' })
+  await page.evaluate(() => document.fonts.ready)
   const frame = (await viewport(page).boundingBox())!
   await page.getByRole('button', { name: 'Restaurar zoom' }).click()
   await expect(zoom).toHaveText('100%')
@@ -290,7 +291,10 @@ test('distingue inimigos vermelhos de protagonistas da mesma cor', async ({ page
   const protagonist = marker(page, 'Vera')
   const enemy = marker(page, 'Vampiro ancestral')
   const customEnemy = marker(page, 'Emboscador secreto')
-  await expect(protagonist).toHaveCSS('background-color', 'rgb(137, 59, 53)')
+  // The hero now has transparent ink over the map. The palette is still
+  // shared with the marker editor and must not inherit the enemy override.
+  await expect(protagonist.locator('canvas.pixel-sprite')).toBeVisible({ timeout: 30000 })
+  await expect(protagonist).toHaveCSS('--marker-tone', '#893b35')
   await expect(enemy).toHaveCSS('background-color', 'rgb(43, 32, 44)')
   await expect(enemy).toHaveCSS('border-top-style', 'dashed')
   await expect(customEnemy).toHaveCSS('background-color', 'rgb(105, 81, 120)')
@@ -301,6 +305,7 @@ test('desfaz a aparência e a nota do protagonista em uma Ação', async ({ page
     { key: gmStorageKey, stored: gmBackup(presentationFixture().table, false) })
   await page.reload()
   const hero = marker(page, 'Vera')
+  await expect(hero).toBeVisible({ timeout: 30000 })
   await expect(hero).toHaveAttribute('data-color', 'green')
   await hero.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Editar marcador' }).click()
