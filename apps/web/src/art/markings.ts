@@ -487,6 +487,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       highPlume: {jewel: [3, 'eye', 16, 3, 6], freckles: [9, 'eye', 6, 4, 6], paint: [6, 'eye', 6, 4, 6]},
     },
   ],
+  'changeling': [
+    {
+      sweep: {jewel: [13, 'eye', 12, 5, 6], sparks: [12, 'eye', 9, -16, 8], paint: [11, 'eye', -6, -4, 6]},
+      curls: {jewel: [13, 'eye', 12, 3, 6], sparks: [12, 'eye', 7, -14, 8], paint: [11, 'eye', -5, -6, 6]},
+      crop: {jewel: [13, 'eye', 12, 7, 6], sparks: [12, 'eye', 6, -14, 8], paint: [11, 'eye', -6, -4, 6]},
+      tied: {jewel: [13, 'eye', 12, 3, 6], sparks: [12, 'eye', 9, -14, 8], paint: [11, 'eye', -5, -6, 6]},
+      pompadour: {jewel: [13, 'eye', 12, 5, 6], sparks: [12, 'eye', 7, -12, 8], paint: [11, 'eye', -6, -4, 6]},
+      razor: {jewel: [13, 'eye', 12, 6, 6], sparks: [12, 'eye', 4, -12, 8], paint: [11, 'eye', 1, -6, 6]},
+    },
+    {
+      sweep: {jewel: [13, 'eye', 6, 3, 6], sparks: [12, 'eye', 8, -13, 8], paint: [11, 'eye', -4, 8, 6]},
+      curls: {jewel: [13, 'eye', 7, 6, 6], sparks: [12, 'eye', 9, -12, 8], paint: [11, 'eye', -6, 7, 6]},
+      crop: {jewel: [13, 'eye', 12, 5, 6], sparks: [12, 'eye', 7, -13, 8], paint: [11, 'eye', -8, 6, 6]},
+      tied: {jewel: [13, 'eye', 14, 6, 6], sparks: [12, 'eye', 7, -12, 8], paint: [11, 'eye', -6, 7, 6]},
+      twinBuns: {jewel: [13, 'eye', 14, 6, 6], sparks: [12, 'eye', 8, -12, 8], paint: [11, 'eye', -6, 7, 6]},
+      streamer: {jewel: [13, 'eye', 13, 6, 6], sparks: [12, 'eye', 9, -12, 8], paint: [11, 'eye', -6, 7, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {
