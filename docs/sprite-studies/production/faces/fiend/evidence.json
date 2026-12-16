@@ -1,0 +1,41 @@
+{
+  "id": "fiend",
+  "samples": 3888,
+  "browser": 48,
+  "images": {
+    "before.json": "37ebfd535159ffb77c7da0091c314cd0b11f4e2fe5dd02b9fa821503d16977fa",
+    "before.png": "dbf93e12bb8537c8a5a28f203d2d41d6762be4e76e0dbbf14fbe0a611595d7d5",
+    "before-1.png": "dd28a4f91f005136e3fed0750d5d670a40aa8fd2bc7bfa2616210a62b7e35556",
+    "before-2.png": "2acfc122be0da1e41c8d07e1214d606f933a6e4ce1700f28e83abf1014b67f9c",
+    "before-3.png": "b849f4f4608da9a36d7f95d075e935e7012f6589598ba24a03465a035ca3572f",
+    "before-4.png": "35e89d842b5676e516c09131a803b65832c700fa999a2f3b2856f44a9510201a",
+    "before-5.png": "569721625c5f35b8df4e078151298a0c73f6e42a037e3b95e6c20986f3faaac6",
+    "before-6.png": "8a77e9c58c67d55d3e533a18c1c2e769cf896f209215d857e44c684fb4e610d3",
+    "before-7.png": "610a0be0a9762eae1cce6ddba8a7359dd82afa2b971e327eac8cb6c06611d44e",
+    "before-8.png": "d42b809095c7beefe3064fdc8b79df2848e2727aa64008bd6fb940f0730eea2a",
+    "native.json": "32207e8157f6d72faf1d715d748abe58e88112c6456643c71f43177de6abcd18",
+    "native.png": "48a1cfdc17ad1a7f1a2de6575fa5ea3bbb04274f42aca8422b330d3866c27a86",
+    "native-1.png": "c775d5f5472203b446f8479fdfeacf9210ff4ee21da4c4de3e7c5d913bd5fa33",
+    "native-2.png": "70cc85dd745ca60aff1ab0d084491cb91610b34a6c2663ff9621be4d975b2725",
+    "native-3.png": "e3e51f333f8e49d960a53539f1e3d57094910f26046ba491469794526aacfa81",
+    "native-4.png": "00f4896821c9cfb19aed33253c5c126233e23d4ee91dd4c08dfc831c4ed331df",
+    "native-5.png": "f6baae72f7aeb90c5dec35f9a9f84b394c210356a70cdd601b5ffeeeef395d14",
+    "native-6.png": "efdc8a7d91b27b4418c392b28002ddc7b3b2ecd2466f6240cfeff44ddfb1fad7",
+    "native-7.png": "d886efecfdc085981074eaeb817c6054ca8240794b6b884d4ce23920a0926eda",
+    "native-8.png": "8e9b5cee83a9a57a5e16fe3d255d44435e274b2a34e4c15b6f3e980d973ac989",
+    "gm.png": "cba894d31abb6168e506c6da077caed742f25b67aeef41d30176979d0e0c104b",
+    "masculine.png": "56835507d0809bcab755a54d14d0b9e2d8cc99b3c8c214ffaf95088012854a03",
+    "feminine.png": "621e6b67cd3bc2ea141678c9877654f5fd96f3c75a8731c5430e8b17c491d057"
+  },
+  "history": {
+    "additions": {
+      "inspection": "b94e1521e7dfdbfdf265fd5b2ee54eac0a667c80a9b5b83462bfc0c776c61589",
+      "review": "7c65044f82d00ae87b3c6eed0ec3889fe39b6de066c8d84988c364d096b15b49"
+    },
+    "laurewind": {
+      "inspection": "7674b866a54a2f85556c574c35532a16c2ea1056fa06575f7323bb83ae687d85",
+      "review": "9b98b955d559e00f13ac054863dec4d57ae30af538f47b44f07964e6a64c83ee"
+    }
+  },
+  "note": "Moved the hidden lobe on the female bob to the boundary of the cheek and side lock. The old chignon and cascade used the wrong socket. Fitted all 12 hoops anew below the horns. Kept the chevron and scar off the fang, brow, beard and exposed iris. Checked the full beard and horn pages."
+}

@@ -379,6 +379,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       bluntBob: {rings: [14, 'eye', 17, 7], paint: [9, 'eye', 3, 7, 7], scar: [8, 'eye', -8, 2, 7]},
     },
   ],
+  'fiend': [
+    {
+      braids: {rings: [14, 'eye', 20, 6], paint: [6, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      sweep: {rings: [14, 'eye', 18, 5], paint: [6, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      crest: {rings: [14, 'eye', 20, 6], paint: [6, 'eye', 7, 3, 6], scar: [8, 'eye', 7, 1, 6]},
+      crop: {rings: [14, 'eye', 20, 5], paint: [6, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      quiff: {rings: [14, 'eye', 18, 6], paint: [6, 'eye', 7, 3, 6], scar: [8, 'eye', 7, 1, 6]},
+      mane: {rings: [14, 'eye', 19, 5], paint: [6, 'eye', 6, 2, 6], scar: [8, 'eye', 6, 0, 6]},
+    },
+    {
+      curls: {rings: [14, 'eye', 21, 3], paint: [6, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      crop: {rings: [14, 'eye', 13, 7], paint: [6, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      braids: {rings: [14, 'eye', 18, 4], paint: [6, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      tied: {rings: [14, 'eye', 19, 4], paint: [6, 'eye', 6, 3, 6], scar: [8, 'eye', 6, 1, 6]},
+      chignon: {rings: [14, 'eye', 18, 7], paint: [6, 'eye', 7, 3, 6], scar: [8, 'eye', 7, 1, 6]},
+      cascade: {rings: [14, 'eye', 16, 6], paint: [6, 'eye', 7, 2, 6], scar: [8, 'eye', 7, 0, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {
