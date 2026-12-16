@@ -63,8 +63,15 @@ sockets.set(52, [
   [8, 14],
 ])
 type Stance = {
+  // Only these large items conceal the garment or face in the original pose.
+  beside: Prop[]
+  rest: [sleeve: number, reach: number, raise: number]
   sleeve?: number
   farReach?: Point
+  lightReach?: Point
+  lightDrop?: number
+  lampBottom?: number
+  angledTorch?: boolean
   // Some sleeves need the entire pose closer to the shoulder. Both hands
   // and the carried illustration move together.
   carry?: Partial<Record<Prop, [front: number, rear: number, dx?: number, dy?: number]>>
@@ -80,6 +87,10 @@ type Stance = {
 }
 export const stances: Record<Origin, Stance> = {
   dwarf: {
+    beside: ['shield', 'focus'],
+    rest: [1, 5, 1],
+    lampBottom: 89,
+    lightReach: [17, 17],
     sleeve: 36,
     size: 0.91,
     arm: 1,
@@ -101,6 +112,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   centaur: {
+    beside: ['shield'],
+    rest: [1, 5, 0],
+    lightReach: [14, 19],
+    lightDrop: 3,
     size: 0.76,
     arm: 0.82,
     lead: 1,
@@ -122,27 +137,33 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   harpy: {
+    beside: ['staff', 'shield'],
+    rest: [1, 3, 1],
     size: 0.86,
     arm: 0.86,
-    lead: 3,
-    guard: 4,
+    lead: 5,
+    guard: 7,
     lift: 1,
-    brace: 0,
-    draw: -2,
+    brace: -5,
+    draw: -5,
     ready: [0, 7],
     heavy: [12, 5],
     carry: {
-      sword: [13, 11],
+      sword: [13, 11, 5],
       bow: [8, 2],
-      axe: [15, 9],
-      hammer: [10, 9],
-      staff: [12, 10],
-      spear: [0, 11],
-      gun: [12, 14],
-      crossbow: [0, 10],
+      axe: [1, 11, 0, -1],
+      hammer: [1, 11],
+      staff: [1, 11],
+      club: [1, 11],
+      spear: [1, 11],
+      gun: [12, 10],
+      crossbow: [1, 10, 1, 1],
     },
   },
   fiend: {
+    beside: ['shield', 'focus'],
+    rest: [1, 7, 1],
+    lightReach: [19, 19],
     size: 0.93,
     arm: 0.95,
     lead: 3,
@@ -164,6 +185,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   elf: {
+    beside: ['shield', 'focus'],
+    rest: [1, 5, 0],
+    lightDrop: 5,
+    lightReach: [18, 18],
     size: 0.98,
     arm: 0.95,
     lead: 3,
@@ -186,6 +211,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   goblin: {
+    beside: ['shield', 'staff', 'focus'],
+    rest: [1, 7, 1],
+    lightReach: [19, 19],
     farReach: [7, 2],
     size: 0.76,
     arm: 0.9,
@@ -209,6 +237,11 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   halfling: {
+    beside: ['staff', 'shield'],
+    rest: [1, 5, 0],
+    farReach: [2, 2],
+    lampBottom: 88,
+    lightReach: [15, 15],
     size: 0.73,
     arm: 0.78,
     lead: 0,
@@ -231,6 +264,11 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   orc: {
+    beside: ['shield', 'focus'],
+    rest: [1, 5, 0],
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [19, 19],
     sleeve: 36,
     size: 1.04,
     arm: 1.06,
@@ -254,6 +292,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   draken: {
+    beside: ['shield', 'staff'],
+    rest: [1, 7, 1],
+    lightReach: [18, 18],
     farReach: [8, 3],
     size: 0.91,
     arm: 0.96,
@@ -277,6 +318,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'acid-kindled': {
+    beside: ['shield', 'focus'],
+    rest: [1, 7, 1],
+    lightDrop: 3,
+    lightReach: [17, 18],
     size: 0.91,
     arm: 0.9,
     lead: 3,
@@ -299,6 +344,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   kobold: {
+    beside: ['shield', 'staff'],
+    rest: [8, 5, 2],
+    lightReach: [17, 18],
+    angledTorch: true,
     size: 0.83,
     arm: 0.83,
     lead: 3,
@@ -321,6 +370,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   grimalkin: {
+    beside: ['shield', 'staff'],
+    rest: [1, 6, 0],
+    lightReach: [18, 18],
     size: 0.91,
     arm: 0.94,
     lead: 1,
@@ -342,6 +394,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   lepus: {
+    beside: ['shield', 'staff'],
+    rest: [1, 7, 1],
+    lampBottom: 88,
+    lightReach: [17, 17],
     size: 0.87,
     arm: 0.9,
     lead: 3,
@@ -364,6 +420,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   changeling: {
+    beside: ['shield'],
+    rest: [1, 7, 1],
+    lightReach: [20, 20],
     farReach: [5, 3],
     size: 0.97,
     arm: 0.95,
@@ -386,6 +445,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   golem: {
+    beside: ['shield', 'focus'],
+    rest: [1, 7, 1],
+    lampBottom: 87,
     sleeve: 52,
     farReach: [2, 2],
     size: 1.04,
@@ -410,6 +472,11 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'flame-kindled': {
+    beside: ['shield'],
+    rest: [1, 7, 1],
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [18, 18],
     size: 0.97,
     arm: 0.92,
     lead: 3,
@@ -432,6 +499,11 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'water-kindled': {
+    beside: ['shield', 'staff'],
+    rest: [1, 7, 1],
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [18, 18],
     size: 0.91,
     arm: 0.89,
     lead: 3,
@@ -455,6 +527,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'air-kindled': {
+    beside: ['shield'],
+    rest: [1, 7, 1],
+    lightDrop: 3,
+    lightReach: [18, 18],
     size: 0.91,
     arm: 0.88,
     lead: 3,
@@ -478,6 +554,11 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'frost-kindled': {
+    beside: ['shield', 'focus'],
+    rest: [1, 5, 1],
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [18, 18],
     sleeve: 36,
     size: 0.96,
     arm: 0.96,
@@ -502,6 +583,11 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'spark-kindled': {
+    beside: ['shield', 'focus'],
+    rest: [1, 7, 1],
+    lampBottom: 89,
+    lightReach: [18, 17],
+    lightDrop: 3,
     size: 0.93,
     arm: 0.87,
     lead: 3,
@@ -525,6 +611,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   human: {
+    beside: ['shield', 'focus'],
+    rest: [1, 6, 0],
+    lampBottom: 89,
+    lightReach: [18, 18],
     size: 1,
     arm: 1,
     lead: 2,
@@ -545,6 +635,15 @@ export const stances: Record<Origin, Stance> = {
 // The upright views use their painted shaft. Widths here are native delivery
 // widths. Height always follows the illustration's aspect ratio.
 type Single = [plate: number, width: number, socketX: number, socketY: number, near: number, far: number]
+type RestingProp = [slot: number, width: number, x: number, y: number]
+const resting: Partial<Record<Prop, RestingProp>> = {
+  staff: [28, 39, 0.64, 0.70],
+  shield: [29, 37, 0.5, 0.46],
+  focus: [16, 29, 0.44, 0.77],
+}
+export const sideCarry = (p: Portrait, id: Origin) =>
+  !!(p.both && p.right && resting[p.right] && stances[id].beside.includes(p.right))
+
 const singles: Record<Prop, Single> = {
   torch: [30, 17, .48, .77, 0, 4],
   lantern: [31, 19, .5, .08, 12, 13],
@@ -630,7 +729,7 @@ function sleeve(tile: Tile, fabric: number[]) {
   return { back, fingers }
 }
 const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
-export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>) {
+export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>, angled: Tile[]) {
   const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
   const pinions = gestures.length
   sockets.set(pinions,birds.sockets)
@@ -655,6 +754,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     id: Origin,
     stance: Stance,
     wingPass?: 'primaries' | 'grip',
+    lightPaint?: Paint,
   ) {
     const {
       near,
@@ -680,19 +780,50 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
         top = y - Math.round(v * arm)
       const w = Math.round(back[0].length * arm),
         h = Math.round(back.length * arm)
+      // In a side-on hold the extended wing passes behind the tunic.
+      // Its knuckles still close over the prop in the foreground pass.
+      const extended = folded && p.both && forward && x <= cx - 12
       if (wingPass === 'primaries') {
         const prop=forward?p.right:p.both?p.right:p.left
-        const base=prop==='shield'?4:p.both?2:prop==='lantern'||prop==='torch'?0:6
+        const base = prop === 'shield' || prop === 'lantern' || prop === 'torch' ? 0 : p.both ? 2 : 6
         const fan=birds.fans[base+Number(!forward)]
         const wide=fan[0].length
-        const root=prop==='shield'?x+(forward?-4:4):forward?Math.min(x+6,cx-14):Math.max(x-4,cx+14)
+        const root = prop === 'shield' ? x + (forward ? -2 : 2) : forward ? Math.min(x + 6, cx - 14) : Math.max(x - 4, cx + 14)
         const level=prop==='shield'?Math.min(y,63):Math.min(60,y+1)
         draw(fan,root-(forward?wide-5:4),level,wide,fan.length,0,0,0)
+        if (extended) {
+          b.layer?.('sleeve')
+          draw(back, left, top, w, h, 0, 0, 0, mirrored)
+          b.layer?.('body')
+        }
         return () => {}
       }
-      b.layer?.('sleeve')
-      draw(back, left, top, w, h, 0, 0, 0, mirrored)
+      if (!extended) {
+        b.layer?.('sleeve')
+        draw(back, left, top, w, h, 0, 0, 0, mirrored)
+      }
       return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
+    }
+    if (p.right && sideCarry(p, id)) {
+      const item = p.right
+      const [slot, width, u, v] = resting[item]!
+      const tile = upright[slot]
+      const w = Math.round(width * size)
+      const h = Math.round(w * tile.length / tile[0].length)
+      const [index, reach, raise] = stance.rest
+      const dx = Math.round(w * u)
+      const dy = Math.round(h * v)
+      const aim = near.x - reach
+      const x = clamp(aim - dx, 1, 95 - w)
+      const y = clamp(near.y - raise - (item === 'staff' || item === 'focus' ? 6 : item === 'shield' ? 3 : 0) - dy, -20, 92 - h)
+      const point: Point = [x + dx, y + dy]
+      const close = hand(index, point, true)
+      if (wingPass === 'primaries') return
+      b.layer?.('equipment')
+      draw(tile, x, y, w, h, 0, 0, 0)
+      b.grips?.([point])
+      if (item !== 'shield') close()
+      return
     }
     const pair = p.both && p.right
     const hold = pair && braces[pair]
@@ -717,11 +848,9 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       closeNear()
       return
     }
-    if (pair === 'shield' || pair === 'focus') {
-      // A greatshield or a two-handed focus is supported at both rims.
-      const shield = pair === 'shield'
-      const tile = upright[shield ? 7 : 16]
-      const w = Math.round((shield ? 34 : 29) * size),
+    if (pair === 'focus') {
+      const tile = upright[16]
+      const w = Math.round(29 * size),
         h = Math.round((w * tile.length) / tile[0].length)
       const x = Math.round(cx - w / 2 - 2),
         y = Math.min(91 - h, pose.face.chin + 2)
@@ -739,14 +868,22 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     }
     function single(item: Prop, right: boolean) {
       const [slot, width, u, v, a, z] = singles[item]
-      const tile = upright[slot]
+      const light = item === 'torch' || item === 'lantern'
+      const source = light ? b.litHands?.[right ? 'right' : 'left'] : undefined
+      // The short arm and projecting muzzle need a separate painted
+      // view. The flame stays upright above the sloping handle.
+      const outward = stance.angledTorch && right && item === 'torch'
+      const tile = outward ? angled[Number(source === undefined)] : upright[light && source === undefined ? slot + 2 : slot]
       const heavy = item === 'axe' || item === 'hammer' || item === 'club'
       const ready = item === 'sword'
       const side = right ? -1 : 1
       const wrist = right ? near : far
       const reach = !right && (item === 'spear' || item === 'bow' || item === 'staff') && stance.farReach
-      const lamp = folded && (item==='torch'||item==='lantern')
-      const index = lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      // A raised flame must clear the hair and both ears. Register the
+      // illustrated extended sleeve to its own shoulder on this base.
+      const extendedLight = light && stance.lightReach
+      const lamp = folded && light
+      const index = outward ? 9 : extendedLight ? 8 : lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
       const distance =
         item === 'knife' || item === 'focus'
           ? -2
@@ -757,27 +894,37 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
               : heavy
                 ? 2
                 : 1
-      const w = Math.round(width * size),
+      const w = Math.round((outward ? 20 : width) * size),
         h = Math.round((tile.length * w) / tile[0].length)
       const reverse = ['crossbow', 'gun', 'whip', 'bow'].includes(item)
         ? right
         : (slot >= 20 || item === 'fist') && !right
-      const dx = Math.round((reverse ? 1 - u : u) * w),
-        dy = Math.round(v * h)
-      const target =
-        wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
-      const x = clamp(target - dx, 2, 94 - w)
+      const dx = Math.round((outward ? .76 : reverse ? 1 - u : u) * w),
+        dy = Math.round((outward ? .81 : v) * h)
+      const target = extendedLight
+        ? wrist.sx + side * (outward ? 16 : extendedLight[right ? 0 : 1])
+        : wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
+      // The short Laurewind cuff otherwise meets the spear arm at one pixel.
+      const inset = !right && p.right && item === 'spear' && id === 'flame-kindled' &&
+        p.gender === 'feminine' && outfit === 'laurewind' ? 2 : 0
+      const x = clamp(target - inset - dx, outward ? 1 : 2, 94 - w)
       const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
       const y = clamp(
-        shoulder + lift + (reach ? reach[1] : drop * arm) + (!right && p.right ? 3 : 0) - dy,
+        shoulder + lift + (outward ? 13 : extendedLight ? stance.lightDrop ?? 0 : reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
         -20,
-        92 - h,
+        (item === 'lantern' ? stance.lampBottom ?? 92 : 92) - h,
       )
       const socket: Point = [x + dx, y + dy]
-      const close = hand(index, socket, right, !!reach)
+      const close = hand(index, socket, right, !!reach || (!!extendedLight && !right))
       if (wingPass === 'primaries') return
       b.layer?.('equipment')
-      draw(tile, x, y, w, h, 0, 0, 0, reverse)
+      const paint = light && lightPaint ? lightPaint : draw
+      paint(tile, x, y, w, h, 0, 0, 0, reverse)
+      if (source !== undefined) {
+        // Centers of the painted flame and glass, measured on harpy-roost.
+        const flame = item === 'torch'
+        b.emitter?.(source, x + w * (outward ? .29 : flame ? (reverse ? .53 : .47) : .5), y + h * (flame ? .26 : .64))
+      }
       b.grips?.([socket])
       if (item !== 'shield' && item !== 'fist') close()
     }

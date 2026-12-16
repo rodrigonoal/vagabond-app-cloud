@@ -18,6 +18,17 @@ export type LightCarrier = Pick<
 export function activeLights(lights?: GmLightSource[], held?: HeldLight[]) {
   return lights?.filter((l) => l.on && (!l.slot || held?.some((s) => s.id === l.id && s.slot === l.slot))) ?? []
 }
+// Public, visual references into the list of active sources. Off and stored
+// items have no entry. The actual inventory and GM bindings remain private.
+export type LitHands = Partial<Record<'right' | 'left', number>>
+export function litHands(active: GmLightSource[]): LitHands | undefined {
+  const result: LitHands = {}
+  for (const [index, { slot }] of active.entries()) {
+    if (slot === 'left' || slot === 'right') result[slot] = index
+  }
+  return result.left !== undefined || result.right !== undefined ? result : undefined
+}
+
 export type LitCell = { condition: GmConditionLight; sun: boolean; moon: boolean; count: number }
 export type LightField = {
   cells: LitCell[]

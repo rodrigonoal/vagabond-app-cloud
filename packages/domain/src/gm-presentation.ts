@@ -30,11 +30,11 @@ export const initialGmPresentationSettings: GmPresentationSettings = {
   healthBars: true, overlays: true, followCamera: false,
 }
 
-import {activeLights} from './gm-lights'
+import {activeLights, litHands, type LitHands} from './gm-lights'
 import {validSources} from './light-items'
 export type PublicToken = Pick<GmToken, 'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
-  sprite?: { portrait: Portrait } | { id: string; variant?: number }
+  sprite?: { portrait: Portrait; litHands?: LitHands } | { id: string; variant?: number }
   east?: boolean
   label: boolean
   name?: string
@@ -95,7 +95,7 @@ function portraitFor(hero?: GmHero): Portrait {
   const {ancestry,gender,appearance:a,element,left,right,both,armor} = sprite
   return { ancestry, gender, element, left, right, both, armor,
     appearance:a && { skin:a.skin, dye:a.dye, eyes:a.eyes, fabric:a.fabric, hair:a.hair, outfit:a.outfit, beard:a.beard,
-      detail:a.detail, spineColor:a.spineColor, trimColor:a.trimColor, lightningColor:a.lightningColor,
+      detail:a.detail, wingColor:a.wingColor, secondaryColor:a.secondaryColor, spineColor:a.spineColor, trimColor:a.trimColor, lightningColor:a.lightningColor,
       hornShape:a.hornShape, tailStyle:a.tailStyle, hornColor:a.hornColor, tailColor:a.tailColor } }
 }
 
@@ -124,9 +124,11 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const current = participant?.hp
     const max = participant?.maxHp
     const profile = form ?? creature
+    const lights = activeLights(token.lights, hero?.combat?.heldLights)
+    const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights)
     const sprite = profile?.profileId && gmReferenceProfileById.has(profile.profileId)
       ? { id: profile.profileId, variant:profile.variant }
-      : hero || token.kind === 'hero' ? {portrait:portraitFor(hero)} : undefined
+      : hero || token.kind === 'hero' ? {portrait:portraitFor(hero), ...(hands && { litHands: hands })} : undefined
     const points = !!hero && settings.heroHealth
     const health = gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
@@ -136,7 +138,6 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
         ? statusRules[effect.condition][language].name : undefined)
       return name ? [{ id: effect.id, name, die: effect.die, remaining: effect.remaining }] : []
     }) : undefined
-    const lights=activeLights(token.lights,hero?.combat?.heldLights)
     return [{
       ...(settings.background&&!encounter.underlay&&encounter.grid?.mode!=='hex'&&(lights.length||token.kind==='object'&&token.lights?.length)&&{lights:lights.map(({id,on,band,beam,direction})=>({id,on,...(band&&{band}),...(beam&&{beam}),...(direction&&{direction})})),facing:gmTokenFacing(token)}),
       id: token.id, x: token.x, y: token.y, width: token.width, height: token.height, kind, label, shape: token.shape,
@@ -248,6 +249,9 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       (token.sprite === undefined || record(token.sprite) &&
         (typeof token.sprite.id === 'string' && gmReferenceProfileById.has(token.sprite.id) ||
         record(token.sprite.portrait) && typeof token.sprite.portrait.ancestry === 'string')) &&
+      (!record(token.sprite) || token.sprite.litHands === undefined ||
+        record(token.sprite.litHands) && Object.entries(token.sprite.litHands).every(([side, index]) =>
+          (side === 'left' || side === 'right') && nonNegativeInteger(index) && Array.isArray(token.lights) && index < token.lights.length)) &&
       (token.scenery === undefined || token.kind === 'object' && isScenery(token.scenery)) &&
       (token.mirrored === undefined || isScenery(token.scenery) && typeof token.mirrored === 'boolean') &&
       (token.surface === undefined || token.kind === 'object' && gmSurfaces.some(id => token.surface === id)) &&

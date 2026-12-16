@@ -1,9 +1,9 @@
 import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
 import { harpyWardrobe } from './harpy'
-import { stances, wardrobe } from './carry'
+import { sideCarry, stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, outerLocks, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -48,6 +48,7 @@ import journeyBodies from './atlas/journey-bodies.txt?raw'
 import armorArt from './atlas/armored.txt?raw'
 import whiskers from './atlas/beards.txt?raw'
 import equipment from './atlas/extras.txt?raw'
+import angledTorch from './atlas/angled-torch.txt?raw'
 
 // Indexed raster plates. Each group of rows is a tightly trimmed component.
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
@@ -195,6 +196,9 @@ for (const id of Object.keys(plates) as Origin[]) {
   for (let i = 0; i < 6; i++) registerAccent(armored[first + i], id, 8 + i, digits)
   const extra = extensions[id]
   if (extra) registerAccent(alternateBodies[extra[0]], id, 14, digits)
+  // A single Centaur saddle fold sits under every raised wrist. Its
+  // painted teal stays fabric, independent of the selected garment trim.
+  if (id === 'centaur') continue
   for (const [slot, cuff] of Object.entries(farCuff[id] ?? {}))
     if (cuff.lining) registerAccent(plates[id][cuff.lining[0]], id, Number(slot), digits)
 }
@@ -331,7 +335,7 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
   }
 }
 const birds = harpyWardrobe(plate)
-const carry = wardrobe(props, kit, plate(gestures), birds)
+const carry = wardrobe(props, kit, plate(gestures), birds, plate(angledTorch))
 export type Paint = ReturnType<typeof painter>
 type Hand = Pose['near']
 
@@ -437,8 +441,14 @@ function features(
     return mark
   }
 }
-export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = false) {
+export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean | 'outfit' = false) {
+  const headOnly = sample === true
   const { id, feminine, options, additions } = catalog(p)
+  // A large item reserves both hands in the loadout. Keep the relaxed
+  // off arm painted on the body while carrying it beside the torso.
+  const loadout = p
+  const resting = sideCarry(p, id)
+  if (resting) p = { ...p, both: false, left: undefined }
   const tiles = plates[id],
     collection = collections[id]
   const a = normalizeAppearance(p)
@@ -685,8 +695,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   if (!headOnly && avian) {
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
-    if (p.left || p.right) carry(birdPaint, p, pose, b, a.outfit, id, stances[id], 'primaries')
-    avian.draw(pose, birdPaint)
+    if (sample !== 'outfit' && (p.left || p.right))
+      carry(birdPaint, loadout, pose, b, a.outfit, id, stances[id], 'primaries')
+    avian.draw(pose, birdPaint, sample === 'outfit')
+    if (sample === 'outfit') return
   }
   else if (!headOnly) {
     if (suit?.lining && travel?.lining && (p.both || p.right)) {
@@ -733,8 +745,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, longHair ? back : undefined)
     ornament = features(b, draw, a, id, pose.face, headTile, head, style?.beard, !!avian?.fit)
   }
+  const loose = id === 'acid-kindled' && !feminine ? undefined : outerLocks[id]?.[a.hair]
   // Long props pass behind the face and fringe, but in front of trailing hair.
-  function behindFace(i: number, j: number) {
+  function behindFace(i: number, j: number, extendedLight = false) {
     const f = pose.face
     // The ear is part of the foreground contour when it carries jewelry.
     if (ornament) {
@@ -745,19 +758,34 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
         return true
     }
     if (j > f.chin) return false
+    if (loose !== undefined && i < f.noseX - loose) return false
+    // An outstretched light sits in front of the ear tips and loose locks.
+    // The central face and the visible piercing still occlude the item.
+    if (extendedLight) {
+      // Some bounds include braids and ears. Use the exposed face landmarks.
+      const front = Math.min(f.noseX, f.eyeX, f.mouthX) - 6
+      const rear = Math.max(f.eyeX, f.cheekX) + 6
+      if (i < front || i > rear) return false
+    }
     // The tips of the ears extend beyond the cheeks. Trailing hair
     // still belongs behind the held item, just as it does behind the coat.
     if (earClearance[id]) {
       const curl = crown === undefined && cut && earClearance[id]?.curl
       if (curl && i >= x - w / 2 + curl[0] && j >= bottom - H + curl[1]) return false
       if (longHair && back((i + 0.5 - x) / w + 0.5, (j + 0.5 - bottom) / H + 1)) return false
-    } else if (i < f.left - 1 || i > f.right || j < f.top) return false
+    } else if (!resting && (i < f.left - 1 || i > f.right || j < f.top)) return false
     const tile = headTile
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
   equipmentPass = true
-  if (!headOnly) carry(birdPaint, p, pose, b, a.outfit, id, stances[id], avian ? 'grip' : undefined)
+  if (!headOnly) {
+    const stance = stances[id]
+    const lightPaint = (stance.lightReach || avian) && (p.left === 'torch' || p.right === 'torch')
+      ? painter(b, pigments, (i, j) => behindFace(i, j, true))
+      : undefined
+    carry(birdPaint, loadout, pose, b, a.outfit, id, stance, avian ? 'grip' : undefined, lightPaint)
+  }
 }
 
 export function illustration(b: Brush, tile: Tile) {

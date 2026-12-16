@@ -21,6 +21,7 @@ export type Film = {
   lighting: GmLighting
   cold: ReadonlySet<number>
   decorations: DecorativeLight[]
+  offsets?: ReadonlyMap<number, { x: number; y: number }>
 }
 
 function smooth(a: number, b: number, x: number) {
@@ -162,6 +163,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
   }))
   for (const lamp of [...lamps, ...decorations.map((d) => ({ ...d, index: -1 }))]) {
     const { x: sx, y: sy, radius: r, index, color } = lamp
+    const hand = film.offsets?.get(index)
     const actor = actors.find((a) => a.id === lamp.id)!
     const from = Math.floor(sy) * columns + Math.floor(sx)
     const start = height[from]
@@ -193,12 +195,15 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
           dy = y - sy,
           d2 = dx * dx + dy * dy
         if (d2 >= limit * limit) continue
-        const d = Math.sqrt(d2)
-        const beam = shape?.(dx, dy, d) ?? 1
+        // Project only the aperture and visual source. Trace visibility
+        // from the carrier's ground support even at a ledge or map edge.
+        const bx = hand ? x - hand.x : dx
+        const by = hand ? (v + .5) / density - hand.y : dy
+        const beam = shape?.(bx, by, Math.hypot(bx, by)) ?? 1
         if (!beam) continue
         const cell = Math.max(0, Math.min(rows - 1, Math.floor(y))) * columns + col
         const level = Math.max(start, height[cell])
-        const exposed = blocked ? transmission(columns, obstacles, level, sx, sy, x, y, d) : 1
+        const exposed = blocked ? transmission(columns, obstacles, level, sx, sy, x, y, Math.sqrt(d2)) : 1
         samples[(v - top) * stride + u - left] = beam * exposed
       }
     }
@@ -240,9 +245,14 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray) {
           // through their centres. Near uses the unrounded tactical radius.
           const edge = r === 1 ? Math.SQRT2 : r
           const reach = smooth(edge + (r === 1 ? 0.39 : 0.66), edge - (r === 1 ? 0.49 : 0.9), d)
-          const intensity = (open * reach) / (1 + (0.32 * d * d) / (edge * edge))
+          // Preserve the tactical radius and wall coverage. Only the
+          // visual falloff peaks at the projected flame or lantern glass.
+          const distance2 = hand
+            ? ((u + .5) / density - hand.x) ** 2 + ((v + .5) / density - hand.y) ** 2
+            : d * d
+          const intensity = (open * reach) / (1 + (0.32 * distance2) / (edge * edge))
           energy[i] += intensity * (1 - energy[i])
-          warmth[i] += ((cold.has(index) ? -1 : 1) * open * reach) / (1 + (5 * d * d) / (r * r))
+          warmth[i] += ((cold.has(index) ? -1 : 1) * open * reach) / (1 + (5 * distance2) / (r * r))
         }
       }
     }
