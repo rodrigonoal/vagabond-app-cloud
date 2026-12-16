@@ -1,0 +1,66 @@
+import { execFileSync } from 'node:child_process'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync as read } from 'node:fs'
+import { join } from 'node:path'
+import { ancestryIds, root, sha, sources } from './archive.mjs'
+
+process.chdir(root)
+const { api } = await import('../sprite-render.mjs')
+const library = JSON.parse(read('apps/web/src/art/atlas/additions.json'))
+const json = path => JSON.parse(read(path))
+const command = (name, ...args) =>
+  execFileSync(process.execPath, ['scripts/player-art/' + name + '.mjs', ...args], {cwd:root})
+
+test('the illustrated additions cover each body on the complete roster', () => {
+  for (const index of [library, api.wardrobe]) assert.deepEqual(Object.keys(index).sort(),[...ancestryIds].sort())
+})
+for (const id of ancestryIds) test('wardrobe, materials, saves and review • ' + id, () => {
+  const dir = join(sources, '../additions',id)
+  const evidence = json(join(dir,'evidence.json'))
+  const review = json(join(dir,'review.json'))
+  const inspection = json(join(dir,'inspection.json'))
+  const plates = json(join(dir,'plates.json'))
+  const sheet = library[id]
+  command('additions',id,'--check')
+  assert.deepEqual(json('test-results-art/additions/'+id+'/masters.json'),evidence.masters)
+  const recipe = join(sources,'../illustrated',id+'-horizon.json')
+  assert.equal(sha(read(recipe,'utf8').replaceAll('\r','')),evidence.recipeDigest)
+  const cells = sheet.plates.split('\n\n')
+  assert.equal(new Set(cells).size, cells.length)
+  const records = plates.assets.filter(a => a.page==='additions')
+  assert.deepEqual(records.map(a=>a.plate),cells.map(sha))
+  for (const n of [4,5]) {
+    const {fabric, trim}=records[n].counts
+    assert.ok(fabric && trim,'cloth and trim on new outfit '+n)
+  }
+  let combinations=0,outfits=0
+  for (const gender of ['masculine','feminine']) {
+    const base={ancestry:id,gender}
+    const {options, additions}=api.catalog(base)
+    assert.deepEqual(options.hair.slice(-2),additions.slice(0,2))
+    assert.equal(options.outfit.at(-1),additions[2])
+    outfits+=options.outfit.length
+    combinations+=options.outfit.length*options.hair.length*options.beard.length*options.detail.length*(options.hornShape?.length??1)
+    const random=new Set()
+    for(let i=1;i<=384;i++){
+      const a=api.randomAppearance(base,i)
+      random.add(a.hair)
+      random.add(a.outfit)
+      if(!additions.includes(a.hair)&&a.outfit!==additions[2])continue
+      const copy=JSON.parse(JSON.stringify({...base,appearance:a}))
+      assert.deepEqual(api.normalizeAppearance(copy),a)
+    }
+    for (const name of additions) assert.ok(random.has(name), name+' unavailable in shuffle')
+  }
+  assert.equal(review.perFacing,outfits*337)
+  assert.equal(inspection.combinations,combinations)
+  assert.equal(inspection.perFacing,combinations*2)
+  assert.deepEqual(inspection.errors,{})
+  assert.deepEqual(review.errors,{})
+  const contours = json(join(dir,'contours.json'))
+  assert.ok(contours.count > 0)
+  assert.deepEqual(contours.residue,{})
+  assert.ok(evidence.notes && evidence.preserved && evidence.colors.renders && evidence.combinations)
+  for(const [name,hash] of Object.entries(evidence.images))assert.equal(sha(read(join(dir,name))),hash,name)
+})

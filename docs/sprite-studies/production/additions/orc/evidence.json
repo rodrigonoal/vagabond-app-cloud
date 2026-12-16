@@ -1,0 +1,44 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 76,
+  "combinations": 7140,
+  "colors": {
+    "renders": 17692,
+    "changedPixels": 10110029
+  },
+  "notes": "The first garment pair narrowed the Orc shoulders too much. Replaced both outfits with the broader illustrated sheet and preserved the original low stance. Traced the two ivory tusks at the corners of each female mouth, checked the long mane over the strap and lowered the relaxed fist mask by a row to clear the five stray outline pixels above the boot when equipped. All 600 contour cases now show a single connected sprite.",
+  "masters": {
+    "orc-horizon": [
+      "e8ccfec3033331be8d758c034445280e16a51e78a16b0c4216d5e47218711f30",
+      "d8ff9a9a955d7fae056c2c27af259a1d352b89a706b7432bf86c4c2696dc6ed1"
+    ],
+    "orc-horizon-clothes": [
+      "990dc5f93d8349da260dcb59dce92b682cc319e2c740d0a4e5718c217dc73264",
+      "45543c225f42758ce427e6690d8f5c0337b2f6b805cb75461af0d3d07c3be240"
+    ]
+  },
+  "recipeDigest": "c19266b685a2d9e90578900fa91e9debad3000b7e7bac9d99ac9e4c150fa7d4f",
+  "images": {
+    "comparison.png": "34599b672b1e07eda97abb4f6574a511277ff02c7735bed9251e3bb6fda3979c",
+    "raw.png": "fa0f94e34573c03b8ac9aeececc909a4e887f7bff94a517c3c9342456cd78f3b",
+    "joins.png": "7d4e7d2d9f51889fbf109535be0412ca8e983585b1623862e5e5a75559efb871",
+    "details.png": "53d80ba1bef995835cb3903f81f2d4ef649eb4bfe509e6dde643dc39f1a83546",
+    "fitting.png": "2ce8f32260eca89477173560b1f9da23a52d03c4f28352880aadfbb3bd879c5e",
+    "gm.png": "3219939d9fffc32633d379decd00cc5ad623b51c98f0dba51adf6c2ec10a49ce",
+    "editor-0.png": "1d9ad3ff5d0ce5fa4f7afb19325ada380717a1bd3335594cf1c59a438a14e468",
+    "editor-1.png": "afc86b8b5c7c1d136d7f921711c9b3327e5c424326bd051851a8a05f84d927ac",
+    "portrait-0.png": "a10756991eae6815a1d173f06d1c280e860a01d8bc6a23d457efce5cd30346ec",
+    "portrait-1.png": "58c70f0cb99be680804ed768d3993b1b1b588f6c8be515fc7090c0cc4db77818",
+    "portrait-2.png": "041fdee5a8b4a6c5597d4db155bbe333e598bd5ad4cbced21df2c707390dc5cf",
+    "portrait-3.png": "de320a88c94139986bf43b4be79f3fb27738d3c3d07474bcdaece050684a75f8",
+    "portrait-4.png": "65192a5176f3606d861c44558abe444a46254668b192b4833dfe08c5a19b3b3b",
+    "portrait-5.png": "b55f69f597a13f95d2c4cf0075d6508c5e44590d5e6340c9ff0c041e9dab6c79",
+    "portrait-6.png": "84e904d63f3b51dace1f0b6ec5116871f30df671e608779c6fd79b132f3bf35d",
+    "portrait-7.png": "40394a26f675686011e4dc94b30b0a00b4d9893c5aca616b289e56b4dbd273a3",
+    "additions-masks.png": "0dde3cd6812b537c5b75850a071a9f7a613c350f1df641096912f2b948bfc46e",
+    "contrast.png": "e042bbe1101b4ebcae7986bc2d23acb2cc8392cf4c60b950457ce343fc98fea1",
+    "tavern.png": "d1487f29fba3e8da66ecc4b8164e4753e6a384a19510b4745e2c8290dfacbfbb",
+    "field.png": "93bed69ec179e4ee66761464b641b30998f0c5e1d5af0f150df98c11a09517a5",
+    "cave.png": "735f4243ec2684ca0995d6c2a76ae1989b90d0c35d75abdc92c9a7eff6746c1c"
+  }
+}

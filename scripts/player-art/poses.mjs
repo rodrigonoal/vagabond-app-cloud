@@ -9,7 +9,7 @@ import { ancestryIds, reviewedLooks } from './archive.mjs'
 const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
 const verify = process.argv.includes('--verify')
-const expanded = process.argv.includes('--expanded')
+const expanded = process.argv.includes('--expanded') || !!api.wardrobe?.[ancestry]
 const reviewRoot = 'docs/sprite-studies/production/' + (expanded ? 'additions' : 'poses') + '/'
 const acceptedLooks = verify && !expanded ? reviewedLooks(ancestry) : undefined
 const dir = out + '/' + ancestry + '/'

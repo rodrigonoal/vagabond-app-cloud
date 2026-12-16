@@ -83,7 +83,8 @@ function group(ancestry, kind, before, hornShape) {
       o.outfit.slice(4, 7).forEach((outfit, i) => add({ outfit, hair: o.hair[i + 1] }, i + 1))
     if (kind === 'extra')
       for (const hair of o.hair.slice(4))
-        for (let i = 0; i < 4; i++) add({ hair, outfit: i ? o.outfit[3 + i] : o.outfit.at(-1) }, i)
+        for (const [i, outfit] of [...o.outfit.slice(7), ...o.outfit.slice(4,7)].entries())
+          add({ hair, outfit }, i)
     if (kind === 'trials')
       for (let i = 0; i < 4; i++)
         row.push({
@@ -149,7 +150,7 @@ for (const ancestry of order) {
           ...(before ? old : defaults),
           skin: options.skin[0],
           eyes: 'teal',
-          hair: options.hair[i],
+          hair: options.hair[i] ?? old.hair,
           beard,
           detail: 'plain',
           outfit: options.outfit[east ? 4 + (i % 3) : i],
