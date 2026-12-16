@@ -17,6 +17,12 @@ Ficha digital, referência independente e Mesa do Mestre para **Vagabond**, de T
 
 Use Node.js 24 e npm. O servidor de desenvolvimento executa a interface e a API na mesma origem. Os fluxos locais funcionam sem uma conta.
 
+A ficha abre em `/` e `/ficha`. Use `/gm` para a mesa da conta. Favoritos antigos com `#` continuam funcionando. Para jogar sem conexão, abra `/sobre` no build de produção, escolha **Instalar mesa offline** e aguarde o link. Guarde `/mesa-local/gm` e `/mesa-local/ficha` no mesmo navegador. A instalação inclui as referências e a Liga. O modo local usa os dados deste perfil. Exporte um backup antes de limpar os dados do site.
+
+Na Mesa do Mestre, selecione uma criatura com zero PV e use **Gerenciar → Confirmar morte**. Em **Restos**, escolha a aparência da criatura, cinzas, gelo ou ácido. **Restaurar miniatura** corrige uma confirmação sem mudar os PV. A cura também restaura a miniatura.
+
+Com a janela dos jogadores aberta, uma resolução de ataque compatível dispara um efeito breve. Para ações arbitradas à mão, use **Visibilidade da apresentação → Mostrar ataque manual**, escolha atacante, alvos públicos, tipo e resultado e selecione **Exibir efeito**. Isso não aplica dano. Desmarque **Efeitos de combate** para desligar as animações.
+
 ```sh
 npm ci
 npm start
@@ -24,6 +30,8 @@ npm start
 
 | Objetivo | Comando |
 |---|---|
+| Rascunho, apresentação e iluminação | `npm run test:quick` |
+| Lint, tipos, API e persistência | `npm run test:integration` |
 | Verificar tipos | `npm run typecheck` |
 | Mecânica de magia e equipamento | `npx vitest run tests/spell-calculator.test.ts tests/equipment-integration.test.ts` |
 | Unidade e integração completas | `npm test -- --maxWorkers=1` |
@@ -32,7 +40,7 @@ npm start
 | Regressão completa de navegador | `npm run test:e2e` |
 | Build local e prévia estática | `npm run build` e `npm run preview` |
 
-Para validar uma entrega local, execute o build, a suíte completa de unidade e integração e a regressão de navegador. O build inclui a verificação de tipos.
+Use `npm run test:release` para a validação de publicação, incluindo o build e as verificações offline. Consulte [medições e limites](docs/deep-cleanup.md) para repetir os ensaios de desempenho.
 
 O Playwright inicia sua própria instância, com porta configurável por **VAGABOND_E2E_PORT**. A prévia estática serve **apps/web/dist**. Para testar a API junto da interface, use **npm start**. A Vercel serve essa compilação e encaminha **/api/v1** ao handler Node do projeto.
 

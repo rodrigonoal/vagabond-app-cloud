@@ -1,134 +1,124 @@
-# Limpeza do repositório
+# Consolidação técnica do Vagabond Codex
 
-O escopo atual e os comandos de desenvolvimento estão no [README](../README.md). As regras entram pelos catálogos de `packages/rulebook` e pelos cálculos de `packages/domain`. A comparação parte da árvore de trabalho de `full-stack-preview` com o ajuste de Fabricar. A linha de base foi copiada antes das edições e instalada separadamente com o mesmo lockfile.
+Referência de código e dados em `1a1597ba`, na árvore `full-stack`. O ponto de recuperação local anterior à limpeza é `recovery/full-stack-before-consolidation-1a1597ba`. A versão de distribuição em `master` partiu de `24b68f19`. Os dois pontos tinham os mesmos arquivos de execução e catálogos, com diferenças nos estudos, ferramentas de arte e testes. As estatísticas de repositório referem-se à árvore de desenvolvimento.
 
-## Inventário
+## Caminhos de execução
 
-| Área | Responsabilidade e evidência consultada |
+| Área | Onde acompanhar | Resultado da revisão |
+|---|---|---|
+| Entrada | `apps/web/src/main.tsx`, `navigation.ts`, `App.tsx`, `vercel.json` | `/` e `/ficha` abrem a ficha. `/gm` mantém o controle de acesso. Links internos preservam histórico e consultas. Favoritos antigos são traduzidos no navegador. A apresentação usa uma entrada pública separada. |
+| Criação e jogo | `packages/domain/src`, `packages/rulebook/src`, `apps/web/src/sheet` | O redutor mantém decisões. Ficha, inventário, perícias, magia e exportação derivam delas. Mantivemos o catálogo mecânico compartilhado e o mesmo formato de salvamento. |
+| Renderização da ficha | `startup-portrait.ts`, `art/SheetSprite.tsx`, `art/miniature.ts` | O build executa o compositor na ficha inicial e empacota apenas essa imagem indexada no caminho inicial. A primeira alteração carrega o compositor real. As demais combinações, máscaras, dimensões e dados das miniaturas continuam disponíveis. Guia do jogador, gaveta e calculadora continuam disponíveis quando a conexão cai após abrir a ficha. Os nove diagramas ficam incorporados para que a consulta offline preserve as imagens. Sem instalação e sem rede, uma primeira alteração de aparência aguarda a reconexão para buscar o compositor. |
+| Mesa e linha de visão | `gm-movement-judge.ts`, `gm-movement.ts`, `gm-path.ts` | A preparação dos níveis e do custo das arestas se repetia na busca. O reaproveitamento dura uma única busca e mantém o tabuleiro como fonte de verdade. A geração continua determinística no servidor e no navegador. |
+| Apresentação | `gm-presentation.ts`, `GmPresentation.tsx` | O mestre projeta campos públicos antes de calcular diferenças. O canal local usa BroadcastChannel. Uma mudança em PV preserva as referências gráficas. Câmera e fichas públicas usam atualizações relativas à revisão recebida. Mudanças na lista de marcadores e no cenário utilizam uma cena completa. A perda de uma revisão pede nova cena. O sinal de presença e o salvamento em nuvem ficam fora do caminho de publicação. |
+| Relevo | `gm-relief.ts`, `GmRelief.tsx`, `gm-relief.css`, `GmSceneArt.tsx` | Cada nível equivale a 2 m. Na projeção ortográfica, 1, 2 e 3 níveis deslocam 0,36, 0,72 e 0,96 linha. O limite mantém a fileira de trás selecionável. Topos, faces conectadas, bordas internas, apoios e acessos compartilham a transformação inversa. O modo plano preserva a grade. |
+| Iluminação | `gm-lights.ts`, `gm-light-film.ts`, `gm-surface-light.ts`, `GmLighting.tsx` | A grade calcula alcance e oclusão. As três contribuições mais fortes por superfície produzem gradientes direcionais recortados pelo alfa. A altura do objeto, a diferença de nível, a lateral, o tampo e os painéis de paredes modulam a resposta. Emissão, contato e sombra projetada são independentes. O piso guarda os dois resultados mais recentes por mapa, com chaves que distinguem mudanças nas fontes, materiais, relevo e bloqueadores. O efeito aproxima a orientação de uma ilustração plana. |
+| Persistência | `sheet/draft.ts`, `storage/local-record.ts`, `storage/gm-map-library.ts`, `cloud/hero-draft.ts` | Compara o registro lido antes de escrever e evita gravações idênticas. Uma divergência exige intervenção e mantém o registro novo. Imagens seguem no IndexedDB. A saída da página preserva o rascunho associado à conta. Comparar e escrever em localStorage ainda permite uma corrida se duas janelas gravarem exatamente ao mesmo tempo. |
+| Jogo instalado | `mesa-local/index.html`, `table-offline.ts`, `map-offline.ts`, `table-worker.js` | A partir de Sobre, instale e guarde `/mesa-local/gm`. `/mesa-local/ficha` abre o mesmo aplicativo. O gerador usa o domínio local. Os dois escopos instalados têm caches versionados e uma implementação de worker. O build acompanha os módulos dinâmicos, CSS, imagens e worker de mapas. A lista exclui a API. Os caches podem duplicar recursos entre os escopos. |
+| Liga Ruinosa | `apps/web/src/ruinous-league` | Entrada e salvamento independentes. Reutiliza regras, cenário e sprites. A volta para a ficha permanece no escopo instalado quando a partida começa ali. |
+| Nuvem | `api/index.ts`, `packages/server/src/router.ts`, `packages/contracts/src`, `supabase/migrations` | O mesmo handler atende desenvolvimento e Vercel. Better Auth identifica o usuário. As consultas usam seu principal, papéis e políticas SQL. Leitura de campanhas, revisões, recibos e transferência em blocos continuam no servidor. Nenhuma alteração de esquema ou permissão foi necessária. |
+
+## Integridade, limites e privacidade
+
+- Reproduzimos a entrada antiga da apresentação instalada mostrando a mesa privada. A janela identificada para os jogadores agora permanece pública inclusive após recarregar ou alterar um favorito. O identificador do canal fica na janela. A projeção exclui oponentes ocultos, descobertas secretas, anotações e PV numérico inimigo. A validação de câmeras, revisões e marcadores vale para cenas e atualizações. O uso local pressupõe controle do dispositivo e do perfil do navegador.
+- Verificamos origem nas mutações autenticadas, sessões, limites do Better Auth em banco, separação entre proprietário, mestre e jogador, diretório administrativo, perda de sessão, isolamento entre contas, conflitos de revisão, transferência interrompida e recuperação de mapas. Os testes usam identidades isoladas e PostgreSQL em PGlite. O papel de mestre local não autoriza operações da API.
+- `http.ts` limita o corpo também durante a leitura, restringe profundidade a 32 e rejeita propriedades perigosas. Os contratos limitam os campos, os arquivos de jogo passam pelos leitores de backup e a API de imagens verifica formato, dimensões, tamanho e digest antes de concluir o envio. As migrações limitam acesso às tabelas e aos arquivos privados. Erros inesperados retornam mensagem genérica. O lint verifica importações entre camadas, avaliação dinâmica e escrita de HTML no código de UI e regras.
+- O levantamento inicial encontrou 4.330 arquivos rastreados. Incluiu 402 de interface, 83 de domínio, 61 de regras, 7 de contratos, 15 de servidor, 17 em Supabase, 140 de teste e 74 em scripts. A análise estática de caminhos, hashes e imports foi complementada por leitura dos fluxos críticos e por execução. Uma inspeção por padrões de credenciais em 1.076 arquivos de texto da árvore inicial ainda presentes e em 43 módulos emitidos encontrou zero correspondências de chaves privadas, formatos de provedor verificados e tokens JWT longos. Apenas o modelo de ambiente era rastreado. Essa verificação não cobre segredos remotos nem o histórico Git.
+- O relatório de `npm audit` registrou zero alertas no lockfile consultado. React, MUI, Emotion, fontes, ícones e pdfmake atendem a interface e exportação. Supabase, Better Auth, Kysely, pg e image-size atendem banco, identidade e arquivos. PGlite, Playwright, Vitest e esbuild continuam em uso. Não adicionamos biblioteca de renderização nem alteramos versões de dependências.
+- O ensaio de nuvem mediu 38 pedidos instrumentados no ambiente isolado. O processamento mediano foi 12,64 ms e o p95 foi 35,44 ms. O percurso com a interceptação do navegador teve mediana de 21,36 ms e p95 de 40,10 ms. Esse percurso inclui espera e transporte interno. Latência de internet, instâncias frias da Vercel, políticas aplicadas em banco hospedado e dados reais de contas ficam fora desse ensaio. A apresentação entre janelas neste ramo é local.
+
+## Inventário gráfico e remoções
+
+No início havia 3.005 arquivos gráficos, 2.957 conteúdos distintos. O diretório público tinha 540 arquivos, incluindo 293 miniaturas e 238 recursos de ambiente. Não havia cópias binárias idênticas dentro do conteúdo público. Foram considerados imports estáticos, caminhos formados por direção, catálogo e material, IDs de salvamento, revisão de atlas, imagens de teste e os manifests instalados. Não removemos uma opção de personagem para diminuir o build.
+
+- O lote inicial eliminou 184 arquivos de auditorias e protótipos superados e capturas redundantes. O segundo substituiu 27 cópias exatas por referências relativas, economizando 3.072.841 bytes. As galerias foram abertas no navegador. Referências independentes de comparação e arquivos usados pelo empacotador foram conservados.
+- A entrada privada antiga e o segundo plugin e worker offline foram substituídos pelo fluxo compartilhado. O build de produção usa `apps/web/dist`. Ilustrações mestre, provas, scripts, catálogos de revisão e comparações ficam fora dele.
+- O conjunto de arte distribuído já coincidia com o da revisão `44dc87d3`. Preservamos os 21 arquivos comprimidos de entrada e verificamos os 34.088 casos ao migrar os resultados esperados. A revisão anterior tinha 32.014 digests divergentes. A árvore de desenvolvimento passou a incluir os mestres e receitas correspondentes para reproduzir o atlas. O verificador cobre 767 posições do atlas textual. As expansões JSON têm cobertura de renderização. A recuperação dessas fontes custa espaço na árvore de trabalho.
+- A verificação visual usa [cenas de referência](sprite-studies/production/environment/surfaces/README.md). O roteiro `npm run review:surfaces` captura mestre e jogadores em cada cena, inclusive o ator com tocha ao lado de uma árvore, a taverna com lareira, a caverna, o fosso com criaturas em níveis diferentes e o castelo com três acessos.
+
+## Estratégia de validação
+
+| Nível | Comando e uso |
 |---|---|
-| Interface e seletores | `App` monta a ficha, as rotas e os fluxos de uso. `PeopleSheet`, `GearSheet` e `SpellPicker` têm caminhos de apresentação condicionados ao antigo modo de desenvolvimento. Conferi o caminho inicial de produção, as flags, a marca do tema e os seletores Playwright. |
-| Magia, itens e criaturas | `SpellDeliveryCalculator` organiza escolha, custo, preparo e acionamento. `SpellCastReview` usa o Rolador compartilhado. O orçamento está em `spell-calculator`; `sheet-tracking`, `item-use` e `play-creatures` guardam estados e efeitos por exemplar. Preservei a distinção mecânica entre preparo, resolução e efeitos persistidos. |
-| Fabricação e equipamento | `character` já fornece o limite de Ofício por Jornada. `crafting` repetia a tabela numérica para calcular a previsão. O recebimento e a despesa usam `sheet-inventory`. O catálogo de armaduras, armas e materiais é evidência mecânica independente em `gear-source`. |
-| Mesa | `GmWorkspace` mantém estado, histórico, armazenamento e contexto de campanha. `GmMap` mantém geometria, sobreposições e entrada por mouse e toque. A API, o trabalhador de prévia e a apresentação possuem entradas distintas. Conferi importações dinâmicas e `new Worker`, além dos caminhos de leitura legados. |
-| Persistência | Rascunhos de campanha, retratos e imagens da Mesa têm bancos e chaves distintos. Os três repetiam abertura e fechamento de IndexedDB. A API e o PostgreSQL mantêm autorizações e revisões. Os codecs de versões anteriores continuam consumidos pela exportação, importação e restauração de campanhas. |
-| Infraestrutura | `api/index.ts`, o bundle do servidor, a configuração de Vercel, as migrações SQL e os comandos de gestão de conta têm consumidores operacionais. As licenças de fonte/PDF, ícones do manifesto e diagramas de entrega têm consumidores diretos. Capturas ignoradas pelo Git não entram nos totais. |
-| Dados e regras | Os maiores arquivos de `rulebook` concentram equipamento, pessoas, magia e dados bilíngues. JSON de fonte independente, catálogos e resultados mecânicos têm papéis diferentes nos testes. |
+| Alteração específica | `npm test -- tests/gm-path.test.ts` ou o arquivo afetado. Para interface, `npm run test:e2e -- site-navigation.spec.ts` ou o fluxo e viewport alterados. |
+| Rápido | `npm run test:quick` para rascunho, apresentação e superfícies. |
+| Integração | `npm run test:integration` e as regressões da alteração. Inclui lint de fronteiras, TypeScript, persistência, contratos e API. |
+| Publicação | `npm run test:release` para build, suíte de regras, integração, Playwright, instalação local e Liga. Na árvore de desenvolvimento execute também a verificação de produção da arte e o percurso de geração desconectada. |
+| Arte e cenário | `node --test scripts/player-art/verify.mjs`, `node --import tsx scripts/player-art/environment-offline.mjs` e a variante `--discoveries`. Use o build atual. Inspecione as cenas antes de aprovar. |
 
-## Lotes
+O [inventário de testes](test-inventory.md) identifica arquivos, categorias e tempos. Mantivemos regras, regressões, permissões e interações. O estudo de composição captura as plantas vazias e povoadas. O de expedição captura o cenário de referência povoado e executa as interações. A preparação comum elimina pelo menos 245 recargas equivalentes. A Liga compartilha a mesma preparação offline em 93 casos, mantendo as asserções específicas de cada recarga. As capturas da miniatura verificam o canvas real e as combinações do catálogo. Os testes da galeria usam coordenadas sem sobreposição. A inspeção de paredes usa o ponto real do mapa, onde ocorre a delegação do clique.
 
-1. Retirei Neutral Owl e candidatos de Odyssey da interface desta branch após conferir as referências no código, nos testes e na configuração. Mantive as paletas claro/escuro do produto e da apresentação e reaproveitei a inicialização do tema. A previsão de fabricação passou a consultar o limite de Ofício já derivado, incluindo o tratamento anterior de dificuldade fora das faixas. Verificação inicial com 81 testes Vitest e quatro testes funcionais Playwright. As duas capturas opcionais ficaram reservadas para a rodada visual.
-2. Comparei os exports por símbolo no compilador TypeScript em 396 arquivos e rastreei os casos de importação dinâmica. Removi código de posicionamento da Mesa sem chamada, um limite de fera obsoleto e declarações de contrato internas sem consumidor. Fechei 70 exports usados apenas localmente. Mantive a importação dinâmica do PDF e a configuração de ambiente acessada pelo middleware de Vite. Rascunhos de campanha, retratos e mapas passaram a compartilhar o ciclo da transação do IndexedDB com seus nomes de bancos, chaves e transações preservados.
+Duas tarefas simultâneas são o padrão do Vitest. Para comparar duração sem concorrência utilize `npm test -- --maxWorkers=1`. Não execute cronometragem junto com outras suítes. As sessões do Playwright usam perfis novos. Reutilizar o armazenamento do navegador entre testes invalidaria as provas de instalação e isolamento.
 
-3. Consolidei a referência de desenvolvimento no catálogo usado em produção. Saíram seletores antigos de identidade, feitiços, habilidades e pacotes, resumos paralelos, flags da URL e estilos associados. A verificação atual abre as regras completas no catálogo, escolhe e troca entradas por identificação pública e verifica o mesmo estado serializado. A origem Homebrew continua indicada nas regras da escolha, na Referência e na ficha de jogo.
-4. Arquivei 121 relatórios, capturas e arquivos de apoio de etapas anteriores em um índice próprio. A documentação primária liga a arquitetura, as regras de implantação, os comandos de verificação e as decisões de mesa. Duas capturas de migração tinham conteúdo idêntico já preservado no comparativo. Atualizei os links para a cópia única.
-5. A biblioteca autenticada passou a carregar as telas de campanhas e retratos quando abertas. Uma única definição do IndexedDB de imagens de campanha preserva o banco, a loja e as chaves de sessão compartilhadas pela limpeza no logout e pela Mesa.
+## Como repetir as medições
 
-6. A regressão em ambiente equivalente à produção mostrou duas diferenças que a apresentação anterior ocultava. O botão de pacote passou a consultar a tabela do d66 com o mesmo rolador da aplicação. Limpar o pacote passa a reconciliar o equipamento pela rotina que já atende trocas de inventário. O cabeçalho de Equipamento permite quebrar a linha do saldo e da Loja em 320 px. Desloquei levemente dois tons da paleta clara para manter a legibilidade exigida em botões, filtros e controles de PV. [Cenários da ficha](../tests/e2e/sheet.spec.ts) · [Revisão de contraste](../tests/e2e/theme-review.spec.ts)
+Use Node 24, `npm ci`, `npx playwright install chromium` e `npm run build`. Grave resultados em diretórios separados.
 
-### Remoções de código e arquivos
+```sh
+npm run measure -- test-results/base
+npm run measure -- test-results/lit lit
+npm run measure:generation
+npm run measure:sheet -- 100
+npm run measure:soak -- 120 test-results/session.jsonl
+npm run measure:soak -- 90 test-results/lighting.jsonl lit
+npm run review:surfaces -- test-results/surfaces 32
+```
 
-- **Pré-visualizações.** Saíram NeutralOwlShowcase.tsx, NeutralOwlSurfacesPreview.tsx, neutral-owl-surfaces.css, neutral-owl-preview.ts, OdysseyPreview.tsx, odyssey-preview.css, odyssey-preview.ts e night-rpg-preview.ts. As rotas e parâmetros locais usados exclusivamente para alternar essas variantes saíram junto.
-- **Apresentações duplicadas.** Saíram PackDetails, PerkSelectOptions, o componente ClassIndicators e a tabela paralela de resumos de povos. Continuam os marcadores de classe usados pela ficha, o catálogo modal e o texto canônico bilíngue.
-- **Símbolos sem consumidor.** Saíram firstOpenSquare, highestBeastLevel, damageKindNames, damageKinds, DamageKind, isDamageKind, CampaignEdit, HeroInput, HeroUpdate, HeroLevelUp e RuleSummary. As declarações ainda chamadas dentro do próprio módulo passaram a ser internas.
-- **Documentos duplicados.** Duas capturas da migração, player-guide.png e reference-mobile.png, tinham a mesma sequência de bytes na série atual e no baseline. Os links agora apontam para as cópias preservadas.
+Aplique o mesmo roteiro às duas distribuições. O caminho inicial mede cinco contextos frios, até o primeiro quadro com o cabeçalho, e soma bytes JavaScript decodificados. A taverna de 14 × 11 usa duas janelas a 1490 × 1090. São quatro aquecimentos e vinte observações por ação comum. A contagem começa no evento confirmado no mestre e termina após a mutação correspondente e uma oportunidade de pintura na janela pública. O p95 usa o posto superior. O ensaio iluminado mede também vinte trocas alternadas com um acampamento de 19 × 15 contendo doze inimigos e noventa marcadores. O teste de câmera usa rolagem e cliques de zoom acionados por quadro no Chromium sem janela. O resultado depende da rasterização disponível.
 
-## Sobreposições de teste
+O ensaio longo mede ações e reabertura da janela com a rede desligada. As latências desse roteiro incluem o controlador Playwright. A memória é amostrada após coleta forçada, com documentos, nós e listeners. Quando as duas janelas compartilham o processo, não se somam as duas leituras.
 
-| Família | Evidência independente a preservar |
-|---|---|
-| Derivação e progressão | Valores impressos de atributo, Ofício, classe e catálogo. Patamares, fonte do feitiço, escolhas obrigatórias, efeitos e importação de ficha. Não substituir dados impressos por expectativas obtidas do próprio catálogo testado. |
-| Equipamento e catálogos | Tabelas impressas de preço, requisitos, ocupação e efeitos. Casos de aquisição, estado por exemplar e cenários de uso/conjuração permanecem nas camadas que exercitam essa transação. |
-| Magia | Cobertura por modo, entrega, descontos, limite de Mana, preparo, concentração e resolução. O navegador tem valor adicional nas etapas da interface, no custo confirmado e nas escolhas em dispositivos distintos. |
-| Conta, nuvem e Mesa | Contratos e banco isolado cobrem acesso, escrita concorrente e migração. O navegador cobre gestos, seleção, rascunhos offline, restauração, navegação e compartilhamento. |
-| Temas e idioma | Contraste, navegação, foco e catálogos em português/inglês. Conservar as capturas associadas a decisões que não podem ser verificadas por testes mecânicos. |
+## Combate e permanência
 
-A matriz classe × feitiço repetia o contrato de exportação para todo feitiço em sete classes. A seleção de classe usa o mesmo catálogo e a mesma resolução; as diferenças são perícia, quantidade, concessão fixa e exigência de base de dano. A verificação mantém a lista impressa completa em uma classe e casos representativos de cada classe, além dos testes de concessões e sobreposição. A matriz de metais já contém todas as versões da adaga, incluindo preço, equipamento e orçamento. Cada linha independente de alquimia continua cobrindo o preço impresso, a apresentação bilíngue e a compra, com uma única verificação do custo por linha.
+A projeção mantém o mesmo encontro. Aos zero PV, **Gerenciar → Confirmar morte** habilita a troca visual. A escolha explícita do mestre permite manter a forma natural ou usar cinzas, gelo e ácido. O único campo de salvamento novo é `GmEnemy.remains`, opcional. **Restaurar miniatura** corrige a decisão sem alterar a vida. Recuperar PV limpa o campo. O perfil e o histórico continuam acessíveis. Pelas regras de movimento existentes, uma criatura com zero PV não ocupa uma casa para deslocamento. Marque um obstáculo no terreno se o encontro exigir bloqueio.
 
-As matrizes de cabeçalho, alvos e Rolador repetiam a mesma sequência para todas as combinações de largura e cor. Mantive os layouts desktop e de toque curto, teclado, mudança de modo, retrato com nome longo, os três grupos de ícones e os dois temas. Os testes de contraste existentes continuam nas duas cores. A verificação de identidade em Playwright exercita nomes, texto e pontuações representativas. A tabela completa das dificuldades e as descrições bilíngues continuam em [people-help.test.ts](../tests/people-help.test.ts).
+O catálogo de 325 perfis tem atribuições explícitas para 60 desenhos compartilhados. Uma criatura personalizada sem perfil usa o humanoide genérico. São silhuetas de família, com variantes para criaturas distintas. A [revisão de combate](sprite-studies/production/combat/README.md) registra as pranchas, capturas e ajustes de escala e duração. No build entram só as duas tiras compactadas.
 
-O caso das formas de druida levou 2,7 minutos na linha de base. A lista do seletor ainda é comparada integralmente nos níveis 1 e 10. Sete perfis representativos, incluindo as duas variantes de cão, exercitam seleção, marcador, Tático, apresentação e restauração no navegador. [gm-druid.test.ts](../tests/gm-druid.test.ts) mantém as 76 combinações com marcador, ações, movimento, estado, apresentação, gravação em nuvem e restauração.
+A resolução de criatura contra herói publica o impacto após a confirmação. Para decisões livres, inclusive ações de heróis, múltiplos alvos e absorção, o mestre pode informar o resultado em **Visibilidade da apresentação → Mostrar ataque manual**. Nenhum botão de efeito calcula ou modifica PV. Um valor zero sem causa confirmada permanece neutro. Os nove tipos gráficos usam pulsos de 220 a 365 ms, com sinal de dano de 190 ms. Os controles da mesa e a preferência de movimento reduzido do navegador permitem desligá-los.
 
-## Cobertura por camada
+O canal envia só os identificadores públicos do atacante e dos alvos visíveis, tipo, resultado, sequência e revisão da cena. Um atacante oculto cancela o envio. O receptor ignora revisões antigas e duplicatas. Impactos não entram no histórico, no backup ou na sincronização de campanha. A recarga da janela recompõe os restos sem repetir o ataque. A integração de banco salva e recupera o campo em campanha, e a projeção continua entre janelas do mesmo navegador.
 
-| Fluxo | Camada que protege o contrato e evidência que depende do navegador |
-|---|---|
-| Ficha, progresso e exportação | Build Matrix, People, Class Choices, Play Progress, Creation Regressions, Manual Sheet, Backup, Play Draft e Markdown Export cobrem pré-requisitos, validação, autoria de escolhas, versões e resultados. Os percursos da ficha, revisão de decisões, avanço, backup e layout de edição verificam preenchimento, revisão ao editar, importação, foco e arquivos efetivamente baixados. |
-| Magia e criaturas na ficha | As suítes do cálculo e da ficha de magia, Casting Equipment e Magic Source protegem moeda de Mana/PV, custo incremental, confirmação, condições, preparo, descontos, formatos e regras. Spell Calculator, Session Play, Play Creatures e Play Mechanical Implementation exercitam seleção e consequências após sucesso, falha ou cancelamento. |
-| Equipamento, itens e fabricação | Gear Source, Gear Acquisition, Distance e Equipment Integration mantêm tabelas independentes, unidades, carga e transações. Equipment Integration, Sheet e Session Play passam pelo inventário, alvo e confirmação, incluindo cópias distintas, materiais carregados e alternativas de perícia. |
-| Catálogos e Guia | People Help, Reference Coverage, Player Guide Raw e as suítes de fonte mantêm dados em ambos os idiomas e relações impressas. Catalog Chooser, Selection Review, Rules Reference, Class Beast Reference, Compendium, Player Reference e Site Navigation mantêm filtros combinados, leitura de regras, teclado, toque, tamanho e navegação offline. |
-| Dados locais, nuvem e acesso | As oito suítes de integração exercitam banco relacional, Better Auth, sessões, transferência, autorização, revisões concorrentes e retenção. Cloud Library, Backup, GM Assets, GM Workspace, Site Navigation e Campaign Rehearsal verificam rascunhos, rede, imagens, contas, importações legadas e compartilhamento na interface. |
-| Mesa e apresentação | As suítes da Mesa no domínio cobrem distâncias, geometria, caminho, formato dos arquivos, ocupação, formas, táticas, biblioteca e projeção pública. As suítes da Mesa no navegador exercitam mapa e ferramentas reais, turnos, consultas táticas, relógios, imagens, importação e a janela de jogadores. |
-| Rolagem, cartas, temas e responsividade | Quick Roll e Card Draw conferem resultados isolados, modos e esgotamento. Quick Dice e Card Drawer verificam transições, resultado, preferências e acesso às rolagens. Theme, Theme Review, Character Header, Mobile Refinement e Site Navigation protegem alternância, foco, layout e estado na navegação. |
+## Resultados de 16 de dezembro de 2026
 
-## Medições
+Mesma máquina Windows com Core i7-11800H e 16 GB de RAM, Node 24, Chromium local, produção de referência e distribuição de `full-stack` em `665e83a6`. A rodada final já inclui a navegação integrada em `4711449b`. MB usa base decimal. Os dados da ficha incluem o JavaScript solicitado até o primeiro quadro, sem compressão de transporte. O tempo de cabeçalho não mede a primeira edição de uma miniatura personalizada.
 
-As duas árvores usam Node.js 24 e o mesmo lockfile. A contagem de produção considera TS, TSX, JS, MJS e CSS em web e pacotes. A contagem de testes inclui auxiliares e fixtures. Catálogos JSON, fontes, imagens e saídas geradas aparecem no inventário e no build, fora das contagens de código. As linhas de documentação excluem as capturas ignoradas pelo Git.
-
-| Medida | Linha de base | Depois |
+| Medida | Base | Entrega |
 |---|---:|---:|
-| Arquivos de produção | 320 | 314 |
-| Linhas de produção | 53.432 | 52.595 |
-| Arquivos de teste e apoio | 89 | 89 |
-| Linhas de teste e apoio | 26.436 | 26.312 |
-| Suítes Vitest / Playwright | 40 / 37 | 40 / 37 |
-| Casos Vitest | 3.716 | 3.293 |
-| Casos Playwright incluindo capturas opcionais | 386 | 376 |
-| Playwright, três workers, rodada de diagnóstico | 28,7 min | 19,5 min |
-| Playwright, quatro workers com casos do mesmo arquivo em paralelo | — | 14,1 min |
-| Dependências declaradas | 41 | 41 |
-| Entradas instaláveis únicas no lockfile, excluindo links internos | 367 | 367 |
-| Markdown em docs fora do arquivo histórico | 54 | 11 |
-| Documentação total, incluindo os arquivos históricos | 13,27 MB | 13,13 MB |
-| Verificação de tipos | 21,82 s | 21,62 s |
-| Build incluindo TypeScript, servidor e web | 33,76 s | 33,39 s |
-| Vitest, um worker | 77,70 s | 84,87–85,92 s |
-| Saída web total | 5.282.170 B | 5.258.947 B |
-| Ficha, bytes solicitados na primeira visita | 2.994.805 B | 2.942.390 B |
-| Ficha, corpo transferido com gzip | 1.166.245 B | 1.150.321 B |
-| Guia ou Referência, bytes solicitados na primeira visita | 2.979.137 B | 2.926.722 B |
-| Guia ou Referência, corpo transferido com gzip | 1.150.577 B | 1.134.653 B |
+| Ficha, mediana | 699,3 ms | 295,4 ms |
+| Ficha, p95 de cinco aberturas | 1.328,6 ms | 749,5 ms |
+| JS inicial | 6.430.163 B | 2.792.893 B |
+| Heap JS inicial mediano | 37,68 MB | 17,50 MB |
+| Distribuição web | 44.085.858 B | 44.346.074 B |
+| Arquivos publicados | 605 | 604 |
+| JS total | 10.792.692 B | 10.828.328 B |
+| CSS total | 379.491 B | 396.939 B |
+| Imagens | 32.701.517 B | 32.911.073 B |
 
-A suíte serial de Vitest levou entre 7,17 s e 8,22 s a mais nas duas execuções. O custo de transformação e importação, a integração Better Auth e os componentes de magia baseados no catálogo de produção continuam relevantes. Better Auth levou cerca de 14,1 s ante 12,2 s. A matriz de construção ficou em 10,8 s ante 10,0 s, apesar de repetir menos combinações. As reduções de casos refletem menos verificações duplicadas. O tempo de unidade e integração ainda cresceu. A redução de 423 casos Vitest inclui 328 cruzamentos na matriz de construção, nove verificações duplicadas de metais e 86 casos de alquimia reunidos numa única tabela independente de compras. Cada asserção de metal e de alquimia tem cobertura nas tabelas completas. A linha de base do navegador mediu 382 aprovados, duas capturas opcionais e dois estouros de tempo em 28,7 min com três workers. Esse tempo sofreu interferência da investigação paralela. A comparação funcional usa a regressão bem-sucedida anterior e os testes do ajuste de Fabricar. Os tempos por arquivo indicaram principalmente Sheet, Session Play, Player Reference, Decision Revisions e GM Workspace em duração acumulada. A matriz de sete perfis de Druida passou em 29,2 s na rodada dirigida, ante 162,4 s para todos os perfis no navegador.
+A ficha pede 56,6% menos JS. O pacote completo cresceu 0,59% com as mudanças de aplicação e arte. O Vite ainda avisa sobre módulos grandes, incluindo composição de sprites e PDF carregados sob demanda. Há variação de cache e disco. Em outra rodada, a primeira abertura chegou a 1.385 ms. O p95 de cinco amostras é o maior valor. A instalação de produção funcionou nas duas árvores. As diferenças de fim de linha dos atlas nas cópias Windows mudam a minificação e os hashes. Os arquivos de execução versionados são iguais.
 
-O bundle gerado da API passou de 14.946.003 B para 14.937.974 B. A saída web tem 4.771.418 B de JavaScript, 301.013 B de CSS, 141.576 B de fontes web, 24.155 B de PNG/SVG e 20.785 B de HTML, manifesto e licenças. Os nove diagramas WebP somam 321.642 B antes de embutir no JavaScript. O PDF ocupa 1.720.750 B em um chunk carregado na exportação, principalmente o PDFMake e suas fontes. A prévia de mapa, as telas da Mesa e a biblioteca carregam seus módulos por rota ou ação. O módulo inicial de conta caiu de 46.749 B para 29.765 B. Campanhas e retratos têm entrada própria por ação autenticada.
+| Janela pública, p95 em ms | Base | Entrega |
+|---|---:|---:|
+| PV | 49,2 | 24,9 |
+| Rotação | 59,4 | 46,0 |
+| Movimento | 62,7 | 49,0 |
+| PV com luz | 73,8 | 26,0 |
+| Rotação com luz | 94,9 | 52,4 |
+| Movimento com luz | 91,3 | 56,1 |
+| Revelar descoberta | 81,3 | 45,9 |
+| Alternar fonte | 94,3 | 56,5 |
+| Trocar de encontro | 232,3 | 269,9 |
 
-Os avisos de tamanho restantes referem-se ao PDF, a App e ao chunk compartilhado com ThemeToggle. O mapa de módulos do Rollup mostra que App inclui o código da interface, os diagramas e componentes do MUI. O chunk de ThemeToggle concentra catálogos, parte da mecânica de domínio e dependências da interface. A etiqueta do chunk não representa seu conteúdo principal. React tem chunk compartilhado de 222.532 B. MUI, Emotion, Lucide e as fontes declaradas têm consumidores de produção. As demais dependências têm consumidores em execução do servidor, testes, geração do bundle ou resolução do workspace.
+A meta de 100 ms foi atendida nas ações comuns. Com iluminação, o p95 até publicar o movimento caiu de 28,5 para 14,3 ms. Até receber, caiu de 56,1 para 39,4 ms. A mediana de escritas de imagem no canvas monitorado durante as três ações passou de uma a zero. Na primeira correção de luz o p95 da alternância subiu para 113,7 ms. Reutilizar os dois últimos pisos reduziu esse custo. A cena de combate com 96 restos, três luzes e oito alvos simultâneos em três escalas teve mediana de 19,0 ms e p95 de 53,9 ms em 24 disparos, com máximo de 55,0 ms.
 
-Cada rota foi aberta em contexto novo no Chromium, com cache desativado pelo servidor estático, janela de 1440 × 900 e coleta dos assets até a inatividade da rede e o carregamento de fontes. O servidor de medição usa gzip nível 6 para texto e transfere fontes e imagens comprimidas de origem. Bytes transferidos excluem cabeçalhos. O acesso às regras e aos diagramas offline justifica manter os dados necessários à primeira navegação no carregamento inicial.
+A troca de encontro segue como ponto de atenção. A mediana pelo posto inferior caiu de 190,5 para 183,8 ms e o p95 piorou. No mapa grande, a rolagem passou de 52,9 para 47,0 quadros/s e o zoom de 29,4 para 28,8. A meta de 60 não foi atingida neste equipamento. A nova geometria e luz foram mantidas, com o custo registrado. A troca completa não ocorre a cada operação local.
 
-### Regressão final
+## Estabilidade, testes e espaço
 
-- **Node.js 24.24.0.** TypeScript, servidor e build web passaram. As 40 suítes Vitest passaram com 3.293 testes.
-- **Chromium.** Os 376 cenários Playwright passaram em 14,1 min, incluindo as duas capturas opcionais. A configuração final usou quatro workers e permitiu paralelismo dentro de cada arquivo. A primeira rodada com três workers foi diagnóstica e apontou expectativas antigas, contraste e casos de troca de pacote. O tempo da rodada final usa um agendamento diferente e deve ser lido à parte da comparação com três workers.
-- **Cobertura final.** Português e inglês, claro e escuro, criação e jogo em desktop e celular, primeira navegação offline, sessão e permissões, biblioteca e sincronização, backup legado com imagens privadas, importação e exportação JSON, Markdown e PDF, compartilhamento, Mesa, Tático e apresentação.
-
-### Testes contra cálculos incorretos
-
-Em uma cópia isolada, removi o multiplicador de metal do preço da compra e a tabela de preços rejeitou uma adaga de adamante a 1.000 c, esperando 50.000 c. Em outra execução, removi a dedução de Mana por desconto da fórmula e o exemplo composto de conjuração élfica e Aura de Paladino falhou. Restaurei a cópia depois de cada execução. [Tabela de metais](../tests/gear-source.test.ts) · [Custo e descontos](../tests/spell-calculator.test.ts)
-
-### Ajuste solicitado na ficha de Jogar
-
-Mira Letal usa a cor de Percepção. O contador e os controles de − e + ficam agrupados no centro. Zerar fica à direita. Os três controles usam borda quadrada e a escala dos dados de dano. O cursor permanece normal quando um controle está indisponível. O aviso e a ação de Ataque Furtivo usam o tom de Reflexo. O teste de Mira Letal verifica dimensões e alinhamento a 320 px, reaplicação após recarregar e a variação do crítico. O teste de Ataque Furtivo verifica a cor no modo escuro e o preparo das rolagens de Arma Letal. [Cenários da ficha](../tests/e2e/play-mechanical-implementation.spec.ts)
-
-## Complexidade que permanece
-
-| Arquivo | Linhas atuais | Por que permanece nessa fronteira |
-|---|---:|---|
-| Catálogos de equipamento, povos e magia | 2.566 / 2.045 / 1.714 | Dados editoriais independentes, consultas e perfis mecânicos consumidos pelo domínio e pela Referência. |
-| App, GmMap e GmWorkspace | 1.341 / 1.288 / 1.193 | Coordenação de rotas e estados, interação espacial e orquestração do fluxo de Mestre. |
-| SpellDeliveryCalculator e GearSheet | 735 / 676 | Controles de configuração e inspeção na Calculadora, equipamento e ataques derivados na ficha, com decisões delegadas ao domínio. |
-| Gear, Sheet Tracking e GM Table | 642 / 618 / 583 | Derivação do equipamento, recursos e efeitos persistidos e codecs da Mesa. |
-
-- **Catálogos.** Equipamento, pessoas e magia concentram a maior parte do código de regras. Os perfis, textos, traduções, chaves e cláusulas impressas servem busca, derivação e exportação. As suítes de fonte usam evidência independente do código que a consome.
-- **Ficha.** App concentra navegação e coordenação de estado entre edição, Jogar, conta, arquivos e instâncias em nuvem. Gear Sheet, Gear e Sheet Tracking mantêm fronteiras entre apresentação, derivação e atualização persistida. Confirmar combinações de efeitos, compra, armadura, armas na mão, cópia, turno e persistência continua valioso.
-- **Magia.** A Calculadora e a revisão agem sobre a mesma configuração em momentos distintos. O cálculo no domínio já serve visualização e resolução. Preparar e acionar têm custos, registros e momentos diferentes. Isso mantém as formas de resolução manual e os efeitos de concentração.
-- **Mesa.** GmWorkspace e GmMap concentram seleção, posição, relógio, comandos, histórico e projeção. Os consumidores da malha são o Mestre, a janela dos jogadores e o trabalhador da prévia. Cada um usa o mesmo perfil de criatura com permissões e ciclos de vida distintos.
-- **Compatibilidade.** Codecs históricos, preferências antigas de idioma e tema e migrações do PostgreSQL possuem leitores ativos. Os bancos do IndexedDB mantêm identidade e versões para conservar dados locais. O servidor compilado, as migrações, os contratos REST e os scripts de auditoria e ensaio são usados na operação de conta ou revisão da implantação.
-
-## Decisões reservadas ao responsável pelo produto
-
-- O Herbarium continua vinculado à sua branch, conforme a decisão anterior.
-- As paletas da apresentação continuam separadas das da ficha até haver uma decisão de produto sobre a aparência da janela de jogadores.
-- A primeira consulta a catálogos, Guia e diagramas precisa continuar disponível offline depois de carregar a ficha. Qualquer estratégia futura de pré-carregamento ou cache deve cumprir esse requisito. Separar grandes módulos de conteúdo apenas para reduzir o tamanho de um chunk movimentaria bytes necessários àquela leitura.
-- O suporte a formatos de dados anteriores, migrações SQL e referências de edição fica em vigor. Uma futura retirada exige saber quais formatos ainda são usados e definir uma estratégia de migração.
-- Efeitos que ainda dependem da mesa e interpretações de regras abertas seguem a tabela de escopo. [Escopo atual](stabilization/README.md)
+- Em 100 ciclos de edição móvel, equipamento e aparência, o heap passou de 32,09 MB no ciclo 10 para 33,94 MB no 100. Foram mantidos 1.418 nós, 596 listeners e nenhum erro.
+- Em modo instalado desconectado durante 120 minutos, executamos 468 ciclos de PV, rotação e movimento com reaberturas da apresentação. O heap foi de 50,95 para 57,09 MB no ciclo 100 e 58,57 MB ao fim. Os nós passaram de 1.979 para 1.968. Em outros 90 minutos com iluminação, foram 347 ciclos e 51,37, 57,68 e 59,02 MB nos mesmos pontos de controle. Os dois percursos terminaram com 936 listeners e nenhum erro. As amostras mostram crescimento inicial e crescimento menor após o aquecimento. Os ensaios longos antecederam a integração de navegação e combate. A carga com restos foi verificada separadamente.
+- Em 49 ambientes com cinco sementes cada, o tempo acumulado de geração passou de 75,93 para 50,30 segundos. Os 49 hashes dos grupos permaneceram idênticos. Os tempos dependem da carga da máquina.
+- Vitest com um trabalhador passou de 468,31 s com 51 falhas de referências visuais antigas em 4.166 casos para 257,62 s com os 4.204 casos aprovados. A matriz de expedição passou de 341,95 para 135,83 s e ainda é o arquivo mais lento. O comando rápido aprovou 22 verificações em 5,36 s. A integração passou no lint e em tipos, seguida de 79 testes em 33,23 s. A concorrência em testes com banco e CLI causava estouro de prazo sob carga. A integração agora os serializa.
+- A rodada ampla de navegador durou 111,4 minutos, com 710 aprovações, duas omissões e 26 falhas. Os estudos de mapas tiveram 146 aprovações e três falhas em 83,5 minutos. A Liga instalada teve 131 aprovações e quatro falhas em 21,4 minutos. As falhas passaram em repetições direcionadas após correções, inclusive esperas de salvamento, navegação, desconexão e espaço de mapa em telas pequenas. Essas rodadas se sobrepõem e cobrem revisões diferentes. Não houve uma nova execução integral de navegador em uma única revisão final.
+- A revisão de arte passou em 52 verificações. A geração instalada percorreu os 74 modelos e variantes e o roteiro de descobertas sem rede. Os arquivos e as durações estão no inventário.
+- A árvore inicial tinha 4.330 arquivos e 619.369.589 bytes. Removemos 214 arquivos antigos com 16.058.158 bytes. Antes deste relatório, em `81e2a913`, havia 4.264 arquivos e 647.024.676 bytes. O crescimento líquido de 27,66 MB vem sobretudo dos mestres recuperados, evidências de navegação e comparações de terreno e combate. Esses arquivos pertencem ao desenvolvimento. Não entram em `apps/web/dist`.
+- Na revisão final, passaram os 26 casos de combate e assistência tática, os quatro casos de Liga revistos e os quatro de recuperação de campanha e sessão. O ensaio isolado de campanha registrou um aviso de conexão PostgreSQL ociosa depois de verificar a restauração. O teste terminou com sucesso. A causa do aviso não foi isolada.
