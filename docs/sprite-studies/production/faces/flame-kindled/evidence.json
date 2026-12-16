@@ -1,0 +1,25 @@
+{
+  "id": "flame-kindled",
+  "samples": 336,
+  "browser": 48,
+  "images": {
+    "before.json": "786ca42dae307e8e6d6b63a4004ae59b00403bae4946443e8c63e8847cf68cec",
+    "before.png": "ab339b4a191396879e2d6c3fa535e799894280a9e8afcbcf836ec44064eb049b",
+    "native.json": "3244ec8e7196508899e7a696a78292d1b3f3c6e687b75d8278d7edef869fe0c6",
+    "native.png": "4214c058191f5b01eb7f20428026896f67fca3d9fd11c5c6b10643b7799f66b4",
+    "gm.png": "c6105ab683dc7eeae608bfc975f7fd7804bf0305062eda297aaad4692876b6b5",
+    "masculine.png": "0163051e83fc016c42b614ff46bbe81105584acee6fd0d66310702b6fa08e394",
+    "feminine.png": "ac2acd9346928b1e5731350f431a9933137ca225068cc6dfe6399c71f6b799c1"
+  },
+  "history": {
+    "additions": {
+      "inspection": "7393c16aa436a04ea7bad477ba63aa822561c85154e80091c6565bc1774e52d3",
+      "review": "962453ed183cc297928a9d6022bbbb8f8b35a31af8cd06bdb2464a8cc163275d"
+    },
+    "laurewind": {
+      "inspection": "5d8ac895f21a46ff9c3c19cf6a829a8eef75bec41fe37c1303f60e07bb407c74",
+      "review": "8aec90270d0da50dd17aaf498afae7f48ebe13bfa639f98160a39d226657ed41"
+    }
+  },
+  "note": "Lift the circular stones to each lower ear. The old crop, sweep and tied stones sat against the cape or above empty space. Keep the chevrons inside the visible cheek, especially under the fan."
+}

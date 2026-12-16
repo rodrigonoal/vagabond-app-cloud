@@ -559,6 +559,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       galeTails: {jewel: [3, 'eye', 15, 5, 6], sparks: [12, 'eye', 7, -12, 8], freckles: [9, 'eye', 5, 5, 6]},
     },
   ],
+  'flame-kindled': [
+    {
+      crest: {jewel: [2, 'eye', 16, 3, 7], paint: [6, 'eye', 5, 5, 6], sparks: [12, 'eye', 10, -17, 8]},
+      sweep: {jewel: [2, 'eye', 13, 5, 7], paint: [6, 'eye', 3, 5, 6], sparks: [12, 'eye', 11, -16, 8]},
+      crop: {jewel: [2, 'eye', 16, 5, 7], paint: [6, 'eye', 5, 5, 6], sparks: [12, 'eye', 10, -15, 8]},
+      tied: {jewel: [2, 'eye', 14, 3, 7], paint: [6, 'eye', 4, 5, 6], sparks: [12, 'eye', 11, -14, 8]},
+      triFlame: {jewel: [2, 'eye', 15, 4, 7], paint: [6, 'eye', 5, 5, 6], sparks: [12, 'eye', 10, -16, 8]},
+      cinderRoll: {jewel: [2, 'eye', 15, 3, 7], paint: [6, 'eye', 5, 5, 6], sparks: [12, 'eye', 9, -14, 8]},
+    },
+    {
+      crest: {jewel: [2, 'eye', 18, 3, 7], paint: [6, 'eye', 5, 5, 6], sparks: [12, 'eye', 9, -11, 8]},
+      sweep: {jewel: [2, 'eye', 14, 5, 7], paint: [6, 'eye', 4, 5, 6], sparks: [12, 'eye', 10, -12, 8]},
+      crop: {jewel: [2, 'eye', 17, 5, 7], paint: [6, 'eye', 6, 4, 6], sparks: [12, 'eye', 10, -12, 8]},
+      tied: {jewel: [2, 'eye', 17, 5, 7], paint: [6, 'eye', 5, 5, 6], sparks: [12, 'eye', 9, -11, 8]},
+      torchBraid: {jewel: [2, 'eye', 16, 3, 7], paint: [6, 'eye', 5, 5, 6], sparks: [12, 'eye', 10, -11, 8]},
+      fireFan: {jewel: [2, 'eye', 17, 3, 7], paint: [6, 'eye', 2, 5, 6], sparks: [12, 'eye', 9, -12, 8]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {
