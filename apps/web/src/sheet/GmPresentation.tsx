@@ -27,6 +27,8 @@ import {GroundInspector} from './GmGroundControls'
 import {GmLightingLayer,useIllumination} from './GmLighting'
 import {LightInspector} from './GmGroundControls'
 import { GmReliefFloor,useGround } from './GmRelief'
+import { GmSurroundings } from './GmSurroundings'
+import { dioramaBackdrop } from './gm-diorama-backdrop'
 import { useSceneArt, scenePitch } from './GmSceneArt'
 import './gm.css'
 import './gm-map-facing.css'
@@ -256,16 +258,18 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
   const semanticName = useGmSemanticName()
   const [viewportSize, setViewportSize] = useState({ width: 800, height: 600 })
   const { columns, rows, visible, hex, color, opacity } = scene.grid
-  const diorama = !!scene.diorama && !hex
-  const pitch = scenePitch(diorama)
+  // Players stay in the diorama even for an older frame or a tactical
+  // Desk. Hex outlines and underlays share the projected floor transform.
+  const pitch = scenePitch(true)
+  const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
   const light=useIllumination(columns,rows,scene.tokens,ground,scene.lighting)
-  const { floor, piece, clearance, gutter } = useSceneArt(scene.tokens, hex, diorama, scene.surface,undefined,undefined,columns,ground)
+  const { floor, piece, clearance, gutter, contacts } = useSceneArt(scene.tokens, hex, true, scene.surface,undefined,undefined,columns,ground)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
   const multiplier = followed?.zoom ?? zoom
-  const fit = Math.max(4, Math.min((viewportSize.width - 44) / (size.width + 2*gutter), (viewportSize.height - 70) / (size.height*pitch + clearance + (diorama ? .4 : 0))))
+  const fit = Math.max(4, Math.min((viewportSize.width - 44) / (size.width + 2*gutter), (viewportSize.height - 70) / (size.height*pitch + clearance + .4)))
   const cell = fit * multiplier
   useLayoutEffect(() => {
     const element = map.current
@@ -318,10 +322,10 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
       if (pan.current?.pointer !== event.pointerId) return
       event.currentTarget.scrollTo(pan.current.left + pan.current.x - event.clientX, pan.current.top + pan.current.y - event.clientY)
     }} onLostPointerCapture={() => { pan.current = undefined }}>
-    <div className="gm-public-stage" data-diorama={diorama || undefined}
-      style={diorama ? {paddingInline:20+cell*gutter,paddingTop:20+cell*clearance, paddingBottom:48+cell*.4}:undefined}>
+    <div className="gm-public-stage" data-diorama data-surroundings={surroundings}
+      style={{paddingInline:20+cell*gutter,paddingTop:20+cell*clearance, paddingBottom:48+cell*.4}}>
       <section ref={map} className="gm-public-map gm-grid" data-surface={scene.surface}
-        data-diorama={diorama||undefined} data-grid={hex?'hex':'square'} data-dense={cell<34}
+        data-diorama data-grid={hex?'hex':'square'} data-dense={cell<34}
         data-grid-hidden={true} data-show-relief-grid={visible||undefined} data-has-underlay={!!scene.background} onClick={(event) => {
         if (!inspectMode) return
         const rect = event.currentTarget.getBoundingClientRect()
@@ -336,14 +340,16 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: row(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5-ground.shift(inspection?.point??inspectionCursor)), height:row(1),
         }} />}
+        {surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
+          surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
         {!scene.background && floor(columns,rows)}
         <GmReliefFloor ground={ground}/>
-        {!hex&&!scene.background&&<GmLightingLayer data={light} lighting={scene.lighting}/>}
+        {!hex&&!scene.background&&<GmLightingLayer contacts={contacts} data={light} lighting={scene.lighting}/>}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),
         }} />}
-        {visible && <div className="gm-public-grid" data-hex={hex} style={{ color:color??(diorama ? "#1d203b":undefined), opacity:opacity??(diorama ? .14 : undefined) }} aria-hidden="true">
+        {visible && <div className="gm-public-grid" data-hex={hex} style={{ color:color??"#1d203b", opacity:opacity??.14 }} aria-hidden="true">
           {hex && <GmHexLines columns={columns} rows={rows} />}
         </div>}
         <DiscoveryPins list={scene.discoveries} pitch={pitch} shift={ground.shift}/>
@@ -396,7 +402,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
-            style={{ ...groundStyle({surface: paving}), ...anchor?.style, '--scene-depth': depth,
+            style={{ ...groundStyle({surface: paving}), ...anchor?.style, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
               '--gm-marker-size-x':mapCells(markerWidth), '--gm-marker-size-y':mapCells(markerHeight),
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),

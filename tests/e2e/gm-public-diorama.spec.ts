@@ -83,6 +83,16 @@ test('public diorama syncs art, facing, projection, damage and private visibilit
   const map = viewer.locator('.gm-public-map')
   await expect(map).toHaveAttribute('data-diorama', 'true')
   await expect(map.locator('canvas')).toHaveCount(5)
+  const desk = page.locator('.gm-map-scroll')
+  const stage = viewer.locator('.gm-public-stage')
+  for (const surface of [desk, stage]) await expect(surface.locator('.gm-surroundings')).toHaveCount(0)
+  for (const surface of [desk, stage]) {
+    const filters = await surface
+      .locator('button:not([aria-pressed=true]):not([data-map-inspected=true]) > canvas.pixel-sprite')
+      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).filter))
+    expect(filters.length).toBeGreaterThan(0)
+    expect(filters.join()).not.toContain('drop-shadow')
+  }
   await expect(map.locator('[data-prop=counter]')).toHaveCount(3)
   await expect(map.locator('.gm-tavern-rug')).toBeVisible()
   await expect(map.locator('.gm-timber').first()).toBeVisible()
@@ -130,7 +140,13 @@ test('public diorama syncs art, facing, projection, damage and private visibilit
   await button(viewer, 'Aumentar zoom').click()
   await alignment(display, 0.5, 0.5)
   await button(page, 'Tática').click()
-  await expect(map).not.toHaveAttribute('data-diorama', 'true')
+  await expect(page.locator('.gm-grid')).not.toHaveAttribute('data-diorama', 'true')
+  await gm.press('ArrowUp')
+  await expect(display).toHaveAttribute('data-y', String(rider.y))
+  await expect(map).toHaveAttribute('data-diorama', 'true')
+  await expect(map.locator('.gm-timber').first()).toBeVisible()
+  expect(await map.innerHTML()).not.toContain('GM_SECRET')
+  await viewer.screenshot({ path: info.outputPath('tactical-players.png') })
   await alignment(display, 0.5, 0.5)
   const stored = (await savedGmTable(page))!.sessions[0].encounters[0]
   expect(gmFootprintCells(stored.tokens.find((t) => t.id === rider.id)!)).toHaveLength(2)
@@ -280,6 +296,38 @@ test('the public floor, vegetation and material seams use the same projected geo
   const viewer = await opened
   const scene = viewer.locator('.gm-public-map')
   await expect(scene.locator('.gm-landscape')).toBeVisible()
+  const desk = page.locator('.gm-map-scroll')
+  const stage = viewer.locator('.gm-public-stage')
+  const sizes = () =>
+    Promise.all(
+      [desk, stage].map((root) =>
+        root.evaluate((node) => {
+          const scroller = node.classList.contains('gm-public-stage') ? node.parentElement! : node
+          const box = node.querySelector('.gm-grid')!.getBoundingClientRect()
+          return [scroller.scrollWidth, scroller.scrollHeight, box.width, box.height]
+        }),
+      ),
+    )
+  for (const root of [desk, stage]) {
+    const layer = root.locator('.gm-surroundings')
+    await expect(layer).toHaveAttribute('data-kind', 'forest')
+    await expect(layer).toHaveAttribute('aria-hidden', 'true')
+    await expect(layer).toHaveCSS('pointer-events', 'none')
+    await expect(root).toHaveCSS('background-image', 'none')
+  }
+  const before = await sizes()
+  const labels = page.locator('.gm-map-label-options')
+  await labels.locator('summary').click()
+  const neutral = labels.getByRole('checkbox', { name: 'Fundo neutro no Diorama' })
+  await neutral.check()
+  for (const root of [desk, stage]) await expect(root.locator('.gm-surroundings')).toHaveCount(0)
+  await labels.locator('summary').click()
+  expect(await sizes()).toEqual(before)
+  await labels.locator('summary').click()
+  await neutral.uncheck()
+  await expect(stage.locator('.gm-surroundings')).toHaveCount(1)
+  await labels.locator('summary').click()
+  expect(await sizes()).toEqual(before)
   const plates = (root: Locator) =>
     root.locator('[data-prop] img').evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')))
   expect(await plates(scene)).toEqual(await plates(page.locator('.gm-grid')))
@@ -290,4 +338,97 @@ test('the public floor, vegetation and material seams use the same projected geo
   await expect(scene.locator('.gm-find-pin')).toHaveAccessibleName('Public find')
   expect(await scene.innerHTML()).not.toMatch(/GM_SECRET|Hidden loot/)
   await viewer.screenshot({ path: info.outputPath('woodland.png') })
+})
+
+test('the public stage projects a hex grid and keeps odd rows registered without a Desk view switch', async ({
+  page,
+  context,
+}, info) => {
+  await enableGmAccount(context)
+  const table = initialGmTable()
+  table.heroes = party()
+  const board = table.sessions[0].encounters[0]
+  Object.assign(board, { columns: 12, rows: 9, heroIds: [1], grid: { mode: 'hex', hexKm: 1 } })
+  const placed = gmPlaceSizedParticipant(board, { type: 'hero', id: 1 }, { x: 2, y: 3 })
+  table.sessions[0].encounters[0] = placed
+  await context.addInitScript(
+    ([k, v]) => {
+      if (location.hash === '#gm') localStorage.setItem(k, v)
+    },
+    [gmStorageKey, gmBackup(table)],
+  )
+  await page.goto('/#gm')
+  const opened = context.waitForEvent('page')
+  await button(page, 'Exibir aos jogadores').click()
+  const pub = await opened
+  const grid = pub.locator('.gm-public-map')
+  await expect(grid).toHaveAttribute('data-diorama', 'true')
+  await expect(grid.locator('.gm-hex-lines')).toBeVisible()
+  const marker = grid.locator('[data-token="' + placed.tokens[0].id + '"]')
+  await expect(marker.locator('canvas')).toBeVisible()
+  const bounds = (await grid.boundingBox())!
+  const rect = (await marker.boundingBox())!
+  const cell = bounds.width / 12.5
+  expect((rect.x + rect.width / 2 - bounds.x) / cell).toBeCloseTo(3, 1)
+  expect((rect.y + rect.height / 2 - bounds.y) / cell).toBeCloseTo(
+    (1 / Math.sqrt(3) + (3 * Math.sqrt(3)) / 2) * 0.58,
+    1,
+  )
+  await button(pub, 'Inspecionar mapa').click()
+  await pub.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2)
+  await expect(marker).toHaveAttribute('data-map-inspected', 'true')
+  await pub.screenshot({ path: info.outputPath('hex.png') })
+})
+
+test('track ends stay aligned on the Desk and public map through zoom changes', async ({ page, context }, info) => {
+  await enableGmAccount(context)
+  const table = initialGmTable()
+  const board = generateGmTacticalDraft(
+    {
+      mode: 'geometry',
+      layout: { environment: 'railStation' },
+      heroes: [],
+      seed: 32,
+      size: 'medium',
+      distance: 'standard',
+    },
+    gmAreaCoverage,
+  ).board!
+  table.sessions[0].encounters[0] = board
+  await context.addInitScript(
+    ([key, data]) => {
+      if (location.hash === '#gm') localStorage.setItem(key, data)
+    },
+    [gmStorageKey, gmBackup(table)],
+  )
+  await page.setViewportSize({ width: 1490, height: 1090 })
+  await page.goto('/#gm')
+  await button(page, 'Diorama').click()
+  const opened = context.waitForEvent('page')
+  await button(page, 'Exibir aos jogadores').click()
+  const viewer = await opened
+  const ends = board.tokens.filter(
+    (t) => (t.scenery === 'tracks' || t.scenery === 'engine') && (t.x === 0 || t.x + (t.width ?? 1) === board.columns),
+  )
+  expect(ends.length).toBeGreaterThanOrEqual(2)
+  for (const window of [page, viewer]) {
+    const grid = window.locator('.gm-grid')
+    const rails = grid.locator('.gm-surroundings [data-rail]')
+    await expect(rails).toHaveCount(ends.length)
+    for (let i = 0; i < 3; i++) {
+      if (i) await button(window, window === viewer ? 'Aumentar zoom' : 'Diminuir zoom').click()
+      for (const [index, token] of ends.entries()) {
+        const track = grid.locator('[data-token="' + token.id + '"] .gm-deck')
+        const rail = rails.nth(index)
+        await expect(rail).toHaveAttribute('data-rail', String(token.y))
+        const ref = await track.boundingBox(),
+          edge = await rail.boundingBox()
+        expect(Math.abs(ref!.y - edge!.y)).toBeLessThan(0.5)
+        expect(Math.abs(ref!.height - edge!.height)).toBeLessThan(0.5)
+      }
+    }
+    await window
+      .locator(window === viewer ? '.gm-public-viewport' : '.gm-map-scroll')
+      .screenshot({ path: info.outputPath(window === viewer ? 'player-station.png' : 'desk-station.png') })
+  }
 })

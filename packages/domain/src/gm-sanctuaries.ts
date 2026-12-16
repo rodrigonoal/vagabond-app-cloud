@@ -62,10 +62,11 @@ function sacred(p: Plan, type: Tradition | 'generic', small: boolean) {
       const far = dir === -1 ? a - width - 2 : a + width + 1
       const top = range(0, 2)
       if (type === 'five') {
-        place('townhouse', near, top)
+        place('townhouse', near, top, 'solid', dir > 0)
         place('streetlamp', near + 1, top + 2)
-        place('bench', near, m + 2)
-        if (full()) place('fruitCart', near, h - 3)
+        const trading = dir < 0 === west
+        place(trading ? 'fruitCart' : 'bench', near, m + 2, 'solid')
+        if (full()) place(trading ? 'garden' : 'fruitCart', near, h - 3, 'solid')
       } else if (type === 'hearth') {
         place(dir > 0 ? 'cottage' : 'oak', near, top)
         for (let y = top + 4; y < h - 2; y += range(3, 5)) {
@@ -116,7 +117,7 @@ function sacred(p: Plan, type: Tradition | 'generic', small: boolean) {
           place('chair', x + 1, 2, 'free')
         } else if (type === 'generic') {
           place('cabinet', x, 1)
-          place((dir < 0) === west ? 'lectern' : 'chest', x + length - 1, row - 1)
+          place(dir < 0 === west ? 'lectern' : 'chest', x + length - 1, row - 1)
         }
       }
       if (type === 'one') {

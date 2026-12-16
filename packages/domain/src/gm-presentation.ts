@@ -49,9 +49,10 @@ function publicAreaGeometry({ tool, origin, end, steps, widthSteps, heightSteps 
   return { tool, origin: { x: origin.x, y: origin.y }, end: end && { x: end.x, y: end.y }, steps, widthSteps, heightSteps }
 }
 
-export type GmVisualView = { diorama: boolean; east: ReadonlySet<number> }
+export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
 export type GmPublicScene = {
+  neutral?: boolean
   diorama?: boolean
   language: 'pt' | 'en'
   relief?: GmEncounter['relief']
@@ -100,12 +101,14 @@ function portraitFor(hero?: GmHero): Portrait {
 
 export function projectGmScene({ encounter, heroes, view, clocks = [], camera, actionArea, previewArea }: GmPresentationSource,
   settings: GmPresentationSettings, language: GmPublicScene['language']): GmPublicScene {
-  const diorama = !!view?.diorama && encounter.grid?.mode !== 'hex'
+  // The Desk's camera mode is local. Only a rendered square backdrop
+  // can opt unlabelled scenery into publication.
+  const hex = (encounter.grid ?? defaultGmGrid).mode === 'hex'
   const heroById = new Map(heroes.map((hero) => [hero.id, hero]))
   const creatureById = new Map(encounter.enemies.map((creature) => [creature.id, creature]))
   const tokens = encounter.tokens.flatMap<PublicToken>((token) => {
     const hero = token.heroId === undefined ? undefined : heroById.get(token.heroId)
-    const backdrop = diorama && settings.background && gmBackdrop(token, encounter)
+    const backdrop = !hex && settings.background && gmBackdrop(token, encounter)
     if ((token.heroId !== undefined && !hero) || !gmMarkerIsPublic(token, backdrop)) return []
     const publication = token.publication
     const creature = token.enemyId === undefined ? undefined : creatureById.get(token.enemyId)
@@ -146,12 +149,12 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
       symbol: shape ? 'paw' : hero?.symbol ?? (kind === 'object' ? gmMapPublishedSymbol(token) : 'initials'),
       ...gmPublishedMapElement(token),
-      ...(kind === 'object' && (publication?.showTerrain || diorama && publication?.showTerrain !== false) &&
+      ...(kind === 'object' && (publication?.showTerrain || backdrop && publication?.showTerrain !== false) &&
         (token.symbol === 'wall' || token.symbol === 'door' || token.doorway || token.terrain==='wall') && {
           symbol:token.symbol, doorway:token.doorway,
           ...(token.terrain==='wall' && {terrain:'wall' as const}),
         }),
-      ...(kind === 'object' && (!token.terrain || publication?.showTerrain || diorama && publication?.showTerrain !== false) && {
+      ...(kind === 'object' && (!token.terrain || publication?.showTerrain || backdrop && publication?.showTerrain !== false) && {
         ...(token.scenery && { scenery: token.scenery, mirrored: token.mirrored }),
         ...(token.surface && !encounter.underlay && settings.background && { surface: token.surface }),
       }),
@@ -162,10 +165,10 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     }]
   })
   const { columns, rows, underlay, gridStyle } = encounter
-  const hex = (encounter.grid ?? defaultGmGrid).mode === 'hex'
   return {
     language,
-    ...(diorama && {diorama:true}),
+    diorama: true,
+    ...(view?.neutral && {neutral:true}),
     ...(settings.background && !underlay && !hex && encounter.relief?.length && {relief:encounter.relief.map(({x,y,level,trim,walkable,rim,material,edges})=>({x,y,level,...(trim&&{trim}),walkable,rim,material,...(edges&&{edges:{...edges}})}))}),
     ...(settings.background && !underlay && !hex && encounter.lighting && {lighting:{...(encounter.lighting.dim&&{dim:encounter.lighting.dim.map(({x,y})=>({x,y}))}),profile:encounter.lighting.profile,level:encounter.lighting.level,...(encounter.lighting.ambient&&{ambient:encounter.lighting.ambient})}}),
     ...(settings.background && !underlay && !hex && encounter.surface && { surface: encounter.surface }),
@@ -234,6 +237,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   return value.type === 'scene' && record(value.scene) && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
+    && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')
     && (value.scene.diorama === undefined || typeof value.scene.diorama === 'boolean')
     && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))
     && (value.scene.relief===undefined||validRelief(value.scene.relief,value.scene.grid.columns,value.scene.grid.rows))

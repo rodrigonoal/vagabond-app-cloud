@@ -35,12 +35,26 @@
 .gm-relief-top[data-s] {
   --south: #2d203aea;
 }
-.gm-relief-top[data-low] {
-  --south: #b9a489;
+.gm-relief-top[data-natural][data-n][data-w] {
+  border-start-start-radius: 24%;
+}
+.gm-relief-top[data-natural][data-n][data-e] {
+  border-start-end-radius: 20%;
+}
+.gm-relief-top[data-natural] {
+  --north: transparent;
+  --west: transparent;
+  --east: transparent;
+}
+.gm-relief-top[data-natural][data-w] {
+  --west: #ffeda68c;
+}
+.gm-relief-top[data-natural][data-e] {
+  --east: #21173473;
 }
 .gm-relief-top[data-material='timber'] {
-  background-color: #be7032;
-  background-blend-mode: soft-light, normal;
+  background-color: #edb061;
+  background-blend-mode: multiply, normal;
 }
 .gm-relief-top[data-material='earth'] {
   background-color: #bcca59;
@@ -50,87 +64,144 @@
   background-color: #caebff;
   background-blend-mode: screen, normal;
 }
+.gm-relief-top[data-low] {
+  background-color: #afa2bb;
+  background-blend-mode: normal, multiply;
+  --south: #c4b498;
+}
+.gm-relief-top[data-sealed] {
+  background-color: #39304a;
+  background-blend-mode: multiply, multiply;
+}
+.gm-relief-top[data-material='gap'] {
+  background-color: #211b33;
+}
+.gm-relief-top[data-level='2']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffde9a19;
+}
+.gm-relief-top[data-level='3']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffeeb534;
+}
+.gm-relief-top[data-level='-2']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #19123155;
+}
+/* Register the masonry in board space. Only the exposed drop gets
+   a cap and cast. Adjacent runs share the same texture phase. */
 .gm-relief-front,
 .gm-relief-back {
-  display: block;
   position: absolute;
+  z-index: 1;
   left: 0;
   width: 100%;
-  top: calc(100% - 1px);
-  height: calc(var(--lip) + 1px);
-  background-image: linear-gradient(#2c183933, #25163780), var(--face);
+  top: calc(100% - var(--cap));
+  --cap: calc(var(--gm-cell) * 0.11);
+  height: calc(var(--lip) + var(--cap));
+  background-color: #473650;
+  --course: 2.48;
+  --crop: 62%;
+  background-image: linear-gradient(#ffebae4a, #34203b33 28%, #21132c99 90%), var(--face);
   background-size:
     100% 100%,
-    200% auto;
+    calc(var(--gm-cell) * var(--course)) auto;
   background-position:
     center,
-    center 60%;
+    var(--phase) var(--crop);
   box-shadow:
-    inset 0 2px #f4cb91a8,
-    inset 0 -2px #1f1635,
-    0 3px 4px #27173190;
+    inset 0 2px #ffd59695,
+    inset 0 -2px #181226;
 }
 .gm-relief-back {
+  bottom: calc(100% - var(--cap));
   top: auto;
-  bottom: 100%;
-  height: var(--rear);
 }
-.gm-relief-top:is([data-material='earth'], [data-material='rock'], [data-material='ice'], [data-material='sand'])
-  .gm-relief-front {
-  top: calc(100% - var(--gm-cell) * 0.095);
-  height: calc(var(--lip) + var(--gm-cell) * 0.14);
+.gm-relief-top[data-natural] :is(.gm-relief-front, .gm-relief-back) {
+  --cap: calc(var(--gm-cell) * 0.145);
+  --course: 2.81;
+  --crop: 70%;
+  box-shadow: inset 0 -2px #19162a;
+  background-color: transparent;
+  background-image:
+    linear-gradient(transparent 8%, #2113311c 39%, #1b142c92 96%), var(--face),
+    linear-gradient(transparent 35%, #3b3049 37%);
   background-size:
     100% 100%,
-    135% 160%;
-  background-position: center;
-  border-radius: 14% 12% 18% 12%;
-  box-shadow:
-    inset 0 -2px #19182d,
-    0 3px 3px #24193180;
-}
-.gm-relief-top[data-material='earth'] .gm-relief-front {
+    calc(var(--gm-cell) * var(--course)) 155%,
+    100% 100%;
   background-position:
     center,
-    center 37%;
-  background-size:
-    100% 100%,
-    130% 220%;
+    var(--phase) var(--crop),
+    center;
 }
-.gm-relief-top[data-material='ice'] .gm-relief-front {
-  background-position:
-    center,
-    center 19%;
+.gm-relief-top[data-material='earth'] :is(.gm-relief-front, .gm-relief-back) {
+  --crop: 47%;
+  --course: 1.86;
 }
-.gm-relief-top[data-material='timber'] .gm-relief-front {
-  background-size:
-    100% 100%,
-    130% 185%;
-  background-position:
-    center,
-    center 4%;
+.gm-relief-top[data-material='ice'] :is(.gm-relief-front, .gm-relief-back) {
+  --crop: 12%;
+}
+.gm-relief-top[data-material='timber'] :is(.gm-relief-front, .gm-relief-back) {
+  --crop: 35%;
+  --course: 1.58;
+}
+.gm-relief-top :is(.gm-relief-front, .gm-relief-back)[data-drop='0'] {
+  --cap: 0px;
+  box-shadow: inset 0 -1px #24153180;
+  background: #23152d60;
+}
+.gm-relief-top :is(.gm-relief-front,.gm-relief-back)[data-drop='2'] {
+  --cap: calc(var(--gm-cell)*.185);
+}
+.gm-relief-top :is(.gm-relief-front,.gm-relief-back)[data-drop='3'] {
+  --cap: calc(var(--gm-cell)*.235);
+}
+.gm-relief-front b,
+.gm-relief-back b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #190e24;
+  box-shadow: 0 1px #ffd899ad;
+}
+.gm-relief-front::after,
+.gm-relief-back::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  width: 100%;
+  height: calc(var(--lip) * 0.64 + var(--cap) * 0.55);
+  background: linear-gradient(#190f26b3, #26142a52 41%, transparent);
 }
 .gm-relief-access {
   position: absolute;
   display: block;
-  left: 1%;
-  width: 98%;
-  height: calc(var(--lip) + var(--gm-cell) * 0.41);
-  z-index: 1;
-  top: calc(100% - var(--gm-cell) * 0.24);
-  background-size: 100% 100%;
-  filter: drop-shadow(0 2px 1px #17112590);
+  z-index: 3;
+  background: center/100% 100% no-repeat;
+  filter: drop-shadow(0 2px 1px #17112598);
+}
+.gm-relief-access[data-access='ladder'] {
+  background-size: 154% 128%;
+  background-position: center 70%;
+  border-inline: calc(var(--gm-cell) * 0.06) solid #ba7946;
+  box-shadow:
+    inset 0 0 0 1px #351d29,
+    0 0 0 1px #351d29;
 }
 .gm-relief-access[data-path] {
-  background-size: 230% auto;
-  clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%);
+  clip-path: polygon(10% 0, 90% 0, 100% 92%, 96% 100%, 4% 100%, 0 92%);
   box-shadow:
-    inset 0 3px 5px #ffe4a484,
+    inset 0 3px 4px #ffe4a484,
     inset 0 -3px 4px #512f4a61;
-}
-.gm-relief-access[data-rear] {
-  bottom: calc(100% - var(--gm-cell) * 0.24);
-  top: auto;
-  height: calc(var(--rear) + var(--gm-cell) * 0.41);
 }
 .gm-relief-lines {
   position: absolute;
@@ -220,124 +291,12 @@
   font-family: system-ui, sans-serif;
 }
 
-.gm-relief-top:is([data-material='earth'], [data-material='rock'], [data-material='ice'], [data-material='sand']) {
-  --north: transparent;
-  --west: transparent;
-  --east: transparent;
-}
-.gm-relief-top:is(
-    [data-material='earth'],
-    [data-material='rock'],
-    [data-material='ice'],
-    [data-material='sand']
-  )[data-w] {
-  box-shadow: inset 4px 0 4px #f7eeb756;
-}
-.gm-relief-top:is(
-    [data-material='earth'],
-    [data-material='rock'],
-    [data-material='ice'],
-    [data-material='sand']
-  )[data-e] {
-  box-shadow:
-    inset -5px 0 4px #1a183849,
-    3px 1px 3px #1e142c56;
-}
-.gm-relief-top[data-n][data-w] {
-  border-start-start-radius: 32%;
-}
-.gm-relief-top[data-n][data-e] {
-  border-start-end-radius: 28%;
-}
-.gm-relief-top[data-material='timber'] {
-  background-color: #edb061;
-  background-blend-mode: multiply, normal;
-}
-.gm-relief-front[data-even] {
-  transform: scaleX(-1);
-}
-.gm-relief-top[data-material='ice'] .gm-relief-front {
-  background-image: var(--face);
-  background-size: 140% 105%;
-  box-shadow: 0 3px 3px #27173160;
-}
-.gm-relief-top[data-material='earth'] .gm-relief-front {
-  background-position:
-    center,
-    center 28%;
-  background-size:
-    100% 100%,
-    165% 188%;
-  box-shadow: 0 3px 4px #29182d85;
-}
-.gm-relief-top:is([data-material='earth'], [data-material='rock'], [data-material='ice'], [data-material='sand'])
-  .gm-relief-front {
-  left: -3%;
-  width: 106%;
-  height: calc(var(--lip) + var(--gm-cell) * 0.21);
-  top: calc(100% - var(--gm-cell) * 0.16);
-}
-.gm-relief-access[data-path='rock'] {
-  background-size: 100% 100%;
-  clip-path: none;
-  box-shadow: none;
-}
-.gm-relief-access[data-path='earth'] {
-  background-size: 175% auto;
-  box-shadow:
-    inset 6px -1px 4px #36183178,
-    inset -4px 4px 3px #fff3a7a3;
-  clip-path: polygon(8% 0, 94% 6%, 100% 82%, 89% 93%, 4% 100%, 0 76%);
-}
-
-.gm-bank-access {
-  position: absolute;
-  top: -2%;
-  height: 104%;
-  width: 70%;
-  background: center/100% 100% no-repeat;
-  z-index: 1;
-}
-.gm-bank-access[data-side='west'] {
-  left: -40%;
-  transform: rotate(-90deg);
-}
-.gm-bank-access[data-side='east'] {
-  right: -40%;
-  transform: rotate(90deg);
-}
 .gm-map-area.gm-area-elevated {
   background: transparent;
   outline: 1px dashed var(--gm-area-edge);
   outline-offset: -3px;
   border: 0;
 }
-.gm-relief-top[data-low] {
-  background-color: #c3bacc;
-  background-blend-mode: normal, multiply;
-}
-.gm-relief-top[data-low][data-n] .gm-relief-back {
-  height: calc(var(--rear) + 0.09 * var(--gm-cell));
-  bottom: calc(100% - var(--gm-cell) * 0.09);
-  background-size:
-    100% 100%,
-    125% 185%;
-  background-position:
-    center,
-    center 52%;
-  box-shadow:
-    inset 0 1px #fff3cc9c,
-    inset 0 -3px #241d39b8,
-    0 4px 5px #23143380;
-}
-.gm-relief-top[data-sealed] {
-  background-color: #39304a;
-  background-blend-mode: multiply, multiply;
-}
-.gm-relief-top[data-material='gap'] {
-  background-color: #211b33;
-}
-
 .gm-grid .gm-light-falloff {
   position: absolute;
   inset: 0;
@@ -347,58 +306,7 @@
   pointer-events: none;
   image-rendering: auto;
 }
-.gm-relief-front::after {
-  content: '';
-  position: absolute;
-  top: calc(100% - 1px);
-  left: 0;
-  width: 100%;
-  height: calc(var(--gm-cell) * 0.09 + var(--lip) * 0.38);
-  background: linear-gradient(to bottom, #190f26a6, #26142a42 42%, transparent);
-}
-.gm-relief-top:is([data-material='timber'], [data-material='stone'], [data-material='bridge']) .gm-relief-front {
-  top: calc(100% - var(--gm-cell) * 0.09);
-  height: calc(var(--lip) + var(--gm-cell) * 0.12);
-  background-image: linear-gradient(#301f32a6, #1a132433 27%, #251429b0), var(--face);
-  box-shadow:
-    inset 0 2px #f4cb91b0,
-    inset 0 -2px #21142c,
-    0 3px 4px #21133185;
-}
-.gm-relief-top[data-material='stone'] .gm-relief-front {
-  background-size:
-    100% 100%,
-    172% 205%;
-  background-position:
-    center,
-    center 68%;
-}
-.gm-relief-top[data-material='timber'] .gm-relief-front {
-  background-size:
-    100% 100%,
-    160% 330%;
-  background-position:
-    center,
-    center 39%;
-  background-image: linear-gradient(#fff0b977 7%, #3e21378f 23%, #52243f7a 50%, #180f26cc), var(--face);
-}
 .gm-map-tool-group.gm-light-controls {
   gap: 0.27rem 0.54rem;
   align-items: center;
-}
-
-.gm-relief-access[data-access="ladder"] {
-  width: 54%;
-  left: 23%;
-  height: calc(var(--lip) + var(--gm-cell) * 0.53);
-  top: calc(100% - var(--gm-cell) * 0.35);
-  background-repeat: no-repeat;
-  background-size: 154% 128%;
-  background-position: center 70%;
-  border-inline: calc(var(--gm-cell) * .065) solid #ad6835;
-  box-shadow: inset 0 0 0 1px #351d29, 0 0 0 1px #351d29;
-}
-.gm-relief-access[data-access="ladder"][data-rear] {
-  top: auto;
-  height: calc(var(--rear) + var(--gm-cell) * 0.53);
 }

@@ -175,6 +175,43 @@ export function landscape(
   if (!road && !track && !cliffs && !coastal && !shore) return
   return { base: surface, layers: [...layers].sort((a, b) => Number(a === 'stone') - Number(b === 'stone')) }
 }
+// Use a common origin, repeat length and wash on both sides of the grid.
+export function TerrainPatterns({
+  materials,
+  prefix,
+  cutaway = false,
+}: {
+  materials: GmSurface[]
+  prefix: string
+  cutaway?: boolean
+}) {
+  return [...new Set(materials)].map((s) => {
+    const n = s === 'sea' ? 8 : s === 'wood' || s === 'planks' ? 5 : 6
+    return (
+      <pattern key={s} id={prefix + '-' + s} width={n} height={n} patternUnits="userSpaceOnUse">
+        <rect width={n} height={n} fill={colours[s]} />
+        <image
+          href={'/environment/' + (s === 'stone' && cutaway ? 'bedrock' : s) + '.png'}
+          width={n}
+          height={n}
+          preserveAspectRatio="none"
+          opacity={
+            s === 'ice'
+              ? 0.18
+              : s === 'stone' && cutaway
+                ? 1
+                : s === 'cobblestone' || s === 'frost'
+                  ? 0.32
+                  : s === 'wood' || s === 'planks'
+                    ? 0.55
+                    : 0.5
+          }
+        />
+      </pattern>
+    )
+  })
+}
+
 export function GmLandscape({
   layout,
   board,
@@ -237,31 +274,7 @@ export function GmLandscape({
       preserveAspectRatio="none"
     >
       <defs>
-        {[...new Set([base, ...layers])].map((s) => {
-          const n = s === 'sea' ? 8 : s === 'wood' || s === 'planks' ? 5 : 6
-          return (
-            <pattern key={s} id={prefix + '-' + s} width={n} height={n} patternUnits="userSpaceOnUse">
-              <rect width={n} height={n} fill={colours[s]} />
-              <image
-                href={'/environment/' + (s === 'stone' && cutaway ? 'bedrock' : s) + '.png'}
-                width={n}
-                height={n}
-                preserveAspectRatio="none"
-                opacity={
-                  s === 'ice'
-                    ? 0.18
-                    : s === 'stone' && cutaway
-                      ? 1
-                      : s === 'cobblestone' || s === 'frost'
-                        ? 0.32
-                        : s === 'wood' || s === 'planks'
-                          ? 0.55
-                          : 0.5
-                }
-              />
-            </pattern>
-          )
-        })}
+        <TerrainPatterns materials={[base, ...layers]} prefix={prefix} cutaway={cutaway} />
       </defs>
       <rect width={w} height={h} fill={cutaway && base === 'stone' ? '#777997' : paint(base)} />
       {layers.includes('sea') &&

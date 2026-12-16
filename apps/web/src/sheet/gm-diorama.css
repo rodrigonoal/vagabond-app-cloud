@@ -62,24 +62,40 @@
   content: '';
   display: block;
   position: absolute;
-  inset: auto 0% -7%;
-  height: calc(var(--gm-cell) * .26);
+  inset: 91% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 65%;
+  height: calc(var(--gm-cell) * .13);
   border: none;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(ellipse closest-side, #241627ed, #301720a8 54%, transparent);
+  background:
+    radial-gradient(ellipse 32% 46% at 32% 52%, #201428ba, transparent),
+    radial-gradient(ellipse 32% 46% at 68% 52%, #201428ba, transparent),
+    radial-gradient(ellipse closest-side, #26162c83, transparent);
   z-index: 1;
 }
 .gm-grid[data-diorama] button.gm-marker[data-prop] > :is(.gm-prop-contact,.gm-prop-art) {
   top: 91%;
 }
 .gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact {
-  background: radial-gradient(ellipse closest-side, #251226ce, #38162a88 60%, transparent);
-  height: calc(var(--gm-cell) * .23);
-  transform: translate(-50%, -40%);
+  background: radial-gradient(ellipse closest-side, #251226bb, #24152971 54%, transparent);
+  height: calc(var(--gm-cell) * .14);
+  transform: translate(-50%, -50%);
+}
+.gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact[data-base=legs] {
+  background:
+    radial-gradient(ellipse 14% 48% at 14% 50%, #201225c9, transparent),
+    radial-gradient(ellipse 14% 48% at 86% 50%, #201225c9, transparent),
+    radial-gradient(ellipse closest-side,#24162b66,transparent);
+}
+.gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact[data-base=plinth] {
+  height: calc(var(--gm-cell) * .095);
+  background: linear-gradient(transparent, #201225b3 45%, transparent);
+  border-radius: 28%;
 }
 .gm-grid[data-diorama][data-dense] button.gm-marker[data-prop] > .gm-prop-art {
-  filter: saturate(.81) contrast(.91) drop-shadow(1px 2px 1px #451b3070);
+  filter: var(--gm-shade,brightness(1)) saturate(.81) contrast(.91);
 }
 .gm-grid[data-diorama] .gm-marker:has(> canvas.pixel-sprite) > .gm-marker-caption {
   text-shadow: 0 1px 2px #191225;
@@ -103,6 +119,17 @@
 .gm-grid[data-diorama][data-dense] button.gm-marker > :is(.gm-timber,.gm-doorway,.gm-prop-contact) {
   display: block;
 }
+.gm-grid[data-diorama] button.gm-marker > .gm-wall-core {
+  display:block;
+  position:absolute;
+  pointer-events:none;
+  width:calc(var(--gm-cell) + .5px);
+  height:calc(var(--gm-row) + .5px);
+  background-size:calc(4 * var(--gm-cell)) calc(4 * var(--gm-row));
+  background-color:#5f4653;
+  background-blend-mode:multiply;
+  filter:var(--gm-shade,none);
+}
 .gm-timber, .gm-doorway {
   position: absolute;
   pointer-events: none;
@@ -115,12 +142,12 @@
   max-width: none;
   left: 0;
   image-rendering: pixelated;
-  filter: drop-shadow(0 3px 2px #311b3066);
+  filter: var(--gm-shade,brightness(1)) drop-shadow(0 1px 0 #311b305c);
 }
 .gm-timber [data-obscures], .gm-doorway[data-obscures] { opacity: .31; }
 .gm-timber[data-section=low] [data-obscures] { opacity: .42; }
 .gm-timber[data-section=rear] img { height: calc(var(--gm-cell) * 1.99); }
-.gm-timber[data-inset] img { filter: drop-shadow(2px 3px 2px #24162c88); }
+.gm-timber[data-inset] img { filter: var(--gm-shade,brightness(1)) drop-shadow(1px 1px 0 #24162c78); }
 .gm-timber[data-inset]:not([data-junction]) img.gm-end-post {
   left: -22%;
   width: 110%;
@@ -249,7 +276,10 @@
   inset-block: 100% auto;
 }
 .gm-grid[data-diorama] button.gm-marker[data-kind]:has(> .pixel-sprite) > canvas {
-  filter: drop-shadow(0 -1px 0 #fff6cf9e) drop-shadow(0 1px 0 #261b30bf) drop-shadow(1px 2px 1px #271a2c80);
+  filter: var(--gm-shade,none);
+}
+.gm-grid[data-diorama] button.gm-marker[data-kind]:is([aria-pressed=true],:focus-visible,[data-map-inspected=true],[data-chosen-target]) > canvas.pixel-sprite {
+  filter: var(--gm-shade,brightness(1)) drop-shadow(0 -1px 0 #ffedac) drop-shadow(0 1px 0 #ffedac);
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-above] > .gm-marker-caption {
   inset-block: auto calc(var(--gm-cell) * var(--gm-caption-lift, 1.13));
@@ -289,11 +319,14 @@
   background:url('/environment/bedrock.png') repeat center/120px;
   z-index:var(--scene-depth);
 }
+.gm-grid[data-diorama] .gm-marker > :is(.gm-rock-bed,.gm-rails,.gm-ground-detail,.gm-edge-face,.gm-deck,.gm-bar-detail) {
+  filter: var(--gm-shade,none);
+}
 .gm-grid button.gm-marker[data-prop] > .gm-rock-bed[data-shallow] { background:none; }
 .gm-rock-bed img { position:absolute; bottom:0; height:auto; max-width:none; image-rendering:pixelated; }
 
 .gm-grid[data-grid=square][data-diorama][data-dense] button.gm-marker:is([data-prop=chest],[data-prop=cabinet],[data-prop=toolBench],[data-prop=retort],[data-prop=ledger],[data-prop=openTrunk],[data-prop=washstand],[data-prop]:hover) > .gm-prop-art {
-  filter: drop-shadow(0 -1px 0 #ffecbb70) drop-shadow(0 2px 1px #36182f91);
+  filter: var(--gm-shade,none);
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-caption-tight]:has(> .pixel-sprite) > .gm-marker-caption {
   max-width: calc(var(--gm-marker-size-x) - 2px);
@@ -336,7 +369,7 @@
 }
 .gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-kind]:has(> canvas.pixel-sprite)::before {
   inset: calc(var(--gm-anchor-y) + var(--contact-offset)) auto auto var(--gm-anchor-x);
-  width: min(100%, var(--art-width));
+  width: min(90%, calc(.76 * var(--art-width)));
   transform: translate(-50%, -50%);
 }
 
@@ -359,7 +392,6 @@
 }
 .gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind][data-obscured-actor] > canvas.pixel-sprite {
   z-index: 68;
-  filter: drop-shadow(0 1px 0 #fffada) drop-shadow(0 -1px 1px #fffada) drop-shadow(1px 2px 2px #160e2a);
 }
 .gm-workspace .gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:is(:focus-visible,:hover,[aria-pressed=true]) > canvas.pixel-sprite {
   z-index: 69;
@@ -368,5 +400,45 @@
   inset-block: auto calc(100% + var(--gm-cell)*var(--pose-overflow) + 2px);
 }
 .gm-grid[data-diorama][data-dense] button.gm-marker[data-anatomy]:has(> canvas[data-waterline])::before {
-  opacity: .48;
+  opacity: .34;
 }
+.gm-grid[data-diorama][data-dense] button.gm-marker:is([data-centered],[data-footprint=large]):has(> canvas.pixel-sprite)::before {
+  background: radial-gradient(ellipse closest-side, #21152baa, #2015296b 50%, transparent);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker:is([data-anatomy=dragon],[data-anatomy=massive],[data-anatomy=terrestrial]):has(> canvas.pixel-sprite)::before {
+  background:
+    radial-gradient(ellipse 23% 46% at 21% 50%, #191227bb, transparent),
+    radial-gradient(ellipse 23% 46% at 75% 50%, #191227bb, transparent),
+    radial-gradient(ellipse closest-side, #291a326b, transparent);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-anatomy=winged]:has(> canvas.pixel-sprite)::before {
+  opacity: .53;
+}
+
+/* The scene margin is visual overflow. Its box stays exactly the size of
+   the board so neither the scroll range nor fit-to-map includes the art. */
+.gm-desk .gm-map-scroll[data-diorama][data-surroundings],
+.gm-public-stage[data-diorama][data-surroundings] { background: #191822; }
+[data-surroundings] > .gm-grid[data-diorama][data-surface] {
+  box-shadow: none;
+  border-radius: 0;
+  outline: 1px solid #e4ddb554;
+}
+.gm-surroundings {
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+  user-select: none;
+  image-rendering: pixelated;
+}
+.gm-surroundings > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: .73;
+}
+.gm-surroundings[data-kind=cavern] > svg { opacity: .89; }
+.gm-surroundings[data-light=dim] > svg { opacity: .54; }
+.gm-surroundings[data-light=dark] > svg { opacity: .34; }
