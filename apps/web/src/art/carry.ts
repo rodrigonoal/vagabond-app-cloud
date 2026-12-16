@@ -593,8 +593,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'spark-kindled': {
-    lower: 1,
+    beside: ['shield', 'focus'],
     rest: [1, 7, 1],
+    lower: 0,
     lampBottom: 89,
     lightReach: [18, 17],
     lightDrop: 3,
