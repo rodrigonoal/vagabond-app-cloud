@@ -247,7 +247,7 @@ function usePublicScene(id: string) {
   return { scene, live }
 }
 
-function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom: number; centerRequest: number }) {
+export function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom: number; centerRequest: number }) {
   const t = translate(scene.language)
   const viewport = useRef<HTMLDivElement>(null)
   const map = useRef<HTMLElement>(null)
@@ -265,7 +265,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
   const light=useIllumination(columns,rows,scene.tokens,ground,scene.lighting)
-  const { floor, piece, clearance, gutter, contacts } = useSceneArt(scene.tokens, hex, true, scene.surface,undefined,undefined,columns,ground)
+  const { floor, piece, clearance, gutter, contacts, panes } = useSceneArt(scene.tokens, hex, true, scene.surface,undefined,undefined,columns,ground)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
   const multiplier = followed?.zoom ?? zoom
@@ -342,9 +342,9 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
         }} />}
         {surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
-        {!scene.background && floor(columns,rows)}
+        {!scene.background && floor(columns,rows,!!surroundings)}
         <GmReliefFloor ground={ground}/>
-        {!hex&&!scene.background&&<GmLightingLayer contacts={contacts} data={light} lighting={scene.lighting}/>}
+        {!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),
@@ -371,7 +371,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
           const sprite = token.sprite && <Sprite {...token.sprite} facing={hex?undefined:facing} east={token.east}/>
-          const { structure, variant, drawing, anchor, depth, obscured } = piece(token, token, !!sprite)
+          const { structure, variant, drawing, anchor, depth, obscured } = piece(token, token, !!sprite, undefined, light.emission)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
@@ -407,7 +407,7 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: row(point.y - (hex ? hexRowStep / 2 : .5)-ground.base(token,token)), width: mapCells(markerWidth), height: row(markerHeight) } as CSSProperties}>
-            {drawing || (paving || sprite && !silhouette ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={facing}>{!sprite && healthIndicator}</GmFootprintBody>
+            {drawing || (paving || sprite && !silhouette ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={sprite ? undefined : facing}>{!sprite && healthIndicator}</GmFootprintBody>
               : <div className="gm-public-marker-icon">
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}

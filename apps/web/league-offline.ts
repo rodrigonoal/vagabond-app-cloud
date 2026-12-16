@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { mapAssets } from './map-offline'
 import type { Plugin } from 'vite'
 
 const document = 'liga-ruinosa/index.html'
@@ -25,11 +25,7 @@ export function leagueOffline(): Plugin {
           for (const asset of file.viteMetadata?.importedAssets ?? []) visit(asset)
         }
         visit(entry.fileName)
-        const list = [...assets].sort()
-        const revision = createHash('sha256').update(list.map((name) => {
-          const entry = bundle[name]
-          return entry?.type === 'asset' ? entry.source.toString() : entry?.fileName ?? name
-        }).join('\n')).digest('hex').slice(0, 16)
+        const { list, revision } = mapAssets(assets, bundle)
         const worker = readFileSync(new URL('./src/ruinous-league/offline-worker.js', import.meta.url), 'utf8')
         this.emitFile({ type: 'asset', fileName: 'liga-ruinosa/sw.js',
           source: `const offlineRevision = ${JSON.stringify(revision)};\nconst offlineFiles = ${JSON.stringify(list)};\n${worker}` })

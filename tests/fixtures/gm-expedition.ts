@@ -1,9 +1,16 @@
-import { randomAppearance } from '../../packages/domain/src/appearance'
 import { gmRepresentativeHeroes } from '../../packages/domain/src/gm-generation-party'
 import { initialGmTable } from '../../packages/domain/src/gm-table'
 import { generateGmTacticalDraft } from '../../packages/domain/src/gm-tactical-draft'
 import { gmAreaCoverage } from '../../packages/domain/src/gm-area-geometry'
 import { environmentRecipes } from '../../packages/domain/src/gm-environment-recipes'
+
+// Pin the three authored examples so additions to the random appearance
+// pools cannot silently change either portable archive or the review party.
+const appearances = [
+  {trimColor:'indigo',skin:'bronze',hair:'tied',dye:'umber',eyes:'umber',beard:'braided',detail:'plain',outfit:'vest',fabric:'sun'},
+  {trimColor:'crimson',skin:'bronze',hair:'braids',dye:'sun',eyes:'azure',beard:'none',detail:'scar',outfit:'scarf',fabric:'azure'},
+  {trimColor:'plum',skin:'honey',hair:'crop',dye:'pearl',eyes:'sun',beard:'trim',detail:'plain',outfit:'medium-armor',fabric:'walnut'},
+] as const
 
 export function party() {
   const heroes = gmRepresentativeHeroes()
@@ -15,7 +22,7 @@ export function party() {
       sprite.ancestry = 'human'
       sprite.gender = 'feminine'
     }
-    sprite.appearance = randomAppearance(sprite,84+i)
+    sprite.appearance = { ...appearances[i] }
   })
   return heroes
 }

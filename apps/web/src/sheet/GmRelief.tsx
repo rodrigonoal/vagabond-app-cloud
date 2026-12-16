@@ -203,6 +203,11 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                       : 'gangway'
               const span = side ? 0.82 : near ? (delta + 0.65) * pitch : 0.68 * pitch
               const width = via === 'ladder' ? 0.42 : side ? 0.72 * pitch : 0.88
+              // Upright risers have an illustrated profile. Only flat paths
+              // and the ladder rungs can pivot in the plane of the grid.
+              const profile = side && via === 'stairs'
+              const facing = -dx * Math.sign(a - b)
+              const turn = via === 'stairs' ? 0 : side ? 90 * facing : near ? 0 : 180
               const cx = x + 0.5 + dx * 0.5
               const cy = y + 0.5 + dy * 0.5 - (side || near ? (a + b) / 2 : Math.max(a, b))
               return (
@@ -215,11 +220,12 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                   style={{
                     left: unit(cx),
                     top: unit(cy * pitch),
-                    width: unit(width),
-                    height: unit(span),
-                    transform:
-                      'translate(-50%, -50%) rotate(' + (side ? -90 * dx * Math.sign(a - b) : near ? 0 : 180) + 'deg)',
-                    backgroundImage: 'url("/environment/' + plate + '.png")',
+                    width: unit(profile ? span : width),
+                    height: unit(profile ? width : span),
+                    transform: profile
+                      ? 'translate(-50%, -50%) scaleX(' + facing + ')'
+                      : 'translate(-50%, -50%) rotate(' + turn + 'deg)',
+                    backgroundImage: 'url("/environment/' + plate + (profile ? '-side' : '') + '.png")',
                   }}
                 />
               )

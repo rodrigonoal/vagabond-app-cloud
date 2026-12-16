@@ -1,3 +1,4 @@
+import { validSources, type GmLightSource } from './light-items'
 import { gmFootprintCells } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmFootprintLayout } from './gm-footprint'
@@ -23,11 +24,14 @@ export const lightingProfiles = [
   'desert',
   'laboratory',
   'station',
+  'jungle',
 ] as const
 export const lightLevels = ['off', 'soft', 'atmospheric'] as const
 export const lightConditions = ['lit', 'dim', 'dark'] as const
 export type GmConditionLight = (typeof lightConditions)[number]
 export type GmLighting = {
+  points?: (GmPoint & { light: GmLightSource })[]
+  windows?: 'on' | 'off'
   dim?: GmPoint[]
   ambient?: GmConditionLight
   profile: (typeof lightingProfiles)[number]
@@ -51,7 +55,30 @@ const object = (a: unknown): a is Record<string, unknown> => !!a && typeof a ===
 export function validLighting(a: unknown, w: unknown = 30, h: unknown = 30): a is GmLighting {
   return (
     object(a) &&
-    Object.keys(a).every((k) => ['profile', 'level', 'ambient', 'dim'].includes(k)) &&
+    Object.keys(a).every((k) => ['profile', 'level', 'ambient', 'dim', 'windows', 'points'].includes(k)) &&
+    (a.points === undefined ||
+      (Array.isArray(a.points) &&
+        a.points.length <= 128 &&
+        typeof w === 'number' &&
+        typeof h === 'number' &&
+        a.points.every(
+          (p) =>
+            object(p) &&
+            Object.keys(p).length === 3 &&
+            typeof p.x === 'number' &&
+            Number.isInteger(p.x) &&
+            p.x >= 0 &&
+            p.x < w &&
+            typeof p.y === 'number' &&
+            Number.isInteger(p.y) &&
+            p.y >= 0 &&
+            p.y < h &&
+            validSources([p.light]) &&
+            object(p.light) &&
+            p.light.id === 'fixture' &&
+            p.light.slot === undefined,
+        ))) &&
+    (a.windows === undefined || a.windows === 'on' || a.windows === 'off') &&
     (a.dim === undefined ||
       (typeof w === 'number' &&
         typeof h === 'number' &&

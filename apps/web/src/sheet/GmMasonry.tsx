@@ -1,3 +1,5 @@
+import { GmEmission } from './GmEmission'
+import type { Emission } from './gm-emission'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import type { GmSurface } from '@vagabond/domain/gm-table'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
@@ -12,13 +14,14 @@ import { sceneDepth } from './gm-environment'
 type MasonryToken = Pick<GmToken, 'id' | 'scenery' | 'surface' | 'spellIce' | 'terrain' | 'symbol' | 'mapRole'
   | 'doorway' | 'x' | 'y' | 'width' | 'height' | 'footprint'> & { kind: string }
 
-export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>) {
+export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>, stoneHall = false) {
   const rails = new Map<string, 'fence' | 'palisade'>()
   const props=new Map<NonNullable<MasonryToken['scenery']>,GmPoint>()
   let cutaway=false
   const materials = new Map<string,GmSurface>()
   const decks = new Map<string, number>()
   const openings = new Set<string>()
+  const owners = new Map<string,number>()
   const occupied = new Set<string>()
   const pieces = new Map<number, { doorway?:GmToken['doorway']; type: 'wall' | 'arch' | 'door'; points: GmPoint[] }>()
   for (const token of tokens) {
@@ -38,10 +41,14 @@ export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoi
     if (!gate && (!solid || token.mapRole === 'obstacle')) continue
     const points = gmFootprintCells({ ...token, x: 0, y: 0 })
     pieces.set(token.id, { doorway:token.doorway, type: gate ? solid ? 'door' : 'arch' : 'wall', points })
-    for (const {x, y} of points) (gate ? openings : occupied).add(`${position.x+x},${position.y+y}`)
+    for (const {x,y} of points) {
+      const cell=(position.x+x)+','+(position.y+y)
+      if(!gate)owners.set(cell,token.id)
+      ;(gate ? openings : occupied).add(cell)
+    }
   }
-  const masonry = props.has('cellBars')||props.has('pennant')||props.has('statue')||props.has('riverOne')||props.has('starOwl')||props.has('fiveLintel')
-  return { pieces, occupied, openings, rails, decks, materials, props, cutaway, masonry }
+  const masonry = stoneHall||props.has('cellBars')||props.has('pennant')||props.has('statue')||props.has('riverOne')||props.has('starOwl')||props.has('fiveLintel')
+  return { pieces, owners, occupied, openings, rails, decks, materials, props, cutaway, masonry, stoneHall }
 }
 
 // Join a pair of materials along their exposed runs, including after a drag.
@@ -52,7 +59,7 @@ const seams = [
 ] as const
 export function GmMaterialEdges({layout,board,pitch=1}:{
   layout:ReturnType<typeof masonryLayout>
-  board:{columns:number;rows:number;surface?:GmSurface}
+  board:{columns:number;rows:number;surface?:GmSurface;extended?:boolean}
   pitch?:number
 }) {
   const plan=landscape(layout,board)
@@ -80,25 +87,77 @@ export function GmMaterialEdges({layout,board,pitch=1}:{
   return <>{ground}<div className="gm-material-edges" aria-hidden="true">{images}</div></>
 }
 
-export function GmMasonry({ layout, id, point, pitch = 1, focus = [], bar }: {
-  layout: ReturnType<typeof masonryLayout>; id: number; point: GmPoint; pitch?: number; focus?: GmPoint[]; bar?: GmPoint
-}) {
-  const piece = layout.pieces.get(id)
-  if (!piece) return null
-  const { occupied, openings } = layout
-  if (pitch < 1) return <>{piece.points.map(({ x, y }) => {
-    const col = point.x + x, row = point.y + y
+// The painter and the light film share exactly the same panel positions,
+// including inset walls, joined markers and the bay occupied by the sign.
+function wallSection(layout:ReturnType<typeof masonryLayout>,col:number,row:number) {
+  const {occupied,openings}=layout
     const wall = (dx: number, dy: number) => occupied.has(`${col+dx},${row+dy}`)
     const joins = (dx: number, dy: number) => wall(dx,dy) || openings.has(`${col+dx},${row+dy}`)
     const across = joins(-1,0) || joins(1,0)
     const along = joins(0,-1) || joins(0,1)
+    const inset = row === 1 && wall(0,-1) && (wall(-1,0) || wall(1,0))
+    const rear = across && (row === 0 || inset || row === 1 && !joins(0,-1))
+    const exposed = (dx: number) => wall(dx,0) &&
+      !(row === 0 && wall(dx,1) && (wall(dx-1,1) || wall(dx+1,1)))
+    const deep = (dx:number) => row>1 && wall(dx,1) && (wall(dx-1,1)||wall(dx+1,1)) &&
+      (wall(dx-1,0)||wall(dx+1,0))
+    return {wall,joins,across,along,inset,rear,exposed,deep}
+}
+function wallBays(layout:ReturnType<typeof masonryLayout>,col:number,row:number,bar?:GmPoint,first=true) {
+    const {exposed,deep,rear}=wallSection(layout,col,row)
+    let length=1
+    if(first)while(exposed(length)&&!deep(length))length++
+    const count = Math.max(1,Math.round(length / (layout.masonry?2:3)))
+    const sign = rear && bar && bar.x >= col && bar.x < col + length
+      ? Math.min(count-1,Math.floor((bar.x-col+.5) * count/length)) : -1
+    const span = length / count
+    const image=(i:number)=>layout.masonry ? rear ? i%3 ? 'rampart':'lancet' : 'cap' : rear ? i%2 && i!==sign ? 'oak-window' : 'oak-bay' : 'oak-sill'
+    return {count,sign,span,image}
+}
+export function wallWindows(layout:ReturnType<typeof masonryLayout>,tokens:MasonryToken[],bar?:GmPoint){
+  const sections=new Map<string,number>()
+  for(const token of tokens){
+    const piece=layout.pieces.get(token.id)
+    if(piece?.type!=='wall'||token.y>1)continue
+    for(const {x,y} of piece.points)if(y+token.y<=1)sections.set((x+token.x)+','+(y+token.y),token.id)
+  }
+  const windows:{id:number;x:number;y:number;fixture?:'sconce'|'lantern'}[]=[]
+  for(const key of sections.keys()){
+    const [col,row]=key.split(',').map(Number)
+    const {rear,exposed}=wallSection(layout,col,row)
+    if(!rear||!exposed(0))continue
+    const {joins,along}=wallSection(layout,col,row)
+    const post=(dy:number)=>joins(0,dy)&&!joins(-1,dy)&&!joins(1,dy)
+    if((bar||layout.stoneHall)&&along&&(!joins(-1,0)||!joins(1,0)||post(-1)||post(1)))
+      windows.push({id:sections.get(key)!,x:col+.45,y:row+.78,fixture:'sconce'})
+    if(exposed(-1))continue
+    const {count,span,image}=wallBays(layout,col,row,bar)
+    for(let i=0;i<count;i++){
+      if(image(i)!=='oak-window'&&image(i)!=='lancet')continue
+      const x=col+(i+.5)*span
+      const id=sections.get(Math.floor(x)+','+row)
+      if(id!==undefined)windows.push({id,x,y:row+.78})
+    }
+  }
+  return windows
+}
+
+
+export function GmMasonry({ emission, layout, id, point, pitch = 1, focus = [], bar }: {
+  emission?:ReadonlyMap<number,Emission>
+  layout: ReturnType<typeof masonryLayout>; id: number; point: GmPoint; pitch?: number; focus?: GmPoint[]; bar?: GmPoint
+}) {
+  const piece = layout.pieces.get(id)
+  if (!piece) return null
+  const { occupied } = layout
+  if (pitch < 1) return <>{piece.points.map(({ x, y }) => {
+    const col = point.x + x, row = point.y + y
+    const {wall,joins,across,along,inset,rear,exposed,deep}=wallSection(layout,col,row)
     // A post terminates a run or braces a narrow return. Interior
     // cells of a thick wing are continuous sills, not junctions.
     const returnAt = (dy:number) => joins(0,dy) && !joins(-1,dy) && !joins(1,dy)
     const corner = across && along && (!joins(-1,0) || !joins(1,0) || returnAt(-1) || returnAt(1))
     const side = piece.type!=='wall' && piece.points.length>1 ? piece.points.some(p=>p.y>0) : along && !across
-    const inset = row === 1 && wall(0,-1) && (wall(-1,0) || wall(1,0))
-    const rear = across && (row === 0 || inset || row === 1 && !joins(0,-1))
     const style = { left: cells(x), top: cells(y*pitch), zIndex: sceneDepth(row, 1, 'object') }
     const obscures = (width: number, rows: number, offset = 0) => focus.some(p =>
       p.x + 1 > col + offset && p.x < col + offset + width && p.y < row && row-p.y <= rows) || undefined
@@ -127,24 +186,15 @@ export function GmMasonry({ layout, id, point, pitch = 1, focus = [], bar }: {
     if (startRail) while (vertical(rail)) rail++
     const sections = Math.max(1, Math.round(rail / 5))
     // Keep only exposed panels where a deeper wing projects into the room.
-    const exposed = (dx: number) => wall(dx,0) &&
-      !(row === 0 && wall(dx,1) && (wall(dx-1,1) || wall(dx+1,1)))
     if (!exposed(0)) return null
     // Fill the top of solid wings with their continuous material.
     // Only the last exposed course needs a sill or end posts.
-    const deep = (dx:number) => row>1 && wall(dx,1) && (wall(dx-1,1)||wall(dx+1,1)) &&
-      (wall(dx-1,0)||wall(dx+1,0))
     if (deep(0)) return <span key={x+','+y} className="gm-wall-core" aria-hidden="true"
       style={{...style,backgroundImage:'url("/environment/'+(layout.masonry?'bedrock':'wood')+'.png")',
         backgroundPosition:cells(-col)+' '+cells(-row*pitch)}}/>
     const first = !side && (!exposed(-1)||deep(-1))
     if (!first && !startRail && !corner) return null
-    let length = 1
-    if (first) while (exposed(length) && !deep(length)) length++
-    const count = Math.max(1,Math.round(length / (layout.masonry?2:3)))
-    const sign = rear && bar && bar.x >= col && bar.x < col + length
-      ? Math.min(count-1,Math.floor((bar.x-col+.5) * count/length)) : -1
-    const span = length / count
+    const {count,sign,span,image}=wallBays(layout,col,row,bar,first)
     return <span key={x+','+y} aria-hidden="true" className="gm-timber"
       data-section={side ? 'side' : rear ? 'rear' : 'low'}
       data-corner={corner || undefined} data-inset={inset || undefined} data-east={inset && !joins(1,0) || undefined}
@@ -153,14 +203,21 @@ export function GmMasonry({ layout, id, point, pitch = 1, focus = [], bar }: {
       {side && Array.from({length:sections}, (_,i) =>
         <img key={i} alt="" data-obscures={obscures(1,1)} src={layout.masonry?'/environment/cap.png':'/environment/oak-side.png'}
           style={{ top: cells((i*rail/sections - .04)*pitch), height: cells((rail/sections + .2)*pitch) }} />)}
-      {first && Array.from({length:count}, (_,i) =>
-        <img key={i} alt="" data-obscures={obscures(span,rear ? 3 : 1,i*span)} src={`/environment/${layout.masonry ? rear ? i%3 ? 'rampart':'lancet' : 'cap' : rear ? i%2 && i!==sign ? 'oak-window' : 'oak-bay' : 'oak-sill'}.png`}
-          style={{ left: cells(i*span), width: `calc(${cells(span)} + 1px)` }} />)}
+      {first && Array.from({length:count}, (_,i) => {
+        const owner=layout.owners.get(Math.floor(col+(i+.5)*span)+','+row)??id
+        const paneStyle={ left: cells(i*span), width: `calc(${cells(span)} + 1px)` }
+        const faded=obscures(span,rear ? 3 : 1,i*span)
+        return [
+          <img key={i} alt="" data-obscures={faded} src={`/environment/${image(i)}.png`} style={paneStyle} />,
+          (image(i)==='lancet'||image(i)==='oak-window')&&
+            <GmEmission key={'mask'+i} name={image(i)} style={paneStyle} obscures={faded} emission={emission?.get(owner)}/>
+        ]
+      })}
       {first && sign >= 0 &&
         <img className="gm-ale-sign" style={{ left: cells((sign+.5)*span) }}
           alt="" src="/environment/ale-sign.png" />}
       {corner && !layout.masonry && <img alt="" className="gm-end-post" data-obscures={obscures(1,rear ? 3 : 2)} src="/environment/oak-post.png" />}
-      {bar && rear && corner && <img className="gm-sconce" alt="" src="/environment/sconce.png" />}
+      {(bar || layout.stoneHall) && rear && corner && <><img className="gm-sconce" alt="" src="/environment/sconce.png" /><GmEmission name="sconce" emission={emission?.get(id)}/></>}
     </span>
   })}</>
   return <>{piece.points.map(({ x, y }) => {

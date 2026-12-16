@@ -99,10 +99,14 @@ export function monsterAnatomy(id: string) {
 function axis(facing?: GmFacing) {
   return facing === 'north' ? 1 : facing === 'south' ? 2 : 0
 }
+export function hasVerticalPoses(id?: string) {
+  return !!id && Array.isArray(registrations[id]?.heights)
+}
+
 export function monsterPlate(id: string, facing?: GmFacing) {
   const shape = registrations[id]
   if (!shape) return
-  if (axis(facing) && typeof shape.heights !== 'number') return 'facings/' + id + '-' + facing
+  if (axis(facing) && hasVerticalPoses(id)) return 'facings/' + id + '-' + facing
   if (shape.sidePlate) return 'facings/' + id + '-west'
 }
 

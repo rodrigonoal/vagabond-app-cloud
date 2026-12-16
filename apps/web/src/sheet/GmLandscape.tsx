@@ -1,14 +1,22 @@
 import { useId } from 'react'
+import { continueContour, extent } from './gm-perimeter'
+import { washes } from './gm-environment'
 import type { GmSurface } from '@vagabond/domain/gm-table'
 import type { masonryLayout } from './GmMasonry'
 
 type Layout = ReturnType<typeof masonryLayout>
-type Board = { columns: number; rows: number; surface?: GmSurface }
+type Board = { columns: number; rows: number; surface?: GmSurface; extended?: boolean }
 type Point = [number, number]
 
 // Trace only the exposed sides of the union, including inner loops. Round
 // joins between consecutive cell centres without changing any footprint.
-export function outline(w: number, h: number, inside: (x: number, y: number) => boolean, soft = false) {
+export function outline(
+  w: number,
+  h: number,
+  inside: (x: number, y: number) => boolean,
+  soft = false,
+  extension?: 'straight' | 'organic',
+) {
   const edges = new Map<number, number[]>()
   function edge(a: number, b: number) {
     const run = edges.get(a)
@@ -29,7 +37,7 @@ export function outline(w: number, h: number, inside: (x: number, y: number) => 
   let d = ''
   for (const start of edges.keys()) {
     let v = start
-    const points: Point[] = []
+    let points: Point[] = []
     do {
       const next = edges.get(v)!
       points.push([v % stride, Math.floor(v / stride)])
@@ -48,6 +56,7 @@ export function outline(w: number, h: number, inside: (x: number, y: number) => 
         points[i] = [(a + 2 * x + c) / 4, (b + 2 * y + d) / 4]
       }
     }
+    if (extension) points = continueContour(points, w, h, extension === 'straight')
     const mid = (i: number) => {
       const [x, y] = points[i],
         [u, v] = points[(i + 1) % points.length]
@@ -152,9 +161,9 @@ const colours: Partial<Record<GmSurface, string>> = {
 export function landscape(
   layout: Layout,
   board: Board,
-): { base: GmSurface; layers: GmSurface[]; rail?: Rails; vertical?: boolean } | undefined {
+): { base: GmSurface; layers: GmSurface[]; rail?: Rails; vertical?: boolean; plain?: boolean } | undefined {
   const { surface, columns: w, rows: h } = board
-  if (!surface || !layout.materials.size) return
+  if (!surface) return
   const layers = new Set(layout.materials.values())
   const wet = (x: number, y: number) => layout.materials.get(x + ',' + y) === 'sea'
   if (
@@ -172,7 +181,8 @@ export function landscape(
   const track = layers.has('dirt') && (surface === 'grass' || surface === 'snow')
   const coastal = layers.has('sea') && ['snow', 'ice', 'frost', 'planks'].includes(surface)
   const shore = layers.has('water') && (surface === 'sand' || surface === 'grass' || surface === 'dirt')
-  if (!road && !track && !cliffs && !coastal && !shore) return
+  if (!road && !track && !cliffs && !coastal && !shore)
+    return board.extended ? { base: surface, layers: [...layers], plain: true } : undefined
   return { base: surface, layers: [...layers].sort((a, b) => Number(a === 'stone') - Number(b === 'stone')) }
 }
 // Use a common origin, repeat length and wash on both sides of the grid.
@@ -180,12 +190,21 @@ export function TerrainPatterns({
   materials,
   prefix,
   cutaway = false,
+  plain = false,
 }: {
   materials: GmSurface[]
   prefix: string
   cutaway?: boolean
+  plain?: boolean
 }) {
   return [...new Set(materials)].map((s) => {
+    if (plain)
+      return (
+        <pattern key={s} id={prefix + '-' + s} width="4" height="4" patternUnits="userSpaceOnUse">
+          <image href={'/environment/' + s + '.png'} width="4" height="4" preserveAspectRatio="none" />
+          <rect width="4" height="4" fill={washes[s]} />
+        </pattern>
+      )
     const n = s === 'sea' ? 8 : s === 'wood' || s === 'planks' ? 5 : 6
     return (
       <pattern key={s} id={prefix + '-' + s} width={n} height={n} patternUnits="userSpaceOnUse">
@@ -226,6 +245,7 @@ export function GmLandscape({
   const prefix = useId().replace(/:/g, '')
   const paint = (s: GmSurface) => 'url(#' + prefix + '-' + s + ')'
   const { base, layers, rail } = plan
+  const area = board.extended ? extent(w, h) : { width: w, height: h }
   const at = (x: number, y: number) => layout.materials.get(x + ',' + y)
   // Carry the cut edge around the vertical returns at chamber mouths.
   const returns = []
@@ -268,68 +288,93 @@ export function GmLandscape({
   return (
     <svg
       className="gm-landscape"
+      style={board.extended ? { overflow: 'visible' } : undefined}
       data-hull={!!rail || undefined}
       aria-hidden="true"
       viewBox={'0 0 ' + w + ' ' + h}
       preserveAspectRatio="none"
     >
       <defs>
-        <TerrainPatterns materials={[base, ...layers]} prefix={prefix} cutaway={cutaway} />
-      </defs>
-      <rect width={w} height={h} fill={cutaway && base === 'stone' ? '#777997' : paint(base)} />
-      {layers.includes('sea') &&
-        Array.from({ length: w }, (_, x) => layout.materials.get(x + ',' + (h - 1))).every((m) => m === 'sea') && (
-          <path d={'M0 ' + h + 'H' + w} stroke={paint('sea')} strokeWidth={0.52} />
+        {board.extended && (
+          <clipPath id={prefix + '-bounds'}>
+            <rect {...area} />
+          </clipPath>
         )}
-      {rail ? (
-        <g transform={plan.vertical ? 'translate(0 ' + h + ') rotate(-90)' : undefined}>
-          <Bulwarks rail={rail} wood={paint('wood')} gate={layout.props.get('gangway')?.x} />
-          {[...layout.materials.values()].includes('water') && (
-            <rect width={plan.vertical ? h : w} height={plan.vertical ? w : h} fill="#0087b7" opacity=".44" />
+        <TerrainPatterns materials={[base, ...layers]} prefix={prefix} cutaway={cutaway} plain={plan.plain} />
+      </defs>
+      <g clipPath={board.extended ? 'url(#' + prefix + '-bounds)' : undefined}>
+        <rect {...area} fill={cutaway && base === 'stone' ? '#777997' : paint(base)} />
+        {!board.extended &&
+          layers.includes('sea') &&
+          Array.from({ length: w }, (_, x) => layout.materials.get(x + ',' + (h - 1))).every((m) => m === 'sea') && (
+            <path d={'M0 ' + h + 'H' + w} stroke={paint('sea')} strokeWidth={0.52} />
           )}
-        </g>
-      ) : (
-        layers.map((s) => {
-          const edge =
-            s === 'sea' || s === 'water'
-              ? '#bce1dc'
-              : s === 'stone'
-                ? '#3b466b'
-                : s === 'dirt'
-                  ? '#a89763'
-                  : s === 'cobblestone'
-                    ? '#5e6880'
-                    : undefined
-          const d = outline(
-            w,
-            h,
-            (x, y) => {
-              if (at(x, y)) return at(x, y) === s
-              if (
-                s === 'cobblestone' &&
-                [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].filter((n) => n === s).length >= 2
-              )
-                return true
-              if (s === 'snow' && base === 'frost' && !layers.includes('sea'))
-                return !(
-                  (at(x - 1, y) === 'cobblestone' || at(x + 1, y) === 'cobblestone') &&
-                  at(x, y + 1) === 'cobblestone'
+        {rail ? (
+          <g transform={plan.vertical ? 'translate(0 ' + h + ') rotate(-90)' : undefined}>
+            <Bulwarks rail={rail} wood={paint('wood')} gate={layout.props.get('gangway')?.x} />
+            {[...layout.materials.values()].includes('water') && (
+              <rect
+                {...(board.extended
+                  ? plan.vertical
+                    ? { x: -(area.height - h) / 2, y: -(area.width - w) / 2, width: area.height, height: area.width }
+                    : area
+                  : { width: plan.vertical ? h : w, height: plan.vertical ? w : h })}
+                fill="#0087b7"
+                opacity=".44"
+              />
+            )}
+          </g>
+        ) : (
+          layers.map((s) => {
+            const edge =
+              s === 'sea' || s === 'water'
+                ? '#bce1dc'
+                : s === 'stone'
+                  ? '#3b466b'
+                  : s === 'dirt'
+                    ? '#a89763'
+                    : s === 'cobblestone'
+                      ? '#5e6880'
+                      : undefined
+            const d = outline(
+              w,
+              h,
+              (x, y) => {
+                if (at(x, y)) return at(x, y) === s
+                if (
+                  s === 'cobblestone' &&
+                  [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].filter((n) => n === s).length >= 2
                 )
-              // Continue ground under furnishings. Never fill gaps in water or walls.
-              if (s === 'dirt' || s === 'ice')
-                return (at(x - 1, y) === s && at(x + 1, y) === s) || (at(x, y - 1) === s && at(x, y + 1) === s)
-              return s === 'frost' && base === 'planks' && y < (layout.props.get('gangway')?.y ?? 0) + 1
-            },
-            s === 'dirt' || s === 'water',
-          )
-          return (
-            <g key={s} opacity={s === 'ice' ? 0.32 : 1}>
-              {edge && <path d={d} fill="none" stroke={edge} strokeWidth={s === 'dirt' ? 0.48 : 0.23} opacity={0.75} />}
-              <path d={d} fill={paint(s)} fillRule="evenodd" />
-            </g>
-          )
-        })
-      )}
+                  return true
+                if (s === 'snow' && base === 'frost' && !layers.includes('sea'))
+                  return !(
+                    (at(x - 1, y) === 'cobblestone' || at(x + 1, y) === 'cobblestone') &&
+                    at(x, y + 1) === 'cobblestone'
+                  )
+                // Continue ground under furnishings. Never fill gaps in water or walls.
+                if (s === 'dirt' || s === 'ice')
+                  return (at(x - 1, y) === s && at(x + 1, y) === s) || (at(x, y - 1) === s && at(x, y + 1) === s)
+                return s === 'frost' && base === 'planks' && y < (layout.props.get('gangway')?.y ?? 0) + 1
+              },
+              s === 'dirt' || s === 'water',
+              board.extended
+                ? layers.includes('cobblestone') ||
+                  (layers.includes('planks') && !layers.includes('sea') && !layers.includes('water'))
+                  ? 'straight'
+                  : 'organic'
+                : undefined,
+            )
+            return (
+              <g key={s} opacity={s === 'ice' ? 0.32 : 1}>
+                {edge && !plan.plain && (
+                  <path d={d} fill="none" stroke={edge} strokeWidth={s === 'dirt' ? 0.48 : 0.23} opacity={0.75} />
+                )}
+                <path d={d} fill={paint(s)} fillRule="evenodd" />
+              </g>
+            )
+          })
+        )}
+      </g>
       {returns}
     </svg>
   )

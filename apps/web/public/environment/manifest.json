@@ -113,7 +113,7 @@
       "ironGate": {
         "width": 136,
         "height": 107,
-        "sha": "af83fc6ffd99fc28139376d1c3671ac55684111ecffe690877c579e311e52b75"
+        "sha": "52b5ff5dacd30f2af434c776109d02be63d2fcb83f3037592db2f2f80d14db0e"
       },
       "cellBars": {
         "width": 92,
@@ -133,12 +133,12 @@
       "crypt": {
         "width": 133,
         "height": 142,
-        "sha": "3e845835a498b6bd0c0ee6f8770b9918b9558bdf34d7a3733b430b13556b9a4f"
+        "sha": "3613ba0482915ad277695055a160487561916c2c51fb5e1ec12d222ed813faae"
       },
       "cottage": {
         "width": 156,
         "height": 140,
-        "sha": "7f33b1298dde6971863fe0feb04f8f2069a806775f8e615237e2ba84b287ae97"
+        "sha": "d396ec78ea14c5af1e7d343cb7c19be7808fd92d8a9d6d2bc3266d45c018a767"
       },
       "garden": {
         "width": 90,
@@ -168,12 +168,12 @@
       "butte": {
         "width": 132,
         "height": 138,
-        "sha": "ebf7b9a2d2c1b6984a503c9275f1a21f86de428de14a5eef9d252917874b8cf5"
+        "sha": "2378a16b33d0866d326c974e2c5239cb81f067efd3a8857ee3dbb442620fdcbc"
       },
       "ridge": {
         "width": 146,
         "height": 145,
-        "sha": "ae5956c95c697cd81735900e68270ca1f16fd9cb694912f569b365e5f15545ab"
+        "sha": "d8c8589068937cd2390356b03595e9b8b35b92bb03d4b6b95c92c4646c0c5d80"
       }
     }
   },
@@ -194,7 +194,7 @@
       "tracks": {
         "width": 144,
         "height": 84,
-        "sha": "ecaf29935423401c50f0bb16e192e6d00638b683eb950f7e2a8b7ea4f18109e4"
+        "sha": "2ac1c7576a5e499dad8a6b02bf1edf0eba713af1801c1c35f0c1768608094358"
       },
       "canopy": {
         "width": 132,
@@ -254,12 +254,12 @@
       "monolith": {
         "width": 149,
         "height": 154,
-        "sha": "27a2776fd3e66c330168789a00da965c9036250fa9aa7148d8b86902fbe23e8c"
+        "sha": "154858a6902951c4215347d9f99996ae9071d42a6d424dfa584edda714332616"
       },
       "colossus": {
         "width": 144,
         "height": 119,
-        "sha": "00034669ba0cfdb8f3f4ce0cb83b66fa0d5f04b58a0de5564b0b318467919786"
+        "sha": "27e0893a7713a0b3ebda9feab0ef107b67f786b6a4bc9eaa2accda2dc20a6e93"
       }
     }
   },
@@ -270,12 +270,12 @@
       "vardo": {
         "width": 143,
         "height": 128,
-        "sha": "9901f80eeacd390c4c28ba5fbf49a3bf42d2317ffe4dee8dc95f39d43388c51b"
+        "sha": "8157d47186e65dc2296f802a628df474c4d069b68fb8aebd93717adef2862af5"
       },
       "horseLine": {
         "width": 138,
         "height": 106,
-        "sha": "da156b2ad201994fe2b00da1f0aa998fb249178eba392693347fcfd11a01fcee"
+        "sha": "7af90c5b410c8d1a0edc083b87e14f581d1551a8b6244f6bcd694c69ab585ecc"
       },
       "bigTop": {
         "width": 192,
@@ -290,7 +290,7 @@
       "trapeze": {
         "width": 137,
         "height": 123,
-        "sha": "d376207bd2c787bbdd1fbae345cdc1ac167fe9a5db57257fa694a86f261c1320"
+        "sha": "c1bbd7545407afda03331dd2b4ea4d024e2d2f539c0765c599788c7afd1e2f6d"
       },
       "hoops": {
         "width": 64,
@@ -335,7 +335,7 @@
       "breach": {
         "width": 141,
         "height": 87,
-        "sha": "37c2d862ab7fd9e1c6c7652a70ab0f896276cc17e6636edfbe2519087f4e9000"
+        "sha": "5743b4110b611437864b4605ba93ced1c3266e7c51a4d8a2a5e99d0f87b28d2f"
       },
       "circusRing": {
         "width": 204,
@@ -345,7 +345,7 @@
       "windfall": {
         "width": 159,
         "height": 95,
-        "sha": "3752f095080bf4ebbe1c6dd0d318d8b4759ce219275a945a450b54b81cbd9c98"
+        "sha": "57910dbe9292caf6253b62a601647e4c30df3b04a4332a10c2e93c447b9e2375"
       }
     }
   },
@@ -486,6 +486,118 @@
       }
     }
   },
+  "aspect": {
+    "source": "9ea310e94cd704ee576c0b860823683d4f0856516dc6b1711dc90c6397b9e8c1",
+    "prompt": "e489ff2a03dc94b95c0ee74babeedebbf0fa58783c2f095be9293533867c57ea",
+    "plates": {
+      "bookshelf-side": {
+        "width": 49,
+        "height": 90,
+        "sha": "2f95b2201de3865745095ff60c41ece814b178ec623101064de9f2db036f6f26"
+      },
+      "bookshelf-back": {
+        "width": 73,
+        "height": 90,
+        "sha": "a05a78badce4126ad9c234825d8ca02f150569fb651a3d0725cad3439a9bb2b2"
+      },
+      "cabinet-side": {
+        "width": 52,
+        "height": 88,
+        "sha": "e17247ff4f985c01123816b478bc99931007977d4176158ec47411def36b476e"
+      },
+      "cabinet-back": {
+        "width": 73,
+        "height": 88,
+        "sha": "a56c072ca26e52d42d9e60281896269d33054910dc31cc905c57c24884bbf2ed"
+      },
+      "tent-side": {
+        "width": 100,
+        "height": 94,
+        "sha": "acf23942b45d7c8b13b478d9116ac9a06329b818156a521a271aa3fd6715027e"
+      },
+      "tent-back": {
+        "width": 100,
+        "height": 94,
+        "sha": "bc57e58204ba96ee6ace4850c25372b51012be44fec6689cca3223099b83d5ee"
+      },
+      "counter-back": {
+        "width": 88,
+        "height": 48,
+        "sha": "77cc110ec7bd6c81f5308747b1dd206b9e459997d059e748e89a87f318ac0a01"
+      },
+      "plushSeat-back": {
+        "width": 84,
+        "height": 68,
+        "sha": "ede84968e5112bd31cbabc542422130c11a5aba509476e3526a24802eb48ba78"
+      },
+      "plushSeat-side": {
+        "width": 47,
+        "height": 68,
+        "sha": "ce8e49254b09fe592f1bca8a9741f3d96d299009834076b3a7e5e32310ea4cef"
+      },
+      "stoneSteps-side": {
+        "width": 92,
+        "height": 68,
+        "sha": "e878e3f4ab0d17cd4d9051cb378315c0f263241cb6529737ea7c08443e0e33b8"
+      },
+      "stairs-side": {
+        "width": 85,
+        "height": 50,
+        "sha": "c0ba49e0c70002b6420bcb204181fc887b9f0cff8c5b152ff7a23f02bb4a2dc8"
+      }
+    }
+  },
+  "orthographic": {
+    "source": "ce2dea38412487630a58fae2d9a2924e038f9250533f62efdb316f331ad4d54e",
+    "prompt": "e54ddbaf31013af7c3fcc00a7d299d899253494648cd959af4643f43d00adf70",
+    "plates": {
+      "table": {
+        "width": 76,
+        "height": 38,
+        "sha": "db6711f756bad23496472a18f86e7709985173da4daa6ec7671b284d3b3d91cd"
+      },
+      "table-end": {
+        "width": 35,
+        "height": 62,
+        "sha": "755fea4ed4f87f921d8e5075af4128a051c589752fbedbd0b70d2b88afab1428"
+      },
+      "crate": {
+        "width": 64,
+        "height": 71,
+        "sha": "709c720dbf7cb17e93d41e2ea38ad777042bc2c1a56c46e818284d89c7e45102"
+      },
+      "counter": {
+        "width": 88,
+        "height": 48,
+        "sha": "cafd4d2a6f2a0c454da3cb231da1877cbc42a1feb0d82f01a8e9b7cc35009af2"
+      },
+      "bar-end": {
+        "width": 32,
+        "height": 77,
+        "sha": "cabc8c5c56d83b5fef3e7085dbe1d38180a9d26b4c9e0ff2535e00cd29d61341"
+      },
+      "bench-end": {
+        "width": 25,
+        "height": 58,
+        "sha": "4a09101d6e2a8cf9abd7b14cdbd7bd91035da18e39c0c6328e5634a55c977083"
+      },
+      "bed": {
+        "width": 76,
+        "height": 51,
+        "sha": "0dbc6953e6b521dd935ced266085443e6e9c45c15b17eed605458e955f93c7f1"
+      },
+      "bed-end": {
+        "width": 42,
+        "height": 72,
+        "sha": "d889799e91ae7215c8ea6ec0a7b3f2b69a5d3e495727f86e4193dc2cd3bba7ac"
+      },
+      "chair": {
+        "width": 27,
+        "height": 40,
+        "sha": "56f3282dbe60fbae35b4bd5fdfefe3986bf8f52a0aa28119658d1185e6cff197"
+      }
+    }
+  },
   "taproom": {
     "source": "214a03c4f50cdc5ad1b9490034308f8346b415869198dd8f7b11c2ba04ad9b9a",
     "prompt": "fdbd2154903d9af058b76a4ee9159382b442dea8ee928edf9c4da4de9e405fe6",
@@ -516,19 +628,14 @@
         "sha": "6f6525a0e3d8b9b21e7998f43781292f9ad8266963fdc836e20aa2c8ecfb7924"
       },
       "feast-end": {
-        "width": 53,
-        "height": 74,
-        "sha": "ddb6ce0920f1c066b169960671a0f5e3a5361f1a4f149b1139dfa09d1e1ca9af"
+        "width": 35,
+        "height": 64,
+        "sha": "6420b9bec58c520e39cc0e8cc683de8152b5117857cb4b482124ec0c0157a8b3"
       },
       "feast": {
         "width": 76,
         "height": 39,
         "sha": "7679a4507d74b11ff63b880d9b18df3113c2d4aaa8f08359ce25b42ddef1cf2a"
-      },
-      "bar-end": {
-        "width": 46,
-        "height": 76,
-        "sha": "8f609796823f9774f048067c06049df1fd57097b1b3beb6ae659f1d36c96d4a3"
       },
       "lantern": {
         "width": 42,
@@ -593,21 +700,6 @@
     "source": "1769f4b9ab6370bc239aeb5cabeb2fcc93d8b7bcf04157f1da8d8460977d8f66",
     "prompt": "5120e392a5cce49d241b882925c23fcfea9fff34b8b159ea5d5a664f207ffed4",
     "plates": {
-      "table": {
-        "width": 60,
-        "height": 43,
-        "sha": "b93da6fc327eca1206d3b7c65a5badf1bd1325e0a448b8c2052a894bf338781e"
-      },
-      "chair": {
-        "width": 29,
-        "height": 38,
-        "sha": "eeb5623035240b45360c0a3946e3ebfd797a7f8b5a9354c535daf4e81341f684"
-      },
-      "bed": {
-        "width": 68,
-        "height": 51,
-        "sha": "f3d27b8f95fd0890886e45b10c4d844b76e98e23f0a9085cce08c402fd792e6c"
-      },
       "palisade": {
         "width": 14,
         "height": 52,
@@ -643,11 +735,6 @@
         "width": 76,
         "height": 27,
         "sha": "71e2462579486f3e67e6ca6f346fb387edd6fe43743dd2e91eaf2f05042f64f1"
-      },
-      "counter": {
-        "width": 88,
-        "height": 48,
-        "sha": "2d784da178eced5ed2582d16c880bc64eec87b3a131cc28458f9eedd0995c4cb"
       },
       "arch": {
         "width": 64,
@@ -776,11 +863,6 @@
         "width": 64,
         "height": 52,
         "sha": "a9866e6d71d292436eb6ec028f11515ed9ab9de3d721efe491142e95420d0aad"
-      },
-      "crate": {
-        "width": 64,
-        "height": 62,
-        "sha": "b063d5d3e370df4fb7436fba40c9a9db7c0f89389976eef8ab21c5eafaf1810b"
       }
     }
   },

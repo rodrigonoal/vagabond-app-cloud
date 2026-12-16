@@ -98,6 +98,10 @@ function swamp(p: Plan) {
       if (!bank(x, y) && !dock(x, y)) place('reeds', x, y)
     }
   }
+  // Cap the existing timber landings without extending them over water.
+  for (const [x, y] of [[north, 1], [south, h - 3]]) {
+    if ([y, y + 1].every(v => dock(x, v) && !bank(x, v))) place('footbridge', x, y, 'free')
+  }
   region((x, y) => !bank(x, y) && !dock(x, y), 'water', 'water')
   region((x, y) => dock(x, y) && !bank(x, y), 'planks', undefined)
 }

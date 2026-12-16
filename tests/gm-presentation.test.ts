@@ -5,7 +5,7 @@ import {
 } from '@vagabond/domain/gm-presentation'
 import type { PresentationFrame } from '@vagabond/domain/gm-presentation'
 import { party } from './fixtures/gm-expedition'
-import { tavernEncounter } from '../apps/web/src/sheet/gm-tavern'
+import { tavernEncounter } from './fixtures/legacy-tavern'
 import { dioramaBackdrop } from '../apps/web/src/sheet/gm-diorama-backdrop'
 import { presentationFixture } from './fixtures/gm-presentation'
 
