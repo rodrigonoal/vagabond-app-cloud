@@ -6,6 +6,6 @@ The [first sheet](../../source/changeling.png) and the [later heads](../../illus
 
 The [joint and hand review](audit.json) covers 10242 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
 
-## Relaxed carry
+## Natural equipment
 
-The new posture keeps the white sleeve on the anatomical right in both views. The mask and contrasting sides of the mantle remain visible above the bow and alongside the shield. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+Only the large shield masked the two halves of the coat. It sits over the forward arm, leaving the other sleeve on its original side. The supported staff, bow and melee poses already cleared the mask. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
