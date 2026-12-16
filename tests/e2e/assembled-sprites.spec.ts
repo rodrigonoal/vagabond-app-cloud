@@ -33,15 +33,20 @@ for (const ancestry of process.env.VAGABOND_ASSEMBLY?.split(',') ?? []) {
           ...(choice===4 && {secondaryColor:'copper' as const}),
           ...(ancestry==='harpy' && {wingColor:'ice' as const}),
         }
+        // The narrowest supporting sleeve was on a Hobbit in a vest.
+        const checkSleeve = ancestry === 'halfling' && choice === 0
+        if (checkSleeve) appearance.outfit = g ? 'apron' : 'vest'
+        const other = checkSleeve ? 'spear' : 'longsword'
         const state: Decisions = {
           ...initialDecisions, ...base, appearance, heroClass:'hunter',
-          purchases: [item,'longsword'].map(id=>({id,quantity:1})),
-          weapons: choice === 0 ? [] : [{item:'longsword',copy:1,hand:hand==='left'?'right':'left',grip:'1h'}],
+          purchases: [item,other].map(id=>({id,quantity:1})),
+          weapons: choice === 0 && !checkSleeve ? [] : [{item:other,copy:1,hand:hand==='left'?'right':'left',grip:'1h'}],
           heldLights:{[hand]:item},
         }
         if (!j && !g) draft = state
         const sheet = deriveCharacter(state)
         expect(sheet.sprite[hand]).toBe(item === 'torch-basic' ? 'torch' : 'lantern')
+        if (checkSleeve) expect(sheet.sprite.left).toBe('spear')
         const id = table.heroes.length + 1
         table.heroes.push({
           id, name:'Review '+id, ancestry, heroClass:'hunter',notes:'',archived:false,

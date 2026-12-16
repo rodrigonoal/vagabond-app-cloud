@@ -1,0 +1,11 @@
+{
+  "id": "halfling",
+  "stage": "audit",
+  "perFacing": 10242,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 1296,
+  "minimumContact": 15,
+  "errors": {},
+  "sha256": "63f43642470a6ed2fcf7d68d6eb6f9367b8ab1aaa1199e8237440e4d6ef6b50f"
+}

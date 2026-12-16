@@ -220,6 +220,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   halfling: {
+    farReach: [2, 2],
+    lampBottom: 88,
+    lightReach: [15, 15],
     size: 0.73,
     arm: 0.78,
     lead: 0,

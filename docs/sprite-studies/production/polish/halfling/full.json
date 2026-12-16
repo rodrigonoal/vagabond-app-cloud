@@ -1,0 +1,11 @@
+{
+  "id": "halfling",
+  "stage": "full",
+  "perFacing": 53676,
+  "paired": 49032,
+  "lights": 9072,
+  "joins": 0,
+  "minimumContact": 15,
+  "errors": {},
+  "sha256": "bd4702098445f860466209ae4fff054dbca4b5bc96aef50a7c6e071313e58ae4"
+}
