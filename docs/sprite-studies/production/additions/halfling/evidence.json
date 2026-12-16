@@ -6,7 +6,7 @@
     "renders": 18908,
     "changedPixels": 5997344
   },
-  "notes": "Increased the four new cuts to bring jaw height in line with the originals and kept the small round ears. Separated the ivory sleeve fold on the courier and the wrap dress from skin. Quiff and pageboy preserve all seven and eight smile pixels respectively for both short beards. Both full beard and moustache cover the complete smile. Rechecked the old jaws with the new collar and the diagonal apron in both facings. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. With an ample beard only four pixels of the collar remained. Extended courier dye to the diagonal strap and satchel flap. The belt, bag base and cuffs stay fixed. Redrew courier with wider feet, visible cuffs and hands returning to belt level. Matched the diagonal strap, collar and bag flap. Confirmed beard coverage and knuckle separation.",
+  "notes": "Increased the four new cuts to bring jaw height in line with the originals and kept the small round ears. Separated the ivory sleeve fold on the courier and the wrap dress from skin. Quiff and pageboy preserve all seven and eight smile pixels respectively for both short beards. Both full beard and moustache cover the complete smile. Rechecked the old jaws with the new collar and the diagonal apron in both facings. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. With an ample beard only four pixels of the collar remained. Extended courier dye to the diagonal strap and satchel flap. The belt, bag base and cuffs stay fixed. Redrew courier with wider feet, visible cuffs and hands returning to belt level. Matched the diagonal strap, collar and bag flap. Confirmed beard coverage and knuckle separation. Reviewed shoulder contact on all 337 loadouts. Repositioned the supporting arm for sword, hammer, spear, staff. See the previous and final positions in additions/halfling/cuff-fit.png.",
   "masters": {
     "halfling-horizon": [
       "3dd5708a55c9428b34caffddf080cecbdb8d01169d6248be423af462e997d15c",
@@ -23,8 +23,8 @@
     "raw.png": "3897e831a085f462fccffb0fca2ca4cff1f1751a549fac1e05bf83ecde0936a1",
     "joins.png": "8d9c6d0f84eb0787be457696983c06e3d78d915cc0784de416974112a0f09783",
     "details.png": "762afe73f68331a107794926781ffa8c6f67c9ab478a4b39cdf50e7831015bf5",
-    "fitting.png": "4a8cbbcb3d416284f4eeef0f8881d225d9108fa20f8be3a86a110d7b7b2eb456",
-    "gm.png": "be56f8c45d92368a8f615a12226e998b56ba086831f5bd0ce0bed43eba6f7951",
+    "fitting.png": "d4229e5cda6fcf507f77846e9fb749b21a06f9a086371ad495bb25ad9d27528b",
+    "gm.png": "88a7433467074038d7685e4c3ed74a300d296104e630f33c23fd56598653cd25",
     "editor-0.png": "be9ac64d5b6f9db939ce6697e9d9124ebc39fdb82364fbd18b8a49d69a5609d3",
     "editor-1.png": "30dd696b746fdc8c3e7cdfd4bd41e3ce015b6bd903e16223505bc7864d387b2e",
     "portrait-0.png": "09f4a215b5e615eb4ab6967b765132dfd2f6c18816ff66ba532d17b6794871ad",
@@ -34,7 +34,7 @@
     "portrait-4.png": "a3822e993c653fc5eef0832842d222209c06a081f492aa39fb3b0b0ae4841641",
     "portrait-5.png": "989b7cf26869f936c4b5d61ec27c5405f61f62a8818b0643e5e8c532364b97dc",
     "portrait-6.png": "fc5c544873885c058c4fa6b3592180d9f90d9476a7d8c28c7b75224a0ecaa973",
-    "portrait-7.png": "4f3c61a85f08840dab268be557a826948006b3eeb5343925f7c5016762238e8d",
+    "portrait-7.png": "38fa177965606b04d784b8487c2bb7edddb8ecebc1995ee8df564c8de7262128",
     "additions-masks.png": "0e88d06fb1cd0bb63a17af362e821a5244c44e4d86590bed6eb1469493f9afb7",
     "contrast.png": "b7899c2cace119d85510fdfa75f311451f968ce5e094e07ab997c047443642ca",
     "tavern.png": "46600cb9d8c085f72dcb5e9d639aa27ed77624f24fa9f826bda9b48cc5993c40",
