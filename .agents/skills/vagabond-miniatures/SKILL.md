@@ -13,6 +13,10 @@ Open the approved C study, original ancestry PNG, its archived prompt, the appro
 
 Use the existing proportions, pose, anatomy, limited colors and silhouette. Judge at reset zoom before magnifying. Preserve intentional hidden eyes. Prefer fewer, larger color shapes. Keep hair highlights in clusters, fur and scales in patches, feathers overlapping, stone in planes and cloth in broad folds. Keep leather muted and warm. Restrict sharp metal reflections to existing lit edges. Leave motion alone unless explicitly requested.
 
+## Plan distinct choices
+
+Start with an equal-scale lineup of every existing cut and outfit for each supported base. Point out the negative space and major masses that distinguish each proposal even in silhouette. Change the parting, length, volume or flow at its root. A front fringe fighting an upright crest needs a single direction. Use fur, feathers, gel, stone, fins or horns when those define the skull. Size the face by its jaw and iris positions independently of a mane, crest or ear. For clothing, plan a new collar, closure and stance, with a large readable accent and the established hands and feet. A recolor, a repaired option or a new accessory cannot count as a new head or body.
+
 ## Fit the drawing
 
 Use the imagegen skill and integrated generator for new illustrated parts. Save transparent masters, reference paths and exact prompts beside the recipes. Extract with the offline packer, never a drawing script. Preserve slots and save IDs. Use measured landmarks from the chosen face, including alternate horns and hairstyles.
@@ -38,6 +42,8 @@ For a reptilian face, trace the brow, each visible iris, nostril, snout tip, che
 ## Verify and record
 
 Compare the same bare and marked face on every cut, beard and horn shape. Measure contrast against the actual pigment under each marked pixel, including recessed areas, fur and highlighted scales. Check the mark footprint, visible iris and alpha before and after a color change. Follow the hair and beard over each collar and wrist at rest and equipped. Record any intentional contact in the ancestry report and replay it with `node scripts/player-art/inspection.mjs <ancestry> --verify`.
+
+Load a previously saved example for each original identifier and verify the normalized choices and composed pixels against the accepted baseline. List any intentional replacements by exact ancestry, base and identifier. Check the names and indices in both pickers, seeded randomization, explicit choices and restored defaults separately. Reproduce the Raijin traveler through standard controls and compare her saved portrait to both map facings. On an expansion use the [illustrated additions procedure](../../../docs/sprite-studies/production/workflow.md#illustrated-additions) and its mandatory regression list before acceptance.
 
 Follow the commands and release checklist in the workflow. Review all source indices and mask boundaries. Run `node scripts/player-art/masks.mjs <ancestry>` and inspect each detached color against the original. Correct material keys only where justified. Check the full palette cross product, all compatible heads, beards, gear and seeded stress cases. Inspect equal-size before and after pairs with light and dark skin, clothing and hair.
 
