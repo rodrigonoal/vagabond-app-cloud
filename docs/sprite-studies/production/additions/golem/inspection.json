@@ -1,0 +1,9 @@
+{
+  "ancestry": "golem",
+  "faces": 48,
+  "joins": 96,
+  "combinations": 384,
+  "perFacing": 768,
+  "errors": {},
+  "sha256": "5a82337795939d37229c734bbde3520bd86c87a3690eb95fa300949d77f922f3"
+}

@@ -1,0 +1,44 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 56,
+  "combinations": 6720,
+  "colors": {
+    "renders": 14660,
+    "changedPixels": 15398141
+  },
+  "notes": "Replaced the initial steps illustration after side-by-side review. It shared 91.2% of its footprint with visor. The new two towers, deep gap and chevron chin reduce overlap to 57.3%. Kept the crystal and solar disc distinct from the eye color, and both buckles separate from the torn shawl on quarry. Verified marks on the lower jaw, shoulders, stone wrists and boots in both facings, editor and GM. Independent recheck accepted.",
+  "masters": {
+    "golem-horizon": [
+      "9fa66186f5680f96cd311e10319f3e9cfd1fd419cf12eca4a2857b0aa6507b60",
+      "6629aa148fd1f3b1977eb12ced538019c492fa95dd12e6374adde0956c3f2bb4"
+    ],
+    "golem-horizon-keep": [
+      "9ef461dbe49db6fd5a43a77dedcad0398b07d82d4702300777d69fc3b79ed731",
+      "ebf7cf842d01d012d05f90c5e115c812e40dac0a6562ed1e9fe41c519116ea4f"
+    ]
+  },
+  "recipeDigest": "01ec2a017a1c406b417fa355b9bd75d3df86ec2671b799ea27dc736f16381d96",
+  "images": {
+    "comparison.png": "b88a147cd0e2a0c65546c00c15acb9fdeec29020f8a79f8937274de242fd9d7a",
+    "raw.png": "734961b033a856d6a9bdc55ba16df59590ec7ada4f373728985f43a7d25e5efc",
+    "joins.png": "39d8be4ce0a788fb995b97aaa95c652777cc10199939162ffcb1544aa9174724",
+    "details.png": "d67a78c6d0ddcff3996aa4499d0fbdd1d9b8215722827e7c2b4797accd73c9c2",
+    "fitting.png": "afdef8301222f16ed865d7b2a6bfe73a9add419ad3d1bd7b1e9dded7728d0aa2",
+    "gm.png": "9cdb0f2aa6f19045523853c34c7f4141780b2ff07507d7f777e6cfd5a10d89a4",
+    "editor-0.png": "504426847f1bb7e92c56875eaabaccfd9a1dd846d17d4e5ff902903373e446e7",
+    "editor-1.png": "b46a7095f4b3a02e1bc680c18452cac8fa10e65a52e5ce7b1f5bd215d09c1e20",
+    "portrait-0.png": "2f313a817cf2ba077c85ea5c35c534d45d84a4afcdbfc59d69c3c5d7ba5e9ded",
+    "portrait-1.png": "a3bcbda6e3da9c9253366f08583ed883ae31e137299e1f3c9c508fd803f674de",
+    "portrait-2.png": "c6d2e7717fde88f5493a4d5cc89e5e25a4ee82f0245c5b126479896e39ed8a16",
+    "portrait-3.png": "59d0a7d49aca4f90fd372923895ee78fa69496d172d915c571af75b6d04ccdc5",
+    "portrait-4.png": "02f4473850550f3bced31b4165b5a429b168614f5345f1f5b419421be9dff8c3",
+    "portrait-5.png": "0567938a40909c649678780544742d19ac35190f1c47c96f8cd3411e56993cf1",
+    "portrait-6.png": "752ec19689e096fed86b1a5484d6ceeda61842aa40a0ac741e7a31c45aca5be8",
+    "portrait-7.png": "0a4af5d16d0d772c02f76fbd3e2f5a376e6f9a6e2fe2d12db9c6ccda9114f930",
+    "additions-masks.png": "ef7aac03010c851fec4035ac936489bb2caa8451c2699e4bd994ec0294e9ad33",
+    "contrast.png": "a2a2e249daad1b5e3292b1782d761f023322ef2bed169a4c1e539997050abb4d",
+    "tavern.png": "b4fa8bbe90b6bd1834724e6eec0898738a80099e8d62f691dfde625f7ea33905",
+    "field.png": "bec367bdc5f0d24b442f24ba7ade354dc13f23e02f29e14bbf9489fd89543d07",
+    "cave.png": "509bb29a56d34530eacd200a666bb03ae1ff110020c98fe2c0d8a02a03de8d0c"
+  }
+}
