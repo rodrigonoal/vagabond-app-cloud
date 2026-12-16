@@ -1,0 +1,13 @@
+# grimalkin-horizon-stance
+
+Integrated ImageGen · transparent production master
+
+Image 1 · `docs/sprite-studies/production/source/grimalkin.png`
+
+Image 2 · `docs/sprite-studies/production/illustrated/grimalkin-horizon.png`
+
+Image 3 · `docs/sprite-studies/production/illustrated/grimalkin.png`
+
+Image 4 · `docs/sprite-studies/production/../v2/assets/C-art.png`
+
+Illustrate a two-cell transparent 2:1 sprite master, ONLY TWO headless pixel art costumes side by side, left for male and right for female. Redraw the costumes in the BOTTOM row of image TWO, correcting their proportions to the broad and low anatomy of image ONE. Keep their exact clothing identity. The body (shoulders down) is very wide and squat like image 1, same proportions as its two full rows of bodies. Our tiny chibi characters are mainly head. Here show ONLY from shoulders to boots. No heads or necks, no labels, shadows, background, letters, shields, effects or weapons. Each is a single isolated silhouette in its own cell with transparent padding. Like image 4 thick dark navy clean contours, blocky stepped pixel edges and 2 tone flat colors with upper left highlights. No loose props. Keep low resting arms, big round relaxed fists away from the torso to each side. Three-quarter turned slightly toward left as in image 1. Grimalkin CAT folk. REDRAW the last two Grimalkin outfits from image 2 with precise anatomy of image 1. Very short legs, much WIDER THAN TALL bodies. Both have a visible thick, bright lime-green CAT TAIL curling back UP AND INWARD, emerging from behind and projecting out toward the viewer's RIGHT SIDE beyond and ABOVE the fist like a reversed letter C, visible at the side next to the shoulder as in the original cat sheet. Make sure a wide opening separates tail from shoulder, tail no taller than top of collar. Very short torso. Left masculine 82 pixels wide including tail by 43 high, wide stance, big boots, chunky ivory mitten paws held low to either side level with hem. Teal split travel coat with narrow golden edging, bright ORANGE wrap scarf with one short end trailing right, dark leather belt with square gold buckle and brown side pouch. Right feminine 76 wide x 43 high including tail. Cropped layered teal petal shoulder cape with one gold moon button, golden edging, teal split skirt with ivory and orange inner panel over crossing dark boots, one stepping forward to left. Belt with little gold buckle. Both large IVORY round paws, arms stretched WIDE out to each side. Bright lime green tail on each. Readable clean dark stepped outlines, very compact. No neck or head or cat ears.

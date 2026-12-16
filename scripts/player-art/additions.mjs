@@ -95,12 +95,15 @@ function pigment(i, u, v, r, g, b) {
     return luminance < 45 ? '0' : null
   }
   if (id === 'grimalkin') {
+    // The white paw key in the illustration takes the fur dye in the atlas.
+    const paw = i === 4 ? u < .20 || u > .65 : u < .20 || u > .67
+    if (!head && paw && v > .54 && v < .75 && r > 154 && g > 115 && b > 90 && g > r * .7)
+      return g > 198 ? 'u' : 't'
     if (head && r > 167 && g > 120 && g < r * .93 && b < 98) return 's'
     if (head && g >= r && g > 215 && b < 153) return g > 233 ? 'v' : 'u'
     if (r > 165 && g > 130 && b > 105 && g > r * .7) return g > 213 ? 'K' : 'J'
     if (g > b * 1.21 && g > 53 && g > r * .9) return g > 216 ? 'v' : g > 155 ? 'u' : 't'
     if (head) return b > 69 && r < 132 ? '2' : '0'
-    if (v > .56 && v < .685 && (u < .187 || u > .67) && r > 154 && r > g && b > 62) return 'J'
     if (r > 146 && g > 110 && b < 125 && g > r * .66) {
       if (i === 4 || u > .33 && u < .545 && (v > .327 && v < .41 || v > .508 && v < .622))
         return g > 160 ? '9' : '8'

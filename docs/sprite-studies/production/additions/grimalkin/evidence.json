@@ -4,37 +4,41 @@
   "combinations": 6720,
   "colors": {
     "renders": 16632,
-    "changedPixels": 13088071
+    "changedPixels": 13293702
   },
-  "notes": "The lynx and lion have different cheek and ear silhouettes. Checked in both facings with the braid, rounded ears and jewelry, including the tabby shadows on every fur color. The first lifted paw exposed two tail pixels on lunarCape. Ended the mask before the lower tail contour. Rim regression passes and the tail remains legible behind the plait and mane. Checked shadowCoat scarf, bag and sash hardware with weapons and both raised paws in GM and editor. Director accepted.",
+  "notes": "The lynx and lion have different cheek and ear silhouettes. Checked in both facings with the braid, rounded ears and jewelry, including the tabby shadows on every fur color. The first lifted paw exposed two tail pixels on lunarCape. Ended the mask before the lower tail contour. Rim regression passes and the tail remains legible behind the plait and mane. Checked shadowCoat scarf, bag and sash hardware with weapons and both raised paws in GM and editor. Director accepted. Reillustrated both bodies with wider stances, projecting tails and paw clearances. Reinstated the original atlas convention that ivory paws inherit the fur dye, including the shadows in the paw creases. The ivory petticoat stays fixed. Compared equipment with the reference and checked the scarf tip in the far hand mask.",
   "masters": {
     "grimalkin-horizon": [
       "768bb17d41c4bd8a71cf4d005e3bfb884b859047ce998cf979a7c714d9b45c56",
       "99ce9559cbf06985adffacfd1043437b894790943292799c274d989afd67ea82"
+    ],
+    "grimalkin-horizon-stance": [
+      "fcaccc39447c71354b657bca5208dc01c10486b511e9b49e809193de683701bf",
+      "e103bff45979a6c6c746ff6b3c9d3fbb0b2534cf133413854bae9bfebc2b3f7e"
     ]
   },
-  "recipeDigest": "8bffa7a3af4701e34e19c75730abde8d1a2ade7effa0801eb33f6c97959a1e84",
+  "recipeDigest": "81d68103286243cb0b66223ffcd3a41fa892b603b2e885d535ebc69674cd4b23",
   "images": {
-    "comparison.png": "fe5b554593fea32d12645f684c1842cb343e8ab21de4b6d8381346e4a8f1366d",
-    "raw.png": "214a74f18d7eeb66e6760a8d3fe00a9bc91a1912f428f41fc92446cc77d9e03d",
-    "joins.png": "773224081d294922ad36f0c9816eed7b9babf64d7d7eba71225c877945ccec3d",
-    "details.png": "3f1830cb84dd80d63455716dad74b4f184c92a974dc722bfe9d560a40b3d9acb",
-    "fitting.png": "886fd8d44c58203f1854cf54b925d99a7a703e2ee24e11ea36c9ee07a596cad2",
-    "gm.png": "f8e3af1ad3fe32871a99fba47533a6cddd42a03072caa2e61fb1b5b1f45a1393",
-    "editor-0.png": "42eedbe8f7f911e9780e566899edb38ba38792a97614eeda10389c5706487298",
-    "editor-1.png": "13c49c13fbdb13fb01ef4cc68c4295ea72f0e87659c0e551c60fb75e74fe6a7b",
-    "portrait-0.png": "8b5e3d3d328cfcc14365aa1cfe196d0ea32108c07c4ea1c72704b118f12e7a62",
-    "portrait-1.png": "6bb7e6f26c72b34d93fd57b4862e03c6fd76f3f84d6f6ab1d20531babba699fb",
-    "portrait-2.png": "6c932bb590e16d54bd94ff184963f3a9bb32dcdc225145b5cd68cdfc70f5b865",
-    "portrait-3.png": "a4777022a65e36efb29aefa494bdca93208e90f6b4bb94b51af8c71726f09e26",
-    "portrait-4.png": "ef0218ab508598584982a97fff142ef1b762c58fc06e677de81018426101a6fb",
-    "portrait-5.png": "64f4f23c0ead8b8753d7c7c45bd46bf1017e17e649a58ca13d17f9e53c475de0",
-    "portrait-6.png": "9ad23008ee8e00d7232cb4b7a10ccb6a7ee7e00b16afbe65af50b2b16efc312d",
-    "portrait-7.png": "ab28446ab1c60f3f4c05303b42cff1adc49c226b57c1d7be043f531f219e6d3a",
-    "additions-masks.png": "25801a5c188213899c3062b7f0db236870036b81998b791d3337323477c3613c",
-    "contrast.png": "483d42cce4a9e4a73e2b27899330c29191d19fa3188cfd490df38b8b7a53d7ee",
-    "tavern.png": "06e80e19e551f177507b442e7b07d0ab017dd423b95aaa373ee239cf754350ff",
-    "field.png": "21cc6414f0b7419e527e815327a0bcb8a8b79d1a6d384ad27daba470ed2e5d7c",
-    "cave.png": "ffcd6b6194fe0885e85b9543a8bf3c98c728af59324bb33ce3e146a3cda421f8"
+    "comparison.png": "b84c348ac9ed6ee38d9b887ed9c450b05563bcf64a1bb764b15fc143eba2092a",
+    "raw.png": "9f283c77ebce12236dfb35a5f4eba7f0cc5623b0948d65994d4c44b17c53369e",
+    "joins.png": "323a68dddd7181da6006952ab9354e7642abb59c2d10721f812e7141186d99a8",
+    "details.png": "d30836afe6ebcb033351b75806b9f449b943d6d22a6619ed16e82868d8abb650",
+    "fitting.png": "629d6f706abaed47d537934153ba2cc4cf7c8c58af9832b1ab15b0f699f33a90",
+    "gm.png": "ef72702146ee43b1550f4693c9eb8af3b4c3bbf237282b32e3c27dd4e07d9cba",
+    "editor-0.png": "a5632327b415f421b7ab3826ae42883fd2577a9d3274fe9f87788ae3af80391d",
+    "editor-1.png": "b27de09a0cb9361e10d61bf12399cfe54bccc89cf475005032dadb2957f0c618",
+    "portrait-0.png": "511a6bec505085720c30665b1029b136b1a493f04bc5c0a8f24f67744b31c287",
+    "portrait-1.png": "6f84da271cebc15377f7e124f1e04d48c2ef7b7af859a365ffacb13dde5601e3",
+    "portrait-2.png": "ecc192f6f416560e373593d72e0d9e3a8d292cc4ab31bdfa9a2b0a2fb4eda0fc",
+    "portrait-3.png": "b18f34b99787f4268e1ded017b988dd46f360f66458d53ab2c31576384c02938",
+    "portrait-4.png": "320080af90e145daecd87668e335905c1446f4dafa8145dacd9fa4cf52fd31f6",
+    "portrait-5.png": "5329fce77465920f7a6656e71b3e5e51f1f9338bb526f11aa676e05294c124d6",
+    "portrait-6.png": "51e99798a2914e220fcee6d27aaf50078ea90257782174848b8ac2388c3fcf58",
+    "portrait-7.png": "d846ea0f0808a89be445bbde2a0085d8a4e8afcf34618aa63d973bbd3d3086c7",
+    "additions-masks.png": "df8e656cfe522f1746f25cc58b6c78d61038b3f4e327a1d9ea5410ea69227a8c",
+    "contrast.png": "7373c75937c2c7e5262e950faa7fba5b8fe3b6c1510d7af72f8737c2fea14e39",
+    "tavern.png": "a19e113e50a6773d2a68924f5339c66ac8bdb6f838012e475d52165c7c841a49",
+    "field.png": "d25dcd0f438070cc57a218448498cc86c1c23bfa6fbc6148176699eaa7a53138",
+    "cave.png": "2b160a58a9e47cdbfa08d4f342307120771cdc6749e919c13c136739e7aac2f0"
   }
 }

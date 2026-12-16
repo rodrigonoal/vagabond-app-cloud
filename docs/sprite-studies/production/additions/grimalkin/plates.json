@@ -771,36 +771,20 @@
       "page": "additions",
       "cell": 4,
       "size": [
-        59,
-        56
+        74,
+        58
       ],
-      "plate": "7e97017e0a52222d9b2b5c68440f3f5e1fbb6c1fec8d570408200656cdcf9654",
-      "mask": "80620f3d07e41c3928bea1eae09e1ea0d56e524b3b5de011737b5d6ce0e7ea21",
+      "plate": "6ceff81b0758c215675ac809027e8c64f105eda1e6e547f81d33f2b581417f7d",
+      "mask": "d377c432808fc2050cb1de1bf98feff20c934b1954e4603032eeed5c709fddf2",
       "counts": {
-        "outline": 1005,
-        "skin": 162,
-        "trim": 328,
-        "fixed": 446,
-        "fabric": 206
+        "outline": 1336,
+        "skin": 388,
+        "trim": 455,
+        "fabric": 231,
+        "fixed": 519
       },
       "detached": [],
-      "holes": [
-        [
-          11,
-          36,
-          4
-        ],
-        [
-          13,
-          34,
-          1
-        ],
-        [
-          12,
-          35,
-          1
-        ]
-      ]
+      "holes": []
     },
     {
       "source": "grimalkin-horizon",
@@ -808,17 +792,17 @@
       "page": "additions",
       "cell": 5,
       "size": [
-        56,
-        54
+        67,
+        53
       ],
-      "plate": "667a2c957cff92532f4c2bdd1605edfef3d829206c5019f83bbfa8f71bce0763",
-      "mask": "461f743d269eb122890ed0d196af3082986e832523ae11fd3595e385837acbc6",
+      "plate": "c25bed9ee2fc10900e3b4a45e9d13783c1b50d8708305f757c6f408c3a5b2054",
+      "mask": "b1e084068b06d03c84f35f3d6cc2f38eb601a6d86c6fc3032bc69785e9296043",
       "counts": {
-        "outline": 893,
-        "skin": 182,
-        "fabric": 280,
-        "trim": 229,
-        "fixed": 312
+        "outline": 1084,
+        "skin": 355,
+        "fabric": 319,
+        "trim": 312,
+        "fixed": 239
       },
       "detached": [],
       "holes": []
