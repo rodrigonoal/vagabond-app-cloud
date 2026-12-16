@@ -268,7 +268,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [coverage,setCoverage]=useState(false)
   const lighting = useMemo(() => encounter.lighting ?? (diorama && !encounter.underlay ? defaultGmLighting(encounter.surface) : undefined),
     [encounter.lighting, diorama, encounter.underlay, encounter.surface])
-  const light=useIllumination(encounter.columns,encounter.rows,encounter.tokens,ground,lighting,heroesById,previewById,east,mapProfiles)
+  const light=useIllumination(encounter.columns,encounter.rows,encounter.tokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,previewById,east,mapProfiles)
   const { actors, clearance, gutter, floor, piece, contacts, panes } = useSceneArt(encounter.tokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
@@ -1288,7 +1288,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const creature = form ?? (token.enemyId ? enemiesById.get(token.enemyId) : undefined)
           const profile = mapProfiles.get(token.id)
           const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite facing={hex ? undefined : gmTokenFacing(token)} east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
-            ? <Sprite litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
+            ? <Sprite surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
                 east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
           const { structure, prop, variant, drawing, anchor, depth, obscured } = piece(token,point,!!sprite,active,light.emission)

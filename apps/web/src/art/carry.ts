@@ -1,4 +1,4 @@
-import {lightTiles as exposeLights} from './hand-light'
+import {lightTiles as exposeLights, lightPixel} from './hand-light'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
 import type { Paint, Tile } from './miniature'
@@ -732,7 +732,8 @@ function sleeve(tile: Tile, fabric: number[]) {
 const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
 export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>, angled: Tile[]) {
   const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
-  const lightTiles=exposeLights(birds.lights)
+  const lightTiles = exposeLights(birds.lights)
+  const angledLights = exposeLights([angled[0]])
   const pinions = gestures.length
   sockets.set(pinions,birds.sockets)
   gestures = [...gestures,...birds.arms.slice(0,16)]
@@ -876,8 +877,10 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       // view. The flame stays upright above the sloping handle.
       const outward = stance.angledTorch && right && item === 'torch'
       const tone = b.handLight?.[right ? 'right' : 'left']
-      const tile = !outward && light && tone && tone !== 'off'
-        ? lightTiles[tone][item === 'torch' ? 0 : 1]
+      const lights = outward ? angledLights : lightTiles
+      const plate = item === 'torch' ? 0 : 1
+      const tile = source !== undefined && tone && tone !== 'off'
+        ? lights[tone][plate]
         : outward ? angled[Number(source === undefined)] : upright[light && source === undefined ? slot + 2 : slot]
       const heavy = item === 'axe' || item === 'hammer' || item === 'club'
       const ready = item === 'sword'
@@ -924,11 +927,12 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       if (wingPass === 'primaries') return
       b.layer?.('equipment')
       const paint = light && lightPaint ? lightPaint : draw
-      paint(tile, x, y, w, h, 0, 0, 0, reverse)
+      const luminous = source !== undefined && b.luminous ? { source, mask: lights.mask[plate] } : undefined
+      paint(tile, x, y, w, h, 0, 0, 0, reverse, undefined, luminous)
       if (source !== undefined) {
-        // Centers of the painted flame and glass, measured on harpy-roost.
-        const flame = item === 'torch'
-        b.emitter?.(source, x + w * (outward ? .29 : flame ? (reverse ? .53 : .47) : .5), y + h * (flame ? .26 : .64))
+        const [cx, cy] = lightPixel[outward ? 'angled' : item === 'torch' ? 'torch' : 'lantern']
+        const uLight = cx / tile[0].length
+        b.emitter?.(source, x + w * (reverse ? 1 - uLight : uLight), y + h * cy / tile.length, ...socket)
       }
       b.grips?.([socket])
       if (item !== 'shield' && item !== 'fist') close()

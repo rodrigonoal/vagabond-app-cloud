@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
+import { emissionFilter } from '../art/light-surface'
 import { maskPixels, masks, type Emission } from './gm-emission'
 
 // Sample the bundled local plate only once per combination of lit panes.
@@ -57,7 +58,7 @@ export function GmEmission({
       style={{
         ...style,
         filter: on
-          ? 'drop-shadow(0 0 calc(var(--gm-cell) * ' + (emission?.soft ? 0.058 : 0.104) + ') ' + color + ')'
+          ? emissionFilter(!!emission?.soft, color, ['pierLamp', 'streetlamp', 'lantern', 'sconce'].includes(name))
           : 'none',
         opacity: (Number(style?.opacity) || (obscures ? 0.31 : 1)) * (on && emission?.soft ? 0.82 : 1),
       }}

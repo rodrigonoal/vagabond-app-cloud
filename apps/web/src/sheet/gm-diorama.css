@@ -266,7 +266,18 @@
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas[data-waterline])[data-caption] > .gm-marker-caption {
   inset-block-start: calc(100% + min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * .51);
 }
-.gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite) > canvas.pixel-sprite[data-grounded] {
+.gm-grid[data-diorama] .gm-marker > .gm-hand-emission {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  max-width: none;
+  height: auto;
+  left: 50%;
+  top: 91%;
+  transform: translate(-50%, calc(-100% * 116 / 120));
+  z-index: var(--scene-depth);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite) > :is(canvas.pixel-sprite[data-grounded],.gm-hand-emission) {
   width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.17 * var(--portrait-span, 1));
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption]:is(:hover,[aria-pressed=true]) > .gm-marker-caption {
@@ -361,7 +372,7 @@
   --art-width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.17);
 }
 .gm-grid[data-grid=square] button.gm-marker[data-centered]:has(> canvas[data-waterline]) { --contact-offset: 0px; }
-.gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-kind]:has(> canvas.pixel-sprite) > canvas.pixel-sprite {
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-kind]:has(> canvas.pixel-sprite) > :is(canvas.pixel-sprite,.gm-hand-emission) {
   width: var(--art-width);
   left: var(--gm-anchor-x);
   top: var(--gm-anchor-y);
@@ -390,10 +401,10 @@
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-anatomy]:has(> canvas.pixel-sprite)[data-caption]:not([data-caption-above]) > .gm-marker-caption {
   inset-block-start: calc(100% + 1px);
 }
-.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind][data-obscured-actor] > canvas.pixel-sprite {
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind][data-obscured-actor] > :is(canvas.pixel-sprite,.gm-hand-emission) {
   z-index: 68;
 }
-.gm-workspace .gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:is(:focus-visible,:hover,[aria-pressed=true]) > canvas.pixel-sprite {
+.gm-workspace .gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:is(:focus-visible,:hover,[aria-pressed=true]) > :is(canvas.pixel-sprite,.gm-hand-emission) {
   z-index: 69;
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-anatomy][data-caption-above]:has(> canvas.pixel-sprite) > .gm-marker-caption {
@@ -482,13 +493,19 @@
   position:absolute;
   display:block;
   pointer-events:none;
+}
+.gm-grid > [data-light-icon]:has(i) {
   filter:drop-shadow(0 0 calc(.10 * var(--gm-cell)) currentColor);
 }
 .gm-grid > [data-light-icon] canvas {
   display:block;
-  width:calc(.29 * var(--gm-cell));
+  width:100%;
   height:auto;
   image-rendering:pixelated;
+}
+.gm-grid > [data-light-icon] canvas + canvas {
+  position:absolute;
+  inset:0;
 }
 .gm-grid > [data-light-icon] i {
   display:block;

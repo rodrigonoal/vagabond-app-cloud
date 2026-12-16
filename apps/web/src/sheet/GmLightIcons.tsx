@@ -1,7 +1,8 @@
 import { lightTiles } from '../art/hand-light'
 import { useLayoutEffect, useRef } from 'react'
-import { lightPosition } from './gm-light-model'
-import type { LightCarrier, LightField, HandLight } from '@vagabond/domain/gm-lights'
+import { emissionFilter, paintMask } from '../art/light-surface'
+import { iconRise, lightPosition, portableWidth } from './gm-light-model'
+import type { LightCarrier, LightField } from '@vagabond/domain/gm-lights'
 import { sceneDepth } from './gm-environment'
 import { gmMapCells as cells } from './gm-map-geometry'
 import type { Ground } from './GmRelief'
@@ -9,7 +10,8 @@ import { plate, fixed } from '../art/miniature'
 import kit from '../art/atlas/harpy-poses.json'
 
 const portable = lightTiles(plate(kit.lights))
-function Portable({ lantern, cold }: { lantern: boolean; cold: boolean }) {
+function Portable({ lantern, cold, soft }: { lantern: boolean; cold: boolean; soft: boolean }) {
+  const emission = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)
   const tile = portable[cold ? 'cold' : 'warm'][lantern ? 1 : 0]
   useLayoutEffect(() => {
@@ -23,18 +25,36 @@ function Portable({ lantern, cold }: { lantern: boolean; cold: boolean }) {
         ctx.fillRect(x, y, 1, 1)
       }),
     )
-  }, [tile])
-  return <canvas ref={ref} width={tile[0].length} height={tile.length} />
+    const cutout = emission.current?.getContext('2d')
+    if (cutout) {
+      const mask = Uint8Array.from(portable.mask[lantern ? 1 : 0].flatMap((row) => [...row]))
+      paintMask(cutout, ctx.getImageData(0, 0, tile[0].length, tile.length), mask, 0)
+    }
+  }, [tile, lantern])
+  return (
+    <>
+      <canvas ref={ref} width={tile[0].length} height={tile.length} />
+      <canvas
+        ref={emission}
+        width={tile[0].length}
+        height={tile.length}
+        data-emission={cold ? 'cold' : 'warm'}
+        style={{ filter: emissionFilter(soft, cold ? '#91d5ffb0' : '#ffab38c2', lantern), opacity: soft ? 0.82 : 1 }}
+      />
+    </>
+  )
 }
 
 export function GmLightIcons({
   actors,
-  hands,
+  attached,
+  soft,
   field,
   ground,
 }: {
   actors: readonly LightCarrier[]
-  hands: ReadonlyMap<number, HandLight>
+  attached: ReadonlySet<number>
+  soft: boolean
   field: LightField
   ground: Ground
 }) {
@@ -45,7 +65,7 @@ export function GmLightIcons({
         const actor = actors.find((a) => a.id === carrier)!
         const { handheld, style, x, y } = lightPosition(actor, emitter)
         if (!style || style === 'none') return null
-        if (handheld && Object.values(hands.get(carrier) ?? {}).some((tone) => tone !== 'off')) return null
+        if (attached.has(i)) return null
         const fixed = actor.kind === 'light'
         const cold = source.id === 'torch-frigidflame'
         const color = source.color ?? (cold ? '#87dfff' : '#ffb138')
@@ -60,11 +80,12 @@ export function GmLightIcons({
               left: cells(x),
               top: cells((y - lift) * ground.pitch),
               color,
+              width: handheld ? cells(portableWidth) : undefined,
               zIndex: Math.round(sceneDepth(actor.y - lift, actor.height ?? 1, 'hero')) + 1,
-              transform: 'translate(-50%,-50%) translateY(' + cells(fixed ? -0.14 : handheld ? -0.32 : -0.74) + ')',
+              transform: 'translate(-50%,-50%) translateY(' + cells(-iconRise(fixed, !!handheld)) + ')',
             }}
           >
-            {handheld ? <Portable lantern={handheld === 'lantern'} cold={cold} /> : <i />}
+            {handheld ? <Portable soft={soft} lantern={handheld === 'lantern'} cold={cold} /> : <i />}
           </span>
         )
       })}
