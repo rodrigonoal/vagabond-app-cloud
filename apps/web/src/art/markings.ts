@@ -243,11 +243,37 @@ export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: T
   }
 }
 
-export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number) {
+// Fitted to the painted landmarks on each haircut. A head can cover
+// the ear or expose a different cheek even when the underlying jaw is shared.
+// The two banks use stable hairstyle ids, independent of editor order.
+type Styles = Partial<Record<Appearance['hair'], Fittings>>
+const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
+  'lepus': [
+    {
+      tuft: {rings: [14, 'eye', 17, -13], paint: [6, 'eye', 9, 4, 6]},
+      fold: {rings: [14, 'eye', 14, -15], paint: [6, 'eye', 8, 3, 6]},
+      tips: {rings: [14, 'eye', 16, -15], paint: [6, 'eye', 9, 4, 6]},
+      sides: {rings: [14, 'eye', 20, -4], paint: [6, 'eye', 8, 4, 6]},
+      jackrabbit: {rings: [14, 'eye', 21, -14], paint: [6, 'eye', 9, 4, 6]},
+      lopEars: {rings: [14, 'eye', 22, 18], paint: [6, 'eye', 7, 4, 6]},
+    },
+    {
+      tuft: {rings: [14, 'eye', 15, -15], paint: [6, 'eye', 8, 3, 6]},
+      fold: {rings: [14, 'eye', 15, -14], paint: [6, 'eye', 7, 3, 6]},
+      tips: {rings: [14, 'eye', 16, -19], paint: [6, 'eye', 8, 4, 6]},
+      sides: {rings: [14, 'eye', 19, -9], paint: [6, 'eye', 8, 2, 6]},
+      bunnyKnot: {rings: [14, 'eye', 16, -19], paint: [6, 'eye', 7, 1, 6]},
+      velvetLoop: {rings: [14, 'eye', 12, -13], paint: [6, 'eye', 8, 1, 6]},
+    },
+  ],
+}
+
+export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {
   const hoop = id === 'fiend' && a.detail === 'rings' ? infernalHoops[head] : undefined
   const local = byStyle[id]?.[a.hair]?.[a.detail] ?? byCut[id]?.[head]?.[a.detail]
   const alternate = head >= 4 ? feminine[id]?.[a.detail] : undefined
-  const fit: Socket | undefined = hoop ? [1, 'eye', hoop[0], hoop[1]] : local ?? alternate ?? fittings[id]?.[a.detail]
+  const fit = byHead[id]?.[Number(head >= 4)][a.hair]?.[a.detail] ??
+    (hoop ? [1, 'eye', hoop[0], hoop[1]] as Socket : local ?? alternate ?? fittings[id]?.[a.detail])
   if (!fit) return
   const [design, anchor, dx, dy, width] = fit
   const tile = plates[design]
@@ -255,5 +281,16 @@ export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates:
   const h = Math.round(tile.length * w / tile[0].length)
   const x = face[`${anchor}X`] + dx - Math.floor(w / 2)
   const y = face[`${anchor}Y`] + dy - Math.floor(h / 2)
-  return { tile, x, y, w, h, painted: design >= 4 && design <= 11 }
+  // The front rim enters the ear. Occlude the back at the piercing
+  // while leaving the open center transparent and the lower arc visible.
+  const behind = design === 14
+    ? (u: number, v: number) => {
+        if (v >= .25 || u < .5) return false
+        const localX = x + Math.floor(u*w) + .5 - face.x + face.w/2
+        const localY = y + Math.floor(v*h) + .5 - face.bottom + face.H
+        const row = skull[Math.floor(localY * skull.length / face.H)]
+        return !!row && (row[Math.floor(localX * row.length / face.w)] ?? 255) !== 255
+      }
+    : undefined
+  return { tile, x, y, w, h, painted: design >= 4 && design <= 11, behind }
 }

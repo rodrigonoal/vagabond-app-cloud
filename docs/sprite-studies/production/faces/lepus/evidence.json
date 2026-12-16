@@ -1,0 +1,25 @@
+{
+  "id": "lepus",
+  "samples": 288,
+  "browser": 48,
+  "images": {
+    "before.json": "dc5f64ff07c965319242d8c585c4e4d853fc18783d41a069cfea2fd226153381",
+    "before.png": "ac232b58b0d4d7f50d77680c11be8d54577f94d8f69a237ca12ac6299c0031a5",
+    "native.json": "6517a49d26240baff4839891f16e4db16d998c7600d912c73b8c01c82a8cec6e",
+    "native.png": "ffa1c7d3ffb8538ba28b9e548b51d3f436c42ac0b789bbd773bea82d36e192c8",
+    "gm.png": "c430324025afaa44840ea6f03a7a44af7af001bfa97fe5098618c1f1cad77d81",
+    "masculine.png": "3e0b76fd148b53e5879cf62acff045c38b57a35e2aa03e2a99a5aa68b452d2ae",
+    "feminine.png": "5fff1649d1cb8091180a19373e2ff76897dcc9c66754c9af875670f484f1a8ba"
+  },
+  "history": {
+    "additions": {
+      "inspection": "285b04fe1733a17b309fbff118d4aa4863304fa350bfc13889a438be096423e6",
+      "review": "10eebbadadeaec8f7c8be929294cba4fbfb4cdf7f2b8ed6dece8fdad3f122786"
+    },
+    "laurewind": {
+      "inspection": "5b67416c650f817a70e3e3cc697842b45d8cae8ffb80145359eedaec88b7848b",
+      "review": "5340042d317e9c71cc67e814375fa368fb6949ab27dc50df74c25e4a4a33f034"
+    }
+  },
+  "note": "On several folded ears the original hoop sat on the inner plane. The new ring passes the outer rim, with the back arc occluded where it enters the ear. Lowered the dropped-ear ring onto the outlined tip after spotting weak contrast against the peach interior. Moved the smaller cheek chevrons off the eye and muzzle. The original ear lining remains on its separate pigment."
+}

@@ -40,6 +40,7 @@ import human from './atlas/human.txt?raw'
 import weapons from './atlas/props.txt?raw'
 import { accessory, contrastingSkin } from './markings'
 import tokens from './atlas/tokens.txt?raw'
+import jewelry from './atlas/jewelry.json'
 import patch from './atlas/eyepatch.txt?raw'
 import journeyHeads from './atlas/journey-heads.txt?raw'
 import journeyBodies from './atlas/journey-bodies.txt?raw'
@@ -86,7 +87,7 @@ const beardRows: Partial<Record<Origin, number>> = {
   changeling: 16,
   human: 20,
 }
-const ornaments = plate(tokens)
+const ornaments = [...plate(tokens), ...plate(jewelry.hoop)]
 const eyeCover = plate(patch)[0]
 const alternateHeads = plate(journeyHeads)
 const alternateBodies = plate(journeyBodies)
@@ -380,7 +381,7 @@ function features(
     drawMark(ornaments[8], x - 5, y - 11, 6, 9, 0, 0, 0, true,
       (u, v) => !exposed(x - 5 + Math.floor(u * 6), y - 11 + Math.floor(v * 9)))
   }
-  const mark = accessory(id, a, f, ornaments, head)
+  const mark = accessory(id, a, f, ornaments, head, tile)
   const region = contrastingSkin(id, a, head, tile)
   const light = !(id === 'golem' && a.skin === 'stone') && parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
   const highContrast = a.detail === 'paint' || id === 'lepus' || id === 'golem'
@@ -424,7 +425,7 @@ function features(
   }
   b.layer?.('detail')
   if (mark && !mark.painted) {
-    draw(mark.tile, mark.x, mark.y, mark.w, mark.h, 0, 0, 0)
+    draw(mark.tile, mark.x, mark.y, mark.w, mark.h, 0, 0, 0, false, mark.behind)
     return mark
   }
 }
@@ -741,6 +742,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     if (ornament) {
       const { x, y, w, h, tile } = ornament
       if (i >= x && i < x + w && j >= y && j < y + h &&
+        !ornament.behind?.((i-x+.5)/w, (j-y+.5)/h) &&
         tile[Math.floor((j - y + .5) * tile.length / h)][Math.floor((i - x + .5) * tile[0].length / w)] !== 255)
         return true
     }
