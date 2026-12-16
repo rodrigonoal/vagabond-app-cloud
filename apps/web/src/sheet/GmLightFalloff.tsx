@@ -6,16 +6,26 @@ import { extent, marginX, marginY } from './gm-perimeter'
 export const GmLightFalloff = memo(function GmLightFalloff(film: Film & { extended?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const painted = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null)
+  // One reversible change (lamp on/off or previous scene). At the largest
+  // supported grid with margins the two RGBA buffers total under 2.4 MiB.
+  const rasters = useRef(new Map<string, ImageData>())
   const { columns, rows, extended } = film
   const w = columns * density,
     h = rows * density
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
-    const key = floorLightKey(film)
+    const key = (extended ? 'extended:' : 'local:') + floorLightKey(film)
     if (painted.current?.canvas === ctx.canvas && painted.current.key === key) return
-    const image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height)
-    paintLightFilm(film, image.data, extended ? marginX : 0, extended ? marginY : 0)
+    const cache = rasters.current
+    let image = cache.get(key)
+    if (image) cache.delete(key)
+    else {
+      image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height)
+      paintLightFilm(film, image.data, extended ? marginX : 0, extended ? marginY : 0)
+      if (cache.size === 2) cache.delete(cache.keys().next().value!)
+    }
+    cache.set(key, image)
     ctx.putImageData(image, 0, 0)
     painted.current = { canvas: ctx.canvas, key }
   }, [film, w, h, extended])

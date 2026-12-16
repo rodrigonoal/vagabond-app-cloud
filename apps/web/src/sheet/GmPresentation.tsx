@@ -1,3 +1,6 @@
+import { acceptsImpact, projectImpact, type CombatEffect, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
+import { ManualImpact, showImpact } from './GmCombatEffects'
+import { GmRemains } from './GmRemains'
 import { routePath } from '../navigation'
 import { DiscoveryPins, PublicFinds } from './GmDiscoveries'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -173,7 +176,15 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
       setIssue((previous) => previous === 'preferences' ? undefined : previous)
     } catch { setIssue('preferences') }
   }
-  return { present, settings, change, issue, canFollow, reportCamera, reportView }
+  const sequence = useRef(0)
+  const send = (effect: CombatEffect) => {
+    const frame = latest.current
+    if (!settings.combatEffects || !frame || !channel.current) return
+    const impact = projectImpact(effect, frame.scene)
+    if (impact) channel.current.postMessage({ ...impact, type: 'impact', revision: frame.revision,
+      sequence: ++sequence.current } satisfies CombatMessage)
+  }
+  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, scene }
 }
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {
@@ -185,6 +196,7 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
     { key: 'conditions', label: t('Estados e efeitos autorizados', 'Revealed conditions and effects') },
     { key: 'heroHealth', label: t('PV dos protagonistas', 'Hero hit points') },
     { key: 'healthBars', label: t('Barras de vida autorizadas', 'Revealed health bars') },
+    { key: 'combatEffects', label: t('Efeitos de combate', 'Combat effects') },
     { key: 'overlays', label: t('Áreas de magia públicas', 'Public spell areas') },
     ...(presentation.canFollow ? [{ key: 'followCamera' as const, label: t('Acompanhar a câmera do mestre', 'Follow the GM camera') }] : []),
   ]
@@ -207,6 +219,8 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
       <div className="gm-presentation-settings-body">
         {fields.map(({ key, label }) => <label key={key}><input type="checkbox" checked={presentation.settings[key]}
           onChange={(event) => presentation.change(key, event.currentTarget.checked)} />{label}</label>)}
+        {presentation.scene && presentation.settings.combatEffects &&
+          <ManualImpact tokens={presentation.scene.tokens} send={presentation.send} />}
       </div>
     </details>
     {presentation.issue && <p className="warning" role="status">{issues[presentation.issue]}</p>}
@@ -226,7 +240,13 @@ function usePublicScene(id: string) {
     setFrame(undefined)
     setLive(false)
     const ask = () => channel.postMessage({ type: 'request', revision: seen } satisfies PresentationRequest)
+    let lastImpact = 0
     channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+      if (displayed && acceptsImpact(data, displayed, seen, lastImpact)) {
+        lastImpact = data.sequence
+        showImpact(data)
+        return
+      }
       if (!isPresentationMessage(data) || data.revision < seen) return
       if (data.type === 'closed') { setLive(false); return }
       if ((data.type === 'scene' || data.type === 'patch') && data.revision > seen) {
@@ -376,7 +396,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const semantic = gmMapSemantic(token)
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
-          const sprite = token.sprite && <Sprite {...token.sprite} surface={light.surfaces.get(id)} facing={hex?undefined:facing} east={token.east}/>
+          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite {...token.sprite} surface={light.surfaces.get(id)} facing={hex?undefined:facing} east={token.east}/>
           const { structure, variant, drawing, anchor, depth, obscured } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
@@ -398,12 +418,12 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             <span style={{ width: `${health.fraction * 100}%` }} /></span>
           const drawn = !!(sprite || drawing || paving)
           const Wrapper = drawn ? 'button' : 'div'
-          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, ...conditionNames, ...effectLabels.map(({ text }) => text),
+          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
             data-token={id} data-x={x} data-y={y} data-facing={direction?facing:undefined}
-            data-view-art={variant?.name} data-anatomy={anchor?.pose?.posture} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
+            data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}

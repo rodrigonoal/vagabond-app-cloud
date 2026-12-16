@@ -1,0 +1,43 @@
+.gm-impact-picker { min-width: 0; border-top: 1px solid var(--rule); padding: .35rem .25rem; }
+.gm-impact-picker summary { cursor: pointer; font-weight: 650; }
+.gm-impact-picker label, .gm-impact-picker small { display: block; margin-block: .3rem; }
+.gm-impact-picker fieldset { margin: .35rem 0; min-width: 0; max-height: 8rem; overflow: auto; }
+.gm-impact-picker select { display: block; width: 100%; min-height: 2rem; }
+.gm-impact {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 10000;
+  translate: -50% -50%;
+  --duration: 310ms;
+  animation: gm-impact-fade var(--duration) ease-out both;
+}
+.gm-impact::before, .gm-impact::after { content: ''; position: absolute; inset: 0; }
+.gm-impact::before {
+  background: url('../assets/impacts.png') center var(--impact-row) / 100% 900% no-repeat;
+  image-rendering: pixelated;
+  rotate: var(--direction);
+  animation: gm-impact-strike var(--duration) steps(4) both;
+}
+.gm-impact:is([data-hit=slash],[data-hit=blunt],[data-hit=pierce]) { --duration: 220ms; }
+.gm-impact[data-hit=untyped]::before { background: none; inset: 28%; border: 2px solid #fff3cc; rotate: 45deg; }
+.gm-impact[data-result=damage]::after {
+  inset: 14%;
+  box-shadow: inset 0 0 .55rem #e75039, 0 0 0 1px #ff725e;
+  border-radius: 50%;
+  animation: gm-impact-fade 190ms both;
+}
+.gm-impact[data-result=miss] { translate: 18% -86%; filter: opacity(.47); }
+.gm-impact[data-result=miss]::before { animation-name: gm-impact-miss; }
+.gm-impact[data-result=weak] { scale: 1.16; }
+.gm-impact[data-result=weak]::after { border: 2px dashed #ffd280; border-radius: 50%; }
+.gm-impact:is([data-result=resist],[data-result=immune],[data-result=absorb]) { --duration: 365ms; }
+.gm-impact[data-result=resist]::before { inset: 17%; }
+.gm-impact[data-result=resist]::after { border: 2px solid #b2edff; border-top: none; border-radius: 5% 5% 50% 50%; }
+.gm-impact[data-result=immune]::before { opacity: .46; }
+.gm-impact[data-result=immune]::after { border: 2px solid #efe9ff; border-radius: 50%; background: linear-gradient(135deg,transparent 47%,#efe9ff 48% 52%,transparent 53%); }
+.gm-impact[data-result=absorb]::after { border: 2px solid #baffbe; border-radius: 50%; animation: gm-impact-inward 370ms both; }
+@keyframes gm-impact-fade { 0%,45% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gm-impact-strike { from { transform: scale(.58); } 50% { transform: scale(1); } to { transform: scale(1.05); } }
+@keyframes gm-impact-miss { from { transform: rotate(var(--incoming)) translateX(-45%); } to { transform: rotate(var(--incoming)) translateX(45%); } }
+@keyframes gm-impact-inward { from { transform: scale(1.15); } to { transform: scale(.18); } }

@@ -1,3 +1,4 @@
+import type { DeathStyle } from '@vagabond/domain/gm-remains'
 import { GmWinterFacts } from './GmWinterFacts'
 import { winterById } from '@vagabond/rulebook/gm-titio'
 import { Sprite } from '../art/Sprite'
@@ -301,6 +302,23 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       {showProfile && enemy.notes && <GmInspectorGroup title={t('Anotações', 'Notes')}><p className="gm-preline">{enemy.notes}</p></GmInspectorGroup>}
       {!integrated && <div className="gm-inspector-buttons">{mapAction}{editAction}</div>}
       {manage && <>
+        {enemy.hp === 0 && <GmInspectorGroup title={t('Estado no mapa', 'Map state')}>
+          {enemy.remains && <ChoiceField className="field" label={t('Restos', 'Remains')}>
+            <Selection value={enemy.remains} onChange={style => edit(current =>
+              patchGmEnemy(current, enemy.id, item => item.remains ? { ...item, remains: style as DeathStyle } : item),
+              true, t('Aparência dos restos', 'Remains appearance'))}>
+              <ChoiceOption value="natural">{t('Natural', 'Natural')}</ChoiceOption>
+              <ChoiceOption value="fire">{t('Fogo · cinzas', 'Fire · ashes')}</ChoiceOption>
+              <ChoiceOption value="cold">{t('Frio · gelo', 'Cold · ice')}</ChoiceOption>
+              <ChoiceOption value="acid">{t('Ácido · gosma', 'Acid · goo')}</ChoiceOption>
+            </Selection>
+          </ChoiceField>}
+          <button type="button" className="gm-button" onClick={() => edit(current =>
+            patchGmEnemy(current, enemy.id, item => item.hp ? item : { ...item, remains: item.remains ? undefined : 'natural' }),
+            true, t('Estado no mapa', 'Map state'))}>
+            {enemy.remains ? t('Restaurar miniatura', 'Restore miniature') : t('Confirmar morte', 'Confirm death')}
+          </button>
+        </GmInspectorGroup>}
         {integrated && <GmInspectorGroup title={t('Cadastro da criatura', 'Creature record')}>{editAction}</GmInspectorGroup>}
         <GmInspectorSection title={t('Duplicar criatura', 'Duplicate creature')}>
           <div className="gm-inspector-buttons">

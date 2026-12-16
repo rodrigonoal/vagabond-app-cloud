@@ -12,7 +12,7 @@ import { GmSceneryArt } from './GmSceneryArt'
 import { furnishing } from './gm-furnishing'
 
 type Piece = Parameters<typeof masonryLayout>[0][number] &
-  Pick<GmToken, 'mirrored' | 'facing'> & { sprite?: { id: string } | { portrait: unknown } }
+  Pick<GmToken, 'mirrored' | 'facing'> & { remains?: string; sprite?: { id: string } | { portrait: unknown } }
 export const scenePitch = (diorama: boolean) => (diorama ? 0.58 : 1)
 
 // In floor units, before pitch and zoom. This also handles legacy rectangles
@@ -66,10 +66,11 @@ export function useSceneArt(
     const pitch = scenePitch(diorama)
     const masonry = masonryLayout(hex ? [] : tokens, moving, stoneWalls)
     const positioned = tokens.map((t) => ({ ...t, ...moving?.get(t.id) }))
-    const profileOf = (t: Piece) => (t.sprite && 'id' in t.sprite ? t.sprite.id : profiles?.get(t.id))
+    const fallen = new Set(positioned.filter(t => t.remains).map(t => t.id))
+    const profileOf = (t: Piece) => fallen.has(t.id) ? undefined : (t.sprite && 'id' in t.sprite ? t.sprite.id : profiles?.get(t.id))
     const poses = new Map<number, NonNullable<ReturnType<typeof monsterPose>>>()
     for (const t of positioned) {
-      if (hex || t.kind === 'object') continue
+      if (hex || t.kind === 'object' || t.remains) continue
       const profile = profileOf(t)
       const pose = monsterPose(profile, gmTokenFacing(t), t.height ?? 1, pitch)
       if (pose) poses.set(t.id, pose)

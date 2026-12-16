@@ -1,3 +1,4 @@
+import { deathStyles, type DeathStyle } from './gm-remains'
 import { discoveryLimit, syncDiscoveryHosts, validDiscovery } from './gm-discovery-state'
 import type { GmDiscovery } from './gm-discovery-state'
 import { isScenery } from './gm-scenery'
@@ -53,6 +54,7 @@ export type GmOverlay = {
 export type GmAreaGeometry = Pick<GmOverlay, 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'>
 export type GmGridStyle = { visible?: boolean; color?: string; opacity?: number }
 export type GmEnemy = {
+  remains?: DeathStyle
   id: number
   name: string
   profileId?: string
@@ -274,7 +276,8 @@ export function patchGmEncounter(table: GmTable, sessionId: number, encounterId:
 export function patchGmEnemy(encounter: GmEncounter, id: number, apply: (enemy: GmEnemy) => GmEnemy) {
   const enemy = encounter.enemies.find((item) => item.id === id)
   if (!enemy) return encounter
-  const next = apply(enemy)
+  const changed = apply(enemy)
+  const next = changed.hp > 0 && changed.remains ? { ...changed, remains: undefined } : changed
   return next === enemy ? encounter : { ...encounter, enemies: encounter.enemies.map((item) => item === enemy ? next : item) }
 }
 
@@ -444,6 +447,7 @@ const combat = (value: unknown) => record(value) &&
   && optional(value.classId, (item) => text(item))
   && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&
+  (value.remains === undefined || value.hp === 0 && deathStyles.some(style => style === value.remains)) &&
   (value.profileId === undefined || text(value.profileId, 120)) &&
   optional(value.namedId, (item) => typeof item === 'string' && /^[a-z0-9-]{1,60}$/.test(item)) &&
   optional(value.weapon, (item) => typeof item === 'string' && !!itemById.get(item)?.weapon) &&

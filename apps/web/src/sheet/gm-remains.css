@@ -1,0 +1,21 @@
+/* Rest on the same elevation and under the same light filter as the miniature. */
+.gm-grid[data-grid] button.gm-marker[data-fallen][data-kind] {
+  --art-width: min(calc(var(--gm-marker-size-x) * .85), calc(var(--gm-marker-size-y) * 1.55));
+  --ink-y: -73%;
+  --contact-offset: 10%;
+}
+.gm-grid[data-grid][data-dense] button.gm-marker[data-fallen][data-kind] > canvas.pixel-sprite[data-remains] {
+  width: var(--art-width);
+  left: var(--gm-anchor-x,50%);
+  top: var(--gm-anchor-y,55%);
+  transform: translate(-50%,-73%);
+  opacity: .9;
+  z-index: calc(var(--scene-depth) - 1);
+}
+.gm-grid[data-grid][data-dense] button.gm-marker[data-fallen=wisp][data-kind] > canvas.pixel-sprite[data-remains=wisp] { opacity: .68; }
+.gm-grid[data-grid][data-dense] button.gm-marker[data-fallen][data-kind]::after { display: none; }
+.gm-grid[data-grid][data-dense] button.gm-marker[data-fallen][data-kind]:has(> canvas[data-remains])::before {
+  inset: calc(var(--gm-anchor-y,55%) + 6%) auto auto var(--gm-anchor-x,50%);
+  width: 78%;
+  transform: translate(-50%, -50%);
+}

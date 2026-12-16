@@ -1,3 +1,4 @@
+import { confirmedImpact, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
@@ -20,7 +21,7 @@ import { gmImmobile, gmMovementGuide, gmParticipantMovement, gmTrackTurns } from
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
-import { gmApplyResolution, gmIsAttack, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
+import { gmApplyResolution, gmIsAttack, gmMatchingRecipient, gmResolutionPreview, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import { gmApplyDruidForm, gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmParticipantFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmCanUseForceOfNature, gmDruidLevel, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -202,6 +203,32 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const presentation = useGmPresentation({ encounter, heroes: table.heroes, clocks: publicClocks,
     actionArea: sharedArea?.scope === encounterScope ? sharedArea.cells : undefined,
     previewArea: mapPreview?.scope === encounterScope ? mapPreview.area : undefined })
+  // Only a local confirmation can enqueue an effect. Import, undo, cloud
+  // hydration and re-opening a display never inspect past receipts.
+  const pendingImpact = useRef<{ committed: GmTable; effect: CombatEffect }>(undefined)
+  useEffect(() => {
+    const pending = pendingImpact.current
+    pendingImpact.current = undefined
+    if (pending?.committed === table) presentation.send(pending.effect)
+  }, [table, presentation.send])
+  const confirmStrike = (enemyId: number, draft: GmResolutionDraft, action: GmTacticalAction) => {
+    const committed = gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action)
+    if (committed === table) return
+    const actor = encounter.enemies.find(enemy => enemy.id === enemyId)
+    const source = encounter.tokens.find(token => token.enemyId === enemyId)
+    const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, enemyId), draft.target)
+    if (presentation.scene && actor && source && target?.token && action.id !== 'manual') {
+      const review = gmResolutionPreview(draft, action, actor, target)
+      if (gmIsAttack(action) || review.rules.dealsHp || review.damage) {
+        pendingImpact.current = { committed, effect: {
+          attacker: source.id, targets: [target.token.id], damageType: review.damageType ?? 'untyped',
+          result: confirmedImpact(draft, review),
+        } }
+      }
+    }
+    edit(current => current === table ? committed : gmApplyResolution(current, session.id, encounter.id, enemyId, draft, action),
+      encounterScope, t('Resolução de Ação', 'Action resolution'))
+  }
   const favoriteIds = table.favorites ?? []
   const canCreateEncounter = session.encounters.length < gmLimits.encounters && session.nextEncounterId < Number.MAX_SAFE_INTEGER
   const undo = [...state.history].reverse().find((entry) => [sessionScope, encounterScope, 'global'].includes(entry.scope))
@@ -678,8 +705,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
           return true
         }}
-        confirmResolution={(enemyId, draft, action) => edit((table) =>
-          gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action), encounterScope, t('Resolução de Ação', 'Action resolution'))}
+        confirmResolution={confirmStrike}
         onViewChange={presentation.reportView} onCameraChange={presentation.reportCamera} shareActionArea={shareActionArea} shareMapPreview={shareMapPreview}
         listShared={cloud?.sharedHeroes} account={account} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
         renderHeroSheet={renderHeroSheet}
@@ -1140,6 +1166,7 @@ function GmEncounterPanels({ round, nextRound, encounter, heroes, edit, sessionX
         ref={mapControls} targeting={targeting} targetMarker={targetMarker}
         sizedParticipants placementFootprint={pendingFootprint}
         turnBar={assistance && tacticalMap && turnBar}
+        inlineTurn={!track && !!selectedToken && !selectedToken.movement?.enabled}
         movementCells={movementCells}
         rangeCells={showRange ? actionField?.cells : undefined}
         blockedCells={showRange ? actionField?.blockedCells : undefined}

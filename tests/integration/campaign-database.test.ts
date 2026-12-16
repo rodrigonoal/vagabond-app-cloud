@@ -175,6 +175,10 @@ it('streams a Unicode backup through the TypeScript API and PostgreSQL without e
       const session = newSession(index + 1, 'Sessão ' + index)
       return { ...session, notes: note, encounters: [{ ...session.encounters[0], notes: note }] }
     })
+    const { creature } = presentationFixture()
+    const encounter = table.sessions[0].encounters[0]
+    encounter.enemies.push({ ...creature, profileId: 'skeleton', hp: 0, remains: 'fire' })
+    encounter.tokens.push({ id: 1, enemyId: creature.id, x: 2, y: 1, name: '', kind: 'enemy', color: 'red', symbol: 'skull' })
     const patch = splitCloudDesk(table)
     expect(Buffer.byteLength(JSON.stringify(patch))).toBeGreaterThan(campaignDeskWriteBytes)
     await expect(sendCampaignDesk(path, owner, 1, patch, attempt)).rejects.toThrow('Connection failed')

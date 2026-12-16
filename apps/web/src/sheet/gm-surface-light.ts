@@ -10,12 +10,12 @@ const raisedTops = new Set(['table', 'counter', 'toolBench', 'bench', 'altar', '
 
 // Evaluate the visible plate separately from the rules field. A blocked
 // anchor never borrows light from the unobstructed cell behind its crown.
-export function surfaceHighlights(actor: LightCarrier, body: GmPoint[], columns: number, level: number,
+export function surfaceHighlights(actor: LightCarrier & { remains?: string }, body: GmPoint[], columns: number, level: number,
   lamps: SurfaceLamp[], soft: boolean) {
   const prop = actor.scenery && gmScenery[actor.scenery]
   const object = actor.kind === 'object'
   const tabletop = actor.scenery && raisedTops.has(actor.scenery)
-  const height = prop ? prop.height : object ? 1.65 : 1.2
+  const height = actor.remains ? .24 : prop ? prop.height : object ? 1.65 : 1.2
   const x = actor.x + (actor.width ?? 1) / 2
   const y = actor.y + (actor.height ?? 1) - 0.5
   const highlights: Highlight[] = []

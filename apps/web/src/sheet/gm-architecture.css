@@ -211,6 +211,7 @@
   font-size: .82rem;
 }
 .gm-turn-bar { margin: .25rem 0; min-width: 0; }
+.gm-marker-tools > .gm-turn-bar { margin: 0; }
 .gm-turn-bar strong, .gm-shot-key button { overflow-wrap: anywhere; max-width: 100%; }
 .gm-workspace[data-compact] .gm-turn-bar { gap: .25rem .4rem; }
 .gm-workspace[data-compact] .gm-turn-bar .gm-button { min-height: 2.4rem; }

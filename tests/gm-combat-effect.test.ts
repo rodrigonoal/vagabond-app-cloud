@@ -1,0 +1,76 @@
+import { expect, it } from 'vitest'
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { changeEnemyHp, gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
+import { initialGmPresentationSettings, isPresentationMessage, projectGmScene } from '@vagabond/domain/gm-presentation'
+import { remainsByProfile, remainsFor, remainsPlates } from '@vagabond/domain/gm-remains'
+import { gmResolutionPreview, type GmResolutionDraft } from '@vagabond/domain/gm-resolution'
+import { acceptsImpact, confirmedImpact, projectImpact } from '@vagabond/domain/gm-combat-effect'
+import { presentationFixture } from './fixtures/gm-presentation'
+
+it('assigns every bestiary profile and keeps the elemental overrides explicit', () => {
+  expect([...remainsByProfile.keys()].sort()).toEqual([...gmReferenceProfileById.keys()].sort())
+  expect(new Set([...remainsByProfile.values(),'acid'])).toEqual(new Set(remainsPlates))
+  const { creature } = presentationFixture()
+  creature.hp = 0
+  expect(remainsFor(creature)).toBeUndefined()
+  for (const [profileId, plate] of remainsByProfile)
+    expect(remainsFor({ ...creature, profileId, remains: 'natural' })).toBe(plate)
+  for (const [remains, plate] of [['fire','ash'],['cold','ice'],['acid','acid']] as const)
+    expect(remainsFor({ ...creature, remains })).toBe(plate)
+})
+
+it('round trips a confirmed death, rejects invalid plates, clears it on healing and preserves the underlying creature', () => {
+  const { table, encounter, creature } = presentationFixture()
+  Object.assign(creature,{ hp:0, profileId:'skeleton', remains:'natural' })
+  const restored = readGmBackup(gmBackup(table))!
+  expect(restored.sessions[0].encounters[0].enemies[0]).toEqual(creature)
+  const scene = projectGmScene({encounter,heroes:table.heroes},initialGmPresentationSettings,'en')
+  const target = scene.tokens.find(t => t.id === 2)!
+  expect(target.remains).toBe('bones')
+  for (const key of ['sprite','health','conditions','effects','facing']) expect(target).not.toHaveProperty(key)
+  expect(isPresentationMessage({type:'scene',scene,revision:1})).toBe(true)
+  expect(isPresentationMessage({type:'scene',scene:{...scene,tokens:[{...target,remains:'bad'}]},revision:1})).toBe(false)
+  const raised = changeEnemyHp(encounter, creature.id, 1)
+  expect(raised.enemies[0].remains).toBeUndefined()
+  expect(raised.enemies[0].profileId).toBe('skeleton')
+  expect(readGmBackup(gmBackup(table).replace('"natural"','"unknown"'))).toBeUndefined()
+})
+
+it('sends only visible participants, suppresses stale, duplicate and malformed impacts in both directions', () => {
+  const { table, encounter } = presentationFixture()
+  const scene = projectGmScene({encounter, heroes:table.heroes},initialGmPresentationSettings,'pt')
+  const input = { attacker:1, targets:[2,2,3,4,5], damageType:'fire' as const, result:'absorb' as const, privateNotes:'secret' }
+  const impact = projectImpact(input,scene)!
+  expect(impact).toEqual({attacker:1,targets:[2],damageType:'fire',result:'absorb'})
+  expect(projectImpact({...input,attacker:3},scene)).toBeUndefined()
+  expect(projectImpact({...input,targets:[3]},scene)).toBeUndefined()
+  const message = {...impact, type:'impact',sequence:1,revision:4}
+  expect(acceptsImpact(message,scene,4,0)).toBe(true)
+  expect(acceptsImpact({...message,attacker:2,targets:[1]},scene,4,0)).toBe(true)
+  expect(acceptsImpact(message,scene,4,1)).toBe(false)
+  expect(acceptsImpact(message,scene,5,0)).toBe(false)
+  for (const patch of [{targets:[3]}, {targets:[1,1]}, {targets:[]}, {damageType:'bad'}, {result:'bad'}, {sequence:0}])
+    expect(acceptsImpact({...message,...patch},scene,4,0)).toBe(false)
+})
+
+it('uses adjudicated outcomes and never assumes a defense from missing HP loss', () => {
+  const { creature, hero } = presentationFixture()
+  const draft: GmResolutionDraft = { key:'strike',action:'a',defense:'save',outcome:'fail',modifier:0,reduction:0,
+    rawDamage:5,damageType:'cold',special:'' }
+  const target = {type:'hero' as const, id:hero.id, name:hero.name, participant:hero}
+  const action = { id:'a', names:['A','A'] as [string,string],kind:'melee' as const, procedure:'5 (1d10) cold damage.' }
+  const resolve = (d: GmResolutionDraft) => confirmedImpact(d,gmResolutionPreview(d,action,creature,target))
+  expect(resolve(draft)).toBe('resist') // Level two Druid, Tempest against cold
+  hero.heroClass = 'Guerreira'
+  expect(resolve(draft)).toBe('damage')
+  expect(resolve({...draft,outcome:'pass'})).toBe('miss')
+  expect(resolve({...draft,damage:0})).toBe('contact')
+  const combat = { attacks:[],spells:[],perks:[],modes:[],modifiers:[],fatigue:0,luck:0 }
+  hero.combat = {...combat,halfDamageType:'cold'}
+  expect(resolve(draft)).toBe('resist')
+  hero.combat = {...combat,damageImmunities:['cold']}
+  expect(resolve(draft)).toBe('immune')
+  expect(resolve({...draft,damage:1})).toBe('damage')
+  const review = gmResolutionPreview(draft,action,creature,target)
+  expect(confirmedImpact({...draft,weakRoll:2},{...review,damageDefense:{immune:false,weak:true,reduction:0}})).toBe('weak')
+})

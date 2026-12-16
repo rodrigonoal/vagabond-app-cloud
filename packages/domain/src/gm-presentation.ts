@@ -1,3 +1,4 @@
+import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
 import type { Portrait } from './sprite'
 import { legacyIdentity } from './appearance'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -22,12 +23,13 @@ export type GmPresentationSettings = {
   heroHealth: boolean
   healthBars: boolean
   overlays: boolean
+  combatEffects: boolean
   followCamera: boolean
 }
 
 export const initialGmPresentationSettings: GmPresentationSettings = {
   background: true, grid: true, names: true, conditions: true, heroHealth: true,
-  healthBars: true, overlays: true, followCamera: false,
+  healthBars: true, overlays: true, combatEffects: true, followCamera: false,
 }
 
 import {activeLights,litHands,type LitHands,handLight,type HandLight} from './gm-lights'
@@ -35,6 +37,7 @@ import {validSources,type GmLightSource} from './light-items'
 export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
   door?: 'open'
+  remains?: RemainsPlate
   sprite?: { portrait: Portrait; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number }
   east?: boolean
   label: boolean
@@ -133,7 +136,8 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const profile = form ?? creature
     const lights = activeLights(token.lights, hero?.combat?.heldLights)
     const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights,hero?.combat?.sprite)
-    const sprite = profile?.profileId && gmReferenceProfileById.has(profile.profileId)
+    const remains = remainsFor(creature)
+    const sprite = remains ? undefined : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
       ? { id: profile.profileId, variant:profile.variant }
       : hero || token.kind === 'hero' ? {portrait:portraitFor(hero), ...(hands && { litHands: hands })} : undefined
     const points = !!hero && settings.heroHealth
@@ -149,11 +153,11 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const windowLight=manual&&lights.length&&lights.every(s=>s.appearance)?false:token.windowLight
     const glow=settings.background&&!hex&&!encounter.underlay&&lighting.level!=='off'&&sprite&&'portrait' in sprite&&handLight(sprite.portrait,lights)
     return [{
-      ...(settings.background&&!encounter.underlay&&encounter.grid?.mode!=='hex'&&(lights.length||token.kind==='object'&&(manual||token.lights?.length===0))&&{lights:lights.map(publicLight),...(token.facing&&{facing:token.facing})}),
+      ...(settings.background&&!encounter.underlay&&encounter.grid?.mode!=='hex'&&(lights.length||token.kind==='object'&&(manual||token.lights?.length===0))&&{lights:lights.map(publicLight),...(!remains&&token.facing&&{facing:token.facing})}),
       id: token.id, x: token.x, y: token.y, width: token.width, height: token.height, kind, label, shape: token.shape,
       ...(token.footprint && {footprint:{archetype:token.footprint.archetype,count:token.footprint.count,
         cells:token.footprint.cells.map(({x,y})=>({x,y}))}}),
-      ...(kind !== 'object' && { facing:gmTokenFacing(token) }),
+      ...(remains ? { remains } : kind !== 'object' && { facing:gmTokenFacing(token) }),
       ...(sprite && {sprite:glow?{...sprite,handLight:glow}:sprite, east:gmTokenFacing(token) === 'east' ||
         (gmTokenFacing(token) !== 'west' && !!view?.east.has(token.id))}),
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
@@ -172,9 +176,9 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
         ...(token.surface && !encounter.underlay && settings.background && { surface: token.surface }),
       }),
       ...(name && { name }),
-      ...(settings.conditions && gmMarkerSharesConditions(token) && participant && { conditions: gmFormConditions(participant.conditions, form).slice() }),
-      ...(effects?.length && { effects }),
-      ...(health && { health }),
+      ...(!remains && settings.conditions && gmMarkerSharesConditions(token) && participant && { conditions: gmFormConditions(participant.conditions, form).slice() }),
+      ...(!remains && effects?.length && { effects }),
+      ...(!remains && health && { health }),
     }]
   })
   const { columns, rows, underlay, gridStyle } = encounter
@@ -292,6 +296,8 @@ function validPublicTokens(tokens: unknown) {
   return Array.isArray(tokens) && tokens.length <= gmLimits.tokens && tokens.every((token) => record(token) &&
       nonNegativeInteger(token.id) && point(token) && typeof token.label === 'boolean' &&
       (token.kind === 'hero' || token.kind === 'marker' || token.kind === 'object') &&
+      (token.remains === undefined || token.kind === 'marker' && remainsPlates.some(p => p === token.remains)
+        && token.sprite === undefined && token.health === undefined && token.facing === undefined) &&
       (token.windowLight===undefined||token.kind==='object'&&typeof token.windowLight==='boolean') &&
       (token.lights===undefined||validSources(token.lights)&&token.lights.every(s=>s.on&&!s.slot)) &&
       [token.width, token.height].every(side => side === undefined || nonNegativeInteger(side) && side >= 1 && side <= gmLimits.maxGrid) &&

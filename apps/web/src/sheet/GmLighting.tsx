@@ -54,7 +54,7 @@ const grades: Record<GmLighting['profile'], [string, string, string]> = {
   station: ['#ffe398', '#604c57', '#322541'],
 }
 const trees = new Set(['oak', 'pine', 'snow-pine', 'mangrove', 'canopy'])
-type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east' | 'mapRole'> & { heroId?: number }
+type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east' | 'mapRole' | 'remains'> & { heroId?: number }
 export function useIllumination(
   columns: number,
   rows: number,
@@ -576,9 +576,9 @@ function CastShadows({
         const support = contacts.get(a.id)
         const x = body.reduce((n, p) => n + p.x + 0.5, 0) / body.length + (support?.dx ?? 0)
         const base = ground.base(a, a)
-        const y = a.y - base + (support?.y ?? height * 0.91)
+        const y = a.y - base + (a.remains ? height * .64 : support?.y ?? height * 0.91)
         const level = Math.max(...body.map((p) => ground.at(p.x, p.y)?.level ?? 0))
-        const tall = prop ? Math.max(0.35, Math.min(2.35, prop.height)) : Math.min(2, 1.21 * height)
+        const tall = a.remains ? .24 : prop ? Math.max(0.35, Math.min(2.35, prop.height)) : Math.min(2, 1.21 * height)
         const source = castShadow(
           lamps,
           body.map((p) => p.y * columns + p.x),

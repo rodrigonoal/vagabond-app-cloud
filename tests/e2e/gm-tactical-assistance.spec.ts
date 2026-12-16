@@ -218,6 +218,17 @@ test('mantém o mapa e a resolução comum acessíveis sem rolar a 1366 × 768',
   await page.locator('.gm-marker[data-token="1"]').click()
   const inspector = page.getByRole('region', { name: 'Participante selecionado' })
   const map = page.getByRole('region', { name: 'Grade de combate' })
+  const [player] = await Promise.all([page.context().waitForEvent('page'),
+    page.getByRole('button', { name: 'Exibir aos jogadores' }).click()])
+  await player.locator('.gm-public-map [data-token="10"]').waitFor()
+  await player.evaluate(() => {
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof HTMLElement && node.matches('.gm-impact'))
+          document.body.dataset.attack = [node.dataset.attacker, node.dataset.target, node.dataset.result].join('/')
+      }
+    }).observe(document.body, { childList: true, subtree: true })
+  })
   const before = await map.boundingBox()
   await selectChoice(inspector.getByLabel('Ação para consultar'), 'creature-0')
   await inspector.getByRole('button', { name: 'Visar no mapa' }).click()
@@ -232,7 +243,9 @@ test('mantém o mapa e a resolução comum acessíveis sem rolar a 1366 × 768',
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   expect(await map.boundingBox()).toEqual(before)
+  await expect(player.locator('body')).not.toHaveAttribute('data-attack', /.+/)
   await confirm.click()
+  await expect(player.locator('body')).toHaveAttribute('data-attack', '1/10/damage')
   await page.getByRole('article', { name: 'Iara' }).getByRole('button', { name: 'Iara', exact: true }).click()
   await expect(inspector.getByLabel('Pontos de vida')).toHaveText('0/8')
 })
