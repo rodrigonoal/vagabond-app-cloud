@@ -101,7 +101,7 @@ export function indexSheet(k, bytes) {
   })
 }
 
-export function extract(bytes, { columns, rows: bands, square, ratio, color, material, span, registerX, preserveOpaque }) {
+export function extract(bytes, { columns, rows: bands, square, ratio, color, material, span, registerX, preserveOpaque, shade }) {
   const png = PNG.sync.read(bytes, { checkCRC: true })
   if (square && (png.width !== png.height || png.width < 256))
     throw Error('Expected a square 4 by 4 RGBA source sheet')
@@ -206,7 +206,8 @@ export function extract(bytes, { columns, rows: bands, square, ratio, color, mat
         })
 
         const dominant = votes && [...votes[d / 4]].sort((a, b) => b[1] - a[1])[0][0]
-        row += dominant ?? color(i, x, y, W, H, r, g, b, id)
+        const key = dominant ?? color(i, x, y, W, H, r, g, b, id)
+        row += shade?.(i, key, r, g, b) ?? key
       }
       rows.push(row)
     }

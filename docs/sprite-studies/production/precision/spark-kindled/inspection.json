@@ -4,10 +4,14 @@
   "notes": [
     "Inspected the reflected patch cup on each of the four masculine and five feminine heads. The short masculine fringe already conceals the second eye. Checked all 15 eye colors on each outfit, both directions, for complete coverage of the near iris, retention of the far iris where exposed, and intact locks, streak and sparks. The editor and GM screenshots include the equipped patch.",
     "Kept amber highlights in the dye channel and the tie fixed, separated all visible bolts, removed fixed brown islands in two braids and repaired isolated ink holes. The two remaining gaps in head 2 belong to the space beneath the bolt.",
-    "Split the scarf from both sleeves, restored the far forearm on civilian 4, linen on armor 117 and the leather belt on 118. Negative space on the 15 outfits lies along the insides of arms and split coat hems."
+    "Split the scarf from both sleeves, restored the far forearm on civilian 4, linen on armor 117 and the leather belt on 118. Negative space on the 15 outfits lies along the insides of arms and split coat hems.",
+    "Placed the illustrated bolt over exposed cheek pigment. Kept the spark above the eye clear of the white streak and lightning forks. Used a shorter stud at the four long locks and streak. The patch covers the near iris on all nine cuts while keeping the other eye visible in both facings.",
+    "Replayed nine isolated pigment corrections directly from the Tempest clothing and armor plates. Sharpened the upper edges of the steel and deepened leather under the shoulder. Checked all nine patch fits with the editor and GM Desk and sampled the result in three diorama environments.",
+    "Second fitting by request. The shortened traveler and the recropped cloak under the far arm are shown alongside wraps in additions/spark-kindled. Only journey-bodies 0 and spark-kindled 16 changed in this historical inventory.",
+    "Shortened the arms of the compact traveler and changed the lining crop for the revised cuffs. Compare the two relaxed poses and the vest in proportions/spark-kindled. Only journey-bodies 0 and spark-kindled 16 changed in this inventory."
   ],
   "combinations": 6300,
-  "browser": "  1 passed (27.2s)",
+  "browser": "  1 passed (25.3s)",
   "matrix": "spark-kindled 5821 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -377,12 +381,12 @@
         44,
         48
       ],
-      "plate": "f90a0165f5094ee773bd05b6c45660baa51c4f0c855c56e11a250d0005085916",
-      "mask": "3599debe9f0e469e661c39477f3cf6e4fa789146b2d395bcdc5d38f8b9bd6d77",
+      "plate": "27253e8b0c9da502466a0b524c1ebd5caf02ae6ba47dc241c55e984507ad03ba",
+      "mask": "bbe02a616082342bb94ac1c33ad10b8055287bdfd41faef11255bb609f5abbd9",
       "counts": {
         "outline": 743,
-        "trim": 235,
-        "fixed": 215,
+        "trim": 234,
+        "fixed": 216,
         "fabric": 213,
         "skin": 63
       },
@@ -415,13 +419,13 @@
         47,
         50
       ],
-      "plate": "cc10f385a0c47c4f9acbc82c6b27ead45ebd5acc5a08fa03239196e647bdf789",
-      "mask": "9e0173fa6b6be7437a5c3cf94783050832bd63ed959fa6f6356f2cbe578cca01",
+      "plate": "dc6f096496dce540a7de6292c8db71f73d19ab7e66ac670f94452e8d70cd569c",
+      "mask": "07fa046bd5711f63730516aafd1f0f5701d29dc55164f25d45f7c305db7c5ee0",
       "counts": {
-        "outline": 758,
+        "outline": 759,
         "fixed": 294,
         "trim": 143,
-        "fabric": 86,
+        "fabric": 85,
         "skin": 76
       },
       "detached": [],
@@ -443,12 +447,12 @@
         43,
         50
       ],
-      "plate": "30e5ad4bda819bd22806ccbfabd397929b3146d44c0e75b8a040c8595bb156dd",
-      "mask": "1fa857b4da60fd279171c10b5d7ae8f6faf14b64780cc604882f79a5498b750b",
+      "plate": "3823308c291b1ba0e2def5b508e06826e6f834c25171f19780fc3a96be316526",
+      "mask": "fe8f26e4a2789c84edbdfbce8f83389a4da0832be0b380d2cc8a1c9fb2129306",
       "counts": {
         "outline": 740,
-        "fixed": 228,
-        "trim": 139,
+        "fixed": 229,
+        "trim": 138,
         "skin": 80,
         "fabric": 119
       },
@@ -529,13 +533,13 @@
         41,
         50
       ],
-      "plate": "cfa7de412fe1d8e0c8b15c9ce14d90700cfdd48577b85107ca4a4980f0a1f0b0",
-      "mask": "f3a7827e63693fc3d69f47907efc65f381117cb773cd5a717b0d021cf2f6662c",
+      "plate": "8f48fd0689079fcf186050a4980c5457ce6d0c8e1ca2174a235107c066341d4b",
+      "mask": "e7a22540aaf0b8ef3a66bd78493a796178bd8646d08daf8e9f9769d612a60ab4",
       "counts": {
-        "outline": 729,
-        "fixed": 216,
-        "trim": 126,
-        "fabric": 202,
+        "outline": 730,
+        "fixed": 218,
+        "trim": 124,
+        "fabric": 201,
         "skin": 50
       },
       "detached": [],
@@ -582,12 +586,12 @@
         96,
         62
       ],
-      "plate": "a1d74e798f685dbdf81707a6bcad6621596c2e402faf40f7a6405389fb341287",
-      "mask": "b05f98e3450aa4f11fe1ad4202cdaf0c33d4b246a4afa3243c158edb2b84e9f7",
+      "plate": "e688ee577e312447def24ddd6c9a6ab2485602c3fea140e83593a461ae644bbf",
+      "mask": "34b380e852dca6fae51d0dfc974ba03b3916053486cd01b691e74a144e5a1d26",
       "counts": {
         "outline": 747,
-        "fixed": 429,
-        "trim": 87,
+        "fixed": 431,
+        "trim": 85,
         "fabric": 52,
         "skin": 63
       },
@@ -630,7 +634,7 @@
         96,
         62
       ],
-      "plate": "279b9cd0e4ac6b586e5abad20eda33beeb754f48417713eb48242e57478eb193",
+      "plate": "537efaa15ad6589885f1b21914976aa735d03f8c437f94c4f41020ba555029ac",
       "mask": "a150ac63587496ac212185e8c6ca05bed1c83dd2aa250e3aa50a28a149ee4611",
       "counts": {
         "outline": 781,
@@ -668,7 +672,7 @@
         96,
         62
       ],
-      "plate": "d9f9308f48702ebb7bda797954df37e5fa3c04cc912210fb17a208943eefed56",
+      "plate": "ec6a3fdd1e507dfdc0cfc970e5e495e076a42a7bcb44ae3bcfe5a8baa2c270d4",
       "mask": "c3bcc1ce877e7de8befc55a809256ae80af5ed710956767321666c8b35f2d07a",
       "counts": {
         "outline": 749,
@@ -701,12 +705,12 @@
         96,
         62
       ],
-      "plate": "77ce675f34253cea08dc14b42afb5886271666b48503e014cd4d270029e3c224",
-      "mask": "ee5719e6959dd79a58ab09646768250160c2579647b38ae478794ce83ff63b74",
+      "plate": "5d996300cd44e79f13a229ff36c4f7558b1bb4b69f1ff7264c38685c6ddff42c",
+      "mask": "54dbc16409acf0fe646bfdd4c3787bad96fde7a5bc9e7597695e439a2dd1325f",
       "counts": {
         "outline": 731,
-        "fixed": 253,
-        "trim": 122,
+        "fixed": 254,
+        "trim": 121,
         "fabric": 164,
         "skin": 78
       },
@@ -759,7 +763,7 @@
         96,
         62
       ],
-      "plate": "3280754ee31715b42e2572531874ca6ab8a16ba16e36c9690c61a56768b7e0ad",
+      "plate": "5e2277e170cabc0ede6dd5eecb03d8237a64b434070bdb8bb7a6cf9f717ceb7f",
       "mask": "dcfb609d3f8af72a97356d186e693e4a9aef0404cbfcf071fa77799691350b4e",
       "counts": {
         "outline": 719,
@@ -812,7 +816,7 @@
         96,
         62
       ],
-      "plate": "f8b038ef98c3a2335f2e7764e5e540bb8f97dcee0c0ec7f5dc4003bd18dffaf8",
+      "plate": "5aa00ed1b6e0993ef56cbc3f960eaf095feadbf6c8910a512986a003054001f3",
       "mask": "1a468f5221bd25b441f1277c85ef41875e0d442035fec775e091e8071444fbb5",
       "counts": {
         "outline": 770,
@@ -893,17 +897,23 @@
         96,
         62
       ],
-      "plate": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc",
-      "mask": "140a7ad5c06a1d47a3a570a120de3172dc204afad9d0888af9fca6928727c781",
+      "plate": "2b0a3eb9860d3d9dbf86ee06834eac8fba4fe3b43e29c5d75c3c194311388b62",
+      "mask": "f163ce523985437cec4407a2b13241b6986221f77ca2d97fce5424a10be56702",
       "counts": {
-        "outline": 1069,
-        "fabric": 437,
-        "fixed": 345,
-        "trim": 232,
-        "skin": 91
+        "outline": 695,
+        "trim": 234,
+        "fixed": 227,
+        "skin": 88,
+        "fabric": 163
       },
       "detached": [],
-      "holes": [],
+      "holes": [
+        [
+          39,
+          33,
+          1
+        ]
+      ],
       "status": "reviewed"
     },
     {
@@ -912,15 +922,14 @@
       "page": "accessories",
       "cell": 0,
       "size": [
-        14,
-        13
+        7,
+        12
       ],
-      "plate": "1c3736b4b839e426dcceaf6c46888071fccd6e09769ad312209d2bb257a53ecb",
-      "mask": "d6df4956261833e487c17f5a755da98f2aeab0d6d562f4856fe6fca35b30cae8",
+      "plate": "463ee950d5f89fe21af27b7bf2d5a8efb7f538f509562053b0115cdfeb51dc1b",
+      "mask": "4c4d34e83fb3886d01ec908d5614c4ef7b8fa5f1a38036d0ff624be5043a4126",
       "counts": {
-        "fabric": 91,
-        "outline": 12,
-        "fixed": 79
+        "trim": 79,
+        "outline": 5
       },
       "detached": [],
       "holes": [],

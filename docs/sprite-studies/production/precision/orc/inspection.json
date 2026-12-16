@@ -3,10 +3,12 @@
   "shared": false,
   "notes": [
     "Inspected both manes and eight clan heads, comparing the original plate with the Kindred faces. Corrected the fixed speck in the crop and jaw pixels on the three tusk edges. Preserved the two openings behind the braid and the notch at the tip of the crest.",
-    "Confirmed the long mane falls behind the collar and arms across all outfits. The sub-arm pinholes are part of the continuous diagonal gap around each elbow. Compared slings, wrapped forearms, leather sash, shoulder fur, steel and both scarf silhouettes. Isolated bone fasteners, steel glints and belt hardware from the two dyes."
+    "Confirmed the long mane falls behind the collar and arms across all outfits. The sub-arm pinholes are part of the continuous diagonal gap around each elbow. Compared slings, wrapped forearms, leather sash, shoulder fur, steel and both scarf silhouettes. Isolated bone fasteners, steel glints and belt hardware from the two dyes.",
+    "Verified all ten heads including the rear braid and mane. Retained the lock masks above the collars. Fitted broad oblique paint and the scar on the outer cheek beyond the tusk, with a lower socket on the Kindred faces.",
+    "Checked the 15 garment masks. Limited bright cool shades to existing steel faces below the fur and to the metallic pauldron. Kept the strap warm and protected the bone trim."
   ],
   "combinations": 6300,
-  "browser": "  1 passed (26.4s)",
+  "browser": "  1 passed (33.8s)",
   "matrix": "orc 6152 x2 ok",
   "legend": {
     "outline": 1053999,
@@ -493,7 +495,7 @@
         96,
         62
       ],
-      "plate": "8cf8009ba3b3007c05a171747515f19f17369c57e720a2b4ace3bfd567fff633",
+      "plate": "9305935faaea5a4ac25d32678a415b92f9a7c01c80ad7bb5d385c8b75c37bea6",
       "mask": "9a6ceaf170b710fb64d38ac56d7d2b34baad95aaa93213a419801aec10c8c952",
       "counts": {
         "outline": 1119,
@@ -515,7 +517,7 @@
         96,
         62
       ],
-      "plate": "3418d39d57994b79f95dc5b12b8dbb7e3241ed3541ab15b2d39f505c58f205c5",
+      "plate": "c520f203081cda82d03471ea4dc78c630eb6c3b22505b73670d42f2652b8c908",
       "mask": "0411aa0ec1af850cd9e03be8bbe560ac1cedcfe4e26292820dbf97cfbc7b81a1",
       "counts": {
         "outline": 1161,
@@ -537,7 +539,7 @@
         96,
         62
       ],
-      "plate": "f37bef6a7aaf38b6b1206e36f3b0dfb916c5b692aef7d48c60dcb64e75b88b46",
+      "plate": "af6e176b885d818aac51bdb037723a4775762f389423c75e51d31a771c711cef",
       "mask": "73ce45e90d4ce865a3ac7054a59079a5ac5de2a39ff8469ead67c22f47d4fb45",
       "counts": {
         "outline": 1160,
@@ -559,7 +561,7 @@
         96,
         62
       ],
-      "plate": "b03ae22ece9835daeb10100599c0ecaf05c6a0141ef4fe17fe14e16de68aafb7",
+      "plate": "4531d20bdeb3fa44b5855ac487fc3958de7c65e6d97932bd18ac6ed2fa21f051",
       "mask": "9f0413c06a91b68e9a67159ac74c4cbc99dc047c251a3e3ee96bc5d07000d88b",
       "counts": {
         "outline": 986,
@@ -597,7 +599,7 @@
         96,
         62
       ],
-      "plate": "df19923b86eb52ae5c1902b9bd10ed8ba49748a1d5a2231647586c82be3f13f2",
+      "plate": "496b67820f689ae167567af5a26b1e1c7868a031210920d91e83e15341e5d982",
       "mask": "380c61c75a8e986b797e7f37749e22b5e7d8c3f200a03dc11f2366c26766f54f",
       "counts": {
         "outline": 1057,
@@ -655,7 +657,7 @@
         96,
         62
       ],
-      "plate": "3be391d129320f754f6532aa808ac8f387453a42410243d5bf3f270debc42822",
+      "plate": "bb8ab2039e06826ea4bd39e5ade58a17873823ade0049d051102a9fcf3ed95af",
       "mask": "13817dcb323dadf2bf814d134cc32eae6c2dc523f90383ef928c3ff39b63b92c",
       "counts": {
         "outline": 999,

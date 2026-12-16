@@ -6,7 +6,9 @@ import { drakenForms } from './draken.mjs'
 import { tempest } from './tempest.mjs'
 import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
-import { aerie } from './aerie.mjs'
+import { tuck, originalClothes } from './lepus.mjs'
+import { updraft, garment } from './updraft.mjs'
+import { gel, resin } from './resin.mjs'
 import { clan } from './clan.mjs'
 import { portraits } from './faces.mjs'
 import { extract } from './index-atlas.mjs'
@@ -36,6 +38,11 @@ const cells = extract(master, {
       ? (i === 7 && recipe.braidWidth ? recipe.braidWidth : headWidth) / w
       : heights[i === 8 ? 6 : i] / h,
   color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
+  // The ninth Goblin study uses a darker teal wash than its armor. Resolve
+  // the fold value after the material vote so the cord and cuffs stay intact.
+  shade(i, key, r, g) {
+    if (id === 'goblin' && i === 8 && 'oqr'.includes(key)) return g < 95 ? 'o' : g < 127 ? 'q' : 'r'
+  },
   material(i, u, v, r, g, b) {
     const head = i === 6 || i === 7
     if (b >= r && b > g && g < 48 && r < 50) return '0'
@@ -112,26 +119,7 @@ const cells = extract(master, {
       if (r > 204 && g > 130 && b < g * 0.62) return 'F'
       return null
     }
-    if (id === 'harpy') {
-      // The Aegis master uses royal blue only on the hem, scarf and tabard.
-      // Keep that dye separate from teal fabric and cool gray plate shadows.
-      if (b > 70 && b > r * 1.65 && b > g * 1.45) return b < 126 ? 'c' : b < 202 ? 'd' : 'e'
-      if (cloth) return g < 77 ? 'o' : g < 105 ? 'p' : g < 129 ? 'q' : 'r'
-      if (r > 147 && g > 88 && b < g * 0.54) return g < 141 ? 'D' : g < 180 ? 'E' : 'F'
-      const side = Math.min(u, 1 - u)
-      const fist = Math.abs(side - (i < 3 ? 0.303 : 0.323)) < 0.065 &&
-        Math.abs(v - (i < 3 ? 0.536 : 0.496)) < 0.078
-      if (fist && r > 165 && r > g * 1.2 && g > 84 && b > 65) return r > 210 ? 'u' : 't'
-      if (g > 175 && r > 185 && b > 122 && r > b * 1.09) return g > 220 ? 'K' : g > 199 ? 'J' : 'I'
-      const wing = side < (i < 3 ? 0.247 : 0.28) ||
-        (side < 0.4 && v < (i < 3 ? 0.73 : 0.81) - side * 1.43) ||
-        (side < (i < 3 ? 0.302 : 0.31) && v > (i < 3 ? 0.594 : 0.553))
-      if (wing && v < 0.73 && r > 58 && r > g * 1.2 && r > b * 1.05)
-        return r < 100 ? 'w' : r < 143 ? 'x' : r < 191 ? 'y' : 'z'
-      if (r > 71 && r > g * 1.17 && r > b * 1.15) return r < 106 ? 'f' : r < 151 ? 'g' : 'h'
-      if (b > 84 && b >= r && g > r * 0.86) return g < 112 ? 'L' : g < 153 ? 'M' : g < 201 ? 'N' : g < 231 ? 'O' : 'K'
-      return '0'
-    }
+    if (id === 'harpy') return garment(i,u,v,r,g,b)
     if (id === 'centaur') {
       if (cloth) return g < 125 ? 'o' : g < 151 ? 'q' : 'r'
       const hand = v > 0.277 && v < 0.451 && (u < 0.17 || (u > 0.38 && u < 0.57))
@@ -252,12 +240,7 @@ const cells = extract(master, {
       if (v < 0.38 && r > 119 && r > g * 1.7 && r > b * 1.2) return r > 172 ? 'B' : 'A'
       return null
     }
-    if (id === 'acid-kindled') {
-      if (cloth) return g < 117 ? 'o' : g < 130 ? 'q' : 'r'
-      if (g > 79 && g > b * 1.35 && g > r * 0.995 && r > 64) return g > 230 ? 'v' : g > 197 ? 'u' : 't'
-      if (r > 196 && g > 133 && b < g * 0.63) return 'F'
-      return null
-    }
+    if (recipe.resin) return gel(false, u, v, r, g, b, 8 + i)
     if (id === 'water-kindled') {
       if (cloth) return g < 108 ? 'o' : g < 127 ? 'q' : 'r'
       if (g > 79 && g > b * 1.35 && g > r * 0.995 && r > 64) return g > 230 ? 'v' : g > 197 ? 'u' : 't'
@@ -384,6 +367,16 @@ const cells = extract(master, {
     return null
   },
 })
+const skyguard = {}
+if (recipe.updraft) {
+  const alternate = src('-skyguard-feminine.png')
+  skyguard.feminineSource = sha(alternate)
+  skyguard.feminineBrief = sha(src('-skyguard-feminine.md').toString('utf8').replaceAll('\r',''))
+  cells.splice(3,3,...extract(alternate,{
+    rows:1, columns:3, ratio:(i,w,h) => heights[i+3]/h,
+    material:garment, color:()=>'0',
+  }))
+}
 const storm = {}
 if (recipe.tempest) {
   const parts = tempest(src, recipe.tempest, storm)
@@ -423,6 +416,24 @@ function align(tile, center) {
 }
 const bodies = cells.slice(0, 6)
 if (extension !== undefined) bodies.push(cells[8])
+if (recipe.travelCowl) {
+  // The shortened travel cape shares the new reference sheet with wraps.
+  bodies[6] = extract(src('-horizon-stance.png'), {
+    columns: 2, rows: 1, ratio: (i, w, h) => heights[6] / h,
+    color: (i, x, y, w, h, r, g, b, n) => alphabet[n],
+    material(i, u, v, r, g, b) {
+      if (r < 54 && g < 52 && b < 90) return '0'
+      if (g > 40 && g > r * 1.2 && b > r * 1.1) return g < 85 ? 'o' : g < 120 ? 'p' : g < 142 ? 'q' : 'r'
+      if ((v < .38 && (u < .32 || u > .61 || v < .24) || v > .49 && u > .77) &&
+        r > 112 && r > g * 1.32 && b < 81) return g > 143 ? 'F' : g > 91 ? 'E' : 'D'
+      if (r > 170 && g > 100 && b > 83) {
+        if (b > 132 && r - g < 43 && v < .49) return g > 196 ? 'K' : 'I'
+        return g > 191 ? 'v' : 'u'
+      }
+      return g < 38 && r < 61 ? '0' : null
+    },
+  })[1]
+}
 const fitted = bodies.map((tile, i) => align(tile, centers[i]))
 if (id === 'fiend') {
   // The red arrow-tipped tail is the only red region on these plates.
@@ -470,10 +481,31 @@ function reviewedKeys(source, edits, slot) {
 }
 for (const [slot, edits] of Object.entries(recipe.armorKeys || {}))
   fitted[slot] = reviewedKeys(fitted[slot], edits, slot)
+// Re-key existing paint only inside reviewed material bounds. The darkest
+// fold of a tunic can otherwise consume its entire fabric at small sizes.
+for (const [slot, panels] of Object.entries(recipe.finish ?? {})) {
+  const rows = fitted[slot].split('\n')
+  for (const [material, x1, y1, x2, y2] of panels) {
+    const [from, to] = { leather: 'gh', hide: '5g', metal: 'OK', steel: 'NO', cloth: 'oq' }[material]
+    let changed = 0
+    for (let y = y1; y <= y2; y++) {
+      const row = rows[y]
+      const panel = row.slice(x1, x2 + 1).replaceAll(from, () => {
+        changed++
+        return to
+      })
+      rows[y] = row.slice(0, x1) + panel + row.slice(x2 + 1)
+    }
+    if (!changed) throw Error('Empty material selection ' + [id, slot, material])
+  }
+  fitted[slot] = rows.join('\n')
+}
+if (id === 'lepus') for (let i=0;i<6;i++) fitted[i] = tuck(fitted[i], i+8)
 if (recipe.extensionKeys) cells[6] = reviewedKeys(cells[6], recipe.extensionKeys, 'extension')
 const result = {
   ...additional?.result,
   ...storm,
+  ...skyguard,
   source: sha(master),
   brief: sha(brief),
   armor: sha(serialize(fitted.slice(0, 6))),
@@ -481,6 +513,7 @@ const result = {
 if (extension !== undefined) {
   result.head = sha(cells[6])
   result.clothes = sha(fitted[6])
+  if (recipe.travelCowl) result.travelCowl = sha(src('-horizon-stance.png'))
 }
 check(fitted)
 let tied
@@ -507,11 +540,17 @@ if (id === 'dwarf') {
   put(id, 0, heads)
   put(id, 16, beards)
 }
-if (recipe.aerie) {
-  const { clothes, lining } = aerie(src, recipe.aerie, result, reviewedKeys)
+if (recipe.updraft) {
+  const { clothes, wings } = updraft(src, recipe.updraft, result, reviewedKeys, align)
   write(join(staging, 'clothes.txt'), serialize(clothes))
-  write(join(staging, 'coverts.txt'), serialize(lining))
-  put(id, 8, [...clothes, ...lining])
+  write(join(staging, 'wings.txt'), serialize(wings))
+  put(id, 8, [...clothes, ...wings])
+}
+if (recipe.resin) {
+  const tiles = resin(src, recipe.resin, result, reviewedKeys, align)
+  write(join(staging, 'faces.txt'), serialize(tiles.slice(0, 8)))
+  write(join(staging, 'clothes.txt'), serialize(tiles.slice(8)))
+  put(id, 0, tiles)
 }
 let revisedHeads
 if (recipe.portraits) {
@@ -523,10 +562,39 @@ if (recipe.portraits) {
   revisedHeads = heads
   write(join(staging, 'faces.txt'), serialize(heads))
 }
+if (recipe.dart) {
+  // Retain the four reviewed masculine heads, bodies and tail underlays.
+  const source = src('-dart.png')
+  const heads = extract(source, {
+    columns: 2,
+    rows: 2,
+    ratio: (i, w) => recipe.dart.widths[i] / w,
+    color: () => '0',
+    material(i, u, v, r, g, b) {
+      if (g < 61 && b < 95 && r < 66) return '0'
+      if (g > r * .98 && g > b * 1.31 && g > 65)
+        return g < 166 ? 't' : g > 216 ? 'v' : 'u'
+      if (r > 140 && r > g * 1.5 && b > g * .71) return g > 114 ? 'C' : 'B'
+      if (r > 140 && g > 82 && b < g * .65) {
+        if (u < .55 && v > .47) return r > 179 && g < r * .93 && b < 94 ? 's' : 'v'
+        return g > 161 ? 'F' : 'E'
+      }
+      if (g > 104 && r > 154) return g > 207 ? 'G' : g > 162 ? 'J' : 'I'
+      return '0'
+    },
+  })
+  for (const [slot, edits] of Object.entries(recipe.dart.keys ?? {}))
+    heads[slot] = reviewedKeys(heads[slot], edits, slot)
+  check(heads)
+  result.dartSource = sha(source)
+  result.dartBrief = sha(src('-dart.md').toString('utf8').replaceAll('\r', ''))
+  revisedHeads = [...readTiles(id).slice(0, 4), ...heads]
+}
 if (recipe.rekey) {
   // Review corrections refer to local indexed runs in previously fitted
   // plates. A replay may see the already reviewed version in the atlas.
   const current = readTiles(id)
+  if (id === 'lepus') current.splice(8, 8, ...originalClothes())
   if (revisedHeads) current.splice(0, 8, ...revisedHeads)
   for (const [slot, edits] of Object.entries(recipe.rekey)) {
     const lines = current[slot].split('\n')
@@ -540,7 +608,7 @@ if (recipe.rekey) {
     const tile = lines.join('\n')
     check([tile])
     if (revisedHeads && Number(slot) < 8) revisedHeads[slot] = tile
-    else put(id, Number(slot), [tile])
+    else if (id !== 'lepus' || Number(slot) < 8) put(id, Number(slot), [tile])
     current[slot] = tile
   }
   if (Object.keys(recipe.rekey).some((n) => Number(n) < 8)) {
@@ -548,7 +616,13 @@ if (recipe.rekey) {
     if (revisedHeads) result.heads = sha(serialize(current.slice(0, 8)))
     else result.faces = sha(serialize(current.slice(0, 8)))
   }
-  if (!recipe.aerie) {
+  if (id === 'lepus') {
+    const tucked = current.slice(8, 16).map(tuck)
+    check(tucked)
+    put(id, 8, tucked)
+    current.splice(8, 8, ...tucked)
+  }
+  if (!recipe.updraft) {
     write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))
     result.civilian = sha(serialize(current.slice(8, 16)))
   }
@@ -591,6 +665,23 @@ if (recipe.underlay) {
   result.tailsBrief = sha(src('-tails.md').toString('utf8').replaceAll('\r', ''))
   result.tails = sha(serialize(sections))
 }
+if (id === 'centaur') {
+  // The lifted hand reveals the draped cloth between rider and croup.
+  const master = src('-underfold.png')
+  const [panel] = extract(master, {
+    columns: 1,
+    rows: 1,
+    ratio: (_, W) => 25 / W,
+    color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
+    material: (i, u, v, r, g, b) => g < 48 ? '0' : g < 95 ? '2' : 'o',
+  })
+  check([panel])
+  write(join(staging, 'lining.txt'), serialize([panel]))
+  put(id, 16, [panel])
+  result.underfoldSource = sha(master)
+  result.underfoldBrief = sha(src('-underfold.md').toString('utf8').replaceAll('\r', ''))
+  result.underfold = sha(panel)
+}
 if (recipe.lining) {
   const {
     width,
@@ -603,7 +694,8 @@ if (recipe.lining) {
     ratio: (_, W) => width / W,
     color: (i, x, y, W, H, r, g, b, n) => alphabet[n],
     material: (i, u, v, r, g, b) => {
-      if (id === 'spark-kindled') return g > 80 ? 'q' : b > 58 ? 'P' : '0'
+      if (id === 'halfling') return r < 58 ? '0' : r < 135 ? 'A' : 'B'
+      if (id === 'spark-kindled') return g > 80 ? 'E' : b > 58 ? 'D' : '0'
       return g > r && g > b ? (g > 112 ? 'V' : 'U') : '0'
     },
   })
@@ -615,6 +707,7 @@ if (recipe.lining) {
   if (panel.includes('.') || panel.split('\n').length !== h || panel.indexOf('\n') !== w)
     throw Error('Missing cape lining')
   check([panel])
+  write(join(staging, 'lining.txt'), serialize([panel]))
   put(id, 16, [panel])
   result.cloakSource = sha(master)
   result.cloakBrief = sha(src('-cloak.md').toString('utf8').replaceAll('\r', ''))
@@ -633,7 +726,8 @@ if (recipe.beards) {
     rows: 4,
     ratio: (i, w) => specs[i][0] / w,
     color: (i, x, y, W, H, r, g, b) => (r < 51 ? '0' : r < 96 ? 'w' : r < 134 ? 'x' : r < 194 ? 'y' : 'z'),
-    material: (i, u, v, r, g, b) => (r < 48 || b > r * 1.12 ? '0' : r < 176 ? 'w' : r < 219 ? 'y' : 'z'),
+    material: (i, u, v, r, g, b) => (r < 48 || b > r * 1.12 ? '0' : r < 176 ? 'w'
+      : recipe.beards.copper ? (g < 130 ? 'y' : 'z') : r < 219 ? 'y' : 'z'),
   })
   const beards = cuts.map((tile, i) => {
     const rows = tile.split('\n'),
@@ -650,6 +744,10 @@ if (recipe.beards) {
       ...Array(bottom).fill('.'.repeat(40)),
     ].join('\n')
   })
+  // Match a quantized lip edge to the original ink, e.g. the high
+  // outside corner of the braided Fiend's smile above the moustache.
+  for (const [slot, edits] of Object.entries(recipe.beards.rekey ?? {}))
+    beards[slot] = reviewedKeys(beards[slot], edits, slot)
   check(beards)
   result.facialHairSource = sha(source)
   result.facialHairBrief = sha(src(suffix + '.md').toString('utf8').replaceAll('\r', ''))

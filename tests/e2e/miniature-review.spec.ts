@@ -77,6 +77,7 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
           if (showBeards) await editor.locator('button:has([data-crop="beard"])').nth(b).click()
           const data = await preview.evaluate((element: HTMLCanvasElement) => element.toDataURL())
           previews.push(data)
+          const pair = previews.length - 1
           variants.add(data)
           const appearance = { ...defaults, hair, beard }
           const sheet = deriveCharacter({ ...initialDecisions, ...identity, appearance, heroClass: 'hunter' })
@@ -105,8 +106,8 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
             board.tokens.push({
               id,
               heroId: id,
-              x: 1 + (i % 10),
-              y: 1 + j * 6 + 2 * Math.floor(i / 10) + side,
+              x: 1 + (pair % 10),
+              y: 1 + 2 * Math.floor(pair / 10) + side,
               name: '',
               facing,
               kind: 'hero',
@@ -134,6 +135,7 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         .evaluate((element: HTMLCanvasElement) => element.toDataURL())
       expect(saved).toBe([...poses].at(-1))
     }
+    board.rows = Math.max(board.rows, 2 + 2 * Math.ceil(previews.length / 10))
     await page.evaluate(
       ({ key, value }) => {
         localStorage.setItem(key, value)
@@ -152,7 +154,6 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
       .getByRole('button', { name: 'Restaurar zoom', exact: true })
       .first()
       .evaluate((el: HTMLElement) => el.click())
-    await page.setViewportSize({ width: 1440, height: 1040 })
     await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
     const views = await canvases.evaluateAll((sprites: HTMLCanvasElement[]) =>
       sprites.map((canvas) => {

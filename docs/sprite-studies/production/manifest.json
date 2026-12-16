@@ -7,10 +7,10 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "326cfa6",
+      "revision": "e92a5476",
       "status": "reviewed",
       "ancestries": 21,
-      "cells": 1194,
+      "cells": 1818,
       "report": "refinement/catalog/west.json",
       "config": "refinement/catalog/west.json.gz",
       "newDefects": 0
@@ -18,10 +18,10 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "326cfa6",
+      "revision": "e92a5476",
       "status": "reviewed",
       "ancestries": 21,
-      "cells": 1194,
+      "cells": 1818,
       "report": "refinement/catalog/east.json",
       "config": "refinement/catalog/east.json.gz",
       "newDefects": 0
@@ -34,12 +34,13 @@
       "sha256": {
         "tempestSource": "13037166f15e2af91709de91476e1cd869f1053de971a9671b86ca0b481407cb",
         "tempestBrief": "4395708b5fcacf343a0eda5911d6aec9db7973c7715a01c5fa0e16cac4b2c33e",
-        "civilian": "1e4578fbcc92a03a0ba3d90020052d00b6f30a46303f9f5ab4c19ebcc44e75c3",
+        "civilian": "474bc5a3d567b5bddfffae3a4173eb260be2cfb849de7cad341c6cfd6cf468bf",
         "source": "5fa830ad7697ae7c0b755f95c4b0ced27dfeee5d58b7b005f348d53ea6f85175",
         "brief": "880f6728779dcfd8653c74e0c9fb4c9ac035082c5758d56b3cb226cb05f30082",
-        "armor": "a9b2846c5313e965523c6740f7f0cf9a6b4c7b58e11b1654d1b7e83c6be60cef",
+        "armor": "05a29f8e8fb73021b0c3326aa7da1dd9ff1cfd2567067fc3e120299d474692d9",
         "head": "3b6d2e3127e75e13f9fe352c7f78f7156e57d4ddfdd225980e4300d99170fcdf",
-        "clothes": "82a0cad0b5a4456dbe5e5547ed34b8e6936040f6343ba7bac269e5442babb0dc",
+        "clothes": "2b0a3eb9860d3d9dbf86ee06834eac8fba4fe3b43e29c5d75c3c194311388b62",
+        "travelCowl": "8fef2186809486e05465024a41143b70a6d7b20676a1eee37d41a0438f16d4b7",
         "thunderSource": "f52d4c26703d1bfaf2a0e0d51b7b216ee5aef547296236e83a1fe312a5366549",
         "thunderBrief": "7b66599a51955e217c247821dbfa87e6f4ee67ee834827dec840e0b085c627c7",
         "headsSource": "7bb4221f3576af6e29a49afca142732634726c99dd79c01e3eb3bad2ec667b65",
@@ -47,7 +48,7 @@
         "heads": "0484c4ce5e2a59671b472aa83e3dd8fd8f5ce981595592e603f4c923eab634ac",
         "cloakSource": "3f9416807348448189e6cbab26dba4415277e9f80c2195a37955a10b06b4ac5d",
         "cloakBrief": "dd47bbe386508581a93cd76634ff6b28183e97e6779e4e8bb7090221833bf968",
-        "cloak": "1c3736b4b839e426dcceaf6c46888071fccd6e09769ad312209d2bb257a53ecb"
+        "cloak": "463ee950d5f89fe21af27b7bf2d5a8efb7f538f509562053b0115cdfeb51dc1b"
       },
       "evidence": "review/spark-kindled/",
       "notes": [
@@ -59,11 +60,11 @@
         "Separate lightning pigment on all nine heads. Re-register wrists, chin, cheek and locks. Compare grips-before and grips-after for the old prop overlap and lightning.png for selective dye.",
         "East extra row five revealed a loose cloak tip at the raised wrist. Preserve the edge at x 72, with a matching illustrated lining behind the sleeve. See cloak-before and cloak-after for the two facings with shield, staff and bow."
       ],
-      "appearancesEachFacing": 5821,
+      "appearancesEachFacing": 6111,
       "seedsPerGender": 256,
       "colors": {
         "renders": 12700,
-        "changedPixels": 3440860
+        "changedPixels": 3400828
       },
       "regressions": "63 passed",
       "browser": "passed",
@@ -80,20 +81,20 @@
       "sha256": {
         "source": "fb7dd7802a5578a6a4e0ebb8fdd33b90a8499e071b20fecef7254841fe59a919",
         "brief": "3118741aa668f8611d0ab5fa0416451d4b9fd0d5a42b01a1ef2c10353d4af143",
-        "armor": "d8486a2222fdf264b3f6268642dc904a255c3119980e7eecaa667cdeb0945917",
+        "armor": "b5b0b1d467272a3d2d453bb1e0a93cff5e046aaa46251294a91dbc66ab472603",
         "head": "c07742ed1d86f8bdd9f8128bec59e1417155b496dbfd1fd24f9b03d18705e1a6",
         "clothes": "a7789c394fcb5e6aeb5375d48b9f5f81b9a9799847afec06c4b27b4108e7ef18",
         "headsSource": "5094ecf9daba401f68a0abd34929637bc4b031f645c56731c180bf0af9c93a5e",
         "headsBrief": "abccb162c7fb56fe1574df329b2b063c10aff378752cd9bd1d07eef05354a1bb",
         "heads": "ff753d216cce77e919ada09df9c382bb37256c6dd36ef9495f6a610e795a3d5f",
-        "civilian": "097d1752844bcf899cca497b69fd71795664a409d42cec9224cbe16eb8361f51",
+        "civilian": "9ab9ca19d44f29fc4bb2c19c25b24839cdee57b49f8bf401d0749464967ae331",
         "ramSource": "040f7e5ccfddad32b087afb30b91011324dfa3c2110dce139678319dcbbcd251",
         "ramBrief": "d4a467b8eb61a4c7e95ed6f75d9e7c722f96c2ece4aff4cb195bb32a90c104b6",
         "ram": "fcf3bd77644b619a82c5ceb518fc10eb05b8bba34a5905364e098c5e849693f0",
         "forkSource": "bcf597d109e33eb2f326d9eea601540b086b8fc1e38582c34b38ffb5af621ea2",
         "forkBrief": "6cc982672053a53a802a9759c4a1a288b454d3d67850536a239332e003d0cdc4",
         "fork": "3ce5be9f82e7d74ca82267de49f515391edc85ecc1c86324d14b27313801c769",
-        "tailless": "b3b3f3bdce5bd4ae16c3c0d31d5c1ad247cfe9f1e5cd739aa304ca24a83f4274"
+        "tailless": "68feabf8323ee5996f18ab1008032875d7cd784730f4a5e5300d801ef37e900b"
       },
       "evidence": "refinement/draken/",
       "notes": [
@@ -102,11 +103,11 @@
         "At identical scale the tied hair, pointed ear and horn read better when the tall crystal passes between the ear and ponytail. See ears-before and ears-after. Removed two skin keys from the light leather hem, one from the horn and two from the long locks.",
         "Independent three-tone spine mask on all 15 tails. Compare ivory, lime and ice on plum scales in spines.png. Claws and cuffs retain their own colors."
       ],
-      "appearancesEachFacing": 17375,
+      "appearancesEachFacing": 18335,
       "seedsPerGender": 256,
       "colors": {
         "renders": 52824,
-        "changedPixels": 13029266
+        "changedPixels": 12833339
       },
       "regressions": "68 passed",
       "browser": "passed",
@@ -136,7 +137,7 @@
         "civilian": "fbf9a9df3d4b41cd3bdcce18d99c90ad28be385bf55c7cb8fa371b91bd67ced2",
         "source": "bfa42efd84ffa94edcb98709ad3b4c9bb5c6f64db8843dcad7ce77411a82b41a",
         "brief": "53f25eac5c8f32d60e59431cca82cd3823241f5b8243dd4be48eecf7c17dd1fa",
-        "armor": "7d8f1d16d438124f45513cc3409086f3c8848232010cae1812bbcda29241780e",
+        "armor": "081a4c3dab9dbe73bfc8125afe8c0c7f74569ea442ab43a8d58a6d06ff234b4e",
         "head": "c01b2e28a45eb4ce1f6764642b9d73512ec2b6cc6e5e73a3e53bc20a88642c58",
         "clothes": "6cb2010369219dca56f06048fa45db5cf2203a46c7cc8ff991c4b10b77fa0d2e"
       },
@@ -146,11 +147,11 @@
         "Kept the rustic cream shirt and waistcoat intact. Painted eight outfits with hides, wrapped cloth, bone toggles and broad straps and six distinct armor bodies with asymmetrical iron guards, fur, leather wraps or heavy plate.",
         "Separated eye gold from the hair pin. Verified the full hand and collar masks, fitted both new long styles independently, and rebuilt all five travelers from saved choices in Chromium."
       ],
-      "appearancesEachFacing": 6152,
+      "appearancesEachFacing": 6467,
       "seedsPerGender": 256,
       "colors": {
         "renders": 12384,
-        "changedPixels": 7373981
+        "changedPixels": 7464857
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -169,11 +170,11 @@
       "sha256": {
         "source": "ffc8ee5f99d3693d55080aef81e27f2eb90f46fadeb1576231762b7541335cba",
         "brief": "503303a833e288e7cdcbf34a35d963955b90de0dc0af3e53385ef38baaa6a678",
-        "armor": "23158e34cacbe6dcfc09e96cc4c773f5022fd4dbeacf9b62b7a10e583bacb24c",
+        "armor": "d5476f205376b764473efe06050375d0cb782fe4fb1229dd092531025cdf339d",
         "head": "f319d220ef0031a3d73d5ba1a174431bdabee824fc706338946ec0aa605b315c",
-        "clothes": "bae7e95097da7838aded89c444c7a7f7060f9096dd57effbe585e7c139fc7517",
+        "clothes": "9b3d0c7abd37380ce74dc24a37a93205628c010b156171e661be3769d0b0df22",
         "faces": "1dc92ff698da77d226569cfed06beee225c14fa84577e58db54bf8b81fd9c403",
-        "civilian": "05419eae6247944c15bf9b91f17909cfd62b7bc0fe588a0e78065971045ee402"
+        "civilian": "9b74104c3cd3d2d9b9cf705dcdb81410fb23d10b521710d722fb2e02709be98e"
       },
       "evidence": "review/goblin/",
       "notes": [
@@ -181,11 +182,11 @@
         "The first extraction placed the inner ear crease in the cloth channel. Reassigned it to skin and verified the hood can change color without affecting the ears.",
         "Preserved all illustrated Goblin designs. Independent review found a hood stitch and cloth patch following dye. Compare hood-before/after in sun and pearl. Protected the ears and switched the hanging sleeve at the painted seam when a wrist lifts. Compare cowl with habit in cuffs-before/after."
       ],
-      "appearancesEachFacing": 5706,
+      "appearancesEachFacing": 6001,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11884,
-        "changedPixels": 5877829
+        "changedPixels": 5742150
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -202,7 +203,7 @@
       "sha256": {
         "source": "01bc003d0ab9b4e83d47551c65a59c40e6885d6ad88f903698ae3d178e255559",
         "brief": "243990616911e62757b6c76c21335f87358d57943bcbdaeb7b8198873fe2bd07",
-        "armor": "2150b22063ff9ec22b3c7dc28ff0c70c9e184de27295841b2d67a0ef6bf94b68",
+        "armor": "76f819c7873233e4656f771337c72dcb69cf91d7b46ee3fc737dd930a9259d4a",
         "head": "49f50d0dca9f80167e9b6ca7039d61743800c92b0fa5d109e58515ac6397bf04",
         "clothes": "79f386fef89dc8e74b737131f52edb7ca85fdba6d1164462b44fd572283ba19e",
         "groveSource": "7916b440fdc1c48d0872ae43eb23ee95993aca3c172c870efdc8326a7171d137",
@@ -210,18 +211,18 @@
         "headsSource": "7898afaaf23cbe67f3f25ea48aeb0647b88a66323ac0bfb91e2c3e5f91cbc831",
         "headsBrief": "23efb9bae41c37e419bf5bf3768cec234ec8dc5b990e90d05958b6700e3ce535",
         "heads": "1a65abd63f5f8b5ecd42b829c3a9c17f9c96e4679c5709e8ceb98dd4a29bf13b",
-        "civilian": "d756f3b0282015c2d2cb5513e09214c417359c36845381bff9e33c8abcbbe2d5"
+        "civilian": "d60eb5a2be9d1597e6cddcc12ba4136e46b8e1f83441b4d4f1f81860b2c46aff"
       },
       "evidence": "refinement/elf/",
       "notes": [
         "Keep the approved wavy blonde traveler, silk scarf and six suits. Keep both original concealed sweeps and the eight leaf, mantle and formal suits. Six illustrated open faces with their own painted irises replace stamped features. See pre-benchmark-all and all at the same scale.",
         "Separated the ponytail and rear locks from the cheek, restored the shadowed mantle and protected the ears. Compare mantles-before/after in rose and ear-before/after for waves and silk. The far crystal now clears the tip of the ear."
       ],
-      "appearancesEachFacing": 5729,
+      "appearancesEachFacing": 6021,
       "seedsPerGender": 256,
       "colors": {
         "renders": 15400,
-        "changedPixels": 5102194
+        "changedPixels": 5059128
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -240,13 +241,14 @@
       "sha256": {
         "source": "8262788320392f2284b0af2aee81eab117a8d9a7e87b1093bde3611d96058ccb",
         "brief": "274f22069322c4327113e44800cf79e5b8b91dddcdad89f47148ebd7f935a042",
-        "armor": "d770136b2acef8ba21e885c9210e21dce27d7c16f80d88e684f26c2862e504f3",
+        "armor": "ce2babf39d984aa13fa207d7b493776b4e1fa6a36cacf50ac92efbeb1ae5cac3",
         "clansSource": "80ba30313439e0d6fd9a15d1bb4b205f74d1c93e713ce71310ae60102091478f",
         "clansBrief": "3645262aa54544780ddb2e15f2768109b381b8a0fcdc68088faa49fecce642b9",
         "guildsSource": "1a602edcb8f00d07e5e2c1d43a17ca13eb15d6e62cfd246be7d7f8706117114d",
         "guildsBrief": "c185cbcf21858b5752775c0f9ca4de17d50b839cd720063768d0548c76afd359",
         "faces": "7e92a5efe89d6d5eb145f964a90b120e63178a4ac6a99cbdab13213b4e3384ca",
-        "facialHair": "b32b56e7bb81be23f10985c0602877710994b8d1edff58f9c2ea3a5d7baa6b2a"
+        "facialHair": "b32b56e7bb81be23f10985c0602877710994b8d1edff58f9c2ea3a5d7baa6b2a",
+        "civilian": "32691c5c0cfed7a499c89e1d0e6ea918993db053823948e12ac455e007afa90a"
       },
       "evidence": "review/dwarf/",
       "notes": [
@@ -255,11 +257,11 @@
         "Separated the nose ink from beard dye, kept the temple highlights and ear shadows on different channels, reviewed all 28 beard previews and rechecked arm and equipment contact.",
         "Retain the gold bands and leather seams. The shaded fingers inside both cuffs had fixed brown pigments in each armor weight. Match them to the complexion. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 6884,
+      "appearancesEachFacing": 7213,
       "seedsPerGender": 256,
       "colors": {
         "renders": 12232,
-        "changedPixels": 5908372
+        "changedPixels": 5935872
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -276,7 +278,7 @@
       "sha256": {
         "source": "e30627bbe930a0db13d7accb6202d4c6876f76904aae8f79bf4166818ada392e",
         "brief": "83f8c56d8a365074ab6c042a311f1b290d8ff037249cdc6063b7f942ee9aefd8",
-        "armor": "25c403069add469e7b156963f2e534b02727a683466d4d9c08e4be34fd4d6695",
+        "armor": "7eb5e13a1634401e288b932c28def22c168f634c7c8dbc69f18af09478d61b76",
         "cropsSource": "f4f09e5c57e28aec84fcb53d7bef0d1c1aa264ef841d7dbce772590be170b9d1",
         "cropsBrief": "a4598ebc77d32e94aeff64c34d0790b23c952cfcb40368659c2dcf5f197b3f43",
         "hillsSource": "6ad0d2fa63d19edeee42de14dd122c6a18b2a69a1eb3a575c518439c40cf2017",
@@ -284,10 +286,13 @@
         "headsSource": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
         "headsBrief": "bd9c9d56139fd028ba90461db8d08b6736651f9a18c7ee9dab3763a09f529e1c",
         "heads": "370ce46550b97913541cac9a81eb847b8215a8177ae902ddd5e01e505270e4df",
-        "civilian": "2df9dacf739c426382661d938e99f4999801c6452e95a36722665d43dbbd6e83",
-        "facialHairSource": "08c732b5a037b26e20b30ca5f214d043db0ffd98fb4575a33a6f870899c0ba75",
-        "facialHairBrief": "0e41b8300c12306ede40d94ed5b0e99393bf29e1ec8b7cc304f49da0c34b0ee0",
-        "facialHair": "15441becac1c810ef0918ae0e61977dae6ac5950951e1692926c7850fd384df4"
+        "civilian": "f70a51a1033923025b56e9484c7289f7acf45f007be6eb45255993575dd4c5fa",
+        "cloakSource": "a5cc5a8f8756c4895044a5e941e50ce768f86c9502164fb6d01d4c314249b844",
+        "cloakBrief": "43f76bdf9d61d268cc78603b62e053fbe5d15d3ad58b04086520f4e7a973bd5d",
+        "cloak": "5395d95efc2eb3d6d67882bc8bb130cda464c0001d4ba3f4f004de2bbb182d1d",
+        "facialHairSource": "aa67c058ddaf3d50d60877e1751240c6577540c3fcf1dc42c7e51e81ea2c785a",
+        "facialHairBrief": "ff5dbf01539bcb7af0469c7c25feb88f00284ef429f2d1e3cd2ab89096db86af",
+        "facialHair": "0cf1fdebc0cfc467e373bb969fc5ced187bd9c754708e3b568f5b0772d37b11c"
       },
       "evidence": "refinement/halfling/",
       "notes": [
@@ -297,11 +302,11 @@
         "Reviewed both concealed and visible eyes against the new benchmark. Free the ear from the crystal. Correct the single stray skin key in the side lock of head 4 at 7,27. See ears and mask pairs.",
         "Kept the two intentionally smiling fringes. The tied knot and the short pixie now show a painted gaze, freckles and a clear cheek. Rechecked four beard fits on the new jaw."
       ],
-      "appearancesEachFacing": 6278,
+      "appearancesEachFacing": 6583,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 4129383
+        "changedPixels": 3985483
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -320,21 +325,23 @@
       "sha256": {
         "source": "4bd0fccbb80a501b93a281025129b45e8e843f706b8ef7b7e746e762ed920ecd",
         "brief": "7f99e65ee9ce41cb2bec0d0a065e5cbf622c5ffe281707641d4a108f10321410",
-        "armor": "fd6bcc30e8ea626b50d838e80ef6e71350e85e699b5edf1cf305c178c16c9631",
+        "armor": "116e5c9f91341a1475431b91c450c15a6d82140929e851128e87497634b43aca",
+        "templeSource": "2a8ea3118e61374441fe4cc6d348f960ea3552ba9b958e05fea64180fa7a5c5f",
+        "templeBrief": "3ed32afb6dc2af96679ea50a9d031d743e29a9f459d850e973e69347bd577291",
         "crownsSource": "c5fe0df88bcad350f5162f1a600f23a2e544adf75caa298c522f21830dda2bde",
         "crownsBrief": "6633203cf23850ad28b10c9b27ec872fecacf84ebc9d90542362ca8fb3c3d56e",
         "hornsSource": "bd4da80d6fc733357fd37ef2a4815bddd8b8a5b82fa7a19030e6345561e3d373",
         "hornsBrief": "251773fd8d06b28c15390b8a861f6f78d0dbbc4c623edec134e7cbae202de397",
-        "horns": "582fe6d5cedc8e48ca350ffaee332415b7f97f3a95e8756c7b12b1b3315d9845",
+        "horns": "3fe562b99fae38ca5007530e5c5664e0267f2684eb96b50b83bd50da7553c74a",
         "crestSource": "b289213c105c24dca5086edaeba32bc9e31c4af88a997fd4613407fbdfd84609",
         "crestBrief": "e4a983ea82cb13d7ab0d82b0523d584f51e3a4f9642b2f7b60512d1b48db2d4f",
         "headsSource": "dd937d622ac834d387e6ae2226422ae1f90aee48ecc34192b70ae75d4a0043ba",
         "headsBrief": "0b2645cfa4d9d875bc8c240c80d4042cbe0366dd4ee28a242c0b3a0149412e63",
-        "heads": "349b31dbffdb20d79e5a50906acf92b0416e14f8022be22cc7fc61740ad05b2c",
-        "civilian": "a695c2acd247f9ebdc8d84ff72bfadc459582097cdb6d78f302ec36cac22f09c",
-        "facialHairSource": "acff8b712609d7493be6fafd7ac2fbbc7c6deb255774112347377d946f7db8fa",
-        "facialHairBrief": "580110ac87068e37818c26629a93245a6691909f29b616ea182188b5e9960270",
-        "facialHair": "33ab2d981fa34d99e48fce9d19666b143b2cc98a6552b53f13e235d0ad2124a3"
+        "heads": "bfbe0cc70e81ac4f273f52969cfd47af81cb832e17ee091ac2ce04eba4d88be4",
+        "civilian": "5d59e0d7af7adff5aa06335951a373933431af096216a65223edcc72e34d20c9",
+        "facialHairSource": "3a02d125ebfd80b429e1effd9bbe575a1e82a2be8eb876b67e22e918ba1add7a",
+        "facialHairBrief": "1482d372e76ac8a46ad72c12f860ad6c0c3c5b9068282c3e4cf6832d36ec3001",
+        "facialHair": "0e30ad1d6000e681b782063b6ea43655d4efbeca85ec47dc2adda9f256a48061"
       },
       "evidence": "refinement/fiend/",
       "notes": [
@@ -348,11 +355,11 @@
         "A gold to jade pair exposed ochre stitching on the older civilian coats. Include those two keys in the garment edging while keeping skin and horns independent. See edging-before and edging-after.",
         "The editor cropped horn tips as if they were facial marks. Keep the whole head in each button. Compare selector-before to feminine-editor. The browser test checks all 24 silhouettes against their actual button bounds."
       ],
-      "appearancesEachFacing": 9749,
+      "appearancesEachFacing": 10204,
       "seedsPerGender": 256,
       "colors": {
         "renders": 29880,
-        "changedPixels": 12092558
+        "changedPixels": 12018206
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -371,11 +378,13 @@
       "sha256": {
         "source": "ec91d907ca3b565c3709945a04ecb5cf892ada453f22f30cc6b79af653257185",
         "brief": "97b79042c2323e76f25207f0a73dc5eca42521eb83bd331c3906b0067ea47320",
-        "armor": "bb86a8e8fa7de32c2ec180ec48b399c5be62978fe082ed1fa1a0d367b5b414d7",
+        "armor": "a29845c0f834a8a32c4f976f64c29d6a53f13a9be03fcd806d6a93d657c5c774",
+        "kinSource": "4258c818e0d29cdd3bcf88d0cf37bb04ee73599d014ffbe640b85eec06340cb1",
+        "kinBrief": "b46c2ee6cc7f7f23545399ff9b0f1bd02f327c9d7db29cd56dbb6ccc9d12a877",
         "headsSource": "b7f81a4f0653ee3c8ab35dea91c58cb4a8cf978d2ca266e49846a48110adec09",
         "headsBrief": "fe563f835263c3b98ef45ee2f5581daa4f9c934e18cbc94f671de539f7ce5a47",
-        "heads": "83efb9d5311ec560013d8d0f3b55c22a3a50d0b9059edeaa9cab68286f217bd0",
-        "civilian": "6a689e11d21bf77fbccb9d86523a22522637c2de1c910f377c15604b00540828",
+        "heads": "e5f9dae96ecae2a4f9f8644ac4be6d157c95eea3c0b2f628de2529e17d1fa3fa",
+        "civilian": "a2fa3568e75df02bd29ead72737c1c5a5d4fd0c9fadbc78717bc2db8314dd967",
         "facialHairSource": "0a3bfffd515913faf4eeb1d8f979a9a79b2be1347f926d61c8b4177e4b3e47eb",
         "facialHairBrief": "57d244a5c209eb8b35cfb03c5442d19c71e6eeb2d544f7262a52e0c4af58d1c6",
         "facialHair": "e5c8b826c5c010f2de6a0ae96292755b02652795f6f17cd819a92683e33333e8"
@@ -387,11 +396,11 @@
         "Fitted sixteen compact facial hair styles below the mask. Moved face paint on two exposed foreheads when it disappeared behind a moustache (masculine-pairs 44 and 16 others).",
         "Dwarf and Orc review. The trailing curl of feminine sweep crossed the upper arm in heavy armor. Recess its lower length behind the shoulder and retain the framing curls and white streak. See locks-before and locks-after in both facings."
       ],
-      "appearancesEachFacing": 6304,
+      "appearancesEachFacing": 6603,
       "seedsPerGender": 256,
       "colors": {
         "renders": 16368,
-        "changedPixels": 4816256
+        "changedPixels": 4619715
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -406,27 +415,30 @@
     },
     "harpy": {
       "status": "reviewed",
-      "source": "illustrated/harpy-aegis.png",
+      "source": "illustrated/harpy-skyguard.png",
       "sha256": {
-        "source": "26c84acdfd5453e0fea3f62a92d93c332bf87db4c19d9b845230eb286ac6d733",
-        "brief": "aef12d105bf14670d3c5ab9086b5c7f6627193640fdcb1a83d5feb7c01176efc",
-        "armor": "ff3e9b39168ac8be9036050902d79db2c28dcda6f9bbc39218352172ee3dc3e3",
-        "aerieSource": "9920f0b1461567a4a3e9b8a9145d900c7c935752ccca1c8f0836fd25b045158f",
-        "aerieBrief": "6c4c3d3cdd599189305c6c0c367d4c8d42d9fed31ba9a81ca5144fa71c66850a",
-        "covertsSource": "bca7f4c5b5331e20136237f93c75e8a22836ed67748f2f66aa99cef48dd7cf13",
-        "covertsBrief": "6951fdeaf68006810f03b1ad0aa05f07487eec7e3b5c347b16a2522f52b80622",
-        "civilian": "a575540ee4ff75918555cc8d1c9b9d77275b02313bf3ec0639067d824a43360a",
-        "coverts": "b91279f4ccee8756fc98d2d3f1bab8fbf6297879c738cee55cc2de62f4641dd0",
-        "cropsSource": "26450124c8f5b366321b02edf811da40f63a35b2320ea2850f0dc444e1820cde",
-        "cropsBrief": "2b694fc50d87585fb8866c6179129f37e91ab4c128daa2f2a1b50339d880676c",
-        "plumesSource": "8cfbd6ce29606aa428f7e7a5aa228db48d0ea8dd3f591670e8d81d9344f92dad",
-        "plumesBrief": "3a462932eea2c594c17d3af7e676fc46ad39c1432c939da85761875cfaba4901",
-        "headsSource": "b337f08e45b16d64e7f95173577d9bdd89f519aff5ad847aa27391c9c96ec71e",
-        "headsBrief": "11df58c9a1eaa8ca1ae2aa0d1aa239b12ae3f56e63b81d62f46cc0958df8c853",
-        "heads": "ad55c889028862760709a76de1d95cd0aa03ba66e4ef55a4a9d4a684baccb9bc",
+        "feminineSource": "fe6c4848d582ef8d217db9aba248c44bcafe39bbdbef797c53cbd59c4a266b46",
+        "feminineBrief": "146a030b253c78c716cc8f2f089cf09b6eb852e72026a51720e799c991e304fc",
+        "source": "4e2ddb4efccde62e6e22cacd64a135eabdfafe7e32c467ce84670395f380ee25",
+        "brief": "bf777884f18d05aa0d65777c03bb2d8a696b906a191d9efeb920ca4eff7aea66",
+        "armor": "69d2f693cefb2829aecbe41a015c562a0d6ff1ec576cd710cdcb8f6b814a125b",
+        "updraftSource": "dc2951a141fa2d82245f618a092aa2f54f6659a8b852a3cf6f9286fd00629a84",
+        "updraftBrief": "fd94871bdbe2ba081a6a3480aa895033cfd5e7d723b0a8993df0918080956c97",
+        "updraft": "1a256b84d38e67ceaf397e0204f55e6a9ee82c045902ad8b5f6bde1b5339b18f",
+        "mantleSource": "08eedff20cbbd0bd2d9ab5bc9a5d7e37031675caa790cd9ec1275b0c3e774547",
+        "mantleBrief": "800a20949fa284cc9693f5c7a8c506289451bf67f4055e1fbefa512abf677da1",
+        "crosswindSource": "db1d5d89b2202d4c70eef08b8090437cda3291cd654abf7501cf6a7f72d3b92b",
+        "crosswindBrief": "a12ae03cc14cbf83c2a915da220fb797f2d066178ec5afd62347910fd51bfc3f",
+        "lowbankSource": "373520750c546a86ef49466e4eeeaeb3bce27b2ee819d8904be58953c3497bbe",
+        "lowbankBrief": "efb57dfe13a7b1ddd9400ced322190ce143462dbdfcc6c8c1337e86b0be4f902",
+        "civilian": "efdb78f5c40d1675a9b19032828837e04563248e0c35f25156befaf127df9820",
+        "wings": "02a203010f67a5293e4e8f2978d98cdb0c0fe517c9707666e6be0f9f3ba5e836",
+        "headsSource": "de7fdd8eed2c5d50a674f5d890e7eefdfb9fd324b00329256b0072b5ed1cbe34",
+        "headsBrief": "c1711b1bb3bd881ebedc29fadfa14d2e092f1dccaf336977d763ae4c5d7f7d44",
+        "heads": "2b966bee6366d6ed87a6772c279a688bdfd761893a93c0e1871acf353bd903ab",
         "facialHairSource": "bd486cf9a824dbe520dde252a68cf46f15a746a2075d78209f2c9d84026b3201",
         "facialHairBrief": "66c61fb95d33ae476a8049e5e7b80eae24edb1e2c8ae1cb13ecc3ff3ddbcc9a5",
-        "facialHair": "5ed40960aef8aa0fe6ce671773d7e5164cb3f473a38b918b2532ab891c4cfaf6"
+        "facialHair": "d3d3b15544ca216cd7342f0d27c2d12c5342ef14437a57efe3edb5432566df0e"
       },
       "evidence": "refinement/harpy/",
       "notes": [
@@ -437,11 +449,11 @@
         "Both windswept cuts open over the iris. Replaced the trial masculine sweep after comparison with the tuft at map size. The lower flight feathers and middle part now separate the two profiles. See crops-before and tuft-trial.",
         "Gold and jade trim exposed a shared pigment on all fourteen pairs of talons. Keep the original talons below the measured hems and classify the ochre embroidery above them. Check talons-before and talons-after."
       ],
-      "appearancesEachFacing": 6278,
+      "appearancesEachFacing": 6578,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 11448,
-        "changedPixels": 3818148
+        "renders": 29248,
+        "changedPixels": 19767432
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -460,14 +472,17 @@
       "sha256": {
         "source": "4a92d17d3aa41cbb0c822fb43c0bf71b39633f601bcc6038fd93d009aaf42d58",
         "brief": "832db935fe3e011599aad1087f622491555036994382c9f96c37b04acc108a64",
-        "armor": "79bfa1cd780766dbf9777e4127f1721fd2106a6f12a9e7b5d286986e5468bce2",
+        "armor": "b3ecffbd04c6b78639d9240f278c090db38e121b508e55ebcd6a4730e6268124",
         "headsSource": "b61b382e69ff2513f110278b79b878a6d21b0753ad991b4ede6112b728f641e7",
         "headsBrief": "0232090b6a715223d4e130fb897cc70fafbb5021d4344f82ce5df4e0541e8da2",
         "heads": "66e810375b3c0919dabebee0038cbb2a651464d6bca8a3b1a30b2d2fab258920",
-        "civilian": "c453109d0a2e41639ba846e120353babe9bc07d10bd1c64a9c105513a9feef1d",
-        "facialHairSource": "957b2722f7c48945cd3f1277985b5883c5a66d7b2b6589f0124407bc47ec5bbb",
-        "facialHairBrief": "9cc437d8891c22759eebc71236e08c866770591eb9d6ec5965da3881171b38b6",
-        "facialHair": "3d29e7de5d395b2b63c409ebdc07d6aafb2f72999260470bec36f36e3533b8ff"
+        "civilian": "ee5f2e37754b73ba400a053ab160a3f6194837f95ce1c6cdc8009cb33f9a1d5b",
+        "underfoldSource": "a49161c2c887739c625edc51f10f6f30b05d3e74094c78efc966460106156853",
+        "underfoldBrief": "4f10f3d245ff48a3be05f056d273d56991645737963a0f84ff62d23e89e279db",
+        "underfold": "48c22db162f69127b76975feea080f1ab7cd9cd7c69935c1258628e7e11faa29",
+        "facialHairSource": "82c3c0afbf1593143d9eac9a59b685dfc3b0a12c4f9260767ed24c46926ffab7",
+        "facialHairBrief": "38ccf92715a16cd423a9911f52977abe0ca54fcf2e6daac2e2d924564f81caca",
+        "facialHair": "2fa3570492efecbde5a1a5e1f00f6152225c19be405df388a18517ed094f57d3"
       },
       "evidence": "refinement/centaur/",
       "notes": [
@@ -476,11 +491,11 @@
         "Painted six sets of torso armor and fitted horse barding with the high foreleg, all four hooves and the flowing tail. Fitted 16 facial hair cuts. Moved freckles up one pixel for tied hair after masculine-pairs 33 and centered the editor thumbnails on the shorter jaw.",
         "Two isolated skin points inside the mane changed with the face. Keep the hair highlight continuous on heads 1 and 7. Preserve the ears and the original equine silhouette. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 6278,
+      "appearancesEachFacing": 6583,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11448,
-        "changedPixels": 3388543
+        "changedPixels": 3356975
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -499,7 +514,7 @@
       "sha256": {
         "source": "43126ea7ac119383c2c4d9e8c40f903807ded6425a3ef21e16c93391b413da66",
         "brief": "321a13682a6c0e703d00b4d8aa818bf20448df3c0af2acced65acd1667b3197f",
-        "armor": "5f605da0eb03fcf62b9cada40c23a04a89770e3dc7969db1048bf001a28a0fd7",
+        "armor": "b2250be1975b462fe13aa851d91840fce73b33f7d1d0710da2ed72bedbe7c442",
         "couriersSource": "c7ff643d8160b88462d90b3f0cab4b021e757f04108cfbceeae1860ec86982f9",
         "couriersBrief": "091e955b7527a219d41e3d3a14cad429e22f7543d87986749a2730de92e13791",
         "cropsSource": "fa8df94c8af31213d1d776c3e5def6d1e53efa2987f3557e42b717222d2a2eb8",
@@ -507,7 +522,7 @@
         "headsSource": "2fdd57c14dfc4ad54117602c895aea6cda17d8af6c7dcf02b0630ad6daf45237",
         "headsBrief": "99df78dec9e217d42d8a8300faf53c7f906c1b8f8b6338994865f702b76d819e",
         "heads": "75943cff38b5d986cdef26b49e6a1ea52faacbab05db11b0a699e1eb5f54d5f6",
-        "civilian": "8da43644295eaab8c435d296d639b65d9c2e942e6bb016e5a796c6312f0f090a",
+        "civilian": "9b1c3a468db8006357751741407b3f119a98e2dadaaa90fc59f1f6c6bcc9602c",
         "cloakSource": "118e58ae20fcac3b0a8d76de022c72a26ac01f47f687a50e7b95312c57101517",
         "cloakBrief": "0a235109f1e316d88707b508c43fb3656dfbdc681d8fb467082d4b17e8fe0c6e",
         "cloak": "218e933401c365589c65a25e707c5c7dea50b6fe2323e6e1743a84bcec9ccc21",
@@ -523,11 +538,11 @@
         "Two pixels inside the ear on head 7 picked up the ponytail dye. Restore the shadow to the same skin material as the rest of the ear. Compare mask-before and mask-after with mask.json.",
         "Short windswept crop and upturned bob now part over a painted eye. Checked the jaw against all four custom facial hair profiles. The initial looks keep the curls and high ponytail."
       ],
-      "appearancesEachFacing": 6407,
+      "appearancesEachFacing": 6716,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11616,
-        "changedPixels": 5179588
+        "changedPixels": 5097104
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -546,13 +561,13 @@
       "sha256": {
         "source": "e71df8f9584287237c8b0cce4e9f2d83429c9f04cb3d001b0b9ecb3745269909",
         "brief": "7779ed3510f955ed5fd704398720f4f9be4f609a4a47a7cd63dc4c2ba3f5030c",
-        "armor": "15cac95cf4315857ea1981987b5aaebd1f6a7c92de566ffaadeeb1bd475fcbb1",
+        "armor": "d2ae41dc737fd5ee12831bab13e5116592252ffdc9c871991a4a79b292d46055",
         "cropsSource": "1bed30d31406e9bd75f93398efd7b08ead1e7d4bce326eff45db3a374c0080f7",
         "cropsBrief": "f0e60c6ce2830613c2ab94dabc3a416a4d224b6c57de0ccc28975ce69c0800d0",
         "headsSource": "17d7bb5a3ed54ef09d93c4201256fbb57fe4e781d88e2c93f127a9bcf81190fd",
         "headsBrief": "ab30da75d0ab6e10a356e6567e4d18f360fb58778bb835607e3f6cb3b47a88b6",
         "heads": "bd618f6fb4c2c3b25a70246aeadeb693c3d554ab86841af60ac50f0165bc954e",
-        "civilian": "8b91e22e9cd758ff4bc2167782932e3904ef283dbe492caa92ebee9b98cbc3c8"
+        "civilian": "9e316d87a2e59b6a8e518be85152f64d9bd41810a09e71e761dda99958a42090"
       },
       "evidence": "review/air-kindled/",
       "notes": [
@@ -562,11 +577,11 @@
         "Repair the leading highlight on heads 1 and 6. Three skin pixels broke the sweep of the hair at high contrast. Compare mask-before and mask-after with mask.json.",
         "Replaced the two closed cloud curls with illustrated open profiles. Kept the pale wind spirals separate from the dye and compared both skin extremes. Left the selected crest and ponytail intact."
       ],
-      "appearancesEachFacing": 5076,
+      "appearancesEachFacing": 5340,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11800,
-        "changedPixels": 3252671
+        "changedPixels": 3184672
       },
       "regressions": "62 passed",
       "browser": "passed",
@@ -583,7 +598,7 @@
       "sha256": {
         "source": "9566155e5be35c582ec6565faf769f86e5085764dac9def7a725f0dabf0602ce",
         "brief": "7241fde80551290b6b6f1e5a4b22dba81149a65d6d420554b771ae09774d11ca",
-        "armor": "ad8843198f86a43ce58b85de4ece7850bf0527d1f3dac5c344635bee364dfd12",
+        "armor": "748cd8a6da649965e293a8bb91e950ec44242b16f9907adfad67c63e29e71ce1",
         "embersSource": "540ff5c964b309ab9df9d427c5f0230a801c59239dd958fc129e1d647c06ee2c",
         "embersBrief": "02ea9435f67df14cae2f69d65d81ae7eea1f9cad349828521fcdbaf85230c8bf",
         "crestsSource": "82a7efa564d6b2de2015ca94189f1bc0b953325b1b68c3e95b422ece0297c849",
@@ -591,7 +606,7 @@
         "headsSource": "590ea9779cb9e45dd334743570a683c9fcbbcfb018edb6d1ccc3c497329570c0",
         "headsBrief": "1eabc68496fbe6d68973b3fe9db6ae1bb39d6eebf3dde4dfad1817f40d315c7e",
         "heads": "5921d3dbfc8e6daa92b63a7e3b8a7a9cfdcafd16a393a1d8921b6883b4dfcb7c",
-        "civilian": "e91c540d7f3170795d28c05f1e2e761821f954380923148b10da03c5810d18b2"
+        "civilian": "427b00e4f378c93d7e7359543a3339dd5334de102b1a98bcc31258ba4394c852"
       },
       "evidence": "review/flame-kindled/",
       "notes": [
@@ -600,11 +615,11 @@
         "All six flame guard suits have red cuffs and ruby clasps. The replacement of the heavy dancer retires eight invalid keys. Checked all 56 hand positions and both facings.",
         "Replaced the two tall old crests with open faces and compact flames measured at the common chin height. Compare crests-before and review. Keep the requested tied fire and twin flames."
       ],
-      "appearancesEachFacing": 5096,
+      "appearancesEachFacing": 5344,
       "seedsPerGender": 256,
       "colors": {
         "renders": 13384,
-        "changedPixels": 4507381
+        "changedPixels": 4128575
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -621,7 +636,7 @@
       "sha256": {
         "source": "3867544828b5a669519c454284efac31b183fb5ed787d637d264e20cc9d9c4a3",
         "brief": "38d0bcd1cda51ed8dea06f720e8a817d4149e9ba533c2ea5838be297ce75c816",
-        "armor": "960daabbf12691baf35e0254faba3f7c459608867eb39a5978bea06f62f6cc43",
+        "armor": "94f718749ed86103e350b5868fdcf2fbbc3f1eb31f0bd39032b79839eb19f0ec",
         "winterSource": "ad05d7e35c1febea12df5dcdbb27549fef70f47d8245c3670b42d2d941cfcf56",
         "winterBrief": "cdf3ff8f2c493f0ca90941e10ea7e02a067504e8f051352f4036cac83868ff30",
         "headsSource": "9b2f8a0141d6cdb012b0baabf1e58dffd9a80dad68b1754fe8cfd725c9edcfb7",
@@ -635,11 +650,11 @@
         "Registered six new winter suits with the snowflake clasp, asymmetric pelt, leather, mail and plate. Aligned the wide cuff on the masculine ranger. Compare ranger and ranger-after with crest and light armor.",
         "The masculine mantle already concealed the far hand. Preserved the entire lower edge under lifted arms. Compare mantle-before and mantle-after with sweep and mantle. In both sets poses include empty hands, both on axe, staff and shield."
       ],
-      "appearancesEachFacing": 5082,
+      "appearancesEachFacing": 5344,
       "seedsPerGender": 256,
       "colors": {
         "renders": 13328,
-        "changedPixels": 4916701
+        "changedPixels": 4939994
       },
       "regressions": "67 passed",
       "browser": "passed",
@@ -658,7 +673,7 @@
       "sha256": {
         "source": "2c02cd44aa339bff445f9f04869315c76e134716595d69cb5e314bc78ee24d66",
         "brief": "c4d6c24419308a3a4b203b7c8b7a379f0abe3faecb35c49c1286b32df9a4ba38",
-        "armor": "4dfc854d40ded0e75f1283ced4499796a9f992844cd4bcbe2ddb404524686812",
+        "armor": "905727ab4a7ba6205128f25fb33562c9dd70ce165a52fba8c30fcac01a8e6439",
         "faces": "e8ae3d786884e4067a82eb04162cfef4268527666b0d0cd8ff02f10ba665b2aa",
         "civilian": "891d8eae65aecc86f4b22255d5c089603b20cb7833e9755a777996ab224ec470"
       },
@@ -667,11 +682,11 @@
         "Kept the original eight heads and eight bodies pixel for pixel in silhouette. Restored lamp masks, including each tiny far eye, by reading lime stone and yellow separately at source resolution. Recovered gold and dark outlines on the crown, gems and clothing.",
         "The six stone guard suits keep exposed joints, fists and feet with asymmetric sashes, curved guards and an inset plate. The second cuff in the masculine row initially recolored the tops of the fists as metal. Compare medium and medium-after with crown and medium armor on both facings."
       ],
-      "appearancesEachFacing": 5038,
+      "appearancesEachFacing": 5294,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 12083830
+        "changedPixels": 11856926
       },
       "regressions": "58 passed",
       "browser": "passed",
@@ -688,9 +703,11 @@
       "sha256": {
         "source": "08730688187d284ac61f51b0c475e4df3f5c7bbdb82146385bcbbf59f2c2f4b1",
         "brief": "31677d309de474d42a3a3417a5c9c6cba0637ca6b0853440a6a8a815c5119042",
-        "armor": "7603f91c14367d81c418bb994847b76c5979387ea1bd0d4b877d6603b7b903fd",
-        "faces": "d2fd98c495df81783a07ad15ea2afe370a5e9855b06005d4151e8441cb0f0dfe",
-        "civilian": "830ea4de779ab4be9ec33b96e22955caa0e08b2dd9372f6c1fd300de9671c19b",
+        "armor": "a74cc910bf81cf88cef8202470fe687b54b947f30ec9ce76f39b38353d7bdf9e",
+        "dartSource": "d7298862d8879fef5f200f14568398e8700adc5f665d7faf82ccfd94e038039c",
+        "dartBrief": "6c7e6fba0ef19d21ac0140e031a03f7c49dc5e59fef1b080990e70e460eb7e64",
+        "heads": "df2dfdd6d9feb60c13b95960afe18e50283d1ee99b78f12794196b15e9b9937c",
+        "civilian": "00b000514f3857853d2ca22dcd966e33eb057c0ec37e2b99cc150279cce32cbf",
         "tailsSource": "98609b89b5634ff9581009432de00797767d54ec74d26455318a29d53161e2ff",
         "tailsBrief": "e3dac2bdc7e7e2799e14b51db4e16c876093ff9d37b68a127be207c0ee283c33",
         "tails": "0bf11376d9e8bc549ef84db22d7766025ec32f22cd80992a3de4d330d613ce3b"
@@ -701,11 +718,11 @@
         "New smith and scout armors replace the original generic plates including 128 invalid keys. Added one painted tail root per armor to expose behind lifted arms.",
         "Compare armor-before, armor-draft and armor-after. Both bases have azure scales, moss tail and rose fabric with empty hands, bow, axe, sword and staff. The last pass removed the cuff seam from the painted section and covered the feminine hip."
       ],
-      "appearancesEachFacing": 5038,
+      "appearancesEachFacing": 5294,
       "seedsPerGender": 256,
       "colors": {
         "renders": 10104,
-        "changedPixels": 5840116
+        "changedPixels": 5580141
       },
       "regressions": "68 passed",
       "browser": "passed",
@@ -724,9 +741,9 @@
       "sha256": {
         "source": "33c95effba57d5697f3904365e98dc44a614da90c88dde1323fad4b223962c9a",
         "brief": "8177a7df9b2b64116db07c9297a6d6fc6e5c49ef2e5fd25515211bae966c3446",
-        "armor": "646ec51e680fcaf62e17c79517c1075d50d4e0d93c92ae6811828712ef6d0c72",
+        "armor": "2d67b56b285aa2c18ba272e3d847dae8d61b8e5d22635c373cb006230a1145a8",
         "faces": "f1b06d6539ec53df388b71cae0971fe867773dffc921d9c8796865107cff6a7e",
-        "civilian": "60e692d6168eec0f9a2ce9828eaf3c9628331440164d769f5135cf60c5384aa1",
+        "civilian": "5141a33318ea28ee121f6324c0c5b87e811f596c2323559466906eeb7dc59b70",
         "tailsSource": "37ef5c76eebf5b8353acfd7bb68042e1c10b6844fd80b904e443d717e44b4f72",
         "tailsBrief": "6a620c42460c94aa5233acabdedb14d1bc651070caf0b74159d49ed7d6c946cd",
         "tails": "f8aa06d87b96f8dbef935d7e99af22ddf35596b66250f3ef0d8be2dc41af1c07"
@@ -738,11 +755,11 @@
         "Kept the gold edge and fabric below the far paw on both court hems. Compare court and gown before and after, masculine sides and feminine curls.",
         "Separate the tips of the masculine paws from leather shades inside the knuckles on all three illustrated suits. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 5050,
+      "appearancesEachFacing": 5302,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 10166882
+        "changedPixels": 10131249
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -759,21 +776,22 @@
       "sha256": {
         "source": "39ecb2d0e06256869ca9ac08a8c80bd9d03157f11e9009797cc1628f2b6dfb9c",
         "brief": "a5fbb2fee3e22c540c6f76cc4dfdf513eafc701bb376d28cdd67670438b581b3",
-        "armor": "aaebf3e956eb9442fd0fe41abe38bd950bd09941626b35750954d72586ff33b7",
+        "armor": "289fb29306fe08ca7bf8bd00dfcb77ad3a4ecf8ab991330ade27eb1cd05a9ee4",
         "faces": "951b3fdf43bf97cf99642e413e843812063b3209af1b3a6c5756fc6923da0c1c",
-        "civilian": "289f5f86ec3e96e335c9f6d184b7c265d646231ec358d1c40768551d65699728"
+        "civilian": "bd582448d9d1163a4a2c0c51fdbc746b2feab04e184a6be2edf036858ed43184"
       },
       "evidence": "review/lepus/",
       "notes": [
         "All eight heads and eight civilian silhouettes preserved. Separated four flecks of fur from iris dye and seven gold eye pixels from fur and fixed pigment.",
         "Six fitted courier suits with separate hocks, broad feet and cream tails. Measured each cuff against the white puff in coal fur and rose cloth with bow, axe, sword and staff. Compare civil-before/after and armor-before/after for the exposed tails.",
-        "Kept the original ear silhouettes. Register a raised staff outside the hanging ear on heads 3 and 7. See ears-before and ears-after with both civilian and heavy outfits."
+        "Kept the original ear silhouettes. Register a raised staff outside the hanging ear on heads 3 and 7. See ears-before and ears-after with both civilian and heavy outfits.",
+        "Tucked the illustrated cotton tail behind the hip on all 16 bodies, including the two stride plates. Preserved cuff ink, all front-facing material masks and both soles. Compare the earlier tail-editor and tail-map sheets with the approved captures under proportions/lepus."
       ],
-      "appearancesEachFacing": 5050,
+      "appearancesEachFacing": 5302,
       "seedsPerGender": 256,
       "colors": {
         "renders": 11632,
-        "changedPixels": 7444176
+        "changedPixels": 7288356
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -786,24 +804,30 @@
     },
     "acid-kindled": {
       "status": "reviewed",
-      "source": "illustrated/acid-kindled.png",
+      "source": "illustrated/acid-kindled-crucible.png",
       "sha256": {
-        "source": "ec4da557c3a3961ac527e79f0b0d61cf5f90e9b3019d469157704390ba020e02",
-        "brief": "60495eb8f633c9ef3dd0c155672c89b5dd24726b474a77d7c39cec6ada63b4ce",
-        "armor": "39892a0cd14bc982d87488a67895a071bdf792ee327dfbdfa394e848c98fd188",
-        "faces": "2bafe67a9a7102745a8ece8ae9f2ee27c4a79b7757a9b464e32e16bedcc7419d",
-        "civilian": "74bdb38c97dd2db891a77d9734f1ee796638e1ebe5b3d514195f1b923c9ddf45"
+        "source": "06c88bc23a27abaa2df985484086b6166efa54605aa3336a7dfaf649d4b4711b",
+        "brief": "b4489f0ee9d785eebcd9a06d1c6857f7109d67ced1d2ea4971d945e5622ae629",
+        "armor": "2f412a31f94616e198847bf961087cebfc198d8c69d12e1c43b3c2016e0d9fcd",
+        "resinSource": "c6224f1eea7528764fa361a8f8b19e46262d15b766a7880b6d6b0f20dd8dfe47",
+        "resinBrief": "377cf494ee6aee02a6ac54baaa7f4d77f3c7db38c285cb7016ea4f5c32c6d9a5",
+        "facetsSource": "1ab1403e6ad5194d1dbf6a99f602eac241181f74fabd52337305aa0347f29431",
+        "facetsBrief": "2304464f943b41b0a51e5378747cd6f4cd2564a2b9b5806add9b3acba6d75be0",
+        "alchemistsSource": "f7bce26e12dbb362493150a6577122bb26f3065403208c18cf958d69c3078b57",
+        "alchemistsBrief": "6e27f2053da21883c3548fdc6309d5fc90f643c3283a32b4111257bd5ee9595d",
+        "heads": "d0033cc738a7d3ee9f64e8fc34485a3bbe8e3a002bdac2d5f1c0cef752b39ab0",
+        "civilian": "deb4857e9ebe3ce554a59a4562264ee93c8bf497f06439dfe5677875069d125c"
       },
       "evidence": "review/acid-kindled/",
       "notes": [
         "Preserved the eight original droplet faces and eight robe outlines. Voted gold irises separately from lime, removed the stray eye flecks on the swirl, and separated teal panels and outline from gold and skin.",
         "Illustrated six suits with continuous wavy puddles, tapered and broad postures. Compare staff-before/after with feminine swirl and vest. Civil-equipped and civil-adjusted show the far scarf, satchel and hems with raised arms in jade, rose and azure."
       ],
-      "appearancesEachFacing": 5032,
+      "appearancesEachFacing": 5318,
       "seedsPerGender": 256,
       "colors": {
-        "renders": 8576,
-        "changedPixels": 9222362
+        "renders": 14688,
+        "changedPixels": 16169300
       },
       "regressions": "59 passed",
       "browser": "passed",
@@ -820,9 +844,9 @@
       "sha256": {
         "source": "f285849aa82228c7efc262e22992bfdf448e7ab3b0020c8367bb15ab889968ad",
         "brief": "b593577bb3a975b77c837e3ff925573155350f788fc17872207557f1e10c35a6",
-        "armor": "a66e5afbaa1e70e4b69a2898bd4036fa6e9f7be7078810935325a635bdbcf777",
+        "armor": "c5dcb16764989fd199156595ee0fbe14a85ab1c602d449f26f1530442393feb8",
         "faces": "2b3a58c6458a2dcee77e98d12202d5d7899fd63433c4d64bf0828d3b99294e09",
-        "civilian": "557d2fcaa0dd750b84f7ec063a4b9d76bdac4f0d2c6bd1d8bb41ceeb5c7c52cb"
+        "civilian": "a8e644d0b4be3fa947ff7649740e8efa395ccdff3a4946d735ded9ef18563ca8"
       },
       "evidence": "review/water-kindled/",
       "notes": [
@@ -830,11 +854,11 @@
         "Illustrated the six reef suits with independent bare feet and offset hems. Fins stay in front of tall props. Only the low trailing curl of the feminine swirl tucks behind the shoulder. See civil and armor equipped vs adjusted in ice, rose and sun.",
         "Compare the original foam edge on head 6. Restore its two shaded keys at 25,28 and 12,32 instead of tinting them with the skin. Compare mask-before and mask-after with mask.json."
       ],
-      "appearancesEachFacing": 5024,
+      "appearancesEachFacing": 5280,
       "seedsPerGender": 256,
       "colors": {
         "renders": 7048,
-        "changedPixels": 4360671
+        "changedPixels": 4271298
       },
       "regressions": "61 passed",
       "browser": "passed",
@@ -852,20 +876,22 @@
     "beforeAfter": "refinement/catalog/compare.json",
     "beforeAfterConfig": "refinement/catalog/compare.json.gz",
     "travelers": "refinement/travelers/travelers.png",
-    "appearancesEachFacing": 134447,
+    "appearancesEachFacing": 141233,
     "colors": {
-      "renders": 307240,
-      "changedPixels": 135951768
+      "renders": 331152,
+      "changedPixels": 156831600
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 679,
+      "assets": 767,
       "byPage": {
         "heads": 232,
         "garments": 314,
-        "accessories": 17,
+        "accessories": 35,
+        "gestures": 32,
         "beards": 96,
-        "shared": 20
+        "shared": 56,
+        "lights": 2
       },
       "fabricTrimRenders": 131880
     }

@@ -27,47 +27,47 @@
     "heads": {
       "columns": 8,
       "rows": 21,
-      "sha256": "f9b22f9567d7aecd4e3974da5bf307539e3b32417184473258bf04c342aeebcf"
+      "sha256": "2b8feab9e3c1dfab59b9936ea4f3e0d9f8a7234e8994345a2e1238fbcc91a6d6"
     },
     "outfits": {
       "columns": 8,
       "rows": 21,
-      "sha256": "0d4f9b9155b117bf6a089809ad05950258492d2e159abbcdd5c1886ca9a8b1b0"
+      "sha256": "a055850e56574186ca5cb8d0a845c82b4c4ff071e464a45fe048dd7a4ab220bf"
     },
     "armor": {
       "columns": 6,
       "rows": 21,
-      "sha256": "019166453aefbb2e89a6e924cf7a4bbb1973eb766518acaa2b2e41c1e4a088ac"
+      "sha256": "2cb396b46570634cf80833f20303708108048e9b889e7d9ec3837292b930dfa2"
     },
     "extra": {
-      "columns": 8,
-      "rows": 5,
-      "sha256": "e91e9feab1aeaaa8f9125167575025b1d09abd413150c5985d8ca1e3fa490b67"
+      "columns": 34,
+      "rows": 21,
+      "sha256": "bbf12d306ab3e7c71d775aa016e892e4941c5202258ddcf74db98e92440abf89"
     },
     "trials": {
       "columns": 8,
       "rows": 21,
-      "sha256": "e227eff46701d09da71530c9efb35047c8e8e145eb954311c980a7a766be7fab"
+      "sha256": "c88a60eee934d01aeaa166ee0772203dcf2105e8cd20d90e861d49cb65bf8c42"
     },
     "trim": {
-      "columns": 15,
+      "columns": 19,
       "rows": 21,
-      "sha256": "0961f8b9eadcbe6d0c09e65495ec19584e871845a3c0e2d5350507608c1c46be"
+      "sha256": "b28fb3cd463eec93b9c94cb60c01a66e43f1c7f72746ea776414de8f735dbbdc"
     },
     "defaults": {
       "columns": 6,
       "rows": 7,
-      "sha256": "2e52e32736fb4dc61b010fc3419c50e557c221bad1238a21d6292a38804abc68"
+      "sha256": "a0441379e52e658487658f91e2b967bb973e528e5445ef01507bea4399f7d65b"
     },
     "horns": {
-      "columns": 9,
+      "columns": 13,
       "rows": 6,
-      "sha256": "5729298a7b73a3dc47c810043b287361ad607e911f8cbc227d38c1be2f6c17e7"
+      "sha256": "6cda0db087b1ffbc3075abf0470b0a0e1142f4d5b8b84611250632b15d25d1a8"
     },
     "beards": {
       "columns": 7,
-      "rows": 28,
-      "sha256": "5868d231c821eb224944fb789b29aad2e560339bcc88f44b029da319d94b6bcf"
+      "rows": 42,
+      "sha256": "a926aba7b5c420d9f810d5e687941c76cccdb72327982928121d9f7de30fe753"
     }
   }
 }

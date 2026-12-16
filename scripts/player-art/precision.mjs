@@ -150,11 +150,24 @@ for (let n = 16; n < tiles(id).length; n++) {
     lining ? Number(lining[0]) : undefined
   )
 }
+if (id === 'halfling') for (let n = 0; n < tiles('tokens').length; n++) add('accessories', 'tokens', n)
 if (recipe.beards) for (let n = 0; n < 16; n++) add('beards', 'beards', recipe.beards.start + n)
 if (id === 'spark-kindled')
   for (let n = 0; n < tiles('eyepatch').length; n++) add('accessories', 'eyepatch', n)
+if (id === 'dwarf') for (let n = 36; n < 52; n++) add('gestures', 'gestures', n)
+if (id === 'golem') for (let n = 52; n < 68; n++) add('gestures', 'gestures', n)
+if (id === 'kobold') for (const n of [0,1]) add('lights', 'angled-torch', n)
 if (process.argv.includes('--shared'))
-  for (const name of ['props', 'extras']) for (let n = 0; n < tiles(name).length; n++) add('shared', name, n)
+  for (const name of ['props', 'extras', 'gestures']) for (let n = 0; n < (name === 'gestures' ? 36 : tiles(name).length); n++) add('shared', name, n)
+
+if (process.argv.includes('--expanded')) {
+  const sheets = JSON.parse(read('apps/web/src/art/atlas/additions.json'))
+  const name = id + '-horizon'
+  cache[name] = sheets[id].plates.split('\n\n')
+  check(cache[name])
+  for (const n of cache[name].keys()) add('additions', name, n,
+    n === 4 || n === 5 ? n + 11 : undefined)
+}
 
 const blank = new Uint32Array(96 * 96)
 for (const [page, list] of Object.entries(pages)) {

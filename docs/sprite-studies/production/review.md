@@ -1,5 +1,13 @@
 # Revisão das miniaturas de jogadores
 
+## Referência atual
+
+Os relatórios [oeste](refinement/catalog/west.json) e [leste](refinement/catalog/east.json) registram 1.818 combinações por direção na revisão `e92a5476`. O conjunto foi conferido contra `44dc87d3`, que contém os mesmos arquivos de arte e regras usados nesta branch. As comparações antigas da galeria registram etapas anteriores.
+
+Use [a comparação de cabeças](span/heads.png), [a Mesa](span/diorama-gm.png) e [a apresentação](span/diorama-audience.png) para conferir o enquadramento. A Harpia em voo usa a largura nativa de 120 px. O recorte central histórico de 96 × 120 px pode cortar a ponta das asas.
+
+## Histórico das revisões
+
 [Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](refinement/catalog/compare-accents.png) · [Cinco viajantes na mesa](refinement/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)
 
 ## Revisão de anatomia e cor

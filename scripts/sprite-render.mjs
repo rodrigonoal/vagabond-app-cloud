@@ -14,6 +14,7 @@ const result = await build({
     contents: `
  export * from './${art}/fitting'
  export * from './${art}/miniature'
+ ${existsSync(art + '/carry.ts') ? "export { stances } from './" + art + "/carry'" : ''}
  export * from './${art}/pixels'
  ${existsSync(art + '/garment-accents.ts') ? "export * from './" + art + "/garment-accents'" : ''}
  export * from '@vagabond/domain/appearance'
@@ -47,7 +48,12 @@ export const loadouts = [
   { left: 'sword', right: 'shield' },
 ]
 const rgb = new Map()
+// Historic contact sheets and pair deltas use a central 96 px window.
+// Use renderFrame for the full native silhouette, including wing overhang.
 export function render(p, east = false, observe) {
+  return renderFrame(p, east, observe, size)
+}
+export function renderFrame(p, east = false, observe, size = api.nativeSize(p)) {
   const grid = new Uint32Array(size * api.portraitHeight)
   const ctx = {
     canvas: { width: size, height: api.portraitHeight },
@@ -73,7 +79,7 @@ function chunk(type, data) {
   const body = Buffer.concat([Buffer.from(type), data])
   return Buffer.concat([u32(data.length), body, u32(crc32(body))])
 }
-export function sheet(file, rows, scale = 1) {
+export function sheet(file, rows, scale = 1, size = 96) {
   const tileHeight = rows[0][0] instanceof Uint32Array ? rows[0][0].length / size : api.portraitHeight
   if (rows.some((row) => row.length !== rows[0].length)) throw Error('Uneven contact sheet ' + file)
   const width = size * rows[0].length * scale,
