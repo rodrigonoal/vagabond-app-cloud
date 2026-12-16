@@ -1,0 +1,41 @@
+{
+  "id": "lepus",
+  "why": "The old mantle is a sharp zigzag and the courier uses a shoulder bag. The Hearth's rounded orchard cloak curves into a pair of low side vents that let a hare step and stoop without lifting the back. The rear hem hides the tail.",
+  "feature": "Orchard cloak",
+  "god": "The Hearth",
+  "notes": "The rounded side openings separate both low paws from the mantle. The back fully covers the tail. The second base carries its weight forward over a long planted foot with the other heel raised. Moved the highlight threshold clear of the main coat of fur to remove stray points of light on the paws.",
+  "masters": {
+    "lepus-laurewind": [
+      "0b36dd3450e5fc00a5b42619542b8a229ada71a0f60b25d34ac7318e8319c125",
+      "6d0c2332cb74e35fe216e193a8e98fcbff7778b766fe939f37f3ad96620be919"
+    ]
+  },
+  "recipeDigest": "ef8bdb245446c7ccfc0438d9f7958d4814986427014547ff6f0d5c053f6ba85f",
+  "images": {
+    "bodies.png": "5fd5b3e7c1b294881b070e62750687c5424b8ec9a19babbd7be87afb2a883501",
+    "screen.png": "c29ca64b0e5e0a63a0788cf4b8c622231936d6ff0268a746f6755c9f85d2ec7e",
+    "joins.png": "07def834dd6f318b44490266abb97da50adf7b03e3c6a538bedc552a4956a4f7",
+    "map.png": "5defe74589fdd086d9a6a6db2e1c6f4e03c26021791975c16a623682e24724f9",
+    "editor.png": "029b606130bcee8295af9194cba335ce59be151069cf22efe2390b82fede20d3",
+    "raw.png": "06eccc6881dbdfac7de028d2b2bbfa8592b074d6638cd15dfab5e4dfe51d1f0e",
+    "fitting.png": "4b715dd8dfd5342ee7262465695f06004089a6e00f4b5e006928bab77389d385",
+    "details.png": "a129c9869373c2b30b1610e3ecc1f9ce0fd64cb482ba0ae49c9ad861e0be0ca5",
+    "swatches.png": "fa4422eb1a04f80e2d48fb9daeb071bcd2d15aecf87bccf29c1823cf62ea9f27",
+    "gm.png": "56c331e05499a998201eeaea6ca9d98f06f653518c48d7e0f28c374789eb8dac",
+    "dyes-0.png": "18ec0b1ea46540c0a4293c3fff55f1f1ba4f2b4f3f88f72405932fff84d74535",
+    "dyes-1.png": "69b622d71881b0df027d33f4658f9c387ce4599fef4b49ac04933afaee16723d",
+    "editor-0.png": "ba5df7071338247612110641b66ca4324b377608639b6f54bf333889e106121b",
+    "editor-1.png": "0011093e5b6e039a50eb09d0b1635a2366ce88687bf7973b0d5b744e89b7047a",
+    "portrait-0.png": "19710a0146ad77bdd6b2e1d048f7aea545a0ec3fb2e14fa1299802cdf680c4c7",
+    "portrait-1.png": "030b01c089fb79aea21299c54b069f081d66f0269305980852079fc413b29758",
+    "portrait-2.png": "2888af7bd18bf9777936b0830f7f72b09265ef1a3990454bbb3f81bf30355e53",
+    "portrait-3.png": "d5b4784ac9a2479de7438784c36bde9251c4f81e40fa3ce0bf82d4e845817f20",
+    "portrait-4.png": "8e09756ed7b4c1b6d098de1f5dad1ad2c1db1fce40f3d547d02e8eed042424d2",
+    "portrait-5.png": "0f123b089a198f9b3fedfeec56911d66fc3ae853eaf3de0d4682166a82ff6cdf",
+    "portrait-6.png": "89cdeb8b8db98c332d0c8259161944d3e4002c1fff9c795046aa9b6316027d37",
+    "portrait-7.png": "bf8ceef6eade1912cc30f9fea107c4940f7593eccf7932aedab1453e729aebc7",
+    "tavern.png": "ab860ee20d02c2b2c34807e798d136beb512e06669a55c22114be9663eeb133d",
+    "field.png": "cc28489536b8378ab19c2957a291a6bd195b13a143d57dbc573aea3ad48d5942",
+    "cave.png": "3b3c39117c0343e6c8c9ce17dc7031133d525906880060622fa703941ae4d6f7"
+  }
+}

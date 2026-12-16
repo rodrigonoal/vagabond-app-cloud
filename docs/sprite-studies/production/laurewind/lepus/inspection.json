@@ -1,0 +1,9 @@
+{
+  "ancestry": "lepus",
+  "faces": 48,
+  "joins": 12,
+  "combinations": 48,
+  "perFacing": 96,
+  "errors": {},
+  "sha256": "a5a93d67d17234e530c6be646bd527d27d52ad6291983fda64d10b291f94efdb"
+}

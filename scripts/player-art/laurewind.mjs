@@ -32,7 +32,8 @@ function pigment(i,u,v,r,g,b) {
   if (r > 145 && g > 65 && g < r * .9 && b < 90 && b < g * .72)
     return g < 93 ? 'D' : g < 143 ? 'E' : 'F'
   if (r > 163 && g > 110 && g < r * .855 && b > 83 && g > b * 1.08)
-    return g > 197 ? 'v' : g > 141 ? 'u' : 't'
+    // The flat peach on the orchard cloak paws varies around 197.
+    return g > (id === 'lepus' ? 210 : 197) ? 'v' : g > 141 ? 'u' : 't'
   if (r > 142 && g > r * .81 && b > r * .68)
     return g > 212 ? 'K' : g > 167 ? 'J' : 'I'
   if (r > 73 && r > g * 1.19 && g > b * .98)
