@@ -64,6 +64,7 @@ sockets.set(52, [
 ])
 type Stance = {
   lower?: number
+  beside?: Prop[]
   rest?: [sleeve: number, reach: number, raise: number]
   sleeve?: number
   farReach?: Point
@@ -381,6 +382,8 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   lepus: {
+    beside: ['shield', 'staff'],
+    lower: 0,
     rest: [1, 7, 1],
     lampBottom: 88,
     lightReach: [17, 17],
@@ -622,7 +625,7 @@ const resting: Partial<Record<Prop, RestingProp>> = {
   sling: [20, 33, .76, .53],
 }
 export const sideCarry = (p: Portrait, id: Origin) =>
-  !!(p.both && p.right && stances[id].rest && resting[p.right])
+  !!(p.both && p.right && stances[id].rest && resting[p.right] && (stances[id].beside?.includes(p.right) ?? true))
 
 const singles: Record<Prop, Single> = {
   torch: [30, 17, .48, .77, 0, 4],
@@ -810,7 +813,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     if (hold) {
       const [slot, [u, v], [secondX, secondY], arms, reach, level] = hold
       const [front, rear, dx = 0, dy = 0] = (pair && stance.carry?.[pair]) || arms
-      const tune = stance.rest ? (stance.lower ?? 3) : 0
+      const tune = stance.rest && (pair === 'bow' || pair === 'crossbow' || pair === 'gun') ? (stance.lower ?? 3) : 0
       const tile = gestures[slot]
       const w = Math.round(tile[0].length * size),
         h = Math.round(tile.length * size)

@@ -4,6 +4,6 @@ Folded ears hid the flame and the lamp reached the floor. The [compact sleeve](.
 
 The [joint and hand review](audit.json) covers 9378 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
 
-## Relaxed carry
+## Natural equipment
 
-The ear pattern and muzzle remain visible with a shield and a tall staff. The lowered pose preserves the feet and keeps both paws attached even with the long lop ears. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+[Velvet Loop](ear.png) shows one and two hands in the original build, followed by the finished pair. The one-hand spear behind the ear lost 74 of its 94 metal pixels. The tip now appears in front of the ear with the earring still on top. Kept the original angled two-hand spear and ranged stance. Shifted the large shield off the center where it obscured over half of the heavy armor. The upright staff keeps the muzzle clear. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
