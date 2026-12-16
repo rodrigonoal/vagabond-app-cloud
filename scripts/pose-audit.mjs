@@ -1,8 +1,7 @@
 import { api } from './sprite-render.mjs'
 const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sleeve: 7 }
 export function audit(p) {
-  const carried = p.both && p.right && api.stances?.[p.ancestry]?.rest &&
-    (api.stances[p.ancestry].beside?.includes(p.right) ?? !['bow','crossbow','gun'].includes(p.right))
+  const carried = p.both && p.right && api.stances?.[p.ancestry]?.beside?.includes(p.right)
   const errors = new Set(),
     top = new Uint8Array(96 * api.portraitHeight),
     hands = new Set(),

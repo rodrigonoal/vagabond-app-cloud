@@ -1,0 +1,37 @@
+{
+  "baseline": "398a5310",
+  "optionListsAndDefaults": 42,
+  "otherOuterLocks": {
+    "draken": 200,
+    "fiend": 90,
+    "grimalkin": 90,
+    "spark-kindled": 100,
+    "water-kindled": 90
+  },
+  "localizedAcidCurlOcclusions": 90,
+  "localizedLepusEarOcclusions": 180,
+  "protectedRasters": {
+    "acid-kindled": 1422,
+    "air-kindled": 1512,
+    "centaur": 0,
+    "changeling": 0,
+    "draken": 1536,
+    "dwarf": 0,
+    "elf": 1736,
+    "fiend": 1422,
+    "flame-kindled": 1512,
+    "frost-kindled": 1512,
+    "goblin": 0,
+    "golem": 1512,
+    "grimalkin": 1422,
+    "halfling": 1512,
+    "harpy": 0,
+    "human": 1512,
+    "kobold": 0,
+    "lepus": 1332,
+    "orc": 1876,
+    "spark-kindled": 1636,
+    "water-kindled": 1422
+  },
+  "total": 22876
+}

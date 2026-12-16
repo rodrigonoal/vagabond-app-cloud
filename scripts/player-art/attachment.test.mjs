@@ -1,10 +1,11 @@
 import test from 'node:test'
+import { PNG } from 'pngjs'
 import { strict as assert } from 'node:assert'
 import { readFileSync as read } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { root, ancestryIds, sha } from './archive.mjs'
 process.chdir(root)
-const { api, render } = await import('../sprite-render.mjs')
+const { api, render, out, sheet } = await import('../sprite-render.mjs')
 const json = file => JSON.parse(read(file))
 for (const id of ancestryIds) {
   const change = 'docs/sprite-studies/production/additions/'+id+'/sleeve-cases.json'
@@ -55,3 +56,37 @@ for (const [ancestry, gender, hair, outfit, right, both, pixels] of [
   })
 }
 
+// The opposite view also swaps the two held items. This catches accidental
+// coupling of item selection, handedness, sprite facing and illumination.
+for (const ancestry of ancestryIds) {
+  test('independent grips and light states • ' + ancestry, () => {
+    const rows = []
+    for (const gender of ['masculine', 'feminine']) {
+      const base = { ancestry, gender }
+      const appearance = api.catalog(base).defaults
+      for (const east of [false, true]) {
+        const armed = east ? 'left' : 'right'
+        const other = east ? 'right' : 'left'
+        rows.push(['knife', 'shield', 'torch', 'torch', 'lantern', 'lantern'].map((item, index) => {
+          const lit = index === 3 || index === 5
+          let grips = 0, lights = 0
+          const grid = render({ ...base, appearance, [armed]: 'sword', [other]: item }, east, {
+            litHands: lit ? { [other]: 0 } : undefined,
+            emitter() { lights++ },
+            grips(points) { grips += points.length },
+          })
+          assert.equal(grips, 2)
+          assert.equal(lights, Number(lit))
+          // The approved contact sheet omits four empty rows above the head.
+          assert.ok(!grid.subarray(0, 4 * 96).some(Boolean))
+          return grid.slice(4 * 96).map(color => color || 0xd8dbdf)
+        }))
+      }
+    }
+    const name = 'hands-' + ancestry
+    sheet(name, rows, 2)
+    const actual = PNG.sync.read(read(out + '/' + name + '.png'))
+    const reference = PNG.sync.read(read('docs/sprite-studies/production/polish/' + ancestry + '/hands.png'))
+    assert.equal(sha(actual.data), sha(reference.data))
+  })
+}

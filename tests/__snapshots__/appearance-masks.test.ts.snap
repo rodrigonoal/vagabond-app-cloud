@@ -62,12 +62,12 @@ exports[`reviewed recolor masks for centaur 1`] = `
 
 exports[`reviewed recolor masks for changeling 1`] = `
 {
-  "dye": "729ebdf5aaa851ce1d3c",
-  "eyes": "738564319590ec238f88",
+  "dye": "c442bfff9c81ca843026",
+  "eyes": "e642b7f00e5415490a16",
   "fabric": "79466248c9b485778f9d",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
-  "skin": "29aa150f1adbaffbb163",
+  "skin": "a744044e5ebe400625e6",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;
@@ -270,7 +270,7 @@ exports[`reviewed recolor masks for journey-heads 1`] = `
 exports[`reviewed recolor masks for kobold 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
-  "eyes": "ca0f267f72d1ae84a3b9",
+  "eyes": "6e66395a9a4bc1ff3cca",
   "fabric": "89736f71a0590e6e42a2",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "83b83fec69bf65748007",

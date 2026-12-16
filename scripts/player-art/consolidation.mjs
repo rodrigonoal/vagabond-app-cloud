@@ -111,8 +111,8 @@ function inspect(p, litHands) {
     if (!count) issue('detached sleeve', p)
     record.minimumContact = Math.min(record.minimumContact, count)
   }
-  if (p.both && api.stances[id].rest) {
-    const side = api.stances[id].beside?.includes(p.right) ?? !['bow', 'crossbow', 'gun'].includes(p.right)
+  if (p.both) {
+    const side = api.stances[id].beside.includes(p.right)
     const expected = side ? 1 : 2
     if (grips.length !== expected || cuffs.length !== expected) issue('incorrect carrying arms', p)
     if (stage === 'rest') {

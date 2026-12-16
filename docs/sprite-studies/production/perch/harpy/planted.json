@@ -1,9 +1,9 @@
 {
   "id": "harpy",
   "plates": {
-    "planted": "31ab06c8f7af37c7b231a371d816b69a59d1fa1bcb0f7f41daea78a6d5744352",
-    "planted-1": "77278c65fa344d6a5d9453f91a028d54df364630973135ad531d45f2b718572a",
-    "planted-2": "80de8cbc33b6d59b5e0e9e4b648d6f81f21fe9c42f9cd113bf80c27b4fe88c51"
+    "planted": "8a40169df185f11aa3cbe7a6a6f831de9e90b0dd54a655118d70661774da5894",
+    "planted-1": "1f85c0897d0b65ba64e3a09a3ce01b45f40d9d013adc614d6d306d864e952b90",
+    "planted-2": "595aa844c711920351ede3c6984ce76e1f2af9df828de82ccd0d88cf1bd62c4c"
   },
   "samples": 720,
   "errors": {},

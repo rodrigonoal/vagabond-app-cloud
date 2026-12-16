@@ -63,9 +63,9 @@ sockets.set(52, [
   [8, 14],
 ])
 type Stance = {
-  lower?: number
-  beside?: Prop[]
-  rest?: [sleeve: number, reach: number, raise: number]
+  // Only these large items conceal the garment or face in the original pose.
+  beside: Prop[]
+  rest: [sleeve: number, reach: number, raise: number]
   sleeve?: number
   farReach?: Point
   lightReach?: Point
@@ -89,7 +89,6 @@ export const stances: Record<Origin, Stance> = {
   dwarf: {
     beside: ['shield', 'focus'],
     rest: [1, 5, 1],
-    lower: 0,
     lampBottom: 89,
     lightReach: [17, 17],
     sleeve: 36,
@@ -115,7 +114,6 @@ export const stances: Record<Origin, Stance> = {
   centaur: {
     beside: ['shield'],
     rest: [1, 5, 0],
-    lower: 0,
     lightReach: [14, 19],
     lightDrop: 3,
     size: 0.76,
@@ -141,7 +139,6 @@ export const stances: Record<Origin, Stance> = {
   harpy: {
     beside: ['staff', 'shield'],
     rest: [1, 3, 1],
-    lower: 0,
     size: 0.86,
     arm: 0.86,
     lead: 5,
@@ -166,7 +163,6 @@ export const stances: Record<Origin, Stance> = {
   fiend: {
     beside: ['shield', 'focus'],
     rest: [1, 7, 1],
-    lower: 0,
     lightReach: [19, 19],
     size: 0.93,
     arm: 0.95,
@@ -191,7 +187,6 @@ export const stances: Record<Origin, Stance> = {
   elf: {
     beside: ['shield', 'focus'],
     rest: [1, 5, 0],
-    lower: 0,
     lightDrop: 5,
     lightReach: [18, 18],
     size: 0.98,
@@ -218,7 +213,6 @@ export const stances: Record<Origin, Stance> = {
   goblin: {
     beside: ['shield', 'staff', 'focus'],
     rest: [1, 7, 1],
-    lower: 0,
     lightReach: [19, 19],
     farReach: [7, 2],
     size: 0.76,
@@ -245,7 +239,6 @@ export const stances: Record<Origin, Stance> = {
   halfling: {
     beside: ['staff', 'shield'],
     rest: [1, 5, 0],
-    lower: 0,
     farReach: [2, 2],
     lampBottom: 88,
     lightReach: [15, 15],
@@ -273,7 +266,6 @@ export const stances: Record<Origin, Stance> = {
   orc: {
     beside: ['shield', 'focus'],
     rest: [1, 5, 0],
-    lower: 0,
     lampBottom: 89,
     lightDrop: 3,
     lightReach: [19, 19],
@@ -302,7 +294,6 @@ export const stances: Record<Origin, Stance> = {
   draken: {
     beside: ['shield', 'staff'],
     rest: [1, 7, 1],
-    lower: 0,
     lightReach: [18, 18],
     farReach: [8, 3],
     size: 0.91,
@@ -329,7 +320,6 @@ export const stances: Record<Origin, Stance> = {
   'acid-kindled': {
     beside: ['shield', 'focus'],
     rest: [1, 7, 1],
-    lower: 0,
     lightDrop: 3,
     lightReach: [17, 18],
     size: 0.91,
@@ -356,7 +346,6 @@ export const stances: Record<Origin, Stance> = {
   kobold: {
     beside: ['shield', 'staff'],
     rest: [8, 5, 2],
-    lower: 0,
     lightReach: [17, 18],
     angledTorch: true,
     size: 0.83,
@@ -383,7 +372,6 @@ export const stances: Record<Origin, Stance> = {
   grimalkin: {
     beside: ['shield', 'staff'],
     rest: [1, 6, 0],
-    lower: 0,
     lightReach: [18, 18],
     size: 0.91,
     arm: 0.94,
@@ -407,7 +395,6 @@ export const stances: Record<Origin, Stance> = {
   },
   lepus: {
     beside: ['shield', 'staff'],
-    lower: 0,
     rest: [1, 7, 1],
     lampBottom: 88,
     lightReach: [17, 17],
@@ -435,7 +422,6 @@ export const stances: Record<Origin, Stance> = {
   changeling: {
     beside: ['shield'],
     rest: [1, 7, 1],
-    lower: 0,
     lightReach: [20, 20],
     farReach: [5, 3],
     size: 0.97,
@@ -461,7 +447,6 @@ export const stances: Record<Origin, Stance> = {
   golem: {
     beside: ['shield', 'focus'],
     rest: [1, 7, 1],
-    lower: 0,
     lampBottom: 87,
     sleeve: 52,
     farReach: [2, 2],
@@ -489,7 +474,6 @@ export const stances: Record<Origin, Stance> = {
   'flame-kindled': {
     beside: ['shield'],
     rest: [1, 7, 1],
-    lower: 0,
     lampBottom: 89,
     lightDrop: 3,
     lightReach: [18, 18],
@@ -517,7 +501,6 @@ export const stances: Record<Origin, Stance> = {
   'water-kindled': {
     beside: ['shield', 'staff'],
     rest: [1, 7, 1],
-    lower: 0,
     lampBottom: 89,
     lightDrop: 3,
     lightReach: [18, 18],
@@ -546,7 +529,6 @@ export const stances: Record<Origin, Stance> = {
   'air-kindled': {
     beside: ['shield'],
     rest: [1, 7, 1],
-    lower: 0,
     lightDrop: 3,
     lightReach: [18, 18],
     size: 0.91,
@@ -574,7 +556,6 @@ export const stances: Record<Origin, Stance> = {
   'frost-kindled': {
     beside: ['shield', 'focus'],
     rest: [1, 5, 1],
-    lower: 0,
     lampBottom: 89,
     lightDrop: 3,
     lightReach: [18, 18],
@@ -604,7 +585,6 @@ export const stances: Record<Origin, Stance> = {
   'spark-kindled': {
     beside: ['shield', 'focus'],
     rest: [1, 7, 1],
-    lower: 0,
     lampBottom: 89,
     lightReach: [18, 17],
     lightDrop: 3,
@@ -633,7 +613,6 @@ export const stances: Record<Origin, Stance> = {
   human: {
     beside: ['shield', 'focus'],
     rest: [1, 6, 0],
-    lower: 0,
     lampBottom: 89,
     lightReach: [18, 18],
     size: 1,
@@ -658,13 +637,12 @@ export const stances: Record<Origin, Stance> = {
 type Single = [plate: number, width: number, socketX: number, socketY: number, near: number, far: number]
 type RestingProp = [slot: number, width: number, x: number, y: number]
 const resting: Partial<Record<Prop, RestingProp>> = {
-  sword: [22, 35, .69, .77], axe: [24, 40, .73, .71], hammer: [25, 38, .73, .71],
-  spear: [27, 35, .64, .69], staff: [28, 39, .64, .70], club: [26, 32, .74, .77],
-  shield: [29, 37, .5, .46], focus: [16, 29, .44, .77], instrument: [21, 33, .58, .72],
-  sling: [20, 33, .76, .53],
+  staff: [28, 39, 0.64, 0.70],
+  shield: [29, 37, 0.5, 0.46],
+  focus: [16, 29, 0.44, 0.77],
 }
 export const sideCarry = (p: Portrait, id: Origin) =>
-  !!(p.both && p.right && stances[id].rest && resting[p.right] && (stances[id].beside?.includes(p.right) ?? true))
+  !!(p.both && p.right && resting[p.right] && stances[id].beside.includes(p.right))
 
 const singles: Record<Prop, Single> = {
   torch: [30, 17, .48, .77, 0, 4],
@@ -826,9 +804,9 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       }
       return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
     }
-    if (p.right && stance.rest && sideCarry(p, id)) {
+    if (p.right && sideCarry(p, id)) {
       const item = p.right
-      const [slot, width, u, v] = resting[item] ?? singles[item]
+      const [slot, width, u, v] = resting[item]!
       const tile = upright[slot]
       const w = Math.round(width * size)
       const h = Math.round(w * tile.length / tile[0].length)
@@ -852,13 +830,12 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     if (hold) {
       const [slot, [u, v], [secondX, secondY], arms, reach, level] = hold
       const [front, rear, dx = 0, dy = 0] = (pair && stance.carry?.[pair]) || arms
-      const tune = stance.rest && (pair === 'bow' || pair === 'crossbow' || pair === 'gun') ? (stance.lower ?? 3) : 0
       const tile = gestures[slot]
       const w = Math.round(tile[0].length * size),
         h = Math.round(tile.length * size)
       const archery = pair === 'bow'
       const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace) + dx, 2, 94 - w)
-      const y = clamp(shoulder + (level - v) * size + lift + dy + tune, pose.face.chin + 4 - v * size, 91 - h)
+      const y = clamp(shoulder + (level - v) * size + lift + dy, pose.face.chin + 4 - v * size, 91 - h)
       const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
       const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
       const closeFar = hand(rear, z, false),
@@ -871,11 +848,9 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       closeNear()
       return
     }
-    if (pair === 'shield' || pair === 'focus') {
-      // A greatshield or a two-handed focus is supported at both rims.
-      const shield = pair === 'shield'
-      const tile = upright[shield ? 7 : 16]
-      const w = Math.round((shield ? 34 : 29) * size),
+    if (pair === 'focus') {
+      const tile = upright[16]
+      const w = Math.round(29 * size),
         h = Math.round((w * tile.length) / tile[0].length)
       const x = Math.round(cx - w / 2 - 2),
         y = Math.min(91 - h, pose.face.chin + 2)
