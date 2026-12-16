@@ -11,7 +11,9 @@ const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
 const dir = out + '/' + ancestry + '/'
 const verify = process.argv.includes('--verify')
-const acceptedLooks = verify ? reviewedLooks(ancestry) : undefined
+const expanded = process.argv.includes('--expanded')
+const reviewRoot = 'docs/sprite-studies/production/' + (expanded ? 'additions' : 'poses') + '/'
+const acceptedLooks = verify && !expanded ? reviewedLooks(ancestry) : undefined
 if (!verify) mkdirSync(dir, { recursive: true })
 const digest = createHash('sha256')
 const report = { ancestry, faces: 0, joins: 0, combinations: 0, perFacing: 0, errors: {} }
@@ -154,7 +156,7 @@ function page(key, rows) {
 }
 report.sha256 = digest.digest('hex')
 if (verify) {
-  const file = 'docs/sprite-studies/production/poses/' + ancestry + '/inspection.json'
+  const file = reviewRoot + ancestry + '/inspection.json'
   const accepted = JSON.parse(readFileSync(file))
   for (const [key, value] of Object.entries(report))
     assert.deepEqual(value, accepted[key], ancestry + ' ' + key)

@@ -355,8 +355,8 @@ export const drakenFaces: [number, number, number, number, [number, number]?][] 
 // Top left in each Raijin head, with the original painted cup
 // on the near iris and its strap rising toward the far temple.
 export const raijinPatch: Partial<Record<Appearance['hair'], [number, number]>>[] = [
-  { crop: [9, 40], crest: [4, 41], tied: [2, 38], braids: [1, 40] },
-  { crop: [9, 37], crest: [12, 36], tied: [1, 35], braids: [4, 37], streak: [10, 38] },
+  { undercut: [5, 40], tousled: [9, 38], crop: [9, 40], crest: [4, 41], tied: [2, 38], braids: [1, 40] },
+  { windswept: [9, 37], bob: [8, 35], crop: [9, 37], crest: [12, 36], tied: [1, 35], braids: [4, 37], streak: [10, 38] },
 ]
 
 // Origins of rear locks in the unscaled head plate.

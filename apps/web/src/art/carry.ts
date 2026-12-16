@@ -567,7 +567,10 @@ function material(outfit: Appearance['outfit'], id: Origin) {
     case 'overcoat':
     case 'silk':
     case 'traveler':
+    case 'wraps':
       return linen
+    case 'scout':
+      return hide
     default:
       return ['orc', 'goblin', 'harpy', 'water-kindled', 'acid-kindled', 'flame-kindled', 'golem'].includes(
         id,

@@ -12,8 +12,11 @@ export function inspectMasks(id) {
   const pieces = [...tiles(id).slice(8, 16), ...tiles('armored').slice(recipe.row, recipe.row + 6)]
   if (recipe.extension !== undefined) pieces.push(tiles('journey-bodies')[recipe.extension])
   if (id === 'draken') pieces.push(...tiles(id).slice(34, 49))
+  const additions = JSON.parse(read('apps/web/src/art/atlas/additions.json'))[id]
+  const start = pieces.length
+  if (additions) pieces.push(...api.plate(additions.plates).slice(4,6))
   return pieces.map((piece, index) => {
-    api.registerAccent(piece, id, index % 15, alphabet)
+    api.registerAccent(piece, id, index >= start ? 15+index-start : index % 15, alphabet)
     const plate = api.accented(piece)
     const stray = []
     const counts = []

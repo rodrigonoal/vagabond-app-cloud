@@ -34,6 +34,13 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  undercut: 'Degradê lateral',
+  tousled: 'Revolto',
+  windswept: 'Ao vento',
+  bob: 'Chanel assimétrico',
+  scout: 'Batedor',
+  wraps: 'Traje de luta',
+  weathered: 'Cicatrizes e sardas',
   gold: 'Dourado',
   black: 'Preto',
   slate: 'Ardósia',
@@ -151,6 +158,8 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    value === 'weathered' ? t('Cicatrizes e sardas', 'Scars and freckles') :
+    value === 'wraps' ? t('Traje de luta', 'Fighting wraps') :
     id === 'acid-kindled' && value === 'drop' ? t('Mecha de gel', 'Swept gel') :
     id === 'acid-kindled' && value === 'swirl' ? t('Cachos viscosos', 'Viscous curls') :
     id === 'acid-kindled' && value === 'crown' ? t('Franja derretida', 'Melting fringe') :

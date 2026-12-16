@@ -1,3 +1,4 @@
+import { additionalPlates, fitHead, hideCuff } from './additions'
 import { stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
@@ -196,8 +197,11 @@ for (const id of Object.keys(plates) as Origin[]) {
     if (cuff.lining) registerAccent(plates[id][cuff.lining[0]], id, Number(slot), digits)
 }
 
+const additional = additionalPlates(plate, (id, slot, tile) => registerAccent(tile, id, slot, digits))
+
 export function hasTrim(identity: Identity, outfit: Appearance['outfit']) {
-  const { id, feminine, options } = catalog(identity)
+  const { id, feminine, options, additions } = catalog(identity)
+  if (outfit === additions?.[2]) return hasAccent(additional(id)!.tiles[feminine ? 5 : 4])
   const slot = options.outfit.indexOf(outfit)
   if (slot < 0) return false
   if (slot < 4) return hasAccent(plates[id][8 + Number(feminine) * 4 + slot])
@@ -358,6 +362,20 @@ function features(
         })
     } else draw(eyeCover, x - 13, y - 8, width, eyeCover.length, 0, 0, 0)
   }
+  if (a.detail === 'weathered') {
+    // Both scars and the freckles come from the illustrated accessory sheet.
+    // The brow ends in the ink above the iris, clear of the actual eye.
+    const drawMark = painter(b, { 5: palette[a.skin][1] === palette.ebony[1] ? fixed[16] : fixed[5] })
+    const stamp = (index: number, left: number, top: number, w: number, h: number) =>
+      drawMark(ornaments[index], left, top, w, h, 0, 0, 0, false,
+        (u, v) => !exposed(left + Math.floor(u * w), top + Math.floor(v * h)))
+    stamp(9, x - 5, y + 3, 6, 4)
+    const scarX = a.hair === 'windswept' ? x - 12 : Math.min(x - 9, f.mouthX - 5)
+    stamp(8, scarX, y + 3, 5, 5)
+    // Keep the brow nick perpendicular to the brow and clear of both irises.
+    drawMark(ornaments[8], x - 5, y - 11, 6, 9, 0, 0, 0, true,
+      (u, v) => !exposed(x - 5 + Math.floor(u * 6), y - 11 + Math.floor(v * 9)))
+  }
   const mark = accessory(id, a, f, ornaments, head)
   const region = contrastingSkin(id, a, head, tile)
   const light = !(id === 'golem' && a.skin === 'stone') && parseInt(palette[a.skin][1].slice(3, 5), 16) >= 122
@@ -403,7 +421,7 @@ function features(
   }
 }
 export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = false) {
-  const { id, feminine, options } = catalog(p)
+  const { id, feminine, options, additions } = catalog(p)
   const tiles = plates[id],
     collection = collections[id]
   const a = normalizeAppearance(p)
@@ -449,7 +467,14 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const base = feminine ? 'feminine' : 'masculine'
   const cut = collection.extraHair?.[base] === a.hair ? extensions[id] : undefined
   const clothes = collection.extraClothes?.[base] === a.outfit ? extensions[id] : undefined
-  const head = cut ? cut[1] : plait ? 1 : sex + options.hair.indexOf(a.hair)
+  const addedCut = additions?.[0] === a.hair ? 0 : additions?.[1] === a.hair ? 1 : -1
+  const addedSuit = additions?.[2] === a.outfit
+  const more = addedCut >= 0 || addedSuit ? additional(id) : undefined
+  const index = Number(feminine) * 2 + addedCut
+  const style = addedCut >= 0 ? more?.heads[index] : undefined
+  const suit = addedSuit ? more?.suits[Number(feminine)] : undefined
+  const outfitTile = suit ? more!.tiles[feminine ? 5 : 4] : undefined
+  const head = style?.base ?? (cut ? cut[1] : plait ? 1 : sex + options.hair.indexOf(a.hair))
   // Each dwarf beard is part of the complete illustrated face, registered by its iris.
   const variant = id === 'dwarf' && a.beard !== 'none' ? 16 + 4 * (beards.indexOf(a.beard) - 1) : 0
   const source = tiles[variant + head]
@@ -457,11 +482,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const crown = id === 'draken' && (a.hornShape === 'ram' || a.hornShape === 'forked')
     ? (a.hornShape === 'ram' ? 0 : 9) + (cut ? 8 : head)
     : undefined
-  const headTile = crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
+  const headTile = style ? more!.tiles[index] : crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
     : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
-  const slot = clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
+  const slot = suit ? sex + suit.base : clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
   const pose = registration(id, head, slot, source)
   if (hornSet !== undefined) {
     const [ex, ey] = infernalFaces[hornSet]
@@ -473,7 +498,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       ...(mouth && { mouthX: f.eyeX + mouth[0], mouthY: f.eyeY + mouth[1] }),
     }
   }
-  const anchors = wrists[id]?.[clothes ? 6 : weight < 0 ? -1 : Number(feminine) * 3 + weight]
+  const anchors: Wrists | undefined = suit?.wrists ?? wrists[id]?.[clothes ? 6 : weight < 0 ? -1 : Number(feminine) * 3 + weight]
   if (anchors) {
     const [l, ly, r, ry] = anchors
     const shoulder = (x: number) => Math.round(pose.neck[0] * 0.3 + x * 0.7)
@@ -506,6 +531,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       x: left + w / 2, bottom: top + H, w, H, sideX: left + earX, sideY: top + earY,
     })
   }
+  if (style) fitHead(pose, style, headTile)
   const tailless = id === 'draken' && a.tailStyle === 'tailless'
   const {
     foot,
@@ -513,7 +539,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   } = pose
   b.pose?.(pose)
   const armorSlot = Number(feminine) * 3 + weight
-  const cuffSlot = clothes ? 14 : weight < 0 ? slot : 8 + armorSlot
+  const cuffSlot = suit ? 15 + Number(feminine) : clothes ? 14 : weight < 0 ? slot : 8 + armorSlot
   const cuff = farCuff[id]?.[cuffSlot]
   const curve = raisedCuffs[id]?.[cuffSlot]
   const drapeX = cuff?.edge === undefined
@@ -526,6 +552,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const section = root && (p.both || p.left) ? tiles[curl?.[1] ?? (16 + armorSlot)] : undefined
   const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
   const hideHand = (i: number, j: number, value: number) => {
+    if (suit && outfitTile)
+      return hideCuff(suit, outfitTile, i, j, !!(p.both || p.right), !!(p.both || p.left))
     if (id === 'human' && !(value >= 55 && value <= 57)) {
       if ((!feminine && a.outfit === 'scarf' && i >= 71 && j < 70) ||
           (!feminine && a.outfit === 'medium-armor' && i >= 72 && j < 67) ||
@@ -620,7 +648,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const rear = crown !== undefined ? drakenFaces[crown][4] : tucked
   // The long section of the tied Draken ponytail turns inward below
   // the spiral. The adjacent lock begins outside its illustrated rim.
-  const locks = extra && crown === undefined ? extraLocks[id]?.[a.hair]
+  const locks = style ? style.back : extra && crown === undefined ? extraLocks[id]?.[a.hair]
     : crown === 1 && rear ? [rear, [51, 43]] : rear && [rear]
   const longHair = !headOnly && !helmet && (locks || (cut && id !== 'goblin'))
   const back = (u: number, v: number) => {
@@ -659,7 +687,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       drawBody(lining, x, y, lining[0].length, lining.length, 0, 0, 0)
     }
     bodyPass = true
-    if (!clothes && weight < 0) {
+    if (suit && outfitTile) {
+      drawBody(garment(outfitTile), suit.x, foot + 1, outfitTile[0].length, outfitTile.length, 0, 0, 1)
+    } else if (!clothes && weight < 0) {
       if (bird || id === 'acid-kindled') drawBody(garment(tiles[8 + slot]), 0, 30, 96, 62, 0, 0, 0)
       else drawBody(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)
     } else {

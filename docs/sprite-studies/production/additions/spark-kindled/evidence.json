@@ -1,0 +1,37 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 68,
+  "combinations": 7140,
+  "notes": "Compared four new cuts against the original storm silhouettes. Registered each patch over the near iris. Shifted the cheek scar away from the mouth, turned the brow scar across the brow and separated the cream wraps from fingertips. Brought the guard cuff into contact in the bow pose. The two small enclosed transparent pockets in the flowing locks match the master. See storm.png for the plain, marked, patched and re-equipped comparison.",
+  "masters": {
+    "spark-kindled-horizon": [
+      "d9a61af84eefa9cc0118a2ed55ac44aa6ebae5bad2ace07831b05db792f8180e",
+      "8b178fc79e932565b86834ce37af2ab572e5c0e25ed8587dd29cb5d7df219bcc"
+    ]
+  },
+  "recipeDigest": "6642b1cf1ca2fa59286b5189a0798e1b49fef5e9f4c146842b22689cb415a653",
+  "images": {
+    "comparison.png": "844ded1a66163236df12c8c0d4f622a077d0c7a765aa0491e295a800d87afe20",
+    "raw.png": "4447623d83b41b685f255344e20d4ff5bfa760f664b0343b0917ddc4b1dfae42",
+    "joins.png": "94b7066bc95b63245528b72121a11220011b17f8ad3f37fb45411afde100e2ce",
+    "details.png": "af67bb355157caa793f735b082098454ef19e3753e04d18764897d3324ccb16b",
+    "fitting.png": "5dda6e072b8057ba16df86b4cf71b58451e6c7ded7c05ed9e2ffd7833acadb06",
+    "storm.png": "f6ef59288588c3e08e77b2b2af423e7f5443809e22c3868a322124e33d9391bb",
+    "gm.png": "e1ad4aa5b77a20f2e676a2ed1730b8446de71de8a59768a3ae431ee987ee24d3",
+    "editor-0.png": "b20a1d58b077f08cc85edee361b36337b2b56778d84b8530365a10c3fafea293",
+    "editor-1.png": "8badd98f424098bb558c8a48bcf2a691d90fa0ba739e78c92a6d63ac8404abc3",
+    "portrait-0.png": "9118c68e0952ab6e743ffcc5857ed40b93b9af6ff0449cf8f9abb0fbc406e02a",
+    "portrait-1.png": "55700e98918058484c611dec6798ebcec7bbc6fc656d3fdb51d9f64974c12b3e",
+    "portrait-2.png": "f1f34e55bb5f26a2a7656b9e810e9f3a7aec8444cf5d2c347a3b12c4e891c959",
+    "portrait-3.png": "9de1cb64490999c587f82423db7ef0b5b9d70c979fc58cf2f6eec5c29110c1d3",
+    "portrait-4.png": "60483d66256a38f24c76814ad67e6087903c82c59b4ad6a749e526734cf85d36",
+    "portrait-5.png": "c799f264d45388e5c87ef4b029474f3030abc2d779ace2862aa006a945e64e5c",
+    "portrait-6.png": "cf52c27ac0c54a3b20b1f64ed4fd061510c6fad013dd672b9b4dc72fa429e59c",
+    "portrait-7.png": "57ca991b86bf8be62c824cd9e6a0e4d4b932e8ac57a96c56bddebd3481519036",
+    "additions-masks.png": "e1a6c76516aa2bbe31f9e161f2a8876ee51923049ee6fe8eef43777b4caf23bc",
+    "contrast.png": "8c3b50c4bfa1459c5a4eec7ac99d2407433fa9299284a5ed9cbfd12f20c4acaa",
+    "tavern.png": "94336bfc32ae77b98f450fd25d2439c9799412a19850eea27bbdacf7182cf173",
+    "field.png": "6f3ee9d11547bfad2f17427105283d140767c9ee0a3005ab1d4721aacb3dbea3",
+    "cave.png": "39439f6c6eeaa54c3a34ee60829c6118fdd3c087a1b2e6ea67c3abfde14b9966"
+  }
+}

@@ -17,6 +17,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
     board.heroIds = []
     board.tokens = []
     const reference = process.env.VAGABOND_ATTACHMENT_REVIEW
+    const expanded = !!process.env.VAGABOND_ADDITION_REVIEW
     const saved: string[] = []
     const looks = reference
       ? (Array(6).fill('') as string[])
@@ -30,10 +31,11 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           'staff',
           'spear',
         ]
+    if (expanded) looks.fill('', 0, 4)
     for (const [i, kit] of looks.entries()) {
       const gender = reference || i % 2 ? ('feminine' as const) : ('masculine' as const)
       const base = { ancestry, gender }
-      const { defaults, options } = catalog(base)
+      const { defaults, options, additions } = catalog(base)
       const items = kit ? kit.split('/') : []
       const choices: Decisions = {
         ...initialDecisions,
@@ -70,6 +72,20 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           hand: k ? 'left' : 'right',
           grip: items.length === 2 || item === 'staff' ? '1h' : '2h',
         })),
+      }
+      if (expanded && additions) {
+        const replace = (ancestry === 'goblin' || ancestry === 'fiend') && i >= 4 && !(i % 2)
+        choices.appearance = {
+          ...defaults,
+          hair: replace ? 'crest' : additions[Math.floor(i / 2) % 2],
+          outfit: additions[2],
+          ...(options.hornShape && { hornShape: options.hornShape[(i >> 1) % 3] }),
+          ...(i >= 4 && { trimColor: 'ice', fabric: 'crimson', detail: options.detail[1] }),
+          ...(ancestry === 'spark-kindled' && i === 1 && {
+            eyes: 'sun', dye: 'copper', skin: 'honey', fabric: 'walnut', trimColor: 'copper',
+            detail: 'weathered',
+          }),
+        }
       }
       const sheet = deriveCharacter(choices)
       if (kit) expect(sheet.sprite.right).toBeTruthy()

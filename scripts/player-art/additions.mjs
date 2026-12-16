@@ -1,0 +1,111 @@
+// Offline extension of the illustrated-sheet packer. All shapes come from
+// registered RGBA components. Only material classification and fitting occur here.
+import assert from 'node:assert/strict'
+import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
+import { PNG } from 'pngjs'
+import { ancestryIds, sha } from './archive.mjs'
+import { extract } from './index-atlas.mjs'
+import { alphabet, check } from './indices.mjs'
+import { raster } from './view.mjs'
+
+const [id, mode] = process.argv.slice(2)
+assert.ok(ancestryIds.includes(id), 'Choose one ancestry')
+const source = 'docs/sprite-studies/production/illustrated/'
+const recipe = JSON.parse(read(source + id + '-horizon.json'))
+const dir = 'test-results-art/additions/' + id + '/'
+mkdirSync(dir, { recursive: true })
+const index = 'apps/web/src/art/atlas/additions.json'
+const bank = JSON.parse(read(index))
+const hashes = {}
+const files = []
+const sizes = recipe.sizes
+
+function pigment(i, u, v, r, g, b) {
+  const head = i < 4
+  const ink = r < 53 && g < 51 && b < 81
+  if (ink) return '0'
+  const luminance = (r + 2 * g + b) / 4
+  const skin = r > 165 && g >= 104 && r > g * 1.13 && g > b * 1.10 && b > 80 && g < 220 && b > g * 0.63
+  const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
+  const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
+  if (head) {
+    if (teal && g > 90) return 's'
+    if (id === 'spark-kindled' && gold && g > r * 0.74) return '~'
+    if (id === 'spark-kindled') {
+      if (skin && u > 0.14 && u < (i === 2 ? 0.57 : 0.79) && v > 0.46 && (g > 156 || r > 216))
+        return g >= 200 ? 'v' : 'u'
+      return r > 53 ? (r < 122 ? 'w' : r < 166 ? 'x' : r < 211 ? 'y' : 'z') : '0'
+    }
+    if (skin && (v > 0.55 || g > 162)) return g >= 200 ? 'v' : g >= 140 ? 'u' : 't'
+    if (r > 54 && g < r * 1.08 && r > b * 0.92) return r < 117 ? 'w' : r < 160 ? 'x' : r < 210 ? 'y' : 'z'
+    return luminance < 68 ? '0' : null
+  }
+  if (teal) return g < 84 ? 'o' : g < 117 ? 'p' : g < 146 ? 'q' : 'r'
+  if (id === 'spark-kindled' && i === 5 && (u < 0.30 || u > 0.71) && v < 0.49 && g > 142 && b > 119) {
+    if ((u < 0.30 && v > 0.238) || (u > 0.71 && (u < 0.85 || u > 0.91 || v > 0.40))) return g < 176 ? 'J' : 'K'
+    return 'u'
+  }
+  if (skin && (u < 0.34 || u > 0.68) && v < 0.74) return g >= 200 ? 'v' : g >= 139 ? 'u' : 't'
+  if (id === 'spark-kindled' && i === 4 && u < 0.54 && v < 0.35 && r > 119 && g > 69) return g < 151 ? 'D' : g < 178 ? 'E' : 'F'
+  if (gold && (v < 0.35 || u < 0.23 || (v > 0.48 && i === 4))) return g < 135 ? 'D' : g < 176 ? 'E' : 'F'
+  if (luminance < 45) return '0'
+  return null
+}
+
+for (const part of recipe.sources ?? [{ name: id + '-horizon', columns: 2, rows: 3 }]) {
+  const bytes = read(source + part.name + '.png')
+  hashes[part.name] = [sha(bytes), sha(read(source + part.name + '.md','utf8').replaceAll('\r',''))]
+  const start = files.length
+  const sizesFor = i => sizes[i + start]
+  const cells = extract(bytes, {
+    columns: part.columns,
+    rows: part.rows,
+    ratio(i, w, h) {
+      const size = sizesFor(i)
+      return size > 0 ? size / w : -size / h
+    },
+    material: (i, ...args) => pigment(start + i, ...args),
+    color: (i, x, y, w, h, r, g, b, n) => alphabet[n],
+  })
+  files.push(...cells)
+}
+for (const [i, runs] of Object.entries(recipe.keys ?? {})) {
+  const rows = files[i].split('\n')
+  for (const [x, y, before, after] of runs) {
+    assert.equal(before, rows[y].slice(x, x + before.length), [id, i, x, y].join(' '))
+    assert.equal(before.length, after.length)
+    rows[y] = rows[y].slice(0,x) + after + rows[y].slice(x + before.length)
+  }
+  files[i] = rows.join('\n')
+}
+check(files)
+const board = new PNG({width: 4 * 96, height: Math.ceil(files.length / 4) * 90})
+board.data.fill(0)
+for (const [i, cell] of files.entries()) {
+  const im = raster(cell)
+  assert.ok(im.width <= 96 && im.height <= 90)
+  PNG.bitblt(im, board, 0, 0, im.width, im.height, 96 * (i % 4) + Math.floor((96-im.width)/2), 90 * Math.floor(i / 4) + Math.floor((90-im.height)/2))
+  const positions = (pattern) => {
+    const points = []
+    cell.split('\n').forEach((row,y)=>[...row].forEach((key,x)=>{ if(pattern.includes(key)) points.push([x,y]) }))
+    if (!points.length) return '-'
+    const range = a => [Math.min(...points.map(p=>p[a])),Math.max(...points.map(p=>p[a]))].join('..')
+    return points.length+'@'+range(0)+','+range(1)
+  }
+  console.log(i, im.width+'x'+im.height, i < 4 ? 'eye '+positions('s') : 'fabric '+positions('opqr')+' trim '+positions('DEF'), 'skin '+positions('tuv'))
+}
+write(dir+'raw.png', PNG.sync.write(board))
+write(dir+'plates.json',JSON.stringify(files))
+write(dir+'masters.json',JSON.stringify(hashes,null,2)+'\n')
+if (mode) {
+  const { heads, suits } = recipe
+  const entry = { heads, suits, plates: files.join('\n\n') }
+  assert.ok(heads.length >= 4 && suits.length === 2)
+  if (mode === '--install') {
+    bank[id] = entry
+    write(index, '{\n' + Object.entries(bank).map(([k,v])=>'  "'+k+'": '+JSON.stringify(v)).join(',\n')+'\n}\n')
+  } else {
+    assert.equal(mode, '--check')
+    assert.deepEqual(bank[id], entry)
+  }
+}

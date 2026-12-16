@@ -9,7 +9,9 @@ import { ancestryIds, reviewedLooks } from './archive.mjs'
 const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
 const verify = process.argv.includes('--verify')
-const acceptedLooks = verify ? reviewedLooks(ancestry) : undefined
+const expanded = process.argv.includes('--expanded')
+const reviewRoot = 'docs/sprite-studies/production/' + (expanded ? 'additions' : 'poses') + '/'
+const acceptedLooks = verify && !expanded ? reviewedLooks(ancestry) : undefined
 const dir = out + '/' + ancestry + '/'
 if (!verify) mkdirSync(dir, { recursive: true })
 const baseline = process.env.ART_BASELINE ?? 'test-results-art/poses/baseline'
@@ -158,7 +160,7 @@ for (const gender of ['masculine', 'feminine']) {
 if (!verify) for (const [name, rows] of Object.entries(boards)) sheet(ancestry + '/' + name, rows)
 const report = {
   ancestry,
-  baseline: '207aad1',
+  baseline: expanded || baseline.endsWith('/start') ? 'd1ce7509' : '207aad1',
   loadouts: loadouts.length,
   perFacing: count,
   sha256: hash.digest('hex'),
@@ -167,6 +169,6 @@ const report = {
 console.log(report.ancestry, count, 'x2', JSON.stringify(errors))
 if (Object.keys(errors).length) process.exitCode = 1
 if (verify) {
-  const entry = JSON.parse(readFileSync('docs/sprite-studies/production/poses/' + ancestry + '/review.json'))
+  const entry = JSON.parse(readFileSync(reviewRoot + ancestry + '/review.json'))
   for (const [key, value] of Object.entries(report)) assert.deepEqual(value, entry[key], ancestry + ' ' + key)
 } else if (count) writeFileSync(dir + 'review.json', JSON.stringify(report, null, 2) + '\n')

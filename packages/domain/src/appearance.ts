@@ -39,12 +39,18 @@ export const palette = {
   chestnut: ['#502335', '#8e3927', '#d26332'],
 }
 export type Color = keyof typeof palette
+// Each row follows its illustrated sheet. Keep both new cuts after the
+// existing options, including the earlier one-off additions.
+export const wardrobe = {
+  'spark-kindled': [['undercut', 'tousled', 'scout'], ['windswept', 'bob', 'wraps']],
+} as const
+type Wardrobe = (typeof wardrobe)[keyof typeof wardrobe][number]
 export const hairStyles = ['crop', 'sweep', 'curls', 'braids', 'crest', 'tied', 'buzz', 'bare', 'cowl', 'ringlets', 'streak', 'waves'] as const
 export const armorStyles = ['light-armor', 'medium-armor', 'heavy-armor'] as const
 export const outfits = [...armorStyles, 'scarf', 'robe', 'court', 'vest', 'mantle', 'coat', 'tunic', 'hide', 'habit', 'waistcoat', 'overcoat', 'traveler', 'silk'] as const
 const shortList = ['none', 'stubble', 'trim', 'full', 'moustache'] as const
 export const beards = [...shortList, 'braided', 'forked'] as const
-export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks', 'eyepatch'] as const
+export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks', 'eyepatch', 'weathered'] as const
 export type Appearance = {
   skin: Color
   dye: Color
@@ -60,6 +66,7 @@ export type Appearance = {
   hornColor?: Color | 'ivory'
   tailColor?: Color | 'element'
   hair:
+    | Wardrobe[0 | 1]
     | (typeof hairStyles)[number]
     | 'hood'
     | 'horns'
@@ -78,7 +85,7 @@ export type Appearance = {
     | 'drop'
     | 'foam'
     | 'swirl'
-  outfit: (typeof outfits)[number]
+  outfit: (typeof outfits)[number] | Wardrobe[2]
   beard: (typeof beards)[number]
   detail: (typeof marks)[number]
 }
@@ -370,8 +377,8 @@ export const collections: Record<Origin, Collection> = {
       ['crop', 'crest', 'tied', 'braids'],
     ],
     clothes: ['robe', 'vest', 'scarf', 'coat'],
-    dye: ['coal', 'sun', 'indigo', 'pearl', 'plum', 'midnight'],
-    marks: ['plain', 'sparks', 'paint', 'jewel', 'eyepatch'],
+    dye: ['coal', 'sun', 'indigo', 'pearl', 'plum', 'midnight', 'copper'],
+    marks: ['plain', 'sparks', 'paint', 'jewel', 'eyepatch', 'weathered'],
   },
   human: {
     hair: [
@@ -542,9 +549,11 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   const scaled = id === 'kobold'
   const collection = collections[id]
   const base = feminine ? 'feminine' : 'masculine'
+  const additions = id in wardrobe ? wardrobe[id as keyof typeof wardrobe][Number(feminine)] : undefined
   const extraHair = collection.extraHair?.[base]
   const extraClothes = collection.extraClothes?.[base]
   const hair = collection.hair[Number(feminine)]
+  const cuts = extraHair ? [...hair, extraHair] : hair
   const beard = !feminine && chin.includes(id) ? (id === 'dwarf' ? beards : shortList) : (['none'] as const)
   const options = {
     ...(id === 'harpy' && { wingColor: [...collection.dye, 'jade', 'azure', 'ice', 'rose', 'crimson'] as const }),
@@ -564,12 +573,12 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
       tailColor: ['element', ...drakenColors, 'moss'] as const,
     }),
     skin: [...new Set(body.skins)],
-    hair: extraHair ? [...hair, extraHair] : hair,
+    hair: additions ? [...cuts, additions[0], additions[1]] : cuts,
     dye: collection.dye,
     eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice', 'black', 'jade', 'indigo', 'copper', 'crimson', 'lime', 'stone'],
     beard,
     detail: collection.marks,
-    outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : [])],
+    outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : []), ...(additions ? [additions[2]] : [])],
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
@@ -599,7 +608,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   if (!collection.marks.includes(defaults.detail)) defaults.detail = 'plain'
   // Named bestiary figures keep their registered looks when player presets change.
   if (preset === 'player') Object.assign(defaults, initialLooks[id][Number(feminine)])
-  return { id, body, feminine, options, defaults }
+  return { id, body, feminine, options, defaults, additions }
 }
 export function normalizeAppearance(
   identity: Identity,
@@ -682,7 +691,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
   const pair = contrast.filter((c) => accents[fabric]?.includes(c))
   const dye = pick(pair.length ? pair : contrast.length ? contrast : o.dye)
   const beard = pick(o.beard)
-  const subtle = beard === 'full' || hair === 'braids' || id === 'spark-kindled'
+  const subtle = beard === 'full' || hair === 'braids'
   const detail = pick(subtle ? o.detail.filter((d) => ['plain', 'jewel', 'rings', 'scar'].includes(d)) : o.detail)
   const eyes = pick(
     o.eyes.filter((c) => c !== skin && (c === dye || c === fabric || c === 'sun' || c === 'teal' || c === 'ice'))
