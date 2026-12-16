@@ -130,7 +130,7 @@ export function RuinousLeague({ draft, title, offline }: {
       {inside && <LeagueExplorationClocks progress={inside.progress} stabilized={!!conclusion} />}
       <LeagueExplorationEncounter roll={inside?.lastEncounterRoll} />
       <LeagueTrapResult receipt={inside?.lastTrap} />
-      <LeagueCombat battle={party.battle} inRoom={!!inside} save={(battle) => commit(saveExplorationBattle(party, battle))}
+      <LeagueCombat merchants={inside ? party.exploration?.merchants : undefined} battle={party.battle} inRoom={!!inside} save={(battle) => commit(saveExplorationBattle(party, battle))}
         returnAtDawn={inside ? () => {
           const restored = returnFromDungeonDefeat(party)
           if (restored) commit(restored)

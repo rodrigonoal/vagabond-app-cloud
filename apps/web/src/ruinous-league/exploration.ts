@@ -437,6 +437,8 @@ function arriveThrough(encounter: GmEncounter, threshold: GmToken, prior: GmEnco
   let board = { ...encounter, heroIds: heroes.map(({ id }) => id), tokens: encounter.tokens.filter(({ heroId }) => heroId === undefined) }
   if (board.tokens.length + heroes.length > gmLimits.tokens) return
   const actors = heroes.map((hero) => leagueCombatHero(hero))
+  // Enter through a perimeter opening onto reachable floor, keeping the exit clickable.
+  const rim = threshold.x === 0 || threshold.y === 0 || threshold.x === board.columns - 1 || threshold.y === board.rows - 1
   let nextId = nextGmId(board.tokens)
   for (const hero of heroes) {
     const old = prior && linkedToken(prior, { type: 'hero', id: hero.id })
@@ -448,7 +450,18 @@ function arriveThrough(encounter: GmEncounter, threshold: GmToken, prior: GmEnco
     const open = gmFootprintCells(token).every(({ x, y }) => canPlaceToken(board, x, y))
       && !gmTerrainAt(board.tokens.filter(({ kind }) => kind === 'object'), token, token, movement).wall
       && !board.tokens.some((other) => other.kind !== 'object' && gmFootprintsOverlap(other, token))
-    const nearby = open ? token : gmMovementCells(board, token, movement, actors).sort((a, b) => a.cost - b.cost || a.y - b.y || a.x - b.x)[0]
+    const options = open && !rim ? [] : gmMovementCells(board, token, movement, actors)
+      .sort((a, b) => a.cost - b.cost || a.y - b.y || a.x - b.x)
+    const floor = rim && options.filter(({x,y}) => {
+      const spot = { ...token, x, y }
+      return x > 0 && y > 0 && x + (token.width ?? 1) < board.columns && y + (token.height ?? 1) < board.rows
+        && !board.tokens.some(other => (other.kind !== 'object' || other.door || other.terrain || other.scenery)
+          && gmFootprintsOverlap(other, spot))
+    })
+    // Prefer a second column to stacking tall figures in adjacent rows.
+    const spread = floor && floor.find(point => point.cost <= 10 && !board.tokens.some(other =>
+      other.heroId !== undefined && other.x === point.x && Math.abs(other.y - point.y) === 1))
+    const nearby = spread || (floor && floor[0]) || (open ? token : options[0])
     if (!nearby) return
     board = { ...board, tokens: [...board.tokens, { ...token, x: nearby.x, y: nearby.y }] }
   }

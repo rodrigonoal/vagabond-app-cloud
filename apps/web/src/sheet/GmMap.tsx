@@ -101,8 +101,10 @@ type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'sp
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview,
   turnBar, movementCells, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
-  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, previewProjection, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
+  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
+  npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
+  enemyHealthBars?: boolean
   previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
   onPreviewCell?: (point: Square, item?: GmToken) => boolean
   concealedCells?: readonly Square[]
@@ -1287,7 +1289,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const hero = token.heroId === undefined ? undefined : heroesById.get(token.heroId)
           const creature = form ?? (token.enemyId ? enemiesById.get(token.enemyId) : undefined)
           const profile = mapProfiles.get(token.id)
-          const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite facing={hex ? undefined : gmTokenFacing(token)} east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
+          const npc = token.kind === 'npc' && npcPortraits?.get(token.id)
+          const sprite = npc ? <Sprite portrait={npc} east={east.has(token.id)} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={hex ? undefined : gmTokenFacing(token)} east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
             ? <Sprite surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
                 east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
@@ -1315,8 +1318,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const zero = entry?.hp === 0
           const publicMarker = isPublic(token)
           const facing = !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
-          const health = mapLabels.health && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
-            ? { current: entry.hp, max: entry.maxHp, text: `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
+          const approximate = enemyHealthBars && token.enemyId !== undefined
+          const health = (approximate || mapLabels.health) && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
+            ? { current: entry.hp, max: entry.maxHp, text: approximate ? undefined : `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
           const conditions = mapLabels.conditions && entry && gmFormConditions(entry.conditions, form)
             .map((condition) => statusRules[condition][locale].name).join(', ')
           const accessibleName = [`${label} · ${token.x + 1}, ${token.y + 1}`, zero ? t('0 PV', '0 HP') : health?.text,
@@ -1325,7 +1329,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             .filter(Boolean).join(' · ')
           const description = [facing && t(`Frente: ${gmFacingLabel(facing, english)}`, `Facing: ${gmFacingLabel(facing, english)}`),
             footprint && t(`${footprint.count} quadrados ocupados`, `${footprint.count} occupied squares`)].filter(Boolean).join(' · ')
-          const healthBar = health && <span className="gm-marker-health" aria-hidden="true" title={health.text}>
+          const healthBar = health && <span className="gm-marker-health" data-estimate={approximate || undefined} aria-hidden="true" title={health.text}>
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
           return <button type="button" key={token.id} className="gm-marker" data-token={token.id}
             data-muted-floor={!hex && encounter.underlay && token.surface || undefined}
@@ -1402,14 +1406,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               requestAnimationFrame(() => revealOnMap(button))
             }}>
               {footprint
-                ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={sprite ? undefined : facing} healthAtEdge={!!sprite}>{healthBar}</GmFootprintBody>
+                ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={sprite ? undefined : facing} healthAtEdge={!!sprite}>{!approximate && healthBar}</GmFootprintBody>
                 : sprite || prop || token.surface && !hex || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
               {drawing}
-              {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : label}</span>}
+              {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : previewProjection && tight && hero ? label.split(' ')[0] : label}</span>}
               {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}
-              {!footprint && healthBar}
+              {(!footprint || approximate) && healthBar}
               {conditions && <small className="gm-map-conditions" aria-hidden="true" title={conditions}>{entry?.conditions.length}</small>}
               {!publicMarker && active?.id === token.id && <EyeOff className="gm-hidden-marker" size={13} aria-hidden="true" />}
             </button>

@@ -1,6 +1,27 @@
+import { ancestries } from '@vagabond/rulebook/people'
+import { randomAppearance } from '@vagabond/domain/appearance'
+import type { Portrait } from '@vagabond/domain/sprite'
+import type { ExplorationMerchant } from './exploration-merchants'
 import { sourceBand, type GmLightSource } from '@vagabond/domain/light-items'
 import type { GmConditionLight } from '@vagabond/domain/gm-relief'
 import type { GmEncounter, GmHero, GmToken } from '@vagabond/domain/gm-table'
+
+// Use the roll that created the stock. Cosmetic rolls must never advance encounter dice.
+export function leagueMerchants(board: GmEncounter, merchants: readonly ExplorationMerchant[] = []) {
+  const portraits = new Map<number, Portrait>()
+  for (const { room, token, portraitSeed } of merchants) {
+    if (
+      room !== board.id ||
+      !board.tokens.some((t) => t.id === token && t.kind === 'npc' && t.publication?.visible !== false)
+    )
+      continue
+    const seed = (portraitSeed ?? Math.imul(room, 2654435761) ^ Math.imul(token, 2246822519)) >>> 0
+    const ancestry = ancestries[seed % ancestries.length].id
+    const identity = { ancestry, gender: seed & 0x10000 ? ('masculine' as const) : ('feminine' as const) }
+    portraits.set(token, { ...identity, appearance: randomAppearance(identity, seed) })
+  }
+  return portraits
+}
 
 export type LeagueLamps = Record<string, 'off' | 'close' | 'near' | 'cone' | 'line'>
 
@@ -10,7 +31,7 @@ export function leagueLights(hero: GmHero, choices: LeagueLamps) {
     const mode = choices[key]
     const beam = held.id === 'bullseye-lantern'
     const range = sourceBand({ ...held, on: true })
-    const selection = mode ?? (beam || !range ? 'off' : range)
+    const selection = mode ?? (beam ? 'cone' : (range ?? 'near'))
     const source: GmLightSource = { ...held, on: selection !== 'off' }
     if (selection === 'cone' || selection === 'line') source.beam = selection
     if (!range && (selection === 'near' || selection === 'close')) source.band = selection

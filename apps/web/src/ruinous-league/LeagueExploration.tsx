@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { leagueDoorCanReach } from './doors'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import { Trash2 } from 'lucide-react'
@@ -106,7 +107,9 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const disarming = exploration.check?.disarm
   const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
   const gate = object?.door ? object
-    : marker && encounter.tokens.find((token) => token.door === 'open' && gmFootprintsOverlap(marker, token))
+    : object || !marker ? undefined : encounter.tokens.find((token) => token.door === 'open' && (gmFootprintsOverlap(marker, token)
+      || (token.x === 0 || token.y === 0 || token.x === encounter.columns - 1 || token.y === encounter.rows - 1)
+        && leagueDoorCanReach(encounter, marker, token)))
   const doorAttacks = active && gate && pendingHero === undefined ? explorationDoorAttacks(board, active.id, gate.id) : []
   const doorAttack = doorAttacks.find(({ id }) => id === doorWeapon)
     ?? doorAttacks.find(({ id }) => id !== 'unarmed') ?? doorAttacks[0]
@@ -145,7 +148,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
     <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
       select={(id) => chooseNavigator(id, !!(container || merchant))} />
     <div className="league-combat-layout">
-      <LeagueMap encounter={encounter} heroes={heroes} outdoors={!!exploration.outside}
+      <LeagueMap merchants={exploration.merchants} encounter={encounter} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
          movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
