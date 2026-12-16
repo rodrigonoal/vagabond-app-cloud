@@ -299,6 +299,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'acid-kindled': {
+    rest: [1, 7, 1],
+    lightDrop: 3,
+    lightReach: [17, 18],
     size: 0.91,
     arm: 0.9,
     lead: 3,

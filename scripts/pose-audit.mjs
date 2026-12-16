@@ -79,6 +79,13 @@ export function audit(p) {
           if (ear) innerEar.add(n)
         }
       }
+      // Hair tips can fall behind gear. The visible mouth and nose cannot.
+      if (layer >= layers.equipment && top[n] >= layers.head && top[n] <= layers.detail) {
+        const f = pose.face
+        if ((Math.abs(x - f.mouthX) <= 3 && Math.abs(y - f.mouthY) <= 1) ||
+            (Math.abs(x - f.noseX) <= 1 && Math.abs(y - f.noseY) <= 1))
+          errors.add('equipment over expression')
+      }
       if (layer === 3 && color !== '#10152f') {
         if (!skin[n]) errors.add('eye outside face')
         eye.push(n)

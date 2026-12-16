@@ -757,6 +757,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
         return true
     }
     if (j > f.chin) return false
+    // The outer curl of this cut extends 28 pixels past the nose. Items
+    // held in the near hand pass in front of it, clear of the cheek.
+    if (id === 'acid-kindled' && feminine && a.hair === 'swirl' && i < f.noseX - 8) return false
     // An outstretched light sits in front of the ear tips and loose locks.
     // The central face and the visible piercing still occlude the item.
     if (extendedLight) {

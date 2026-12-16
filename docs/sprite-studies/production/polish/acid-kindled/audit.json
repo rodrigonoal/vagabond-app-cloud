@@ -1,0 +1,11 @@
+{
+  "id": "acid-kindled",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 7992,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 2,
+  "errors": {},
+  "sha256": "83222d556b788f5f5cb0b7a43b9cbd323208ae2426b0a425ba53aa5d473aa08c"
+}
