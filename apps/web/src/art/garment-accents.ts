@@ -3,7 +3,7 @@ import { harpyTalons } from './fitting'
 import type { Tile } from './miniature'
 
 // Coordinates are inclusive, on the isolated source plate before fitting.
-// Slots 0–7 are civilian, 8–13 armored and 14 the additional traveler outfit.
+// Slots 0–7 are civilian, 8–13 armored, 14 the traveler, 15–16 the extra pair and 17–18 Laurewind.
 // Keep the belt hardware out of the accent even when the hem uses the same keys.
 type Box = [left: number, top: number, right: number, bottom: number]
 type Slots<T> = Partial<Record<Origin, Partial<Record<number, T>>>>
@@ -55,7 +55,7 @@ const buckles: Slots<Box> = {
     4: [12, 20, 20, 27], 5: [10, 20, 19, 27], 6: [13, 20, 20, 23], 7: [9, 20, 18, 26],
     8: [26, 26, 32, 29], 9: [25, 26, 31, 29], 10: [26, 26, 31, 29], 11: [26, 25, 31, 28], 12: [26, 24, 31, 27],
   },
-  harpy: { 2: [41, 22, 49, 28], 3: [41, 22, 49, 28], 6: [40, 22, 48, 27] },
+  harpy: { 2: [43, 30, 48, 34], 3: [43, 30, 48, 34], 6: [42, 29, 49, 33] },
   changeling: {
     0: [25, 28, 35, 35], 1: [22, 25, 31, 31], 2: [22, 28, 31, 35], 3: [23, 27, 32, 33],
     4: [20, 20, 29, 29], 5: [20, 17, 28, 24], 6: [18, 23, 26, 26], 7: [20, 21, 30, 26],
@@ -71,10 +71,6 @@ const buckles: Slots<Box> = {
   'water-kindled': {
     2: [27, 26, 33, 30], 3: [21, 27, 29, 32],
     4: [29, 23, 34, 28],
-  },
-  'acid-kindled': {
-    0: [23, 23, 35, 32],
-    4: [19, 19, 33, 24], 5: [17, 17, 27, 26], 6: [17, 18, 29, 25], 7: [15, 19, 24, 27],
   },
   'air-kindled': {
     0: [20, 25, 29, 31], 1: [24, 26, 35, 32], 2: [20, 25, 28, 31], 3: [19, 25, 28, 31],
@@ -114,7 +110,6 @@ const armorBelts: Partial<Record<Origin, Array<[number, number] | null>>> = {
   changeling: [[36, 39], [36, 40]],
   'flame-kindled': [[36, 39], [38, 39], [37, 40], [31, 32], [30, 32], [31, 34]],
   'water-kindled': [[40, 42], [38, 41], [39, 42], [31, 33], [31, 34], [33, 36]],
-  'acid-kindled': [[40, 42], [40, 42], [43, 46], [34, 36], [34, 36], [36, 38]],
   'air-kindled': [[38, 40], [38, 40], [38, 40], [29, 31], [29, 31], [30, 31]],
   'frost-kindled': [[38, 41], [40, 43], [40, 43], [33, 36], [34, 37], [34, 37]],
   'spark-kindled': [[33, 36], [33, 36], [33, 36], [34, 37], [30, 33], [29, 32]],
@@ -320,18 +315,22 @@ const materials: Slots<Selection> = {
     13: ['trim', [0, 0, 95, 11], [0, 17, 95, 55]],
   },
   harpy: {
+    // Expedition pocket flaps, piping and the two pointed vest tabs.
+    // The highest toe on either raised foot starts on row 30.
+    17: ['trim', [0, 0, 50, 25]],
+    18: ['trim', [0, 0, 49, 29]],
+    // Orange cowl and flying overskirt. Both feet, belt and armbands stay gold.
+    15: ['trim', [0, 0, 32, 6], [0, 7, 25, 9], [0, 10, 22, 12], [0, 13, 20, 14]],
+    16: ['trim', [21, 20, 51, 30], [30, 31, 51, 31], [40, 32, 51, 32]],
     0: 'blue',
-    1: ['fleece', [20, 0, 70, 11], [20, 12, 41, 19], [49, 12, 70, 19]],
-    3: ['trim', [0, 0, 51, 40], [52, 16, 89, 40]],
+    1: ['fleece', [20, 13, 70, 30]],
+    2: ['trim', [20, 14, 72, 43]],
+    3: ['trim', [20, 17, 47, 43], [48, 24, 76, 43]],
     4: 'blue',
-    5: ['fleece', [20, 0, 68, 11], [20, 12, 41, 20], [49, 12, 68, 20]],
-    7: ['trim', [0, 27, 87, 41]],
-    8: 'blue',
-    9: 'blue',
-    10: 'blue',
-    11: 'blue',
-    12: 'blue',
-    13: 'blue',
+    5: ['fleece', [20, 13, 70, 30]],
+    6: ['trim', [20, 14, 72, 43]],
+    7: ['trim', [20, 33, 76, 43]],
+    8: 'blue', 9: 'blue', 10: 'blue', 11: 'blue', 12: 'blue', 13: 'blue',
   },
   changeling: {
     // The white checks need to follow the drape, including the pale blue
@@ -364,23 +363,9 @@ const materials: Slots<Selection> = {
     12: 'steel',
     13: ['steel', [0, 0, 95, 25], [0, 27, 29, 30], [64, 27, 95, 30]],
   },
-  'acid-kindled': {
-    0: ['brocade', [10, 0, 55, 20], [10, 29, 21, 38], [38, 30, 52, 45], [19, 33, 41, 48]],
-    1: ['brocade', [10, 0, 52, 14], [10, 15, 17, 18], [11, 28, 27, 38]],
-    2: ['brocade', [16, 0, 45, 22], [15, 30, 25, 41], [30, 31, 47, 42]],
-    3: ['brocade', [12, 0, 53, 17], [8, 18, 27, 34], [41, 18, 56, 34], [8, 35, 51, 46]],
-    4: ['brocade', [10, 0, 47, 12], [30, 26, 34, 26], [5, 27, 34, 50]],
-    5: ['brocade', [11, 0, 41, 15], [12, 27, 26, 38], [5, 39, 18, 44]],
-    6: ['brocade', [11, 0, 39, 18], [28, 28, 41, 39], [12, 32, 24, 47]],
-    7: ['cloth', [0, 0, 61, 14], [40, 15, 61, 22]],
-    8: ['trim', [0, 0, 95, 29], [0, 30, 38, 39], [46, 30, 95, 39], [0, 44, 49, 51]],
-    9: ['trim', [0, 0, 95, 29], [0, 30, 38, 39], [46, 30, 95, 39], [0, 44, 95, 53]],
-    10: ['trim', [0, 0, 95, 30], [0, 46, 95, 55]],
-    11: ['trim', [0, 0, 95, 25], [0, 26, 37, 28], [51, 26, 95, 28], [0, 40, 95, 50]],
-    12: ['trim', [0, 0, 95, 24], [0, 25, 39, 28], [50, 25, 95, 28], [0, 38, 95, 50]],
-    13: ['trim', [0, 0, 95, 24], [0, 43, 95, 53]],
-  },
   'water-kindled': {
+    15: ['trim', [0, 18, 58, 46]],
+    16: ['trim', [0, 0, 58, 17], [28, 18, 42, 19]],
     0: ['brocade', [12, 6, 56, 12], [12, 13, 26, 15], [33, 13, 53, 15], [13, 19, 45, 39]],
     1: ['brocade', [7, 17, 26, 19], [37, 13, 57, 19], [7, 20, 58, 21], [7, 22, 53, 48], [54, 39, 59, 46]],
     2: ['brocade', [9, 4, 23, 14], [37, 4, 57, 16], [19, 24, 42, 30], [8, 31, 56, 51]],
@@ -397,6 +382,7 @@ const materials: Slots<Selection> = {
     13: ['trim', [29, 38, 73, 54]],
   },
   'flame-kindled': {
+    16: ['trim', [0, 0, 53, 9], [32, 10, 53, 14], [0, 10, 25, 11], [27, 25, 40, 29], [24, 30, 40, 33], [27, 34, 35, 35], [40, 34, 41, 34]],
     0: ['scarf', [0, 0, 63, 23], [56, 24, 63, 25]],
     1: ['filigree', [0, 0, 63, 10], [0, 11, 25, 30], [35, 11, 63, 30], [0, 31, 63, 53]],
     2: ['filigree', [18, 0, 43, 5], [19, 6, 25, 12], [34, 6, 43, 12], [0, 13, 63, 45]],
@@ -414,6 +400,8 @@ const materials: Slots<Selection> = {
     13: ['scarf', [0, 33, 95, 55]],
   },
   'frost-kindled': {
+    15: ['trim', [0, 0, 63, 12], [0, 13, 29, 15], [40, 13, 63, 16]],
+    16: ['trim', [30, 8, 54, 20]],
     0: 'satin',
     1: ['embroidery', [0, 0, 63, 15], [0, 16, 17, 25], [32, 16, 63, 25],
         [13, 26, 17, 28], [32, 26, 45, 26], [28, 27, 45, 30], [16, 31, 44, 37], [0, 38, 63, 54]],
@@ -428,6 +416,8 @@ const materials: Slots<Selection> = {
     13: ['fleece', [0, 31, 95, 55]],
   },
   'air-kindled': {
+    15: ['trim', [28, 7, 62, 31], [40, 4, 62, 6]],
+    16: ['trim', [28, 0, 55, 24], [20, 18, 27, 22]],
     0: ['cloth', [0, 0, 63, 17], [42, 18, 63, 21]],
     1: ['embroidery', [17, 0, 44, 24], [0, 22, 16, 28], [47, 24, 63, 30], [0, 31, 63, 49]],
     2: ['embroidery', [0, 0, 63, 8], [0, 9, 14, 14], [21, 9, 63, 14], [0, 15, 63, 43]],
@@ -447,7 +437,6 @@ const materials: Slots<Selection> = {
     1: 'fleece',
     4: ['cloth', [12, 2, 29, 7], [12, 8, 23, 9], [30, 3, 43, 9]],
     5: 'fleece',
-    14: 'fleece',
   },
   human: {
     0: ['silk', [0, 0, 63, 25], [54, 26, 63, 28]],
@@ -484,7 +473,7 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
   const belt = buckles[id]?.[slot]
   const armorBelt = armorBelts[id]?.[slot - 8]
   const ochre = material === 'trim' && slot < 8 && (id === 'fiend' || id === 'changeling')
-  // The last five slots of the miniature palette hold three accent shades and two legacy ochres.
+  // Indices 73–77 hold three accent shades and two legacy ochres.
   const shades = new Map<number, number>()
   inks[material].forEach((group, i) => {
     for (const key of group) shades.set(alphabet.indexOf(key), 73 + i)
@@ -509,7 +498,6 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
       if (id === 'centaur' && (slot === 8 || slot === 11) && x >= 53 && y >= 36) continue
       if (armorBelt && y >= armorBelt[0] && y <= armorBelt[1] && x >= 35 && x <= 52) continue
       if (areas.length && !areas.some((box) => contains(box, x, y))) continue
-      if (id === 'harpy' && slot === 7 && y >= 37 && x >= 34 && x <= 54) continue
       if (tinted[y] === row) tinted[y] = row.slice()
       tinted[y][x] = tone
       painted = true

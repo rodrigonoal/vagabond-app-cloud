@@ -130,6 +130,7 @@ export const namedRelicEquipment: GearItem[] = relics.map((relic) => {
     ...(relic.traits.includes('consumable') && { consumable: true }),
   }
 })
+export const namedRelicBase = (id: string) => namedProfiles[id]?.base
 export const namedRelicMaterial = (id: string) => namedProfiles[id]?.material
 
 export const equipmentResources: Record<string, { id: string; label: [string, string]; max: number; recovery?: [string, string]; initial?: number }[]> = {

@@ -5,7 +5,7 @@ import { planInventoryChange, transmutationValue } from '@vagabond/domain/sheet-
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 
 export function expeditionSaleOffers(state: Decisions, sheet: Character) {
-  const equipped = new Set([state.armor, state.clothing, state.backpack, state.heldFocus, state.heldInstrument,
+  const equipped = new Set([state.armor, state.clothing, state.backpack, state.heldFocus, state.heldInstrument, ...Object.values(state.heldLights ?? {}),
     ...sheet.gear.equipped.map(({ line }) => line.key), sheet.gear.ritualDagger?.line.key,
     ...state.tracking?.boundRelics?.map(({ item }) => item) ?? []])
   return sheet.gear.lines.flatMap((line) => {

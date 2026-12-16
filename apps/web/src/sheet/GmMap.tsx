@@ -349,12 +349,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       return
     }
     const next = new Map(positions.map((position) => [position.id, position]))
+    let difficultClimb = false
     const leaping=jump&&!!ground.relief?.some(c=>c.material==='gap')&&!encounter.tacticalOff
     if(!encounter.tacticalOff&&ground.relief?.length){
       for(const token of tokens){
         const destination=next.get(token.id)
         if(!destination||token.kind==='object'||token.movement&&token.movement.displacement!=='tactical')continue
         const result=gmReliefMove(encounter,token,destination,heroes,via.map(stop=>gmTranslatePoint(token,from,stop,false)).filter(stop=>gmMarkerFits(encounter,{...token,...stop})),leaping)
+        difficultClimb ||= !leaping && result.climbing
         if(leaping&&!result.blocked&&result.levelChange&&!window.confirm(t(`O pouso muda a altura em ${result.levelChange*metersPerSquare} m. O salto mede apenas o avanço horizontal. Permitir o pouso?`,`The landing changes height by ${result.levelChange} squares. Jump measures only horizontal travel. Allow this landing?`)))return
         if(result.blocked){
           setMessage(leaping?t('Confira o vão, o pouso e a metade da Velocidade disponível.','Check the gap, landing and available half Speed.'):result.gap?t('Há um vão. Use Saltar e escolha o pouso.','There is a gap. Use Jump and choose a landing.'):t('Desnível bloqueado. Procure uma passagem.','Blocked change of level. Find an accessible edge.'))
@@ -375,7 +377,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       })
       return updated.some((token, index) => token !== current.tokens[index]) ? { ...committed, tokens: updated } : committed
     }, true, t('Movimento no mapa', 'Map move'))
-    setMessage('')
+    setMessage(difficultClimb ? t(
+      'Escalada em terreno difícil. A criatura fica Vulnerável enquanto escala. O trecho vertical custa o dobro.',
+      'Difficult climb. The creature is Vulnerable while climbing. Vertical movement costs double.',
+    ) : '')
   }
   const dragMove = (event: PointerEvent<HTMLButtonElement>) => {
     const current = drag.current

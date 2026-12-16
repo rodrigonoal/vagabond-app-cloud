@@ -78,10 +78,10 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [45, 64, 64, 48, 44, 46, 61, 50],
     [45, 64, 64, 48, 42, 42, 62, 47],
     [45, 64, 64, 48, 44, 45, 59, 46],
-    [45, 62, 63, 48, 42, 44, 58, 46],
-    [45, 62, 63, 48, 42, 44, 62, 49],
-    [45, 62, 63, 48, 42, 42, 61, 45],
-    [45, 62, 63, 48, 42, 44, 63, 46],
+    [30.5, 55, 61, 55, 25, 37, 40, 38],
+    [30.5, 56, 61, 56, 26, 36, 41, 37],
+    [32.5, 46, 65, 46, 26, 28, 41, 29],
+    [30.5, 53, 61, 53, 26, 36, 41, 37],
   ],
   grimalkin: [
     [45, 59, 61, 51, 44, 43, 62, 36],
@@ -114,14 +114,14 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [34.5, 45, 51, 43, 32, 32, 39, 13],
   ],
   harpy: [
-    [54, 61, 60, 43, 42, 49, 54, 51],
-    [48, 61, 56, 51, 43, 49, 56, 50],
-    [50, 61, 56, 55, 43, 49, 55, 50],
-    [46.5, 61, 57, 55, 43, 48, 56, 50],
-    [48, 65, 62, 48, 43, 51, 60, 53],
-    [47, 63, 58, 55, 43, 48, 56, 50],
-    [45.5, 75, 57, 59, 43, 50, 58, 54],
-    [47, 61, 58, 54, 43, 48, 57, 51],
+    [29, 47, 58, 47, 21, 35, 32, 31],
+    [27, 51, 54, 51, 23, 40, 34, 35],
+    [29.5, 54, 59, 54, 22, 43, 33, 38],
+    [27, 46, 54, 46, 24, 35, 35, 30],
+    [30.5, 48, 61, 48, 24, 37, 35, 32],
+    [28.5, 51, 57, 51, 24, 40, 35, 36],
+    [31.5, 47, 63, 47, 24, 31, 35, 26],
+    [27, 51, 54, 51, 23, 40, 34, 37],
   ],
   changeling: [
     [51, 61, 58, 56, 47, 47, 59, 49],
@@ -164,14 +164,14 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [50, 56, 60, 50, 47, 42, 62, 43],
   ],
   'acid-kindled': [
-    [49, 61, 58, 50, 49, 40, 64, 41],
-    [50, 61, 58, 50, 47, 42, 62, 43],
-    [49, 61, 58, 50, 48, 42, 63, 43],
-    [51, 61, 58, 50, 47, 44, 62, 45],
-    [51, 58, 58, 48, 47, 38, 62, 39],
-    [51, 58, 58, 48, 47, 40, 62, 41],
-    [50, 58, 58, 48, 47, 40, 62, 41],
-    [51, 58, 58, 48, 46, 42, 61, 43],
+    [31, 55, 62, 55, 28, 40, 38, 41],
+    [29, 50, 58, 50, 27, 36, 37, 37],
+    [27.5, 53, 55, 53, 21, 38, 31, 39],
+    [29.5, 55, 59, 55, 30, 36, 40, 37],
+    [34.5, 58, 69, 58, 26, 43, 36, 44],
+    [30.5, 51, 61, 51, 34, 33, 44, 34],
+    [28.5, 55, 57, 55, 29, 30, 39, 31],
+    [32.5, 56, 65, 56, 28, 36, 38, 37],
   ],
   'air-kindled': [
     [54, 62, 68, 50, 41, 48, 56, 53],
@@ -180,7 +180,7 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
     [56.5, 61, 69, 55, 41, 48, 55, 52],
     [57, 64, 66, 50, 41, 48, 60, 53],
     [58, 63, 72, 46, 41, 47, 57, 51],
-    [54.5, 64, 65, 52, 40, 48, 56, 51],
+    [54.5, 64, 65, 52, 41, 48, 56, 51],
     [60, 64, 72, 54, 41, 48, 56, 51],
   ],
   'frost-kindled': [
@@ -270,8 +270,8 @@ export const bodies: Record<Origin, [Body, Body]> = {
     [78, 55, 32, 0, 0, 0, 0],
   ],
   harpy: [
-    [90, 53, 48, 0, 0, 0, 0],
-    [88, 54, 48, 0, 0, 0, 0],
+    [96, 62, 48, 0, 0, 0, 0],
+    [96, 62, 48, 0, 0, 0, 0],
   ],
   changeling: [
     [59, 47, 48, 0, 0, 0, 0],
@@ -290,8 +290,8 @@ export const bodies: Record<Origin, [Body, Body]> = {
     [55, 44, 48, 0, 0, 0, 0],
   ],
   'acid-kindled': [
-    [67, 38, 48, 0, 0, 0, 0],
-    [63, 41, 48, 0, 0, 0, 0],
+    [96, 62, 48, 0, 0, 0, 0],
+    [96, 62, 48, 0, 0, 0, 0],
   ],
   'air-kindled': [
     [65, 45, 48, 6, 0, 6, 6],
@@ -330,8 +330,8 @@ export const earClearance: Partial<Record<Origin, { angle: number; pivot?: numbe
 // Native iris coordinates and, where needed, the trailing lock on each
 // illustrated horn variant. A full portrait keeps the hairline continuous.
 export const infernalFaces: [number, number, [number, number]?][] = [
-  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45], [20,46,[43,37]],
-  [20,39], [25,37], [21,43], [21,38], [28,43,[49,47]], [25,40], [20,43], [21,44,[45,34]],
+  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45,[32,55]], [20,46,[43,37]],
+  [20,39], [25,37], [21,43], [21,38], [28,43,[49,47]], [25,40], [20,43,[32,53]], [21,44,[45,34]],
 ]
 
 // Mouth relative to the painted iris on the upright and swept sets.
@@ -346,29 +346,52 @@ export const infernalMouth: Record<number, [number, number]> = {
 // Four male heads, four female heads and the traveling ringlets per sheet.
 // prettier-ignore
 export const drakenFaces: [number, number, number, number, [number, number]?][] = [
-  [28,38,47,41], [24,45,43,48,[51,19]], [28,47,48,50], [30,36,49,39],
+  [28,38,47,41], [24,45,43,48,[61,19]], [28,47,48,50], [30,36,49,39],
   [28,35,48,39,[0,51]], [28,32,45,36], [27,41,46,45,[44,47]], [27,36,46,39], [29,37,52,40,[41,45]],
-  [29,43,47,46], [24,45,42,48,[48,21]], [25,47,43,50], [28,41,47,44],
+  [29,43,47,46], [24,45,42,48,[48,27]], [25,47,43,50], [28,41,47,44],
   [27,38,47,41,[0,53]], [27,35,45,38], [26,42,45,46,[43,48]], [28,39,47,42], [30,39,52,43,[41,48]],
 ]
 
 // Top left in each Raijin head, with the original painted cup
 // on the near iris and its strap rising toward the far temple.
 export const raijinPatch: Partial<Record<Appearance['hair'], [number, number]>>[] = [
-  { crop: [9, 40], crest: [4, 41], tied: [2, 38], braids: [1, 40] },
-  { crop: [9, 37], crest: [12, 36], tied: [1, 35], braids: [4, 37], streak: [10, 38] },
+  { undercut: [5, 40], tousled: [9, 38], crop: [9, 40], crest: [4, 41], tied: [2, 38], braids: [1, 40] },
+  { windswept: [9, 37], bob: [8, 35], crop: [9, 37], crest: [12, 36], tied: [1, 35], braids: [4, 37], streak: [10, 38] },
+]
+
+// The brow nick tucks under the fringe. The other scar and freckles
+// need separate positions when the near cheek is foreshortened.
+type Track = [browX: number, browY: number, scarX: number, scarY: number, frecklesX: number, frecklesY: number]
+export const raijinScars: Partial<Record<Appearance['hair'], Track>>[] = [
+  {
+    crop: [-2, -11, 5, 1, -3, 3],
+    crest: [-5, -11, -11, 3, 0, 4],
+    tied: [-5, -11, 5, 1, -4, 3],
+    braids: [-5, -11, -11, 3, -1, 4],
+    undercut: [-5, -11, 6, 1, -3, 3],
+    tousled: [-3, -11, -10, 3, -2, 4],
+  },
+  {
+    crop: [-5, -11, -10, 3, -2, 3],
+    crest: [-6, -11, -12, 3, -4, 3],
+    tied: [-5, -11, -10, 3, -2, 4],
+    braids: [-5, -11, -10, 3, -2, 3],
+    streak: [-5, -12, -11, 3, -3, 3],
+    windswept: [-5, -11, -12, 3, -5, 3],
+    bob: [-4, -11, -11, 3, -3, 4],
+  },
 ]
 
 // Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
-  fiend: { 4: [51, 43], 7: [44, 32] },
+  fiend: { 4: [51, 43], 6: [34, 49], 7: [44, 32] },
   changeling: { 4: [35, 42] },
   draken: { 1: [52, 18], 4: [0, 56], 6: [0, 58] },
   elf: { 0: [32, 41], 4: [30, 35], 7: [39, 38] },
   'water-kindled': { 7: [37, 54] },
   'frost-kindled': { 6: [36, 44], 7: [0, 57] },
   'air-kindled': { 4: [30, 32], 5: [31, 35], 6: [31, 40], 7: [28, 42] },
-  harpy: { 0: [34, 36], 4: [37, 36], 5: [35, 44], 6: [0, 56] },
+  harpy: { 6: [0, 42] },
   orc: { 4: [0, 62], 5: [34, 54] },
   centaur: { 2: [25, 45], 4: [27, 38], 6: [21, 43] },
 }
@@ -383,8 +406,14 @@ export const extraLocks: Partial<Record<Origin, LockSteps>> = {
 // The last fur row above a Grimalkin paw separates it from the tail.
 // Kobold scale keys already identify the full tail independently.
 type TailRoot = [left: number, top: number, furEndY?: number]
+// Garment-local origin and matching illustrated tail below the paw.
+// The occupied upper arc and paw use the same pigment ramp.
+export const grimalkinRoots: [TailRoot, number][] = [
+  [[60, 68, 73], 16], [[60, 67, 73], 17], [[61, 67, 72], 18], [[58, 67, 72], 16],
+  [[54, 60, 67], 19], [[54, 60, 68], 20], [[54, 58, 66], 21], [[53, 60, 68], 19],
+]
 export const armorRoots: Partial<Record<Origin, TailRoot[]>> = {
-  grimalkin: [[58, 64, 69], [58, 64, 69], [58, 64, 69], [51, 58, 63], [51, 58, 63], [51, 58, 63]],
+  grimalkin: [[57, 64, 69], [56, 64, 69], [58, 64, 69], [51, 58, 63], [51, 58, 63], [51, 58, 63]],
   kobold: [[58, 64], [58, 64], [58, 64], [55, 64], [55, 64], [55, 64]],
 }
 
@@ -397,36 +426,196 @@ export const habitCuffs = {
 }
 
 // Civilian hems share gold with Harpy talons. Armor has separate blue trim.
-export const harpyTalons = [41, 41, 41, 41, 40, 40, 39, 42]
+export const harpyTalons = [43, 43, 44, 44, 43, 43, 44, 44]
 
 // The cuff edge is measured in the original civilian tile. The hem and
 // the optional panel beneath the lifted hand use native pose coordinates.
 type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: number, x: number, y: number] }
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
+  // Back panel under the Centaur's far wrist. The two outriding suits
+  // have lower cuffs than the short sleeves and armor.
+  centaur: Object.fromEntries(
+    [[32,54],[29,51],[30,54],[30,54], [28,51],[29,50],[30,51],[29,51],
+     [30,54],[29,54],[28,54], [29,54],[28,54],[28,54], [],
+     [29,56],[29,56], [26,52],[26,52]]
+      .flatMap(([x, y], slot) => x ? [[slot, { lining: [16, x, y] } satisfies Cuff]] : [])
+  ),
   // Slot 14 is the additional illustrated costume, already at native scale.
-  // The trailing tip of the travel cloak lies beyond its cream sleeve.
-  'spark-kindled': { 14: { edge: 72, lining: [16, 58, 63] } },
+  // The short cape ends just under the resting hand.
+  'spark-kindled': { 14: { lining: [16, 54, 57] } },
   // The sleeve and far hand are completely under this windblown mantle.
   elf: { 0: { edge: 0 }, 4: { edge: 0 } },
   'air-kindled': { 7: { edge: 0 } },
-  'acid-kindled': {
-    0: { hemY: 76 }, 3: { topY: 69, hemY: 79 },
-    5: { hemY: 72 }, 7: { edge: 50, topY: 64 },
-  },
+  'acid-kindled': { 3: { hemY: 74 }, 7: { hemY: 68 }, 10: { hemY: 72 } },
   'frost-kindled': { 2: { edge: 0 } },
-  kobold: { 5: { edge: 0 } },
-  grimalkin: { 3: { hemY: 80 }, 7: { hemY: 74 } },
-  // The white tail starts immediately under the cuff. Slots 8–13 are the six suits.
-  lepus: {
-    0: { topY: 70, hemY: 77 }, 1: { hemY: 74 }, 2: { hemY: 75 }, 3: { topY: 69, hemY: 75 },
-    4: { hemY: 73 }, 5: { hemY: 71 }, 6: { hemY: 72 }, 7: { topY: 65, hemY: 71 },
-    8: { hemY: 75 }, 9: { hemY: 75 }, 10: { hemY: 75 },
-    11: { hemY: 71 }, 12: { hemY: 71 }, 13: { hemY: 71 },
+  // Keep the inner tail curve just beneath each lifted Kobold wrist.
+  kobold: {
+    0: { hemY: 79 }, 1: { hemY: 78 }, 2: { hemY: 77 }, 3: { hemY: 79 },
+    4: { hemY: 74 }, 5: { edge: 0 }, 6: { hemY: 74 }, 7: { hemY: 74 },
+    8: { hemY: 77 }, 9: { hemY: 77 }, 10: { hemY: 77 },
+    11: { hemY: 73 }, 12: { hemY: 73 }, 13: { hemY: 73 },
   },
+  // Paw and curl use the same pigment. Limit the lifted cuff to the
+  // painted paw rows so its mask cannot follow the tail up the silhouette.
+  grimalkin: {
+    0: { topY: 74, hemY: 81 }, 1: { topY: 74, hemY: 80 },
+    2: { topY: 73, hemY: 80 }, 3: { topY: 73, hemY: 80 },
+    4: { topY: 68, hemY: 73 }, 5: { topY: 69, hemY: 74 },
+    6: { topY: 67, hemY: 72 }, 7: { topY: 69, hemY: 74 },
+    8: { topY: 70, hemY: 77 }, 9: { topY: 70, hemY: 77 }, 10: { topY: 70, hemY: 77 },
+    11: { topY: 64, hemY: 69 }, 12: { topY: 64, hemY: 69 }, 13: { topY: 64, hemY: 69 },
+  },
+  // The white tail starts immediately under the cuff. Slots 8–13 are the six suits.
+  halfling: { 4: { edge: 53, topY: 68, hemY: 77, lining: [16, 54, 68] } },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
 
 /** Reviewed source heads where the fringe intentionally hides both eyes. */
 export const concealed: Partial<Record<Origin, string[][]>> = {
   'flame-kindled': [['sweep'],[]],
+}
+
+// Each outline starts with y, followed by the first x of the resting
+// fist to remove on successive rows. Preserve the edge of the stone
+// shoulder, the hem of the garment and the top of each foot.
+const golemCuffs = [
+  [61, 80, 79, 74, 71, 70, 69, 66, 64, 64, 64, 64, 64, 64, 65, 66, 67, 67, 68, 70, 71],
+  [61, 81, 79, 74, 72, 70, 67, 64, 64, 63, 64, 64, 63, 64, 64, 65, 66, 68, 70, 71, 72],
+  [60, 79, 78, 75, 73, 70, 67, 64, 63, 62, 62, 62, 62, 62, 63, 64, 65, 66, 67, 68, 71, 72],
+  [62, 79, 73, 72, 70, 65, 63, 63, 63, 63, 63, 64, 64, 65, 66, 68, 70, 71],
+  [57, 74, 73, 70, 68, 65, 63, 61, 61, 61, 62, 63, 65, 66, 67, 70],
+  [56, 74, 74, 73, 70, 68, 66, 63, 62, 62, 62, 63, 65, 66, 68, 69, 71],
+  [56, 74, 74, 73, 70, 67, 65, 62, 62, 62, 62, 63, 65, 66, 68, 69],
+  [58, 75, 75, 73, 69, 66, 64, 62, 62, 62, 63, 63, 65, 66, 69, 70],
+  [59, 80, 77, 72, 69, 68, 64, 63, 62, 62, 62, 62, 63, 64, 64, 65, 65, 66, 68, 72],
+  [59, 79, 77, 72, 70, 68, 65, 64, 63, 62, 62, 62, 63, 63, 64, 65, 65, 66, 66, 68],
+  [63, 80, 71, 69, 66, 64, 64, 64, 64, 64, 65, 66, 66, 68, 69, 70, 71],
+  [57, 75, 70, 67, 66, 63, 62, 62, 62, 62, 61, 63, 64, 66, 66, 67],
+  [56, 73, 72, 69, 67, 65, 63, 62, 62, 62, 63, 61, 64, 66, 66, 65],
+  [59, 77, 70, 67, 64, 62, 62, 62, 62, 61, 63, 64, 62, 64, 67],
+]
+// The diamond border and the hem of the split coat extend behind the hand.
+const changelingCuffs = [
+  [62, 68, 67, 66, 65, 65, 65, 65, 65, 65, 65, 65, 65, 66, 66, 68, 68],
+  [68, 66, 65, 65, 64, 64, 64, 64, 65, 66, 66],
+  [62, 68, 67, 66, 65, 65, 65, 65, 65, 65, 66, 66, 66, 66, 66, 68, 68],
+  [71, 63, 62, 61, 61, 61, 62, 63, 64, 65],
+  [57, 68, 66, 65, 64, 63, 63, 63, 63, 63, 64, 65],
+  [59, 66, 65, 64, 63, 62, 62, 63, 64, 65, 68],
+  [57, 62, 61, 61, 59, 58, 58, 57, 57, 58, 59, 61, 61],
+  [59, 67, 65, 63, 63, 62, 62, 61, 62, 63, 64, 67, 69, 72],
+  [55, 66, 64, 62, 62, 62, 62, 61, 61, 59, 58, 58, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66],
+  [57, 68, 67, 66, 65, 64, 63, 62, 62, 61, 61, 61, 61, 61, 62, 63, 64, 65, 66, 67],
+  [58, 69, 68, 67, 66, 65, 64, 63, 62, 61, 61, 61, 61, 62, 63, 64, 65, 66, 67, 68],
+  [57, 68, 66, 65, 64, 63, 62, 61, 61, 61, 61, 61, 62, 63, 64],
+  [57, 68, 66, 65, 64, 63, 62, 61, 61, 61, 61, 61, 62, 63, 64],
+  [57, 68, 66, 65, 64, 63, 62, 61, 61, 61, 61, 61, 62, 63, 64],
+] as const
+
+export const raisedCuffs: Partial<Record<Origin, readonly (readonly number[] | null)[]>> = {
+  // Outer cuff edges stop at the hip. The tucked tail no longer
+  // covers the bottom outline of a lifted paw.
+  lepus: [
+    [70, 60, 59, 58, 57, 57, 58, 60, 64],
+    [65, 65, 64, 63, 62, 62, 62, 62, 63, 63, 65],
+    [65, 65, 64, 63, 62, 62, 61, 61, 62, 62, 63, 66],
+    [69, 64, 60, 60, 60, 61, 61, 67],
+    [64, 57, 58, 58, 57, 56, 56, 56, 56, 56],
+    [63, 66, 65, 64, 64, 62, 62, 62, 63, 63],
+    [64, 65, 64, 63, 62, 61, 61, 60, 62, 62],
+    [64, 65, 65, 65, 63, 61, 61, 62, 63, 63],
+    [65, 66, 66, 65, 64, 62, 61, 61, 61, 62, 63, 64],
+    [64, 66, 65, 65, 64, 64, 63, 62, 62, 62, 62, 62, 63],
+    [65, 66, 65, 65, 65, 64, 64, 63, 63, 63, 64, 66],
+    [64, 56, 57, 58, 59, 59, 60, 61, 62],
+    [64, 65, 64, 63, 62, 62, 62, 62, 62, 63],
+    [64, 65, 64, 64, 62, 61, 62, 62, 63],
+  ],
+  golem: golemCuffs,
+  changeling: changelingCuffs,
+  'spark-kindled': [
+    [60, 68, 65, 63, 61, 60, 59, 58, 58, 58, 58, 58, 59, 59, 60],
+    [62, 66, 64, 62, 60, 59, 59, 59, 59, 60, 61, 62, 64],
+    [61, 67, 65, 62, 60, 59, 59, 60, 60, 60, 61, 62, 62, 63],
+    [61, 66, 63, 61, 59, 58, 58, 58, 59, 59, 59, 60, 60, 61, 61],
+    [61, 61, 60, 59, 58, 58, 58, 58, 58, 58, 58],
+    [61, 64, 62, 59, 59, 59, 59, 60, 60, 60, 61],
+    [61, 64, 62, 59, 58, 59, 59, 59, 60, 60, 61],
+    [60, 64, 62, 60, 59, 58, 58, 59, 60, 60, 61, 62, 62],
+    [62, 66, 63, 60, 58, 58, 59, 59, 59, 60, 61],
+    [62, 66, 63, 60, 59, 59, 60, 60, 60, 61, 62],
+    [62, 66, 63, 61, 60, 59, 60, 61, 61, 62, 62],
+    [61, 63, 60, 58, 58, 58, 58, 58, 59, 60, 61],
+    [58, 63, 61, 60, 59, 58, 58, 58, 59, 60, 60, 61, 62],
+    [60, 65, 62, 60, 60, 59, 59, 60, 61, 61, 62],
+    [56, 60, 59, 57, 57, 56, 57, 57, 58, 59, 59, 60, 60, 61],
+  ],
+  // Keep the full fur cape over the wrist. The long mantle already conceals it.
+  'frost-kindled': [
+    [65, 74, 70, 66, 63, 61, 60, 60, 60, 60, 60, 62, 63, 65, 66, 68, 69, 72, 72],
+    [65, 73, 69, 66, 63, 62, 62, 62, 62, 62, 63, 64, 64, 66, 66, 68, 69, 70, 71],
+    null,
+    [62, 75, 74, 72, 70, 67, 65, 63, 62, 61, 61, 62, 62, 63, 64, 66, 68, 69, 71, 72],
+    [62, 70, 67, 65, 63, 61, 60, 61, 63, 64, 65, 66, 67, 69],
+    [63, 68, 65, 63, 61, 60, 60, 61, 62, 63, 64, 65],
+    [68, 61, 61, 61, 62, 63, 64],
+    [62, 67, 65, 66, 64, 61, 60, 60, 61, 63, 65, 67, 67],
+    [63, 70, 68, 65, 62, 61, 60, 60, 60, 61, 61, 62, 64, 65, 66, 67, 68, 70],
+    [65, 76, 73, 71, 68, 65, 63, 62, 62, 62, 64, 65, 65, 66, 67],
+    [63, 72, 69, 66, 64, 62, 61, 61, 61, 61, 63, 64, 65, 65, 66, 67, 69, 71],
+    [60, 69, 67, 65, 65, 63, 61, 61, 61, 62, 63, 64, 65, 66],
+    [61, 72, 70, 68, 66, 64, 63, 62, 62, 64, 65, 66, 67, 67],
+    [59, 69, 66, 63, 61, 60, 60, 62, 62, 62, 63, 64, 65, 66, 68],
+  ],
+  // The returning edge of the trailing sash shares a row with the fist.
+  'air-kindled': [
+    [67, 65, 62, 60, 59, 59, 60, 61, 62, 63, 64, 65, 66],
+    [63, 73, 69, 66, 64, 62, 61, 61, 62, 63, 64, 65, 67, 68, 69],
+    [68, 63, 60, 58, 57, 58, 59, 59, 60, 61, 63, 64],
+    [65, 66, 64, 62, 61, 59, 58, 58, 58, 59, 60, 61, 62, 63, 64],
+    [58, 66, 63, 61, 59, 59, 59, 60, 61, 62],
+    [60, 66, 64, 62, 60, 59, 59, 59, 60],
+    [61, 64, 61, 59, 59, 60, 61],
+    null,
+    [63, 67, 65, 63, 61, 60, 59, 59, 59, 60, 60, 61, 62, 63, 63],
+    [65, 70, 67, 65, 63, 61, 60, 60, 61, 62, 63, 65, 66],
+    [64, 67, 65, 63, 61, 59, 59, 59, 60, 61, 61, 62, 63, 65],
+    [57, 66, 64, 62, 61, 61, 61, 62, 63],
+    [57, 66, 64, 62, 61, 61, 61, 62, 63],
+    [58, 65, 63, 61, 60, 60, 61, 62, 63],
+  ],
+  // Keep the wave trim and layered scales beneath a raised liquid forearm.
+  'water-kindled': [
+    [64, 67, 65, 65, 63, 62, 62, 63, 63, 64, 65, 66, 67, 68],
+    [64, 68, 66, 66, 64, 63, 63, 64, 64, 65, 65, 66, 67, 69, 70, 71],
+    [63, 72, 70, 66, 65, 65, 64, 63, 63, 64, 64, 66, 67, 68],
+    [62, 73, 70, 67, 65, 64, 64, 64, 63, 66, 66, 66, 68, 69],
+    [61, 67, 66, 64, 61, 60, 61, 62, 62, 63],
+    [62, 66, 64, 62, 60, 59, 59, 61, 62, 64],
+    [61, 68, 66, 63, 61, 60, 61, 62, 63, 64],
+    [61, 67, 65, 63, 61, 59, 59, 60, 61, 62],
+    [62, 71, 68, 65, 62, 60, 61, 62, 63, 64, 64, 64, 66],
+    [62, 73, 69, 66, 63, 60, 61, 63, 64, 64, 64, 64, 66],
+    [62, 72, 67, 64, 62, 61, 62, 62, 64, 64, 64, 65, 66],
+    [60, 66, 64, 62, 60, 60, 60, 61, 62, 64],
+    [60, 67, 65, 63, 61, 60, 61, 61, 62, 63, 66],
+    [60, 67, 64, 62, 60, 60, 60, 61, 62, 63],
+  ],
+  // Follow the red cuff above the embroidered hem and flared armor skirt.
+  'flame-kindled': [
+    [69, 65, 61, 59, 58, 59, 60, 61, 61, 61, 61, 61, 62, 63, 64, 65],
+    [67, 73, 69, 66, 64, 63, 64, 65, 67, 67, 68, 67, 67, 68, 69, 70, 72],
+    [65, 72, 67, 66, 63, 62, 62, 63, 64, 65, 65, 64, 64, 64, 65, 66, 67, 67],
+    [64, 73, 71, 68, 65, 63, 62, 62, 63, 65, 66, 66, 67, 67, 68, 68, 69, 70],
+    [61, 68, 65, 62, 61, 60, 60, 60, 61, 61, 61, 61, 62],
+    [61, 68, 67, 65, 63, 61, 60, 61, 62, 63, 63, 62, 63, 64],
+    [61, 68, 65, 63, 62, 61, 60, 60, 62, 63, 65, 65, 64, 63],
+    [64, 71, 68, 65, 62, 61, 61, 62, 62, 64, 65],
+    [62, 73, 70, 68, 66, 64, 63, 64, 61, 61, 62, 63, 63, 64, 65, 66],
+    [62, 73, 70, 68, 66, 64, 63, 64, 62, 61, 62, 63, 64, 65, 65, 66],
+    [62, 74, 72, 70, 68, 66, 65, 65, 63, 63, 64, 65, 65, 66, 66, 66],
+    null,
+    null,
+    [64, 71, 68, 63, 63, 64, 65, 66],
+  ],
 }

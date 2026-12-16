@@ -3,19 +3,22 @@ import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import { Dices, RotateCcw } from 'lucide-react'
 import {
+  armorStyles,
   catalog,
   normalizeAppearance,
   palette,
   randomAppearance,
   tailPalette,
 } from '@vagabond/domain/appearance'
-import type { Appearance, Color } from '@vagabond/domain/appearance'
+import type { Appearance, Color, Origin } from '@vagabond/domain/appearance'
 import { useT } from '../sheet/language'
 import type { SheetProps } from '../sheet/PeopleSheet'
 import { hasTrim } from './miniature'
 import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
+  wingColor: ['Cor das asas', 'Wing color'],
+  secondaryColor: ['Cor secundária', 'Secondary color'],
   trimColor: ['Acabamento', 'Trim color'],
   lightningColor: ['Cor dos raios', 'Lightning color'],
   hornShape: ['Formato dos chifres', 'Horn shape'],
@@ -33,6 +36,121 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  laurewind: 'Laurewind',
+  shag: 'Juba em camadas',
+  topknot: 'Coque alto',
+  scavenger: 'Catador',
+  plaits: 'Tranças duplas',
+  pixie: 'Curtinho',
+  acrobat: 'Acrobata',
+  quiff: 'Topete',
+  mane: 'Juba',
+  outlaw: 'Fora da lei',
+  chignon: 'Coque leque',
+  cascade: 'Cascata',
+  dancer: 'Dançarina',
+  wayfarer: 'Andarilho',
+  puffs: 'Coques crespos',
+  brawler: 'Lutadora',
+  fan: 'Leque',
+  pathfinder: 'Desbravador',
+  petals: 'Pétalas',
+  locs: 'Dreads',
+  wrestler: 'Lutador',
+  huntress: 'Caçadora',
+  pageboy: 'Tigelinha',
+  courier: 'Mensageiro',
+  fountain: 'Cachos no Alto',
+  coronet: 'Coroa Trançada',
+  apron: 'Vestido de Avental',
+  pompadour: 'Topete em Espiral',
+  razor: 'Chanel Diagonal',
+  trickster: 'Ilusionista',
+  twinBuns: 'Coques Trançados',
+  streamer: 'Cauda de Fita',
+  maneRidge: 'Crina Alta',
+  maneStream: 'Crina ao Vento',
+  postRider: 'Estafeta',
+  forelock: 'Cacho Frontal',
+  angledBob: 'Chanel em Ponta',
+  outrider: 'Batedora',
+  falconCut: 'Plumas de Falcão',
+  hornedOwl: 'Penachos de Coruja',
+  skyScout: 'Vigia dos Céus',
+  pinnedPlume: 'Pena Lateral',
+  highPlume: 'Plumagem Alta',
+  skyDancer: 'Dança Aérea',
+  twister: 'Turbilhão',
+  breezeBraid: 'Trança ao Vento',
+  updraft: 'Capa de Brisa',
+  cloudBob: 'Nuvem Curta',
+  galeTails: 'Caudas de Vendaval',
+  zephyr: 'Faixa de Zéfiro',
+  iceSwell: 'Onda Glacial',
+  pineTail: 'Cauda de Pinheiro',
+  alpine: 'Guia Alpino',
+  snowCurls: 'Cachos de Neve',
+  braidCoil: 'Coque de Trança',
+  snowWrap: 'Xale de Inverno',
+  triFlame: 'Coroa de Fogo',
+  cinderRoll: 'Vórtice',
+  fireSash: 'Faixa de Brasa',
+  torchBraid: 'Trança de Fogo',
+  fireFan: 'Leque de Chamas',
+  fireDancer: 'Dança da Chama',
+  splashCrown: 'Coroa de Gotas',
+  tidalCurl: 'Maré Alta',
+  reefDiver: 'Mergulhador',
+  tidePools: 'Gotas Laterais',
+  waterGlobe: 'Esfera de Água',
+  surfSilk: 'Xale de Espuma',
+  resinBlock: 'Cubo de Resina',
+  globules: 'Glóbulos',
+  dojoFoam: 'Quimono de Combate',
+  jellyBuns: 'Esferas Gêmeas',
+  slimeSurge: 'Jato Lateral',
+  scoutHood: 'Capuz de Exploradora',
+  steps: 'Torres Gêmeas',
+  crag: 'Pico de Cristal',
+  quarry: 'Pedreiro',
+  stoneBloom: 'Lótus de Pedra',
+  sunDisc: 'Disco Solar',
+  ceremonial: 'Faixa Cerimonial',
+  lynxTufts: 'Lince',
+  leonine: 'Juba',
+  shadowCoat: 'Gatuno',
+  ruffPlait: 'Trança Felina',
+  snowCat: 'Leopardo',
+  lunarCape: 'Capa Lunar',
+  jackrabbit: 'Lebre do Deserto',
+  lopEars: 'Orelhas Caídas',
+  burrowGi: 'Lutador',
+  bunnyKnot: 'Coque Alto',
+  velvetLoop: 'Orelha em Laço',
+  trailCowl: 'Capa de Trilha',
+  sailfin: 'Vela Dorsal',
+  ramCurl: 'Chifres em Espiral',
+  slingCoat: 'Casaco a Tiracolo',
+  oryx: 'Chifres de Órix',
+  quills: 'Penacho',
+  scaleHood: 'Capuz de Escamas',
+  wolfCut: 'Juba de lobo',
+  dojo: 'Túnica de treino',
+  twinKnots: 'Coques duplos',
+  bluntBob: 'Chanel assimétrico',
+  ridgeCoat: 'Casaco de trilha',
+  highFan: 'Crista em leque',
+  wildWaves: 'Ondas soltas',
+  mountainRunner: 'Mensageiro da serra',
+  croppedTuft: 'Topete raspado',
+  cloudCurls: 'Cachos em nuvem',
+  undercut: 'Degradê lateral',
+  tousled: 'Revolto',
+  windswept: 'Ao vento',
+  bob: 'Chanel assimétrico',
+  scout: 'Batedor',
+  wraps: 'Traje de luta',
+  weathered: 'Cicatrizes e sardas',
   gold: 'Dourado',
   black: 'Preto',
   slate: 'Ardósia',
@@ -107,6 +225,10 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   teal: 'Turquesa',
   indigo: 'Índigo',
   lime: 'Lima',
+  emerald: 'Esmeralda',
+  amber: 'Âmbar',
+  coral: 'Coral',
+  amethyst: 'Ametista',
   crop: 'Curto',
   sweep: 'Longo',
   curls: 'Cachos',
@@ -133,10 +255,33 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   sparks: 'Centelhas',
 }
 
+const laurewind: Record<Origin, [string, string]> = {
+  human: ['Guarda-pó de viagem', 'Road duster'],
+  draken: ['Manto bipartido', 'Split mantle'],
+  orc: ['Sobretudo de estrada', 'Trail overcoat'],
+  'frost-kindled': ['Manto boreal', 'Northern mantle'],
+  halfling: ['Colete de colheita', 'Harvest waistcoat'],
+  lepus: ['Capa do pomar', 'Orchard cloak'],
+  'flame-kindled': ['Túnica da lareira', "Hearthkeeper's tunic"],
+  changeling: ['Veste de oráculo', "Oracle's robes"],
+  'water-kindled': ['Véu de correnteza', 'River drapery'],
+  centaur: ['Manto de erudito', "Scholar's mantle"],
+  dwarf: ['Avental de artífice', "Artisan's apron"],
+  kobold: ['Jaleco de oficina', 'Workshop tunic'],
+  golem: ['Traje de carregador', "Porter's workwear"],
+  goblin: ['Casaco de feirante', 'Market jacket'],
+  harpy: ['Colete de expedição', 'Expedition vest'],
+  'air-kindled': ['Casaca de explorador', "Explorer's coat"],
+  elf: ['Poncho de mata', 'Woodland poncho'],
+  fiend: ['Capa do exílio', "Exile's cloak"],
+  'acid-kindled': ['Capuz de andarilho', "Wanderer's hood"],
+  grimalkin: ['Pelerine de caça', 'Hunting capelet'],
+  'spark-kindled': ['Poncho de lutador', "Fighter's poncho"],
+}
 const categories = {
   head: ['hair', 'dye', 'skin', 'eyes', 'beard', 'detail'],
-  outfit: ['outfit', 'fabric', 'trimColor'],
-  details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor'],
+  outfit: ['outfit', 'fabric', 'secondaryColor', 'trimColor'],
+  details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor', 'wingColor'],
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
 type Category = keyof typeof categories
 
@@ -146,6 +291,23 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    value === 'laurewind' ? 'Laurewind · ' + t(...laurewind[id]) :
+    value === 'weathered' ? t('Cicatrizes e sardas', 'Scars and freckles') :
+    value === 'wraps' ? t('Traje de luta', 'Fighting wraps') :
+    id === 'acid-kindled' && value === 'drop' ? t('Mecha de gel', 'Swept gel') :
+    id === 'acid-kindled' && value === 'swirl' ? t('Cachos viscosos', 'Viscous curls') :
+    id === 'acid-kindled' && value === 'crown' ? t('Franja derretida', 'Melting fringe') :
+    id === 'acid-kindled' && value === 'foam' ? t('Capuz de gel', 'Gel hood') :
+    id === 'spark-kindled' && value === 'paint' ? t('Marca de raio', 'Lightning bolt') :
+    id === 'frost-kindled' && value === 'paint' ? t('Estrela de gelo', 'Frost star') :
+    id === 'golem' && value === 'paint' ? t('Runa', 'Rune') :
+    id === 'golem' && value === 'sparks' ? t('Estrela', 'Star') :
+    id === 'lepus' && value === 'spots' ? t('Orelhas contrastantes', 'Contrasting ears') :
+    id === 'grimalkin' && value === 'spots' ? t('Listras', 'Tabby stripes') :
+    id === 'draken' && value === 'paint' ? t('Escamas faciais', 'Cheek scales') :
+    id === 'kobold' && value === 'rings' ? t('Argola no focinho', 'Nose ring') :
+    id === 'kobold' && value === 'spots' ? t('Escamas contrastantes', 'Contrasting scales') :
+    id === 'centaur' && value === 'spots' ? t('Orelhas contrastantes', 'Contrasting ears') :
     id === 'draken' && value === 'forked' ? t('Bifurcados', 'Forked') :
     id === 'dwarf' && value === 'trim' ? t('Arredondada', 'Rounded') :
     id === 'dwarf' && value === 'stubble' ? t('Curta e densa', 'Short and thick') :
@@ -162,6 +324,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const available = (field: keyof Appearance) => {
     if ((options[field]?.length ?? 0) < 2) return false
     if (appearance.tailStyle === 'tailless' && (field === 'spineColor' || field === 'tailColor')) return false
+    if (field === 'secondaryColor') return appearance.outfit === 'laurewind'
     if (field === 'trimColor') return hasTrim(state, appearance.outfit)
     if (field === 'dye' && appearance.hair === 'bare' && appearance.beard === 'none')
       return id === 'centaur' || id === 'harpy' || id === 'air-kindled'
@@ -199,7 +362,10 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
         <div className="look-options" role="tabpanel" key={active} id={tabId} aria-labelledby={`${tabId}-${active}`}
           data-category={active}>
           {categories[active].map((field) => {
-            const values = options[field]
+            // The atlas and seeded choices retain their original indices.
+            const values = field === 'outfit'
+              ? [...options.outfit.filter(item => !armorStyles.some(armor => item === armor)), ...armorStyles]
+              : options[field]
             if (!values || !available(field)) return null
             const title =
               field === 'skin' && id === 'kobold'
@@ -219,7 +385,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                             : field === 'dye' && id === 'air-kindled'
                               ? t('Vento e cabelo', 'Wind and hair')
                               : field === 'dye' && id === 'harpy'
-                                ? t('Plumas e cabelo', 'Feathers and hair')
+                                ? t('Cabelo e penacho', 'Hair and crest')
                                 : field === 'dye' && appearance.hair === 'bare' && id !== 'centaur'
                                   ? t('Cor da barba', 'Beard color')
                                   : field === 'skin' && id === 'golem'
@@ -233,12 +399,14 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                                           : t(...labels[field])
             const headOption = field === 'hair' || field === 'hornShape'
             const selected = appearance[field] ?? values[0]
+            const automatic = field === 'wingColor' ? t('Igual ao cabelo', 'Match hair') :
+              field === 'trimColor' ? 'Original' : undefined
             return (
               <div key={field} role="group" aria-label={title} className="look-row" data-field={field}>
                 <strong>
                   {title}{' '}
                   <small>
-                    {field === 'trimColor' && !appearance.trimColor ? 'Original' : optionName(selected)}
+                    {automatic && !appearance[field] ? automatic : optionName(selected)}
                   </small>
                 </strong>
                 {values.map((value) => {
@@ -248,7 +416,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     beard: 'none',
                     detail: 'plain',
                     hair:
-                      headOption || field === 'beard' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
+                      headOption || field === 'beard' || field === 'detail' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
                     [field]: value,
                   }
@@ -264,7 +432,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     <button
                       type="button"
                       key={value}
-                      aria-pressed={appearance[field] === value}
+                      aria-pressed={(field === 'secondaryColor' ? selected : appearance[field]) === value}
                       title={name}
                       aria-label={name}
                       onClick={() => change({ appearance: { ...appearance, [field]: value } })}
@@ -287,17 +455,17 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     </button>
                   )
                 })}
-                {field === 'trimColor' && (
+                {(field === 'trimColor' || field === 'wingColor') && (
                   <button
                     type="button"
-                    aria-pressed={!appearance.trimColor}
+                    aria-pressed={!appearance[field]}
                     onClick={() => {
                       const original = { ...appearance }
-                      delete original.trimColor
+                      delete original[field]
                       change({ appearance: original })
                     }}
                   >
-                    Original
+                    {automatic}
                   </button>
                 )}
               </div>
