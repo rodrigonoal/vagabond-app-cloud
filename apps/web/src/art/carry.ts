@@ -539,7 +539,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'air-kindled': {
+    beside: ['shield'],
     rest: [1, 7, 1],
+    lower: 0,
     lightDrop: 3,
     lightReach: [18, 18],
     size: 0.91,
