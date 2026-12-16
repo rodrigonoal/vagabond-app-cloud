@@ -1,0 +1,11 @@
+{
+  "id": "flame-kindled",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 7992,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 6,
+  "errors": {},
+  "sha256": "44f16227660a8d5fbf2a2446af723468a554ed24bff6568f91bffb09deeefbed"
+}

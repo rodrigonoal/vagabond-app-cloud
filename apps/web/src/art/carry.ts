@@ -442,6 +442,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'flame-kindled': {
+    rest: [1, 7, 1],
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [18, 18],
     size: 0.97,
     arm: 0.92,
     lead: 3,
@@ -869,7 +873,10 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       const target = extendedLight
         ? wrist.sx + side * (outward ? 16 : extendedLight[right ? 0 : 1])
         : wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
-      const x = clamp(target - dx, outward ? 1 : 2, 94 - w)
+      // The short Laurewind cuff otherwise meets the spear arm at one pixel.
+      const inset = !right && p.right && item === 'spear' && id === 'flame-kindled' &&
+        p.gender === 'feminine' && outfit === 'laurewind' ? 2 : 0
+      const x = clamp(target - inset - dx, outward ? 1 : 2, 94 - w)
       const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
       const y = clamp(
         shoulder + lift + (outward ? 13 : extendedLight ? stance.lightDrop ?? 0 : reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
