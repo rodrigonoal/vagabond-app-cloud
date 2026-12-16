@@ -106,7 +106,7 @@ test('jumps to gameplay sections and keeps resource, condition and dice controls
   const spells = page.getByRole('heading', { name: 'Feitiços', exact: true })
   await selectChoice(jump, 'magia-jogo')
   await expect(spells).toBeFocused()
-  expect(new URL(page.url()).hash).toBe('#ficha')
+  expect(new URL(page.url()).pathname).toBe('/ficha')
   expect((await spells.boundingBox())!.y).toBeGreaterThanOrEqual(100)
 
   await selectChoice(jump, 'recursos-jogo')

@@ -1,4 +1,6 @@
+import { routePath } from '../navigation'
 import { Info } from 'lucide-react'
+import { GmOffline } from './GmOffline'
 import { LibraryHeader } from './LibraryHeader'
 import { useT } from './language'
 import { referencePages } from './reference-routes'
@@ -40,10 +42,11 @@ export function About({ title }: { title: string }) {
         <RuleParagraph text={t('Essa liberdade vale também para a magia. Moldar um feitiço lembra as dobras de Avatar. Com **Combustão**, você pode atear fogo com um **toque**, lançar chamas **à distância** ou espalhá-las em **cone**. Também pode **imbuir** uma arma ou preparar um **glifo**. Uma Conjuração por toque pode custar zero **Mana**. Conforme o feitiço, você pode gastar **Mana** para ampliar a área, aumentar o dano ou intensificar o efeito.',
           'That flexibility carries over to magic. Shaping a spell is a little like bending in Avatar. With **Burn**, you can light something on fire by **touch**, send flames at a **distant** target, or spread them in a **cone**. You can also **imbue** a weapon or prepare a **glyph**. Casting by touch can cost zero **Mana**. Depending on the spell, you can spend **Mana** to expand the area, increase the damage, or strengthen the effect.')} />
         <p>{t('De Metamorfose a feitiços de suporte, consulte a', 'From Polymorph to support spells, see the')}{' '}
-          <a href={`#${referencePages.spells}`}>{t('Referência de Feitiços', 'Spell Reference')}</a>{' '}
+          <a href={routePath(referencePages.spells)}>{t('Referência de Feitiços', 'Spell Reference')}</a>{' '}
           {t('para conferir os efeitos, custos e limites de cada opção.', 'for each spell’s effects, costs, and limits.')}</p>
       </section>
       <div className="about-footer">
+        <GmOffline />
         <a href="https://landoftheblind.myshopify.com/">{t('Livro oficial na Land of the Blind', 'Official rulebook at Land of the Blind')}</a>
         <p className="quiet">{t('Edição consultada pela ficha', 'Ruleset used by this sheet')} · Core Rulebook v3 Alpha 5</p>
       </div>

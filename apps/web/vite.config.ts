@@ -1,14 +1,15 @@
+import { startupPortrait } from './startup-portrait'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type UserConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { errorResponse } from '@vagabond/server/http'
 import { serveRequest } from '@vagabond/server/node-http'
 import { colorModeKey, legacyGmColorModeKey, nightRpgLightPalette, nightRpgPalette, paletteByMode } from './src/sheet/theme-colors'
-import { tableOffline } from './table-offline'
-import { leagueOffline } from './league-offline'
+import { offlineApp } from './table-offline'
 
-export default defineConfig(({ mode }) => ({
-  base: './',
+export default defineConfig(async ({ mode, command }): Promise<UserConfig> => ({
+  define: { __STARTING_PORTRAIT__: command === 'build' ? await startupPortrait() : 'null' },
+  base: '/',
   plugins: [react(), {
     name: 'vagabond-initial-color-mode',
     transformIndexHtml: (html) => ({
@@ -22,7 +23,7 @@ export default defineConfig(({ mode }) => ({
           const saved = localStorage.getItem('${colorModeKey}') ?? localStorage.getItem('${legacyGmColorModeKey}');
           if (saved !== null) mode = saved === 'dark' ? 'dark' : 'light';
         } catch { /* Storage can be blocked; keep the default mode. */ }
-        const colors = location.hash.startsWith('#gm-apresentacao')
+        const colors = location.pathname.includes('/gm-apresentacao') || location.hash.startsWith('#gm-apresentacao')
           ? ${JSON.stringify({ light: paletteByMode.light.background, dark: paletteByMode.dark.background })}
           : ${JSON.stringify({ light: nightRpgLightPalette.background, dark: nightRpgPalette.background })};
         const canvas = colors[mode];
@@ -57,7 +58,7 @@ export default defineConfig(({ mode }) => ({
         })
       })
     },
-  }, leagueOffline(), tableOffline()],
+  }, offlineApp('liga-ruinosa'), offlineApp('mesa-local')],
   optimizeDeps: {
     include: [
       // Keep MUI theme and menu contexts shared across lazy routes in development.

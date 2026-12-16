@@ -16,6 +16,14 @@
     {
       "source": "/api/v1/:path(.*)",
       "destination": "/api/index?__vagabond_path=:path"
+    },
+    {
+      "source": "/:page(ficha|sobre|herois|guia[-a-z0-9]*|referencia[-a-z0-9]*|gm[-a-z0-9]*)/:entry*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mesa-local/:page(ficha|sobre|herois|guia[-a-z0-9]*|referencia[-a-z0-9]*|gm[-a-z0-9]*)/:entry*",
+      "destination": "/mesa-local/index.html"
     }
   ]
 }

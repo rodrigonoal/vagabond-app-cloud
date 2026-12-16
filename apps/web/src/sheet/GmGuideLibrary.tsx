@@ -1,3 +1,4 @@
+import { routeHref } from '../navigation'
 import { useEffect } from 'react'
 import { gmGuideSections } from '@vagabond/rulebook/gm-guide-content'
 import type { GmGuideTopic } from '@vagabond/rulebook/gm-guide-content'
@@ -36,7 +37,7 @@ function Topic({ topic, open }: { topic: GmGuideTopic; open: boolean }) {
       {(linked.length > 0 || external.length > 0) && <ul className="gm-library-links">
         {linked.map((table) => <li key={table.id}><a href={gmLibraryHref('tables', table.id)} onClick={followGmLibraryEntry}>{titleCase(table.title[index], index === 1)} · {table.mode === 'cards'
           ? t('Baralho', 'Deck') : table.dice}</a></li>)}
-        {external.map(({ href, label }) => <li key={href}><a href={href} style={guideChapterStyle(href.slice(1))}>{label[index]}</a></li>)}
+        {external.map(({ href, label }) => <li key={href}><a href={routeHref(href)} style={guideChapterStyle(href.slice(1))}>{label[index]}</a></li>)}
       </ul>}
       <BookPages pages={topic.pages} />
     </div>

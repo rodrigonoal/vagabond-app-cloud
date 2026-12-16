@@ -61,7 +61,7 @@ export default function CreatureSprite({
       // All lossless masters have a two-pixel safety margin.
       if (map) fitMiniature(canvas, { left: 2, top: 2, right: width - 2, bottom: height - 2 }, mirror, fit)
     }
-    image.src = new URL('miniatures/' + plate + '.webp', document.baseURI).href
+    image.src = new URL('/miniatures/' + plate + '.webp', document.baseURI).href
     if (image.complete) {
       if (image.naturalWidth) draw()
       else drawIndexed()

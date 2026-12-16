@@ -1,5 +1,6 @@
 // The build supplies a versioned allowlist. Never cache requests from the cloud client.
-const prefix = 'vagabond-local-table-'
+const scope = new URL(self.registration.scope).pathname
+const prefix = scope === '/mesa-local/' ? 'vagabond-local-table-' : 'vagabond-ruinous-league-'
 const version = prefix + offlineRevision
 const files = new Set(offlineFiles.map((file) => '/' + file))
 self.addEventListener('install', (event) =>
@@ -27,7 +28,7 @@ self.addEventListener('activate', (event) =>
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return
-  const path = url.pathname === '/mesa-local/' ? '/mesa-local/index.html' : url.pathname
+  const path = event.request.mode === 'navigate' && url.pathname.startsWith(scope) ? scope + 'index.html' : url.pathname
   if (files.has(path))
-    event.respondWith(caches.open(version).then(async (cache) => (await cache.match(path)) || fetch(event.request)))
+    event.respondWith(caches.open(version).then(async (cache) => (await cache.match(path, { ignoreVary: true })) || fetch(event.request)))
 })

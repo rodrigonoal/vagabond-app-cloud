@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useState } from 'react'
 import { Dices, Search } from 'lucide-react'
@@ -99,7 +100,7 @@ function TableReader({ table, draft, change }: { table: GmRandomTable; draft: Ta
         <td><MechanicalText text={row.result[index]} />{(result.kind !== 'resolved' || result.entry !== row) && <ResultLinks row={row} />}</td>
       </tr>)}</tbody>
     </table>
-    {table.id === 'tesouro' && <p><a href="#guia-inventario">{t('Inventário e equipamentos no Guia do Jogador', 'Inventory and equipment in the Player Guide')}</a></p>}
+    {table.id === 'tesouro' && <p><a href={routePath('guia-inventario')}>{t('Inventário e equipamentos no Guia do Jogador', 'Inventory and equipment in the Player Guide')}</a></p>}
     <BookPages pages={table.pages ?? (table.page ? [table.page] : [])} />
   </article>
 }

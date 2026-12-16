@@ -324,12 +324,12 @@ test('mostra as regras do Guia em uma coluna e mantém o índice navegável', as
   expect(sessionBox.x).toBe(duringBox.x)
   expect(sessionBox.y).toBeGreaterThan(duringBox.y + duringBox.height)
 
-  const adventures = index.locator('a[href="#gm-guia/aventuras"]')
+  const adventures = index.locator('a[href="/gm-guia/aventuras"]')
   await adventures.click()
   await expect(adventures).toHaveAttribute('aria-current', 'location')
   await expect(index.locator('[aria-current]')).toHaveCount(1)
   await guide.locator('#guia-testes .guide-topic > summary').first().focus()
-  await expect(index.locator('a[href="#guia-testes"]')).toHaveAttribute('aria-current', 'location')
+  await expect(index.locator('a[href="/guia-testes"]')).toHaveAttribute('aria-current', 'location')
 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(index).toBeHidden()

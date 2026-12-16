@@ -1043,6 +1043,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         </HelperText>}
         {!hex && (sizedParticipants || previewOnly) && (!previewProjection || !!encounter.discoveries?.length) && <button className="gm-button" type="button" aria-pressed={showFinds}
           onClick={()=>setShowFinds(!showFinds)}>{t('Descobertas','Discoveries')}</button>}
+        {compact && turnBar}
         {!footerSwitch && viewSelector}
         {diorama && previewProjection?.controls}
         {!previewOnly&&!compact&&supportsDiorama&&!encounter.underlay&&<GroundControls coverage={coverage} setCoverage={setCoverage} board={encounter} edit={edit} overlay={elevationOverlay} setOverlay={setElevationOverlay} jump={jump} setJump={setJump} diorama={diorama}/>}
@@ -1125,7 +1126,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     </div>}
     {lightTool&&!hex&&!encounter.underlay&&!previewOnly&&<GmLightTool board={encounter} edit={edit} at={destination} pick={pickLight}
       name={semanticLabel} close={()=>{setLightTool(false);setInspectMode(false)}}/>}
-    {turnBar}
+    {!compact && turnBar}
     <p className="gm-map-help" id={helpId} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{lightTool ? '' : (inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
       : targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
       : moving ? t(`Escolha o destino de ${moving.name}.`, `Choose a destination for ${moving.name}.`)
@@ -1294,7 +1295,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             ? <Sprite surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
                 east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
-          const { structure, prop, variant, drawing, anchor, depth, obscured } = piece(token,point,!!sprite,active,light.emission)
+          const { structure, prop, variant, drawing, anchor, depth, obscured } = piece(token,point,!!sprite,active,light.emission, light.panels)
           const paving = !hex && !encounter.underlay ? token.surface : undefined
           const neighbors = sprite ? actors.filter(other => other.id !== token.id &&
             other.x < point.x + width && other.x + (other.width ?? 1) > point.x) : []

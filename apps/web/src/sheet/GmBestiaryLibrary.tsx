@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { creatureTypeMarker } from './identity-icons'
@@ -130,7 +131,7 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
     {profile.links.length > 0 && <ul className="gm-library-links">{profile.links.map((id) => <li key={id}>
       <a href={gmLibraryHref('tables', id)} onClick={followGmLibraryEntry}>{titleCase(gmRandomTableById.get(id)!.title[english ? 1 : 0])}</a>
     </li>)}</ul>}
-    {profile.stats['Status Immunities'] && <p><a href="#guia-condicoes">{t('Estados no Guia do Jogador', 'Statuses in the Player Guide')}</a></p>}
+    {profile.stats['Status Immunities'] && <p><a href={routePath('guia-condicoes')}>{t('Estados no Guia do Jogador', 'Statuses in the Player Guide')}</a></p>}
     {!profile.homebrew && (profile.source === 'icemark' ? <p className="quiet">Icemark v1.4 · p. {profile.page}</p> : <BookPages pages={[profile.page]} />)}
   </article>
 }

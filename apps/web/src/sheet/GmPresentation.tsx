@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { DiscoveryPins, PublicFinds } from './GmDiscoveries'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -7,7 +8,7 @@ import { gmCellAt, gmCellCenter, gmGridSize, hexRowStep } from '@vagabond/domain
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmFacingLabel } from '@vagabond/domain/gm-facing'
 import {
-  createGmPresentationId, gmPresentationChannel, gmPresentationHash, gmPresentationSettingsKey, initialGmPresentationSettings,
+  applyPresentationUpdate, samePublicDrawing, createGmPresentationId, gmPresentationChannel, gmPresentationSettingsKey, initialGmPresentationSettings,
   isPresentationMessage, isPresentationRequest, presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
 } from '@vagabond/domain/gm-presentation'
 import type { GmPresentationCamera, GmPresentationSettings, GmPresentationSource, GmPublicScene, GmVisualView,
@@ -56,6 +57,7 @@ function positionPublicLabels(map: HTMLElement) {
       actor, label, labelWidth: label?.offsetWidth ?? 0, labelHeight: label?.offsetHeight ?? 0,
     }
   })
+  const { clientWidth, clientHeight } = map
   const labels: LabelBox[] = []
   const overlap = (a: LabelBox, b: LabelBox) =>
     Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
@@ -75,14 +77,14 @@ function positionPublicLabels(map: HTMLElement) {
       [marker.left - width - gap, middle],
       [centered, marker.top + marker.height - height - gap],
     ].map(([left, top]) => ({
-      left: edge(left!, map.clientWidth, width), top: edge(top!, map.clientHeight, height), width, height,
+      left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height,
     }))
     const cost = (candidate: LabelBox) => labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
       + markerBoxes.reduce((sum, box) => sum + (box.actor ? overlap(candidate, box) : 0), 0)
     const best = candidates.reduce((choice, candidate) => cost(candidate) < cost(choice) ? candidate : choice)
     label.style.left = `${best.left - marker.originX}px`
     label.style.top = `${best.top - marker.originY}px`
-    label.dataset.positioned = 'true'
+    if (!label.dataset.positioned) label.dataset.positioned = 'true'
     labels.push(best)
   }
 }
@@ -154,9 +156,8 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const present = () => {
     if (typeof BroadcastChannel !== 'function') { setIssue('channel'); return }
     if (viewer.current && !viewer.current.closed) { viewer.current.focus(); return }
-    const address = new URL(window.location.href)
-    address.hash = gmPresentationHash(id)
-    const next = window.open(address.href, `vagabond-player-view-${id}`)
+    // Keep the channel nonce out of server request paths and referrers.
+    const next = window.open(routePath('gm-apresentacao'), `vagabond-player-view-${id}`)
     if (!next) { setIssue('popup'); return }
     next.opener = null
     viewer.current = next
@@ -212,7 +213,7 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
 }
 
 function usePublicScene(id: string) {
-  const [scene, setScene] = useState<GmPublicScene>()
+  const [frame, setFrame] = useState<{ scene: GmPublicScene; drawing: GmPublicScene['tokens'] }>()
   const [live, setLive] = useState(false)
   useEffect(() => {
     let channel: BroadcastChannel
@@ -221,17 +222,21 @@ function usePublicScene(id: string) {
     let seen = -1
     let heartbeat = 0
     let displayed: GmPublicScene | undefined
-    setScene(undefined)
+    setFrame(undefined)
     setLive(false)
     const ask = () => channel.postMessage({ type: 'request', revision: seen } satisfies PresentationRequest)
     channel.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (!isPresentationMessage(data) || data.revision < seen) return
       if (data.type === 'closed') { setLive(false); return }
-      if (data.type === 'scene' && data.revision > seen) {
-        if (data.baseRevision !== undefined && data.baseRevision !== seen) { ask(); return }
-        displayed = data.baseRevision === undefined ? data.scene : { ...data.scene, background: displayed?.background }
+      if ((data.type === 'scene' || data.type === 'patch') && data.revision > seen) {
+        const scene = applyPresentationUpdate(displayed, seen, data)
+        if (!scene) { ask(); return }
+        displayed = scene
         seen = data.revision
-        setScene(displayed)
+        setFrame(previous => ({
+          scene,
+          drawing: previous && samePublicDrawing(previous.drawing, scene.tokens) ? previous.drawing : scene.tokens,
+        }))
       }
       if (seen === -1) return
       heartbeat = Date.now()
@@ -244,10 +249,10 @@ function usePublicScene(id: string) {
     }, requestEveryMs)
     return () => { window.clearInterval(timer); channel.close() }
   }, [id])
-  return { scene, live }
+  return { ...frame, live }
 }
 
-export function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom: number; centerRequest: number }) {
+export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }: { scene: GmPublicScene; drawing?: GmPublicScene['tokens']; zoom: number; centerRequest: number }) {
   const t = translate(scene.language)
   const viewport = useRef<HTMLDivElement>(null)
   const map = useRef<HTMLElement>(null)
@@ -264,8 +269,8 @@ export function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
-  const light=useIllumination(columns,rows,scene.tokens,ground,scene.lighting)
-  const { floor, piece, clearance, gutter, contacts, panes } = useSceneArt(scene.tokens, hex, true, scene.surface,undefined,undefined,columns,ground)
+  const light=useIllumination(columns,rows,drawing,ground,scene.lighting)
+  const { floor, piece, clearance, gutter, contacts, panes } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
   const multiplier = followed?.zoom ?? zoom
@@ -371,7 +376,7 @@ export function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
           const sprite = token.sprite && <Sprite {...token.sprite} surface={light.surfaces.get(id)} facing={hex?undefined:facing} east={token.east}/>
-          const { structure, variant, drawing, anchor, depth, obscured } = piece(token, token, !!sprite, undefined, light.emission)
+          const { structure, variant, drawing, anchor, depth, obscured } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
@@ -447,7 +452,7 @@ export function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene
 }
 
 export default function GmPresentation({ id }: { id: string }) {
-  const { scene, live } = usePublicScene(id)
+  const { scene, drawing, live } = usePublicScene(id)
   const language = useLanguage()
   const resolvedLanguage = scene?.language ?? language
   const t = translate(resolvedLanguage)
@@ -467,7 +472,7 @@ export default function GmPresentation({ id }: { id: string }) {
   }
   return <main className="gm-presentation" ref={root} lang={resolvedLanguage === 'en' ? 'en' : 'pt-BR'}>
     <h1 className="sr-only">{t('Mesa para jogadores', 'Player map')}</h1>
-    {scene && <PublicMap scene={scene} zoom={zoom} centerRequest={centerRequest} />}
+    {scene && <PublicMap scene={scene} drawing={drawing} zoom={zoom} centerRequest={centerRequest} />}
     {!scene && <p className="gm-public-empty" role="status">{t('Aguardando o mapa da Mesa do Mestre…', 'Waiting for the GM map…')}</p>}
     {scene && !live && <p className="gm-public-status" role="status">{t('Aguardando conexão com a Mesa do Mestre.', 'Waiting to reconnect to the GM table.')}</p>}
     {fullScreenIssue && <p className="gm-public-status" role="status">{t('Tela cheia indisponível neste navegador.', 'Full screen is unavailable in this browser.')}</p>}

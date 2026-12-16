@@ -5,6 +5,32 @@ import { enableGmAccount, openNavigation } from './account-navigation'
 
 const widths = [320, 375, 430, 768, 1024, 1280, 1440, 1920]
 
+test('clean routes preserve editor state, history, legacy bookmarks and nested reloads', async ({ context, page }) => {
+  await enableGmAccount(context)
+  await page.goto('/')
+  await expect(page.locator('.character-heading')).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+  const nav = page.locator('.main-nav')
+  await expect(nav.locator('a[href^="#"]')).toHaveCount(0)
+  const origin = await page.evaluate(() => performance.timeOrigin)
+  await nav.locator('a[href="/sobre"]').click()
+  await expect(page.locator('#sobre')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.character-heading')).toBeVisible()
+  await page.goForward()
+  await expect(page.locator('#sobre')).toBeVisible()
+  await nav.locator('a[href="/ficha"]').click()
+  await expect(page).toHaveURL(/\/ficha$/)
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin)
+  await page.goto('/#gm-guia/aventuras')
+  await expect(page).toHaveURL(/\/gm-guia\/aventuras$/)
+  await page.reload()
+  await expect(page.locator('[id="gm-guia/aventuras"]').first()).toBeVisible()
+  await nav.locator('a[href="/gm"]').click()
+  await expect(page.locator('.gm-workspace')).toBeVisible()
+  await expect(page).toHaveURL(/\/gm$/)
+})
+
 for (const gm of [false, true]) {
   test(`mantém a navegação legível de 320 a 1920 px ${gm ? 'com acesso de mestre' : 'sem conta'}`, async ({ context, page }) => {
     test.slow()
@@ -101,7 +127,7 @@ test('abre o painel sem mover a ficha, contém o foco e o devolve ao fechar', as
   await toggle.press('Enter')
   await menu.getByRole('link', { name: 'Sobre', exact: true }).press('Enter')
   await expect(menu).toBeHidden()
-  await expect(page).toHaveURL(/#sobre$/)
+  await expect(page).toHaveURL(/\/sobre$/)
   await expect(page.locator('#sobre')).toBeFocused()
 })
 

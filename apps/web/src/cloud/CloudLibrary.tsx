@@ -1,3 +1,4 @@
+import { navigateTo, routePath } from '../navigation'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -310,7 +311,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       onOpenHero({ ...hero, draftRevision }, recovered?.state ?? record.estado, recovered?.editingBaseline)
       setNotice('')
       setStatus(draftRevision !== undefined ? 'conflict' : 'saved')
-      location.hash = 'ficha'
+      navigateTo(routePath('ficha'))
     } catch {
       if (principal.current === owner) setStatus('error')
     } finally { setBusy(false) }
@@ -536,7 +537,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
             onClick={() => void openHero(active.record.id, true)}>
             <RotateCcw size={15} aria-hidden="true" />{t('Reabrir versão da nuvem', 'Reopen cloud version')}
           </button>}
-          <button type="button" className="cloud-quiet-button" disabled={status === 'saving'} onClick={() => { onLeaveHero(); location.hash = 'ficha' }}>
+          <button type="button" className="cloud-quiet-button" disabled={status === 'saving'} onClick={() => { onLeaveHero(); navigateTo(routePath('ficha')) }}>
             {t('Voltar à ficha local', 'Return to local sheet')}
           </button>
         </div>}
@@ -544,7 +545,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
         {page && !page.items.length && <div className="heroes-empty">
           <UsersRound size={24} aria-hidden="true" />
           <p>{trash && !search ? t('A lixeira está vazia.', 'The trash is empty.') : t('Nenhuma ficha encontrada.', 'No heroes found.')}</p>
-          {!trash && !search && !directory && !saveReady && <a href="#ficha">{t('Ir para a ficha', 'Go to the sheet')}</a>}
+          {!trash && !search && !directory && !saveReady && <a href={routePath('ficha')}>{t('Ir para a ficha', 'Go to the sheet')}</a>}
         </div>}
         <ul className="hero-grid">
           {page?.items.map((item) => {

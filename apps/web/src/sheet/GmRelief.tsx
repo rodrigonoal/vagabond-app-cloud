@@ -27,26 +27,22 @@ const fronts = {
   ice: 'ice-shelf',
   stone: 'rampart',
   sand: 'butte',
-  gap: 'bedrock',
+  gap: 'crag',
 }
 export const metresLabel = (level: number) => (level > 0 ? '+' : '') + level * metersPerSquare + ' m'
 const drawHeight = (cell?: GmReliefCell) =>
   cell?.level || (cell?.trim === 'rise' ? 0.55 : cell?.trim === 'dip' ? -0.55 : 0)
 const unit = (n: number) => 'calc(var(--gm-cell) * ' + n + ')'
 
-export function useGround(relief: GmRelief | undefined, pitch: number) {
-  return useMemo(() => {
+export function projectGround(relief: GmRelief | undefined, pitch: number) {
     const at = reliefIndex(relief)
-    // y coordinates are in rows. Keep at least half the row behind a rise
-    // exposed, including when a depression meets a high ledge.
+    // One level is two metres. Keep the highest terrace within the next
+    // projected row so the back edge remains reachable at any zoom.
     const shift = (p: GmPoint) => {
       if (!relief?.length || pitch === 1) return 0
-      const c = at(p.x, p.y)
-      const height = drawHeight(c)
-      if (!height) return 0
-      const adjacent = drawHeight(at(p.x, p.y - Math.sign(height)))
-      const extent = [0.085, 0.275, 0.39, 0.485][Math.floor(Math.abs(height))]
-      return Math.sign(height) * (adjacent * height < 0 ? extent * 0.5 : extent)
+      const cell = at(p.x, p.y)
+      if (cell?.trim) return cell.trim === 'rise' ? 0.085 : -0.085
+      return Math.min(0.96, (cell?.level ?? 0) * 0.36)
     }
     function inverse(p: GmPoint) {
       if (!relief?.length || pitch === 1) return p
@@ -57,8 +53,14 @@ export function useGround(relief: GmRelief | undefined, pitch: number) {
         const local = p.y - y + shift({ x, y })
         if (local >= 0 && local < 1) return { x: p.x, y: y + local }
       }
-      const y = Math.round(p.y) - 1
-      return { x: p.x, y: y + 0.99 }
+      // Exposed vertical faces belong to the crest. At the rear of a pit,
+      // select its interior instead of an unrelated square at grade.
+      for (const y of [row + 1, row]) {
+        const top = y - shift({ x, y: y - 1 })
+        const foot = y - shift({ x, y })
+        if (p.y >= top && p.y < foot) return { x: p.x, y: at(x, y - 1) ? y - 0.01 : y + 0.01 }
+      }
+      return p
     }
     function base(p: GmPoint, t: GmFootprintLayout & { surface?: string; kind?: string }) {
       if (!relief?.length || t.surface) return 0
@@ -82,7 +84,10 @@ export function useGround(relief: GmRelief | undefined, pitch: number) {
       return shift({ x: p.x + x, y: p.y + y })
     }
     return { at, shift, base, inverse, relief, pitch }
-  }, [relief, pitch])
+}
+
+export function useGround(relief: GmRelief | undefined, pitch: number) {
+  return useMemo(() => projectGround(relief, pitch), [relief, pitch])
 }
 export type Ground = ReturnType<typeof useGround>
 
@@ -121,6 +126,8 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
           const south = at(x, y + 1)
           const front = (shift(c) - shift({ x, y: y + 1 })) * pitch
           const back = at(x, y - 1) ? 0 : -shift(c) * pitch
+          const low = drawHeight(c) < 0
+          const visible = low && pitch !== 1 ? Math.max(0, Math.min(1, 1 + front / pitch)) : 1
           const edge = (dx: number, dy: number) => drawHeight(at(x + dx, y + dy)) !== drawHeight(c)
           const depth = level - (south?.level ?? 0)
           const natural = ['rock', 'earth', 'ice', 'sand', 'gap'].includes(material)
@@ -133,7 +140,7 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
               data-material={material}
               data-natural={natural || undefined}
               data-trim={c.trim}
-              data-low={drawHeight(c) < 0 || undefined}
+              data-low={low || undefined}
               data-sealed={!c.walkable || undefined}
               data-n={edge(0, -1) || undefined}
               data-w={edge(-1, 0) || undefined}
@@ -144,6 +151,7 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                   ...groundStyle({ surface: surfaces[material] }),
                   left: unit(x),
                   top: unit((y - shift(c)) * pitch),
+                  height: visible < 1 ? unit(visible * pitch) : undefined,
                   backgroundPosition: unit(-x) + ' ' + unit(-y * pitch),
                   '--phase': unit(-x + y * 0.68),
                   '--face': 'url("/environment/' + fronts[material] + '.png")',
@@ -165,6 +173,7 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                     </i>
                   ),
               )}
+              {low && pitch !== 1 && <span className="gm-pit-interior" />}
               <span className="gm-relief-lines" />
             </div>
           )
@@ -201,7 +210,8 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                           ? 'scree'
                           : 'dirt'
                       : 'gangway'
-              const span = side ? 0.82 : near ? (delta + 0.65) * pitch : 0.68 * pitch
+              const interior = !side && !near && Math.min(a, b) < 0
+              const span = side ? 0.92 : (delta + (near ? 0.72 : 0.28)) * pitch
               const width = via === 'ladder' ? 0.42 : side ? 0.72 * pitch : 0.88
               // Upright risers have an illustrated profile. Only flat paths
               // and the ladder rungs can pivot in the plane of the grid.
@@ -209,7 +219,8 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
               const facing = -dx * Math.sign(a - b)
               const turn = via === 'stairs' ? 0 : side ? 90 * facing : near ? 0 : 180
               const cx = x + 0.5 + dx * 0.5
-              const cy = y + 0.5 + dy * 0.5 - (side || near ? (a + b) / 2 : Math.max(a, b))
+              const cy = y + 0.5 + dy * 0.5 - (interior ? delta / 2 - 0.06 : (a + b) / 2)
+              const tilt = side ? dx * (a - b) * pitch / span : 0
               return (
                 <i
                   key={x + ',' + y + ':' + i}
@@ -223,8 +234,8 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                     width: unit(profile ? span : width),
                     height: unit(profile ? width : span),
                     transform: profile
-                      ? 'translate(-50%, -50%) scaleX(' + facing + ')'
-                      : 'translate(-50%, -50%) rotate(' + turn + 'deg)',
+                      ? 'translate(-50%, -50%) skewY(' + Math.atan(tilt * 0.5) + 'rad) scaleX(' + facing + ')'
+                      : 'translate(-50%, -50%) skewY(' + Math.atan(tilt) + 'rad) rotate(' + turn + 'deg)',
                     backgroundImage: 'url("/environment/' + plate + (profile ? '-side' : '') + '.png")',
                   }}
                 />

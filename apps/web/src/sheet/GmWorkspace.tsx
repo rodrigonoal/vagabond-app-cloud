@@ -7,10 +7,11 @@ import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds, gmSizes,
-  gmStorageKey, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmEnemy, patchGmSession,
+  gmStorageKey, gmStoredTable, initialGmTable, linkedToken, newEncounter, newSession, nextGmId, parseGmArchive, patchGmEncounter, patchGmEnemy, patchGmSession,
   restoreEncounterSnapshot, setGmSessionXpAnswer, toggleGmActed } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmAreaGeometry, GmHero, GmLink, GmMapAsset, GmTable, GmToken } from '@vagabond/domain/gm-table'
-import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmOriginals, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets, writeGmTable } from '../storage/gm-map-library'
+import { addGmImage, deleteGmImageAsset, gmMapAssetInUse, migrateGmImages, readGmOriginals, readGmStoredTable, saveGmImageAssets, verifyGmImageAssets } from '../storage/gm-map-library'
+import { localRecord } from '../storage/local-record'
 import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/gm-originals'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
@@ -73,9 +74,9 @@ type Action = { change: (table: GmTable) => GmTable; history?: Pick<GmHistoryEnt
 const hasInlineImages = (table: GmTable) => table.sessions.some(({ encounters }) => encounters.some(({ underlay, prepared }) =>
   underlay && !underlay.assetId || prepared?.underlay && !prepared.underlay.assetId))
 
-function readTable(): State {
+function readTable(record: ReturnType<typeof localRecord>): State {
   try {
-    const saved = localStorage.getItem(gmStorageKey)
+    const saved = record.read()
     if (saved !== null) {
       const archive = parseGmArchive(saved)
       if (gmArchiveImageIds(archive).length) return { table: initialGmTable(), history: [], future: [], preserveInvalid: false, reading: { archive } }
@@ -111,8 +112,10 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const workspace = useRef<HTMLElement>(null)
   const [tableToolsOpen, setTableToolsOpen] = useState(false)
   const language = useLanguage()
+  const [record] = useState(() => localRecord(gmStorageKey))
+  const writeGmTable = useCallback((value: GmTable) => record.write(gmStoredTable(value)), [record])
   const [state, dispatch] = useReducer(reducer, cloud, (connection) => connection
-    ? { table: connection.draft?.table ?? connection.initialTable, history: [], future: [], preserveInvalid: false } : readTable())
+    ? { table: connection.draft?.table ?? connection.initialTable, history: [], future: [], preserveInvalid: false } : readTable(record))
   useEffect(() => {
     if (!compact || view !== 'gm' || state.reading) return
     const masthead = document.querySelector('.masthead')
@@ -254,7 +257,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     }
     void load()
     return () => { active = false }
-  }, [state.reading])
+  }, [state.reading, writeGmTable])
 
   useEffect(() => {
     if (cloud || preserveInvalid || state.reading) return
@@ -265,7 +268,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       }
       setSaved(true)
     } catch { setSaved(false) }
-  }, [cloud, table, preserveInvalid, state.reading])
+  }, [cloud, table, preserveInvalid, state.reading, writeGmTable])
   useEffect(() => {
     if (!cloud || table === persistedTable.current || sync !== 'saved') return
     const timer = window.setTimeout(() => {
@@ -573,7 +576,9 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     </header>
     {(!saved || preserveInvalid) && <p className="warning" role="alert">{preserveInvalid
       ? t('O registro local é incompatível e foi preservado. Importe um backup para substituí-lo.', 'The incompatible local record was preserved. Import a backup to replace it.')
-      : t('O navegador não conseguiu salvar a mesa. Baixe um backup antes de sair.', 'The browser could not save the table. Download a backup before leaving.')}</p>}
+      : record.conflict
+        ? t('Outra janela alterou a mesa. Baixe um backup antes de recarregar.', 'Another window changed the table. Download a backup before reloading.')
+        : t('O navegador não conseguiu salvar a mesa. Baixe um backup antes de sair.', 'The browser could not save the table. Download a backup before leaving.')}</p>}
     <div className="gm-toolbar">
       <div className="gm-session-control">
         <ChoiceField className="field" label={t('Sessão', 'Session')}><Selection searchable={table.sessions.length > 12} value={session.id} onChange={(selectedValue) => {

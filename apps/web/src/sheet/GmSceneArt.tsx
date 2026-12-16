@@ -123,6 +123,7 @@ export function useSceneArt(
       sprite: boolean,
       selected?: Piece,
       emission?: ReadonlyMap<number, Emission>,
+      panels?: ReadonlyMap<string, string>,
     ) {
       const { id, scenery, width = 1, height = 1 } = token
       const prop = !hex && scenery ? gmScenery[scenery] : undefined
@@ -179,7 +180,7 @@ export function useSceneArt(
               ),
             )
       const drawing = structure ? (
-        <GmMasonry emission={emission} bar={bar} focus={focus} pitch={pitch} layout={masonry} id={id} point={point} />
+        <GmMasonry panels={panels} emission={emission} bar={bar} focus={focus} pitch={pitch} layout={masonry} id={id} point={point} />
       ) : prop && scenery ? (
         <GmSceneryArt
           emission={emission?.get(id)}

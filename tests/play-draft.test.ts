@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { initialDecisions } from '@vagabond/domain/choices'
-import { initialDraft, readDraft, writeDraft } from '../apps/web/src/sheet/draft'
+import { characterRecord, initialDraft, loadDraft, readDraft, writeDraft } from '../apps/web/src/sheet/draft'
 import { buyer } from './fixtures/purchases'
 
 const key = 'vagabond-character-draft'
@@ -14,6 +14,38 @@ const play = {
 const progress = { method: 'epic' as const, xp: 8, milestones: 1 }
 
 afterEach(() => localStorage.clear())
+
+it('preserves changes from another window until the editor reloads the record', () => {
+  const first = characterRecord()
+  const second = characterRecord()
+  loadDraft(first)
+  loadDraft(second)
+  expect(writeDraft(buyer, first)).toBe(true)
+  expect(writeDraft({ ...buyer, name: 'Stale' }, second)).toBe(false)
+  expect(second.conflict).toBe(true)
+  expect(writeDraft(initialDraft, second)).toBe(false)
+  expect(loadDraft(second).state).toMatchObject({ name: buyer.name })
+  expect(writeDraft({ ...buyer, name: 'New' }, second)).toBe(true)
+  expect(writeDraft(initialDraft, first)).toBe(false)
+  expect(readDraft().name).toBe('New')
+})
+
+it('skips identical writes and retries a failed write without advancing the stored version', () => {
+  const editor = characterRecord()
+  loadDraft(editor)
+  const store = vi.spyOn(Storage.prototype, 'setItem')
+  try {
+    expect(writeDraft(buyer, editor)).toBe(true)
+    expect(writeDraft(buyer, editor)).toBe(true)
+    expect(store).toHaveBeenCalledTimes(1)
+    store.mockImplementationOnce(() => { throw new DOMException('Full', 'QuotaExceededError') })
+    const changed = { ...buyer, name: 'Retry' }
+    expect(writeDraft(changed, editor)).toBe(false)
+    expect(readDraft().name).toBe(buyer.name)
+    expect(writeDraft(changed, editor)).toBe(true)
+    expect(readDraft().name).toBe('Retry')
+  } finally { store.mockRestore() }
+})
 
 it('migra os registros de personagem do formato de sessão para a ficha do jogador', () => {
   localStorage.setItem(key, JSON.stringify({ version: 1, choices: { ...buyer, play, progress } }))

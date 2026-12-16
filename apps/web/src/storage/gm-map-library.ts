@@ -1,4 +1,4 @@
-import { decodeGmArchive, gmArchiveImageIds, gmLimits, gmStoredTable, gmStorageKey } from '@vagabond/domain/gm-table'
+import { decodeGmArchive, gmArchiveImageIds, gmLimits } from '@vagabond/domain/gm-table'
 import type { GmMapAsset, GmTable, GmUnderlay } from '@vagabond/domain/gm-table'
 import type { GmOriginal } from './gm-originals'
 import { imageTransaction, originalScopeKey } from './gm-image-store'
@@ -49,10 +49,6 @@ export async function deleteGmImageAsset(id: string) {
     const key = originalKey('local', id)
     store.delete(IDBKeyRange.bound(key, key + '\uffff'))
   })
-}
-
-export function writeGmTable(table: GmTable) {
-  localStorage.setItem(gmStorageKey, gmStoredTable(table))
 }
 
 async function imageId(src: string) {

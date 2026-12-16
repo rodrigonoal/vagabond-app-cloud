@@ -83,6 +83,22 @@ export type Film = {
   offsets?: ReadonlyMap<number, { x: number; y: number }>
 }
 
+// Only surfaces, occluders and emitters affect this raster. Moving an
+// unlit pawn changes the contact and cast shadows in the SVG above it.
+export function floorLightKey(film: Film) {
+  const { field, ground, actors, lighting, lights, offsets, cold } = film
+  const emitters = new Set(field.emitters.map(e => e.carrier))
+  const bodies = actors.filter(a => a.kind === 'object' || emitters.has(a.id))
+    .map(a => [a.id, a.kind, a.x, a.y, a.width, a.height, a.footprint, a.terrain, a.symbol,
+      a.surface, a.scenery, a.door, a.mirrored, emitters.has(a.id) ? a.facing : null])
+  return JSON.stringify([
+    film.columns, film.rows, film.surface, ground.pitch, ground.relief,
+    lighting.level, lighting.ambient, lighting.dim, bodies,
+    field.emitters.map(({ source, carrier, origin, feet }) => [source, carrier, origin, feet]),
+    lights, offsets && [...offsets], [...cold], film.windows, film.decorations,
+  ])
+}
+
 // Traverse cell boundaries between two continuous positions. The far side
 // of a door is visible only to rays which passed through the aperture.
 function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: number, x: number, y: number) {

@@ -1,3 +1,4 @@
+import { navigateTo, routePath } from '../navigation'
 import type { MouseEvent } from 'react'
 import type { PlayerCreatureUse } from '@vagabond/domain/player-creatures'
 
@@ -50,18 +51,15 @@ export function gmLibraryRoute(page: string): { category: GmLibraryPage; entry?:
 }
 
 export function gmLibraryHref(category: GmLibraryPage, entry?: string) {
-  return `#${gmLibraryPages[category]}${entry ? `/${entry}` : ''}`
+  return routePath(gmLibraryPages[category] + (entry ? '/' + entry : ''))
 }
 
 export function openGmLibraryEntry(href: string) {
-  if (window.location.hash === href) return
-  const oldURL = window.location.href
-  window.history.pushState({ gmLibraryEntry: href }, '', href)
-  window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: window.location.href }))
+  navigateTo(href, false, { gmLibraryEntry: href })
 }
 
 export function followGmLibraryEntry(event: MouseEvent<HTMLAnchorElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   event.preventDefault()
-  openGmLibraryEntry(event.currentTarget.hash)
+  openGmLibraryEntry(event.currentTarget.pathname)
 }

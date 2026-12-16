@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { GmEmission } from './GmEmission'
 import type { Emission } from './gm-emission'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
@@ -143,10 +144,14 @@ export function wallWindows(layout:ReturnType<typeof masonryLayout>,tokens:Mason
 }
 
 
-export function GmMasonry({ emission, layout, id, point, pitch = 1, focus = [], bar }: {
+export function GmMasonry({ panels, emission, layout, id, point, pitch = 1, focus = [], bar }: {
+  panels?: ReadonlyMap<string, string>
   emission?:ReadonlyMap<number,Emission>
   layout: ReturnType<typeof masonryLayout>; id: number; point: GmPoint; pitch?: number; focus?: GmPoint[]; bar?: GmPoint
 }) {
+  const panel = (x: number, y: number) => ({
+    '--gm-shade': panels?.get(Math.floor(x) + ',' + Math.floor(y)),
+  } as CSSProperties)
   const piece = layout.pieces.get(id)
   if (!piece) return null
   const { occupied } = layout
@@ -191,7 +196,7 @@ export function GmMasonry({ emission, layout, id, point, pitch = 1, focus = [], 
     // Fill the top of solid wings with their continuous material.
     // Only the last exposed course needs a sill or end posts.
     if (deep(0)) return <span key={x+','+y} className="gm-wall-core" aria-hidden="true"
-      style={{...style,backgroundImage:'url("/environment/'+(layout.masonry?'bedrock':'wood')+'.png")',
+      style={{...style,...panel(col,row),backgroundImage:'url("/environment/'+(layout.masonry?'bedrock':'wood')+'.png")',
         backgroundPosition:cells(-col)+' '+cells(-row*pitch)}}/>
     const first = !side && (!exposed(-1)||deep(-1))
     if (!first && !startRail && !corner) return null
@@ -200,13 +205,13 @@ export function GmMasonry({ emission, layout, id, point, pitch = 1, focus = [], 
       data-section={side ? 'side' : rear ? 'rear' : 'low'}
       data-corner={corner || undefined} data-inset={inset || undefined} data-east={inset && !joins(1,0) || undefined}
       data-junction={corner && joins(0,-1) && joins(0,1) || undefined}
-      style={inset && !first ? { ...style, zIndex: style.zIndex + 1 } : style}>
+      style={{ ...style, ...panel(col,row), zIndex: style.zIndex + (inset && !first ? 1 : 0) }}>
       {side && Array.from({length:sections}, (_,i) =>
         <img key={i} alt="" data-obscures={obscures(1,1)} src={layout.masonry?'/environment/cap.png':'/environment/oak-side.png'}
-          style={{ top: cells((i*rail/sections - .04)*pitch), height: cells((rail/sections + .2)*pitch) }} />)}
+          style={{ ...panel(col, row+(i+.5)*rail/sections), top: cells((i*rail/sections - .04)*pitch), height: cells((rail/sections + .2)*pitch) }} />)}
       {first && Array.from({length:count}, (_,i) => {
         const owner=layout.owners.get(Math.floor(col+(i+.5)*span)+','+row)??id
-        const paneStyle={ left: cells(i*span), width: `calc(${cells(span)} + 1px)` }
+        const paneStyle={ ...panel(col+(i+.5)*span, row), left: cells(i*span), width: `calc(${cells(span)} + 1px)` }
         const faded=obscures(span,rear ? 3 : 1,i*span)
         return [
           <img key={i} alt="" data-obscures={faded} src={`/environment/${image(i)}.png`} style={paneStyle} />,
@@ -235,7 +240,7 @@ export function GmMasonry({ emission, layout, id, point, pitch = 1, focus = [], 
     ].filter(Boolean).join(' ') : undefined
     return <span key={x + ',' + y} aria-hidden="true" className="gm-masonry" data-piece={tile} data-side={side || undefined}
       data-wide={tile === 'arch' && piece.points.some(p => p.x > 0) || undefined} data-joins={joins}
-      style={{ left: cells(x), top: cells(y * pitch), zIndex: sceneDepth(row, 1, 'object') }}>
+      style={{ ...panel(col,row), left: cells(x), top: cells(y * pitch), zIndex: sceneDepth(row, 1, 'object') }}>
       <img alt="" draggable={false} src={`/environment/${tile}.png`} />
     </span>
   })}</>

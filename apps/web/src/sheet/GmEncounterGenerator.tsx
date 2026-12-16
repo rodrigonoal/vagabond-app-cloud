@@ -1,3 +1,4 @@
+import { localTable } from '../navigation'
 import { discoveryOdds, generateDiscoveries, normalDiscoveries } from '@vagabond/domain/gm-discoveries'
 import { gmLayerSeed } from '@vagabond/domain/gm-generation-random'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -16,7 +17,7 @@ import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-move
 import { gmLimits } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmHero, GmToken } from '@vagabond/domain/gm-table'
 import type { GmTacticalDraftRequest, GmTacticalDraftResult } from '@vagabond/domain/gm-tactical-draft'
-import { GmOffline, localTable } from './GmOffline'
+import { GmOffline } from './GmOffline'
 import { cloud } from '../cloud/api'
 import { GmAvatar, heroLabel } from './GmParticipants'
 import { GmMap } from './GmMap'

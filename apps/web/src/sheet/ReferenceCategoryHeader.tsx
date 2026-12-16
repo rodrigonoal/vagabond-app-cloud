@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { useId, useState } from 'react'
 import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
@@ -23,7 +24,7 @@ export function ReferenceCategoryHeader({ catalog }: { catalog: ReferenceCatalog
     <nav className="reference-nav" aria-label={t('Catálogos de regras', 'Rules catalogs')}>
       {referenceCatalogs.map((page) => {
         const Icon = icons[page]
-        return <Button key={page} component="a" href={`#${referencePages[page]}`} disableElevation data-catalog={page}
+        return <Button key={page} component="a" href={routePath(referencePages[page])} disableElevation data-catalog={page}
           variant={catalog === page ? 'contained' : 'text'} aria-current={catalog === page ? 'page' : undefined}
           startIcon={<Icon size={16} aria-hidden="true" />}>
           {t(...referenceLabels[page])}
@@ -60,7 +61,7 @@ function CompactCategoryHeader({ catalog }: { catalog: ReferenceCatalog }) {
       {referenceCatalogs.map((page) => {
         const Icon = icons[page]
         const selected = catalog === page
-        return <MenuItem key={page} component="a" href={`#${referencePages[page]}`} selected={selected} data-catalog={page}
+        return <MenuItem key={page} component="a" href={routePath(referencePages[page])} selected={selected} data-catalog={page}
           aria-current={selected ? 'page' : undefined} onClick={close}>
           <Icon size={18} aria-hidden="true" />
           <span>{t(...referenceLabels[page])}</span>

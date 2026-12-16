@@ -81,7 +81,7 @@ test('mantém a navegação da Referência enxuta e bilíngue a 320 px', async (
   await expect(menu.getByRole('menuitem', { name: 'Bestiário', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(menu).toBeHidden()
-  await expect(page).toHaveURL(/#referencia-bestiario$/)
+  await expect(page).toHaveURL(/\/referencia-bestiario$/)
   await expect(page.getByRole('main')).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Bestiário', exact: true, level: 1 })).toBeVisible()
   await switchNavigationLanguage(page)
@@ -116,7 +116,7 @@ test('troca o seletor de categorias pelas abas sem mudar de página', async ({ p
   await page.setViewportSize({ width: 769, height: 800 })
   await expect(menu).toBeHidden()
   await expect(trigger).toHaveCount(0)
-  await expect(page).toHaveURL(/#referencia-talentos$/)
+  await expect(page).toHaveURL(/\/referencia-talentos$/)
   const tabs = page.getByRole('navigation', { name: 'Catálogos de regras', exact: true })
   await expect(tabs.getByRole('link')).toHaveCount(6)
   await expect(tabs.getByRole('link', { name: 'Habilidades Gerais', exact: true })).toHaveAttribute('aria-current', 'page')
@@ -259,7 +259,7 @@ test('consulta Metamorfose na ficha e confirma o inventário sem consulta de rel
   await inventory.locator('summary').first().click()
   await expect(inventory.getByText('Consultar uma relíquia', { exact: true })).toHaveCount(0)
   await expect(inventory.getByRole('combobox', { name: 'Relíquia', exact: true })).toHaveCount(0)
-  await expect(page).toHaveURL(/#ficha$|\/$/)
+  await expect(page).toHaveURL(/\/ficha$|\/$/)
 })
 
 test('mantém a busca de cada catálogo sem oferecer busca global', async ({ page }) => {
@@ -400,12 +400,12 @@ test('usa resumos curtos na criação e mostra o texto completo na referência',
   await expect(page.getByRole('dialog', { name: 'Anão' }).getByText(/vontades de ferro, línguas de prata e corações de ouro/)).toBeVisible()
 })
 
-test('usa o mesmo desenho do Dúplice na Referência e no mapa, com a cor da classe', async ({ context, page }) => {
+test('mantém o símbolo do Dúplice na Referência e a miniatura com cor da classe no mapa', async ({ context, page }) => {
   await enableGmAccount(context)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#referencia-ancestralidades')
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Dúplice', exact: true }) })
-  const referenceIcon = await card.locator('.reference-marker-ancestry svg').innerHTML()
+  await expect(card.locator('.reference-marker-ancestry svg')).toBeVisible()
 
   await page.goto('/#gm')
   const roster = page.getByRole('region', { name: 'Protagonistas' })
@@ -426,5 +426,8 @@ test('usa o mesmo desenho do Dúplice na Referência e no mapa, com a cor da cla
   await grid.click({ position: { x: 1.5 * cell, y: 1.5 * cell } })
   const token = grid.locator('.gm-marker').filter({ hasText: 'Faísca' })
   await expect(token).toHaveAttribute('data-color', 'ocher')
-  expect(await token.locator(':scope > svg').innerHTML()).toBe(referenceIcon)
+  const miniature = token.locator('canvas.pixel-sprite')
+  await expect(miniature).toBeVisible()
+  expect(await miniature.evaluate((c: HTMLCanvasElement) =>
+    c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some(channel => channel > 0))).toBe(true)
 })

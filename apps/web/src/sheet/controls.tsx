@@ -1,3 +1,4 @@
+import { navigateTo, routePath } from '../navigation'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   Activity, Backpack, Check, Dices, FlaskConical, Footprints, Gauge, IdCard, Minus, NotebookPen, Plus,
@@ -187,7 +188,7 @@ export function SectionJump({ label, links, updateLocation = true, renderLink }:
       if (section instanceof HTMLDetailsElement) section.open = true
       const target = section.querySelector<HTMLElement>('h2, :scope > summary') ?? section
       if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1
-      if (updateLocation) window.location.hash = id
+      if (updateLocation) navigateTo(routePath(id))
       requestAnimationFrame(() => {
         target.focus({ preventScroll: true })
         section.scrollIntoView()

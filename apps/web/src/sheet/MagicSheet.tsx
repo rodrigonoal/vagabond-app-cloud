@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { alchemyRules, castingLimitReference, castingRules, deliveries, trinketRules, trinketSuggestions } from '@vagabond/rulebook/magic'
 import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTrinketRules, englishTrinketSuggestions } from '@vagabond/rulebook/magic-en'
@@ -141,7 +142,7 @@ export function Alchemy({ state, sheet, change }: SheetProps) {
   const knownFormulas = sheet.formulas.filter(({ id }) => !chosen.has(id))
   return <EditorSection id="alquimia" issues={sheet.issues} title={t('Fórmulas alquímicas', 'Alchemical formulas')}
     lead={count ? `${count} ${t('escolhas restantes', 'choices remaining')}` : undefined}>
-    <p id="formula-limit" className="quiet">{t('Valor máximo por fórmula', 'Maximum value per formula')} · {money(sheet.maxPrice, english)} · <a href={`#${referencePages.alchemy}`}>{t('Consultar alquimia', 'Browse alchemy')}</a></p>
+    <p id="formula-limit" className="quiet">{t('Valor máximo por fórmula', 'Maximum value per formula')} · {money(sheet.maxPrice, english)} · <a href={routePath(referencePages.alchemy)}>{t('Consultar alquimia', 'Browse alchemy')}</a></p>
     {sheet.craftLimit !== null && <p className="quiet">{t('Valor que Ofício permite fabricar por Jornada', 'Value Craft can make per Shift')} · {money(sheet.craftLimit, english)}</p>}
     <div className="choice-list formula-picker" id="formulas">{Array.from({ length: sheet.maxFormulas }, (_, index) => {
       const value = state.formulas[index] ?? ''

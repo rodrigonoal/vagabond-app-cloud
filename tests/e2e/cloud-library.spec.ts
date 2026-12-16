@@ -167,7 +167,7 @@ test('limits the GM views to admins and keeps mobile navigation behind the hambu
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#gm')
-  await expect(page).toHaveURL(/#ficha$/, { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/ficha$/, { timeout: 15_000 })
   const nav = page.getByRole('navigation', { name: 'Navegação principal' })
   await expect(nav).toBeHidden()
   await openNavigation(page)
@@ -178,7 +178,7 @@ test('limits the GM views to admins and keeps mobile navigation behind the hambu
   await login.getByRole('button', { name: 'Entrar', exact: true }).click()
   await expect(nav.getByRole('link', { name: 'Heróis', exact: true })).toBeVisible()
   await page.goto('/#gm-referencia-tabelas')
-  await expect(page).toHaveURL(/#ficha$/)
+  await expect(page).toHaveURL(/\/ficha$/)
   await page.goto('/#gm-guia/aventuras')
   await expect(page.getByRole('heading', { name: 'Guia do Jogador', level: 1 })).toBeVisible()
   await expect(page.getByText('Conduzir a sessão', { exact: true })).toHaveCount(0)
@@ -572,7 +572,7 @@ test('recovers account drafts after an involuntary session loss and clears them 
   const draftNotes = 'Anotação pendente antes da expiração'
   await notes.fill(draftNotes)
   await updateSession(false)
-  await expect(page).toHaveURL(/#ficha$/)
+  await expect(page).toHaveURL(/\/ficha$/)
   await expect(page.locator('#gm').getByText(campaign.name, { exact: true })).toHaveCount(0)
 
   await openLogin(page)

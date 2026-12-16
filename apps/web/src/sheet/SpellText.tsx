@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { Clock, Sparkles, TrendingUp } from 'lucide-react'
 import { GuideRuleText } from './GuidePresentation'
 import { glossary } from '@vagabond/rulebook/glossary'
@@ -44,7 +45,7 @@ export function SpellText({ entry, showDamage = true, editorial = false }: { ent
     {rules.filter(({ show }) => show).map(({ heading, text }) => editorial
       ? <GuideRuleText key={heading} english={english} compact paragraph={{ heading, text }} />
       : <div key={heading} className="hint"><MechanicalParagraphs text={text} /></div>)}
-    {entry.id === 'polymorph' && <p><a href={`#${creatureReferencePages.druid}`}>
+    {entry.id === 'polymorph' && <p><a href={routePath(creatureReferencePages.druid)}>
       {t('Ver formas de Metamorfose', 'See Polymorph forms')}</a></p>}
     {entry.homebrew ? <HomebrewPerkMarker /> : <BookPages pages={[entry.page]} />}
   </div>

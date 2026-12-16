@@ -1,3 +1,4 @@
+import { routePath } from '../navigation'
 import { useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
@@ -302,7 +303,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
       indicator: <PerkPurposeIcons entry={perk.entry} source />,
       group: groupOrder[perk.group],
       visibility: perk.visibility,
-      related: perk.creatureUse && <p><a href={`#${creatureReferencePages[perk.creatureUse]}`}>{t('Ver criaturas elegíveis', 'See eligible creatures')}</a></p>,
+      related: perk.creatureUse && <p><a href={routePath(creatureReferencePages[perk.creatureUse])}>{t('Ver criaturas elegíveis', 'See eligible creatures')}</a></p>,
       sortLevel: perk.group === 'class' ? (perk.level ?? 1) : 0 })),
   ].sort((a, b) => a.group - b.group || a.sortLevel - b.sortLevel || a.name.localeCompare(b.name, language))
   const overrides = state.tracking?.perkVisibility

@@ -1,3 +1,4 @@
+import { localTable } from '../navigation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import Drawer from '@mui/material/Drawer'
@@ -83,7 +84,7 @@ export function SiteHeader({ compact, stacked, open, onOpenChange, links, prefer
   const controls = <>
     <nav id="site-navigation" className="main-nav" aria-label={t('Navegação principal', 'Main navigation')} onClick={followLink}>
       {discovered && <a className={justDiscovered ? 'league-discovered-link' : undefined}
-        href={`./liga-ruinosa/index.html${language === 'en' ? '?lang=en' : ''}`}>
+        href={`/liga-ruinosa/index.html${language === 'en' ? '?lang=en' : ''}${localTable ? language === 'en' ? '&local=1' : '?local=1' : ''}`}>
         <Swords size={16} aria-hidden="true" />{t('Liga Ruinosa', 'Ruinous League')}
       </a>}
       {links}

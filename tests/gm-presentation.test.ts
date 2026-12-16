@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   gmPresentationHash, gmPresentationId, initialGmPresentationSettings, isPresentationMessage,
-  presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
+  applyPresentationUpdate, samePublicDrawing, presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
 } from '@vagabond/domain/gm-presentation'
 import type { PresentationFrame } from '@vagabond/domain/gm-presentation'
 import { party } from './fixtures/gm-expedition'
@@ -176,6 +176,41 @@ describe('projeção pública da Mesa', () => {
     })
     expect(isPresentationMessage({ type: 'scene', revision: 1, scene: null })).toBe(false)
     expect(isPresentationMessage({ type: 'alive', revision: -1 })).toBe(false)
+  })
+
+  it('aplica só as mudanças públicas e exige a revisão correta para reaproveitar a cena', () => {
+    const { encounter, table } = presentationFixture()
+    const frame = (revision: number): PresentationFrame => ({ type: 'scene', revision,
+      scene: projectGmScene({ encounter, heroes: table.heroes }, { ...initialGmPresentationSettings, background: false }, 'pt') })
+    const before = frame(3)
+    encounter.enemies[0].hp = 3
+    encounter.enemies[0].notes = 'PRIVATE'
+    const after = frame(4)
+    const update = structuredClone(presentationUpdate(before, after))
+    expect(isPresentationMessage(update)).toBe(true)
+    expect(update.type).toBe('patch')
+    expect(isPresentationMessage({ ...update, baseRevision: 4 })).toBe(false)
+    expect(isPresentationMessage({ ...update, scene: { ...update.scene, camera: { zoom: Infinity } } })).toBe(false)
+    expect(isPresentationMessage({ ...update, scene: { tokens: [{}] } })).toBe(false)
+    expect(isPresentationMessage({ ...update, scene: { tokens: [
+      { ...update.scene.tokens[0], health: { points: { current: 3, max: 5 } } },
+    ] } })).toBe(false)
+    expect(update.scene.tokens).toHaveLength(1)
+    expect(JSON.stringify(update)).not.toContain('PRIVATE')
+    expect(applyPresentationUpdate(before.scene, 2, update)).toBeUndefined()
+    const result = applyPresentationUpdate(before.scene, 3, update)!
+    expect(result).toEqual(after.scene)
+    expect(samePublicDrawing(before.scene.tokens, result.tokens)).toBe(true)
+    const moved = frame(5)
+    moved.scene.tokens[0].x++
+    expect(samePublicDrawing(result.tokens, moved.scene.tokens)).toBe(false)
+    const hidden = frame(6)
+    hidden.scene.tokens.pop()
+    expect(presentationUpdate(moved, hidden)).toBe(hidden)
+    const camera = { ...hidden, revision: 7, scene: { ...hidden.scene, camera: { zoom: 2, centerX: .5, centerY: .5 } } }
+    const pan = presentationUpdate(hidden, camera)
+    expect(pan.scene.tokens).toHaveLength(0)
+    expect(applyPresentationUpdate(hidden.scene, 6, pan)?.tokens).toBe(hidden.scene.tokens)
   })
 
   it('reaproveita a imagem inalterada em atualizações e envia a nova calibração inteira', () => {

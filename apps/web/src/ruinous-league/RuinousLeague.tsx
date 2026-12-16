@@ -41,6 +41,8 @@ const preparationSupplies = ['rations', 'waterskin', 'torch-basic', 'lockpick', 
 const LeagueCombat = lazy(() => import('./LeagueCombat'))
 const LeagueExploration = lazy(() => import('./LeagueExploration'))
 
+export const leagueSheetPath = new URLSearchParams(location.search).has('local') ? '/mesa-local/ficha' : '/ficha'
+
 export function RuinousLeague({ draft, title, offline }: {
   draft?: Decisions; title: string; offline?: 'pending' | 'ready' | 'unavailable'
 }) {
@@ -256,7 +258,7 @@ export function RuinousLeague({ draft, title, offline }: {
         </Button>}
         <ImportBackup replace={false} validate={({ character, state }) => eligiblePartyHero(state, character) ? undefined : heroEligibility}
           onImport={({ state }) => addHero(state)} />
-        <Button component="a" href="../#ficha">{t('Abrir criador de ficha', 'Open character builder')}</Button>
+        <Button component="a" href={leagueSheetPath}>{t('Abrir criador de ficha', 'Open character builder')}</Button>
       </div>}
       {saved.raw !== null && <Button className="league-delete" onClick={() => setConfirmDelete(true)}
         startIcon={<Trash2 size={16} aria-hidden="true" />}>

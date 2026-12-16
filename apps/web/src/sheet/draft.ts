@@ -1,17 +1,19 @@
 import { initialDecisions } from '@vagabond/domain/choices'
+import { localRecord } from '../storage/local-record'
 import type { Decisions } from '@vagabond/domain/choices'
 import { decodeDraftChoices, materializeAlpha4Perks, removeRetiredHomebrew } from '@vagabond/domain/decisions-codec'
 
 const key = 'vagabond-character-draft'
+export const characterRecord = () => localRecord(key)
 export const initialDraft: Decisions = { ...initialDecisions, pack: 'basic', backpack: 'backpack' }
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 type DraftIssue = 'unreadable' | 'version' | 'unavailable'
 
-export function loadDraft(): { state: Decisions; issue?: DraftIssue } {
+export function loadDraft(recordSource = characterRecord()): { state: Decisions; issue?: DraftIssue } {
   let contents: string | null
-  try { contents = localStorage.getItem(key) } catch {
+  try { contents = recordSource.read() } catch {
     return { state: initialDraft, issue: 'unavailable' }
   }
   if (contents === null) return { state: initialDraft }
@@ -30,10 +32,11 @@ export function readDraft(): Decisions {
   return loadDraft().state
 }
 
-export function writeDraft(choices: Decisions) {
+export function writeDraft(choices: Decisions, target?: ReturnType<typeof characterRecord>) {
   try {
-    if (choices === initialDraft) localStorage.removeItem(key)
-    else localStorage.setItem(key, JSON.stringify({ version: 3, choices }))
+    const record = target ?? characterRecord()
+    if (!target) record.read()
+    record.write(choices === initialDraft ? null : JSON.stringify({ version: 3, choices }))
     return true
   } catch {
     return false

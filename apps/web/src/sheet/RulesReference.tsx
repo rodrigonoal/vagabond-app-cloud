@@ -1,3 +1,4 @@
+import { routeName, subscribeRoute } from '../navigation'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { creatureTypeMarker } from './identity-icons'
 import { useEffect, useId, useState } from 'react'
@@ -180,7 +181,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const [spellFilters, setSpellFilters] = useState(defaultSpellFilters)
   const [perkFilters, setPerkFilters] = useState(defaultPerkFilters)
   const [alchemyFilters, setAlchemyFilters] = useState(defaultAlchemyFilters)
-  const [creatureUse, setCreatureUse] = useState<BestiaryUse>(() => bestiaryUseForPage(window.location.hash.slice(1)) ?? 'druid')
+  const [creatureUse, setCreatureUse] = useState<BestiaryUse>(() => bestiaryUseForPage(routeName()) ?? 'druid')
   const [hitDice, setHitDice] = useState('')
   const [homebrewFilters, setHomebrewFilters] = useState<Partial<Record<ReferenceCatalog, string>>>({})
   const homebrew = homebrewFilters[catalog] ?? ''
@@ -196,14 +197,13 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   useEffect(() => { setShowFilters(false) }, [catalog])
   useEffect(() => {
     const selectLinkedUse = () => {
-      const use = bestiaryUseForPage(window.location.hash.slice(1))
+      const use = bestiaryUseForPage(routeName())
       if (!use) return
       setCreatureUse(use)
       setHitDice('')
       setQueries((current) => ({ ...current, bestiary: '' }))
     }
-    window.addEventListener('hashchange', selectLinkedUse)
-    return () => window.removeEventListener('hashchange', selectLinkedUse)
+    return subscribeRoute(selectLinkedUse)
   }, [])
   const searchLabel = {
     spells: t('Buscar feitiços', 'Search spells'),

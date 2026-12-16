@@ -172,7 +172,12 @@ test('apresentação permite consultar somente o terreno publicado', async ({ pa
   await expect(view.locator('.gm-public-marker[data-semantic="obstacle"]')).toHaveCount(0)
   await expect(view.getByRole('img', { name: /Parede secreta|Pilar privado/ })).toHaveCount(0)
   await view.getByRole('button', { name: 'Inspecionar mapa', exact: true }).click()
-  await view.getByRole('img', { name: 'Muro público' }).click()
+  // The public map resolves a projected cell, including the transparent
+  // parts of a wall. Use the actual pointer position on the play surface.
+  const wall = view.getByRole('img', { name: 'Muro público' })
+  await expect(wall).toBeVisible()
+  const rect = (await wall.boundingBox())!
+  await view.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2)
   await expect(view.getByRole('region', { name: 'Inspetor do mapa' }).getByText(/Passagem bloqueada/)).toBeVisible()
 })
 

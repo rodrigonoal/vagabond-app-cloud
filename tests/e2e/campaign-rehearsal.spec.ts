@@ -112,6 +112,7 @@ test('rehearses a legacy campaign restore through the browser, API, database and
   const storageTimings: { method: string; ms: number }[] = []
   let originalBytes = 0
   let portableBackupBytes = 0
+  const timings: { processing: number; total: number }[] = []
   const originalFetch = globalThis.fetch
   // PGlite exposes a single PostgreSQL session to the SQL fixture and socket clients.
   let pendingApi = Promise.resolve()
@@ -183,12 +184,20 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     }
     if (!artifact) {
       await context.route(app.origin + '/api/v1/**', async (route) => {
+        const started = performance.now()
         const request = route.request()
         const input = new Request(request.url(), {
           method: request.method(), headers: await request.allHeaders(), body: request.postDataBuffer(),
         })
-        const response = await dispatchApi(() => handleRequest(input, identity!.environment))
+        let processing = 0
+        const response = await dispatchApi(async () => {
+          const start = performance.now()
+          const result = await handleRequest(input, identity!.environment)
+          processing = performance.now() - start
+          return result
+        })
         await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) })
+        timings.push({ processing, total: performance.now() - started })
       })
     }
     const cors = {
@@ -501,6 +510,7 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     await playerPage.getByRole('button', { name: 'Editar', exact: true }).click()
     await playerPage.getByRole('button', { name: 'Adicionar retrato', exact: true }).click()
     const portrait = playerPage.getByRole('dialog', { name: /^Retrato do personagem$/i })
+    await portrait.getByRole('button', { name: 'Imagem', exact: true }).click()
     await portrait.getByLabel('Arquivo de retrato').setInputFiles({ name: 'Retrato.png', mimeType: 'image/png', buffer: portraitFile })
     await expect(portrait.getByRole('img', { name: 'Prévia do retrato' })).toBeVisible()
     await portrait.getByRole('button', { name: 'Salvar retrato', exact: true }).click()
@@ -579,6 +589,9 @@ test('rehearses a legacy campaign restore through the browser, API, database and
         { intervals: [110_000, 10_000, 5_000], timeout: 140_000 }).toBe(false)
       expect((await readSignedObject(signedTemporary!.url)).ok).toBe(false)
     }
+    if (timings.length) await test.info().attach('isolated-api-ms', {
+      contentType: 'application/json', body: Buffer.from(JSON.stringify(timings)),
+    })
     console.log(JSON.stringify({ backend: hostedUrl ? 'managed preview' : artifact ? artifact.metadata.runtime : 'source',
       archiveCheckpoints: archives.length, encounters: final.desk.encounters.length, protagonists: restored.heroes.length,
       distinctMaps: encounteredImages.size, verifiedImageUses: restored.sessions.flatMap(({ encounters }) => encounters).filter(({ underlay }) => underlay).length,

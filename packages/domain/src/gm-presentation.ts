@@ -202,10 +202,18 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
   }
 }
 
+// Projected scenes consist only of plain records, arrays and primitives.
+// Avoid allocating two serialized copies of the map on every edit.
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => sameValue(v, b[i]))
+  if (!record(a) || !record(b)) return false
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(k => Object.hasOwn(b, k) && sameValue(a[k], b[k]))
+}
+
 export function sameGmScene(previous: GmPublicScene, next: GmPublicScene) {
-  const { background: before, ...beforeScene } = previous
-  const { background: after, ...afterScene } = next
-  return sameBackground(before, after) && JSON.stringify(beforeScene) === JSON.stringify(afterScene)
+  return sameValue(previous, next)
 }
 
 function sameBackground(before: GmPublicScene['background'], after: GmPublicScene['background']) {
@@ -223,14 +231,50 @@ export function createGmPresentationId() {
 
 export type PresentationRequest = { type: 'request'; revision: number }
 export type PresentationFrame = { type: 'scene'; revision: number; scene: GmPublicScene; baseRevision?: number }
+type PresentationPatch = {
+  type: 'patch'; revision: number; baseRevision: number
+  scene: Pick<GmPublicScene, 'tokens' | 'camera'>
+}
 export type PresentationMessage =
   | PresentationFrame
+  | PresentationPatch
   | { type: 'alive' | 'closed'; revision: number }
 
-export function presentationUpdate(previous: PresentationFrame | undefined, next: PresentationFrame): PresentationFrame {
-  if (!previous || !next.scene.background || !sameBackground(previous.scene.background, next.scene.background)) return next
+export function presentationUpdate(previous: PresentationFrame | undefined, next: PresentationFrame): PresentationFrame | PresentationPatch {
+  if (!previous || !sameBackground(previous.scene.background, next.scene.background)) return next
+  if (!next.scene.background) {
+    const { tokens: before, camera: _camera, ...oldMap } = previous.scene
+    const { tokens, camera, ...map } = next.scene
+    // Hiding, revealing or reordering pieces always replaces the full public scene.
+    if (before.length !== tokens.length || !sameValue(oldMap, map) ||
+        !tokens.every((token, i) => token.id === before[i].id)) return next
+    return { type: 'patch', revision: next.revision, baseRevision: previous.revision,
+      scene: { camera, tokens: tokens.filter((token, i) => !sameValue(token, before[i])) } }
+  }
   const { background: _reused, ...scene } = next.scene
   return { ...next, scene, baseRevision: previous.revision }
+}
+
+export function applyPresentationUpdate(previous: GmPublicScene | undefined, seen: number, update: PresentationFrame | PresentationPatch) {
+  if (update.baseRevision !== undefined && (!previous || seen !== update.baseRevision)) return
+  if (update.type === 'scene') return update.baseRevision === undefined ? update.scene : { ...update.scene, background: previous?.background }
+  if (!previous) return
+  const changes = new Map(update.scene.tokens.map(t => [t.id, t]))
+  if (changes.size !== update.scene.tokens.length) return
+  const tokens = changes.size ? previous.tokens.map(token => {
+    const replacement = changes.get(token.id)
+    if (!replacement) return token
+    changes.delete(token.id)
+    return sameValue(token.sprite, replacement.sprite) && token.sprite ? { ...replacement, sprite: token.sprite } : replacement
+  }) : previous.tokens
+  if (changes.size) return
+  return { ...previous, tokens, camera: update.scene.camera }
+}
+
+export function samePublicDrawing(before: PublicToken[], after: PublicToken[]) {
+  if (before === after) return true
+  const geometry = ({ health, ...rest }: PublicToken) => rest
+  return before.length === after.length && after.every((t, i) => before[i] === t || sameValue(geometry(before[i]), geometry(t)))
 }
 
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -244,18 +288,10 @@ export function isPresentationRequest(value: unknown): value is PresentationRequ
 }
 
 import {validRelief,validLighting} from './gm-relief'
-export function isPresentationMessage(value: unknown): value is PresentationMessage {
-  if (!record(value) || !nonNegativeInteger(value.revision)) return false
-  if (value.type === 'alive' || value.type === 'closed') return true
-  return value.type === 'scene' && record(value.scene) && record(value.scene.grid)
-    && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
-    && (value.scene.language === 'pt' || value.scene.language === 'en')
-    && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')
-    && (value.scene.diorama === undefined || typeof value.scene.diorama === 'boolean')
-    && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))
-    && (value.scene.relief===undefined||validRelief(value.scene.relief,value.scene.grid.columns,value.scene.grid.rows))
-    && (value.scene.surface === undefined || gmSurfaces.includes(value.scene.surface as NonNullable<GmEncounter['surface']>))
-    && Array.isArray(value.scene.tokens) && value.scene.tokens.length <= gmLimits.tokens && value.scene.tokens.every((token) => record(token) &&
+function validPublicTokens(tokens: unknown) {
+  return Array.isArray(tokens) && tokens.length <= gmLimits.tokens && tokens.every((token) => record(token) &&
+      nonNegativeInteger(token.id) && point(token) && typeof token.label === 'boolean' &&
+      (token.kind === 'hero' || token.kind === 'marker' || token.kind === 'object') &&
       (token.windowLight===undefined||token.kind==='object'&&typeof token.windowLight==='boolean') &&
       (token.lights===undefined||validSources(token.lights)&&token.lights.every(s=>s.on&&!s.slot)) &&
       [token.width, token.height].every(side => side === undefined || nonNegativeInteger(side) && side >= 1 && side <= gmLimits.maxGrid) &&
@@ -273,6 +309,28 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       (token.surface === undefined || token.kind === 'object' && gmSurfaces.some(id => token.surface === id)) &&
       (token.terrain === undefined || token.kind === 'object' && gmTerrainTypes.some((type) => type === token.terrain)) &&
       (token.mapRole === undefined || token.kind === 'object' && gmMapRoles.some((role) => role === token.mapRole)))
+}
+
+function validCamera(camera: unknown) {
+  return camera === undefined || record(camera) && typeof camera.zoom === 'number' && camera.zoom > 0 &&
+    [camera.zoom, camera.centerX, camera.centerY].every(Number.isFinite)
+}
+
+export function isPresentationMessage(value: unknown): value is PresentationMessage {
+  if (!record(value) || !nonNegativeInteger(value.revision)) return false
+  if (value.type === 'alive' || value.type === 'closed') return true
+  if (!record(value.scene) || !validCamera(value.scene.camera)) return false
+  if (value.type === 'patch') return nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision
+    && validPublicTokens(value.scene.tokens)
+  return value.type === 'scene' && record(value.scene.grid)
+    && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
+    && (value.scene.language === 'pt' || value.scene.language === 'en')
+    && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')
+    && (value.scene.diorama === undefined || typeof value.scene.diorama === 'boolean')
+    && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))
+    && (value.scene.relief===undefined||validRelief(value.scene.relief,value.scene.grid.columns,value.scene.grid.rows))
+    && (value.scene.surface === undefined || gmSurfaces.includes(value.scene.surface as NonNullable<GmEncounter['surface']>))
+    && validPublicTokens(value.scene.tokens)
     && (value.scene.discoveries === undefined || Array.isArray(value.scene.discoveries) && value.scene.discoveries.every(d =>
       record(d) && point(d) && nonNegativeInteger(d.width) && nonNegativeInteger(d.height) && typeof d.title === 'string'
       && (d.kind === 'item' || d.kind === 'treasure' || d.kind === 'trap')))

@@ -1,3 +1,4 @@
+import { routeName, subscribeRoute, routePath } from '../navigation'
 import { memo, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { LibraryBig, List, Search, X } from 'lucide-react'
@@ -58,12 +59,11 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden, extend }: {
   useEffect(() => {
     if (hidden) return
     const updateCategory = () => {
-      const target = document.getElementById(window.location.hash.slice(1))?.closest('.guide-category')
+      const target = document.getElementById(routeName())?.closest('.guide-category')
       setActiveCategory(target && guide.current?.contains(target) ? target.id : '')
     }
     updateCategory()
-    window.addEventListener('hashchange', updateCategory)
-    return () => window.removeEventListener('hashchange', updateCategory)
+    return subscribeRoute(updateCategory)
   }, [hidden, query])
   const currentCategory = links.some(([id]) => id === activeCategory) ? activeCategory : links[0]?.[0]
   const categories = [
@@ -92,7 +92,7 @@ export const PlayerGuide = memo(function PlayerGuide({ hidden, extend }: {
     <div className="guide-grid">
       {links.length > 0 && <nav className="guide-index" aria-label={t('Categorias do guia', 'Guide categories')}>
         <p><List size={17} aria-hidden="true" /> {t('Categorias', 'Categories')}</p>
-        {links.map(([id, title]) => <a key={id} style={guideChapterStyle(id)} href={`#${id}`} aria-current={id === currentCategory ? 'location' : undefined}><GuideChapterIcon id={id} />{title}</a>)}
+        {links.map(([id, title]) => <a key={id} style={guideChapterStyle(id)} href={routePath(id)} aria-current={id === currentCategory ? 'location' : undefined}><GuideChapterIcon id={id} />{title}</a>)}
       </nav>}
       <div className="guide-reading">
         <div className="guide-tools">

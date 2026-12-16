@@ -1,4 +1,5 @@
 import { GmLightIcons } from './GmLightIcons'
+import { surfaceGradient, surfaceHighlights } from './gm-surface-light'
 import { memo, useMemo, useId } from 'react'
 import { castsShadow, reflective } from './gm-environment-materials'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
@@ -53,7 +54,7 @@ const grades: Record<GmLighting['profile'], [string, string, string]> = {
   station: ['#ffe398', '#604c57', '#322541'],
 }
 const trees = new Set(['oak', 'pine', 'snow-pine', 'mangrove', 'canopy'])
-type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east'> & { heroId?: number }
+type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east' | 'mapRole'> & { heroId?: number }
 export function useIllumination(
   columns: number,
   rows: number,
@@ -66,6 +67,7 @@ export function useIllumination(
   profiles?: ReadonlyMap<number, string | undefined>,
 ) {
   const ambient = lighting?.ambient ?? 'lit'
+  const filterId = useId().replace(/:/g, '')
   return useMemo(() => {
     const hands = new Map<number, HandLight>()
     const actors = tokens.map((t) => {
@@ -163,6 +165,8 @@ export function useIllumination(
     // A single rigid plate can span several squares. Sample only occupied
     // squares, using exactly the field visible in this window.
     const shades = new Map<number, string>()
+    const filters = new Map<string, string>()
+    const panels = new Map<string, string>()
     const emission = new Map<number, Emission>()
     if (ground.pitch !== 1 && lighting && lighting.level !== 'off') {
       const active = new Set(field.emitters.filter((e) => !e.source.appearance).map((e) => e.carrier))
@@ -171,11 +175,15 @@ export function useIllumination(
     if (ground.pitch !== 1 && (ambient !== 'lit' || lighting?.dim?.length)) {
       const sources = lights.map((lamp, i) => ({
         ...lamp,
+        color: lamp.color || (['moon', 'torch-frigidflame', 'moonlit-blade'].includes(field.emitters[i].source.id) ? '#89d7ff' : '#ffbd70'),
         covered: new Set(field.emitters[i].cells),
         level: ground.at(Math.floor(lamp.x), Math.floor(lamp.y))?.level ?? 0,
       }))
-      for (const actor of actors) {
-        const body = gmFootprintCells(actor)
+      function shadePlate(actor: Marker, body: GmPoint[], key: string) {
+        const highlights = lighting && lighting.level !== 'off' && (ambient !== 'lit' ||
+          body.some(p => painted.has(p.y * columns + p.x)))
+          ? surfaceHighlights(actor, body, columns, ground.at(actor.x, actor.y)?.level ?? 0, sources, lighting.level === 'soft')
+          : []
         const sheen = actor.scenery && reflective(actor.scenery) ? 0.06 : 0
         const exposure =
           body.reduce((sum, p) => {
@@ -188,19 +196,39 @@ export function useIllumination(
               if (surfaces.has(actor.id) && attached.has(l.index) && l.id === actor.id) continue
               const d2 = (p.x + 0.5 - l.x) ** 2 + (p.y + 0.5 - l.y) ** 2
               const d = lightDistance(d2, l.lift, l.level - (ground.at(p.x, p.y)?.level ?? 0))
-              shade *= 1 - falloff(d, l.radius)
+              shade *= 1 - falloff(d, l.radius) * (highlights.length ? .74 : 1)
             }
             // Only lift the lit part of the falloff. Unlit material stays dark.
             return sum + shade * (1 - sheen * (1 - shade) * (field.cells[cell]?.count ? 1 : 0))
           }, 0) / Math.max(1, body.length)
-        if (!exposure) continue
+        if (!exposure && !highlights.length) return
         const surface = surfaces.get(actor.id)
-        if (surface) {
-          surface.shade = exposure * 0.29
-          continue
-        }
+        if (surface) surface.shade = exposure * 0.29
         const amount = exposure * (actor.kind === 'object' ? 0.46 : 0.31)
-        shades.set(actor.id, 'brightness(' + (1 - amount) + ') saturate(' + (1 - exposure * 0.28) + ')')
+        const grade = surface ? '' : 'brightness(' + (1 - amount) + ') saturate(' + (1 - exposure * 0.28) + ')'
+        if (highlights.length) {
+          filters.set(key, surfaceGradient(highlights))
+          return grade + ' url(#' + key + ')'
+        }
+        return grade
+      }
+      for (const actor of actors) {
+        if (actor.kind === 'light') continue
+        const body = gmFootprintCells(actor)
+        const key = filterId + '-plate-' + actor.id
+        // Timber walls can join across token boundaries. Each panel samples
+        // its own supporting cell, including hard occlusion at a corner.
+        if (actor.kind === 'object' && !actor.scenery && !actor.surface &&
+            (actor.terrain === 'wall' || actor.symbol === 'wall') && actor.symbol !== 'door' && actor.mapRole !== 'obstacle') {
+          for (const cell of body) {
+            const panel = { ...actor, ...cell, width: 1, height: 1 }
+            const shade = shadePlate(panel, [cell], key + '-' + cell.x + '-' + cell.y)
+            panels.set(cell.x + ',' + cell.y, shade || 'brightness(1)')
+          }
+        } else {
+          const shade = shadePlate(actor, body, key)
+          if (shade) shades.set(actor.id, shade)
+        }
       }
     }
     return {
@@ -208,6 +236,8 @@ export function useIllumination(
       lights,
       field,
       shades,
+      filters,
+      panels,
       emission,
       hands,
       slots,
@@ -218,7 +248,7 @@ export function useIllumination(
       rows,
       ground,
     }
-  }, [columns, rows, tokens, ground, ambient, lighting, heroes, moving, east, profiles])
+  }, [columns, rows, tokens, ground, ambient, lighting, heroes, moving, east, profiles, filterId])
 }
 type SceneLight = ReturnType<typeof useIllumination>
 
@@ -348,6 +378,13 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         height="100%"
       >
         <defs>
+          {[...data.filters].map(([key, href]) => (
+            <filter key={key} id={key} data-surface-lit="" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+              <feImage href={href} preserveAspectRatio="none" result="wash" />
+              <feBlend in="wash" in2="SourceGraphic" mode="overlay" result="lit" />
+              <feComposite in="lit" in2="SourceAlpha" operator="in" />
+            </filter>
+          ))}
           <radialGradient id={id + 'cast'} fx=".16" fy=".5">
             <stop stopColor={shadow} stopOpacity=".94" />
             <stop offset=".44" stopColor={shadow} stopOpacity=".56" />

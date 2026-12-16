@@ -1,30 +1,45 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLanguage, useT } from './language'
 
-export const localTable = location.pathname.startsWith('/mesa-local/')
+import { localTable } from '../navigation'
+
+const scopes = ['/mesa-local/', '/liga-ruinosa/']
+
+async function prepare(scope: string) {
+  const registration = await navigator.serviceWorker.register(scope + 'sw.js', { scope })
+  const worker = registration.installing ?? registration.waiting ?? registration.active
+  if (!worker) throw Error()
+  await new Promise<void>((resolve, reject) => {
+    const check = () => {
+      if (worker.state !== 'activated' && worker.state !== 'redundant') return
+      worker.removeEventListener('statechange', check)
+      if (worker.state === 'activated') resolve()
+      else reject()
+    }
+    worker.addEventListener('statechange', check)
+    check()
+  })
+}
 
 export function GmOffline() {
   const t = useT()
   const language = useLanguage()
-  const [status, setStatus] = useState<'idle' | 'busy' | 'ready' | 'error'>(() =>
-    localStorage.getItem('gm-local-installed') ? 'ready' : 'idle',
-  )
-  if (localTable || !import.meta.env.PROD || !('serviceWorker' in navigator)) return null
+  const [status, setStatus] = useState<'idle' | 'busy' | 'ready' | 'error'>('idle')
+  const available = !localTable && import.meta.env.PROD && 'serviceWorker' in navigator
+  useEffect(() => {
+    if (!available) return
+    let active = true
+    void Promise.all(scopes.map(scope => navigator.serviceWorker.getRegistration(scope))).then(registrations => {
+      if (active && registrations.every((r, i) => r?.active?.scriptURL === location.origin + scopes[i] + 'sw.js'))
+        setStatus(previous => previous === 'idle' ? 'ready' : previous)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [available])
+  if (!available) return null
   async function install() {
     setStatus('busy')
     try {
-      const registration = await navigator.serviceWorker.register('/mesa-local/sw.js', { scope: '/mesa-local/' })
-      const worker = registration.installing ?? registration.waiting ?? registration.active
-      if (!worker) throw Error()
-      await new Promise<void>((resolve, reject) => {
-        const check = () => {
-          if (worker.state === 'activated') resolve()
-          if (worker.state === 'redundant') reject()
-        }
-        worker.addEventListener('statechange', check)
-        check()
-      })
-      localStorage.setItem('gm-local-installed', '1')
+      for (const scope of scopes) await prepare(scope)
       setStatus('ready')
     } catch {
       setStatus('error')
@@ -33,7 +48,7 @@ export function GmOffline() {
   return (
     <div className="gm-generation-copy" aria-live="polite">
       {status === 'ready' ? (
-        <a href={'/mesa-local/#' + language}>{t('Abrir mesa local offline', 'Open offline table')}</a>
+        <a href={language === 'en' ? '/mesa-local/gm?lang=en' : '/mesa-local/gm'}>{t('Abrir mesa local offline', 'Open offline table')}</a>
       ) : (
         <button type="button" className="gm-button" disabled={status === 'busy'} onClick={() => void install()}>
           {status === 'busy' ? t('Baixando…', 'Downloading…') : t('Instalar mesa offline', 'Install offline table')}

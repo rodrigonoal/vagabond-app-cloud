@@ -18,7 +18,7 @@ import type { Language } from '../sheet/language'
 import { SheetTheme } from '../sheet/theme'
 import { nightRpgLightPalette, nightRpgPalette } from '../sheet/theme-colors'
 import { ThemeToggle } from '../sheet/ThemeToggle'
-import { RuinousLeague } from './RuinousLeague'
+import { leagueSheetPath, RuinousLeague } from './RuinousLeague'
 
 const canCache = import.meta.env.PROD && 'serviceWorker' in navigator
 
@@ -55,7 +55,7 @@ function LeagueApplication() {
       <a className="skip-link" href="#liga-ruinosa">{t('Ir para o conteúdo', 'Skip to content')}</a>
       <header className="masthead">
         <div className="league-masthead">
-          <a className="brand" href="../#ficha"><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></a>
+          <a className="brand" href={leagueSheetPath}><BrandMark className="brand-mark" /><strong>Vagabond Codex</strong></a>
           <div className="header-actions">
             <div className="preference-switch" role="group" aria-label={t('Idioma', 'Language')}>
               <button type="button" lang="pt-BR" aria-label="PT — Português" aria-pressed={language === 'pt'} onClick={() => setLanguage('pt')}>PT</button>

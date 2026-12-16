@@ -1,3 +1,4 @@
+import { navigateTo } from '../navigation'
 import { useEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import { Bookmark, Dices, PawPrint, Sparkles } from 'lucide-react'
@@ -47,8 +48,8 @@ export default function GmLibrary({ route }: { route: ReturnType<typeof gmLibrar
   const reference = category && category !== 'guide' ? category : undefined
   const close = () => {
     if (!reference) return
-    if (window.history.state?.gmLibraryEntry === window.location.hash) window.history.back()
-    else window.location.replace(gmLibraryHref(reference))
+    if (window.history.state?.gmLibraryEntry === window.location.pathname) window.history.back()
+    else navigateTo(gmLibraryHref(reference), true)
   }
 
   return <>

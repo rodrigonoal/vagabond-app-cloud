@@ -1,19 +1,23 @@
 import { memo, useLayoutEffect, useRef } from 'react'
-import { density, paintLightFilm } from './gm-light-film'
+import { density, floorLightKey, paintLightFilm } from './gm-light-film'
 import type { Film } from './gm-light-film'
 import { extent, marginX, marginY } from './gm-perimeter'
 
 export const GmLightFalloff = memo(function GmLightFalloff(film: Film & { extended?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const painted = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null)
   const { columns, rows, extended } = film
   const w = columns * density,
     h = rows * density
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
+    const key = floorLightKey(film)
+    if (painted.current?.canvas === ctx.canvas && painted.current.key === key) return
     const image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height)
     paintLightFilm(film, image.data, extended ? marginX : 0, extended ? marginY : 0)
     ctx.putImageData(image, 0, 0)
+    painted.current = { canvas: ctx.canvas, key }
   }, [film, w, h, extended])
   if (!extended) return <canvas aria-hidden="true" ref={ref} className="gm-light-falloff" width={w} height={h} />
   const area = extent(columns, rows)

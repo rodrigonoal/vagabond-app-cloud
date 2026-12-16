@@ -602,7 +602,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	await aboutLink.press('Enter');
 	const about = page.locator('#sobre');
 	await expect(about).toBeFocused();
-	await expect(page.locator('.main-nav a[href="#sobre"]')).toHaveAttribute('aria-current', 'page');
+	await expect(page.locator('.main-nav a[href="/sobre"]')).toHaveAttribute('aria-current', 'page');
 	await expect(about.getByRole('heading', { name: 'Sobre o Vagabond Codex' })).toBeVisible();
 	await expect(about).toContainText('Taron “Indestructoboy” Pounds');
 	await expect(about.getByRole('region', { name: 'Um Núcleo Simples e Ágil' })).toContainText('role 1d20');
@@ -633,7 +633,7 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	const [firstCategory] = await optionValues(categories, true);
 	await selectChoice(categories, firstCategory!);
 	await expect(guide.locator(`#${firstCategory} h2`)).toBeFocused();
-	await expect(page.locator('.main-nav a[href="#guia"]')).toHaveAttribute('aria-current', 'page');
+	await expect(page.locator('.main-nav a[href="/guia"]')).toHaveAttribute('aria-current', 'page');
 	await expect(page.getByRole('button', { name: 'Arquivos da ficha', exact: true })).toHaveCount(0);
 	await expect(ruleHeadings).toHaveCount(12);
 	expect(
