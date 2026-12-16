@@ -1,0 +1,29 @@
+{
+  "id": "human",
+  "samples": 900,
+  "browser": 60,
+  "images": {
+    "before.json": "5e4cd9378766003b4518d1c0a3f721b8b0bd5b37f2483356f6da2f797f747b6c",
+    "before.png": "d9bb19679d08ad613fee286492777b1d03221385d5ca71182010d14243719ff3",
+    "before-1.png": "d77f96035b3b2f1b369483811b2d10ab60ae4bb5412296dd94107ec9a372a5fa",
+    "before-2.png": "f680afd8da42b889bc99f6289f5fd1d452a1da8fa3d9ecad0c4b204a7d566b0a",
+    "native.json": "d9b0d8f9795998a56ec609398ac008bbee0f1a1ed07c78ef442c8e2d90481f36",
+    "native.png": "3d4e5892a1f9236bd043be987d26b20edab40b4de58b79411c9f7fed3df2bee3",
+    "native-1.png": "8e08f3cb8ee94c42776945e916fc70bb8841c4398e657fdc6d69ff0b7aa810b3",
+    "native-2.png": "3c3f6b63faab6dbabed6d32aabe75965bfcfc6ed010d97ee11acc7703fe67c04",
+    "gm.png": "2a67f539f08e425f1a0429bae98587495df8b2191e32a5c41768be0addd0bc02",
+    "masculine.png": "a8cbce11f3a7e2a8ea392b77c27db004d2dae152853ccb60c0c1ad593836d0d6",
+    "feminine.png": "d464c1da8c0f4348a9284ab65de474f2be5b3ea8644eaab9af335b554ab7fb67"
+  },
+  "history": {
+    "additions": {
+      "inspection": "bf5b75742d98b97b545cef03fdf8df5ebc2151ea6e64e50fc86984c6b78e5a17",
+      "review": "0f820cbf865d2fb5dce2886a00a85942a7705d77dd2887b3264e189022e49961"
+    },
+    "laurewind": {
+      "inspection": "bb52778d66dfc882b9b8cb11df62501fc3753264f22e2ab3989d9f46bc31452c",
+      "review": "432808aa4ac2716769be206a286bbb910f7cb2fecce190b26c4c2818335eb418"
+    }
+  },
+  "note": "Raised the topknot freckles out of the full beard and moustache after finding only one or two colored pixels left. Shortened the drops to clear the fur collar. Fitted paint and scars to each exposed cheek on both bases."
+}
