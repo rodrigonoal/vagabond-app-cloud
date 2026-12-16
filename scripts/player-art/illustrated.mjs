@@ -413,7 +413,7 @@ const bodies = cells.slice(0, 6)
 if (extension !== undefined) bodies.push(cells[8])
 if (recipe.travelCowl) {
   // The shortened travel cape shares the new reference sheet with wraps.
-  bodies[6] = extract(src('-horizon-rest.png'), {
+  bodies[6] = extract(src('-horizon-stance.png'), {
     columns: 2, rows: 1, ratio: (i, w, h) => heights[6] / h,
     color: (i, x, y, w, h, r, g, b, n) => alphabet[n],
     material(i, u, v, r, g, b) {
@@ -508,7 +508,7 @@ const result = {
 if (extension !== undefined) {
   result.head = sha(cells[6])
   result.clothes = sha(fitted[6])
-  if (recipe.travelCowl) result.travelCowl = sha(src('-horizon-rest.png'))
+  if (recipe.travelCowl) result.travelCowl = sha(src('-horizon-stance.png'))
 }
 check(fitted)
 let tied

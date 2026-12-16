@@ -39,8 +39,8 @@
         "brief": "880f6728779dcfd8653c74e0c9fb4c9ac035082c5758d56b3cb226cb05f30082",
         "armor": "05a29f8e8fb73021b0c3326aa7da1dd9ff1cfd2567067fc3e120299d474692d9",
         "head": "3b6d2e3127e75e13f9fe352c7f78f7156e57d4ddfdd225980e4300d99170fcdf",
-        "clothes": "cb7dc686d6f6ca4640b64b10d94394d0c3d1a7bdc35a39aed4b2d223a6b80d00",
-        "travelCowl": "205b93284f2fa455bf338be21a88a43651e1c0be54e42980de6d1c4665fd1ca7",
+        "clothes": "2b0a3eb9860d3d9dbf86ee06834eac8fba4fe3b43e29c5d75c3c194311388b62",
+        "travelCowl": "8fef2186809486e05465024a41143b70a6d7b20676a1eee37d41a0438f16d4b7",
         "thunderSource": "f52d4c26703d1bfaf2a0e0d51b7b216ee5aef547296236e83a1fe312a5366549",
         "thunderBrief": "7b66599a51955e217c247821dbfa87e6f4ee67ee834827dec840e0b085c627c7",
         "headsSource": "7bb4221f3576af6e29a49afca142732634726c99dd79c01e3eb3bad2ec667b65",
@@ -48,7 +48,7 @@
         "heads": "0484c4ce5e2a59671b472aa83e3dd8fd8f5ce981595592e603f4c923eab634ac",
         "cloakSource": "3f9416807348448189e6cbab26dba4415277e9f80c2195a37955a10b06b4ac5d",
         "cloakBrief": "dd47bbe386508581a93cd76634ff6b28183e97e6779e4e8bb7090221833bf968",
-        "cloak": "2a7cb5bc17c9f8acb5597c5b5d161b3c4b3ea24c6acc205a061b99c0045a0400"
+        "cloak": "463ee950d5f89fe21af27b7bf2d5a8efb7f538f509562053b0115cdfeb51dc1b"
       },
       "evidence": "review/spark-kindled/",
       "notes": [

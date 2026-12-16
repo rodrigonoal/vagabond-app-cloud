@@ -51,7 +51,7 @@ Waist and hip are visual landmarks on the reference alone. Use the central belt 
 | orc | masculine | [vest](orc/bodies.png) | 1.13 | 46,51 | 42 | 74 / 79 | 23 / 12 | 18.4 / 18.4 | 17,74 · 77,74 | 16–39 · 55–78 | [editor](orc/editor.png) [map](orc/map.png) [joins](orc/joins.png) [survey](orc/survey.json) |
 | orc | feminine | [scarf](orc/bodies.png) | 0.98 | 46,49 | 37 | 71 / 76 | 22 / 15 | 13.9 / 15.8 | 22,67 · 75,68 | 15–35 · 54–72 | [editor](orc/editor.png) [map](orc/map.png) [joins](orc/joins.png) [survey](orc/survey.json) |
 | spark-kindled | masculine | [vest](spark-kindled/bodies.png) | 0.83 | 47,49 | 27 | 68 / 73 | 19 / 18 | 11.7 / 12.5 | 28,67 · 67,68 | 29–40 · 54–65 | [editor](spark-kindled/editor.png) [map](spark-kindled/map.png) [joins](spark-kindled/joins.png) [survey](spark-kindled/survey.json) |
-| spark-kindled | feminine | [wraps](spark-kindled/bodies.png) | 0.77 | 47,47 | 21 | 65 / 70 | 18 / 21 | 17.5 / 17.7 | 33,72 · 63,72 | 30–40 · 53–64 | [editor](spark-kindled/editor.png) [map](spark-kindled/map.png) [joins](spark-kindled/joins.png) [survey](spark-kindled/survey.json) |
+| spark-kindled | feminine | [wraps](spark-kindled/bodies.png) | 0.77 | 47,47 | 21 | 62 / 69 | 15 / 22 | 10.3 / 10.3 | 32,64 · 63,64 | 30–41 · 54–65 | [editor](spark-kindled/editor.png) [map](spark-kindled/map.png) [joins](spark-kindled/joins.png) [survey](spark-kindled/survey.json) |
 | water-kindled | masculine | [court](water-kindled/bodies.png) | 0.89 | 48,53 | 31 | 71 / 77 | 18 / 14 | 12.2 / 11.7 | 25,70 · 69,70 | 21–39 · 56–75 | [editor](water-kindled/editor.png) [map](water-kindled/map.png) [joins](water-kindled/joins.png) [survey](water-kindled/survey.json) [before](water-kindled/before.png) |
 | water-kindled | feminine | [robe](water-kindled/bodies.png) | 0.85 | 46,51 | 28 | 67 / 73 | 16 / 18 | 10 / 10.6 | 27,66 · 68,66 | 22–36 | [editor](water-kindled/editor.png) [map](water-kindled/map.png) [joins](water-kindled/joins.png) [survey](water-kindled/survey.json) [before](water-kindled/before.png) |
 
@@ -96,7 +96,7 @@ Waist and hip are visual landmarks on the reference alone. Use the central belt 
 - **orc masculine** Keep the wide jaw proud of the strap. Lower locks and braids go behind the shoulder. Elbows can extend out during the wrestling stance.
 - **orc feminine** Preserve the visible chin and paired tusks. The open fists on huntress extend past the fur while the head and belt keep their height.
 - **spark-kindled masculine** Compact shoulders and a long visible shin. Keep the knuckles below the belt line and the lightning separate from the brow.
-- **spark-kindled feminine** Use the relaxed hand wraps, low fists and triangular foot placement. The renewed traveler now fits this stance. Preserve space around the patch.
+- **spark-kindled feminine** Both the short hand wraps and the traveler use the relaxed wrists of the vest. Keep the two small fists at belt height, the elbows clear of the waist and the stance open. Preserve space around the patch.
 - **water-kindled masculine** Wide V neck below the gills, broad shell centered over the sash, cropped trousers and splayed water feet. Maintain a generous gap between the heels.
 - **water-kindled feminine** Keep the forward bare leg apart from the one behind the trailing panel. Align the hands with the hips clear of the long hem.
 

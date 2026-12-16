@@ -411,7 +411,7 @@ type Cuff = { edge?: number; topY?: number; hemY?: number; lining?: [slot: numbe
 export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
   // Slot 14 is the additional illustrated costume, already at native scale.
   // The short cape ends just under the resting hand.
-  'spark-kindled': { 14: { hemY: 76, lining: [16, 55, 64] } },
+  'spark-kindled': { 14: { lining: [16, 54, 57] } },
   // The sleeve and far hand are completely under this windblown mantle.
   elf: { 0: { edge: 0 }, 4: { edge: 0 } },
   'air-kindled': { 7: { edge: 0 } },
@@ -517,7 +517,7 @@ export const raisedCuffs: Partial<Record<Origin, readonly (readonly number[] | n
     [61, 63, 60, 58, 58, 58, 58, 58, 59, 60, 61],
     [58, 63, 61, 60, 59, 58, 58, 58, 59, 60, 60, 61, 62],
     [60, 65, 62, 60, 60, 59, 59, 60, 61, 61, 62],
-    null,
+    [56, 60, 59, 57, 57, 56, 57, 57, 58, 59, 59, 60, 60, 61],
   ],
   // Keep the full fur cape over the wrist. The long mantle already conceals it.
   'frost-kindled': [

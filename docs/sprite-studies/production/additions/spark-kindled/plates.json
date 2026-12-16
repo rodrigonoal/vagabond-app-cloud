@@ -861,25 +861,20 @@
         96,
         62
       ],
-      "plate": "cb7dc686d6f6ca4640b64b10d94394d0c3d1a7bdc35a39aed4b2d223a6b80d00",
-      "mask": "0c808f7b4fa800ac7d4dfa6ec1763e875871c0ae066f63ba2c57fc66e64f6670",
+      "plate": "2b0a3eb9860d3d9dbf86ee06834eac8fba4fe3b43e29c5d75c3c194311388b62",
+      "mask": "f163ce523985437cec4407a2b13241b6986221f77ca2d97fce5424a10be56702",
       "counts": {
-        "outline": 703,
-        "trim": 208,
-        "fixed": 256,
-        "skin": 115,
-        "fabric": 158
+        "outline": 695,
+        "trim": 234,
+        "fixed": 227,
+        "skin": 88,
+        "fabric": 163
       },
       "detached": [],
       "holes": [
         [
-          38,
-          38,
-          2
-        ],
-        [
-          34,
-          46,
+          39,
+          33,
           1
         ]
       ]
@@ -890,14 +885,14 @@
       "page": "accessories",
       "cell": 0,
       "size": [
-        10,
+        7,
         12
       ],
-      "plate": "2a7cb5bc17c9f8acb5597c5b5d161b3c4b3ea24c6acc205a061b99c0045a0400",
-      "mask": "494e2ab80c39b2624d42301dc16b6fdeebc0d20189f23f312dab73b08b449be9",
+      "plate": "463ee950d5f89fe21af27b7bf2d5a8efb7f538f509562053b0115cdfeb51dc1b",
+      "mask": "4c4d34e83fb3886d01ec908d5614c4ef7b8fa5f1a38036d0ff624be5043a4126",
       "counts": {
-        "trim": 112,
-        "outline": 8
+        "trim": 79,
+        "outline": 5
       },
       "detached": [],
       "holes": []
@@ -1063,25 +1058,19 @@
       "cell": 5,
       "size": [
         40,
-        49
+        50
       ],
-      "plate": "37c6cb7dc0a21eafa39f6cb8d4203540539e79b83454ec4c13572bc2f0f49688",
-      "mask": "b9d7db2741aa4fb815caa8987da6b9078040696e87ed4a34b01bbe8de7370a09",
+      "plate": "803010bad6eabae7fc2f6e61efd7ae42c49200838d00d734f77b95c78e047614",
+      "mask": "509f39ae9cf46fec564a3e5260faa5519d874f750b8e60f9382386376639d6dd",
       "counts": {
-        "outline": 750,
-        "trim": 133,
-        "fabric": 176,
-        "skin": 110,
-        "fixed": 224
+        "outline": 737,
+        "trim": 134,
+        "fabric": 174,
+        "skin": 109,
+        "fixed": 193
       },
       "detached": [],
-      "holes": [
-        [
-          29,
-          25,
-          2
-        ]
-      ]
+      "holes": []
     }
   ]
 }
