@@ -469,6 +469,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       angledBob: {freckles: [9, 'eye', 3, 4, 6], paint: [5, 'eye', 3, 4, 6]},
     },
   ],
+  'harpy': [
+    {
+      sweep: {jewel: [3, 'eye', 11, 1, 6], freckles: [9, 'eye', 6, 1, 6], paint: [6, 'eye', 6, 3, 6]},
+      tuft: {jewel: [3, 'eye', 11, 0, 6], freckles: [9, 'eye', 6, 1, 6], paint: [6, 'eye', 6, 2, 6]},
+      crest: {jewel: [3, 'eye', 10, -1, 6], freckles: [9, 'eye', 6, 1, 6], paint: [6, 'eye', 6, 2, 6]},
+      crown: {jewel: [3, 'eye', 11, -1, 6], freckles: [9, 'eye', 6, 1, 6], paint: [6, 'eye', 6, 2, 6]},
+      falconCut: {jewel: [3, 'eye', 14, 3, 6], freckles: [9, 'eye', 6, 1, 6], paint: [6, 'eye', 6, 4, 6]},
+      hornedOwl: {jewel: [3, 'eye', 14, 3, 6], freckles: [9, 'eye', 6, 1, 6], paint: [6, 'eye', 6, 4, 6]},
+    },
+    {
+      sweep: {jewel: [3, 'eye', 11, 0, 6], freckles: [9, 'eye', 6, 3, 6], paint: [6, 'eye', 6, 3, 6]},
+      crest: {jewel: [3, 'eye', 11, 0, 6], freckles: [9, 'eye', 6, 3, 6], paint: [6, 'eye', 6, 3, 6]},
+      braids: {jewel: [3, 'eye', 10, -1, 6], freckles: [9, 'eye', 6, 2, 6], paint: [6, 'eye', 6, 2, 6]},
+      crown: {jewel: [3, 'eye', 11, 1, 6], freckles: [9, 'eye', 6, 2, 6], paint: [6, 'eye', 6, 2, 6]},
+      pinnedPlume: {jewel: [3, 'eye', 16, 3, 6], freckles: [9, 'eye', 5, 5, 6], paint: [6, 'eye', 5, 5, 6]},
+      highPlume: {jewel: [3, 'eye', 16, 3, 6], freckles: [9, 'eye', 6, 4, 6], paint: [6, 'eye', 6, 4, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {

@@ -1,0 +1,29 @@
+{
+  "id": "harpy",
+  "samples": 720,
+  "browser": 48,
+  "images": {
+    "before.json": "c6e09501b0326ea19a95a66dc6bee32c371fb3b74c3309b180b06799c470f652",
+    "before.png": "c827870a0027371a3c7371e8379ef67672e99714ccbbf7b4f1f6e687e95b8528",
+    "before-1.png": "5466c914bdc1dd066a225e75fc1b71f4efddd9f7f0675d783c9f0d215de3bb13",
+    "before-2.png": "28e6d8fd142eeca64a56f80b3e31de6ca04ebc7d52599da2c8cbfadc32378043",
+    "native.json": "c3e36ab99f976e0c66e44cce9ea9d492af57dfe23c658f952bb5a8429533648b",
+    "native.png": "1b13527fad24c0b05c91aff8ce41d7bb1c1ff7b058609d440adff0aa3b5173ec",
+    "native-1.png": "4c8a11fc3ac461ebabc09f5ab3c2a42042834f8214b6015e504095ae91f9cac1",
+    "native-2.png": "0c8d1dc3f3ed0c538969f462821dfc93358e96005d037c422bb1ff3104ef3ce7",
+    "gm.png": "c5b3979de5bec429c05d7e99a1b5095657886d13e91fee72eb149da8f088b3b3",
+    "masculine.png": "de81994417105ea3d69494ff7ef2ffb8965a860aa59c538a0ba1a00a3e76c061",
+    "feminine.png": "94ab53ab5a9cd57a059c962bcfd3868ae836f09ab107137c3de5ff436b37298b"
+  },
+  "history": {
+    "additions": {
+      "inspection": "393729b52949e41722f2f44d18b5e814251921d903443c41a831dea5388840c3",
+      "review": "df812f50de130c39fee739259ff42e4d3b6629959bbcaa2f82e34c39a0d611ce"
+    },
+    "laurewind": {
+      "inspection": "6f1703c0ddf0c27667e1c2f5f4ccf940b3579c7d6da80704431d34760e56b7b3",
+      "review": "9b5f5e15baf70ffefe7f92cb9430a4c0456cab7dfb736be38bb51ac1943d58af"
+    }
+  },
+  "note": "Shortened the pendant to clear the flight collar and drew the painted chevron in the exposed cheek below the raised plumage. Kept the outermost freckles above the beards on all six masculine heads. Checked the crown and two large crests on both bases."
+}
