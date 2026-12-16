@@ -777,37 +777,32 @@
       "page": "additions",
       "cell": 4,
       "size": [
-        45,
-        48
+        59,
+        47
       ],
-      "plate": "6eff1bc436552ed08bb1412bc42c3eb639bc9d23ff1e4b6777f22a9c85533f38",
-      "mask": "3b340b8b414b0caf9aace6110aca76ba4265cf99ef4b7b059a86da72507e7746",
+      "plate": "c785ea4d8f1639025320fa40b02ac012792d06f23d6da60d082dd97795c64b40",
+      "mask": "c2afc4d5d389eeb910b4d5c5a34e190a1e498d7b971e8aedd83007ba284efd2a",
       "counts": {
-        "outline": 640,
-        "skin": 249,
-        "fabric": 290,
-        "trim": 267,
-        "fixed": 65
+        "outline": 848,
+        "skin": 303,
+        "fabric": 395,
+        "fixed": 232,
+        "trim": 243
       },
       "detached": [],
       "holes": [
         [
-          31,
-          17,
-          12
+          14,
+          20,
+          6
         ],
         [
-          9,
-          22,
+          44,
+          20,
           5
         ],
         [
-          10,
-          20,
-          2
-        ],
-        [
-          36,
+          11,
           24,
           1
         ]
@@ -819,24 +814,34 @@
       "page": "additions",
       "cell": 5,
       "size": [
-        45,
-        48
+        59,
+        47
       ],
-      "plate": "81428ae7d602e507355d98977d408ada0029a9ada8bf48473096a00f64505df0",
-      "mask": "e71451a25acc4dc873f70b26d76a1d76c915d99eb7e5ed831a8bb13ec180805f",
+      "plate": "39b42f8e3845dfa3e6941a048b627a889ef22b1f06fc8791fb23df2c7ae8e80a",
+      "mask": "a33e78526e0671e4a7c15d83b90daf9c186c0bdcf0deb16a5ce0c1e11df73ed3",
       "counts": {
-        "outline": 622,
-        "skin": 243,
-        "trim": 341,
-        "fixed": 68,
-        "fabric": 243
+        "outline": 796,
+        "skin": 336,
+        "trim": 268,
+        "fixed": 253,
+        "fabric": 301
       },
       "detached": [],
       "holes": [
         [
+          16,
+          18,
+          8
+        ],
+        [
           12,
-          17,
-          14
+          22,
+          1
+        ],
+        [
+          33,
+          40,
+          1
         ]
       ]
     }
