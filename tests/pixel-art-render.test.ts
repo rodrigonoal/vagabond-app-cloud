@@ -50,6 +50,42 @@ test('all published profiles have ink and transparent breathing room', () => {
   }
 })
 
+test('lifting the Hobbit hand keeps the entire exposed scarf tip', () => {
+  const base = { ancestry: 'halfling', gender: 'feminine' } as const
+  const p = { ...base, appearance: { ...catalog(base).defaults, outfit: 'scarf', trimColor: 'crimson' } } as const
+  const idle = raster(p)
+  for (const right of ['sword', 'bow'] as const) {
+    const equipped = raster({ ...p, right, both: true })
+    for (let y = 68; y < 77; y++) {
+      const start = (headroom + y) * 96 + 67
+      expect(equipped.slice(start - 11, start - 2).every(Boolean)).toBe(true)
+      expect(idle[start], right + ' row ' + y).toBeTruthy()
+      expect(equipped.slice(start, start + 6)).toEqual(idle.slice(start, start + 6))
+    }
+  }
+})
+
+test('gel and female Kobold markings leave both visible irises intact', () => {
+  for (const ancestry of ['acid-kindled', 'kobold'] as const) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      if (ancestry === 'kobold' && gender === 'masculine') continue
+      const base = { ancestry, gender }
+      const { options, defaults } = catalog(base)
+      for (const hair of options.hair) {
+        const iris = (detail: typeof defaults.detail) => {
+          const appearance = { ...defaults, hair, detail }
+          const black = raster({ ...base, appearance: { ...appearance, eyes: 'black' } })
+          const sun = raster({ ...base, appearance: { ...appearance, eyes: 'sun' } })
+          return black.flatMap((c, i) => c !== sun[i] ? [i] : [])
+        }
+        const original = iris('plain')
+        expect(original.length).toBeGreaterThan(12)
+        for (const mark of options.detail) expect(iris(mark), ancestry + ' ' + hair + ' ' + mark).toEqual(original)
+      }
+    }
+  }
+})
+
 test('lifting a bow reveals skin-colored tail scales behind all six Kobold armor cuffs', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const base = { ancestry: 'kobold', gender, right: 'bow', both: true } as const
@@ -152,7 +188,7 @@ test('lifting the Raijin arm preserves both the inner lining and the tip of the 
   for (const gear of [{ right: 'bow', both: true }, { left: 'staff' }, { left: 'shield' }] as const) {
     for (const east of [false, true]) {
       const grid = raster({ ...base, appearance, ...gear }, east)
-      for (const [left, right, y] of [[63, 71, 72], [73, 89, 68]]) {
+      for (const [left, right, y] of [[56, 60, 62], [57, 60, 66], [60, 62, 70]]) {
         for (let x = left; x <= right; x++) expect(grid[(headroom + y) * 96 + (east ? 95 - x : x)]).toBeTruthy()
       }
     }
@@ -217,7 +253,8 @@ test('all offered options leave distinct pixels on their intended base', () => {
           }
           continue
         }
-        const outfit = key === 'trimColor' ? options.outfit.find((o) => hasTrim(p, o))! : defaults.outfit
+        const outfit = key === 'secondaryColor' ? 'laurewind' :
+          key === 'trimColor' ? options.outfit.find((o) => hasTrim(p, o))! : defaults.outfit
         const rendered = values.map((value) =>
           raster({ ...p, appearance: { ...defaults, hair, outfit, [key]: value } }).join('|')
         )
@@ -233,7 +270,11 @@ test('every outfit has a visible accent independent of the main fabric', () => {
       const { options, defaults } = catalog(p)
       for (const outfit of options.outfit) {
         const name = [ancestry, gender, outfit].join(' ')
-        const appearance = { ...defaults, outfit, fabric: 'indigo', trimColor: 'lime' } as const
+        // Keep the folded-ear reference for the scarf. The long fringe
+        // covers its trailing end and is checked separately below.
+        const hair = ancestry === 'lepus' && gender === 'feminine' && outfit === 'light-armor'
+          ? 'fold' : defaults.hair
+        const appearance = { ...defaults, hair, outfit, fabric: 'indigo', trimColor: 'lime' } as const
         const base = raster({ ...p, appearance })
         const accent = raster({ ...p, appearance: { ...appearance, trimColor: 'crimson' } })
         const cloth = raster({ ...p, appearance: { ...appearance, fabric: 'azure' } })
@@ -247,13 +288,33 @@ test('every outfit has a visible accent independent of the main fabric', () => {
   }
 })
 
+test('the Lepus fringe covers the trailing scarf but leaves the collar dye visible', () => {
+  const p = { ancestry: 'lepus', gender: 'feminine' } as const
+  const { defaults } = catalog(p)
+  for (const east of [false, true]) {
+    const original = raster(p, east)
+    const recolored = (change: Partial<typeof defaults>) =>
+      raster({ ...p, appearance: { ...defaults, ...change } }, east)
+    const scarf = recolored({ trimColor: 'crimson' })
+    const fabric = recolored({ fabric: 'azure' })
+    const changed = original.flatMap((v, i) => v !== scarf[i] ? [i] : [])
+    expect(changed).toHaveLength(11)
+    for (const i of changed) {
+      expect([58, 59, 60, 61]).toContain(Math.floor(i / 96) - headroom)
+      expect(fabric[i]).toBe(original[i])
+    }
+  }
+})
+
 test('Kobold and Human scarves change across the folds while the gold buckle and clasp stay fixed', () => {
   const hardware = ['#ce691a', '#f99c2d', '#ffd460']
   for (const ancestry of ['kobold', 'human']) {
     for (const gender of ['masculine', 'feminine'] as const) {
       const p = { ancestry, gender }
-      const original = normalizeAppearance(p, { outfit: 'scarf' })
-      for (const east of [false, true]) {
+      const heads = ancestry === 'kobold' && gender === 'feminine'
+        ? ['frill', 'fins'] as const : [catalog(p).defaults.hair]
+      for (const hair of heads) for (const east of [false, true]) {
+        const original = normalizeAppearance(p, { outfit: 'scarf', hair })
         const source = raster({ ...p, appearance: original }, east)
         const red = raster({ ...p, appearance: { ...original, trimColor: 'crimson' } }, east)
         const ice = raster({ ...p, appearance: { ...original, trimColor: 'ice' } }, east)
@@ -262,7 +323,12 @@ test('Kobold and Human scarves change across the folds while the gold buckle and
         expect(source.every((v, i) => !hardware.includes(v) || (red[i] === v && ice[i] === v))).toBe(true)
         // The mouths use the same red pigment as the scarf.
         const aboveScarf = (headroom + (ancestry === 'kobold' ? 56 : 45)) * 96
-        expect(red.slice(0, aboveScarf)).toEqual(ice.slice(0, aboveScarf))
+        // The slimmer frilled cheek exposes two additional scarf pixels on row 55.
+        const exposed = ancestry === 'kobold' && gender === 'feminine' && hair === 'frill'
+          ? [aboveScarf - 96 + (east ? 41 : 53), aboveScarf - 96 + (east ? 42 : 54)]
+          : []
+        const changes = red.slice(0, aboveScarf).flatMap((v, i) => v !== ice[i] ? [i] : [])
+        expect(changes).toEqual(exposed)
         expect(source.every((v, i) => i < aboveScarf || v !== '#d6484d' || red[i] !== ice[i])).toBe(true)
       }
     }
@@ -283,6 +349,25 @@ test('garment accents leave the lightning intact', () => {
   }
 })
 
+test('Harpy wings follow old saves until a separate feather color is selected', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'harpy', gender, right: 'bow', both: true } as const
+    const { defaults, options } = catalog(p)
+    for (const outfit of options.outfit) {
+      const pose = (dye: 'pearl' | 'coal', wingColor?: 'pearl' | 'coal') =>
+        raster({ ...p, appearance: normalizeAppearance(p, { ...defaults, outfit, dye, wingColor }) })
+      const linked = pose('coal')
+      expect(linked).toEqual(pose('coal', 'coal'))
+      const feathers = pose('coal', 'pearl')
+      const hair = pose('pearl', 'coal')
+      expect(linked.filter((c, i) => c !== feathers[i]).length, outfit).toBeGreaterThan(300)
+      expect(linked.every((c, i) => c === hair[i] || c === feathers[i]), outfit).toBe(true)
+      expect(pose('pearl').every((c, i) => c === (hair[i] === linked[i] ? feathers[i] : hair[i]))).toBe(true)
+    }
+  }
+  expect(normalizeAppearance({ ancestry: 'human' }, { wingColor: 'ice' })).not.toHaveProperty('wingColor')
+})
+
 test('clothing trim leaves the Harpy talons gold on every outfit', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const p = { ancestry: 'harpy', gender }
@@ -291,7 +376,8 @@ test('clothing trim leaves the Harpy talons gold on every outfit', () => {
       const pair = (['gold', 'jade'] as const).map((trimColor) =>
         raster({ ...p, appearance: { ...defaults, outfit, trimColor } })
       )
-      const feet = (headroom + 86) * 96
+      const feet = (headroom + 78) * nativeSize(p)
+      expect(pair[0].slice(feet).some(Boolean)).toBe(true)
       expect(pair[0].slice(feet)).toEqual(pair[1].slice(feet))
       expect(pair[0].some((c, i) => c !== pair[1][i])).toBe(hasTrim(p, outfit))
     }
@@ -321,6 +407,24 @@ test('Draken can remove the whole tail on every outfit without losing the horn c
       // cuts, the ends of the hair behind the shoulder.
       const hair = raster({ ...p, appearance: appear }, east, undefined, true)
       expect(hidden.every((pixel, i) => !pixel || pixel === ink || pixel === original[i] || pixel === hair[i]), outfit).toBe(true)
+    }
+  }
+})
+
+test('lifting the rear hand preserves the inner contour of the spined tail', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const p = { ancestry: 'draken', gender }
+    const { defaults, options } = catalog(p)
+    for (const outfit of options.outfit) {
+      const look = (color: 'ice' | 'jade') => ({
+        ...p, appearance: { ...defaults, outfit, tailColor: color, spineColor: color },
+      })
+      const rest = raster(look('ice'))
+      const other = raster(look('jade'))
+      const raised = raster({ ...look('ice'), right: 'bow', both: true })
+      const exposed = rest.filter((c, i) => c !== other[i] && c === raised[i] &&
+        [-96, -1, 1, 96].some(step => rest[i + step] && !raised[i + step]))
+      expect(exposed, gender + ' ' + outfit).toEqual([])
     }
   }
 })
@@ -400,8 +504,10 @@ test('hair pigments stay off bare scalps and elemental scales stay on Draken tai
     raster({ ancestry, appearance: { ...appearance, dye: 'jade' } })
   )
   const draken = { ancestry: 'draken', armor: 'medium' as const }
-  const fire = raster({ ...draken, element: 'fire' })
-  const cold = raster({ ...draken, element: 'cold' })
+  expect(raster({ ...draken, element: 'fire' })).toEqual(raster({ ...draken, element: 'cold' }))
+  const elemental = normalizeAppearance(draken, { tailColor: 'element' })
+  const fire = raster({ ...draken, appearance: elemental, element: 'fire' })
+  const cold = raster({ ...draken, appearance: elemental, element: 'cold' })
   expect(fire.slice(0, 40 * 96)).toEqual(cold.slice(0, 40 * 96))
   expect(fire).not.toEqual(cold)
 })
@@ -415,15 +521,33 @@ test('every haircut preserves the skull dimensions, neck, shoulder line and foot
         const measures = new Set<string>()
         for (const hair of options.hair) {
           const label = [ancestry, gender, outfit, hair].join(' ')
+          let airborne: Pose | undefined
           const grid = raster(
             { ...p, appearance: { ...defaults, hair, outfit } },
             false,
-            ({ anatomy, neck, near, far, face }) => {
+            (pose) => {
+              const { anatomy, neck, near, far, face } = pose
+              if (ancestry === 'harpy') airborne = pose
               measures.add(JSON.stringify([anatomy, neck, near, far, face.chin]))
             }
           )
-          expect(Math.floor(grid.findLastIndex(Boolean) / 96), label).toBe(headroom + 91)
-          expect(grid.findIndex(Boolean), label).toBeGreaterThanOrEqual(96)
+          const width = nativeSize(p)
+          const flying = ancestry === 'harpy'
+          expect(Math.floor(grid.findLastIndex(Boolean) / width), label).toBe(headroom + (flying ? 82 : 91))
+          if (flying) {
+            expect(grid.every((c, i) => !c || (i % width > 0 && i % width < width - 1)), label).toBe(true)
+            const landed = raster({ ...p, right: 'sword', appearance: { ...defaults, hair, outfit } }, false, standing => {
+              const flight = airborne!
+              expect(flight.foot).toBe(standing.foot)
+              expect(flight.anatomy.skullWidth).toBe(standing.anatomy.skullWidth)
+              expect(flight.anatomy.skullHeight).toBe(standing.anatomy.skullHeight)
+              expect(flight.neck).toEqual([standing.neck[0], standing.neck[1] - 9])
+              expect(flight.face.chin).toBe(standing.face.chin - 9)
+              expect(flight.far.x - flight.near.x).toBeGreaterThan(standing.far.x - standing.near.x)
+            })
+            expect(Math.floor(landed.findLastIndex(Boolean) / 96), label).toBe(headroom + 91)
+          }
+          expect(grid.findIndex(Boolean), label).toBeGreaterThanOrEqual(width)
         }
         expect(measures.size, [ancestry, gender, outfit].join(' ')).toBe(1)
       }
@@ -448,7 +572,8 @@ for (const { id } of ancestries) {
         for (const colors of [west, east])
           digest.update(Uint32Array.from(colors, (c) => (c ? Number.parseInt(c.slice(1), 16) : 0)))
         expect(digest.digest('hex').slice(0, 20), name + ' ' + index).toBe(selection[name][index])
-        expect(west.every((pixel, n) => east[n + 95 - 2 * (n % 96)] === pixel)).toBe(true)
+        const width = nativeSize(p)
+        expect(west.every((pixel, n) => east[n + width - 1 - 2 * (n % width)] === pixel)).toBe(true)
       }
     }
   })

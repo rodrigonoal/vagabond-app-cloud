@@ -23,28 +23,57 @@ test('visible eyes belong to the illustrated head, concealed eyes stay unpainted
   }
 })
 
-test('all six Harpy suits use the civilian wings, wrist height and talon stance as anatomical references', () => {
+test('all eight Harpy clothes and six suits fit the same asymmetric wing sweep and lifted rear talon', () => {
   const bodies = plate(readFileSync('apps/web/src/art/atlas/harpy.txt', 'utf8'))
   const armor = plate(readFileSync('apps/web/src/art/atlas/armored.txt', 'utf8')).slice(66, 72)
-  function bounds(tile: Uint8Array[], left: number, top: number, lo: number, hi: number, minY = 0) {
-    const x: number[] = []
-    const y: number[] = []
-    tile.forEach((row, j) => row.forEach((v, i) => {
-      if (v >= lo && v <= hi && j + top >= minY) {
-        x.push(i + left)
-        y.push(j + top)
-      }
+  for (const [i, body] of bodies.slice(8,16).concat(armor).entries()) {
+    const near: number[] = [], far: number[] = [], lead: number[] = [], tucked: number[] = []
+    body.forEach((row,y)=>row.forEach((v,x)=>{
+      if (v >= 55 && v <= 57) (x < 46 ? near : far).push(y+30)
+      if (v >= 13 && v <= 15 && y+30>=75) (x<46?lead:tucked).push(y+30)
     }))
-    expect(x.length).toBeGreaterThan(0)
-    return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]
-  }
-  for (const [i, suit] of armor.entries()) {
-    const base = bodies[i < 3 ? 8 : 12]
-    for (const [lo, hi, minY, tolerance] of [[58, 61, 0, 1], [55, 57, 0, 2], [13, 15, 80, 2]]) {
-      const expected = bounds(base, (96 - base[0].length) / 2, 91 - base.length, lo, hi, minY)
-      const actual = bounds(suit, 0, 30, lo, hi, minY)
-      actual.forEach((v, n) => expect(Math.abs(v - expected[n]), 'armor ' + i).toBeLessThanOrEqual(tolerance))
+    for (const hand of [near,far]) {
+      expect(hand.length,'hand '+i).toBeGreaterThan(12)
+      expect(Math.min(...hand)).toBeGreaterThanOrEqual(55)
+      expect(Math.max(...hand)).toBeLessThanOrEqual(66)
     }
+    expect(Math.max(...lead)).toBe(88)
+    expect(Math.max(...tucked)).toBeGreaterThanOrEqual(78)
+    expect(Math.max(...tucked)).toBeLessThanOrEqual(80)
+  }
+  for (const wing of bodies.slice(16,18)) {
+    const rise = (left:boolean) => wing.findIndex(row=>row.some((v,x)=>v>=58&&v<=61&& (left?x<20:x>70)))
+    expect(rise(false)).toBeGreaterThanOrEqual(0)
+    expect(rise(true)-rise(false)).toBeGreaterThan(20)
+  }
+})
+test('Acid hairstyles, separate legs and both visible fists share the skin palette', () => {
+  const slime = plate(readFileSync('apps/web/src/art/atlas/acid-kindled.txt', 'utf8'))
+  const armor = plate(readFileSync('apps/web/src/art/atlas/armored.txt', 'utf8')).slice(96, 102)
+  for (const head of slime.slice(0, 8)) {
+    expect(head.some(row => row.includes(56)) && head.some(row => row.includes(55))).toBe(true)
+    expect(head.some(row => row.some(c => c >= 58 && c <= 61))).toBe(false)
+  }
+  for (const [i, body] of slime.slice(8).concat(armor).entries()) {
+    for (const side of [0, 1]) {
+      const area = (start: number, end: number) => body.slice(start, end)
+        .some(row => row.slice(side * 48, side * 48 + 48).includes(56))
+      expect(area(30, 43), 'fist ' + i).toBe(true)
+      expect(area(52, 61), 'foot ' + i).toBe(true)
+    }
+    expect(body.slice(56, 61).every(row => row[48] === 255), 'stance ' + i).toBe(true)
+  }
+})
+
+test('tied Fiend horns meet the near temple in front of the tie on all three heads', () => {
+  const tiles = readFileSync('apps/web/src/art/atlas/fiend.txt', 'utf8').replaceAll('\r', '').trim().split('\n\n')
+  for (const [slot, depth] of [[7, 26], [23, 26], [31, 28]]) {
+    const rows = tiles[slot].split('\n')
+    const near = rows.map(row => row.slice(25, 43))
+    expect(near.findLastIndex(row => /[%^&]/.test(row))).toBe(depth)
+    expect(near.slice(depth - 4, depth).every(row => /[%^&]{3}/.test(row))).toBe(true)
+    expect(tiles[slot].match(/F/g)?.length).toBeGreaterThanOrEqual(10)
+    expect(rows.slice(depth + 1).some(row => /[%^&]/.test(row))).toBe(false)
   }
 })
 
@@ -89,7 +118,8 @@ for (const name of [
         expect(values.has(56)).toBe(true)
       }
       if (armored) {
-        expect(values.has(50) && values.has(56)).toBe(true)
+        // The relaxed Raijin traveling outfit starts at the second fabric shade.
+        expect(values.has(name === 'journey-bodies' && slot === 0 ? 51 : 50) && values.has(56)).toBe(true)
         expect(values.has(63)).toBe(['draken', 'kobold', 'fiend'].includes(owner))
       }
       if (name === 'beards') expect(values.has(58)).toBe(true)

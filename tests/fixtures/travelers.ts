@@ -91,4 +91,21 @@ export const travelers = [
       beard: 'none',
     },
   },
+  {
+    ancestry: 'spark-kindled',
+    gender: 'feminine',
+    choices: ['Mel', 'Ao vento', 'Cobre', 'Cicatrizes e sardas', 'Traje de luta', 'Nogueira', 'Sol'],
+    appearance: {
+      skin: 'honey',
+      hair: 'windswept',
+      lightningColor: 'gold',
+      dye: 'copper',
+      eyes: 'sun',
+      detail: 'weathered',
+      outfit: 'wraps',
+      trimColor: 'copper',
+      fabric: 'walnut',
+      beard: 'none',
+    },
+  },
 ] as const

@@ -266,14 +266,14 @@ test('legacy import through customization, export and GM snapshot', async ({ pag
   await page.locator('.sheet-mode').getByText('Editar').click()
   const editor = page.locator('.look-editor')
   await openMiniature(page)
-  await expect(editor.getByTitle('Cheia', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(editor.getByTitle('Bifurcada', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   await editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade').click()
   await openCategory(editor, 'Roupa')
   await editor.getByTitle('Túnica').click()
   await expect(editor.getByTitle('Túnica', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   await openCategory(editor, 'Cabeça')
   await expect(editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade')).toHaveAttribute('aria-pressed', 'true')
-  await expect(editor.getByTitle('Curto', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(editor.getByTitle('Tranças', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   const saved = await raster(editor.locator('.look-preview canvas'))
   expect(saved).not.toEqual(original)
   await page.setViewportSize({ width: 1440, height: 1200 })
@@ -414,7 +414,11 @@ for (const ancestry of ['centaur', 'dwarf', 'draken', 'fiend', 'orc']) {
           expect(dye.x).toBeCloseTo(hair.x, 0)
           expect(dye.y).toBeGreaterThan(hair.y)
         }
-        if (category === 'Roupa') await expect(panel.getByRole('button', { name: 'Original' })).toBeVisible()
+        if (category === 'Roupa') {
+          await expect(panel.getByRole('button', { name: 'Original' })).toBeVisible()
+          await panel.locator('[data-field=outfit] button[title^=Laurewind]').click()
+          await expect(panel.getByRole('group', {name:'Cor secundária'})).toBeVisible()
+        }
         if (category === 'Detalhes' && ancestry === 'fiend') await checkHornSamples(editor)
         const overflow = await dialog.evaluate((root) =>
           [root, ...root.querySelectorAll('.MuiDialogContent-root, .look-editor, .look-preview, .look-controls, .look-options, .look-row')]
@@ -461,7 +465,8 @@ test('Draken horn and tail swatches independently update the miniature', async (
   await horns.getByTitle('Ameixa').click()
   const tinted = await raster(preview)
   expect(tinted).not.toEqual(original)
-  await tail.getByTitle('Gelo').click()
+  await expect(tail.getByTitle('Gelo')).toHaveAttribute('aria-pressed', 'true')
+  await tail.getByTitle('Elemento').click()
   expect(await raster(preview)).not.toEqual(tinted)
   await openCategory(editor, 'Cabeça')
   await openCategory(editor, 'Detalhes')
@@ -473,8 +478,8 @@ test('Draken horn and tail swatches independently update the miniature', async (
   const spines = editor.getByRole('group', { name: 'Espinhos da cauda' })
   await spines.getByTitle('Ameixa').click()
   expect(await raster(preview)).not.toEqual(changedTail)
-  await spines.getByTitle('Marfim').click()
-  await tail.getByTitle('Elemento').click()
+  await spines.getByTitle('Gelo').click()
+  await tail.getByTitle('Gelo').click()
   expect(await raster(preview)).toEqual(tinted)
   await checkHornSamples(editor)
   await editor.getByTitle('Enrolados').click()
@@ -531,8 +536,8 @@ test('Infernal colors, horn styles and Raijin lightning persist independently', 
   const editor = page.locator('.look-editor')
   for (const { ancestry, choices } of [
     { ancestry: 'fiend', choices: [
-      ['Detalhes', 'Formato dos chifres', 'Altos'], ['Detalhes', 'Cor dos chifres', 'Gelo'], ['Cabeça', 'Pele', 'Ameixa'],
-      ['Cabeça', 'Olhos', 'Preto'], ['Roupa', 'Acabamento', 'Jade'],
+      ['Detalhes', 'Formato dos chifres', 'Enrolados'], ['Detalhes', 'Cor dos chifres', 'Gelo'], ['Cabeça', 'Pele', 'Ameixa'],
+      ['Cabeça', 'Olhos', 'Sol'], ['Roupa', 'Acabamento', 'Jade'],
     ] },
     { ancestry: 'spark-kindled', choices: [
       ['Detalhes', 'Cor dos raios', 'Carmesim'], ['Roupa', 'Acabamento', 'Gelo'],
@@ -1036,7 +1041,7 @@ for (const ancestry of reviewAncestry?.split(',') ?? [])
     await page.setViewportSize({ width: 1440, height: 1040 })
     await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
   })
-test('builds the five travelers in the portrait editor and places their saved miniatures on the GM map', async ({
+test('builds the five travelers and Liz in the portrait editor and places their saved miniatures on the GM map', async ({
   page,
   context,
 }, info) => {
@@ -1076,10 +1081,13 @@ test('builds the five travelers in the portrait editor and places their saved mi
       await expect(button).toHaveAttribute('aria-pressed', 'true')
     }
     const preview = editor.locator('.look-preview canvas')
-    // These five portraits use the original illustrated garment pigments.
+    // Liz combines ordinary swatches with the two illustrated pieces.
     await openCategory(editor, 'Roupa')
-    await editor.getByRole('group', { name: 'Acabamento' }).getByRole('button', { name: 'Original' }).click()
-    await preview.screenshot({ path: info.outputPath(ancestry + '.png') })
+    const trim = editor.getByRole('group', { name: 'Acabamento' })
+    const custom = 'trimColor' in appearance
+    if (custom) await trim.getByTitle('Cobre', { exact: true }).click()
+    else await trim.getByRole('button', { name: 'Original' }).click()
+    await preview.screenshot({ path: info.outputPath(custom ? 'liz.png' : ancestry + '.png') })
     const saved = await raster(preview)
     await saveMiniature(page)
     await page.reload()
@@ -1126,8 +1134,8 @@ test('builds the five travelers in the portrait editor and places their saved mi
   )
   await page.goto('/#gm')
   const grid = page.locator('.gm-grid')
-  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(19, { timeout: 15000 })
-  for (let i = 0; i < 5; i++)
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(14 + travelers.length, { timeout: 15000 })
+  for (let i = 0; i < travelers.length; i++)
     await expect(grid.locator('[data-token="' + (15 + i) + '"]')).toHaveAttribute('data-facing', 'east')
   await page
     .getByRole('button', { name: 'Restaurar zoom', exact: true })
