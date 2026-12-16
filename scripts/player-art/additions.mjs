@@ -29,6 +29,8 @@ function pigment(i, u, v, r, g, b) {
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
   if (recipe.purple) {
+    if (id === 'changeling' && !head && ((i === 4 && v < .46 && u > .413) || (i === 5 && v > .34 && u > .32)) && r > 124 && r > g * 1.48 && b < 94) return g > 120 ? 'E' : 'D'
+    if (id === 'changeling' && r > 154 && b > r * .8 && g > r * .79) return g > 221 ? 'K' : g > 175 ? 'J' : 'I'
     if (head) {
       if (g > 74 && g > r * 1.42 && g > b * 0.79) return 's'
       if (id === 'elf' && i === 1 && r > 83 && b > r * 0.6 && b > g && u > 0.45 && v > 0.4) return 'w'

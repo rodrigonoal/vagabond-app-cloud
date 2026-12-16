@@ -184,6 +184,16 @@ const byCut: Partial<Record<Origin, Record<number, Fittings>>> = {
   },
 }
 
+// Additional cuts share jaw shapes with the original rig but can uncover
+// a different patch of skin. Keep their overrides separate from saved cuts.
+const byStyle: Partial<Record<Origin, Record<string, Fittings>>> = {
+  changeling: {
+    razor: { paint: [11, 'eye', 1, -6, 6] },
+    twinBuns: { jewel: [13, 'side', 0, 3, 7] },
+    streamer: { jewel: [13, 'side', 0, 3, 7] },
+  },
+}
+
 // The original tabby stripes share pigment 55 with the rim of the ears.
 // Only the large brow and cheek planes are part of the fur pattern.
 const stripes = new WeakMap<Tile, Uint8Array>()
@@ -233,7 +243,7 @@ export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: T
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number) {
   const hoop = id === 'fiend' && a.detail === 'rings' ? infernalHoops[head] : undefined
-  const local = byCut[id]?.[head]?.[a.detail]
+  const local = byStyle[id]?.[a.hair]?.[a.detail] ?? byCut[id]?.[head]?.[a.detail]
   const alternate = head >= 4 ? feminine[id]?.[a.detail] : undefined
   const fit: Socket | undefined = hoop ? [1, 'eye', hoop[0], hoop[1]] : local ?? alternate ?? fittings[id]?.[a.detail]
   if (!fit) return

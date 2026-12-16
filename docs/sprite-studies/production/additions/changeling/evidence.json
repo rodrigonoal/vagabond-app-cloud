@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 168,
+  "combinations": 6720,
+  "colors": {
+    "renders": 25616,
+    "changedPixels": 6905999
+  },
+  "notes": "Preserved the two-tone hair and the uninterrupted dark domino mask. The razor fringe concealed the original paint placement in 80 samples. Moved that cut’s paint onto the exposed forehead above the mask and aligned both feminine jewels with the ear. Verified paint through all beard lengths. Split the dark orange sash folds from leather. Compared the visible contact between gloves and cuffs in both facings and the silhouette at reset zoom.",
+  "masters": {
+    "changeling-horizon": [
+      "274f8ac99aff228a9c22b6f762b772476b69d30df7c7a15b07c9732b2b065e4b",
+      "3779aae262c7a69042e52e99e1dc9f1e26f88781157418d318ba7f5266047566"
+    ]
+  },
+  "recipeDigest": "a8047a99efea1e2deb1555af8097e3e8492c0a04d801a27a6bcae74b88bb032c",
+  "images": {
+    "comparison.png": "00c10ce8174b9d8ad074468cfdcf51698d4fb8b71aff67575e7d8342343d696a",
+    "raw.png": "dbbb5449b065ad9f198882ebb1d15e01277cf8f2510f94a65e72ebd06f3e4c20",
+    "joins.png": "139c008f1f26f89efc145868f3e532bbc807a4a57999ec8f4942b40f6149044b",
+    "details.png": "0fab23cd0c27c0b09e03b83b0a91973780fd699e22b79f88e13e61a53f4ee71c",
+    "fitting.png": "7702bf2c720ea4420d0e7fb6fd20ce64643fa67342aa58efd6b16d46684db2a6",
+    "gm.png": "312115cc56f2b3e8d0fc75c5c61fe7b1b54ac07acf0e166c1c4c9696d91e0d18",
+    "editor-0.png": "3b57207f0bba236c1a0b4329b4ca3d310c6e7795f55e1c789407f2cebd67bd90",
+    "editor-1.png": "726d8dc80128ee6331d24468b140521b9892ac3d4d9fbf228be4e559bae82c0a",
+    "portrait-0.png": "589ef87af2b2f8fa6d9dd08544b5c4ff58d5f1925da252933ec3805d997526c4",
+    "portrait-1.png": "2fdba4629974cc0b10a0b3f1caf67d08257514583ad4c73720c704fb2a7dd83e",
+    "portrait-2.png": "c3c0a59c60d41d346bf84d3a6c26a3ca2414e6b898549d8b12807045bb703084",
+    "portrait-3.png": "414dffcd13c8aba7516446232527dba61d583af6ed6afce99452567b87a88a7e",
+    "portrait-4.png": "c2ce443dabad6bec087a58a5b883ddc90e110f931615988b94c1f69ce18fe8b4",
+    "portrait-5.png": "43dd525536b40982617f66fbdad1a0b58e28d814dda3b26dcbc93ef045048a0d",
+    "portrait-6.png": "188f2d13ce42dabaeb9fee2d256fe05f44b4e05dbca874db0c7023b62791949e",
+    "portrait-7.png": "0cf4d456fd7e74e5d3d290c05c541b5dcbddeff4b0d2297753fecb4f5bb1bcfc",
+    "additions-masks.png": "87ec07cfd789e7b998e79b3371a40b36a37f23b2a8f9cf10afa04e1b0bf8913d",
+    "contrast.png": "3577fd3dc210331d719a0aff4a2ae3ed30f1a629ef0407a064a43337326eb95a",
+    "tavern.png": "31544994093c0d996363e40737377d22f1c8df7a5a48b252d902ffa305daf1e3",
+    "field.png": "abbdab352dd86b880555ec75aab36d8629f75fc466c1ee580b276b6da87a6624",
+    "cave.png": "ac02bc00b3e6cb24876a871db18af9428717f6470d7c5f61bfddfd4d89a37739"
+  }
+}
