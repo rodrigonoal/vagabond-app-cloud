@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 56,
+  "combinations": 6720,
+  "colors": {
+    "renders": 19000,
+    "changedPixels": 6644839
+  },
+  "notes": "Compared the three cyan crystal facets against the original winter crowns at normal map scale. Kept all four irises clear of fringes, checked the curled forelock and rear ponytail against the fur collars. Corrected the dark shadow of the crossed strap, an isolated key beneath the brooch and the tip of the sleeve. The scarf and side wrap are the accent regions. Verified both snowflake pins, leather and ivory fur remain fixed.",
+  "masters": {
+    "frost-kindled-horizon": [
+      "0be7dd5a770aef002be475bda5cdd7de2332959c07f8788782c3ad354977d50e",
+      "0a0451c61ee68752902c10c5007e419f1b4d019f12d687815fbd877b8a2f6cc9"
+    ]
+  },
+  "recipeDigest": "195b5f520f1208cef70cb465b5272ff6c954c73cdec2358925be190832047cac",
+  "images": {
+    "comparison.png": "0481fe11233b9a230e36a4eb2563503b0c032ac3dedbd5739a26112263b358ba",
+    "raw.png": "16bb7a781dcd8576215d31aac09051fd54a49055aa258a6dfdec54f3e99b150f",
+    "joins.png": "6b139def8685f4350f909a5b1c1727eb39e8460c562cd9b6df7a54cec6f8d877",
+    "details.png": "a048947bf17b466d5580dbda0ce18eba6fd5a9aa21072cbd2093d4e3ab0783d9",
+    "fitting.png": "e95fbcb9a163f6ea418f7cb4757f5a5b4c56e1dc1aa9787476a4081f38db6810",
+    "gm.png": "1bf73c54c1d55ee7595b0d17f9b0d4d28fa9743d6c281a1e05f4934f4d8fb639",
+    "editor-0.png": "f89a25abf957ffa69f52825d155f1d14166edb77263dfe8f41cf1076fa785bf1",
+    "editor-1.png": "cab33e93ba3dceb0c3ca679316a80e5509bdc7ac7d044c443d8827d11ba73e45",
+    "portrait-0.png": "623f2e00581395595af26fd2de95409b41a3960c8485a9856c6e0320c0da5659",
+    "portrait-1.png": "21dcbc75487a667ad8f14a61b9f56da45b647a612ce76d18c20e552e42aaf416",
+    "portrait-2.png": "3fb288fed981a3bbce7e36b90cbf9ea915f0d78db8094030f63658043819f98f",
+    "portrait-3.png": "ce3d4a4976bd2bb52a4d13dca58ef1c6914cac03bfb240d58153764c20aac560",
+    "portrait-4.png": "463547900dfe22b25ae64224221a603a7e7e58f83499d5e45fbba05241e8d95a",
+    "portrait-5.png": "e3f10b4de9060f2323733605f49e27ff87830bf86a503e8623935b29da6d7c09",
+    "portrait-6.png": "5631df4894b0139494cba2967b8fe9c1b6a50c847a9a480f7eb54ce9e668e418",
+    "portrait-7.png": "e1ebd05d33521207170150312b6c5d4ad57d379c17abdcf34870122657e47b55",
+    "additions-masks.png": "a5ded1ac12383e23bac37f1373bf2bb772bfc7466fe56e03556d6e15874da55c",
+    "contrast.png": "ec13d33a92650f21970d0c9fe4fcdf66e44de3694230ac75982c73d7674c5e2e",
+    "tavern.png": "b7778f0f5f1b8ad880e30de345ad8520ad1b944ed480aaf80d8c0d943aed4f07",
+    "field.png": "cb1551caf2e2d2d1c98997c767f59d343cf4f848501ff4c18a535bcdccdb654b",
+    "cave.png": "c8b54f2f046f300c5286a8332c85f168bfac467f7ea1774db531118f91e5bb74"
+  }
+}

@@ -29,6 +29,19 @@ function pigment(i, u, v, r, g, b) {
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
   if (recipe.purple) {
+    if (id === 'frost-kindled') {
+      if (head) {
+        if (r > 165 && g > 144 && b < 89) return 's'
+        if ((g > r * 1.14 || b >= r * .88 && g > 182) && g > 73 && b > r * .85)
+          return r > 165 ? 'K' : g > 183 ? 'S' : g > 135 ? 'R' : 'Q'
+      } else {
+        if (r > 158 && b > 119 && g > r * .80) return g > 202 ? 'K' : 'J'
+        const wrap = i === 4 ? v < .266 || (u < .414 || u > .717) && v < .37 : u > .422 && v < .41
+        if (wrap && r > 110 && g < r * .65 && b < 97) return g > 80 ? 'E' : 'D'
+        if (!wrap && r > 121 && g < r * .59 && b < 82 && g < 121) return 'g'
+        if (r > 174 && g >= r * .65 && b < 98) return 'F'
+      }
+    }
     if (id === 'air-kindled') {
       if (i === 5 && v > .44 && u > .15 && u < .415 && r > 110 && b > r * .8 && g < r * .86) return '3'
       if (r > 172 && g > r * .8 && b > r * .67) return g > 213 ? 'K' : 'J'
