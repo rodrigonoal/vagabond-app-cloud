@@ -264,6 +264,9 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   orc: {
+    beside: ['shield', 'focus'],
+    rest: [1, 5, 0],
+    lower: 0,
     lampBottom: 89,
     lightDrop: 3,
     lightReach: [19, 19],

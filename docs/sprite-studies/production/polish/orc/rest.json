@@ -1,0 +1,11 @@
+{
+  "id": "orc",
+  "stage": "rest",
+  "perFacing": 1742,
+  "paired": 1474,
+  "lights": 0,
+  "joins": 0,
+  "minimumContact": 8,
+  "errors": {},
+  "sha256": "5b5ff5f7024f93b85d746305c20f38cf25075be6bf1babc039ee156ac6c3e1ca"
+}
