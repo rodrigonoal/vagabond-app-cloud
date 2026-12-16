@@ -330,8 +330,8 @@ export const earClearance: Partial<Record<Origin, { angle: number; pivot?: numbe
 // Native iris coordinates and, where needed, the trailing lock on each
 // illustrated horn variant. A full portrait keeps the hairline continuous.
 export const infernalFaces: [number, number, [number, number]?][] = [
-  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45], [20,46,[43,37]],
-  [20,39], [25,37], [21,43], [21,38], [28,43,[49,47]], [25,40], [20,43], [21,44,[45,34]],
+  [22,44], [24,42], [21,48], [23,48], [26,44,[47,48]], [23,41], [20,45,[32,55]], [20,46,[43,37]],
+  [20,39], [25,37], [21,43], [21,38], [28,43,[49,47]], [25,40], [20,43,[32,53]], [21,44,[45,34]],
 ]
 
 // Mouth relative to the painted iris on the upright and swept sets.
@@ -361,7 +361,7 @@ export const raijinPatch: Partial<Record<Appearance['hair'], [number, number]>>[
 
 // Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
-  fiend: { 4: [51, 43], 7: [44, 32] },
+  fiend: { 4: [51, 43], 6: [34, 49], 7: [44, 32] },
   changeling: { 4: [35, 42] },
   draken: { 1: [52, 18], 4: [0, 56], 6: [0, 58] },
   elf: { 0: [32, 41], 4: [30, 35], 7: [39, 38] },

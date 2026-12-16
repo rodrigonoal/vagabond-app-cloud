@@ -64,19 +64,7 @@ function inspect(p) {
   // fingers. Pin the reviewed contact pixels rather than ignoring this jaw.
   const a = p.appearance
   const fork = ancestry === 'dwarf' && a.hair === 'bare' && a.beard === 'forked' && !p.right
-  // The split braid reaches one highlighted knuckle through this exact
-  // coat opening. The complete outline remains in front of the hand.
-  const braid =
-    ancestry === 'fiend' &&
-    p.gender === 'feminine' &&
-    a.hair === 'braids' &&
-    a.hornShape === 'ram' &&
-    a.outfit === 'coat' &&
-    !p.right &&
-    !p.left
-  const expected = braid
-    ? [[60, 61, 60]]
-    : fork && a.outfit === 'robe'
+  const expected = fork && a.outfit === 'robe'
       ? [[22, 70, 60]]
       : fork && a.outfit === 'medium-armor'
         ? [

@@ -1314,54 +1314,24 @@
       "page": "additions",
       "cell": 4,
       "size": [
-        51,
+        74,
         43
       ],
-      "plate": "88753700b5739a8aca6035a78d89abbf3cf213c5ad5bd420c92485ff53c33328",
-      "mask": "99999b2808244295c5e598171bb14ff8994ef06700f590167f3e7dfd5a0ed2a2",
+      "plate": "3695f0b191835d4285e51fe2f17504f50c48522cc44a856b7a8d1da6cc34af58",
+      "mask": "25ff796ce43fec295ee2286ce854456c3f7ddfc3ea8157ae49e49879acb4abbd",
       "counts": {
-        "outline": 645,
-        "trim": 221,
-        "fixed": 228,
-        "fabric": 128,
-        "skin": 147
+        "outline": 1133,
+        "trim": 449,
+        "skin": 263,
+        "fabric": 219,
+        "fixed": 334
       },
       "detached": [],
       "holes": [
         [
-          42,
-          18,
-          10
-        ],
-        [
-          41,
-          14,
-          4
-        ],
-        [
-          33,
-          17,
-          2
-        ],
-        [
-          12,
-          14,
-          1
-        ],
-        [
-          17,
+          60,
           19,
-          1
-        ],
-        [
-          42,
-          23,
-          1
-        ],
-        [
-          41,
-          24,
-          1
+          27
         ]
       ]
     },
@@ -1371,34 +1341,54 @@
       "page": "additions",
       "cell": 5,
       "size": [
-        46,
-        46
+        55,
+        50
       ],
-      "plate": "861256f4d1b619dedc835d705f9c4582ffa3b43da6b3e5a92d336d55ecdda6d3",
-      "mask": "45d8914f5e9e91ca2fa84241ff480f2908407c9893c8ad7f55d836fbc3dfdc31",
+      "plate": "fbbefdc68c039e41148422924c0774444f1e719f0f15102f47eb237fbef95858",
+      "mask": "68a621d8b384f91041ae8dfe07b031026346ba5d4909efe3e8c7caf0a16970c0",
       "counts": {
-        "outline": 677,
-        "trim": 262,
-        "fabric": 157,
-        "skin": 180,
-        "fixed": 135
+        "outline": 915,
+        "trim": 335,
+        "fabric": 235,
+        "skin": 208,
+        "fixed": 179
       },
       "detached": [],
       "holes": [
         [
-          37,
-          18,
-          14
+          42,
+          17,
+          28
         ],
         [
-          24,
-          14,
-          9
+          30,
+          15,
+          6
         ],
         [
-          10,
-          16,
+          33,
+          20,
+          5
+        ],
+        [
+          12,
+          20,
           4
+        ],
+        [
+          13,
+          18,
+          2
+        ],
+        [
+          27,
+          38,
+          1
+        ],
+        [
+          28,
+          39,
+          1
         ]
       ]
     },

@@ -328,9 +328,14 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
     }
     // Keep the historical pairs immutable. Pin only the requested replacements.
     const replacement = id === 'spark-kindled' ? 'traveler' : id === 'goblin' || id === 'fiend' ? 'crest' : null
-    let revised, replayed = 0
+    let revised, braid, braidCount = 0, replayed = 0
     if (replacement) {
       const current = name => readFileSync(join(sources, '../additions', id, name))
+      if (id === 'fiend') {
+        braid = JSON.parse(current('braid-replay.json'))
+        assert.equal(sha(JSON.stringify(cases)), braid.inputs)
+        assert.equal(sha(current('braid-replay.png')), braid.image)
+      }
       revised = JSON.parse(current(replacement + '-replay.json'))
       assert.equal(sha(JSON.stringify(cases)), revised.inputs)
       assert.equal(sha(current(replacement + '-replay.png')), revised.image)
@@ -345,6 +350,11 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
     for (const [i, { p, east }] of cases.entries()) {
       assert.equal(p.ancestry, id)
       const grid = render(p, east)
+      if (id === 'fiend' && p.gender === 'feminine' && p.appearance.hair === 'braids') {
+        assert.equal(sha(JSON.stringify([...grid])), braid.checked[i], id + ' braid ' + i)
+        braidCount++
+        continue
+      }
       if ((replacement === 'crest' && p.gender === 'masculine' && p.appearance.hair === 'crest') ||
           (replacement === 'traveler' && p.gender === 'feminine' && p.appearance.outfit === 'traveler')) {
         assert.equal(sha(JSON.stringify([...grid])), revised.checked[i], id + ' ' + replacement + ' ' + i)
@@ -364,6 +374,7 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
         }
       }
     }
+    if (id === 'fiend') assert.equal(braidCount, 24)
     if (replacement) assert.equal(replayed, id === 'goblin' ? 8 : id === 'spark-kindled' ? 2 : 48)
   }
   assert.equal(pairs, approved.pairs)

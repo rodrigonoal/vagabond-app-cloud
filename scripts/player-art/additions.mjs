@@ -239,7 +239,7 @@ function pigment(i, u, v, r, g, b) {
       if (b > 100 && b > r * 1.45 && b > g * 1.18) return g > 135 ? '&' : g > 60 ? '^' : '%'
       if (gold && g > 128 && v < 0.5) return 'F'
     } else {
-      if (r > 86 && g < r * 0.48 && b > g * 0.65 && u > 0.54) return r < 142 ? '!' : r < 245 ? '@' : '#'
+      if (r > 86 && g < r * 0.48 && b > g * 0.65 && u > 0.54) return r < 142 ? '!' : '@'
       if (skin && (u < 0.365 || u > 0.55) && v < 0.61) return g >= 200 ? 'v' : 'u'
       if (gold || (g > 74 && r > 154 && b < 74 && r > g * 1.1)) return g < 121 ? 'D' : g < 172 ? 'E' : 'F'
     }

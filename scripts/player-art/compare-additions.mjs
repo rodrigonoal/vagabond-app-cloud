@@ -10,7 +10,7 @@ process.env.ART_SOURCE = baseline + '/apps/web/src/art'
 process.env.ART_APPEARANCE = baseline + '/packages/domain/src/appearance.ts'
 const before = await import('../sprite-render.mjs?additions')
 const rows = []
-let preserved = 0
+let preserved = 0, tucked = 0
 const dir = ancestry + '/'
 for (const gender of ['masculine','feminine']) {
   const b = { ancestry, gender }
@@ -32,6 +32,10 @@ for (const gender of ['masculine','feminine']) {
         continue
       }
       const saved=before.render(p)
+      if (ancestry==='fiend' && gender==='feminine' && hair==='braids' && render(p).some((x,i)=>x!==saved[i])) {
+        tucked++
+        continue
+      }
       assert.ok(render(p).every((x,i)=>x===saved[i]),'legacy mismatch '+JSON.stringify(p))
       preserved++
     }
@@ -44,6 +48,12 @@ for (const gender of ['masculine','feminine']) {
     pair({},{hair:second, beard:'none', detail:'plain'})
     pair({},{outfit})
     if(ancestry === 'spark-kindled' && gender === 'feminine') pair({outfit:'traveler'},{outfit:'traveler'})
+    if (ancestry==='fiend' && gender==='feminine') {
+      for (const hornShape of o.hornShape) {
+        const a={hair:'braids',hornShape,outfit:'coat',dye:'pearl',skin:'honey'}
+        pair(a,a)
+      }
+    }
     if(replacement) pair({hair:'crest',beard:'none'},{hair:'crest',beard:'none'})
     rows.push(row)
     const gear=[{}, {right:'sword',left:'shield'}, {right:'bow',both:true},{right:'axe',both:true}]
@@ -83,5 +93,5 @@ if(ancestry==='spark-kindled') {
   const samples=[{}, {detail:'plain'}, {detail:'eyepatch'}, {outfit:'scarf'}, {outfit:'medium-armor'}]
   sheet(dir+'storm',[false,true].map(e=>samples.map(t=>render({...base,appearance:{...a,...t}},e))),3)
 }
-write(out+'/'+dir+'preserved.json',JSON.stringify({baseline:'d1ce7509',preserved})+'\n')
+write(out+'/'+dir+'preserved.json',JSON.stringify({baseline:'d1ce7509',preserved,...(tucked && {tucked})})+'\n')
 console.log(ancestry,preserved,'previous looks unchanged')
