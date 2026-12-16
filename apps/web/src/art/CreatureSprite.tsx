@@ -40,7 +40,8 @@ export default function CreatureSprite({
       creature(brush, id)
       const bounds = brush.finish(east)
       canvas.dataset.art = fit.key ? 'fallback' : 'indexed'
-      if (map && width === 96 && height === portraitHeight) fitCharacter(canvas, bounds)
+      canvas.toggleAttribute('data-flight', height === portraitHeight && width > 96)
+      if (map && height === portraitHeight) fitCharacter(canvas, bounds)
       else if (map) fitMiniature(canvas, bounds, east, fit)
     }
     if (!fit.key) {
@@ -53,6 +54,7 @@ export default function CreatureSprite({
     const draw = () => {
       const { naturalWidth: width, naturalHeight: height } = image
       resize(width, height)
+      canvas.removeAttribute('data-flight')
       if (mirror) ctx.setTransform(-1, 0, 0, 1, width, 0)
       ctx.drawImage(image, 0, 0)
       canvas.dataset.art = plate

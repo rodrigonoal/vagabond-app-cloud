@@ -55,6 +55,7 @@ function HeroSprite({ portrait, sample, east, litHands }: { portrait: Portrait; 
       width={size}
       height={portraitHeight}
       data-miniature
+      data-flight={(!sample && size > 96) || undefined}
       className="pixel-sprite"
     />
   )

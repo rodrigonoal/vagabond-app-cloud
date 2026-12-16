@@ -289,6 +289,10 @@
 .character-heading .character-portrait-display { width: 5.75rem; }
 .character-heading .hero-portrait { width: 100%; border-color: var(--border); }
 .character-portrait-display > .pixel-sprite { display: block; width: 100%; height: auto; }
+.character-portrait-display > .pixel-sprite[data-flight] {
+  width: calc(100% * var(--portrait-span));
+  margin-inline: calc(50% * (1 - var(--portrait-span)));
+}
 .character-portrait-display > .pixel-sprite ~ .character-portrait-button .character-portrait-edit {
   top: -.25rem;
   bottom: auto;
