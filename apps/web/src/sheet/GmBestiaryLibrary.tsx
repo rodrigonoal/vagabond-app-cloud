@@ -3,7 +3,8 @@ import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { creatureTypeMarker } from './identity-icons'
 import { useMemo, useState } from 'react'
 import { Crown, Feather, Search, Shield } from 'lucide-react'
-import { creatureDamage, creatureMovement, creatureStatNames, creatureZones, gmReferenceProfileById, gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
+import { GmWinterFacts } from './GmWinterFacts'
+import { creatureDamage, creatureMovement, creatureStatNames, creatureZones, gmReferenceProfileById, gmReferenceProfiles as rulebookProfiles, gmTitioProfiles } from '@vagabond/rulebook/gm-reference-profiles'
 import type { GmReferenceProfile, GmProfileNumber } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmRandomTableById } from '@vagabond/rulebook/gm-random-tables'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
@@ -23,6 +24,7 @@ import { availableFilters, ReferenceFilter } from './reference-filters'
 import type { RuleMarker } from './RuleMarker'
 import { followGmLibraryEntry, gmLibraryHref, openGmLibraryEntry } from './reference-routes'
 
+const gmReferenceProfiles = [...rulebookProfiles, ...gmTitioProfiles]
 const types = [...new Set(gmReferenceProfiles.flatMap((profile) => profile.types))].sort()
 const sizes = ['Small', 'Medium', 'Large', 'Huge', 'Giant', 'Colossal']
 const numberKeys = ['hd', 'hp', 'threat', 'armor', 'morale'] as const
@@ -34,7 +36,7 @@ const hasWord = (text: string | undefined, term: string) => Boolean(text && new 
 const isNimble = ({ actions }: GmReferenceProfile) => actions.some((action) => action.startsWith('Nimble:'))
 const statText = (key: string, value: string, english: boolean) => key === 'Zone' && !english ? creatureZones[value] ?? value
   : value === '-' ? '—' : beastStatText(english ? value : value.replace(/\bAdamant Weapons\b/g, 'Armas de Adamante'), english)
-const keywords = new Map(gmReferenceProfiles.map((entry) => [entry.id, fold([entry.name, entry.original, entry.id, entry.type, creatureType(entry.type, false),
+const keywords = new Map(gmReferenceProfiles.map((entry) => [entry.id, fold([entry.name, entry.original, entry.id, entry.adventure && "Titio do Doce 2024", entry.type, creatureType(entry.type, false),
   entry.size, beastSize(entry.size, false), entry.threat, entry.description,
   entry.overview?.pt, entry.overview?.en, entry.beast?.description.pt, entry.beast?.description.en,
   ...Object.entries(entry.stats).flatMap(([key, value]) => [key, creatureStatNames[key], value, statText(key, value, false)]),
@@ -92,6 +94,14 @@ function ProfileReader({ profile }: { profile: GmReferenceProfile }) {
   const hp = profile.id === 'grim-reaper' ? t('Metade dos PV de quem o invocou', 'Half its summoner’s HP') : profile.hp
   const beastDescription = profile.beast?.description[language]
 
+  if(profile.adventure) return <article className="reference-entry gm-profile-reader" lang="pt-BR">
+    <Sprite id={profile.id}/>
+    <GmWinterFacts entry={profile.adventure}/>
+    {[profile.adventure.actions,profile.adventure.abilities].map((lines,i)=>lines.length>0&&<section key={i}>
+      <h3>{i?'Habilidades':'Ações'}</h3>
+      <ul className="gm-profile-actions">{lines.map(line=><li key={line}><ActionText text={line}/></li>)}</ul>
+    </section>)}
+  </article>
   return <article className="reference-entry gm-profile-reader">
       <Sprite id={profile.id} />
     {!english && name !== profile.original && <p className="quiet" lang="en">{profile.original}</p>}

@@ -15,7 +15,7 @@ import { gmOriginal, gmPortableBackup, readGmPortableBackup } from '../storage/g
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmPresentationCamera } from '@vagabond/domain/gm-presentation'
-import { gmImmobile, gmParticipantMovement } from '@vagabond/domain/gm-movement'
+import { gmImmobile, gmMovementGuide, gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -26,11 +26,13 @@ import { gmCanUseForceOfNature, gmDruidLevel, gmFormConditions, gmHeroForm } fro
 import { GmDruidPanel } from './GmDruidPanel'
 import type { GmDruidChoice } from '@vagabond/domain/gm-table'
 import { gmFootprintFamilies, gmGenerateFootprint, gmPrintFootprint } from '@vagabond/domain/gm-footprint'
-import { gmCenterAnchor, gmFootprintCenter, gmMovementOverlay } from '@vagabond/domain/gm-path'
+import { gmCenterAnchor, gmFootprintCenter } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { GmClocks } from './GmClocks'
 import { addProfileEnemies, GmCreatureActions, GmEnemies } from './GmEnemies'
+import { tavernEncounter } from './gm-tavern'
+import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { GmEncounterGenerator } from './GmEncounterGenerator'
 import { GmGuide, GmLookup } from './GmGuide'
 import { GmMap } from './GmMap'
@@ -441,6 +443,20 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     if (nameDialog === 'rename-encounter') editEncounter((encounter) => ({ ...encounter, name }), true)
     setNameDialog(undefined)
   }
+  const openTavern = () => {
+    encounterMenu.current?.removeAttribute('open')
+    edit((current) => {
+      const heroes = current.heroes.length ? current.heroes : gmRepresentativeHeroes()
+      const eligible = heroes.filter(hero => !hero.archived && hero.hp !== 0)
+      const active = eligible.filter(hero => encounter.heroIds.includes(hero.id))
+      return patchGmSession({ ...current, heroes }, session.id, (item) => {
+        if (item.encounters.length >= gmLimits.encounters || item.nextEncounterId >= Number.MAX_SAFE_INTEGER) return item
+        const id = item.nextEncounterId
+        const board = tavernEncounter(id, active.length ? active : eligible, language === 'en')
+        return { ...item, activeEncounter: id, nextEncounterId: id + 1, encounters: [...item.encounters, board] }
+      })
+    }, table.heroes.length ? sessionScope : 'global', t('Criar taverna', 'Create tavern'))
+  }
   const duplicate = (fromPrepared: boolean) => {
     editSession((session) => {
       const source = currentGmEncounter(session)
@@ -603,6 +619,9 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
               setGenerateEncounter(true)
             }}>
             {t('Gerar encontro tático', 'Generate tactical encounter')}</button>
+          <button type="button" className="gm-button" disabled={!canCreateEncounter} onClick={openTavern}>
+            {table.heroes.length ? t('Criar taverna', 'Create tavern') :
+              t('Criar taverna e 3 protagonistas de exemplo', 'Create tavern and 3 sample heroes')}</button>
           <button type="button" className="gm-button"
             onClick={() => { encounterMenu.current?.removeAttribute('open'); setNameDialog('rename-encounter') }}>{t('Renomear encontro', 'Rename encounter')}</button>
           <button type="button" className="gm-button" onClick={() => {
@@ -1060,7 +1079,7 @@ function GmEncounterPanels({ encounter, heroes, edit, sessionXp, saveUnderlay, m
         ref={mapControls} targeting={targeting} targetMarker={targetMarker}
         sizedParticipants placementFootprint={pendingFootprint}
         movementCells={assistance && inspectorOpen && showMovement && selectedToken && encounter.grid?.mode !== 'hex'
-          ? gmMovementOverlay(selectedToken, encounter.columns, encounter.rows, (movement.remaining ?? 0) / (movement.prone ? 2 : 1)) : undefined}
+          ? gmMovementGuide(encounter, selectedToken, movement, heroes) : undefined}
         rangeCells={assistance ? actionField?.cells : undefined}
         rangeTargets={targeting ? new Set(recipients.flatMap(({ token }) =>
           token && (!actionField || rangeTargets.some(({ id }) => id === token.id)) ? [token.id] : []))

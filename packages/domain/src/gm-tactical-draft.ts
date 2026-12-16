@@ -3,6 +3,8 @@ import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-thre
 import { feetPerSquare } from './distance'
 import { composeGmEnemies, gmCompositionLimit } from './gm-enemy-composition'
 import type { GmCompositionRequest, GmCreatureOrder } from './gm-enemy-composition'
+import { gmScenery } from './gm-scenery'
+import { recipeFor } from './gm-environment-recipes'
 import { buildGmGeometry, gmEnvironmentPresets, gmLayoutDimensions, judgeGmEnvironment } from './gm-encounter-layout'
 import type { GmLayoutControls } from './gm-encounter-layout'
 import { addProfileEnemies } from './gm-enemy-factory'
@@ -93,7 +95,7 @@ function totalThreat(enemies: GmEncounter['enemies']) {
 function sourceDraft(source: GmEncounter) {
   // A preparation is a new encounter. Session counters, combat state and imported assets stay with their existing owners.
   return { ...newEncounter(1), columns: source.columns, rows: source.rows, grid: source.grid,
-    gridStyle: source.gridStyle, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays }
+    gridStyle: source.gridStyle, surface: source.surface, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays }
 }
 
 function bits(seed: number, revision: number, layer: number) {
@@ -113,7 +115,16 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
   request: GmTacticalDraftRequest, formation: ReturnType<typeof formFor>, separation: number, seed: number, alignGate: boolean): Placement {
   const random = gmSeededRandom(seed)
   const tokens = [...board.tokens]
-  const walls = tokens.filter((token) => ['wall', 'barrier', 'obstacle'].includes(gmMapSemantic(token)))
+  const recipe = recipeFor(request.layout.environment,request.layout.variant)
+  const walls = tokens.filter((token) => ['wall', 'barrier', 'obstacle'].includes(gmMapSemantic(token)) ||
+    request.layout.environment === 'tavern' && (token.scenery || token.mapRole === 'opening'))
+  const screens = recipe ? walls.flatMap(t=>{
+    if (!t.scenery) return []
+    const art = gmScenery[t.scenery]
+    const cx = t.x + (t.width ?? 1)/2
+    const base = t.y + (t.scenery==='ledge'?1:t.height ?? 1)
+    return [{left:cx-art.width/2,right:cx+art.width/2,top:base-art.height/.58,base}]
+  }) : []
   const water = tokens.filter((token) => token.terrain === 'water')
   const entries = tokens.filter((token) => token.mapRole === 'opening')
   const length = spec.rotated ? board.rows : board.columns
@@ -168,6 +179,7 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
         const candidate = { ...footprint, x, y }
         if (walls.some((token) => gmFootprintsOverlap(token, candidate)) ||
           pawns.some((token) => gmFootprintsOverlap(token, candidate))) continue
+        if (recipe && !aquatic && water.some(t=>gmFootprintsOverlap(t,candidate))) continue
         if (aquatic && !gmFootprintCells(candidate).every((point) => water.some((token) => gmFootprintHasCell(token, point)))) continue
         const center = { x: x + (width - 1) / 2, y: y + (height - 1) / 2 }
         const along = spec.rotated ? center.y : center.x
@@ -176,7 +188,11 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
         if (!aquatic && (isHero ? toward > length * .68 : toward < Math.min(start + 1.8, length * .48))) continue
         const crowding = teammates.reduce((sum, token) => sum + Math.max(0, 2.1 - Math.hypot(center.x - token.x, center.y - token.y)), 0)
         const entryDistance = entries.length ? Math.min(...entries.map((port) => Math.hypot(center.x - port.x, center.y - port.y))) : 0
-        const score = Math.abs(toward - depth) * 1.65 + Math.abs(across - lateral) +
+        const cramped = (recipe || request.layout.environment === 'tavern') && (walls.some(t =>
+          t.scenery && t.y === y + height && t.x < x+width && t.x+(t.width ?? 1) > x) ||
+          pawns.some(t => t.x === x && Math.abs(t.y-y) <= 2))
+        const obscured = screens.some(s=>s.base>y+height && s.top<y+height+.34 && s.left<x+width-.1 && s.right>x+.1)
+        const score = (recipe && (y+height===board.rows || y===0) ? 5 : 0) + (obscured ? 7 : 0) + (cramped ? 2.8 : 0) + Math.abs(toward - depth) * 1.65 + Math.abs(across - lateral) +
           crowding * (formation === 'cluster' ? .35 : 1.1) +
           (isHero || formation === 'entry' ? entryDistance * .27 : 0) +
           (formation === 'defense' && walls.some((wall) =>
@@ -256,7 +272,9 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   }
   if (regenerate === 'positions') base = { ...base, tokens: base.tokens.filter((token) => token.kind === 'object' || locked.has(token.id)) }
   const habitat = gmEnvironmentPresets[request.layout.environment].habitat
-  const wet = habitat === 'aquatic' || request.layout.terrainType === 'water' || !!source?.tokens.some((token) => token.terrain === 'water')
+  const tavern = request.layout.environment === 'tavern'
+  const recipe = recipeFor(request.layout.environment,request.layout.variant)
+  const wet = habitat === 'aquatic' || !!recipe?.water || !recipe && !tavern && request.layout.terrainType === 'water' || !!source?.tokens.some((token) => token.terrain === 'water')
   const budgetTl = request.composition?.budgetTl
   const budget = gmThreatUnits(budgetTl)
   const keptThreat = totalThreat(base.enemies)
@@ -342,21 +360,31 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       return kept
     })
     if (geometry.length > gmLimits.tokens - actors.length) continue
-    const board = { ...base, columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
+    const board = { ...base, ...(!source && (recipe || tavern) && { surface: recipe?.ground ?? 'wood' as const }), columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
     const separation = request.distance === 'close' ? Math.max(2, spec.columns * .25) : request.distance === 'distant'
       ? Math.max(2, spec.columns * .62) : Math.max(2, Math.min(spec.columns * .52, length / movementLengths[request.size] * 1.24))
     const tiles = tileAt(board)
     const environment = judgeGmEnvironment(board, tiles, request.layout.environment)
+    const dryConnected = !recipe?.water || source || judgeGmEnvironment(board,
+      tiles.map(tile=>tile.terrain==='water'?{terrain:'wall'}:tile),request.layout.environment).connected
     const acceptsSurface = request.layout.terrainDensity === 'none' || environment.suitable || !!source
-    const placement = measure('positioning', () => layoutRoster(board, actors, spec, request, formation,
-      separation + offset, bits(request.seed, regenerate === 'positions' ? revision : 0, 3) + i, alignGate))
+    if(recipe && !source && (!dryConnected || !environment.connected || !acceptsSurface ||
+      recipe.required.some(id=>!geometry.some(t=>t.scenery===id)))) continue
+    const entry = tavern && geometry.find(token => token.mapRole === 'opening')
+    const side = request.layout.arrival
+    const orientation = recipe ? { ...spec,rotated:side==='north'||side==='south',reverse:side==='east'||side==='south' } : entry ? { ...spec, rotated: entry.y === 0 || entry.y === board.rows - 1,
+      reverse: entry.x === board.columns - 1 || entry.y === board.rows - 1 } : spec
+    const spacing = (tavern || recipe) && orientation.rotated && request.distance !== 'distant' ?
+      Math.min(separation, board.rows * .38) : separation
+    const placement = measure('positioning', () => layoutRoster(board, actors, orientation, request, formation,
+      spacing + offset, bits(request.seed, regenerate === 'positions' ? revision : 0, 3) + i, alignGate))
     const positions = placement.board.tokens.filter((token) => token.kind !== 'object')
     const invalid = placement.blocked || positions.some((token, index) => {
       const wall = gmFootprintCells(token).some(({ x, y }) => tiles[y * board.columns + x]?.terrain === 'wall')
       return wall || positions.slice(index + 1).some((other) => gmFootprintsOverlap(token, other))
     }) || actors.some(({ enemy, aquatic }) => aquatic && placement.board.tokens.some((token) =>
       token.enemyId === enemy?.id && gmFootprintCells(token).some(({ x, y }) => tiles[y * board.columns + x]?.terrain !== 'water')))
-    const valid = !invalid && acceptsSurface && (environment.connected || !!source && regenerate !== 'obstacles')
+    const valid = !invalid && dryConnected && acceptsSurface && (environment.connected || !!source && regenerate !== 'obstacles')
     const score = valid ? (environment.connected ? 4 : 0) + .8 * placement.scatter -
       .14 * growth - .75 * Number(environment.floors < bodies * 1.6) : null
     audit?.candidate?.({ environment, validPlacement: !invalid, score })

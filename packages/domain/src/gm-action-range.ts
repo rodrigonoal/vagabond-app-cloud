@@ -150,10 +150,10 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
     const tags = header.slice(name.length)
     const translated = canTranslate?.find(({ en }) => en.toLowerCase().startsWith(`${name.toLowerCase()}:`) ||
       en.toLowerCase().startsWith(`${name.toLowerCase()} [`))?.pt
-    const pt = (goblin && goblinActionsPt[name]) ?? translated ?? gmProfileActionsPt[id]?.[name]
+    const pt = profile?.adventure?.actions[index] ?? (goblin && goblinActionsPt[name]) ?? translated ?? gmProfileActionsPt[id]?.[name]
       ?? (profile && profile.translation.length === printed.length ? profile.translation[index] : undefined)
     const localizedName = pt?.split(/\s*\[|:/)[0].trim()
-    const kind = /^Combo(?::|\s|$)/i.test(name) ? 'combo'
+    const kind = name === 'Ataque múltiplo' || /^Combo(?::|\s|$)/i.test(name) ? 'combo'
       : /\[Melee\b/i.test(tags) ? 'melee' : /\[Ranged\b/i.test(tags) ? 'ranged' : /\bCast\b/i.test(tags) ? 'cast' : 'other'
     const explicit = /\|\s*(Endure|Reflex|Will)\b/i.exec(header)?.[1]?.toLowerCase()
     const save = explicit === 'endure' ? 'fortitude' : explicit === 'will' ? 'will' : explicit === 'reflex'
@@ -161,7 +161,7 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
     const recharge = /\bRecharge\s+([^)]*)/i.exec(header)?.[1]?.trim()
     const alwaysHits = !!inevitable && (kind === 'melee' || kind === 'ranged' || /\bAttack\b/i.test(header))
     return { id: `creature-${index}`, names: [localizedName || name, name], kind, range: printedRange(tags, kind),
-      detail: [pt ?? row, row], save: alwaysHits ? undefined : save, header, procedure, recharge, alwaysHits }
+      detail: [pt ?? row, profile?.adventure?.actions[index] ?? row], save: alwaysHits ? undefined : save, header, procedure, recharge, alwaysHits }
   })
 }
 

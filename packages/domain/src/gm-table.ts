@@ -1,3 +1,5 @@
+import { isScenery } from './gm-scenery'
+import type { GmSceneryId } from './gm-scenery'
 import { statusRules } from '@vagabond/rulebook/status'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { sessionCriteria } from '@vagabond/rulebook/session-xp'
@@ -92,6 +94,8 @@ export const gmDisplacements = ['tactical', 'reposition', 'forced', 'teleport'] 
 export const gmSizes = ['small', 'medium', 'large', 'huge', 'giant', 'colossal'] as const
 export type GmSize = typeof gmSizes[number]
 export const gmSides = ['party', 'opposition', 'neutral'] as const
+export const gmSurfaces = ['grass', 'dirt', 'stone', 'cobblestone', 'wood', 'water', 'sand', 'snow', 'frost', 'sea', 'planks', 'ice'] as const
+export type GmSurface = typeof gmSurfaces[number]
 export const gmTerrainTypes = ['wall', 'difficult', 'magical', 'climb', 'water'] as const
 export const gmMapRoles = ['barrier', 'obstacle', 'opening', 'start'] as const
 export const gmOutcomes = ['pass', 'fail', 'critical'] as const
@@ -126,6 +130,9 @@ export type GmToken = {
   publication?: GmPublication
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
+  scenery?: GmSceneryId
+  mirrored?: boolean
+  surface?: GmSurface
   terrain?: typeof gmTerrainTypes[number]
   leyline?: true
   waterUntilRound?: number
@@ -168,6 +175,7 @@ export type GmEncounterState = {
   underlay?: GmUnderlay
   grid?: GmGrid
   gridStyle?: GmGridStyle
+  surface?: GmSurface
   overlays?: GmOverlay[]
   acted?: { heroIds: number[]; enemyIds: number[] }
   clocks?: GmClock[]
@@ -465,6 +473,9 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.footprint, (footprint) => gmValidFootprint(footprint, Number(value.width ?? 1), Number(value.height ?? 1), gmLimits.maxGrid)) &&
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
+  optional(value.scenery, (item) => value.kind === 'object' && isScenery(item) && value.surface === undefined) &&
+  optional(value.mirrored, (item) => isScenery(value.scenery) && bool(item)) &&
+  optional(value.surface, (item) => value.kind === 'object' && contains(gmSurfaces, item)) &&
   optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&
   optional(value.leyline, (item) => item === true && value.kind === 'object' && value.terrain === undefined
     && value.enemyId === undefined && value.heroId === undefined && value.door === undefined && value.spellIce === undefined) &&
@@ -515,6 +526,7 @@ function encounterState(value: unknown): value is GmEncounterState {
     !integer(value.rows, gmLimits.minGrid, gmLimits.maxGrid) ||
     !rows(value.enemies, gmLimits.enemies, enemy) || !rows(value.tokens, gmLimits.tokens, token) ||
     !optional(value.underlay, underlay) || !optional(value.grid, grid) || !optional(value.gridStyle, gridStyle) ||
+    !optional(value.surface, (item) => contains(gmSurfaces, item)) ||
     !optional(value.counters, counters) || !optional(value.clocks, (items) => rows(items, gmLimits.clocks, clock))) return false
   const { columns, rows: height, enemies, tokens, time } = value
   if (!optional(value.overlays, (items) => rows(items, gmLimits.overlays, (item): item is GmOverlay => overlay(item, columns, height)))) return false

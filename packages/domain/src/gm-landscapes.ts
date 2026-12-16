@@ -1,0 +1,283 @@
+import type { Recipe } from './gm-environment-builder'
+
+type Plan = Parameters<NonNullable<Recipe['compose']>>[0]
+
+// Keep the edge groves connected to the outside of the clearing. Tree crowns
+// overlap, but the path between the two openings passes below the tents.
+export function camp({ columns: w, rows: h, shape, detail, pick, place, region }: Plan, snow = false) {
+  const east = shape() < 0.5
+  const fire = Math.floor(w / 2) + (east ? 1 : -1)
+  const hearth = Math.floor(h * 0.53) + Math.floor(shape() * 2)
+  const low = shape() < 0.5
+  const left = hearth + (low ? 2 : -1),
+    right = hearth + (low ? -1 : 2)
+  const trail = (x: number) =>
+    Math.round(
+      hearth +
+        1 +
+        (x < fire ? ((left - hearth - 1) * (fire - x)) / fire : ((right - hearth - 1) * (x - fire)) / (w - 1 - fire)),
+    )
+  const fork = shape() < 0.5
+  const pitches = [
+    [fire - 4, hearth - 2 - Number(east)],
+    [fire + 2, hearth - 3 + Number(east)],
+  ]
+  if (fork) pitches[low ? 1 : 0] = [low ? fire + 3 : fire - 4, hearth + 2]
+  const third = shape() < 0.55 || fork
+  if (third) pitches.push([fire - 1, hearth - 4])
+  const groove = 1 + Math.floor(shape() * 3)
+  const tree = (x: number, y: number, oak = false) =>
+    place(snow ? 'snow-pine' : oak ? 'oak' : 'pine', x, y, 'solid', detail() < 0.5)
+  for (const [x, y] of pitches) place('tent', x, y, 'solid', x > fire)
+  place('fire', fire, hearth)
+  place('log', fire - 3, hearth + 1, 'solid', true)
+  place('log', fire + 2, hearth)
+  for (let x = 0; x < w; x++) {
+    if (x >= fire - groove && x <= fire + 1) continue
+    tree(x, 0, x % 3 === 0)
+    if (x < 2 || x >= w - 2) tree(x, 1, x === 1)
+  }
+  for (const side of [0, 1]) {
+    const edge = (x: number) => (side ? w - 1 - x : x)
+    const entrance = side ? right : left
+    for (let y = 2; y < entrance - 1; y++) tree(edge(0), y, y % 3 === 0)
+    if (entrance > 4) tree(edge(1), entrance - 2, true)
+    // The front copse is cut down to scrub along the trail.
+    const n = 2 + Math.floor(shape() * Math.max(1, w * 0.22))
+    for (let i = 0; i < n; i++) tree(edge(i), h - 1, i === 1)
+    if (entrance < h - 4) tree(edge(0), h - 2, true)
+    place(snow ? 'drift' : 'bush', side ? w - n - 1 : n - 1, h - 2, 'free', !!side)
+    place(pick({ stump: 3, boulder: 1 }), edge(n), h - 1)
+  }
+  for (const [x, y] of pitches.slice(0, 2)) {
+    place(pick({ sacks: 4, crate: 2, barrel: 1 }), x < fire ? x + 2 : x - 1, y)
+    if (detail() < 0.7 && y < hearth) place('sacks', x < fire ? x : x + 1, y + 1)
+  }
+  place('stump', fire + (east ? -2 : 2), hearth + 3)
+  region(
+    (x, y) =>
+      Math.abs(y - trail(x)) <= Number(x % 4 !== 1) ||
+      ((x - fire) / 4.3) ** 2 + ((y - hearth) / 3.3) ** 2 < 1 ||
+      (fork && y < hearth && Math.abs(x - fire + Math.floor((hearth - y) / 3)) <= 1) ||
+      pitches.some(([a, b]) => x >= a && x <= a + 1 && y >= b && y <= hearth),
+    'dirt',
+    undefined,
+  )
+}
+
+// Two scalloped chambers eroded into one mass, with a displaced throat.
+// Each buttress is a single deep bed with a painted lip, even on large maps.
+export function cavern({ columns: w, rows: h, shape, detail, pick, place, passage, region }: Plan) {
+  const neck = 6 + Math.floor(shape() * (w - 13))
+  const center = Math.floor(h / 2)
+  const bend = shape() < 0.5 ? -1 : 1
+  const throat = center + bend * (1 + Math.floor(shape() * Math.min(3, h * 0.13)))
+  const gap = Math.max(4, passage + 1)
+  const upper = throat - Math.floor(gap / 2),
+    lower = upper + gap
+  const north: number[] = [],
+    south: number[] = []
+  const wide = shape() < 0.5
+  for (const [start, end] of [
+    [0, neck],
+    [neck, neck + 2],
+    [neck + 2, w],
+  ]) {
+    for (let x = start; x < end;) {
+      const width = end - x === 3 || (end - x >= 5 && shape() < 0.55) ? 3 : 2
+      const outer = x === 0 || x + width === w
+      const pinch = start === neck
+      const shoulder = x + width === neck || x === neck + 2
+      const high = pinch
+        ? upper
+        : outer
+          ? center - 2
+          : shoulder
+            ? Math.max(2, upper - 2)
+            : 2 + Math.floor(shape() * Math.max(2, h * 0.16))
+      const low = pinch
+        ? lower
+        : outer
+          ? center + 2
+          : shoulder
+            ? Math.min(h - 2, lower + 2)
+            : h - 2 - Math.floor(shape() * Math.max(2, h * 0.15))
+      for (let i = x; i < x + width; i++) {
+        north[i] = high
+        south[i] = low
+      }
+      place(x === 0 || pinch ? 'grotto' : pick({ glacier: 3, grotto: 2, serac: 1 }), x, 0, 'solid', detail() < 0.5, [
+        width,
+        high,
+      ])
+      place('ledge', x, low, 'solid', detail() < 0.5, [width, h - low])
+      x += width
+    }
+  }
+  const lake = wide ? 2 : w - 6
+  const far = wide ? w - 5 : 2
+  place('tarn', lake, center - 1, 'difficult')
+  place('tarn', far, center - 1, 'difficult', true, [3, 3])
+  place('crystal', 1, north[1])
+  place('stalagmite', w - 2, north[w - 2])
+  place('amethyst', neck - 2, north[neck - 2])
+  place('scree', neck + 2, south[neck + 2] - 1, 'free')
+  region(
+    (x, y) => Math.hypot((x - lake - 1.5) * 0.8, y - center) < 2.5 || Math.hypot(x - far - 1, y - center) < 2.2,
+    'ice',
+    undefined,
+  )
+}
+
+// The tactical beam varies independently of the continuous painted rail.
+export function vessel({ columns: w, rows: h, shape, detail, pick, place, region }: Plan, fishing = false) {
+  const cy = Math.floor(h / 2)
+  const reach = Math.min(fishing ? 4 : 6, cy - 3) - Number(shape() < 0.35)
+  const taper = Math.floor(w * (0.26 + shape() * 0.15))
+  const transom = 2 + Math.floor(shape() * 3)
+  const beam = (x: number) =>
+    Math.max(
+      1,
+      Math.round(
+        reach *
+          Math.sqrt(
+            Math.max(
+              0,
+              1 - Math.max(0, (x - (w - 2 - taper)) / taper) ** 2 - Math.max(0, (transom - x) / transom) ** 2,
+            ),
+          ),
+      ),
+    )
+  const water = (x: number, y: number) => x < 1 || x >= w - 1 || Math.abs(y - cy) > beam(x)
+  const aft = shape() < 0.5
+  const mast = Math.floor(w * (0.35 + shape() * 0.1))
+  const fore = Math.max(mast + 4, Math.floor(w * (0.63 + shape() * 0.08)))
+  const gate = aft ? mast - 1 : fore
+  const upper = cy - reach
+  if (!fishing) {
+    place('stern', 2, cy - 2)
+    place('stairs', 4, cy - 1, 'free')
+    place('mainmast', mast, upper + 2)
+  }
+  place('helm', fishing ? 3 : 2, cy)
+  place('foremast', fishing ? Math.floor(w * 0.48) : fore, upper + 2)
+  place('prow', w - 3, cy)
+  place('gangway', gate, cy + beam(gate) - 1, 'free')
+  place('hatch', mast + 1, cy + Number(aft), 'free')
+  place('cargo', aft ? fore - 1 : 5, cy + reach - 1)
+  place(fishing ? 'catch' : 'barrel', w - 5, cy - 1)
+  place(fishing ? 'creel' : pick({ chest: 1, crate: 2 }), w - 5, cy + 1)
+  place(fishing ? 'catch' : 'barrel', 3, cy + 2)
+  if (fishing) {
+    place('creel', 4, cy - 1)
+    place('ropeway', 5, upper + 1)
+  } else {
+    place('sacks', mast - 1, upper + 2)
+    if (detail() < 0.7) place('crate', fore + 1, upper + 2)
+  }
+  region(water, 'sea', 'water', () => 'hull')
+}
+
+export function harbour({ columns: w, rows: h, shape, pick, place, region, passage }: Plan) {
+  const quay = Math.max(5, Math.round(h * 0.25)) + Math.floor(shape() * Math.max(2, h * 0.14))
+  const left = 1 + Math.floor(shape() * 2)
+  const width = Math.max(3, Math.floor(w / 7), passage)
+  const right = w - 1 - width - Math.floor(shape() * 2)
+  const long = shape() < 0.5
+  const berth = long ? left : right
+  const end = h - 2
+  const short = end - 1 - Math.floor(shape() * Math.max(1, (end - quay - 4) * 0.6))
+  const jetty = shape() < 0.5
+  const landing = shape() < 0.48 ? Math.floor(w / 2) - 1 : -1
+  const pier = (x: number, y: number) =>
+    (landing > 0 && x >= landing && x < landing + 2 && y < quay + 3) ||
+    [left, right].some((start) => {
+      const tip = start === berth ? end : short
+      const finger =
+        jetty &&
+        start === berth &&
+        y >= tip - 2 &&
+        (long ? x >= left + width && x < left + width + 2 : x >= right - 2 && x < right)
+      return y < tip && ((x >= start && x < start + width) || finger)
+    })
+  const shore = (x: number) => quay - Number(x === 0 || x === w - 1) - Number(x > left + width && x < right - 1)
+  const water = (x: number, y: number) => y >= shore(x) && !pier(x, y)
+  place('warehouse', left - 1, 0)
+  place(pick({ warehouse: 2, lodge: 1 }), right, 0)
+  place('streetlamp', left + 2, 1)
+  place('streetlamp', right - 1, 1, 'solid', true)
+  place('cargo', left + 3, 1)
+  place('cart', right - 3, 2, 'solid', true)
+  place('barrel', left + 3, 2)
+  place('crate', right - 1, 2)
+  place('drift', 0, 2, 'free')
+  for (const start of [left, right]) {
+    const tip = start === berth ? end : short
+    const post = start === left ? start : start + width - 1
+    place('gangway', start + 1, quay - 1, 'free')
+    place('bollard', post, quay)
+    place(start === left ? 'catch' : 'barrel', post, tip - 2)
+    place('ropeway', start === left ? start : start + width - 2, tip - 1)
+  }
+  place('skiff', long ? left + width : right - 3, end - 4, 'free', !long)
+  place('floes', long ? w - 4 : 2, h - 2, 'free')
+  if (landing > 0) {
+    place('bollard', landing, quay + 2)
+    place('creel', landing, quay + 1)
+  } else if (w > 18) place('floes', Math.floor(w / 2) - 1, quay, 'free')
+  region(water, 'sea', 'water', (x, y) => (y === shore(x) ? 'ice-shelf' : 'wharf'))
+  region((x, y) => y < shore(x), 'frost', undefined)
+}
+
+export function street({ columns: w, rows: h, shape, detail, pick, place, row, region }: Plan) {
+  const west = shape() < 0.5
+  const north = 6 + Math.floor(shape() * (w - 14))
+  const south = Math.max(4, Math.min(w - 7, north + (west ? 1 : -1) * (2 + Math.floor(shape() * 3))))
+  const cross = Math.floor(h * 0.55) + Number(shape() < 0.5)
+  const bend = shape() < 0.5
+  // Continuous shop blocks open onto a lane. The offset return street creates
+  // a broader trading apron on one corner and a narrow alley on the other.
+  row(['bakery', 'lodge'], 0, 0)
+  row(['warehouse', pick({ bakery: 2, lodge: 3 })], w - 6, 0)
+  for (let x = 6; x <= north - 3; x += 3) place('lodge', x, 0)
+  for (let x = w - 9; x > north + 2; x -= 3) place('warehouse', x, 0)
+  const depth = Math.max(4, cross - 2)
+  for (const side of [false, true]) {
+    const x = side ? w - 3 : 0
+    const shopDepth = depth - Number(side === bend)
+    if (shopDepth >= 4) place(side ? 'bakery' : 'lodge', x, 3, 'solid', !side, [3, shopDepth - 2])
+    else row(['snow-wall'], x, shopDepth)
+    place('streetlamp', side ? w - 4 : 3, 4)
+    const length = side ? w - south - 3 : south
+    for (let i = 0; i + 2 <= length; i += 2) {
+      place('snow-wall', side ? w - 2 - i : i, h - 1)
+    }
+    const corner = side ? w - 1 : 0
+    place('snow-pine', corner, h - 3)
+    place('drift', side ? w - 3 : 1, h - 2, 'free')
+    place('streetlamp', side ? south + 3 : south - 1, h - 2)
+  }
+  const shop = west ? 4 : w - 6
+  const yard = west ? w - 6 : 4
+  place('snow-stall', shop, 3)
+  place('sacks', shop + Number(!west), 4)
+  place('cart', yard, 3, 'solid', west)
+  place('barrel', yard + Number(west), 4)
+  place('well', bend ? north : north + 1, cross - 2)
+  place('drift', bend ? w - 3 : 0, 2, 'free')
+  place('drift', west ? 0 : w - 2, cross + 2, 'free')
+  const annex = west ? 2 : w - 4
+  place('snow-stall', annex, h - 3, 'solid', !west)
+  place(pick({ crate: 1, sacks: 2 }), annex + Number(west), h - 2)
+  place('bench', west ? w - 4 : 2, h - 3)
+  if (detail() < 0.65) place('drift', yard, 2, 'free')
+  region(
+    (x, y) =>
+      Math.abs(y - cross) <= 1 ||
+      (y < cross && x >= north && x <= north + 2) ||
+      (y > cross && x >= south && x <= south + 2),
+    'cobblestone',
+    undefined,
+  )
+  region((_, y) => (y < cross - 1 && y >= 2) || (y > cross + 1 && y < h - 1), 'snow', undefined)
+}

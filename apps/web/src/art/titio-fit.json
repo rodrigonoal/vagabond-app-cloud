@@ -1,0 +1,42 @@
+{
+  "titio-rodolpho": {
+    "scale": 0.95,
+    "key": "titio/rodolpho"
+  },
+  "titio-homem-de-ferro": {
+    "scale": 0.95,
+    "key": "titio/homem-de-ferro"
+  },
+  "titio-saco": {
+    "scale": 0.95,
+    "key": "titio/saco"
+  },
+  "titio-duende": {
+    "scale": 0.95,
+    "key": "titio/duende"
+  },
+  "titio-quebra-nozes": {
+    "scale": 0.95,
+    "key": "titio/quebra-nozes"
+  },
+  "titio-bengala": {
+    "scale": 0.95,
+    "key": "titio/bengala"
+  },
+  "titio-geleia": {
+    "scale": 0.95,
+    "key": "titio/geleia"
+  },
+  "titio-embrulhadora": {
+    "scale": 0.95,
+    "key": "titio/embrulhadora"
+  },
+  "titio-doce": {
+    "scale": 0.95,
+    "key": "titio/doce"
+  },
+  "titio-boneco": {
+    "scale": 0.95,
+    "key": "titio/boneco"
+  }
+}
