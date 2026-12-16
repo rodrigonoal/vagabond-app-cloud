@@ -577,6 +577,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       fireFan: {jewel: [2, 'eye', 17, 3, 7], paint: [6, 'eye', 2, 5, 6], sparks: [12, 'eye', 9, -12, 8]},
     },
   ],
+  'acid-kindled': [
+    {
+      drop: {spots: [9, 'eye', 5, 6, 7], jewel: [13, 'eye', 10, 2, 6], sparks: [12, 'eye', 9, -9, 8]},
+      swirl: {spots: [9, 'eye', 6, 5, 7], jewel: [13, 'eye', 9, 3, 6], sparks: [12, 'eye', 9, -8, 8]},
+      crown: {spots: [9, 'eye', 5, 6, 7], jewel: [13, 'eye', 10, 3, 6], sparks: [12, 'eye', 9, -8, 8]},
+      foam: {spots: [9, 'eye', 5, 5, 7], jewel: [13, 'eye', 9, 3, 6], sparks: [12, 'eye', 8, -9, 8]},
+      resinBlock: {spots: [9, 'eye', 5, 5, 7], jewel: [13, 'eye', 10, 2, 6], sparks: [12, 'eye', 8, -8, 8]},
+      globules: {spots: [9, 'eye', 5, 5, 7], jewel: [13, 'eye', 9, 3, 6], sparks: [12, 'eye', 9, -9, 8]},
+    },
+    {
+      drop: {spots: [9, 'eye', 5, 6, 7], jewel: [13, 'eye', 10, 1, 6], sparks: [12, 'eye', 8, -8, 8]},
+      swirl: {spots: [9, 'eye', 8, 6, 7], jewel: [13, 'eye', 11, 2, 6], sparks: [12, 'eye', 9, -9, 8]},
+      crown: {spots: [9, 'eye', 7, 4, 7], jewel: [13, 'eye', 11, 2, 6], sparks: [12, 'eye', 9, -10, 8]},
+      foam: {spots: [9, 'eye', 2, 6, 7], jewel: [13, 'eye', 9, 3, 6], sparks: [12, 'eye', 8, -8, 8]},
+      jellyBuns: {spots: [9, 'eye', 5, 5, 7], jewel: [13, 'eye', 10, 3, 6], sparks: [12, 'eye', 8, -8, 8]},
+      slimeSurge: {spots: [9, 'eye', 5, 5, 7], jewel: [13, 'eye', 11, 2, 6], sparks: [12, 'eye', 8, -8, 8]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {

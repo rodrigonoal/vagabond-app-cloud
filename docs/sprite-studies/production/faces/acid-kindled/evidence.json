@@ -1,0 +1,25 @@
+{
+  "id": "acid-kindled",
+  "samples": 384,
+  "browser": 48,
+  "images": {
+    "before.json": "243ff253e57598b57de4ebc77f02afa2eda21a7b52f5c235d1e64252125cd5a3",
+    "before.png": "812f0fcfcb6d38312d7fdfb11163055c5ab1f1c54767b8c231bf7a3d78ecb45d",
+    "native.json": "bb39312cb8c0127caa2fdd57d8027577a001da0fa38ae3da8240ad47b94da48f",
+    "native.png": "a5faa5e4c2d7c103a9a09105cd8ddcec9e165f6bca349a9d47fc2015ae2671aa",
+    "gm.png": "5822d4a3a8a84e4adf0a92fc16618ee18432e3e52e7740466d4fb53b49919bef",
+    "masculine.png": "0b10a4e755c664158890cb72874f511bc108223139be01573c8ee87964cd9801",
+    "feminine.png": "3ab99f46aa9a593471fec4ff2e68a9eae617631be3178623bb58368954168015"
+  },
+  "history": {
+    "additions": {
+      "inspection": "5846d1968d0130c053ba5708bbac71dad03270cabe9149d55483433d21eb57fc",
+      "review": "f10d5f6f15d2340b4ba70adaea1379e214cc552949ffa767cf9ccb779108d4c1"
+    },
+    "laurewind": {
+      "inspection": "a229906183d9d6f60205312be67692c61e0d518013f5e645a91ffbb1a6efa692",
+      "review": "4e5558db0e49b3afa87f58f7829e70453f0410385cde49098b14fedda4a4bbd9"
+    }
+  },
+  "note": "Retain the spot footprints on the added gel cuts and move the others onto clean cheek planes at full coverage. Shrink the crystal to a small inset and track the brow overhang under both hoods."
+}
