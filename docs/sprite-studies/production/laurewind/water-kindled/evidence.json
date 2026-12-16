@@ -1,0 +1,41 @@
+{
+  "id": "water-kindled",
+  "why": "The Seer’s river veil is one linked loop of cloth passing behind the shoulders and pooling in a suspended U across the hips. The existing robes have triangular tails and capes or pearl belts. The interlocking drape leaves the elemental legs free.",
+  "feature": "River drapery",
+  "god": "The Seer",
+  "notes": "Retained the leg on the leading foot and a free curl behind the rear foot. Skin highlights on hands and feet now follow the water palette. Tested the arm exposed beneath the clasp on all hairstyles, both directions, including the raised near elbow. The six revised sleeves now meet their upper arms.",
+  "masters": {
+    "water-kindled-laurewind": [
+      "1eec93bbe60d3e4dec79d85951366e095261b69a9e78b6e9989b03409b99e060",
+      "e0902413312798d0164f45cd367cf7f7e3ff4df02c910a84c5a71af0085d8a2b"
+    ]
+  },
+  "recipeDigest": "a6856332032004e4ec6c05faa686ada61caca4e1af1c7775e252fe07eec694f3",
+  "images": {
+    "bodies.png": "b894de9f59f6a6df8302454f8499c30916a76589baa54b6b79b3745cb31fca6a",
+    "screen.png": "e94282e1b1002e795139dfabb5cee41f0a5b0a3fa3a151efb92b0eaad64513e4",
+    "joins.png": "ac980b093168233cf5c1641821cd39bca4cfe3c71ad0ddfdec0de65d015dbb1a",
+    "map.png": "c5f460dd005184ef1632829f2a697526adfd0c958eee3f3687b2c90ddc93059f",
+    "editor.png": "522411a74e979ba15b0e41dbf8109a783a89187f970feeb609349cc8aa86a3a2",
+    "raw.png": "9c4be4de09a58c281c76abb06095ef60d136ace99a9d848f582b94cb72bc5227",
+    "fitting.png": "7d418aa61b2549d73e7f052ebbc8c997905685b32412c4ae49dada476d58df6c",
+    "details.png": "b89ae8c112aa6d843a76cbffa83c2c81ce687ccf028042e96031b6cd01eda0d9",
+    "swatches.png": "1666de4d0e8f8125130708a7972239648e9509555e85a2d64f4c0a2f36472fe7",
+    "gm.png": "9d424daee9a89a4cefd7c4cad1b4d34e5cf69dece609c9c11bb34d72ced055b0",
+    "dyes-0.png": "f8d35ef074009b7a81ee76ab135ac4a4603988d682a9d45f63cec0c26061e896",
+    "dyes-1.png": "4ce32b8a4692b139b9ab99c330a09be6f111eff836a613ce87ce019a3aeb8ecb",
+    "editor-0.png": "664fe05df7f41ef3b6bc0d18fa9a3d413383097d46606941d4078b68be6a9b37",
+    "editor-1.png": "31a776b52b478021b81655da3358f964153b0e47dbe3dc198e5d0d538ee612db",
+    "portrait-0.png": "494f2b9f3a26f1d5b09ce2a630046dd08ccc58eb932105e697ce00abac13ecf5",
+    "portrait-1.png": "1cf7cdb17a2c52695468e19dc4fe0b9e4ea32f33be4578225b4d2ab8eb1f1ef4",
+    "portrait-2.png": "1b2de10e89be60e1e493050755a595a551d869bd1a1db66e1c742a83b5b06f25",
+    "portrait-3.png": "1b0db31beb51f5d90dac9021801b8382a17e3785b4b3a3ab5a35944b77b803cd",
+    "portrait-4.png": "a2bd2e2636a930be1f5e538c57a7c035e835ed5e6ca8c733cabed9df0f57ac30",
+    "portrait-5.png": "aa46b60973b85576df49a1e52633dbd0d6a7d14850b979c0cb64614ad8bd0954",
+    "portrait-6.png": "72ed38369f07b440e43e2cd482f0ac1934d90ade8f0206e48551793086991ad1",
+    "portrait-7.png": "17efddc2938d27e19a6414080489cf1172c8d086e4114fab350563bab8c66fb3",
+    "tavern.png": "69e95ea7b48505ae01f270e8b1151e92d56af8e4348d699aa37fa98b7b981dae",
+    "field.png": "5d2a4a6cc4827569ea7af473bd29e655e4f4436cd1fa7bfdf73fd91467bba5a7",
+    "cave.png": "48023950d5132842fd0c7f7c199acc024a9c8c6c5f2ab1d45dea1c1428263a9f"
+  }
+}

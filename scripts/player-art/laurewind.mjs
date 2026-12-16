@@ -25,6 +25,9 @@ const files = []
 // swatch bank only for these two plates. Metal and leather stay fixed.
 function pigment(i,u,v,r,g,b) {
   if (r < 50 && g < 51 && b < 84) return '0'
+  // A lime underpaint isolates the translucent hands and bare feet.
+  if (id === 'water-kindled' && g > 49 && g > b * 1.33 && g >= r * .93)
+    return g > 224 && r > 220 ? 'v' : g > 146 ? 'u' : 't'
   if (g > 46 && g > r * 1.18 && b > r * 1.1 && g > b * .71)
     return g < 80 ? 'o' : g < 115 ? 'p' : g < 151 ? 'q' : 'r'
   if (b > 77 && b > r * 1.43 && b > g * 1.35)

@@ -6,7 +6,7 @@
     "renders": 10716,
     "changedPixels": 5766604
   },
-  "notes": "New jet crown, breaking wave, pools and high water globe matched the original fin ears. The mint irises needed a separate key from lime skin. Kept foam and speculars white. Both bow poses initially lost contact with the bare arm at the shoulder. Corrected the upper arm mask and moved the two wrist origins in reefDiver and surfSilk. Confirmed the joins, droplets, surf hem and sash in both directions in the editor, GM grid and environments. Separate director pass accepted. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Compared the new wide crops and fan skirt with the court and robe. Preserved bare water feet, temple droplets, the pearl and the glints. Made the orange sash and shoulder drape independent of gold hems. The first fitting left a ledge at the bent elbow. Started the far cuff mask at rows 12 and 13 to remove it. Reviewed the four stances in shoulders.png under proportions and reran both GM facings.",
+  "notes": "New jet crown, breaking wave, pools and high water globe matched the original fin ears. The mint irises needed a separate key from lime skin. Kept foam and speculars white. Both bow poses initially lost contact with the bare arm at the shoulder. Corrected the upper arm mask and moved the two wrist origins in reefDiver and surfSilk. Confirmed the joins, droplets, surf hem and sash in both directions in the editor, GM grid and environments. Separate director pass accepted. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Compared the new wide crops and fan skirt with the court and robe. Preserved bare water feet, temple droplets, the pearl and the glints. Made the orange sash and shoulder drape independent of gold hems. The first fitting left a ledge at the bent elbow. Started the far cuff mask at rows 12 and 13 to remove it. Reviewed the four stances in shoulders.png under proportions and reran both GM facings. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
   "masters": {
     "water-kindled-horizon": [
       "a2e5340559a454db4edb64480cbee68dd2e117cfeb6a4adcb737687b808c8b9e",
@@ -21,10 +21,10 @@
   "images": {
     "comparison.png": "0816f883ec736f6f3f7a99f7e44bfb7e65c32eb522fc664ed540bcae5175b51b",
     "raw.png": "aa7311720881b1fa09796973c17ae1af7532dabb6ca5593d796899b5b15496d0",
-    "joins.png": "4ef7289aa2b772bed8582b9645a3b7b25ca27673a0d4d7030cca1af8aafb653f",
+    "joins.png": "d0eb003b269b959734452d73c45f3035deb0f3c0c3a09f7f9bf3e777bdbc966b",
     "details.png": "8506e2f46d37ec86199ec7c55bf4ef9a86488a6dffeb6c97bd602c5d6da9f68a",
-    "fitting.png": "4aeee5015e9544dd78eba118a076fda03df3a9bda3ae3d3f6e094ef5526924bb",
-    "gm.png": "f151727129bd69cd7b67b3f0cf9789118bf153d815c8cdb260910dc31e9985e5",
+    "fitting.png": "2f5c6adfcb2295e193e575ddc7fceea4b19b6c46d12977b394fc526d03e985a8",
+    "gm.png": "eba52621503f28efd0b0104e0bdb7c820c8ed34b3f28f166472f77ec949da24a",
     "editor-0.png": "b04080f0206035ce4612d5d8d8b5ffbcad8b2a32e552bca6766d1e905b638f32",
     "editor-1.png": "676e3d2e068b9413424930db57963649fa7cc6b2d701b3c952fe9b85d2ef4fd2",
     "portrait-0.png": "be1a7ce23f9964d4982a0af64eaf9345efb6995aeff177a3a9709dc75089cff5",
@@ -34,7 +34,7 @@
     "portrait-4.png": "bbf3234a2184b2b6c8475b1dd6d7fb53fbc9a105ab9cf1d397ddccc1e44e83d0",
     "portrait-5.png": "dac3cd08e3257a4a8d2a561271627aae228bffccbc0adda16c35f95b5771bb8d",
     "portrait-6.png": "fadec3ab03313cb7d5b81b52aa920b667b9c5f446dce305afec267b5cc87fba4",
-    "portrait-7.png": "b9a4797012fd526f16fcab8e2c34a986661ec0ed2002c3de3bd44466e928c35e",
+    "portrait-7.png": "7805ce2729735aace065ca1b3261cb0bbd8684392989f52682d84f7704a68e41",
     "additions-masks.png": "73cff8eb1d9e8ffbc4dc0852b102859ee495b6294050e7e551789e0e1aea38aa",
     "contrast.png": "945d240a25fb27fe5274bbf311a6e00973f5c12041cc554b49e7ea86fb6fc106",
     "tavern.png": "769ed78638e5f3933f23167b9d58c9968e95e5028ddba95810cfc4d96ad79bc2",
