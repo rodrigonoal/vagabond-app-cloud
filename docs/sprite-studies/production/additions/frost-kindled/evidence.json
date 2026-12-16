@@ -6,7 +6,7 @@
     "renders": 19000,
     "changedPixels": 6704403
   },
-  "notes": "Compared the three cyan crystal facets against the original winter crowns at normal map scale. Kept all four irises clear of fringes, checked the curled forelock and rear ponytail against the fur collars. Corrected the dark shadow of the crossed strap, an isolated key beneath the brooch and the tip of the sleeve. The scarf and side wrap are the accent regions. Verified both snowflake pins, leather and ivory fur remain fixed. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew Alpine and Snow Wrap with the spacing of the original fur cuffs and winter boots. The new spans are 33 and 34. Remapped the complete scarf and shoulder wrap to trim and kept both snowflake pins fixed. Rechecked the wrists in all hand states and compared with the original coats on GM Desk and in the editor.",
+  "notes": "Compared the three cyan crystal facets against the original winter crowns at normal map scale. Kept all four irises clear of fringes, checked the curled forelock and rear ponytail against the fur collars. Corrected the dark shadow of the crossed strap, an isolated key beneath the brooch and the tip of the sleeve. The scarf and side wrap are the accent regions. Verified both snowflake pins, leather and ivory fur remain fixed. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew Alpine and Snow Wrap with the spacing of the original fur cuffs and winter boots. The new spans are 33 and 34. Remapped the complete scarf and shoulder wrap to trim and kept both snowflake pins fixed. Rechecked the wrists in all hand states and compared with the original coats on GM Desk and in the editor. Reviewed shoulder contact on all 337 loadouts. Repositioned the supporting arm for spear, staff. See the previous and final positions in additions/frost-kindled/cuff-fit.png.",
   "masters": {
     "frost-kindled-horizon": [
       "0be7dd5a770aef002be475bda5cdd7de2332959c07f8788782c3ad354977d50e",
@@ -24,7 +24,7 @@
     "joins.png": "cbfa03e58696969cdaacd34bce77c6b7a109bf77eb7e660f6e16e58e9d57ff86",
     "details.png": "2f90c3bbd33212912007a8bc8fdf8b8bb8ea50694c4a5567225a6f06dddc0de6",
     "fitting.png": "b2cf5beefcb81a5fce9efd9c5f7ffa36d88db161db701c544fe5fa27ee92012d",
-    "gm.png": "4679a7319f7bac56ccac63f84f84d5c7af95d9cc71362374a70860b09b226da5",
+    "gm.png": "81dddd2f60215d6eb216cdd3b4827d20a6253fecbaf23c3dbab2b8cd8641a5b5",
     "editor-0.png": "366ee16e8ce1dcf455f7a5afe8860cc68efc35d069ac51c5ad77a34c8844058e",
     "editor-1.png": "9acc7363ed7efb21ccd6460b06781352b6cd94e955b71b1e1c1974b85ee871bf",
     "portrait-0.png": "89b305adf26d874ef9837f7f993ec99fc2ee82e556ebd82936298a696d1bfc4a",
@@ -34,7 +34,7 @@
     "portrait-4.png": "1e73049f8b4f471c08d5a34413c5d90c5185ac76f70e8c7790268dd5549b7990",
     "portrait-5.png": "f7f5eadd69a6e6d3c30731bdd1802484e017cca51454ae53bbcfebc0cdb74618",
     "portrait-6.png": "f267c537cb8abc063146c70799a97f8dbbc36aee80ad4a9fc3f0d3574b205c1e",
-    "portrait-7.png": "7f7dc86ad04333f273600abb56654bdefd51ad31d586c5fc9f3d52de90be8fb7",
+    "portrait-7.png": "56f84502d10422a147a6302c5cda374ed86e4cde5e4be3293ea18d53b46b5cd8",
     "additions-masks.png": "cfccfda9fa7ff3ecdc90fd62243fc9b7009ed2074e09f48b446e54dab84c329a",
     "contrast.png": "25beb8f906f618eb70ca85c255acad8ceb90da87d26185f4d050f7865fa4b245",
     "tavern.png": "abf977ad689993e43a18000219b6899c315b796f0966dd2322469befdaf4620a",
