@@ -14,6 +14,15 @@ import { selectChoice } from './selection'
 import { savedMimicBattle, savedProceduralContainerExploration, savedProceduralWaresExploration } from '../fixtures/league-exploration'
 import { chooseCatalog } from './catalog'
 
+const testInstalledLeague = process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1' || process.env.npm_lifecycle_event === 'test:offline:league'
+
+async function disconnectInstalledLeague(page: Page) {
+  if (!testInstalledLeague) return
+  await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  await page.context().setOffline(true)
+}
+
 // Fractional grid coordinates select the same square in either camera.
 async function clickLeagueCell(grid: Locator, col:number, row:number) {
   const position=await grid.evaluate((el,[x,y])=>{
@@ -40,17 +49,13 @@ function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
 }
 
 for (const width of [1440, 390]) {
-  test(`retoma uma Resistência do combate offline a ${width} px`, async ({ page, context }, info) => {
+  test(`retoma uma Resistência do combate offline a ${width} px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 })
     await page.addInitScript((save) => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
     }, JSON.stringify(savedCombatFixture()))
     await page.goto('/liga-ruinosa/index.html')
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-      await context.setOffline(true)
-    }
+    await disconnectInstalledLeague(page)
     const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
     const combat = page.getByRole('region', { name: 'Pátio de verificação' })
     await expect(combat.getByRole('region', { name: 'Mapa', exact: true })).toBeVisible()
@@ -79,17 +84,13 @@ for (const width of [1440, 390]) {
   })
 }
 
-test('retoma a tentativa de se soltar do mímico offline e recupera metade da Velocidade', async ({ page, context }, info) => {
+test('retoma a tentativa de se soltar do mímico offline e recupera metade da Velocidade', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedMimicBattle()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
@@ -122,11 +123,7 @@ test('confirma um ataque de herói uma única vez após retomar o combate', asyn
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const actions = page.getByRole('region', { name: 'Ações do herói' })
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   await actions.getByRole('button', { name: 'Atacar', exact: true }).click()
@@ -147,7 +144,7 @@ test('confirma um ataque de herói uma única vez após retomar o combate', asyn
   expect(await stored()).toEqual(result)
 })
 
-test('coloca o reforço no mapa e preserva o turno inimigo offline', async ({ page, context }, info) => {
+test('coloca o reforço no mapa e preserva o turno inimigo offline', async ({ page }, info) => {
   const save = savedCombatFixture()
   const foe = save.battle.encounter.enemies[0]
   foe.hp = 6
@@ -158,11 +155,7 @@ test('coloca o reforço no mapa e preserva o turno inimigo offline', async ({ pa
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const message = page.getByText(/Invocou/)
   await expect(message).toBeVisible()
@@ -179,7 +172,7 @@ test('coloca o reforço no mapa e preserva o turno inimigo offline', async ({ pa
   await page.screenshot({ path: info.outputPath('reforco-inimigo.png'), animations: 'disabled', fullPage: true })
 })
 
-test('preserva a Vantagem e a recuperação de Mana da linha de energia offline', async ({ page, context }, info) => {
+test('preserva a Vantagem e a recuperação de Mana da linha de energia offline', async ({ page }, info) => {
   const save = savedCombatFixture('wizard')
   const encounter = save.battle.encounter
   encounter.enemies = encounter.enemies.map((enemy) => ({ ...enemy, hp: 24, maxHp: 24 }))
@@ -193,11 +186,7 @@ test('preserva a Vantagem e a recuperação de Mana da linha de energia offline'
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes: battle.heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect((await stored()).heroes[0].choices.tracking.mana).toBe(1)
   const field = page.getByText(/Linha de energia · Na área/)
@@ -223,18 +212,14 @@ test('preserva a Vantagem e a recuperação de Mana da linha de energia offline'
   expect((await stored()).heroes[0].choices.tracking.mana).toBe(1)
 })
 
-test('retoma uma Conjuração crítica offline e gasta Mana uma única vez', async ({ page, context }, info) => {
+test('retoma uma Conjuração crítica offline e gasta Mana uma única vez', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   await page.locator('summary').filter({ hasText: 'Conjurar' }).click()
   await page.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('remote')
@@ -262,7 +247,7 @@ test('retoma uma Conjuração crítica offline e gasta Mana uma única vez', asy
   expect(await stored()).toEqual(applied)
 })
 
-test('preserva o cone antimagia e confirma uma Conjuração bloqueada offline', async ({ page, context }, info) => {
+test('preserva o cone antimagia e confirma uma Conjuração bloqueada offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const { encounter } = save.battle
@@ -273,11 +258,7 @@ test('preserva o cone antimagia e confirma uma Conjuração bloqueada offline', 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const getBattle = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const area = page.locator('.gm-cell-highlight[data-tone="antimagic"][data-x="1"][data-y="1"]')
   await expect(area).toHaveCount(1)
@@ -307,7 +288,7 @@ test('preserva o cone antimagia e confirma uma Conjuração bloqueada offline', 
   expect(applied.encounter.acted.heroIds).toEqual([1])
 })
 
-test('retoma offline a ação de um inimigo que saiu da antimagia para conjurar', async ({ page, context }, info) => {
+test('retoma offline a ação de um inimigo que saiu da antimagia para conjurar', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -323,11 +304,7 @@ test('retoma offline a ação de um inimigo que saiu da antimagia para conjurar'
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const cone = page.locator('.gm-cell-highlight[data-tone="antimagic"]')
   await expect(cone.and(page.locator('[data-x="3"][data-y="1"]'))).toHaveCount(1)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
@@ -346,7 +323,7 @@ test('retoma offline a ação de um inimigo que saiu da antimagia para conjurar'
   await page.screenshot({ path: info.outputPath('inimigo-sai-antimagia.png'), animations: 'disabled', fullPage: true })
 })
 
-test('atravessa gelo suspenso e restaura a barreira quando o cone vira offline', async ({ page, context }, info) => {
+test('atravessa gelo suspenso e restaura a barreira quando o cone vira offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const [caster] = save.heroes
@@ -365,11 +342,7 @@ test('atravessa gelo suspenso e restaura a barreira quando o cone vira offline',
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const grid = page.locator('.gm-grid')
   const ice = grid.getByRole('button', { name: 'Gelo · 3, 2 · 2 PV' })
@@ -395,7 +368,7 @@ test('atravessa gelo suspenso e restaura a barreira quando o cone vira offline',
   await page.screenshot({ path: info.outputPath('gelo-fora-antimagia.png'), animations: 'disabled', fullPage: true })
 })
 
-test('avança as chamas mágicas suspensas e permite abafá-las ao sair da antimagia offline', async ({ page, context }, info) => {
+test('avança as chamas mágicas suspensas e permite abafá-las ao sair da antimagia offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const [hero] = save.heroes
@@ -408,11 +381,7 @@ test('avança as chamas mágicas suspensas e permite abafá-las ao sair da antim
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const roster = page.getByRole('list', { name: 'PV dos heróis' })
   const douse = page.getByRole('button', { name: 'Abafar chamas', exact: true })
   await expect(roster).toContainText('Chamas mágicas suspensas')
@@ -434,18 +403,14 @@ test('avança as chamas mágicas suspensas e permite abafá-las ao sair da antim
   expect((await stored()).encounter.acted.heroIds).toEqual([1])
 })
 
-test('mantém a área de um Cubo no mapa ao retomar a Conjuração offline', async ({ page, context }, info) => {
+test('mantém a área de um Cubo no mapa ao retomar a Conjuração offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const map = page.getByRole('region', { name: 'Mapa', exact: true })
   const area = map.locator('.gm-cell-highlight[data-tone="spell-target"]')
@@ -482,7 +447,7 @@ test('mantém a área de um Cubo no mapa ao retomar a Conjuração offline', asy
   expect(await stored()).toEqual(applied)
 })
 
-test('retoma uma Defesa com escudo offline e aplica a redução uma vez', async ({ page, context }, info) => {
+test('retoma uma Defesa com escudo offline e aplica a redução uma vez', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const [hero] = save.heroes
@@ -492,11 +457,7 @@ test('retoma uma Defesa com escudo offline e aplica a redução uma vez', async 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, heroes: [hero], random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
@@ -520,7 +481,7 @@ test('retoma uma Defesa com escudo offline e aplica a redução uma vez', async 
   expect(await stored()).toEqual(result)
 })
 
-test('mantém a rendição após perder Moral e recarregar offline', async ({ page, context }, info) => {
+test('mantém a rendição após perder Moral e recarregar offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   save.battle.encounter.enemies[0].morale = 6
@@ -528,11 +489,7 @@ test('mantém a rendição após perder Moral e recarregar offline', async ({ pa
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   await page.locator('summary').filter({ hasText: 'Conjurar' }).click()
   await page.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('remote')
@@ -557,7 +514,7 @@ test('mantém a rendição após perder Moral e recarregar offline', async ({ pa
   await page.screenshot({ path: info.outputPath('rendicao-offline.png'), animations: 'disabled', fullPage: true })
 })
 
-test('volta do combate à estrada e recebe o XP do teste com Desvantagem em Llerirell', async ({ page, context }, info) => {
+test('volta do combate à estrada e recebe o XP do teste com Desvantagem em Llerirell', async ({ page }, info) => {
   const save = savedCombatFixture('wizard')
   save.battle.encounter.enemies[0].hp = 5
   const [hero] = save.heroes
@@ -568,11 +525,7 @@ test('volta do combate à estrada e recebe o XP do teste com Desvantagem em Ller
   }, JSON.stringify({ ...save, expedition: { startedAt: 0, marks: [] }, road: { random: 2690, weather: {} },
     battle: { ...save.battle, random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   const leave = page.getByRole('button', { name: 'Voltar ao exterior' })
   await expect(leave).toHaveCount(0)
@@ -614,7 +567,7 @@ test('volta do combate à estrada e recebe o XP do teste com Desvantagem em Ller
   expect(await stored()).toEqual(town)
 })
 
-test('preserva a retirada pela saída e permite voltar ao exterior offline', async ({ page, context }, info) => {
+test('preserva a retirada pela saída e permite voltar ao exterior offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -625,11 +578,7 @@ test('preserva a retirada pela saída e permite voltar ao exterior offline', asy
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await expect(page.getByRole('button', { name: 'Recuar em grupo' })).toBeEnabled()
   await page.getByRole('button', { name: 'Recuar em grupo' }).click()
@@ -657,11 +606,7 @@ test('retoma uma perseguição offline e mantém o grupo em combate na rodada se
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const pursuit = page.getByText('Os inimigos estão perseguindo o grupo.')
   const leave = page.getByRole('button', { name: 'Voltar ao exterior' })
   await page.getByRole('button', { name: 'Recuar em grupo' }).click()
@@ -679,7 +624,7 @@ test('retoma uma perseguição offline e mantém o grupo em combate na rodada se
   await expect(leave).toHaveCount(0)
 })
 
-test('interrompe o ataque inimigo com uma Ação preparada após recarregar offline', async ({ page, context }, info) => {
+test('interrompe o ataque inimigo com uma Ação preparada após recarregar offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   Object.assign(save.battle.encounter.enemies[0], { hp: 1, profileId: 'bat-giant' })
@@ -687,11 +632,7 @@ test('interrompe o ataque inimigo com uma Ação preparada após recarregar offl
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, random: 15500 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const hero = page.getByRole('region', { name: 'Ações do herói' })
   await hero.getByRole('button', { name: 'Preparar Ação', exact: true }).click()
   await expect(hero.getByRole('button', { name: 'Atacar', exact: true })).toBeDisabled()
@@ -720,11 +661,7 @@ test('retoma um Movimento preparado e reavalia o alcance do inimigo', async ({ p
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const hero = page.getByRole('region', { name: 'Ações do herói' })
   await hero.getByRole('button', { name: 'Preparar Movimento', exact: true }).click()
   await hero.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
@@ -739,7 +676,7 @@ test('retoma um Movimento preparado e reavalia o alcance do inimigo', async ({ p
   await expect(page.getByRole('region', { name: 'Resistência pendente' })).toHaveCount(0)
 })
 
-test('retoma a Detecção offline e aplica a surpresa individualmente', async ({ page, context }, info) => {
+test('retoma a Detecção offline e aplica a surpresa individualmente', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -752,11 +689,7 @@ test('retoma a Detecção offline e aplica a surpresa individualmente', async ({
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const test = page.getByRole('region', { name: 'Teste de surpresa' })
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   await expect(test.getByRole('heading', { name: 'Lia' })).toBeVisible()
@@ -787,7 +720,7 @@ test('retoma a Detecção offline e aplica a surpresa individualmente', async ({
   expect(await stored()).toEqual(result)
 })
 
-test('preserva os golpes anteriores e aplica o acerto automático de um combo offline', async ({ page, context }, info) => {
+test('preserva os golpes anteriores e aplica o acerto automático de um combo offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   Object.assign(save.battle.encounter.enemies[0], { profileId: 'bear', name: 'Urso' })
@@ -798,11 +731,7 @@ test('preserva os golpes anteriores e aplica o acerto automático de um combo of
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle: { ...save.battle, random: 15 } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   const roll = defense.getByRole('button', { name: 'Rolar Resistência' })
@@ -836,7 +765,7 @@ test('preserva os golpes anteriores e aplica o acerto automático de um combo of
   expect(await stored()).toEqual(result)
 })
 
-test('preserva a área inimiga e o dano compartilhado entre Resistências offline', async ({ page, context }, info) => {
+test('preserva a área inimiga e o dano compartilhado entre Resistências offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -851,11 +780,7 @@ test('preserva a área inimiga e o dano compartilhado entre Resistências offlin
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
@@ -890,11 +815,7 @@ test('mantém a Resistência escolhida para um ataque em área após recarregar 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   const saves = defense.getByLabel('Escolha a Resistência')
@@ -930,11 +851,7 @@ test('retoma offline um combo inimigo e ativa o cone após o golpe direto', asyn
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   const area = page.getByRole('region', { name: 'Mapa', exact: true }).locator('.gm-cell-highlight[data-tone="enemy-area"]')
@@ -969,11 +886,7 @@ test('mantém a Fadiga inimiga e o dado compartilhado ao recarregar offline', as
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
@@ -1001,11 +914,7 @@ test('mantém o dano das chamas ao recarregar e gasta uma Ação para abafá-las
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
@@ -1036,11 +945,7 @@ test('preserva o dano periódico de Enjoado ao recarregar offline', async ({ pag
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
@@ -1067,11 +972,7 @@ for (const activity of ['viagem', 'descanso'] as const) {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
     }, JSON.stringify(initial))
     await page.goto('/liga-ruinosa/index.html')
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-      await context.setOffline(true)
-    }
+    await disconnectInstalledLeague(page)
     await expect(page.getByRole('list', { name: 'Heróis do grupo' })).toContainText('Enjoado')
     const dialog = page.getByRole('dialog')
     if (activity === 'viagem') {
@@ -1104,11 +1005,7 @@ test('bebe Antitoxina em combate e salva a remoção do veneno e a Ação gasta 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
@@ -1139,11 +1036,7 @@ test('remove o veneno fora de combate sem retirar outro enjoo nem avançar a Jor
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 2, heroes: [{ id: 1, choices, sickness: [effect, venom] }] }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Beber Antitoxina' }).click()
   await page.reload()
   await expect(page.getByRole('list', { name: 'Heróis do grupo' })).toContainText('Enjoado')
@@ -1165,11 +1058,7 @@ test('salva a cura de uma poção com Enjoado e gasta a Ação offline', async (
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Beber poção', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Beber poção' })
   await expect(dialog.getByRole('option', { name: 'Poção de Cura I · 1' })).toHaveCount(1)
@@ -1191,11 +1080,7 @@ test('mantém o bloqueio da Poção de Mana offline até recuperar Mana com Desc
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ version: 1, elapsedShifts: 0, distanceFromTown: 0, recoveryRandom: 1, heroes: [{ id: 1, choices }] }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Beber poção', exact: true }).click()
   await page.getByRole('dialog', { name: 'Beber poção' }).getByRole('button', { name: 'Beber', exact: true }).click()
@@ -1224,11 +1109,7 @@ test('preserva a Poção de Regeneração e cura uma única vez após recarregar
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Beber poção', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Beber poção' })
   await expect(dialog.getByRole('option', { name: 'Poção de Regeneração I · 1' })).toHaveCount(1)
@@ -1267,11 +1148,7 @@ test('mantém Restauração em uma aliada disposta e encerra a Concentração of
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('cure')
@@ -1322,11 +1199,7 @@ test('retoma Vida offline e ressuscita uma aliada que caiu no turno inimigo', as
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await expect(defense).toContainText('Iara · Reflexo')
@@ -1368,11 +1241,7 @@ test('retoma Reviver com Concentração offline e ressuscita no próximo turno',
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('life')
@@ -1412,11 +1281,7 @@ test('retoma a reação de Escudo Arcano offline e aplica a redução uma vez', 
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
   await expect(page.getByRole('region', { name: 'Pátio de verificação' })).toBeVisible()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('ward')
@@ -1454,11 +1319,7 @@ test('decide a manutenção de Escudo Arcano no início do turno e retoma offlin
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('ward')
@@ -1508,11 +1369,7 @@ test('retoma Escudo Arcano contra fogo amigo e preserva as duas cobranças offli
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes: battle.heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.locator('summary').filter({ hasText: 'Conjurar' }).click()
   await page.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('cube')
   await page.getByRole('region', { name: 'Mapa', exact: true }).getByRole('button', { name: /Iara/ }).click()
@@ -1539,17 +1396,13 @@ test('retoma Escudo Arcano contra fogo amigo e preserva as duas cobranças offli
 })
 
 for (const width of [1440, 390]) {
-  test(`abre a passagem, atravessa e volta à sala anterior offline a ${width} px`, async ({ page, context }, info) => {
+  test(`abre a passagem, atravessa e volta à sala anterior offline a ${width} px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 })
     await page.addInitScript((initial) => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
     }, JSON.stringify(savedExploration()))
     await page.goto('/liga-ruinosa/index.html')
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-      await context.setOffline(true)
-    }
+    await disconnectInstalledLeague(page)
     const grid = page.locator('.gm-grid')
     const door = page.getByRole('region', { name: 'Porta selecionada' })
     await expect(page.getByRole('heading', { name: 'Galeria baixa' })).toBeVisible()
@@ -1578,17 +1431,13 @@ for (const width of [1440, 390]) {
   })
 }
 
-test('descobre uma sala nova e preserva sua planta ao voltar offline', async ({ page, context }, info) => {
+test('descobre uma sala nova e preserva sua planta ao voltar offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedFrontierExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const cross = page.getByRole('button', { name: 'Atravessar porta' })
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).exploration)
   await page.locator('.gm-grid').getByRole('button', { name: 'Porta de ferro · 3, 2 · Aberta' }).click()
@@ -1611,17 +1460,13 @@ test('descobre uma sala nova e preserva sua planta ao voltar offline', async ({ 
   expect(reentered.rooms.map(geometry)).toEqual(discovered.rooms.map(geometry))
 })
 
-test('sorteia o confronto final e preserva a vitória na sala gerada offline', async ({ page, context }, info) => {
+test('sorteia o confronto final e preserva a vitória na sala gerada offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedProceduralFinaleExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   const cross = page.getByRole('button', { name: 'Atravessar porta' })
   const conclusion = page.getByRole('region', { name: 'Aventura concluída' })
@@ -1654,17 +1499,13 @@ test('sorteia o confronto final e preserva a vitória na sala gerada offline', a
   expect(returned.expedition.marks).toEqual(['boss', 'quest'])
 })
 
-test('preserva a surpresa do encontro com inimigos distraídos offline', async ({ page, context }, info) => {
+test('preserva a surpresa do encontro com inimigos distraídos offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedProceduralEventExploration(5651)))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.locator('.gm-grid').getByRole('button', { name: 'Porta de ferro · 3, 2 · Aberta' }).click()
   await page.getByRole('button', { name: 'Atravessar porta' }).click()
@@ -1682,17 +1523,13 @@ test('preserva a surpresa do encontro com inimigos distraídos offline', async (
 })
 
 for (const abandoned of [false, true]) {
-  test(`persiste ${abandoned ? 'o saque de mercadorias no chão' : 'a compra do mercador gerado'} offline`, async ({ page, context }, info) => {
+  test(`persiste ${abandoned ? 'o saque de mercadorias no chão' : 'a compra do mercador gerado'} offline`, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 900 })
     await page.addInitScript((initial) => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
     }, JSON.stringify(savedProceduralWaresExploration(abandoned ? 5441 : 5440)))
     await page.goto('/liga-ruinosa/index.html')
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-      await context.setOffline(true)
-    }
+    await disconnectInstalledLeague(page)
     const grid = page.locator('.gm-grid')
     await grid.getByRole('button', { name: 'Porta de ferro · 3, 2 · Aberta' }).click()
     await page.getByRole('button', { name: 'Atravessar porta' }).click()
@@ -1720,17 +1557,13 @@ for (const abandoned of [false, true]) {
 }
 
 for (const ambush of [false, true]) {
-  test(`retoma ${ambush ? 'o combate revelado num recipiente gerado' : 'a fechadura sorteada de um recipiente'} offline`, async ({ page, context }, info) => {
+  test(`retoma ${ambush ? 'o combate revelado num recipiente gerado' : 'a fechadura sorteada de um recipiente'} offline`, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 900 })
     await page.addInitScript((initial) => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
     }, JSON.stringify(savedProceduralContainerExploration(ambush ? 5597 : 22372)))
     await page.goto('/liga-ruinosa/index.html')
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-      await context.setOffline(true)
-    }
+    await disconnectInstalledLeague(page)
     const grid = page.locator('.gm-grid')
     await grid.getByRole('button', { name: 'Porta de ferro · 3, 2 · Aberta' }).click()
     await page.getByRole('button', { name: 'Atravessar porta' }).click()
@@ -1770,17 +1603,13 @@ for (const ambush of [false, true]) {
   })
 }
 
-test('preserva o encontro sorteado ao entrar numa sala gerada offline', async ({ page, context }, info) => {
+test('preserva o encontro sorteado ao entrar numa sala gerada offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedProceduralEncounterExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const grid = page.locator('.gm-grid')
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await grid.getByRole('button', { name: 'Porta de ferro · 3, 2 · Aberta' }).click()
@@ -1796,17 +1625,13 @@ test('preserva o encontro sorteado ao entrar numa sala gerada offline', async ({
   await page.screenshot({ path: info.outputPath('encontro-em-sala-gerada.png'), animations: 'disabled', fullPage: true })
 })
 
-test('mantém oculta a armadilha sorteada e resolve o perigo da sala gerada offline', async ({ page, context }, info) => {
+test('mantém oculta a armadilha sorteada e resolve o perigo da sala gerada offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedProceduralTrapExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const grid = page.locator('.gm-grid')
   const marker = grid.getByRole('button', { name: /Armadilha/ })
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).exploration)
@@ -1829,17 +1654,13 @@ test('mantém oculta a armadilha sorteada e resolve o perigo da sala gerada offl
   await page.screenshot({ path: info.outputPath('armadilha-sorteada.png'), animations: 'disabled', fullPage: true })
 })
 
-test('enfrenta uma patrulha sorteada na passagem e retoma a exploração offline', async ({ page, context }, info) => {
+test('enfrenta uma patrulha sorteada na passagem e retoma a exploração offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedPatrolExploration(48)))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.locator('.gm-grid').getByRole('button', { name: 'Porta de ferro · 3, 2 · Aberta' }).click()
   await page.getByRole('region', { name: 'Porta selecionada' }).getByRole('button', { name: 'Atravessar porta' }).click()
   const encounter = page.getByRole('region', { name: 'Encontro aleatório' })
@@ -1868,17 +1689,13 @@ test('enfrenta uma patrulha sorteada na passagem e retoma a exploração offline
   expect(saved.exploration.rooms[1].enemies).toEqual([expect.objectContaining({ name: 'Vigia', hp: 0 })])
 })
 
-test('preserva o rastreamento e surpreende uma patrulha por um turno offline', async ({ page, context }, info) => {
+test('preserva o rastreamento e surpreende uma patrulha por um turno offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedPatrolExploration(13860)))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Rastrear', exact: true }).click()
   await page.getByRole('button', { name: 'Rolar Sobrevivência' }).click()
@@ -1905,7 +1722,7 @@ test('preserva o rastreamento e surpreende uma patrulha por um turno offline', a
   expect(resolved.exploration.tracks).toBeUndefined()
 })
 
-test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro offline', async ({ page, context }, info) => {
+test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const legacy = savedContainerExploration()
   legacy.exploration!.containers![0].unresolved = ['Goblet']
@@ -1913,11 +1730,7 @@ test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro o
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(legacy))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   const marker = page.locator('.gm-grid').getByRole('button', { name: /Baú de cobre/ })
   const container = page.getByRole('region', { name: 'Baú de cobre' })
@@ -1965,17 +1778,13 @@ test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro o
   expect(town.exploration.containers).toEqual(afterGoblet.exploration.containers)
 })
 
-test('preserva o saque no mesmo dia e recompõe as ruínas após o amanhecer offline', async ({ page, context }, info) => {
+test('preserva o saque no mesmo dia e recompõe as ruínas após o amanhecer offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedDailyExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const enter = page.getByRole('button', { name: 'Entrar nas ruínas' })
   const exit = page.getByRole('button', { name: 'Sair para o exterior' })
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
@@ -2008,17 +1817,13 @@ test('preserva o saque no mesmo dia e recompõe as ruínas após o amanhecer off
   await page.screenshot({ path: info.outputPath('ruinas-apos-amanhecer.png'), animations: 'disabled', fullPage: true })
 })
 
-test('vence o confronto, estabiliza as ruínas e recebe o XP ao voltar offline', async ({ page, context }, info) => {
+test('vence o confronto, estabiliza as ruínas e recebe o XP ao voltar offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedFinaleExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const enter = page.getByRole('button', { name: 'Entrar nas ruínas' })
   const grid = page.locator('.gm-grid')
   const conclusion = page.getByRole('region', { name: 'Aventura concluída' })
@@ -2067,17 +1872,13 @@ test('vence o confronto, estabiliza as ruínas e recebe o XP ao voltar offline',
   expect(town.exploration.conclusion).toEqual(won.exploration.conclusion)
 })
 
-test('retoma a fechadura de um recipiente trancado após recarregar offline', async ({ page, context }, info) => {
+test('retoma a fechadura de um recipiente trancado após recarregar offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedContainerExploration(true)))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   const marker = page.locator('.gm-grid').getByRole('button', { name: /Baú de cobre/ })
   const lock = page.getByRole('region', { name: 'Fechadura do recipiente' })
@@ -2102,17 +1903,13 @@ test('retoma a fechadura de um recipiente trancado após recarregar offline', as
   expect(opened.check).toBeUndefined()
 })
 
-test('compra e vende com a mercadora e restaura o estoque offline', async ({ page, context }, info) => {
+test('compra e vende com a mercadora e restaura o estoque offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedMerchantExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   const marker = page.locator('.gm-grid').getByRole('button', { name: /Mercadora da galeria/ })
   const vendor = page.getByRole('region', { name: 'Mercadora da galeria' })
@@ -2162,7 +1959,7 @@ for (const passed of [true, false]) {
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
     const before = (await saved()).exploration
     const pending = before.pickpocket
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    if (testInstalledLeague) {
       await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
       await context.setOffline(true)
     }
@@ -2191,17 +1988,13 @@ for (const passed of [true, false]) {
   })
 }
 
-test('interrompe a travessia numa armadilha do piso e retoma a Resistência offline', async ({ page, context }, info) => {
+test('interrompe a travessia numa armadilha do piso e retoma a Resistência offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedFloorTrapExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   const grid = page.locator('.gm-grid')
   const trap = page.getByRole('region', { name: 'Armadilha acionada' })
@@ -2226,7 +2019,7 @@ test('interrompe a travessia numa armadilha do piso e retoma a Resistência offl
   expect(ended).toMatchObject({ progress: 3, floorTraps: [{ spent: true }], lastTrap: { floor: true, passed: true } })
 })
 
-test('preserva a escolha entre dano e perda de equipamento na armadilha de ácido offline', async ({ page, context }, info) => {
+test('preserva a escolha entre dano e perda de equipamento na armadilha de ácido offline', async ({ page }, info) => {
   const initial = savedAcidTrapExploration()
   initial.heroes[0].choices.tracking = { ...initial.heroes[0].choices.tracking, hp: 4 }
   await page.setViewportSize({ width: 390, height: 900 })
@@ -2234,11 +2027,7 @@ test('preserva a escolha entre dano e perda de equipamento na armadilha de ácid
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
   }, JSON.stringify(initial))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const grid = page.locator('.gm-grid')
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
@@ -2262,7 +2051,7 @@ test('preserva a escolha entre dano e perda de equipamento na armadilha de ácid
   expect(result.exploration.lastTrap.gearLost.id).toBe('longsword')
 })
 
-test('salva a Detecção, o dano de queda e a recuperação da postura no fosso offline', async ({ page, context }, info) => {
+test('salva a Detecção, o dano de queda e a recuperação da postura no fosso offline', async ({ page }, info) => {
   const initial = savedPitfallExploration()
   initial.heroes[0].choices.tracking = { ...initial.heroes[0].choices.tracking, hp: 4 }
   await page.setViewportSize({ width: 390, height: 900 })
@@ -2270,11 +2059,7 @@ test('salva a Detecção, o dano de queda e a recuperação da postura no fosso 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
   }, JSON.stringify(initial))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const grid = page.locator('.gm-grid')
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
@@ -2297,7 +2082,7 @@ test('salva a Detecção, o dano de queda e a recuperação da postura no fosso 
   expect(standing.heroes[0].choices.tracking.hp).toBe(1)
 })
 
-test('preserva o gás da armadilha e aplica o dano na Cena seguinte offline', async ({ page, context }, info) => {
+test('preserva o gás da armadilha e aplica o dano na Cena seguinte offline', async ({ page }, info) => {
   const initial = savedGasTrapExploration()
   initial.heroes[0].choices.tracking = { ...initial.heroes[0].choices.tracking, hp: 4 }
   await page.setViewportSize({ width: 390, height: 900 })
@@ -2305,11 +2090,7 @@ test('preserva o gás da armadilha e aplica o dano na Cena seguinte offline', as
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
   }, JSON.stringify(initial))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const grid = page.locator('.gm-grid')
   const destination = async () => {
     await clickLeagueCell(grid, 1.5, 3.5)
@@ -2335,17 +2116,13 @@ test('preserva o gás da armadilha e aplica o dano na Cena seguinte offline', as
   await expect(page.getByRole('button', { name: 'Beber Antitoxina' })).toHaveCount(0)
 })
 
-test('resolve a armadilha na chegada antes de rolar o encontro offline', async ({ page, context }, info) => {
+test('resolve a armadilha na chegada antes de rolar o encontro offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedArrivalTrapExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.locator('.gm-grid').getByRole('button', { name: 'Porta de ferro · 3, 2 · Aberta' }).click()
   await page.getByRole('button', { name: 'Atravessar porta' }).click()
   const trap = page.getByRole('region', { name: 'Armadilha acionada' })
@@ -2370,17 +2147,13 @@ test('resolve a armadilha na chegada antes de rolar o encontro offline', async (
   expect(await getSave()).toEqual(result)
 })
 
-test('procura numa área e revela uma passagem secreta e uma armadilha offline', async ({ page, context }, info) => {
+test('procura numa área e revela uma passagem secreta e uma armadilha offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedSearchExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   const grid = page.locator('.gm-grid')
   const passage = grid.getByRole('button', { name: /Passagem secreta/ })
@@ -2403,7 +2176,7 @@ test('procura numa área e revela uma passagem secreta e uma armadilha offline',
   await expect(passage).toBeVisible()
 })
 
-test('encontra uma armadilha sem abrir o baú e preserva a descoberta offline', async ({ page, context }, info) => {
+test('encontra uma armadilha sem abrir o baú e preserva a descoberta offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const saved = savedTrappedContainerExploration()
   saved.exploration!.containers![0].locked = true
@@ -2411,11 +2184,7 @@ test('encontra uma armadilha sem abrir o baú e preserva a descoberta offline', 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(saved))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const enter = page.getByRole('button', { name: 'Entrar nas ruínas' })
   const marker = page.locator('.gm-grid').getByRole('button', { name: /Baú de cobre/ })
   const search = page.getByRole('button', { name: 'Procurar armadilhas · 1 Cena' })
@@ -2443,7 +2212,7 @@ test('encontra uma armadilha sem abrir o baú e preserva a descoberta offline', 
   await expect(found).toBeVisible()
 })
 
-test('desarma um baú trancado após recarregar e mantém a fechadura offline', async ({ page, context }, info) => {
+test('desarma um baú trancado após recarregar e mantém a fechadura offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const saved = savedTrappedContainerExploration(true)
   saved.exploration!.containers![0].locked = true
@@ -2451,11 +2220,7 @@ test('desarma um baú trancado após recarregar e mantém a fechadura offline', 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(saved))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const disarm = page.getByRole('region', { name: 'Desarme de armadilha' })
   const chest = page.locator('.gm-grid').getByRole('button', { name: /Baú de cobre/ })
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
@@ -2482,7 +2247,7 @@ test('desarma um baú trancado após recarregar e mantém a fechadura offline', 
   expect(completed.trap).toBeUndefined()
 })
 
-test('aplica metade do dano de fogo numa Resistência bem-sucedida offline', async ({ page, context }, info) => {
+test('aplica metade do dano de fogo numa Resistência bem-sucedida offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const saved = savedTrappedContainerExploration()
   saved.exploration!.random = 5637
@@ -2491,11 +2256,7 @@ test('aplica metade do dano de fogo numa Resistência bem-sucedida offline', asy
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(saved))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   await page.locator('.gm-grid').getByRole('button', { name: /Baú de cobre/ }).click()
   await page.getByRole('button', { name: 'Abrir recipiente' }).click()
@@ -2515,17 +2276,13 @@ test('aplica metade do dano de fogo numa Resistência bem-sucedida offline', asy
   expect(result.expedition.marks).toEqual([])
 })
 
-test('retoma a Resistência de uma armadilha e só depois libera o baú offline', async ({ page, context }, info) => {
+test('retoma a Resistência de uma armadilha e só depois libera o baú offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedTrappedContainerExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   await page.locator('.gm-grid').getByRole('button', { name: /Baú de cobre/ }).click()
   await page.getByRole('button', { name: 'Abrir recipiente' }).click()
@@ -2550,17 +2307,13 @@ test('retoma a Resistência de uma armadilha e só depois libera o baú offline'
   expect(resolved.heroes[0].choices.tracking.luck).toBe(rolled.heroes[0].choices.tracking.luck + 1)
 })
 
-test('descobre o outro lado da porta e mantém a área revelada offline', async ({ page, context }, info) => {
+test('descobre o outro lado da porta e mantém a área revelada offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(savedFogExploration()))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
   const grid = page.locator('.gm-grid')
   const marker = grid.getByRole('button', { name: /Marco no fundo/ })
@@ -2584,7 +2337,7 @@ test('descobre o outro lado da porta e mantém a área revelada offline', async 
   expect(seen.fog[2].length).toBeGreaterThan(0)
 })
 
-test('recupera Mana na sala de Pausa gerada uma única vez e depois avança o relógio offline', async ({ page, context }, info) => {
+test('recupera Mana na sala de Pausa gerada uma única vez e depois avança o relógio offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const saved = savedProceduralEventExploration(5376)
   const wizard = { ...advancedPlayClass('wizard', 1), name: 'Lia', purchases: [{ id: 'rations', quantity: 2 }] }
@@ -2601,11 +2354,7 @@ test('recupera Mana na sala de Pausa gerada uma única vez e depois avança o re
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(saved))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const dialog = page.getByRole('dialog', { name: 'Pausa' })
   const confirm = dialog.getByRole('button', { name: 'Confirmar Pausa' })
   const water = dialog.getByRole('checkbox', { name: 'Os participantes têm água para beber.' })
@@ -2642,7 +2391,7 @@ test('recupera Mana na sala de Pausa gerada uma única vez e depois avança o re
   expect(deriveCharacter(ordinary.heroes[1].choices).gear.lines.find(({ item }) => item.id === 'rations')?.carried ?? 0).toBe(0)
 })
 
-test('ressuscita após uma derrota em combate nas ruínas offline', async ({ page, context }, info) => {
+test('ressuscita após uma derrota em combate nas ruínas offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const party = savedPatrolExploration()
   const [hero] = party.heroes
@@ -2661,11 +2410,7 @@ test('ressuscita após uma derrota em combate nas ruínas offline', async ({ pag
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...party, battle, expedition: { startedAt: 1, marks: ['discovery'] } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   const combat = page.getByRole('region', { name: 'Galeria baixa' })
   await combat.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
@@ -2705,11 +2450,7 @@ test('viaja com a sobrevivente e reencontra uma aliada no amanhecer offline', as
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(saved))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Voltar a Llerirell' }).click()
   await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
@@ -2728,7 +2469,7 @@ test('viaja com a sobrevivente e reencontra uma aliada no amanhecer offline', as
   expect(restored.heroes[1].choices.tracking).toMatchObject({ hp: deriveCharacter(hero.choices).hp, fatigue: 2 })
 })
 
-test('desaba no último segmento e ressuscita o grupo no próximo amanhecer offline', async ({ page, context }, info) => {
+test('desaba no último segmento e ressuscita o grupo no próximo amanhecer offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const saved = savedExploration()
   saved.exploration!.progress = 35
@@ -2736,11 +2477,7 @@ test('desaba no último segmento e ressuscita o grupo no próximo amanhecer offl
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify(saved))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const clocks = page.getByRole('region', { name: 'Relógios de progresso' })
   await expect(clocks.getByRole('img', { name: 'Relógio 6 · 5/6' })).toBeVisible()
   await expect(clocks.getByRole('status')).toContainText('1 até o desabamento · Encontros 6d6')
@@ -2761,17 +2498,13 @@ test('desaba no último segmento e ressuscita o grupo no próximo amanhecer offl
   expect((await getSave()).heroes[0].fallen).toBeUndefined()
 })
 
-test('entra pelo exterior, sai e preserva as passagens na reentrada offline', async ({ page, context }, info) => {
+test('entra pelo exterior, sai e preserva as passagens na reentrada offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...savedExploration(true), road: { random: 10492, weather: {} } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const outside = page.getByRole('region', { name: 'Exterior das ruínas' })
   const grid = page.locator('.gm-grid')
   const door = page.getByRole('region', { name: 'Porta selecionada' })
@@ -2813,7 +2546,7 @@ test('entra pelo exterior, sai e preserva as passagens na reentrada offline', as
 })
 
 for (const approach of ['gazua', 'arma'] as const) {
-  test(`abre caminho pela porta com ${approach} após recarregar offline`, async ({ page, context }, info) => {
+  test(`abre caminho pela porta com ${approach} após recarregar offline`, async ({ page }, info) => {
     const save = savedCombatFixture()
     const actor = save.heroes[0]
     actor.choices.purchases = [{ id: 'longsword', quantity: 1 }, { id: 'lockpick', quantity: 1 }]
@@ -2826,11 +2559,7 @@ for (const approach of ['gazua', 'arma'] as const) {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
     }, JSON.stringify({ ...save, battle }))
     await page.goto('/liga-ruinosa/index.html')
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-      await context.setOffline(true)
-    }
+    await disconnectInstalledLeague(page)
     const grid = page.locator('.gm-grid')
     const door = page.getByRole('region', { name: 'Porta selecionada' })
     await grid.getByRole('button', { name: 'Porta de madeira · 2, 3 · Trancada' }).click()
@@ -2864,7 +2593,7 @@ for (const approach of ['gazua', 'arma'] as const) {
   })
 }
 
-test('amplifica o dano de Congelar na manutenção após recarregar offline', async ({ page, context }, info) => {
+test('amplifica o dano de Congelar na manutenção após recarregar offline', async ({ page }, info) => {
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
   caster.choices.spells = { ...caster.choices.spells, 'class-1': 'freeze' }
@@ -2875,11 +2604,7 @@ test('amplifica o dano de Congelar na manutenção após recarregar offline', as
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   await setup.getByText('Conjurar', { exact: true }).click()
@@ -2908,7 +2633,7 @@ test('amplifica o dano de Congelar na manutenção após recarregar offline', as
   expect(stored.heroes[0].choices.tracking.mana).toBe(1)
 })
 
-test('mantém gelo e redução de Velocidade com Concentração após recarregar offline', async ({ page, context }, info) => {
+test('mantém gelo e redução de Velocidade com Concentração após recarregar offline', async ({ page }, info) => {
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
   caster.choices.spells = { ...caster.choices.spells, 'class-1': 'freeze' }
@@ -2926,11 +2651,7 @@ test('mantém gelo e redução de Velocidade com Concentração após recarregar
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   const grid = page.locator('.gm-grid')
@@ -2974,7 +2695,7 @@ test('mantém gelo e redução de Velocidade com Concentração após recarregar
   await expect(active.getByText('Lia · Congelar · Sentinela')).toBeVisible()
 })
 
-test('combina dano e Congelar água, e derrete o gelo com Fogo após recarregar offline', async ({ page, context }, info) => {
+test('combina dano e Congelar água, e derrete o gelo com Fogo após recarregar offline', async ({ page }, info) => {
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
   caster.choices.spells = { ...caster.choices.spells, 'class-3': 'freeze' }
@@ -2992,11 +2713,7 @@ test('combina dano e Congelar água, e derrete o gelo com Fogo após recarregar 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('freeze')
@@ -3032,7 +2749,7 @@ test('combina dano e Congelar água, e derrete o gelo com Fogo após recarregar 
   await grid.screenshot({ path: info.outputPath('agora-liquida.png'), animations: 'disabled' })
 })
 
-test('congela água e quebra o gelo após recarregar offline', async ({ page, context }, info) => {
+test('congela água e quebra o gelo após recarregar offline', async ({ page }, info) => {
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
   caster.choices.spells = { ...caster.choices.spells, 'class-1': 'freeze' }
@@ -3052,11 +2769,7 @@ test('congela água e quebra o gelo após recarregar offline', async ({ page, co
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('freeze')
@@ -3100,11 +2813,7 @@ test('preserva a redução de Velocidade de Congelar offline até o fim da rodad
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('freeze')
@@ -3126,7 +2835,7 @@ test('preserva a redução de Velocidade de Congelar offline até o fim da rodad
   expect((await saved()).encounter.enemies[0].effects).toEqual([])
 })
 
-test('preserva a petrificação do olho flutuante e libera movimento ao terminar o dado offline', async ({ page, context }, info) => {
+test('preserva a petrificação do olho flutuante e libera movimento ao terminar o dado offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -3139,11 +2848,7 @@ test('preserva a petrificação do olho flutuante e libera movimento ao terminar
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const endTurn = page.getByRole('button', { name: 'Encerrar turno dos heróis' })
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
@@ -3172,7 +2877,7 @@ test('preserva a petrificação do olho flutuante e libera movimento ao terminar
   expect((await saved()).heroes[0].choices.tracking.hp).toBe(4)
 })
 
-test('preserva a petrificação suspensa e a reativa ao sair do cone offline', async ({ page, context }, info) => {
+test('preserva a petrificação suspensa e a reativa ao sair do cone offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -3184,11 +2889,7 @@ test('preserva a petrificação suspensa e a reativa ao sair do cone offline', a
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await expect(defense).toContainText('Lia · Fortitude')
@@ -3211,7 +2912,7 @@ test('preserva a petrificação suspensa e a reativa ao sair do cone offline', a
   await page.screenshot({ path: info.outputPath('raio-fora-antimagia.png'), animations: 'disabled', fullPage: true })
 })
 
-test('retoma Encarnar offline e libera a aliada petrificada antes do fim da contagem', async ({ page, context }, info) => {
+test('retoma Encarnar offline e libera a aliada petrificada antes do fim da contagem', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const choices = advancedPlayClass('wizard', 1)
@@ -3229,11 +2930,7 @@ test('retoma Encarnar offline e libera a aliada petrificada antes do fim da cont
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await expect(defense).toContainText('Lia · Fortitude')
@@ -3269,7 +2966,7 @@ test('retoma Encarnar offline e libera a aliada petrificada antes do fim da cont
   await page.screenshot({ path: info.outputPath('encarnar-petrificacao.png'), animations: 'disabled', fullPage: true })
 })
 
-test('retoma o cone do olho flutuante com Vontades separadas offline', async ({ page, context }, info) => {
+test('retoma o cone do olho flutuante com Vontades separadas offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const ally = { ...save.heroes[0], id: 2, choices: { ...save.heroes[0].choices, name: 'Iara' } }
@@ -3287,11 +2984,7 @@ test('retoma o cone do olho flutuante com Vontades separadas offline', async ({ 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, heroes, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await expect(defense).toContainText('Lia · Vontade')
@@ -3315,7 +3008,7 @@ test('retoma o cone do olho flutuante com Vontades separadas offline', async ({ 
   expect((await saved()).pending.exchange.queue[0].action).toBe('creature-2')
 })
 
-test('retoma a Antena do monstro da ferrugem com a peça visada offline', async ({ page, context }, info) => {
+test('retoma a Antena do monstro da ferrugem com a peça visada offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -3331,11 +3024,7 @@ test('retoma a Antena do monstro da ferrugem com a peça visada offline', async 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   await page.reload()
   const panel = page.getByRole('region', { name: 'Corrosão pendente' })
@@ -3353,7 +3042,7 @@ test('retoma a Antena do monstro da ferrugem com a peça visada offline', async 
   expect(after.lastDefense.corrosion).toEqual([{ item: 'medium-armor', face: 1, broken: true }])
 })
 
-test('salva a armadura destruída pelo pseudópode corrosivo offline', async ({ page, context }, info) => {
+test('salva a armadura destruída pelo pseudópode corrosivo offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -3367,11 +3056,7 @@ test('salva a armadura destruída pelo pseudópode corrosivo offline', async ({ 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
@@ -3390,7 +3075,7 @@ test('salva a armadura destruída pelo pseudópode corrosivo offline', async ({ 
   await page.screenshot({ path: info.outputPath('armadura-corroida.png'), animations: 'disabled', fullPage: true })
 })
 
-test('preserva o avanço da geleia sobre um quadrado ocupado offline', async ({ page, context }, info) => {
+test('preserva o avanço da geleia sobre um quadrado ocupado offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
   const { encounter } = save.battle
@@ -3411,11 +3096,7 @@ test('preserva o avanço da geleia sobre um quadrado ocupado offline', async ({ 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
   await page.reload()
   const grid = page.locator('.gm-grid')
@@ -3441,7 +3122,7 @@ test('preserva o avanço da geleia sobre um quadrado ocupado offline', async ({ 
   await expect(targets.locator('option')).toHaveText(['#4 · Geleia ocre', '#5 · Geleia ocre 2'])
 })
 
-test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline', async ({ page, context }, info) => {
+test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
@@ -3454,11 +3135,7 @@ test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline',
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('zap')
@@ -3498,11 +3175,7 @@ test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da 
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('zap')
@@ -3538,11 +3211,7 @@ test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offlin
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('burn')
@@ -3579,11 +3248,7 @@ test('retoma o empurrão de Hidrocinese offline e para na parede sem gastar Movi
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('aqua')
@@ -3620,11 +3285,7 @@ test('retoma Hidrocinese sobre espaço ocupado e seca a água temporária offlin
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
   }, JSON.stringify({ ...save, battle }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('aqua')
@@ -3717,7 +3378,7 @@ async function enterFirstGeneratedLeagueRoom(page: Page, seed: number, beforeCro
   return { ...dungeon, grid }
 }
 
-test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro combate', async ({ page, context }, info) => {
+test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro combate', async ({ page }, info) => {
   for (const level of [1, 2, 3, 4] as const) {
     for (const choices of leagueReferenceParty(level)) {
       expect(deriveCharacter(choices), choices.name).toMatchObject({ level, ready: true })
@@ -3810,7 +3471,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   expect(after.encounter.acted.heroIds).toEqual([1])
   const bento = roster.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Bento' }) })
   await expect(bento).toContainText('0 Ações')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4003,7 +3664,7 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
   await attack.getByRole('button', { name: 'Confirmar ataque' }).click()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4039,7 +3700,7 @@ test('prepara o Imbuir contínuo do Paladino e mostra a dificuldade até resolve
   await expect(attack.getByText(/Dificuldade \d+/)).toBeVisible()
   await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
   await attack.getByRole('button', { name: 'Confirmar ataque' }).click()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4099,7 +3760,7 @@ test('Bardo inspira o grupo, Caçador marca e Bárbaro entra em Fúria no tabule
   await actions.getByRole('button', { name: 'Atacar', exact: true }).click()
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   await expect(attack.getByText(/Dificuldade \d+/)).toBeVisible()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4138,7 +3799,7 @@ test('a Feiticeira abre a fechadura à distância e o ruído provoca um encontro
   await expect(casting.getByText(/Dificuldade \d+/)).toBeVisible()
   await casting.getByRole('button', { name: 'Rolar Conjuração' }).click()
   const pending = (await read()).exploration.knock
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
   }
@@ -4174,7 +3835,7 @@ test('arromba uma porta de madeira com as duas mãos ocupadas', async ({ page, c
   expect(damaged.exploration.rooms[0].tokens.find(({ id }: { id: number }) => id === 3)).toMatchObject({
     door: 'closed', doorDurability: { hp: 6, armor: 1 },
   })
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4242,7 +3903,7 @@ test('investiga uma pista de armadilha e recolhe um esconderijo na primeira sala
   const after = await saved()
   expect(after.heroes[0].choices.tracking.currency -
     currentResources(deriveCharacter(before.heroes[0].choices), before.heroes[0].choices.tracking).currency).toBe(coin.gold)
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4276,7 +3937,7 @@ test('consulta a ficha e libera uma mão para abrir a porta da masmorra', async 
   expect((await saved()).exploration).toEqual(before.exploration)
   expect((await saved()).heroes[0].choices.weapons).toEqual([{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }])
   await expect(open).toBeEnabled()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4320,11 +3981,7 @@ test('encontra oposição da Liga numa sala gerada de uma partida nova', async (
   const opponent = (await saved()).exploration.rooms.find(({ id }: { id: number }) => id === 2).enemies
   expect(opponent).toMatchObject([{ profileId: 'potead-small' }])
   expect((await saved()).exploration.lastEncounterRoll).toEqual({ room: 2, faces: [1], result: 'encounter', distracted: true })
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.reload()
   await expect(round).toBeVisible()
   expect((await saved()).exploration.rooms.find(({ id }: { id: number }) => id === 2).enemies).toEqual(opponent)
@@ -4362,7 +4019,7 @@ test('rastreia e surpreende um encontro da Liga mesmo sem 1 no dado de perigo', 
   expect((await saved()).exploration).toMatchObject({
     lastEncounterRoll: { room: 2, faces: [2], result: 'encounter', tracked: true },
   })
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4388,7 +4045,7 @@ test('enfrenta os goblins sorteados numa expedição da Liga', async ({ page, co
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   await expect(defense).toContainText('Arremessar adaga')
   expect((await saved()).battle.pending.exchange).toMatchObject({ enemyId: foes[0].id, queue: [{ action: 'creature-1' }] })
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4416,7 +4073,7 @@ test('chega ao Dungeonheart pelo sorteio da masmorra em uma partida nova', async
   await expect.poll(async () => (await saved()).battle.encounter.enemies).toMatchObject([
     { profileId: 'dungeonheart', hp: 45 }, { profileId: 'rust-monster' },
   ])
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4451,7 +4108,7 @@ test('rompe offline a teia da Aranha Gigante invocada pelo Dungeonheart', async 
   await actions.getByRole('button', { name: 'Romper teia' }).click()
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   await attack.getByRole('button', { name: 'Rolar dano' }).click()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4484,7 +4141,7 @@ test('retoma a Fortitude da mordida da Aranha Gigante e mantém a paralisia offl
   await expect(defense).toContainText('Fortitude')
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
   const pending = await saved()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4537,7 +4194,7 @@ test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', 
   }
   const conclusion = page.getByRole('region', { name: 'Aventura concluída' })
   await expect(conclusion).toBeVisible()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4573,7 +4230,7 @@ test('ressuscita em Llerirell após o desabamento de uma partida nova', async ({
   const collapse = page.getByRole('region', { name: 'Desabamento' })
   await expect(collapse).toBeVisible()
   expect((await saved()).exploration).toMatchObject({ progress: 36, collapse: { dawn: 4 } })
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4603,7 +4260,7 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
   await cast.getByRole('button', { name: 'Confirmar teste' }).click()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -4692,7 +4349,7 @@ for (const { nextLevel, cost } of [{ nextLevel: 3, cost: 15 }, { nextLevel: 4, c
     await page.getByRole('button', { name: 'Abrir recipiente' }).click()
     const found = (await saved()).exploration.containers[0]
     expect(found.items).toEqual([{ id: 'league-diamond', quantity: 1 }])
-    if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    if (testInstalledLeague) {
       await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
       await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
       await context.setOffline(true)
@@ -4751,11 +4408,7 @@ test('abre uma partida local salva antes do relógio da cidade e permite acampar
   await expect(page.getByRole('heading', { name: 'Lia' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Llerirell' })).toContainText('Dia 1 · Jornada 1')
   expect(await page.evaluate(() => localStorage.getItem('vagabond-ruinous-league'))).toBe(previous)
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
 
   await page.getByRole('button', { name: 'Rumo às ruínas' }).click()
   const dialog = page.getByRole('dialog')
@@ -4776,18 +4429,14 @@ test('abre uma partida local salva antes do relógio da cidade e permite acampar
   expect(returned.heroes[0].choices.tracking.fatigue).toBe(0)
 })
 
-test('preserva desvio e teste pendente ao recarregar e gasta Sorte uma única vez', async ({ page, context }, info) => {
+test('preserva desvio e teste pendente ao recarregar e gasta Sorte uma única vez', async ({ page }, info) => {
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia' }
   const initial = JSON.stringify({ version: 1, heroes: [{ id: 1, choices }], road: { random: 21, weather: {} } })
   await page.addInitScript((save) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
   }, initial)
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Rumo às ruínas' }).click()
   await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
   const resolution = page.getByRole('region', { name: 'Complicação em resolução' })
@@ -4808,18 +4457,14 @@ test('preserva desvio e teste pendente ao recarregar e gasta Sorte uma única ve
   expect(saved.heroes[0].choices.tracking.luck).toBe(3)
 })
 
-test('mantém a coleta e o achado crítico offline e permite levar só uma parte', async ({ page, context }, info) => {
+test('mantém a coleta e o achado crítico offline e permite levar só uma parte', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia' }
   await page.addInitScript((save) => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
   }, JSON.stringify({ version: 1, heroes: [{ id: 1, choices }], road: { random: 5021, weather: {} } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   await page.getByRole('button', { name: 'Rumo às ruínas' }).click()
   await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
@@ -4855,11 +4500,7 @@ test('registra uma falha no questionário, entrega XP no retorno e preserva o to
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
   }, JSON.stringify({ version: 1, heroes: [{ id: 1, choices }], road: { random: 209, weather: {} } }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   const travel = async (label: string) => {
     await page.getByRole('button', { name: label }).click()
     await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
@@ -4888,11 +4529,7 @@ test('resolve uma Jornada comum sem fixar os dados da estrada', async ({ page, c
   await page.addInitScript((save) => localStorage.setItem('vagabond-ruinous-league', save),
     JSON.stringify({ version: 1, heroes: [{ id: 1, choices }] }))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-    await context.setOffline(true)
-  }
+  await disconnectInstalledLeague(page)
   await page.getByRole('button', { name: 'Rumo às ruínas' }).click()
   await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
@@ -4960,8 +4597,7 @@ for (const width of [1440, 390]) {
     const league = page.getByRole('main')
     await expect(league.getByRole('heading', { name: 'Liga Ruinosa', level: 1 })).toBeVisible()
     await expect(league.getByText('O grupo está vazio.')).toBeVisible()
-    const verifyOfflineReload = process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1'
-    if (verifyOfflineReload) {
+    if (testInstalledLeague) {
       await expect(league.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
       await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
       expect(await page.evaluate(async () => new URL((await navigator.serviceWorker.ready).scope).pathname)).toBe('/liga-ruinosa/')
@@ -5059,9 +4695,9 @@ for (const width of [1440, 390]) {
     await picker.getByRole('button', { name: 'Fabricar', exact: true }).click()
     await expect(town).toContainText('Dia 5 · Jornada 2')
 
-    if (!verifyOfflineReload) await context.setOffline(false)
+    if (!testInstalledLeague) await context.setOffline(false)
     const resumed = await page.reload()
-    if (verifyOfflineReload) expect(resumed?.fromServiceWorker()).toBe(true)
+    if (testInstalledLeague) expect(resumed?.fromServiceWorker()).toBe(true)
     await expect(party.getByRole('listitem')).toHaveCount(2)
     const tracking = (await storedParty()).heroes[0].choices.tracking
     expect(tracking.currency).toBe(150)
@@ -5073,7 +4709,7 @@ for (const width of [1440, 390]) {
     await expect(lia).toContainText('Nível 2')
     await expect(town).toContainText('Dia 5 · Jornada 2')
     await page.screenshot({ path: info.outputPath('llerirell.png'), animations: 'disabled', fullPage: true })
-    if (verifyOfflineReload) {
+    if (testInstalledLeague) {
       const reopened = await context.newPage()
       try {
         const freshNavigation = await reopened.goto(page.url())
@@ -5180,7 +4816,7 @@ test('Sorcerer casts Fade and avoids the archer through an offline reload', asyn
   await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
   await page.getByRole('button', { name: 'Preparar Conjuração' }).click()
   await page.getByRole('button', { name: 'Aplicar Conjuração' }).click()
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
   }
@@ -5252,7 +4888,7 @@ for (const thrown of [true, false]) {
       await actions.getByRole('button', { name: thrown ? 'Arremessar' : 'Atacar', exact: true }).click()
       await attack.getByRole('button', { name: 'Rolar ataque', exact: true }).click()
       if (copy === 2) {
-        if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+        if (testInstalledLeague) {
           await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
           await context.setOffline(true)
         }
@@ -5277,7 +4913,7 @@ test('League diorama keeps the party, hides private markers and works offline in
   const save = savedCombatFixture()
   await page.addInitScript((data) => localStorage.setItem('vagabond-ruinous-league', data), JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
-  if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+  if (testInstalledLeague) {
     await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 30000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)

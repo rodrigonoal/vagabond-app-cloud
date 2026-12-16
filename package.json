@@ -15,10 +15,20 @@
     "dev": "npm start --",
     "build": "npm run typecheck && npm run build:api && npm run build --workspace @vagabond/web",
     "typecheck": "tsc --pretty false",
+    "lint": "node scripts/check-boundaries.mjs",
     "test": "vitest run --exclude \"tests/e2e/**\"",
+    "test:quick": "vitest run tests/play-draft.test.ts tests/gm-presentation.test.ts tests/gm-surface.test.ts --maxWorkers=1",
+    "test:integration": "npm run lint && npm run typecheck && npm test -- tests/integration tests/backup.test.ts tests/gm-table.test.ts tests/gm-presentation.test.ts tests/play-draft.test.ts tests/gm-surface.test.ts",
+    "test:release": "npm run lint && npm run build && npm test && npm run test:e2e && npm run test:offline && npm run test:offline:league",
+    "test:offline": "playwright test",
+    "test:offline:league": "playwright test",
     "test:e2e": "playwright test",
     "preview": "npm run preview --workspace @vagabond/web --",
-    "build:api": "node scripts/build-api.mjs"
+    "build:api": "node scripts/build-api.mjs",
+    "measure": "node --import tsx scripts/measure-session.mjs",
+    "measure:sheet": "node --import tsx scripts/measure-sheet.mjs",
+    "measure:soak": "node --import tsx scripts/soak-session.mjs",
+    "review:surfaces": "node --import tsx scripts/review-surfaces.mjs"
   },
   "dependencies": {
     "@vagabond/server": "1.0.0"
