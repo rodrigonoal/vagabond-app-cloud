@@ -54,3 +54,11 @@ Load a previously saved example for each original identifier and verify the norm
 Follow the commands and release checklist in the workflow. Review all source indices and mask boundaries. Run `node scripts/player-art/masks.mjs <ancestry>` and inspect each detached color against the original. Correct material keys only where justified. Check the full palette cross product, all compatible heads, beards, gear and seeded stress cases. Inspect equal-size before and after pairs with light and dark skin, clothing and hair.
 
 Use real portrait controls, save and reopen the portrait, then compare the same character on the tactical map and in Diorama where available. Include a tavern, snow and a dark cave. Report any unavailable checks explicitly. Record the source, evidence, tests and decision in production. Review the full catalog twice, west then east, after the last correction. Restart both passes after a defect. Update hashes only for accepted results.
+
+## Wardrobe, faces and flight
+
+Check new clothing against the full same-color wardrobe. Identify the cut, the wearer's task and the shapes that distinguish it in silhouette. In Laurewind, translate a deity's role into the garment's construction. Keep religious choice independent. Require three separate cloth masks for the new collection, with fixed skin, leather and hardware. Keep all armor at the end of the editor in order of weight.
+
+Compare each bare face with every applicable mark on each named style and base. Follow both irises, brows, nose, jaw, muzzle and mouth at native size. Preserve intentional occlusion. Inspect the skin under each stamp in every palette with compatible beards and horns. Place the metal on the actual lobe, ear rim or piercing, hide the rear arc at contact, preserve the hole and check the glint and shadow. Require both the picker and reset-zoom map in both directions. Use the face-review procedure in workflow.md.
+
+For Harpies, compare the airborne silhouette with the flight/harpy controls at normal map zoom, alongside small and large neighbors. Separate plumage and hair with space, sweep and overlap even when both colors match. Check neck, talons and both supports on every loadout and every garment. Run banking.mjs and inspect both facings under contrasting Diorama lighting.
