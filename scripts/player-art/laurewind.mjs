@@ -37,6 +37,8 @@ function pigment(i,u,v,r,g,b) {
       return r > 218 ? '@' : '!'
   }
   // A lime underpaint isolates the translucent hands and bare feet.
+  if (id === 'acid-kindled' && g > b * 1.28 && g > 52 && g >= r * .96)
+    return g > 230 ? 'v' : g > 156 ? 'u' : 't'
   if (id === 'water-kindled' && g > 49 && g > b * 1.33 && g >= r * .93)
     return g > 224 && r > 220 ? 'v' : g > 146 ? 'u' : 't'
   if (g > 46 && g > r * 1.18 && b > r * 1.1 && g > b * .71)

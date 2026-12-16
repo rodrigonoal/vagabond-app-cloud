@@ -1,0 +1,41 @@
+{
+  "id": "acid-kindled",
+  "why": "The Stray’s storm hood folds into a tall protective ring above a sleeveless rain shell. Two deep scalloped leg openings and a central hanging shield of waxed fabric shed rain around the bare gel limbs. Differentiate the scout’s small back hood with belt bag and the full robe by exposing the sides and removing belt, trousers and sleeves.",
+  "feature": "Wanderer's hood",
+  "god": "The Stray",
+  "notes": "The scallops ride clear of both bare gel soles. Reclassified the toggle separately from the lime skin. New cuff cuts keep the exposed upper arm in contact above both raised bracers, including the sideways reach. Rechecked six supported poses, primary, secondary and border dyes, and both guards in each direction.",
+  "masters": {
+    "acid-kindled-laurewind": [
+      "86757c16f93b70b2236c308e516c8718ee8b8cc1041f3aebc74552c2f568d683",
+      "b84ff0805c20596039d87da6469c53f2c671480910bd4f6c0dcaab9bbeb597e3"
+    ]
+  },
+  "recipeDigest": "fba8d0312af184c97c8b9af384bb3860218f1cf1906be7c22202d9c1b0d06e65",
+  "images": {
+    "bodies.png": "0abc33603f7b9e2133c460094b7650ed44c9cb70a98222414d2abff332cbbc07",
+    "screen.png": "301de82a5f98ef445acdabfc21262667b8f4feead37d20b5e0f4b64b4347cbf1",
+    "joins.png": "91f2be0be23fb256a2b82ce055ce41f734afe46790537510dd53ec598bf1a33c",
+    "map.png": "59eb95d14a7c93693e74fcd087a43fdc557fc343922617ded3880a7a063a152b",
+    "editor.png": "f5937e75c80bda16195b75526061dd310229d4f4392dc6a3cb014273bf032efe",
+    "raw.png": "4331cc2d6d00c7f4f86e9642b4024f39049ff4562d7346046ae316dfc492a2f4",
+    "fitting.png": "f0e35e3e7fd21c5b5c600c6573014cf095eeb3d2fec1f72d7a2904b02a07ea06",
+    "details.png": "4d7223d82d8f923d50e34a3671a2e765b04ca60d9ee01cc4c6be538f2760efd7",
+    "swatches.png": "63071b6f128cc7460dace0833efbbf7f26e3546af98bb759ca5d97c3d46aa142",
+    "gm.png": "a38c71d0fac227271434d81c52da88990bf273cff85285c03917b81b7290bf9a",
+    "dyes-0.png": "5d44eb1723cb3d5826f90f826c77fd96b55c4819f61a3821cf2ee9118bbf2f3c",
+    "dyes-1.png": "79cf0cebbce398b8e4249f0a96d07c18da222156c3ced5f15099e6c865dd08f8",
+    "editor-0.png": "68afc08f7c36e279a1dac9c63ce55219bf31aa8739a21e9b57f062fe2a856655",
+    "editor-1.png": "be25930850ee4f4cb9eebabb20f39f7ce0d4aeeecbbdbe7a00148d36af1c7d0b",
+    "portrait-0.png": "50d1459ae0e374cf5283ad447d19b50bf2ff95b7c5655f2b6717adf3b24f45a6",
+    "portrait-1.png": "b4f1502241abb8aecce7b706350717485722951d52c586d78cffe2b7ebb282e5",
+    "portrait-2.png": "0be665f2fb3eb031749ba48993ab2d38ea44e706d287eec5bf6dda4a4a74f593",
+    "portrait-3.png": "e83e84a2d24a7f0a08ac0f2b0458d1fcea58986eada5760134bf46cb8ea509aa",
+    "portrait-4.png": "c1ae5d86638924fd09327085ee0c4194f1c27161a3cffd7bd689bfcf2d5c11c5",
+    "portrait-5.png": "44ff5885b83ee0f91d6efdbf4f6e24085e7190aac56a0cb4feb4421caaf54834",
+    "portrait-6.png": "f9f4f42959335edcc17bc6461d6c4783bd8ac6ed37e44916ca5c66fc45c93aef",
+    "portrait-7.png": "ced8e3d4e1a3a57f6ca708868806144c37b90795939f4a776bca0d4afaef1cc4",
+    "tavern.png": "ad1485f969312ab55c3733497a5b8d36732ca6cbb2285a6f6531557aa578a6b5",
+    "field.png": "e14feaa4dbdb45abe2a5e6f18e8538e15d7a10c384393fa5a0e01d2f3c6b47da",
+    "cave.png": "d7fc18c3f8d22d3718d473a36875df0f328164fe68fca57c9bd4cb1f0ef9cdec"
+  }
+}
