@@ -2,10 +2,10 @@
   "id": "golem",
   "stage": "rest",
   "perFacing": 1404,
-  "paired": 324,
+  "paired": 1188,
   "lights": 0,
   "joins": 0,
   "minimumContact": 94,
   "errors": {},
-  "sha256": "24cd4487d98e84908e5d87e7f41fb85bb33b53c8d36b9d48f041e86d6c90785b"
+  "sha256": "66b92323f066ba4f5ad7ee8ad5ce1140e9c10034049cf805dfd814ff8855637e"
 }

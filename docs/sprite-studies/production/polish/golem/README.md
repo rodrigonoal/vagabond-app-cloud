@@ -4,6 +4,6 @@
 
 The [joint and hand review](audit.json) covers 9378 cases per direction. The [full matrix](full.json) checks 53676 equipped and resting states per direction, including 9072 lit states. See [both hands](lights.png), the [editor](light-portrait.png) and the [Diorama comparison](light-cavern.png).
 
-## Relaxed carry
+## Natural equipment
 
-Retained the wide illustrated stone forearms and their own sockets. The side grip exposes the chest stone and lower edge of the helm. Even the raised focus retains 94 contact pixels. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
+The original stone fists already look solid under the hammer and staff. Only the large shield and focus hid the chest stone. Their new grip preserves the broad shoulder and the natural stance. Compare the [poses](resting.png) by reading each pair of rows from the older to the current posture. The [editor](rest-portrait.png), [map](rest-cavern.png) and [carry audit](rest.json) check the same two bases.
