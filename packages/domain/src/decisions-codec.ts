@@ -88,6 +88,8 @@ export function decodeDraftChoices(raw: unknown, version: 1 | 2): Decisions | un
     && items(choices.purchases, (item) => record(item) && string(item.id) && number(item.quantity)
       && (item.metal === undefined || string(item.metal)) && (item.materialValue === undefined || number(item.materialValue)))
     && (choices.heldFocus === undefined || string(choices.heldFocus)) && hand(choices.focusHand)
+    && (choices.heldLights === undefined || (record(choices.heldLights)
+      && Object.entries(choices.heldLights).every(([key, value]) => hand(key) && string(value) && !!value)))
     && (choices.heldInstrument === undefined || string(choices.heldInstrument)) && hand(choices.instrumentHand)
     && (choices.ritualDagger === undefined || (record(choices.ritualDagger) && weaponRef(choices.ritualDagger)
       && (choices.ritualDagger.bound === undefined || choices.ritualDagger.bound === true)))

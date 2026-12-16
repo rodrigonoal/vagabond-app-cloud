@@ -36,3 +36,25 @@ Compare the [closed dock basins](../../../docs/sprite-studies/production/environ
 ## Furnishing work areas
 
 Use the [working rooms study](../../../docs/sprite-studies/production/environment/furnishing/README.md) for examples. Put tools next to their work surface, supplies near storage and a short return at the edge of a busy station. Check the opening behind a screen or counter with a flood fill. Use puddle and slush for shallow difficult ground. Preserve water for actual swimming. Check the default terrain in the manual catalog as well as saved generated boards.
+
+## Procedural locations
+
+Every new location needs reusable composition rules. Establish geometry, entrances and protected routes, functional zones, essential furniture and grouped optional details in that order. Scale density with usable space and vary structure independently of ornament. Keep shape and detail seeded. Use the same domain path offline. Check every opening and both sides of each interior passage before deploying actors.
+
+Follow [the setting reference](../../../docs/sprite-studies/production/environment/laurewind.md). Use Laurewind by explicit selection, preserve generic fantasy, keep canon separate from proposals and leave the Seeker and Servant undefined. Distinguish public Fivefold sites, Sevenfold ruins, industrial hubs, rural buildings and ancient magical remnants.
+
+## Readability and discoveries
+
+Keep actors legible before adding scenery. Use purposeful areas with access, circulation and grouped furnishings. Choose hidden contents by context, reuse the official Vagabond catalog and tables, and identify procedural weights as generator settings. Keep secrets in the GM encounter and explicitly project revealed fields only. Generation must replay deterministically offline. Validate in the running application with both GM and player views.
+
+Build the floor, reserve openings and circulation, and place functional groups before evaluating eligible hosts and passable trigger cells. Use plan.condition for wear. Keep geometry, dressing, enemy composition, positions, loot and traps on separate streams. In gm-discoveries.ts assign a local context, weighted existing item IDs and p.17 rule rows. Roll each frequency once per site. Keep settings independent, exclude starts, and preserve the stored list and GM edits when reusing an encounter. Never feed discoveries into movement cost or routes.
+
+See [the review and implementation notes](../../../docs/sprite-studies/production/environment/discoveries/README.md).
+
+## Relief and light
+
+Use gm-terrain-plan.ts after geometry on the independent terrain planning seed. Group cells around an appropriate landmark or approach. Keep large props supported, doors clear and dry routes connected without requiring a climb. Check both ends of a crossing. Fall back to a flat plan where access fails. Mark climbing on real edges only. Keep the existing movement, footprint and distance services authoritative.
+
+Store mechanical heights as whole grid squares in level. Use zero with trim for shallow visual steps. Reserve taller platforms and ladders for appropriate terrain. Keep a dry approach usable without climbing. The local Core Rulebook v3 Alpha 5 gives 5 feet or 2 metres per square on page 13. Measure a jump horizontally and leave the ruling on different landing heights to the GM.
+
+Set the reusable grade and suggest a natural light level in naturalLight. Preserve explicit choices through preview and save. Daylight, limited light and total darkness are independent of decorative strength. Use gm-lights.ts for registered sources, occlusion and carrier facing. Keep visibility, Favor and Hinder under GM control. Review the [paired relief study](../../../docs/sprite-studies/production/environment/relief/index.html).

@@ -135,16 +135,18 @@ function Bulwarks({ rail: { start, ends }, wood, gate }: { rail: Rails; wood: st
 }
 
 const colours: Partial<Record<GmSurface, string>> = {
-  grass: '#819455',
-  dirt: '#b59567',
+  grass: '#909c71',
+  water: '#659faf',
+  sand: '#d2b88b',
+  dirt: '#b39874',
   frost: '#a1b1cd',
   snow: '#bccbe9',
   cobblestone: '#757e9b',
-  sea: '#00496b',
-  planks: '#975334',
+  sea: '#28647e',
+  planks: '#a67b60',
   ice: '#9ebfdf',
-  stone: '#434669',
-  wood: '#965030',
+  stone: '#76758a',
+  wood: '#ac7959',
 }
 
 export function landscape(
@@ -169,7 +171,8 @@ export function landscape(
   const road = layers.has('cobblestone') && surface === 'frost'
   const track = layers.has('dirt') && (surface === 'grass' || surface === 'snow')
   const coastal = layers.has('sea') && ['snow', 'ice', 'frost', 'planks'].includes(surface)
-  if (!road && !track && !cliffs && !coastal) return
+  const shore = layers.has('water') && (surface === 'sand' || surface === 'grass' || surface === 'dirt')
+  if (!road && !track && !cliffs && !coastal && !shore) return
   return { base: surface, layers: [...layers].sort((a, b) => Number(a === 'stone') - Number(b === 'stone')) }
 }
 export function GmLandscape({
@@ -252,7 +255,7 @@ export function GmLandscape({
                       : s === 'cobblestone' || s === 'frost'
                         ? 0.32
                         : s === 'wood' || s === 'planks'
-                          ? 0.76
+                          ? 0.55
                           : 0.5
                 }
               />
@@ -275,8 +278,8 @@ export function GmLandscape({
       ) : (
         layers.map((s) => {
           const edge =
-            s === 'sea'
-              ? '#96e0ed'
+            s === 'sea' || s === 'water'
+              ? '#bce1dc'
               : s === 'stone'
                 ? '#3b466b'
                 : s === 'dirt'
@@ -304,7 +307,7 @@ export function GmLandscape({
                 return (at(x - 1, y) === s && at(x + 1, y) === s) || (at(x, y - 1) === s && at(x, y + 1) === s)
               return s === 'frost' && base === 'planks' && y < (layout.props.get('gangway')?.y ?? 0) + 1
             },
-            s === 'dirt',
+            s === 'dirt' || s === 'water',
           )
           return (
             <g key={s} opacity={s === 'ice' ? 0.32 : 1}>

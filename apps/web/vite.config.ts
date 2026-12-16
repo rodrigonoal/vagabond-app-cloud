@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { errorResponse } from '@vagabond/server/http'
 import { serveRequest } from '@vagabond/server/node-http'
 import { colorModeKey, legacyGmColorModeKey, nightRpgLightPalette, nightRpgPalette, paletteByMode } from './src/sheet/theme-colors'
+import { tableOffline } from './table-offline'
 import { leagueOffline } from './league-offline'
 
 export default defineConfig(({ mode }) => ({
@@ -56,7 +57,7 @@ export default defineConfig(({ mode }) => ({
         })
       })
     },
-  }, leagueOffline()],
+  }, leagueOffline(), tableOffline()],
   optimizeDeps: {
     include: [
       // Keep MUI theme and menu contexts shared across lazy routes in development.
@@ -68,6 +69,7 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       input: {
         codex: fileURLToPath(new URL('./index.html', import.meta.url)),
+        table: fileURLToPath(new URL('./mesa-local/index.html', import.meta.url)),
         league: fileURLToPath(new URL('./liga-ruinosa/index.html', import.meta.url)),
       },
       output: { manualChunks: { react: ['react', 'react-dom/client'] } },

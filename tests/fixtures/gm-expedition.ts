@@ -24,7 +24,7 @@ const scenes = [
   ['snowStreet','A última feira','O poço divide o mercado. Alcance a banca de laranjas antes que a passagem entre as casas seja fechada.'],
   ['frozenDocks','Maré baixa','O bote espera junto ao cais. Proteja a carga e mantenha uma rota livre até os armazéns.'],
   ['sailingShip','O estandarte vermelho','O timão está a descoberto. Cruze o convés e proteja a escotilha entre os mastros.'],
-  ['iceCave','O estreito de cristal','A passagem entre os lagos é estreita. O gelo dos lagos conta como terreno difícil.'],
+  ['iceCave','O estreito de cristal','A passagem entre o lago e a câmara de cristais é estreita. O gelo do lago conta como terreno difícil.'],
 ] as const
 
 export function expeditionTable() {

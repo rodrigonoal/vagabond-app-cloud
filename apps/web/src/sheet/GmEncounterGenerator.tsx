@@ -1,3 +1,5 @@
+import { discoveryOdds, generateDiscoveries, normalDiscoveries } from '@vagabond/domain/gm-discoveries'
+import { gmLayerSeed } from '@vagabond/domain/gm-generation-random'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { creatureEncounterHp, creatureVariants, gmEncounterCreatureById, gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
 import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-threat'
@@ -6,6 +8,7 @@ import { gmCompositionFamilies, gmCompositionLimit } from '@vagabond/domain/gm-e
 import type { GmCompositionRequest, GmCreatureOrder } from '@vagabond/domain/gm-enemy-composition'
 import { recipeFor, recipeIds } from '@vagabond/domain/gm-environment-recipes'
 import type { RecipeId } from '@vagabond/domain/gm-environment-recipes'
+import { naturalLight } from '@vagabond/domain/gm-terrain-plan'
 import type { GmLayoutControls } from '@vagabond/domain/gm-encounter-layout'
 import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -13,6 +16,7 @@ import { gmMovementCells, gmParticipantMovement } from '@vagabond/domain/gm-move
 import { gmLimits } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmHero, GmToken } from '@vagabond/domain/gm-table'
 import type { GmTacticalDraftRequest, GmTacticalDraftResult } from '@vagabond/domain/gm-tactical-draft'
+import { GmOffline, localTable } from './GmOffline'
 import { cloud } from '../cloud/api'
 import { GmAvatar, heroLabel } from './GmParticipants'
 import { GmMap } from './GmMap'
@@ -91,6 +95,7 @@ function EnemyList({ board }: { board: GmEncounter }) {
 }
 
 const creatures = gmEncounterCreatures.filter((profile) => creatureEncounterHp(profile, 0) !== undefined)
+const frequencies = { none:['Nenhum','None'], low:['Baixo','Low'], normal:['Normal','Normal'], high:['Alto','High'] } as const
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 const partyLimit = 8
 
@@ -139,6 +144,8 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const [distance, setDistance] = useState<GmTacticalDraftRequest['distance']>('auto')
   const [mode, setMode] = useState<GmTacticalDraftRequest['mode']>('full')
   const [layout, setLayout] = useState<GmLayoutControls>({ environment: 'room' })
+  const [discoveries, setDiscoveries] = useState(normalDiscoveries)
+  const odds = discoveryOdds(layout.environment,discoveries)
   const [useExisting, setUseExisting] = useState(false)
   const [budgetMode, setBudgetMode] = useState(true)
   const [composition, setComposition] = useState<Omit<GmCompositionRequest, 'budgetTl'>>({ pattern: 'auto' })
@@ -198,11 +205,22 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     const previous = regenerate ? preview?.board : useExisting ? source : undefined
     const snapshot = previous ? serializable(previous) : undefined
     try {
-      const draft = await cloud<GmTacticalDraftResult>('/tactics/generate', { method: 'POST', signal: job.signal, data: {
-        seed, size, distance, mode, layout, heroes: selectedHeroes, locale: language, useExisting, source: snapshot, regenerate,
+      const data = {
+        seed, size, distance, mode, layout, discoveries, heroes: selectedHeroes, locale: language, useExisting, source: snapshot, regenerate,
         revision: iteration, locked: regenerate ? [...locked] : [],
         ...(mode === 'geometry' ? {} : budgetMode ? { composition: { ...composition, budgetTl: budgetUnits! / 10 } } : { manual: roster }),
-      } satisfies GmTacticalDraftRequest })
+      } satisfies GmTacticalDraftRequest
+      const offline = async () => {
+        const { generateGmTacticalDraft } = await import('@vagabond/domain/gm-tactical-draft')
+        const { gmAreaCoverage } = await import('@vagabond/domain/gm-area-geometry')
+        return generateGmTacticalDraft(data, gmAreaCoverage)
+      }
+      const draft = localTable || !navigator.onLine ? await offline()
+        : await cloud<GmTacticalDraftResult>('/tactics/generate', {method:'POST',signal:job.signal,data}).catch(error=>{
+          if (job.signal.aborted || !(error instanceof TypeError)) throw error
+          return offline()
+        })
+      if (job.signal.aborted) return
       if ('board' in draft && draft.board) {
         setResult(draft)
         setGeneratedFrom(configuration)
@@ -253,7 +271,37 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     : failure ? t('Nenhuma planta respeitou estas restrições. Ajuste a geometria ou a composição.', 'No layout satisfies these constraints. Adjust the geometry or composition.')
     : undefined
   const recipe = recipeFor(layout.environment,layout.variant)
+  const laurewind = recipe?.profile === 'Laurewind'
+  const sanctuary = recipe?.sanctuary
+  const settingOptions:OptionLabels = Object.fromEntries(Object.entries(environments).filter(([id])=>
+    (recipeFor(id)?.profile==='Laurewind')===laurewind && !recipeFor(id)?.sanctuary))
+  if(laurewind){
+    settingOptions.oneTemple=['Templo','Temple']
+    settingOptions.oneShrine=['Santuário','Shrine']
+  }
+  const themes = Object.fromEntries(recipeIds.filter(id=>recipeFor(id)?.sanctuary===sanctuary)
+    .map(id=>[id,recipeFor(id)!.name]))
+  const selectEnvironment = (environment:GmLayoutControls['environment']) =>
+    change({environment, variant:undefined,columns:undefined,rows:undefined})
+  const light=naturalLight(layout)
   const furnished = recipe || layout.environment === 'tavern'
+  const findControls = mode !== 'enemies' && !useExisting && <div className="gm-find-controls">
+    {(['loot','traps'] as const).map(key=>{
+      const label=key==='loot'?t('Tesouros e achados','Treasure and finds'):t('Armadilhas','Traps')
+      return <div key={key} className="field">
+        <span>{label} · {odds[key]}%</span>
+        <Segments label={label} labels={frequencies} value={discoveries[key]} onChange={choice=>{
+          const settings={...discoveries,[key]:choice}
+          setDiscoveries(settings)
+          if (preview && !outOfDate && !copiedMap && seed!==undefined) {
+            const finds=generateDiscoveries(preview.board,layout.environment,settings,gmLayerSeed(seed,0,5),gmLayerSeed(seed,0,6),language==='en')
+            setResult({...preview, board:{...preview.board, discoveries:finds.length?finds:undefined}})
+          }
+        }}/>
+      </div>
+    })}
+    <small>{t('Chances por ambiente, ajustadas ao local. São opções do gerador.','Per-map chances adjusted for the site. These are generator settings.')}</small>
+  </div>
   const shownRegenerations = preview && (Object.keys(layers) as (keyof typeof layers)[]).filter((layer) =>
     (!furnished || layer === 'positions' || layer === 'composition') &&
     (preview.diagnostics || layer === 'composition') &&
@@ -361,9 +409,14 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
 
       <fieldset className="gm-generation-section" disabled={running}>
         <legend>{t('Mapa', 'Map')}</legend>
+        <GmOffline />
         <div className="gm-generation-fields">
-          <Options label={t('Ambiente', 'Environment')} labels={environments}
-            value={layout.environment} onChange={(environment) => change({ environment, variant:undefined })} />
+          <Options label={t('Cenário','Setting')} labels={{generic:['Fantasia','Fantasy'],laurewind:['Laurewind','Laurewind']}}
+            value={laurewind?'laurewind':'generic'} onChange={setting=>selectEnvironment(setting==='laurewind'?'caravan':'room')} />
+          <Options label={t('Ambiente', 'Environment')} labels={settingOptions}
+            value={sanctuary==='temple'?'oneTemple':sanctuary==='shrine'?'oneShrine':layout.environment} onChange={selectEnvironment} />
+          {sanctuary && <Options label={t('Tradição','Tradition')} labels={themes}
+            value={layout.environment} onChange={selectEnvironment} />}
           {!useExisting && mode!=='enemies' && (layout.environment==='woodlandCamp'||layout.environment==='sailingShip') &&
             <label className="gm-generation-copy"><input type="checkbox" checked={!!layout.variant}
               onChange={event=>change({variant:event.target.checked ? layout.environment==='woodlandCamp'?'snow':'fishing' : undefined})} />
@@ -375,14 +428,31 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
           <span>{t('Tamanho', 'Size')}</span>
           <Segments label={t('Tamanho', 'Size')} labels={sizes} value={size} onChange={setSize} />
         </div>}
+        {mode !== 'enemies' && !useExisting && <div className="field gm-natural-light" data-ambient={light}>
+          <span>{t('Luz natural','Natural light')}</span>
+          <Segments label={t('Luz natural','Natural light')} value={light} onChange={ambient=>change({ambient})}
+            labels={{lit:['Luz plena','Full daylight'],dim:['Luz limitada','Limited light'],dark:['Escuridão total','Total darkness']}}/>
+          <small>{light==='lit'?t('Dia claro. Tochas não alteram a luz natural.','Bright day. Torches have no effect in daylight.')
+            :light==='dim'?t('Entardecer, interiores ou entrada de caverna. O fogo se destaca na penumbra.','Dusk, interiors or cave entrances. Firelight stands out in the half-light.')
+            :t('Sem luz natural. Só fontes acesas iluminam o mapa. Use Inspecionar para acendê-las.','No natural light. Only active sources light the map. Use Inspect to light them.')}</small>
+        </div>}
+        {findControls}
         <label className="gm-generation-copy"><input type="checkbox" checked={useExisting} onChange={(event) => setUseExisting(event.currentTarget.checked)} />
           {t('Copiar o mapa atual para o novo encontro', 'Copy the current map into the new encounter')}</label>
         {mode !== 'enemies' && <details className="gm-generation-disclosure">
           <summary>{t('Geometria e terreno', 'Geometry and terrain')}</summary>
           <div className="gm-generation-fields">
+            {furnished && !useExisting && <>
+              <NumberOption label={t('Colunas','Columns')} min={recipe?.min[0]??14} max={gmLimits.maxGrid}
+                value={layout.columns} placeholder={t(...auto)} onChange={columns=>change({columns})} />
+              <NumberOption label={t('Linhas','Rows')} min={recipe?.min[1]??11} max={gmLimits.maxGrid}
+                value={layout.rows} placeholder={t(...auto)} onChange={rows=>change({rows})} />
+              <Options label={t('Densidade','Density')} value={layout.furnishing??'auto'} labels={{auto,sparse:['Esparso','Sparse'],normal:['Normal','Normal'],dense:['Denso','Dense']}}
+                onChange={furnishing=>change({furnishing:furnishing==='auto'?undefined:furnishing})} />
+            </>}
             {recipe ? <p>{t(...recipe.name)} v{recipe.version} · {t('A semente define o terreno e os objetos.',
-              'The seed sets the terrain and scenery.')}</p> : furnished ? <p>{t('Taverna v1 · A semente define a planta, o mobiliário e a entrada.',
-              'Tavern v1 · The seed determines the floor plan, furniture and entrance.')}</p> : <>
+              'The seed sets the terrain and scenery.')}</p> : furnished ? <p>{t('Taverna v2 · A semente define a planta, o mobiliário e a entrada.',
+              'Tavern v2 · The seed determines the floor plan, furniture and entrance.')}</p> : <>
             <Options label={t('Formato', 'Shape')} labels={shapes} value={layout.shape ?? 'auto'} onChange={(shape) => change({ shape })} />
             <NumberOption label={t('Seções', 'Sections')} value={layout.sections} min={1} max={5} placeholder={t(...auto)}
               onChange={(sections) => change({ sections })} />
@@ -468,6 +538,12 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
             onHeroAppearance={() => undefined} saveUnderlay={() => false} />
         </div>}
         <aside className="gm-generation-result" aria-label={t('Resultado', 'Result')}>
+          {mode !== 'enemies' && <section className="gm-generation-result-group">
+            <h4>{t('Oculto · Mestre','Hidden · GM')}</h4>
+            {board.discoveries?.length ? board.discoveries.map(d=><span key={d.id}>{d.x+1}, {d.y+1} · {d.title}</span>)
+              : <small>{t('Nenhuma descoberta','No discoveries')}</small>}
+            <fieldset disabled={running || outOfDate}>{findControls}</fieldset>
+          </section>}
           {!!board.enemies.length && <section className="gm-generation-result-group">
             <h4>{t('Inimigos', 'Enemies')}</h4>
             <strong className="gm-generation-hp">{t('TL efetivo', 'Effective TL')} ·

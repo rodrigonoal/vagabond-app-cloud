@@ -1,4 +1,4 @@
-import { recipeIds, environmentRecipes } from '../../packages/domain/src/gm-environment-recipes'
+import { recipeFor, recipeIds, environmentRecipes } from '../../packages/domain/src/gm-environment-recipes'
 import { expect, test } from '@playwright/test'
 import { party } from '../fixtures/gm-expedition'
 import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
@@ -84,7 +84,10 @@ for (const environment of recipeIds) {
     await page.getByLabel('Encontros',{exact:true}).click()
     await page.getByRole('button',{name:'Gerar encontro tático'}).click()
     const dialog = page.getByRole('dialog')
-    await selectChoice(dialog.getByLabel('Ambiente',{exact:true}),environment)
+    const preset=recipeFor(environment)!
+    if(preset.profile)await selectChoice(dialog.getByLabel('Cenário',{exact:true}),'laurewind')
+    await selectChoice(dialog.getByLabel('Ambiente',{exact:true}),preset.sanctuary==='temple'?'oneTemple':preset.sanctuary==='shrine'?'oneShrine':environment)
+    if(preset.sanctuary)await selectChoice(dialog.getByLabel('Tradição',{exact:true}),environment)
     await dialog.getByText('Semente e reprodução',{exact:true}).click()
     await dialog.getByLabel('Semente',{exact:true}).fill('19')
     await dialog.getByLabel('Orçamento máximo de ameaça (TL)').fill('3,6')

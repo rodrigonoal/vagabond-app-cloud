@@ -29,7 +29,7 @@ export type Portrait = Identity & Loadout & { element?: Decisions['resistance'] 
 export function characterSprite(state: Decisions, gear: ReturnType<typeof deriveGear>): Portrait {
   const { left, right } = handLoadout(state, gear)
   const prop = (item: typeof left) =>
-    item && (props.get(item.line.item.id) ?? (item.kind === 'weapon' ? undefined : item.kind))
+    item && (props.get(item.line.item.id) ?? (item.kind === 'weapon'||item.kind==='light' ? undefined : item.kind))
   const armor = gear.wornArmor?.item
   const both = left?.hands === 2
   return {

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monster footprints · Vagabond Codex</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#192f34;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:38px auto 80px}h1,h2,h3,p{margin:0 0 12px}h1,h2,h3{font-family:Georgia,serif;line-height:1.12}
+h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.03em}h2{font-size:31px;margin-top:40px}h3{font-size:25px}p{max-width:83ch}
+small,.meta{font-size:13px;color:#516466}a{color:#115b63}b{color:#153e41}.kicker{color:#974722;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:18px;margin:26px 0}
+.findings>div{border-top:3px solid #477873;padding:12px 0}.findings b{display:block;font: bold 21px Georgia;margin-bottom:8px}
+nav,header,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{position:sticky;top:0;background:#f6f3ebf7;padding:12px 0;border-bottom:1px solid #b7c1bc;z-index:5}
+button,input,select{font:inherit;font-size:14px;border:1px solid #839b96;color:inherit;background:#fffdf6;padding:8px 11px;border-radius:6px;max-width:100%}
+button,select{cursor:pointer}button[aria-pressed=true]{color:white;background:#1f514e;border-color:#1f514e}
+nav span{margin-left:auto}article{border:1px solid #d5d9d2;background:#fffdf8;border-radius:10px;margin:18px 0;overflow:hidden}
+header{padding:18px 20px;justify-content:space-between}header h3{margin:0 0 3px}
+.tag{font-size:13px;font-weight:700;color:#914221;background:#f9e8d8;border-radius:4px;padding:5px 9px}
+[data-kind="other"] .tag{background:#e5efeb;color:#38645f}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#d5d9d2}
+.view{min-width:0;background:#f1f3eb}
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#edf1dc,#dfe7df)}
+.space{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--scale,1))}
+.cell{width:48px;height:27.84px;background:#b6cba3;outline:1px solid #879e78;outline-offset:-.5px;position:absolute}
+.space img{position:absolute;image-rendering:pixelated;max-width:none;filter:drop-shadow(0 2px 1px #1a2a3344)}
+figcaption{padding:10px 12px;text-align:center;font-size:14px;background:#f6f7f1}
+article p{margin:0;padding:12px 20px;max-width:none}
+details{margin:14px 0}summary{cursor:pointer;font-weight:650}details p{margin:9px 0}
+#scene{display:block;width:100%;margin:12px 0;border-radius:6px}
+@media(max-width:850px){.pair{grid-template-columns:1fr}nav{gap:6px}nav span{display:none}nav input{width:130px}header{padding:12px}}
+</style>
+<main>
+<p class="kicker">Vagabond Codex &nbsp; / &nbsp; GM Desk &nbsp; / &nbsp; Diorama</p>
+<h1>Which monsters lose their shape?</h1>
+<p><a href="../monster-directions/index.html#compare/sea-serpent">See the revised sprites and compare all four directions</a></p>
+<p>Of 325 encounter profiles, 42 use midpoint placement on their standard bases. I checked those 42 in all four directions. The worst results come from two different behaviors.</p>
+<div class="findings">
+<div><b>5 become hard to recognize</b>The sea serpent, crocodile, giant poisonous snake, giant slug and megalodon fall below 27 pixels in height on a 48-pixel grid. Their size stays the same when midpoint placement is disabled.</div>
+<div><b>3 look far too short</b>The purple worm, blue whale and orca still read clearly, but each leaves at least 13 of its 21 occupied cells visually empty when turned vertically.</div>
+<div><b>5 tall monsters overlap neighbors</b>Midpoint placement pushes Thunderfoot, Stone Colossus and the ancient, elder and zombie dragons down by more than one projected row. An adjacent miniature can appear to stand on them.</div>
+</div>
+<p><b>What to try first.</b> Give the sea serpent a dedicated north/south pose that follows its eight cells. Try a compact or coiled pose for the other narrow bases. For tall grounded monsters, center the contact area at the feet and let the body rise above the footprint. Keep the current tactical cells throughout.</p>
+<h2>At the table</h2>
+<p>These are captures from two test encounters. The crowded example places a skeleton in the first free row below each large creature. Switch the GM Desk view to compare that spacing at the same scale.</p>
+<div class="bar" id="shots"></div><a id="open"><img id="scene" alt="GM table comparison"></a>
+<p class="meta" id="note"></p>
+<h2>Compare the 42 profiles</h2>
+<p>Green cells show the actual footprint. Both sides use the same scale. The control disables the midpoint CSS in an isolated GM Desk tab. It keeps the same art, projection and encounter. The previews below use measured canvas positions and the original miniature files.</p>
+<details><summary>Method and limits</summary>
+<p>325 monster profiles yielded 326 size entries. 130 occupied multiple squares, of which 88 had full compact square bases and bypassed the midpoint rule. Tests used the remaining 42 profiles on the square diorama grid at 48 CSS pixels per column and 27.84 per projected row. Player characters, custom bases, hex grids and hand-edited saves are outside this sample.</p>
+<p>Measurements use the bounding box of sprite pixels with alpha of at least 128. A cell counts as reached when those pixels cover more than 1% of its projected area. Labels and shadows are excluded. Lower overhang measures the visible bottom edge past the last occupied row. It does not imply a collision. East and south reproduced the west and north dimensions respectively.</p>
+<p>The midpoint landed within 0.4 pixels per axis in all 168 checks. The control changed canvas height by less than 0.001 pixels and width by zero. The ratings reflect tabletop readability and placement, and are review priorities. <a href="measurements.csv">Download all 168 measurements</a>.</p>
+<p>Sources include gm-size.ts, gm-facing.ts, GmSceneArt.tsx, gm-diorama.css, CreatureSprite.tsx and map-fit.ts in the local full-stack worktree. The control isolates CSS registration only. It does not undo depth sorting or rebuild an older release.</p>
+</details>
+<nav>
+<select aria-label="Filter findings" id="group"><option value="">All findings</option><option value="tiny">Hard to recognize</option><option value="short">Too short</option><option value="over">Row overlap</option><option value="watch">Watch list</option><option value="other">Other profiles</option></select>
+<input type="search" id="query" placeholder="Search EN / PT" aria-label="Find monster">
+<button id="toggle" aria-pressed="true">Midpoint on</button>
+<span class="meta" id="count"></span></nav>
+<section id="cards"></section>
+</main>
+<script src="measurements.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const shots=[
+ ['Long bodies · GM','narrow-desk','The same sea serpent appears twice at the left. The upright base leaves a tiny strip between a distant facing arrow and its name.'],
+ ['Long bodies · Players','narrow-players','Player labels track the visible creature more closely. The serpent still shrinks, and the facing arrow remains at the end of the base.'],
+ ['Crowded · GM','crowded-desk','Look at the four pairs in the top row. The skeletons appear to occupy the bodies of the larger monsters.'],
+ ['Crowded · GM control','crowded-desk-control','Without midpoint CSS, the upper row clears most of the skeletons below it. The Kraken at lower left moves farther down.'],
+ ['Crowded · Players','crowded-players','The public window shows the same overlap even with independently positioned labels.']
+]
+for(const [title,file,description] of shots){
+ const b=document.createElement('button');b.textContent=title
+ b.onclick=()=>{
+  for(const other of $('shots').children)other.setAttribute('aria-pressed',String(other===b))
+  $('scene').src=$('open').href=file+'.png'
+  $('scene').alt=title+'. '+description;$('note').textContent=description+' Open the image for native resolution.'
+ }
+ $('shots').append(b)
+}
+$('shots').firstChild.click()
+const priority={
+ tiny:['sea-serpent','alligator-crocodile','snake-giant-poisonous','shark-megalodon','slug-giant'],
+ short:['purple-worm','whale-blue','whale-killer'],
+ over:['thunderfoot','stone-colossus','dragon-ancient','zombie-dragon','dragon-elder'],
+ watch:['shark-great-white','alligator-crocodile-giant','snake-giant-constrictor','wyvern','kraken']
+}
+const descriptions={tiny:'Hard to recognize',short:'Too short',over:'Row overlap',watch:'Watch list',other:'Lower priority'}
+const ordered=Object.values(priority).flat()
+const ids=[...ordered,...measurements.filter(x=>x.facing==='west'&&!ordered.includes(x.id)).map(x=>x.id)]
+let centered=true
+const round=Math.round
+function preview(r,h){
+ const box=centered?r.rect:r.old
+ const offset=r.bottom+box.y-r.rect.y
+ return `<div class="view"><div class="stage" style="height:${h}px"><div class="space" style="width:${r.w*48}px;height:${r.h*27.84}px">
+ ${r.cells.map(([x,y])=>`<i class="cell" style="left:${48*x}px;top:${27.84*y}px"></i>`).join('')}
+ <img src="../../../../apps/web/public/miniatures/${r.key}.webp" alt="${r.en} facing ${r.facing}" style="left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px">
+ </div></div><figcaption><b>${r.facing==='west'?'West':'North'} · ${r.w} × ${r.h}</b> &nbsp; ${round(r.iw)} × ${round(r.ih)} px &nbsp; · &nbsp; ${offset>0?round(offset)+' px below base':round(-offset)+' px above bottom'}</figcaption></div>`
+}
+function render(){
+ let shown=0
+ $('cards').innerHTML=ids.map(id=>{
+  const [a,b]=measurements.filter(x=>x.id===id)
+  const kind=Object.keys(priority).find(k=>priority[k].includes(id))||'other'
+  if($('group').value&&$('group').value!==kind)return ''
+  if(![id,a.en,a.name].join(' ').toLowerCase().includes($('query').value.toLowerCase().trim()))return ''
+  const h=Math.max(150,...[a,b].map(r=>{
+    const top=Math.min(r.rect.y,r.old.y),bottom=Math.max(r.rect.y+r.rect.height,r.old.y+r.old.height)
+    return 24+Math.ceil(Math.max(27.84*r.h,27.84*r.h-2*top,2*bottom-27.84*r.h))
+  }))
+  const change=round(100*(b.iw/a.iw-1))
+  const size=change===0?'Same width after turning':Math.abs(change)+'% '+(change<0?'narrower':'wider')+' facing north'
+  const note=kind==='over'?'The midpoint moves the bottom edge down by '+round(b.rect.y-b.old.y)+' px facing north.':id==='kraken'?'The midpoint lifts the Kraken by 57 px. It still extends into the next row.':centered?'Visible art reaches '+b.hit+' of '+b.cells.length+' cells facing north.':'The control retains the original scale.'
+  shown++
+  return `<article data-kind="${kind}"><header><div><h3>${a.en}</h3><div class="meta">${a.name} · ${id}</div></div><span class="tag">${descriptions[kind]}</span></header><div class="pair">${preview(a,h)}${preview(b,h)}</div><p><b>${size}.</b> ${note}</p></article>`
+ }).join('')||'<p>No matching profiles.</p>'
+ $('count').textContent=shown+' of 42 profiles'
+ $('toggle').setAttribute('aria-pressed',String(centered))
+ $('toggle').textContent=centered?'Midpoint on':'Midpoint off'
+ fit()
+}
+function fit(){
+ const width=document.querySelector('.stage')?.clientWidth||460
+ document.documentElement.style.setProperty('--scale',Math.min(1,(width-12)/424))
+}
+$('toggle').onclick=()=>{centered=!centered;render()}
+$('group').onchange=$('query').oninput=render
+window.onresize=fit
+render()
+</script></html>

@@ -426,6 +426,38 @@
                 }
               },
               {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 2,
+                "mirrored": false,
+                "id": 23,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 2,
+                "mirrored": false,
+                "id": 24,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
                 "scenery": "floes",
                 "name": "",
                 "kind": "object",
@@ -437,7 +469,7 @@
                 "y": 14,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 23,
+                "id": 25,
                 "publication": {
                   "visible": true
                 }
@@ -454,7 +486,7 @@
                 "y": 15,
                 "mirrored": true,
                 "terrain": "water",
-                "id": 24,
+                "id": 26,
                 "publication": {
                   "visible": true
                 }
@@ -471,7 +503,7 @@
                 "y": 8,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 25,
+                "id": 27,
                 "publication": {
                   "visible": true
                 }
@@ -488,7 +520,7 @@
                 "y": 8,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 26,
+                "id": 28,
                 "publication": {
                   "visible": true
                 }
@@ -499,30 +531,13 @@
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 7,
-                "y": 9,
-                "mirrored": false,
-                "terrain": "water",
-                "id": 27,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "ice-shelf",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 9,
+                "x": 5,
                 "y": 9,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 28,
+                "id": 29,
                 "publication": {
                   "visible": true
                 }
@@ -538,7 +553,7 @@
                 "y": 9,
                 "width": 3,
                 "height": 8,
-                "id": 29,
+                "id": 30,
                 "publication": {
                   "visible": true
                 }
@@ -555,7 +570,7 @@
                 "y": 9,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 30,
+                "id": 31,
                 "publication": {
                   "visible": true
                 }
@@ -572,7 +587,7 @@
                 "y": 9,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 31,
+                "id": 32,
                 "publication": {
                   "visible": true
                 }
@@ -589,23 +604,6 @@
                 "y": 10,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 32,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "strand",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 5,
-                "y": 10,
-                "mirrored": false,
-                "terrain": "water",
                 "id": 33,
                 "publication": {
                   "visible": true
@@ -618,11 +616,45 @@
                 "color": "blue",
                 "surface": "sea",
                 "terrain": "water",
-                "x": 7,
+                "x": 5,
                 "y": 10,
-                "width": 3,
+                "width": 1,
                 "height": 7,
                 "id": 34,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "ice-shelf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 35,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "strand",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 36,
                 "publication": {
                   "visible": true
                 }
@@ -638,7 +670,7 @@
                 "y": 10,
                 "width": 3,
                 "height": 7,
-                "id": 35,
+                "id": 37,
                 "publication": {
                   "visible": true
                 }
@@ -655,7 +687,7 @@
                 "y": 10,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 36,
+                "id": 38,
                 "publication": {
                   "visible": true
                 }
@@ -672,7 +704,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 37,
+                "id": 39,
                 "publication": {
                   "visible": true
                 }
@@ -689,7 +721,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 38,
+                "id": 40,
                 "publication": {
                   "visible": true
                 }
@@ -703,9 +735,25 @@
                 "terrain": "water",
                 "x": 3,
                 "y": 11,
+                "width": 2,
+                "height": 6,
+                "id": 41,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 6,
+                "y": 11,
                 "width": 4,
                 "height": 6,
-                "id": 39,
+                "id": 42,
                 "publication": {
                   "visible": true
                 }
@@ -721,7 +769,7 @@
                 "y": 11,
                 "width": 2,
                 "height": 6,
-                "id": 40,
+                "id": 43,
                 "publication": {
                   "visible": true
                 }
@@ -738,7 +786,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 41,
+                "id": 44,
                 "publication": {
                   "visible": true
                 }
@@ -755,7 +803,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 42,
+                "id": 45,
                 "publication": {
                   "visible": true
                 }
@@ -771,7 +819,7 @@
                 "y": 12,
                 "width": 3,
                 "height": 2,
-                "id": 43,
+                "id": 46,
                 "publication": {
                   "visible": true
                 }
@@ -787,7 +835,7 @@
                 "y": 12,
                 "width": 4,
                 "height": 3,
-                "id": 44,
+                "id": 47,
                 "publication": {
                   "visible": true
                 }
@@ -803,7 +851,7 @@
                 "y": 14,
                 "width": 1,
                 "height": 3,
-                "id": 45,
+                "id": 48,
                 "publication": {
                   "visible": true
                 }
@@ -819,7 +867,7 @@
                 "y": 15,
                 "width": 2,
                 "height": 2,
-                "id": 46,
+                "id": 49,
                 "publication": {
                   "visible": true
                 }
@@ -835,7 +883,7 @@
                 "y": 16,
                 "width": 2,
                 "height": 1,
-                "id": 47,
+                "id": 50,
                 "publication": {
                   "visible": true
                 }
@@ -853,7 +901,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 48,
+                "id": 51,
                 "publication": {
                   "visible": true
                 }
@@ -871,7 +919,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 49,
+                "id": 52,
                 "publication": {
                   "visible": true
                 }
@@ -889,7 +937,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 50,
+                "id": 53,
                 "publication": {
                   "visible": true
                 }
@@ -906,7 +954,7 @@
                 "y": 7,
                 "mirrored": false,
                 "terrain": "difficult",
-                "id": 51,
+                "id": 54,
                 "publication": {
                   "visible": true
                 }
@@ -924,7 +972,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 52,
+                "id": 55,
                 "publication": {
                   "visible": true
                 }
@@ -942,7 +990,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 53,
+                "id": 56,
                 "publication": {
                   "visible": true
                 }
@@ -958,7 +1006,7 @@
                 "x": 19,
                 "y": 8,
                 "mirrored": false,
-                "id": 54,
+                "id": 57,
                 "publication": {
                   "visible": true
                 }
@@ -975,13 +1023,13 @@
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 55,
+                "id": 58,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 56,
+                "id": 59,
                 "heroId": 1,
                 "x": 2,
                 "y": 5,
@@ -992,7 +1040,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 57,
+                "id": 60,
                 "heroId": 2,
                 "x": 5,
                 "y": 5,
@@ -1003,7 +1051,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 58,
+                "id": 61,
                 "heroId": 3,
                 "x": 2,
                 "y": 8,
@@ -1014,7 +1062,7 @@
                 "symbol": "horseshoe"
               },
               {
-                "id": 59,
+                "id": 62,
                 "enemyId": 1,
                 "x": 13,
                 "y": 11,
@@ -2880,6 +2928,36 @@
                 }
               },
               {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 10,
+                "y": 7,
+                "width": 1,
+                "height": 5,
+                "id": 24,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 9,
+                "y": 8,
+                "width": 1,
+                "height": 4,
+                "id": 25,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
                 "scenery": "floes",
                 "name": "",
                 "kind": "object",
@@ -2891,7 +2969,7 @@
                 "y": 13,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 24,
+                "id": 26,
                 "publication": {
                   "visible": true
                 }
@@ -2908,7 +2986,7 @@
                 "y": 10,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 25,
+                "id": 27,
                 "publication": {
                   "visible": true
                 }
@@ -2925,7 +3003,7 @@
                 "y": 10,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 26,
+                "id": 28,
                 "publication": {
                   "visible": true
                 }
@@ -2941,7 +3019,7 @@
                 "y": 11,
                 "width": 2,
                 "height": 4,
-                "id": 27,
+                "id": 29,
                 "publication": {
                   "visible": true
                 }
@@ -2958,7 +3036,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 28,
+                "id": 30,
                 "publication": {
                   "visible": true
                 }
@@ -2975,7 +3053,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 29,
+                "id": 31,
                 "publication": {
                   "visible": true
                 }
@@ -2991,7 +3069,7 @@
                 "y": 11,
                 "width": 2,
                 "height": 4,
-                "id": 30,
+                "id": 32,
                 "publication": {
                   "visible": true
                 }
@@ -3007,40 +3085,6 @@
                 "y": 12,
                 "width": 1,
                 "height": 3,
-                "id": 31,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "strand",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 3,
-                "y": 12,
-                "mirrored": false,
-                "terrain": "water",
-                "id": 32,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "strand",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 5,
-                "y": 12,
-                "mirrored": false,
-                "terrain": "water",
                 "id": 33,
                 "publication": {
                   "visible": true
@@ -3054,7 +3098,7 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 7,
+                "x": 3,
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
@@ -3071,7 +3115,7 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 9,
+                "x": 5,
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
@@ -3088,7 +3132,7 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 11,
+                "x": 7,
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
@@ -3105,11 +3149,45 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 13,
+                "x": 9,
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
                 "id": 37,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "strand",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 11,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "strand",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 13,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 39,
                 "publication": {
                   "visible": true
                 }
@@ -3126,7 +3204,7 @@
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 38,
+                "id": 40,
                 "publication": {
                   "visible": true
                 }
@@ -3142,7 +3220,7 @@
                 "y": 12,
                 "width": 2,
                 "height": 1,
-                "id": 39,
+                "id": 41,
                 "publication": {
                   "visible": true
                 }
@@ -3158,13 +3236,13 @@
                 "y": 13,
                 "width": 13,
                 "height": 2,
-                "id": 40,
+                "id": 42,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 41,
+                "id": 43,
                 "heroId": 1,
                 "x": 9,
                 "y": 10,
@@ -3175,7 +3253,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 42,
+                "id": 44,
                 "heroId": 2,
                 "x": 10,
                 "y": 9,
@@ -3186,7 +3264,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 43,
+                "id": 45,
                 "heroId": 3,
                 "x": 11,
                 "y": 10,
@@ -3938,6 +4016,23 @@
                 }
               },
               {
+                "x": 8,
+                "y": 12,
+                "width": 2,
+                "height": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "door",
+                "color": "ink",
+                "doorway": "arch",
+                "mapRole": "opening",
+                "door": "open",
+                "id": 41,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
                 "scenery": "beacon",
                 "name": "",
                 "kind": "object",
@@ -3950,7 +4045,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 41,
+                "id": 42,
                 "publication": {
                   "visible": true
                 }
@@ -3968,7 +4063,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 42,
+                "id": 43,
                 "publication": {
                   "visible": true
                 }
@@ -3984,7 +4079,7 @@
                 "x": 11,
                 "y": 8,
                 "mirrored": false,
-                "id": 43,
+                "id": 44,
                 "publication": {
                   "visible": true
                 }
@@ -4002,7 +4097,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 44,
+                "id": 45,
                 "publication": {
                   "visible": true
                 }
@@ -4020,7 +4115,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 45,
+                "id": 46,
                 "publication": {
                   "visible": true
                 }
@@ -4038,7 +4133,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 46,
+                "id": 47,
                 "publication": {
                   "visible": true
                 }
@@ -4056,7 +4151,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 47,
+                "id": 48,
                 "publication": {
                   "visible": true
                 }
@@ -4074,7 +4169,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 48,
+                "id": 49,
                 "publication": {
                   "visible": true
                 }
@@ -4092,7 +4187,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 49,
+                "id": 50,
                 "publication": {
                   "visible": true
                 }
@@ -4110,7 +4205,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 50,
+                "id": 51,
                 "publication": {
                   "visible": true
                 }
@@ -4128,7 +4223,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 51,
+                "id": 52,
                 "publication": {
                   "visible": true
                 }
@@ -4146,7 +4241,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 52,
+                "id": 53,
                 "publication": {
                   "visible": true
                 }
@@ -4164,7 +4259,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 53,
+                "id": 54,
                 "publication": {
                   "visible": true
                 }
@@ -4180,7 +4275,7 @@
                 "x": 5,
                 "y": 6,
                 "mirrored": false,
-                "id": 54,
+                "id": 55,
                 "publication": {
                   "visible": true
                 }
@@ -4198,7 +4293,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 55,
+                "id": 56,
                 "publication": {
                   "visible": true
                 }
@@ -4215,13 +4310,31 @@
                 "x": 11,
                 "y": 6,
                 "mirrored": false,
-                "id": 56,
+                "id": 57,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 57,
+                "scenery": "screen",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 12,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 58,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 59,
                 "heroId": 1,
                 "x": 7,
                 "y": 11,
@@ -4232,7 +4345,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 58,
+                "id": 60,
                 "heroId": 2,
                 "x": 8,
                 "y": 10,
@@ -4243,7 +4356,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 59,
+                "id": 61,
                 "heroId": 3,
                 "x": 9,
                 "y": 11,
@@ -19403,6 +19516,42 @@
                 }
               },
               {
+                "scenery": "snow-stall",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 37,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "creel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 6,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
                 "kind": "object",
                 "name": "",
                 "symbol": "box",
@@ -19412,7 +19561,7 @@
                 "y": 0,
                 "width": 3,
                 "height": 5,
-                "id": 37,
+                "id": 39,
                 "publication": {
                   "visible": true
                 }
@@ -19427,7 +19576,7 @@
                 "y": 5,
                 "width": 1,
                 "height": 4,
-                "id": 38,
+                "id": 40,
                 "publication": {
                   "visible": true
                 }
@@ -19442,7 +19591,7 @@
                 "y": 6,
                 "width": 10,
                 "height": 1,
-                "id": 39,
+                "id": 41,
                 "publication": {
                   "visible": true
                 }
@@ -19457,7 +19606,7 @@
                 "y": 6,
                 "width": 7,
                 "height": 3,
-                "id": 40,
+                "id": 42,
                 "publication": {
                   "visible": true
                 }
@@ -19472,7 +19621,7 @@
                 "y": 7,
                 "width": 8,
                 "height": 2,
-                "id": 41,
+                "id": 43,
                 "publication": {
                   "visible": true
                 }
@@ -19487,7 +19636,7 @@
                 "y": 8,
                 "width": 2,
                 "height": 1,
-                "id": 42,
+                "id": 44,
                 "publication": {
                   "visible": true
                 }
@@ -19502,7 +19651,7 @@
                 "y": 9,
                 "width": 3,
                 "height": 5,
-                "id": 43,
+                "id": 45,
                 "publication": {
                   "visible": true
                 }
@@ -19517,7 +19666,7 @@
                 "y": 2,
                 "width": 8,
                 "height": 1,
-                "id": 44,
+                "id": 46,
                 "publication": {
                   "visible": true
                 }
@@ -19532,7 +19681,7 @@
                 "y": 2,
                 "width": 1,
                 "height": 4,
-                "id": 45,
+                "id": 47,
                 "publication": {
                   "visible": true
                 }
@@ -19547,7 +19696,7 @@
                 "y": 2,
                 "width": 1,
                 "height": 2,
-                "id": 46,
+                "id": 48,
                 "publication": {
                   "visible": true
                 }
@@ -19562,7 +19711,7 @@
                 "y": 2,
                 "width": 1,
                 "height": 1,
-                "id": 47,
+                "id": 49,
                 "publication": {
                   "visible": true
                 }
@@ -19577,7 +19726,7 @@
                 "y": 3,
                 "width": 1,
                 "height": 1,
-                "id": 48,
+                "id": 50,
                 "publication": {
                   "visible": true
                 }
@@ -19592,7 +19741,7 @@
                 "y": 3,
                 "width": 2,
                 "height": 3,
-                "id": 49,
+                "id": 51,
                 "publication": {
                   "visible": true
                 }
@@ -19607,7 +19756,7 @@
                 "y": 4,
                 "width": 1,
                 "height": 1,
-                "id": 50,
+                "id": 52,
                 "publication": {
                   "visible": true
                 }
@@ -19622,7 +19771,7 @@
                 "y": 5,
                 "width": 3,
                 "height": 1,
-                "id": 51,
+                "id": 53,
                 "publication": {
                   "visible": true
                 }
@@ -19637,7 +19786,7 @@
                 "y": 5,
                 "width": 4,
                 "height": 1,
-                "id": 52,
+                "id": 54,
                 "publication": {
                   "visible": true
                 }
@@ -19652,7 +19801,7 @@
                 "y": 9,
                 "width": 9,
                 "height": 1,
-                "id": 53,
+                "id": 55,
                 "publication": {
                   "visible": true
                 }
@@ -19667,7 +19816,7 @@
                 "y": 9,
                 "width": 4,
                 "height": 2,
-                "id": 54,
+                "id": 56,
                 "publication": {
                   "visible": true
                 }
@@ -19682,7 +19831,7 @@
                 "y": 10,
                 "width": 2,
                 "height": 1,
-                "id": 55,
+                "id": 57,
                 "publication": {
                   "visible": true
                 }
@@ -19696,8 +19845,8 @@
                 "x": 4,
                 "y": 10,
                 "width": 7,
-                "height": 2,
-                "id": 56,
+                "height": 1,
+                "id": 58,
                 "publication": {
                   "visible": true
                 }
@@ -19712,7 +19861,37 @@
                 "y": 11,
                 "width": 1,
                 "height": 1,
-                "id": 57,
+                "id": 59,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 4,
+                "y": 11,
+                "width": 2,
+                "height": 2,
+                "id": 60,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 8,
+                "y": 11,
+                "width": 3,
+                "height": 1,
+                "id": 61,
                 "publication": {
                   "visible": true
                 }
@@ -19727,7 +19906,7 @@
                 "y": 11,
                 "width": 1,
                 "height": 1,
-                "id": 58,
+                "id": 62,
                 "publication": {
                   "visible": true
                 }
@@ -19742,7 +19921,7 @@
                 "y": 12,
                 "width": 1,
                 "height": 1,
-                "id": 59,
+                "id": 63,
                 "publication": {
                   "visible": true
                 }
@@ -19753,11 +19932,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 4,
+                "x": 7,
                 "y": 12,
-                "width": 6,
+                "width": 3,
                 "height": 1,
-                "id": 60,
+                "id": 64,
                 "publication": {
                   "visible": true
                 }
@@ -19772,7 +19951,7 @@
                 "y": 12,
                 "width": 1,
                 "height": 1,
-                "id": 61,
+                "id": 65,
                 "publication": {
                   "visible": true
                 }
@@ -21319,6 +21498,57 @@
                 }
               },
               {
+                "scenery": "skiff",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 12,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 18,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "coil",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 12,
+                "y": 9,
+                "mirrored": false,
+                "id": 19,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "fishTub",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 8,
+                "y": 6,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 20,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
                 "kind": "object",
                 "name": "",
                 "symbol": "waves",
@@ -21329,7 +21559,7 @@
                 "y": 0,
                 "width": 20,
                 "height": 4,
-                "id": 18,
+                "id": 21,
                 "publication": {
                   "visible": true
                 }
@@ -21345,7 +21575,7 @@
                 "y": 4,
                 "width": 2,
                 "height": 1,
-                "id": 19,
+                "id": 22,
                 "publication": {
                   "visible": true
                 }
@@ -21361,7 +21591,7 @@
                 "y": 4,
                 "width": 4,
                 "height": 1,
-                "id": 20,
+                "id": 23,
                 "publication": {
                   "visible": true
                 }
@@ -21377,7 +21607,7 @@
                 "y": 5,
                 "width": 1,
                 "height": 9,
-                "id": 21,
+                "id": 24,
                 "publication": {
                   "visible": true
                 }
@@ -21393,7 +21623,7 @@
                 "y": 5,
                 "width": 2,
                 "height": 1,
-                "id": 22,
+                "id": 25,
                 "publication": {
                   "visible": true
                 }
@@ -21409,7 +21639,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 8,
-                "id": 23,
+                "id": 26,
                 "publication": {
                   "visible": true
                 }
@@ -21426,7 +21656,7 @@
                 "y": 9,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 24,
+                "id": 27,
                 "publication": {
                   "visible": true
                 }
@@ -21443,7 +21673,7 @@
                 "y": 10,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 25,
+                "id": 28,
                 "publication": {
                   "visible": true
                 }
@@ -21460,7 +21690,7 @@
                 "y": 10,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 26,
+                "id": 29,
                 "publication": {
                   "visible": true
                 }
@@ -21476,7 +21706,7 @@
                 "y": 10,
                 "width": 1,
                 "height": 4,
-                "id": 27,
+                "id": 30,
                 "publication": {
                   "visible": true
                 }
@@ -21492,57 +21722,6 @@
                 "y": 11,
                 "width": 1,
                 "height": 3,
-                "id": 28,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "hull",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 2,
-                "y": 11,
-                "mirrored": false,
-                "terrain": "water",
-                "id": 29,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "hull",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 4,
-                "y": 11,
-                "mirrored": false,
-                "terrain": "water",
-                "id": 30,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "hull",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 6,
-                "y": 11,
-                "mirrored": false,
-                "terrain": "water",
                 "id": 31,
                 "publication": {
                   "visible": true
@@ -21556,7 +21735,7 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 8,
+                "x": 2,
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
@@ -21573,7 +21752,7 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 10,
+                "x": 4,
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
@@ -21590,7 +21769,7 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 12,
+                "x": 6,
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
@@ -21607,11 +21786,45 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 14,
+                "x": 8,
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
                 "id": 35,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "hull",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 36,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "hull",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 15,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 37,
                 "publication": {
                   "visible": true
                 }
@@ -21627,7 +21840,7 @@
                 "y": 11,
                 "width": 2,
                 "height": 3,
-                "id": 36,
+                "id": 38,
                 "publication": {
                   "visible": true
                 }
@@ -21641,9 +21854,41 @@
                 "terrain": "water",
                 "x": 2,
                 "y": 12,
-                "width": 14,
+                "width": 10,
                 "height": 2,
-                "id": 37,
+                "id": 39,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 15,
+                "y": 12,
+                "width": 1,
+                "height": 2,
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 12,
+                "y": 13,
+                "width": 3,
+                "height": 1,
+                "id": 41,
                 "publication": {
                   "visible": true
                 }
@@ -21854,7 +22099,7 @@
                 "width": 1,
                 "height": 1,
                 "x": 2,
-                "y": 0,
+                "y": 1,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -21871,8 +22116,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 3,
-                "y": 0,
+                "x": 4,
+                "y": 1,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -21889,7 +22134,7 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 4,
+                "x": 6,
                 "y": 0,
                 "mirrored": true,
                 "terrain": "wall",
@@ -21907,7 +22152,7 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 5,
+                "x": 7,
                 "y": 0,
                 "mirrored": true,
                 "terrain": "wall",
@@ -21925,8 +22170,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 6,
-                "y": 0,
+                "x": 12,
+                "y": 1,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -21943,7 +22188,7 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 7,
+                "x": 13,
                 "y": 0,
                 "mirrored": false,
                 "terrain": "wall",
@@ -21961,8 +22206,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 11,
-                "y": 0,
+                "x": 14,
+                "y": 1,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -21979,7 +22224,7 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 12,
+                "x": 15,
                 "y": 0,
                 "mirrored": false,
                 "terrain": "wall",
@@ -21997,8 +22242,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 13,
-                "y": 0,
+                "x": 15,
+                "y": 1,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -22015,9 +22260,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 14,
-                "y": 0,
-                "mirrored": false,
+                "x": 0,
+                "y": 2,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 20,
@@ -22033,9 +22278,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 15,
-                "y": 0,
-                "mirrored": true,
+                "x": 0,
+                "y": 3,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 21,
@@ -22051,9 +22296,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 15,
-                "y": 1,
-                "mirrored": true,
+                "x": 0,
+                "y": 4,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 22,
@@ -22069,9 +22314,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 16,
-                "y": 0,
-                "mirrored": false,
+                "x": 1,
+                "y": 5,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 23,
@@ -22087,9 +22332,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 16,
-                "y": 1,
-                "mirrored": false,
+                "x": 0,
+                "y": 13,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 24,
@@ -22105,9 +22350,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 0,
-                "y": 2,
-                "mirrored": true,
+                "x": 1,
+                "y": 13,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 25,
@@ -22124,8 +22369,8 @@
                 "width": 1,
                 "height": 1,
                 "x": 0,
-                "y": 3,
-                "mirrored": true,
+                "y": 12,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 26,
@@ -22134,33 +22379,31 @@
                 }
               },
               {
-                "scenery": "snow-pine",
+                "scenery": "drift",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
-                "width": 1,
+                "width": 2,
                 "height": 1,
-                "x": 0,
-                "y": 4,
+                "x": 1,
+                "y": 12,
                 "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
                 "id": 27,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "scenery": "snow-pine",
+                "scenery": "boulder",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 0,
-                "y": 5,
+                "x": 2,
+                "y": 13,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -22177,8 +22420,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 1,
-                "y": 5,
+                "x": 16,
+                "y": 3,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -22195,9 +22438,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 0,
-                "y": 13,
-                "mirrored": true,
+                "x": 16,
+                "y": 5,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 30,
@@ -22213,8 +22456,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 1,
-                "y": 13,
+                "x": 16,
+                "y": 6,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -22231,9 +22474,9 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 2,
-                "y": 13,
-                "mirrored": false,
+                "x": 16,
+                "y": 7,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 32,
@@ -22249,8 +22492,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 0,
-                "y": 12,
+                "x": 16,
+                "y": 8,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -22260,32 +22503,34 @@
                 }
               },
               {
-                "scenery": "drift",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 2,
-                "y": 12,
-                "mirrored": false,
-                "id": 34,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "stump",
+                "scenery": "snow-pine",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 3,
+                "x": 15,
+                "y": 8,
+                "mirrored": true,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 34,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 16,
                 "y": 13,
-                "mirrored": false,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 35,
@@ -22301,174 +22546,12 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 16,
-                "y": 2,
-                "mirrored": false,
+                "x": 15,
+                "y": 13,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 36,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 16,
-                "y": 3,
-                "mirrored": true,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 37,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 16,
-                "y": 4,
-                "mirrored": true,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 38,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 16,
-                "y": 5,
-                "mirrored": true,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 39,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 16,
-                "y": 6,
-                "mirrored": true,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 40,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 16,
-                "y": 7,
-                "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 41,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 16,
-                "y": 8,
-                "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 42,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 15,
-                "y": 8,
-                "mirrored": true,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 43,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 16,
-                "y": 13,
-                "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 44,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 15,
-                "y": 13,
-                "mirrored": true,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 45,
                 "publication": {
                   "visible": true
                 }
@@ -22486,25 +22569,7 @@
                 "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 46,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "snow-pine",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 13,
-                "y": 13,
-                "mirrored": true,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 47,
+                "id": 37,
                 "publication": {
                   "visible": true
                 }
@@ -22517,10 +22582,10 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 12,
+                "x": 13,
                 "y": 12,
                 "mirrored": true,
-                "id": 48,
+                "id": 38,
                 "publication": {
                   "visible": true
                 }
@@ -22533,30 +22598,12 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 12,
+                "x": 13,
                 "y": 13,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 49,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "sacks",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 7,
-                "y": 5,
-                "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 50,
+                "id": 39,
                 "publication": {
                   "visible": true
                 }
@@ -22569,12 +22616,48 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
+                "x": 7,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "sacks",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 6,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 41,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
                 "x": 10,
                 "y": 6,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 51,
+                "id": 42,
                 "publication": {
                   "visible": true
                 }
@@ -22592,7 +22675,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 52,
+                "id": 43,
                 "publication": {
                   "visible": true
                 }
@@ -22610,7 +22693,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 53,
+                "id": 44,
                 "publication": {
                   "visible": true
                 }
@@ -22626,7 +22709,7 @@
                 "x": 8,
                 "y": 8,
                 "mirrored": false,
-                "id": 54,
+                "id": 45,
                 "publication": {
                   "visible": true
                 }
@@ -22642,23 +22725,7 @@
                 "x": 11,
                 "y": 9,
                 "mirrored": false,
-                "id": 55,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "bedroll",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 5,
-                "y": 6,
-                "mirrored": false,
-                "id": 56,
+                "id": 46,
                 "publication": {
                   "visible": true
                 }
@@ -22675,7 +22742,112 @@
                 "x": 14,
                 "y": 10,
                 "mirrored": false,
-                "id": 57,
+                "id": 47,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 0,
+                "mirrored": true,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 48,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 10,
+                "y": 0,
+                "mirrored": true,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 49,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "difficult",
+                "id": 50,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 0,
+                "mirrored": true,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 51,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "crate",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 2,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 52,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "coil",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 2,
+                "mirrored": false,
+                "id": 53,
                 "publication": {
                   "visible": true
                 }
@@ -22690,7 +22862,7 @@
                 "y": 5,
                 "width": 3,
                 "height": 1,
-                "id": 58,
+                "id": 54,
                 "publication": {
                   "visible": true
                 }
@@ -22705,7 +22877,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 3,
-                "id": 59,
+                "id": 55,
                 "publication": {
                   "visible": true
                 }
@@ -22720,7 +22892,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 3,
-                "id": 60,
+                "id": 56,
                 "publication": {
                   "visible": true
                 }
@@ -22731,11 +22903,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "dirt",
-                "x": 7,
+                "x": 6,
                 "y": 6,
-                "width": 3,
+                "width": 4,
                 "height": 2,
-                "id": 61,
+                "id": 57,
                 "publication": {
                   "visible": true
                 }
@@ -22750,7 +22922,7 @@
                 "y": 7,
                 "width": 1,
                 "height": 1,
-                "id": 62,
+                "id": 58,
                 "publication": {
                   "visible": true
                 }
@@ -22763,9 +22935,9 @@
                 "surface": "dirt",
                 "x": 3,
                 "y": 7,
-                "width": 4,
-                "height": 2,
-                "id": 63,
+                "width": 3,
+                "height": 3,
+                "id": 59,
                 "publication": {
                   "visible": true
                 }
@@ -22780,7 +22952,7 @@
                 "y": 7,
                 "width": 2,
                 "height": 1,
-                "id": 64,
+                "id": 60,
                 "publication": {
                   "visible": true
                 }
@@ -22795,7 +22967,7 @@
                 "y": 7,
                 "width": 1,
                 "height": 4,
-                "id": 65,
+                "id": 61,
                 "publication": {
                   "visible": true
                 }
@@ -22806,11 +22978,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "dirt",
-                "x": 7,
+                "x": 6,
                 "y": 8,
-                "width": 1,
+                "width": 2,
                 "height": 1,
-                "id": 66,
+                "id": 62,
                 "publication": {
                   "visible": true
                 }
@@ -22825,22 +22997,7 @@
                 "y": 8,
                 "width": 1,
                 "height": 4,
-                "id": 67,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "dirt",
-                "x": 3,
-                "y": 9,
-                "width": 3,
-                "height": 1,
-                "id": 68,
+                "id": 63,
                 "publication": {
                   "visible": true
                 }
@@ -22855,7 +23012,7 @@
                 "y": 9,
                 "width": 2,
                 "height": 3,
-                "id": 69,
+                "id": 64,
                 "publication": {
                   "visible": true
                 }
@@ -22870,7 +23027,7 @@
                 "y": 9,
                 "width": 3,
                 "height": 1,
-                "id": 70,
+                "id": 65,
                 "publication": {
                   "visible": true
                 }
@@ -22885,7 +23042,7 @@
                 "y": 10,
                 "width": 2,
                 "height": 1,
-                "id": 71,
+                "id": 66,
                 "publication": {
                   "visible": true
                 }
@@ -22900,7 +23057,7 @@
                 "y": 10,
                 "width": 2,
                 "height": 1,
-                "id": 72,
+                "id": 67,
                 "publication": {
                   "visible": true
                 }
@@ -22915,7 +23072,7 @@
                 "y": 10,
                 "width": 1,
                 "height": 2,
-                "id": 73,
+                "id": 68,
                 "publication": {
                   "visible": true
                 }
@@ -22930,7 +23087,7 @@
                 "y": 11,
                 "width": 2,
                 "height": 1,
-                "id": 74,
+                "id": 69,
                 "publication": {
                   "visible": true
                 }
@@ -23222,18 +23379,52 @@
                 }
               },
               {
-                "scenery": "tarn",
+                "scenery": "stalagmite",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
-                "width": 3,
-                "height": 3,
+                "width": 1,
+                "height": 1,
                 "x": 2,
                 "y": 7,
-                "mirrored": true,
-                "terrain": "difficult",
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
                 "id": 16,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "crystal",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 6,
+                "mirrored": true,
+                "id": 17,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "scree",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 3,
+                "y": 7,
+                "mirrored": false,
+                "terrain": "difficult",
+                "id": 18,
                 "publication": {
                   "visible": true
                 }
@@ -23251,7 +23442,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 17,
+                "id": 19,
                 "publication": {
                   "visible": true
                 }
@@ -23269,13 +23460,13 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 18,
+                "id": 20,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "scenery": "stalagmite",
+                "scenery": "amethyst",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -23287,7 +23478,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 19,
+                "id": 21,
                 "publication": {
                   "visible": true
                 }
@@ -23304,7 +23495,7 @@
                 "x": 3,
                 "y": 10,
                 "mirrored": false,
-                "id": 20,
+                "id": 22,
                 "publication": {
                   "visible": true
                 }
@@ -23321,7 +23512,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "difficult",
-                "id": 21,
+                "id": 23,
                 "publication": {
                   "visible": true
                 }
@@ -23337,7 +23528,7 @@
                 "x": 14,
                 "y": 6,
                 "mirrored": false,
-                "id": 22,
+                "id": 24,
                 "publication": {
                   "visible": true
                 }
@@ -23353,7 +23544,7 @@
                 "x": 15,
                 "y": 3,
                 "mirrored": true,
-                "id": 23,
+                "id": 25,
                 "publication": {
                   "visible": true
                 }
@@ -23370,7 +23561,7 @@
                 "y": 6,
                 "mirrored": false,
                 "terrain": "difficult",
-                "id": 24,
+                "id": 26,
                 "publication": {
                   "visible": true
                 }
@@ -23386,7 +23577,24 @@
                 "x": 8,
                 "y": 13,
                 "mirrored": false,
-                "id": 25,
+                "id": 27,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "scree",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 3,
+                "y": 13,
+                "mirrored": false,
+                "terrain": "difficult",
+                "id": 28,
                 "publication": {
                   "visible": true
                 }
@@ -23397,11 +23605,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "ice",
-                "x": 3,
+                "x": 2,
                 "y": 6,
                 "width": 1,
                 "height": 1,
-                "id": 26,
+                "id": 29,
                 "publication": {
                   "visible": true
                 }
@@ -23416,7 +23624,22 @@
                 "y": 6,
                 "width": 2,
                 "height": 1,
-                "id": 27,
+                "id": 30,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "ice",
+                "x": 1,
+                "y": 7,
+                "width": 1,
+                "height": 1,
+                "id": 31,
                 "publication": {
                   "visible": true
                 }
@@ -23431,7 +23654,7 @@
                 "y": 7,
                 "width": 1,
                 "height": 3,
-                "id": 28,
+                "id": 32,
                 "publication": {
                   "visible": true
                 }
@@ -23446,7 +23669,7 @@
                 "y": 7,
                 "width": 1,
                 "height": 3,
-                "id": 29,
+                "id": 33,
                 "publication": {
                   "visible": true
                 }
@@ -23457,26 +23680,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "ice",
-                "x": 1,
+                "x": 2,
                 "y": 8,
                 "width": 1,
                 "height": 1,
-                "id": 30,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "ice",
-                "x": 5,
-                "y": 8,
-                "width": 1,
-                "height": 1,
-                "id": 31,
+                "id": 34,
                 "publication": {
                   "visible": true
                 }
@@ -23491,7 +23699,7 @@
                 "y": 10,
                 "width": 3,
                 "height": 1,
-                "id": 32,
+                "id": 35,
                 "publication": {
                   "visible": true
                 }
@@ -23596,6 +23804,7 @@
                 "color": "ink",
                 "mapRole": "opening",
                 "door": "open",
+                "doorway": "timber",
                 "x": 9,
                 "y": 12,
                 "width": 2,
@@ -23605,19 +23814,16 @@
                 }
               },
               {
-                "scenery": "counter",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 1,
-                "y": 4,
-                "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
                 "id": 7,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 12,
+                "y": 1,
+                "width": 5,
+                "height": 1,
                 "publication": {
                   "visible": true
                 }
@@ -23628,10 +23834,10 @@
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
-                "width": 1,
-                "height": 2,
-                "x": 1,
-                "y": 5,
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 3,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -23648,12 +23854,30 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 3,
-                "y": 4,
+                "x": 8,
+                "y": 3,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 9,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "counter",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 2,
+                "x": 6,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 10,
                 "publication": {
                   "visible": true
                 }
@@ -23671,7 +23895,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 10,
+                "id": 11,
                 "publication": {
                   "visible": true
                 }
@@ -23689,7 +23913,25 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 11,
+                "id": 12,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 13,
                 "publication": {
                   "visible": true
                 }
@@ -23703,11 +23945,11 @@
                 "width": 2,
                 "height": 1,
                 "x": 15,
-                "y": 1,
+                "y": 2,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 12,
+                "id": 14,
                 "publication": {
                   "visible": true
                 }
@@ -23720,12 +23962,12 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 8,
+                "x": 7,
                 "y": 1,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 13,
+                "id": 15,
                 "publication": {
                   "visible": true
                 }
@@ -23738,44 +23980,44 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 13,
-                "y": 3,
+                "x": 14,
+                "y": 5,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 14,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "chair",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 12,
-                "y": 3,
-                "mirrored": false,
-                "id": 15,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "chair",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 15,
-                "y": 3,
-                "mirrored": false,
                 "id": 16,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 13,
+                "y": 5,
+                "mirrored": false,
+                "id": 17,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 16,
+                "y": 5,
+                "mirrored": false,
+                "id": 18,
                 "publication": {
                   "visible": true
                 }
@@ -23793,7 +24035,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 17,
+                "id": 19,
                 "publication": {
                   "visible": true
                 }
@@ -23809,7 +24051,7 @@
                 "x": 2,
                 "y": 9,
                 "mirrored": false,
-                "id": 18,
+                "id": 20,
                 "publication": {
                   "visible": true
                 }
@@ -23825,7 +24067,7 @@
                 "x": 5,
                 "y": 9,
                 "mirrored": false,
-                "id": 19,
+                "id": 21,
                 "publication": {
                   "visible": true
                 }
@@ -23843,7 +24085,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 20,
+                "id": 22,
                 "publication": {
                   "visible": true
                 }
@@ -23859,7 +24101,7 @@
                 "x": 13,
                 "y": 10,
                 "mirrored": false,
-                "id": 21,
+                "id": 23,
                 "publication": {
                   "visible": true
                 }
@@ -23875,7 +24117,7 @@
                 "x": 16,
                 "y": 10,
                 "mirrored": false,
-                "id": 22,
+                "id": 24,
                 "publication": {
                   "visible": true
                 }
@@ -23891,13 +24133,13 @@
                 "x": 14,
                 "y": 11,
                 "mirrored": false,
-                "id": 23,
+                "id": 25,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 24,
+                "id": 26,
                 "kind": "object",
                 "name": "",
                 "symbol": "wall",
@@ -23912,7 +24154,7 @@
                 }
               },
               {
-                "id": 25,
+                "id": 27,
                 "kind": "object",
                 "name": "",
                 "symbol": "wall",
@@ -23934,12 +24176,98 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 16,
+                "x": 1,
                 "y": 11,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 26,
+                "id": 28,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 29,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 30,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 12,
+                "y": 9,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 31,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 11,
+                "y": 9,
+                "mirrored": false,
+                "id": 32,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 9,
+                "mirrored": false,
+                "id": 33,
                 "publication": {
                   "visible": true
                 }
@@ -23957,7 +24285,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 27,
+                "id": 34,
                 "publication": {
                   "visible": true
                 }
@@ -23975,7 +24303,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 28,
+                "id": 35,
                 "publication": {
                   "visible": true
                 }
@@ -23992,7 +24320,7 @@
                 "x": 9,
                 "y": 11,
                 "mirrored": false,
-                "id": 29,
+                "id": 36,
                 "publication": {
                   "visible": true
                 }
@@ -24010,7 +24338,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 30,
+                "id": 37,
                 "publication": {
                   "visible": true
                 }
@@ -24028,7 +24356,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 31,
+                "id": 38,
                 "publication": {
                   "visible": true
                 }
@@ -24046,7 +24374,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 32,
+                "id": 39,
                 "publication": {
                   "visible": true
                 }
@@ -24064,7 +24392,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 33,
+                "id": 40,
                 "publication": {
                   "visible": true
                 }
@@ -24080,7 +24408,7 @@
                 "x": 1,
                 "y": 10,
                 "mirrored": false,
-                "id": 34,
+                "id": 41,
                 "publication": {
                   "visible": true
                 }

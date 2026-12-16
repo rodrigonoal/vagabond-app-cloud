@@ -1,3 +1,5 @@
+import type {HeldLight} from './light-items'
+import {isPortableLight} from './light-items'
 import { spellById } from './abilities'
 import type { Character } from './character'
 import { preferredAttackSkill } from './gear'
@@ -34,6 +36,7 @@ export type GmHeroCombat = {
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
     deliveryDiscount?: number; temporary?: boolean }[]
+  heldLights?: HeldLight[]
   equipment?: { names: [string, string]; quantity: number }[]
   perks: string[]
   traits?: GmCombatRule[]
@@ -73,6 +76,11 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
       names: metal ? [`${item.name} · ${metal.name}`, `${item.original} · ${metal.original}`] : [item.name, item.original],
       quantity,
     }))
+  const heldLights:HeldLight[]=sheet.gear.heldLights.flatMap(({hand,line})=>isPortableLight(line.item.id)?[{id:line.item.id,slot:hand}]:[])
+  for(const {line,copy} of sheet.gear.equipped){
+    if(line.item.id==='moonlit-blade')heldLights.push({id:'moonlit-blade',slot:'gear'})
+    if(sheet.gear.weaponCoatings.get(line.key+'-'+copy)?.oil.id==='oil-bladefire')heldLights.push({id:'oil-bladefire',slot:'gear'})
+  }
   const modes: GmMovementMode[] = []
   if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
@@ -93,7 +101,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
   for (const { entry, text } of situationalSaveReminders(sheet)) {
     saveNotes.push([`${entry.name} · ${text[0]}`, `${entry.original} · ${text[1]}`])
   }
-  return { sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+  return { sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, ...(heldLights.length&&{heldLights}), modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
     ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),

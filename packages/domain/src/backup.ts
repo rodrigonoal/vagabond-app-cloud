@@ -18,7 +18,7 @@ export class BackupSizeError extends Error {}
 export type BackupFailure = 'size' | 'json' | 'format' | 'version' | 'data' | 'choices'
 export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean; retiredHomebrew?: true }
 type BackupResult = { backup: ImportedCharacter } | { error: BackupFailure }
-const optionalFields = ['heldFocus', 'focusHand', 'heldInstrument', 'instrumentHand', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'ancestryCastSkill']
+const optionalFields = ['heldFocus', 'focusHand', 'heldInstrument', 'instrumentHand', 'heldLights', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'ancestryCastSkill']
 
 const backupObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -77,11 +77,12 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     const value = Math.min(Number.MAX_SAFE_INTEGER, quantity * (adjustment.materialValue ?? coin.gold))
     return (adjustment.materialSpent ?? 0) <= value
   })
-  const explicitHands = [...state.weapons.map(({ hand }) => hand), state.focusHand, state.instrumentHand].filter(Boolean)
+  const explicitHands = [...state.weapons.map(({ hand }) => hand), state.focusHand, state.instrumentHand, ...Object.keys(state.heldLights ?? {})].filter(Boolean)
   return validItems && new Set(inventory.map(itemKey)).size === inventory.length
     && (tracking?.boundRelics?.length ?? 0) === character.gear.boundRelics.length
     && (!state.focusHand || state.heldFocus)
     && (!state.instrumentHand || state.heldInstrument)
+    && character.gear.heldLights.length === Object.keys(state.heldLights ?? {}).length
     && new Set(explicitHands).size === explicitHands.length
     && (!potential || ancestry === 'human' && statIds.includes(potential))
     && (!resistance || ancestry === 'draken' && Object.hasOwn(elements, resistance))

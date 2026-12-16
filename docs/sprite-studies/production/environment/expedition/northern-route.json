@@ -112,7 +112,7 @@
                 "id": 3
               },
               {
-                "scenery": "lodge",
+                "scenery": "bakery",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -553,6 +553,19 @@
                 "id": 33
               },
               {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 4,
+                "y": 2,
+                "mirrored": false,
+                "id": 34
+              },
+              {
                 "kind": "object",
                 "name": "",
                 "symbol": "box",
@@ -562,7 +575,7 @@
                 "y": 0,
                 "width": 3,
                 "height": 6,
-                "id": 34
+                "id": 35
               },
               {
                 "kind": "object",
@@ -574,7 +587,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 4,
-                "id": 35
+                "id": 36
               },
               {
                 "kind": "object",
@@ -586,7 +599,7 @@
                 "y": 7,
                 "width": 9,
                 "height": 1,
-                "id": 36
+                "id": 37
               },
               {
                 "kind": "object",
@@ -598,7 +611,7 @@
                 "y": 7,
                 "width": 6,
                 "height": 2,
-                "id": 37
+                "id": 38
               },
               {
                 "kind": "object",
@@ -610,7 +623,7 @@
                 "y": 8,
                 "width": 7,
                 "height": 2,
-                "id": 38
+                "id": 39
               },
               {
                 "kind": "object",
@@ -622,18 +635,6 @@
                 "y": 9,
                 "width": 2,
                 "height": 1,
-                "id": 39
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "cobblestone",
-                "x": 10,
-                "y": 9,
-                "width": 2,
-                "height": 1,
                 "id": 40
               },
               {
@@ -642,7 +643,7 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "cobblestone",
-                "x": 14,
+                "x": 10,
                 "y": 9,
                 "width": 2,
                 "height": 1,
@@ -654,11 +655,23 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "cobblestone",
+                "x": 14,
+                "y": 9,
+                "width": 2,
+                "height": 1,
+                "id": 42
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
                 "x": 5,
                 "y": 10,
                 "width": 3,
                 "height": 3,
-                "id": 42
+                "id": 43
               },
               {
                 "kind": "object",
@@ -668,9 +681,21 @@
                 "surface": "snow",
                 "x": 0,
                 "y": 2,
-                "width": 7,
+                "width": 4,
                 "height": 1,
-                "id": 43
+                "id": 44
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 6,
+                "y": 2,
+                "width": 1,
+                "height": 5,
+                "id": 45
               },
               {
                 "kind": "object",
@@ -682,7 +707,7 @@
                 "y": 2,
                 "width": 3,
                 "height": 1,
-                "id": 44
+                "id": 46
               },
               {
                 "kind": "object",
@@ -694,30 +719,6 @@
                 "y": 2,
                 "width": 1,
                 "height": 1,
-                "id": 45
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "snow",
-                "x": 3,
-                "y": 3,
-                "width": 1,
-                "height": 1,
-                "id": 46
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "snow",
-                "x": 6,
-                "y": 3,
-                "width": 1,
-                "height": 4,
                 "id": 47
               },
               {
@@ -726,7 +727,7 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 12,
+                "x": 3,
                 "y": 3,
                 "width": 1,
                 "height": 1,
@@ -738,11 +739,23 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
+                "x": 12,
+                "y": 3,
+                "width": 1,
+                "height": 1,
+                "id": 49
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
                 "x": 5,
                 "y": 4,
                 "width": 1,
                 "height": 1,
-                "id": 49
+                "id": 50
               },
               {
                 "kind": "object",
@@ -754,7 +767,7 @@
                 "y": 5,
                 "width": 1,
                 "height": 2,
-                "id": 50
+                "id": 51
               },
               {
                 "kind": "object",
@@ -766,7 +779,7 @@
                 "y": 5,
                 "width": 3,
                 "height": 2,
-                "id": 51
+                "id": 52
               },
               {
                 "kind": "object",
@@ -778,7 +791,7 @@
                 "y": 6,
                 "width": 2,
                 "height": 1,
-                "id": 52
+                "id": 53
               },
               {
                 "kind": "object",
@@ -790,7 +803,7 @@
                 "y": 6,
                 "width": 3,
                 "height": 1,
-                "id": 53
+                "id": 54
               },
               {
                 "kind": "object",
@@ -802,7 +815,7 @@
                 "y": 10,
                 "width": 1,
                 "height": 1,
-                "id": 54
+                "id": 55
               },
               {
                 "kind": "object",
@@ -814,7 +827,7 @@
                 "y": 10,
                 "width": 1,
                 "height": 1,
-                "id": 55
+                "id": 56
               },
               {
                 "kind": "object",
@@ -826,7 +839,7 @@
                 "y": 10,
                 "width": 4,
                 "height": 1,
-                "id": 56
+                "id": 57
               },
               {
                 "kind": "object",
@@ -838,7 +851,7 @@
                 "y": 10,
                 "width": 1,
                 "height": 1,
-                "id": 57
+                "id": 58
               },
               {
                 "kind": "object",
@@ -850,7 +863,7 @@
                 "y": 11,
                 "width": 1,
                 "height": 1,
-                "id": 58
+                "id": 59
               },
               {
                 "kind": "object",
@@ -862,7 +875,7 @@
                 "y": 11,
                 "width": 1,
                 "height": 1,
-                "id": 59
+                "id": 60
               },
               {
                 "kind": "object",
@@ -874,7 +887,7 @@
                 "y": 11,
                 "width": 3,
                 "height": 1,
-                "id": 60
+                "id": 61
               },
               {
                 "kind": "object",
@@ -886,13 +899,13 @@
                 "y": 11,
                 "width": 1,
                 "height": 1,
-                "id": 61
+                "id": 62
               },
               {
                 "width": 1,
                 "height": 2,
                 "facing": "east",
-                "id": 62,
+                "id": 63,
                 "heroId": 3,
                 "x": 3,
                 "y": 7,
@@ -902,7 +915,7 @@
                 "symbol": "horseshoe"
               },
               {
-                "id": 63,
+                "id": 64,
                 "heroId": 1,
                 "x": 4,
                 "y": 5,
@@ -913,7 +926,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 64,
+                "id": 65,
                 "heroId": 2,
                 "x": 2,
                 "y": 7,
@@ -926,7 +939,7 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 65,
+                "id": 66,
                 "enemyId": 1,
                 "x": 10,
                 "y": 5,
@@ -939,9 +952,9 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 66,
+                "id": 67,
                 "enemyId": 2,
-                "x": 13,
+                "x": 12,
                 "y": 6,
                 "name": "Arqueiro",
                 "kind": "enemy",
@@ -952,9 +965,9 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 67,
+                "id": 68,
                 "enemyId": 3,
-                "x": 14,
+                "x": 13,
                 "y": 6,
                 "name": "Capanga",
                 "kind": "enemy",
@@ -969,7 +982,158 @@
               3
             ],
             "notes": "O poço divide o mercado. Alcance a banca de laranjas antes que a passagem entre as casas seja fechada.",
-            "surface": "frost"
+            "surface": "frost",
+            "lighting": {
+              "profile": "snow",
+              "level": "soft",
+              "ambient": "lit"
+            },
+            "relief": [
+              {
+                "x": 3,
+                "y": 4,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 4,
+                "y": 4,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 4,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 6,
+                "y": 4,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 7,
+                "y": 4,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 8,
+                "y": 4,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 9,
+                "y": 4,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 3,
+                "y": 5,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 4,
+                "y": 5,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 5,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 6,
+                "y": 5,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 7,
+                "y": 5,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 8,
+                "y": 5,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 9,
+                "y": 5,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked",
+                "edges": {
+                  "south": "stairs"
+                }
+              }
+            ],
+            "discoveries": [
+              {
+                "x": 12,
+                "y": 11,
+                "host": 28,
+                "width": 1,
+                "height": 1,
+                "id": 1,
+                "state": "hidden",
+                "title": "Balança de mercador",
+                "itemId": "merchant-scale",
+                "kind": "item",
+                "source": "catalog"
+              }
+            ]
           },
           {
             "id": 2,
@@ -1042,7 +1206,7 @@
                 "id": 1
               },
               {
-                "scenery": "warehouse",
+                "scenery": "lodge",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -1420,6 +1584,51 @@
                 "id": 27
               },
               {
+                "scenery": "sacks",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 28
+              },
+              {
+                "scenery": "pierLamp",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 15,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 29
+              },
+              {
+                "scenery": "bollard",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 30
+              },
+              {
                 "scenery": "ice-shelf",
                 "name": "",
                 "kind": "object",
@@ -1431,7 +1640,7 @@
                 "y": 5,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 28
+                "id": 31
               },
               {
                 "scenery": "ice-shelf",
@@ -1445,7 +1654,7 @@
                 "y": 5,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 29
+                "id": 32
               },
               {
                 "scenery": "ice-shelf",
@@ -1459,7 +1668,7 @@
                 "y": 5,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 30
+                "id": 33
               },
               {
                 "scenery": "ice-shelf",
@@ -1473,7 +1682,7 @@
                 "y": 5,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 31
+                "id": 34
               },
               {
                 "scenery": "ice-shelf",
@@ -1487,7 +1696,7 @@
                 "y": 5,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 32
+                "id": 35
               },
               {
                 "kind": "object",
@@ -1500,7 +1709,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 10,
-                "id": 33
+                "id": 36
               },
               {
                 "scenery": "ice-shelf",
@@ -1514,46 +1723,6 @@
                 "y": 6,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 34
-              },
-              {
-                "scenery": "ice-shelf",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 5,
-                "y": 6,
-                "mirrored": false,
-                "terrain": "water",
-                "id": 35
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "waves",
-                "color": "blue",
-                "surface": "sea",
-                "terrain": "water",
-                "x": 6,
-                "y": 6,
-                "width": 2,
-                "height": 4,
-                "id": 36
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "waves",
-                "color": "blue",
-                "surface": "sea",
-                "terrain": "water",
-                "x": 10,
-                "y": 6,
-                "width": 3,
-                "height": 10,
                 "id": 37
               },
               {
@@ -1564,7 +1733,7 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 13,
+                "x": 5,
                 "y": 6,
                 "mirrored": false,
                 "terrain": "water",
@@ -1577,11 +1746,51 @@
                 "color": "blue",
                 "surface": "sea",
                 "terrain": "water",
+                "x": 6,
+                "y": 6,
+                "width": 2,
+                "height": 4,
+                "id": 39
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 10,
+                "y": 6,
+                "width": 3,
+                "height": 10,
+                "id": 40
+              },
+              {
+                "scenery": "ice-shelf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 13,
+                "y": 6,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 41
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
                 "x": 17,
                 "y": 6,
                 "width": 1,
                 "height": 10,
-                "id": 39
+                "id": 42
               },
               {
                 "kind": "object",
@@ -1594,7 +1803,7 @@
                 "y": 7,
                 "width": 1,
                 "height": 9,
-                "id": 40
+                "id": 43
               },
               {
                 "kind": "object",
@@ -1607,7 +1816,7 @@
                 "y": 7,
                 "width": 1,
                 "height": 3,
-                "id": 41
+                "id": 44
               },
               {
                 "kind": "object",
@@ -1620,7 +1829,7 @@
                 "y": 7,
                 "width": 1,
                 "height": 9,
-                "id": 42
+                "id": 45
               },
               {
                 "scenery": "wharf",
@@ -1634,7 +1843,7 @@
                 "y": 9,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 43
+                "id": 46
               },
               {
                 "kind": "object",
@@ -1647,7 +1856,7 @@
                 "y": 10,
                 "width": 2,
                 "height": 6,
-                "id": 44
+                "id": 47
               },
               {
                 "kind": "object",
@@ -1660,7 +1869,7 @@
                 "y": 12,
                 "width": 3,
                 "height": 4,
-                "id": 45
+                "id": 48
               },
               {
                 "scenery": "wharf",
@@ -1674,7 +1883,7 @@
                 "y": 13,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 46
+                "id": 49
               },
               {
                 "scenery": "wharf",
@@ -1688,7 +1897,7 @@
                 "y": 13,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 47
+                "id": 50
               },
               {
                 "scenery": "wharf",
@@ -1702,7 +1911,7 @@
                 "y": 14,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 48
+                "id": 51
               },
               {
                 "scenery": "wharf",
@@ -1716,7 +1925,7 @@
                 "y": 14,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 49
+                "id": 52
               },
               {
                 "kind": "object",
@@ -1729,7 +1938,7 @@
                 "y": 14,
                 "width": 1,
                 "height": 2,
-                "id": 50
+                "id": 53
               },
               {
                 "kind": "object",
@@ -1742,7 +1951,7 @@
                 "y": 15,
                 "width": 3,
                 "height": 1,
-                "id": 51
+                "id": 54
               },
               {
                 "kind": "object",
@@ -1754,7 +1963,7 @@
                 "y": 0,
                 "width": 1,
                 "height": 2,
-                "id": 52
+                "id": 55
               },
               {
                 "kind": "object",
@@ -1766,7 +1975,7 @@
                 "y": 0,
                 "width": 10,
                 "height": 1,
-                "id": 53
+                "id": 56
               },
               {
                 "kind": "object",
@@ -1778,7 +1987,7 @@
                 "y": 0,
                 "width": 1,
                 "height": 5,
-                "id": 54
+                "id": 57
               },
               {
                 "kind": "object",
@@ -1790,7 +1999,7 @@
                 "y": 1,
                 "width": 6,
                 "height": 1,
-                "id": 55
+                "id": 58
               },
               {
                 "kind": "object",
@@ -1801,8 +2010,8 @@
                 "x": 2,
                 "y": 2,
                 "width": 3,
-                "height": 3,
-                "id": 56
+                "height": 1,
+                "id": 59
               },
               {
                 "kind": "object",
@@ -1814,7 +2023,7 @@
                 "y": 2,
                 "width": 1,
                 "height": 3,
-                "id": 57
+                "id": 60
               },
               {
                 "kind": "object",
@@ -1826,7 +2035,7 @@
                 "y": 2,
                 "width": 2,
                 "height": 3,
-                "id": 58
+                "id": 61
               },
               {
                 "kind": "object",
@@ -1837,8 +2046,8 @@
                 "x": 14,
                 "y": 2,
                 "width": 3,
-                "height": 3,
-                "id": 59
+                "height": 1,
+                "id": 62
               },
               {
                 "kind": "object",
@@ -1850,7 +2059,7 @@
                 "y": 3,
                 "width": 2,
                 "height": 2,
-                "id": 60
+                "id": 63
               },
               {
                 "kind": "object",
@@ -1858,11 +2067,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "frost",
-                "x": 5,
+                "x": 3,
                 "y": 3,
-                "width": 1,
-                "height": 3,
-                "id": 61
+                "width": 3,
+                "height": 2,
+                "id": 64
               },
               {
                 "kind": "object",
@@ -1874,7 +2083,7 @@
                 "y": 3,
                 "width": 2,
                 "height": 2,
-                "id": 62
+                "id": 65
               },
               {
                 "kind": "object",
@@ -1884,9 +2093,33 @@
                 "surface": "frost",
                 "x": 13,
                 "y": 3,
+                "width": 2,
+                "height": 3,
+                "id": 66
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "frost",
+                "x": 16,
+                "y": 3,
                 "width": 1,
                 "height": 3,
-                "id": 63
+                "id": 67
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "frost",
+                "x": 2,
+                "y": 4,
+                "width": 1,
+                "height": 2,
+                "id": 68
               },
               {
                 "kind": "object",
@@ -1898,7 +2131,19 @@
                 "y": 4,
                 "width": 2,
                 "height": 1,
-                "id": 64
+                "id": 69
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "frost",
+                "x": 15,
+                "y": 4,
+                "width": 1,
+                "height": 1,
+                "id": 70
               },
               {
                 "kind": "object",
@@ -1908,9 +2153,9 @@
                 "surface": "frost",
                 "x": 1,
                 "y": 5,
-                "width": 2,
+                "width": 1,
                 "height": 1,
-                "id": 65
+                "id": 71
               },
               {
                 "kind": "object",
@@ -1920,39 +2165,15 @@
                 "surface": "frost",
                 "x": 4,
                 "y": 5,
-                "width": 1,
+                "width": 2,
                 "height": 1,
-                "id": 66
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "frost",
-                "x": 14,
-                "y": 5,
-                "width": 1,
-                "height": 1,
-                "id": 67
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "frost",
-                "x": 16,
-                "y": 5,
-                "width": 1,
-                "height": 1,
-                "id": 68
+                "id": 72
               },
               {
                 "width": 1,
                 "height": 2,
                 "facing": "east",
-                "id": 69,
+                "id": 73,
                 "heroId": 3,
                 "x": 4,
                 "y": 11,
@@ -1962,7 +2183,7 @@
                 "symbol": "horseshoe"
               },
               {
-                "id": 70,
+                "id": 74,
                 "heroId": 1,
                 "x": 3,
                 "y": 4,
@@ -1973,7 +2194,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 71,
+                "id": 75,
                 "heroId": 2,
                 "x": 3,
                 "y": 8,
@@ -1986,10 +2207,10 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 72,
+                "id": 76,
                 "enemyId": 1,
-                "x": 9,
-                "y": 6,
+                "x": 11,
+                "y": 4,
                 "name": "Bandido",
                 "kind": "enemy",
                 "facing": "west",
@@ -1999,10 +2220,10 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 73,
+                "id": 77,
                 "enemyId": 2,
-                "x": 13,
-                "y": 5,
+                "x": 15,
+                "y": 8,
                 "name": "Arqueiro",
                 "kind": "enemy",
                 "facing": "west",
@@ -2012,10 +2233,10 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 74,
+                "id": 78,
                 "enemyId": 3,
                 "x": 14,
-                "y": 10,
+                "y": 9,
                 "name": "Capanga",
                 "kind": "enemy",
                 "facing": "west",
@@ -2029,7 +2250,224 @@
               3
             ],
             "notes": "O bote espera junto ao cais. Proteja a carga e mantenha uma rota livre até os armazéns.",
-            "surface": "planks"
+            "surface": "planks",
+            "lighting": {
+              "profile": "snow",
+              "level": "soft",
+              "ambient": "lit"
+            },
+            "relief": [
+              {
+                "x": 4,
+                "y": 1,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 1,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 6,
+                "y": 1,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 7,
+                "y": 1,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 8,
+                "y": 1,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 9,
+                "y": 1,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 10,
+                "y": 1,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 4,
+                "y": 2,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 6,
+                "y": 2,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 7,
+                "y": 2,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 8,
+                "y": 2,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 9,
+                "y": 2,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 10,
+                "y": 2,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 4,
+                "y": 3,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 3,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 6,
+                "y": 3,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 7,
+                "y": 3,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 8,
+                "y": 3,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked",
+                "edges": {
+                  "south": "stairs"
+                }
+              },
+              {
+                "x": 9,
+                "y": 3,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked",
+                "edges": {
+                  "south": "stairs"
+                }
+              },
+              {
+                "x": 10,
+                "y": 3,
+                "level": 0,
+                "trim": "rise",
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              }
+            ],
+            "discoveries": [
+              {
+                "x": 8,
+                "y": 7,
+                "host": 21,
+                "width": 1,
+                "height": 1,
+                "id": 1,
+                "state": "hidden",
+                "title": "Tempero comum",
+                "itemId": "common-spices",
+                "kind": "item",
+                "source": "catalog"
+              }
+            ]
           },
           {
             "id": 3,
@@ -2231,7 +2669,7 @@
                 "id": 10
               },
               {
-                "scenery": "crate",
+                "scenery": "chest",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -2374,6 +2812,48 @@
                 "id": 20
               },
               {
+                "scenery": "skiff",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 5,
+                "y": 12,
+                "mirrored": true,
+                "terrain": "water",
+                "id": 21
+              },
+              {
+                "scenery": "coil",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 10,
+                "mirrored": false,
+                "id": 22
+              },
+              {
+                "scenery": "chest",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 8,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 23
+              },
+              {
                 "kind": "object",
                 "name": "",
                 "symbol": "waves",
@@ -2384,7 +2864,7 @@
                 "y": 0,
                 "width": 20,
                 "height": 3,
-                "id": 21
+                "id": 24
               },
               {
                 "kind": "object",
@@ -2397,7 +2877,7 @@
                 "y": 3,
                 "width": 2,
                 "height": 1,
-                "id": 22
+                "id": 25
               },
               {
                 "kind": "object",
@@ -2410,7 +2890,7 @@
                 "y": 3,
                 "width": 5,
                 "height": 1,
-                "id": 23
+                "id": 26
               },
               {
                 "kind": "object",
@@ -2423,7 +2903,7 @@
                 "y": 4,
                 "width": 1,
                 "height": 10,
-                "id": 24
+                "id": 27
               },
               {
                 "kind": "object",
@@ -2436,7 +2916,7 @@
                 "y": 4,
                 "width": 3,
                 "height": 1,
-                "id": 25
+                "id": 28
               },
               {
                 "kind": "object",
@@ -2449,7 +2929,7 @@
                 "y": 5,
                 "width": 2,
                 "height": 1,
-                "id": 26
+                "id": 29
               },
               {
                 "kind": "object",
@@ -2462,7 +2942,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 8,
-                "id": 27
+                "id": 30
               },
               {
                 "scenery": "hull",
@@ -2476,7 +2956,7 @@
                 "y": 9,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 28
+                "id": 31
               },
               {
                 "scenery": "hull",
@@ -2490,7 +2970,7 @@
                 "y": 10,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 29
+                "id": 32
               },
               {
                 "kind": "object",
@@ -2503,7 +2983,7 @@
                 "y": 10,
                 "width": 1,
                 "height": 4,
-                "id": 30
+                "id": 33
               },
               {
                 "scenery": "hull",
@@ -2517,7 +2997,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 31
+                "id": 34
               },
               {
                 "scenery": "hull",
@@ -2531,7 +3011,7 @@
                 "y": 11,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 32
+                "id": 35
               },
               {
                 "kind": "object",
@@ -2544,7 +3024,7 @@
                 "y": 11,
                 "width": 1,
                 "height": 3,
-                "id": 33
+                "id": 36
               },
               {
                 "kind": "object",
@@ -2557,7 +3037,7 @@
                 "y": 12,
                 "width": 1,
                 "height": 2,
-                "id": 34
+                "id": 37
               },
               {
                 "scenery": "hull",
@@ -2571,48 +3051,6 @@
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 35
-              },
-              {
-                "scenery": "hull",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 4,
-                "y": 12,
-                "mirrored": false,
-                "terrain": "water",
-                "id": 36
-              },
-              {
-                "scenery": "hull",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 6,
-                "y": 12,
-                "mirrored": false,
-                "terrain": "water",
-                "id": 37
-              },
-              {
-                "scenery": "hull",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 8,
-                "y": 12,
-                "mirrored": false,
-                "terrain": "water",
                 "id": 38
               },
               {
@@ -2621,9 +3059,9 @@
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
-                "width": 2,
+                "width": 1,
                 "height": 1,
-                "x": 10,
+                "x": 4,
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
@@ -2637,11 +3075,39 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 12,
+                "x": 8,
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
                 "id": 40
+              },
+              {
+                "scenery": "hull",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 41
+              },
+              {
+                "scenery": "hull",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 12,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 42
               },
               {
                 "scenery": "hull",
@@ -2655,7 +3121,7 @@
                 "y": 12,
                 "mirrored": false,
                 "terrain": "water",
-                "id": 41
+                "id": 43
               },
               {
                 "kind": "object",
@@ -2668,7 +3134,7 @@
                 "y": 12,
                 "width": 2,
                 "height": 2,
-                "id": 42
+                "id": 44
               },
               {
                 "kind": "object",
@@ -2679,15 +3145,28 @@
                 "terrain": "water",
                 "x": 2,
                 "y": 13,
-                "width": 13,
+                "width": 3,
                 "height": 1,
-                "id": 43
+                "id": 45
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 8,
+                "y": 13,
+                "width": 7,
+                "height": 1,
+                "id": 46
               },
               {
                 "width": 1,
                 "height": 2,
                 "facing": "east",
-                "id": 44,
+                "id": 47,
                 "heroId": 3,
                 "x": 3,
                 "y": 10,
@@ -2697,10 +3176,10 @@
                 "symbol": "horseshoe"
               },
               {
-                "id": 45,
+                "id": 48,
                 "heroId": 1,
-                "x": 5,
-                "y": 3,
+                "x": 4,
+                "y": 10,
                 "name": "Bran",
                 "kind": "hero",
                 "facing": "east",
@@ -2708,10 +3187,10 @@
                 "symbol": "shield"
               },
               {
-                "id": 46,
+                "id": 49,
                 "heroId": 2,
-                "x": 3,
-                "y": 7,
+                "x": 1,
+                "y": 8,
                 "name": "Fia",
                 "kind": "hero",
                 "facing": "east",
@@ -2721,9 +3200,9 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 47,
+                "id": 50,
                 "enemyId": 1,
-                "x": 11,
+                "x": 10,
                 "y": 5,
                 "name": "Bandido",
                 "kind": "enemy",
@@ -2734,10 +3213,10 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 48,
+                "id": 51,
                 "enemyId": 2,
-                "x": 14,
-                "y": 7,
+                "x": 13,
+                "y": 6,
                 "name": "Arqueiro",
                 "kind": "enemy",
                 "facing": "west",
@@ -2747,10 +3226,10 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 49,
+                "id": 52,
                 "enemyId": 3,
-                "x": 15,
-                "y": 9,
+                "x": 14,
+                "y": 8,
                 "name": "Capanga",
                 "kind": "enemy",
                 "facing": "west",
@@ -2764,7 +3243,152 @@
               3
             ],
             "notes": "O timão está a descoberto. Cruze o convés e proteja a escotilha entre os mastros.",
-            "surface": "wood"
+            "surface": "wood",
+            "lighting": {
+              "profile": "station",
+              "level": "soft",
+              "ambient": "lit"
+            },
+            "relief": [
+              {
+                "x": 1,
+                "y": 6,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 2,
+                "y": 6,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 3,
+                "y": 6,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 4,
+                "y": 6,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 6,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 1,
+                "y": 7,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 2,
+                "y": 7,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 3,
+                "y": 7,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 4,
+                "y": 7,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 7,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 1,
+                "y": 8,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 2,
+                "y": 8,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 3,
+                "y": 8,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 4,
+                "y": 8,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked"
+              },
+              {
+                "x": 5,
+                "y": 8,
+                "level": 1,
+                "walkable": true,
+                "material": "timber",
+                "rim": "blocked",
+                "edges": {
+                  "south": "stairs"
+                }
+              }
+            ],
+            "discoveries": [
+              {
+                "x": 14,
+                "y": 5,
+                "host": 14,
+                "width": 1,
+                "height": 1,
+                "id": 1,
+                "state": "hidden",
+                "title": "Tempero comum",
+                "itemId": "common-spices",
+                "kind": "item",
+                "source": "catalog"
+              }
+            ]
           },
           {
             "id": 4,
@@ -2852,7 +3476,7 @@
                 "id": 2
               },
               {
-                "scenery": "glacier",
+                "scenery": "grotto",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -2882,7 +3506,7 @@
                 "id": 4
               },
               {
-                "scenery": "grotto",
+                "scenery": "glacier",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -2891,7 +3515,7 @@
                 "height": 2,
                 "x": 5,
                 "y": 0,
-                "mirrored": false,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 5
@@ -2906,13 +3530,13 @@
                 "height": 2,
                 "x": 5,
                 "y": 13,
-                "mirrored": true,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 6
               },
               {
-                "scenery": "grotto",
+                "scenery": "glacier",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -2966,13 +3590,13 @@
                 "height": 5,
                 "x": 9,
                 "y": 10,
-                "mirrored": true,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 10
               },
               {
-                "scenery": "grotto",
+                "scenery": "glacier",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -2981,7 +3605,7 @@
                 "height": 4,
                 "x": 11,
                 "y": 0,
-                "mirrored": false,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 11
@@ -3026,13 +3650,13 @@
                 "height": 2,
                 "x": 14,
                 "y": 13,
-                "mirrored": true,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 14
               },
               {
-                "scenery": "grotto",
+                "scenery": "serac",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -3041,7 +3665,7 @@
                 "height": 5,
                 "x": 16,
                 "y": 0,
-                "mirrored": false,
+                "mirrored": true,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 15
@@ -3056,7 +3680,7 @@
                 "height": 6,
                 "x": 16,
                 "y": 9,
-                "mirrored": true,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 16
@@ -3076,18 +3700,46 @@
                 "id": 17
               },
               {
-                "scenery": "tarn",
+                "scenery": "amethyst",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
                 "symbol": "box",
-                "width": 3,
-                "height": 3,
+                "width": 1,
+                "height": 1,
                 "x": 13,
-                "y": 6,
-                "mirrored": true,
-                "terrain": "difficult",
+                "y": 5,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
                 "id": 18
+              },
+              {
+                "scenery": "crystal",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 4,
+                "mirrored": true,
+                "id": 19
+              },
+              {
+                "scenery": "scree",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 14,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "difficult",
+                "id": 20
               },
               {
                 "scenery": "crystal",
@@ -3102,7 +3754,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 19
+                "id": 21
               },
               {
                 "scenery": "stalagmite",
@@ -3117,7 +3769,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 20
+                "id": 22
               },
               {
                 "scenery": "amethyst",
@@ -3132,7 +3784,7 @@
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 21
+                "id": 23
               },
               {
                 "scenery": "slush",
@@ -3146,7 +3798,7 @@
                 "x": 13,
                 "y": 9,
                 "mirrored": false,
-                "id": 22
+                "id": 24
               },
               {
                 "scenery": "flotsam",
@@ -3160,7 +3812,7 @@
                 "y": 12,
                 "mirrored": true,
                 "terrain": "difficult",
-                "id": 23
+                "id": 25
               },
               {
                 "scenery": "scree",
@@ -3173,7 +3825,7 @@
                 "x": 2,
                 "y": 5,
                 "mirrored": false,
-                "id": 24
+                "id": 26
               },
               {
                 "scenery": "crystal",
@@ -3186,7 +3838,7 @@
                 "x": 3,
                 "y": 2,
                 "mirrored": true,
-                "id": 25
+                "id": 27
               },
               {
                 "scenery": "rubble",
@@ -3200,7 +3852,7 @@
                 "y": 4,
                 "mirrored": false,
                 "terrain": "difficult",
-                "id": 26
+                "id": 28
               },
               {
                 "scenery": "scree",
@@ -3213,7 +3865,34 @@
                 "x": 11,
                 "y": 11,
                 "mirrored": false,
-                "id": 27
+                "id": 29
+              },
+              {
+                "scenery": "stalagmite",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 15,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 30
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "ice",
+                "x": 13,
+                "y": 4,
+                "width": 1,
+                "height": 1,
+                "id": 31
               },
               {
                 "kind": "object",
@@ -3225,7 +3904,7 @@
                 "y": 5,
                 "width": 2,
                 "height": 1,
-                "id": 28
+                "id": 32
               },
               {
                 "kind": "object",
@@ -3233,11 +3912,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "ice",
-                "x": 14,
+                "x": 12,
                 "y": 5,
                 "width": 1,
                 "height": 1,
-                "id": 29
+                "id": 33
               },
               {
                 "kind": "object",
@@ -3249,7 +3928,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 3,
-                "id": 30
+                "id": 34
               },
               {
                 "kind": "object",
@@ -3261,7 +3940,7 @@
                 "y": 6,
                 "width": 1,
                 "height": 3,
-                "id": 31
+                "id": 35
               },
               {
                 "kind": "object",
@@ -3269,23 +3948,11 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "ice",
-                "x": 12,
-                "y": 7,
+                "x": 13,
+                "y": 6,
                 "width": 1,
                 "height": 1,
-                "id": 32
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "ice",
-                "x": 16,
-                "y": 7,
-                "width": 1,
-                "height": 1,
-                "id": 33
+                "id": 36
               },
               {
                 "kind": "object",
@@ -3297,13 +3964,13 @@
                 "y": 9,
                 "width": 3,
                 "height": 1,
-                "id": 34
+                "id": 37
               },
               {
                 "width": 1,
                 "height": 2,
                 "facing": "east",
-                "id": 35,
+                "id": 38,
                 "heroId": 3,
                 "x": 3,
                 "y": 9,
@@ -3313,10 +3980,10 @@
                 "symbol": "horseshoe"
               },
               {
-                "id": 36,
+                "id": 39,
                 "heroId": 1,
                 "x": 3,
-                "y": 5,
+                "y": 4,
                 "name": "Bran",
                 "kind": "hero",
                 "facing": "east",
@@ -3324,7 +3991,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 37,
+                "id": 40,
                 "heroId": 2,
                 "x": 4,
                 "y": 7,
@@ -3337,10 +4004,10 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 38,
+                "id": 41,
                 "enemyId": 1,
-                "x": 10,
-                "y": 6,
+                "x": 11,
+                "y": 5,
                 "name": "Bandido",
                 "kind": "enemy",
                 "facing": "west",
@@ -3350,9 +4017,9 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 39,
+                "id": 42,
                 "enemyId": 2,
-                "x": 13,
+                "x": 14,
                 "y": 7,
                 "name": "Arqueiro",
                 "kind": "enemy",
@@ -3363,9 +4030,9 @@
               {
                 "width": 1,
                 "height": 1,
-                "id": 40,
+                "id": 43,
                 "enemyId": 3,
-                "x": 14,
+                "x": 15,
                 "y": 9,
                 "name": "Capanga",
                 "kind": "enemy",
@@ -3379,8 +4046,81 @@
               2,
               3
             ],
-            "notes": "A passagem entre os lagos é estreita. O gelo dos lagos conta como terreno difícil.",
-            "surface": "snow"
+            "notes": "A passagem entre o lago e a câmara de cristais é estreita. O gelo do lago conta como terreno difícil.",
+            "surface": "snow",
+            "lighting": {
+              "profile": "cavern",
+              "level": "soft",
+              "ambient": "dim"
+            },
+            "relief": [
+              {
+                "x": 3,
+                "y": 2,
+                "level": 1,
+                "walkable": true,
+                "material": "ice",
+                "rim": "climb"
+              },
+              {
+                "x": 4,
+                "y": 2,
+                "level": 1,
+                "walkable": true,
+                "material": "ice",
+                "rim": "climb"
+              },
+              {
+                "x": 5,
+                "y": 2,
+                "level": 1,
+                "walkable": true,
+                "material": "ice",
+                "rim": "climb"
+              },
+              {
+                "x": 3,
+                "y": 3,
+                "level": 1,
+                "walkable": true,
+                "material": "ice",
+                "rim": "climb"
+              },
+              {
+                "x": 4,
+                "y": 3,
+                "level": 1,
+                "walkable": true,
+                "material": "ice",
+                "rim": "climb",
+                "edges": {
+                  "south": "ramp"
+                }
+              },
+              {
+                "x": 5,
+                "y": 3,
+                "level": 1,
+                "walkable": true,
+                "material": "ice",
+                "rim": "climb"
+              }
+            ],
+            "discoveries": [
+              {
+                "x": 7,
+                "y": 4,
+                "host": 23,
+                "width": 1,
+                "height": 1,
+                "id": 1,
+                "state": "hidden",
+                "title": "Tocha básica",
+                "itemId": "torch-basic",
+                "kind": "item",
+                "source": "catalog"
+              }
+            ]
           }
         ],
         "clocks": [],

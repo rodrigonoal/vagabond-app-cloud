@@ -1,5 +1,7 @@
 # GM Desk environment production
 
+[Generate and install offline maps](procedural/README.md) · [Compare 25 rendered dioramas](procedural/index.html) · [Laurewind reference](laurewind.md)
+
 [Titio do Doce · mapas de inverno e arquivo da Mesa](titio/README.md)
 
 [Explore the northern route and woodland campsite](expedition/README.md) · [Add an environment](expedition/pipeline.md)

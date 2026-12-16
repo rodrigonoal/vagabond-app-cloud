@@ -22,3 +22,27 @@ For an adventure archive run `npx playwright test gm-titio --workers=1 --trace o
 3. **Tactics** — Run `npm test -- gm-composition gm-expedition` and the existing interaction studies. Check dry and wet routes separately, deployment and sight around corners, large bodies, marker editing and reload. Confirm the artwork has no hit targets of its own.
 
 Use the [paired comparison](../../../docs/sprite-studies/production/environment/composition/index.html) and the [failure notes](../../../docs/sprite-studies/production/environment/composition/README.md). For example, reject the [old docks](../../../docs/sprite-studies/production/environment/composition/original/frozenDocks-32.png) even if all rules pass. Compare the [corrected quay](../../../docs/sprite-studies/production/environment/composition/refined/frozenDocks-32.png) at the same scale. Repeat all affected views after a correction. Record each decision separately.
+
+## Procedural locations
+
+Run the paired offline survey with `node scripts/player-art/environment-review.mjs` after the production build. Inspect at least ten seeds at multiple sizes for every environment, populated and empty. Check orientation, clipped roofs, entrance access, furnishing density, distinct structures, large bases, collisions, movement, visibility and targeting. Use `node --import tsx scripts/player-art/environment-offline.mjs` for install, generation, edits and reload with network disabled. Revisit failures at the same scale.
+
+Follow [the setting reference](../../../docs/sprite-studies/production/environment/laurewind.md). Use Laurewind by explicit selection, preserve generic fantasy, keep canon separate from proposals and leave the Seeker and Servant undefined. Distinguish public Fivefold sites, Sevenfold ruins, industrial hubs, rural buildings and ancient magical remnants.
+
+## Readability and discoveries
+
+Keep actors legible before adding scenery. Use purposeful areas with access, circulation and grouped furnishings. Choose hidden contents by context, reuse the official Vagabond catalog and tables, and identify procedural weights as generator settings. Keep secrets in the GM encounter and explicitly project revealed fields only. Generation must replay deterministically offline. Validate in the running application with both GM and player views.
+
+Run tests/gm-discoveries.test.ts and the installed browser walkthrough with node --import tsx scripts/player-art/environment-offline.mjs --discoveries. Verify light and dark palettes on five materials, guide contrast and occlusion. Search empty scenery, edit, collect, disarm, reset, trigger on committed paths with turns and irregular bases, and reload offline. Inspect serialized player scenes and Live Table receipts with distinct accounts before and after reveals. Previewing a move, positioning a new pawn and editing terrain must never trigger a trap. Check the GM resolves effects and transfers items manually.
+
+See [the review and implementation notes](../../../docs/sprite-studies/production/environment/discoveries/README.md).
+
+## Monster silhouettes
+
+Run the [directional monster review](../../../docs/sprite-studies/production/monster-directions/README.md) after changing actor projection, contact or occlusion. Inspect the original 42 midpoint cases, age variants, vertical swimmers and a ring of neighbours. Compare the same camera scale in both windows. Verify shadows and actual clickable cells separately from the artwork.
+
+## Relief and light
+
+Run tests/gm-relief.test.ts and tests/e2e/gm-relief.spec.ts. Compare the [paired relief study](../../../docs/sprite-studies/production/environment/relief/index.html) at equal zoom with the actors present and removed. Record several seeds per location, circulation with stairs or ramps, blocked and climbable edges, explicit jumps, large bases, correct selection above and behind changes in height and frame cost. Set GM_RELIEF_TIMINGS=1 in the offline survey to record warmed layout timings.
+
+Test all three natural light settings independently of visual intensity. Follow a held torch and a bullseye through rotation, movement and stowing. Test a level-zero stage, a two-metre terrace, a four-metre ladder and a pit. Check both the climb cost and the landing height, vertical range, the absence of light behind a closed wall and radial falloff around an open source. Inspect Close diagonals, Near limits, overlap, dim patches, a ridge, a door and a moving fixture. Compare both windows after zoom and reload. Keep the GM overlay, unpublished markers and equipment details private. Confirm darkness never hides actors or changes rolls. Check that opening a door softens the transition at the aperture, that shadows point away from their sources and that moving a lamp updates both the shadows and the exact cell guide. Include the installed offline build in the reload checks.

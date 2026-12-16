@@ -1,3 +1,5 @@
+import { lightConditions } from '@vagabond/domain/gm-relief'
+import { discoveryLevels } from '@vagabond/domain/gm-discoveries'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { gmBarrierDistributions, gmDensity, gmEntrySides, gmEnvironments, gmFormations, gmMapShapes } from '@vagabond/domain/gm-encounter-layout'
 import { gmCompositionFamilies, gmCompositionLimit, gmCompositionPatterns, gmEncounterHabitats } from '@vagabond/domain/gm-enemy-composition'
@@ -22,16 +24,25 @@ function profile(value: unknown, optional = false) {
 
 export function parseTacticalDraftRequest(value: unknown): GmTacticalDraftRequest {
   const input = exactObject(value, ['seed', 'heroes', 'size', 'distance', 'mode', 'layout', 'manual', 'composition',
-    'locale', 'source', 'useExisting', 'locked', 'regenerate', 'revision'])
-  const layout = exactObject(input.layout, ['environment', 'variant', 'shape', 'sections', 'obstacles', 'terrainDensity', 'terrainType',
-    'outerWalls', 'entrances', 'barriers', 'formation', 'arrival'])
+    'locale', 'discoveries', 'source', 'useExisting', 'locked', 'regenerate', 'revision'])
+  if (input.discoveries !== undefined) {
+    const settings = exactObject(input.discoveries, ['loot','traps'])
+    oneOf(settings.loot,discoveryLevels,'loot frequency')
+    oneOf(settings.traps,discoveryLevels,'trap frequency')
+  }
+  const layout = exactObject(input.layout, ['environment', 'ambient', 'variant', 'shape', 'sections', 'obstacles', 'terrainDensity', 'terrainType',
+    'furnishing','columns','rows','outerWalls', 'entrances', 'barriers', 'formation', 'arrival'])
   oneOf(input.size, gmDraftSizes, 'size')
   oneOf(input.distance, gmDraftDistances, 'distance')
   oneOf(input.mode, gmDraftModes, 'generation mode')
   oneOf(input.locale, ['pt', 'en'], 'locale', true)
   oneOf(input.regenerate, gmRegenerationLayers, 'regeneration layer', true)
   oneOf(layout.environment, gmEnvironments, 'environment')
+  oneOf(layout.ambient, lightConditions, 'natural light', true)
   oneOf(layout.variant,layout.environment==='woodlandCamp'?['snow']:layout.environment==='sailingShip'?['fishing']:[],'environment variant',true)
+  oneOf(layout.furnishing,['sparse','normal','dense'],'furnishing',true)
+  if(layout.columns!==undefined) integer(layout.columns,4,30,'columns')
+  if(layout.rows!==undefined) integer(layout.rows,4,30,'rows')
   oneOf(layout.shape, gmMapShapes, 'shape', true)
   oneOf(layout.obstacles, gmDensity, 'obstacle density', true)
   oneOf(layout.terrainDensity, gmDensity, 'terrain density', true)

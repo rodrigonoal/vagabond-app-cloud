@@ -22,3 +22,27 @@ In a flooded room, use one continuous water patch under the furnishings. Check t
 Compare [separate ice pieces](../../../docs/sprite-studies/production/environment/composition/original/iceCave-32-empty.png) with the [rock cutaway](../../../docs/sprite-studies/production/environment/composition/refined/iceCave-32-empty.png). Check a packed piece in isolation, joined to its neighbors and alongside a miniature. Control ground contrast through the material palette and world-aligned texture scale. Use a dark rock bed under connected ridges. A return needs a directional view if rotating an upright exposes the wrong face.
 
 Study the [old rail](../../../docs/sprite-studies/production/environment/composition/original/sailingShip-32-empty.png) and [continuous hull](../../../docs/sprite-studies/production/environment/composition/refined/sailingShip-32-empty.png). Reuse the illustrated planking, rail and side pieces. Align them on a common contour derived from the editable materials. Keep the overhang pointer-transparent. Above and beyond the playable area, tree crowns and roofs may extend beyond their anchors without consuming extra cells.
+
+## Procedural locations
+
+Check for a missing facing before illustrating. Use a separate plate for a different perspective, mirror equivalent sides, and keep uprights vertical. Record anchors, painted dimensions, contacts, footprints and orientation in the pack. Confirm joined tracks, doorways, landings and storage against live furniture. Ship every required plate in the offline cache.
+
+Follow [the setting reference](../../../docs/sprite-studies/production/environment/laurewind.md). Use Laurewind by explicit selection, preserve generic fantasy, keep canon separate from proposals and leave the Seeker and Servant undefined. Distinguish public Fivefold sites, Sevenfold ruins, industrial hubs, rural buildings and ancient magical remnants.
+
+## Readability and discoveries
+
+Keep actors legible before adding scenery. Use purposeful areas with access, circulation and grouped furnishings. Choose hidden contents by context, reuse the official Vagabond catalog and tables, and identify procedural weights as generator settings. Keep secrets in the GM encounter and explicitly project revealed fields only. Generation must replay deterministically offline. Validate in the running application with both GM and player views.
+
+Before illustrating a container, door or working surface, inspect the existing catalog at play scale. An empty object and one with a hidden cache use the same art, title and footprint. Keep GM pins and interaction hints separate from the packed plates. Confirm the same layout remains readable with the discovery overlay off.
+
+See [the review and implementation notes](../../../docs/sprite-studies/production/environment/discoveries/README.md).
+
+## Monster silhouettes
+
+The [creature profiles](../../../docs/sprite-studies/production/monster-directions/README.md) use the independent monster packer. Keep scenery separate from actor art. An elongated terrestrial, swimming, serpentine or winged body may have a different illustrated silhouette on each axis. Retain the anchors and allow natural overflow above the ground. Keep paths and cover attached to occupied cells.
+
+## Relief and light
+
+Check existing registered floor, edge, step and ramp PNGs in the [paired relief study](../../../docs/sprite-studies/production/environment/relief/index.html) before commissioning new art. Fit all connections to the same grid and compare a decorative step with ledges one and two grid squares high. Preserve the compressed presentation of faces and the ground contact of stairs, ladders and ramps. The local Core Rulebook v3 Alpha 5 gives 5 feet or 2 metres per square on page 13. Keep the artwork static and upright. Preserve the installed cache and verify every URL with the network disabled.
+
+Tie decorative glow to a scenery ID with a real floor contact. Never bake light coverage into the artwork. Register usable equipment through the domain light catalog with its item ID and documented band. Leave unspecified ranges and any dim cells to the GM.

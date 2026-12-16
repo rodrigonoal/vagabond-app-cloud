@@ -67,19 +67,19 @@
   border: none;
   border-radius: 50%;
   pointer-events: none;
-  background: radial-gradient(ellipse closest-side, #251226d4, #30172080 54%, transparent);
+  background: radial-gradient(ellipse closest-side, #241627ed, #301720a8 54%, transparent);
   z-index: 1;
 }
 .gm-grid[data-diorama] button.gm-marker[data-prop] > :is(.gm-prop-contact,.gm-prop-art) {
   top: 91%;
 }
 .gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact {
-  background: radial-gradient(ellipse closest-side, #251226bd, #38162a77 65%, transparent);
+  background: radial-gradient(ellipse closest-side, #251226ce, #38162a88 60%, transparent);
   height: calc(var(--gm-cell) * .23);
   transform: translate(-50%, -40%);
 }
 .gm-grid[data-diorama][data-dense] button.gm-marker[data-prop] > .gm-prop-art {
-  filter: drop-shadow(1px 2px 1px #451b3070);
+  filter: saturate(.81) contrast(.91) drop-shadow(1px 2px 1px #451b3070);
 }
 .gm-grid[data-diorama] .gm-marker:has(> canvas.pixel-sprite) > .gm-marker-caption {
   text-shadow: 0 1px 2px #191225;
@@ -91,7 +91,7 @@
 /* Allow an upright back course above the first row. The grid bounds still
    describe the playable floor exactly. */
 .gm-desk .gm-map-scroll[data-diorama] {
-  padding-block: calc(var(--gm-cell) * 1.6) calc(var(--gm-cell) * .4);
+  padding-block: calc(var(--gm-cell) * var(--gm-clearance,1.6)) calc(var(--gm-cell) * .4);
   background: radial-gradient(ellipse at 50% 45%, #564453, #302837 72%, #231d2b);
 }
 .gm-map-scroll > .gm-grid[data-diorama] {
@@ -191,14 +191,15 @@
 }
 .gm-grid[data-diorama][data-surface=wood] {
   background-size: calc(7.5 * var(--gm-cell)) calc(5.5 * var(--gm-row));
-  background-color: #ebccb6;
-  background-blend-mode: multiply;
+}
+.gm-grid[data-diorama][data-surface], .gm-grid[data-diorama][data-grid=square] button.gm-marker[data-paving] {
+  background-blend-mode: normal;
 }
 .gm-grid[data-diorama][data-grid=square][data-has-underlay=false]::before {
-  opacity: var(--gm-line-opacity, .20);
+  opacity: var(--gm-line-opacity, .14);
 }
 .gm-grid[data-diorama][data-grid=square][data-has-underlay=false][data-guides]::before {
-  opacity: max(.48, var(--gm-line-opacity, .48));
+  opacity: max(.56, var(--gm-line-opacity, .56));
 }
 .gm-grid[data-diorama] .gm-map-area[data-variant=preview] {
   --gm-area-edge: #fff3b4;
@@ -224,10 +225,13 @@
   inset: calc(100% + 1px) auto auto 50%;
   transform: translateX(-50%);
   border-radius: 3px;
-  max-width: calc(var(--gm-cell) * 1.4);
+  max-width: max(var(--gm-marker-size-x), calc(var(--gm-cell) * 1.65));
   padding: .08em .25em;
   font-size: clamp(.55rem,calc(var(--gm-cell) * .19),.8rem);
-  background: transparent;
+  background: #251b30d6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #fff6dd;
   text-shadow: 0 1px 2px #1f1220, 0 0 3px #1f1220, 0 0 1px #1f1220;
 }
@@ -242,10 +246,10 @@
   background: #271a2cd9;
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-row=last] > .gm-marker-caption {
-  inset-block: auto 0;
+  inset-block: 100% auto;
 }
 .gm-grid[data-diorama] button.gm-marker[data-kind]:has(> .pixel-sprite) > canvas {
-  filter: drop-shadow(1px 2px 1px #271a2c70);
+  filter: drop-shadow(0 -1px 0 #fff6cf9e) drop-shadow(0 1px 0 #261b30bf) drop-shadow(1px 2px 1px #271a2c80);
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-above] > .gm-marker-caption {
   inset-block: auto calc(var(--gm-cell) * var(--gm-caption-lift, 1.13));
@@ -269,4 +273,100 @@
 }
 .gm-workspace .gm-grid[data-diorama][data-dense][data-surface=snow] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
   background: #211935a6;
+}
+.gm-grid .gm-doorway[data-side][data-open] > img[src$="sideLeaf.png"]:first-child {
+  left: 10%;
+  width: 80%;
+  height: calc(100% + var(--gm-cell) * .44);
+}
+.gm-doorway[data-facing=west] img[src$="sideLeaf.png"] { transform: scaleX(-1); }
+.gm-doorway img[src$="cutSouth.png"] { height: calc(var(--gm-cell) * 1.08); }
+.gm-grid button.gm-marker[data-prop] > .gm-rock-bed, .gm-public-marker > .gm-rock-bed {
+  display:block;
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:url('/environment/bedrock.png') repeat center/120px;
+  z-index:var(--scene-depth);
+}
+.gm-grid button.gm-marker[data-prop] > .gm-rock-bed[data-shallow] { background:none; }
+.gm-rock-bed img { position:absolute; bottom:0; height:auto; max-width:none; image-rendering:pixelated; }
+
+.gm-grid[data-grid=square][data-diorama][data-dense] button.gm-marker:is([data-prop=chest],[data-prop=cabinet],[data-prop=toolBench],[data-prop=retort],[data-prop=ledger],[data-prop=openTrunk],[data-prop=washstand],[data-prop]:hover) > .gm-prop-art {
+  filter: drop-shadow(0 -1px 0 #ffecbb70) drop-shadow(0 2px 1px #36182f91);
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-caption-tight]:has(> .pixel-sprite) > .gm-marker-caption {
+  max-width: calc(var(--gm-marker-size-x) - 2px);
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-crowded]:not(:hover,:focus-visible) > .gm-marker-caption {
+  visibility: hidden;
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite):is(:hover,:focus-visible) > .gm-marker-caption {
+  max-width: 13rem;
+  z-index: 76;
+}
+
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-side] > .gm-marker-caption {
+  inset: auto auto 15% calc(100% + 2px);
+  transform: none;
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-side=left] > .gm-marker-caption {
+  inset-inline: auto calc(100% + 2px);
+}
+
+/* Center only the ink. The marker, its clickable cells and facing stay put. */
+.gm-grid[data-grid=square] button.gm-marker[data-centered] {
+  --art-factor: 1;
+  --art-width: min(calc(var(--gm-marker-size-x) * var(--ink-fit-width, 1) * var(--art-factor)), calc(var(--gm-marker-size-y) * var(--ink-fit-height, 1) * var(--art-factor)));
+  --contact-offset: calc(var(--art-width) * var(--ink-radius, .5));
+}
+.gm-grid[data-grid=square][data-diorama] button.gm-marker[data-centered] { --art-factor: 1.1; }
+.gm-grid[data-grid=square] button.gm-marker[data-centered]:has(> canvas[data-grounded]) {
+  --art-width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.06);
+}
+.gm-grid[data-grid=square][data-diorama] button.gm-marker[data-centered]:has(> canvas[data-grounded]) {
+  --art-width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.17);
+}
+.gm-grid[data-grid=square] button.gm-marker[data-centered]:has(> canvas[data-waterline]) { --contact-offset: 0px; }
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-kind]:has(> canvas.pixel-sprite) > canvas.pixel-sprite {
+  width: var(--art-width);
+  left: var(--gm-anchor-x);
+  top: var(--gm-anchor-y);
+  transform: translate(var(--ink-x,-50%),var(--ink-y,-50%));
+}
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-kind]:has(> canvas.pixel-sprite)::before {
+  inset: calc(var(--gm-anchor-y) + var(--contact-offset)) auto auto var(--gm-anchor-x);
+  width: min(100%, var(--art-width));
+  transform: translate(-50%, -50%);
+}
+
+/* The map cell sets the drawing scale. Keep one uniform pixels-to-CSS
+   ratio and register the indicated point on the illustrated body. */
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-anatomy] {
+  --art-width: calc(var(--gm-cell) * var(--pose-span) * var(--ink-aspect,1));
+  --contact-offset: 0px;
+}
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-kind][data-anatomy]:has(> canvas.pixel-sprite) > canvas.pixel-sprite {
+  top: calc(var(--gm-anchor-y) + var(--gm-cell) * var(--pose-offset));
+}
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-centered][data-kind][data-anatomy]:has(> canvas.pixel-sprite)::before {
+  width: min(96%,calc(var(--pose-shadow)*var(--art-width)));
+  top:calc(var(--gm-anchor-y) + var(--gm-cell)*var(--pose-shadow-y));
+  height: calc(var(--gm-cell)*var(--pose-shadow-length));
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-anatomy]:has(> canvas.pixel-sprite)[data-caption]:not([data-caption-above]) > .gm-marker-caption {
+  inset-block-start: calc(100% + 1px);
+}
+.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind][data-obscured-actor] > canvas.pixel-sprite {
+  z-index: 68;
+  filter: drop-shadow(0 1px 0 #fffada) drop-shadow(0 -1px 1px #fffada) drop-shadow(1px 2px 2px #160e2a);
+}
+.gm-workspace .gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:is(:focus-visible,:hover,[aria-pressed=true]) > canvas.pixel-sprite {
+  z-index: 69;
+}
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-anatomy][data-caption-above]:has(> canvas.pixel-sprite) > .gm-marker-caption {
+  inset-block: auto calc(100% + var(--gm-cell)*var(--pose-overflow) + 2px);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-anatomy]:has(> canvas[data-waterline])::before {
+  opacity: .48;
 }

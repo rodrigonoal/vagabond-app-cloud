@@ -1,6 +1,7 @@
 import { perkTitles } from '@vagabond/rulebook/editorial-names'
 import { customGearItem } from './custom-gear'
 import { glossary } from '@vagabond/rulebook/glossary'
+import {isPortableLight} from './light-items'
 import { coinValues, commonPackItems, equipment, gearRulings, ingredientHandfulValue, inventoryRules, metals, startingPacks, startingWealth, unarmed, weaponProperties } from '@vagabond/rulebook/gear'
 import { freeStartingItems } from '@vagabond/rulebook/gear'
 import type { GearItem, Metal, WeaponProfile, WeaponProperty } from '@vagabond/rulebook/gear'
@@ -344,6 +345,12 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const canLearnSpells = abilities.spellSlots.length > 0 || abilities.spells.length > 0
   const asHeldItem = (line: Line) => ({ line, hands: (line.item.slots ?? 1) >= 2 ? 2 : 1 })
   const instrumentOptions = sortedLines.filter(({ carried, item }) => carried > 0 && isMusicalInstrument(item)).map(asHeldItem)
+  const lightOptions=sortedLines.filter(line=>line.carried>0&&isPortableLight(line.item.id))
+  const heldLights=(['left','right'] as const).flatMap(hand=>{
+    const line=lightOptions.find(l=>l.key===state.heldLights?.[hand])
+    if(!line||hand==='right'&&state.heldLights?.left===line.key&&line.carried<2)return []
+    return [{hand,line}]
+  })
   const heldInstrument = instrumentOptions.find(({ line }) => line.key === (state.heldInstrument ?? state.heldFocus))
   const ordinaryFoci = canLearnSpells ? [...lines.values()].flatMap((line) => {
     const { item } = line
@@ -391,9 +398,9 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const incapacitated = state.tracking?.conditions?.some(({ id }) =>
     id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
   const organicMaul = state.tracking?.organicMaul === true && abilities.countPerk('bully') > 0
-    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus && !heldInstrument
+    && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus && !heldInstrument && !heldLights.length
   const hands = organicMaul ? 2 : equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1),
-    (heldFocus?.hands ?? 0) + (heldInstrument?.hands ?? 0))
+    (heldFocus?.hands ?? 0) + (heldInstrument?.hands ?? 0) + heldLights.length)
   const weaponSlots = equipped.reduce((sum, { line }) => sum + (line.equippedSlots ?? 0), 0)
   if (hands > 2 || weaponSlots > inventoryRules.equippedWeaponSlots) {
     issue('equipamento', 'wielding', 'Use no máximo duas mãos e três espaços de armas equipadas.', 'error')
@@ -600,7 +607,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
     relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
     attacks: attacks.map(updateAttack), throwableAttacks: throwableAttacks.map(updateAttack),
-    heldFocus, heldInstrument, instrumentOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
+    heldFocus, heldInstrument, instrumentOptions, heldLights,lightOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
   }
 }
 

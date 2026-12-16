@@ -1,14 +1,22 @@
 import { camp, cavern, harbour, street, vessel } from './gm-landscapes'
 import type { Recipe } from './gm-environment-builder'
 
+import { settlementRecipes } from './gm-settlements'
+import { trailRecipes } from './gm-trails'
+import { temple } from './gm-sanctuaries'
+import { laurewindRecipes } from './gm-laurewind'
+
 type Plan = Parameters<NonNullable<Recipe['compose']>>[0]
 
 // Keep the outer channel continuous even where the high-water mark steps inland.
-function inlet({columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boolean) {
+function inlet({density,columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boolean) {
   const lip=Math.floor(h*.62)
   const pinch=Math.floor(w*(.3+shape()*.4))
   const radius=2+Math.floor(shape()*3)
+  const cove = pinch < w/2 ? w-6 : 5
+  const depth = shape() < .5 ? 1 : 2
   const tide=Array.from({length:w},(_,x)=>lip+Number(x<3||x>=w-4)
+    -Number(Math.abs(x-cove)<depth)+Number(Math.abs(x-(pinch+cove)/2)<1.6)
     -Number(Math.abs(x-pinch)<=radius)-Number(Math.abs(x-pinch)<2))
   const water=(x:number,y:number)=>y>=tide[x]
   for(let x=0;x<w-1;){
@@ -25,7 +33,8 @@ function inlet({columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boole
     place('crystal',3,3)
     place('stalagmite',w-5,4)
     place('scree',w-6,5,'free')
-    place('crag',Math.floor(w/2)-1,3)
+    place('crag',pinch-1,2)
+    place('ledge',pinch,4)
     place('tarn',4,4,'difficult')
   } else {
     place('crag',0,3)
@@ -51,6 +60,17 @@ function inlet({columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boole
     place('slush',landing+1,lip-2)
     place('drift',w-6,2,'free')
     place('crystal',3,2,'free')
+  }
+  // Spur of cliff or a fishing shelf follows the changing high-water line.
+  for(let x=6;x<w-5;x+=4){
+    if(detail()>density)continue
+    if(cave){
+      place('stalagmite',x,2)
+      place('scree',x,tide[x]-2,'difficult')
+    }else{
+      place('drift',x,2,'free')
+      if(w>22)place('snowRock',x,3)
+    }
   }
   place('floes',1,h-3,'free')
   place('floes',w-4,h-2,'free',true)
@@ -80,6 +100,7 @@ export function towerShell({columns:w,rows:h,place}:Plan) {
 
 // Weight tables are relative. Reserve open routes before placing optional dressing.
 export const environmentRecipes = {
+  ...settlementRecipes, ...trailRecipes, temple, ...laurewindRecipes,
   frozenCoast: {
     name:['Costa Congelada','Frozen coastline'],version:2,benchmark:32,min:[20,16],aspect:.78,
     habitat:'outdoor',ground:'snow',water:true,required:['crag','tarn','snowRock','strand','floes'],
@@ -93,7 +114,7 @@ export const environmentRecipes = {
   snowyLight: {
     name:['Farol Nevado','Snowy lighthouse'],version:2,benchmark:32,min:[18,15],aspect:.79,
     habitat:'outdoor',ground:'frost',water:true,required:['lighthouse','stoneSteps','snow-wall','streetlamp','strand'],
-    compose({columns:w,rows:h,place,shape,pick,detail,region}) {
+    compose({columns:w,rows:h,place,shape,pick,detail,region,density}) {
       const center = Math.floor(w/2)+Math.floor(shape()*3)-1
       const left = shape()<.5
       const tide = Math.floor(shape()*2)
@@ -120,6 +141,12 @@ export const environmentRecipes = {
       place('bench',left?w-4:2,4)
       place('reel',left?w-4:2,h-6)
       place('coil',left?w-5:3,h-6,'free')
+      const lane=center-1
+      for(let y=8;y<h-5;y+=3){
+        if(detail()<density)place('snow-wall',lane-4,y)
+        if(detail()<density)place('streetlamp',lane+3,y)
+      }
+      region((x,y)=>x>=lane&&x<=lane+1&&y>=7&&!water(x,y),'cobblestone',undefined)
       place('floes',left?2:w-4,h-2,'free')
       region(water,'sea','water',()=> 'strand')
     },
@@ -128,10 +155,11 @@ export const environmentRecipes = {
     name:['Interior do Farol','Lighthouse interior'],version:2,benchmark:32,min:[16,13],aspect:.78,
     habitat:'interior',ground:'stone',required:['beacon','lancet','portal','winch','stoneSteps'],
     compose(plan) {
-      const {columns:w,rows:h,place,shape,pick,detail}=plan
+      const {columns:w,rows:h,place,shape,pick,detail,density,door}=plan
       towerShell(plan)
       const c=Math.floor(w/2)
       const east=shape()<.5
+      door(c-c%2,h-1,2)
       place('beacon',c-1,5)
       place('winch',east?c+1:c-2,5,'solid',east)
       place('stoneSteps',east?3:w-5,h-5,'free')
@@ -149,19 +177,36 @@ export const environmentRecipes = {
       place('coil',east?c+2:c-3,6,'free')
       place('washstand',east?3:w-4,5)
       place('puddle',east?3:w-5,6)
+      const side=east?2:w-4
+      place('screen',side,h-3)
+      if(detail()<density)place('belfry',side,h-6)
+      if(h>=16)for(let y=8;y<h-5;y+=3){
+        place('pillar',c-3,y)
+        place('pillar',c+2,y)
+      }
     },
   },
   sweetWorkshop: {
     name:['Oficina do Doce','Festive workshop'],version:2,benchmark:32,min:[17,13],aspect:.74,
     habitat:'interior',ground:'wood',required:['confection','kettle','pantry','firGifts','candySack'],
-    compose({columns:w,rows:h,shape,detail,pick,place}) {
+    compose({columns:w,rows:h,shape,detail,pick,place,density,door,wall}) {
       const c=Math.floor(w/2)
       const west=shape()<.5
       const bench=west?4:w-6
       for(let x=0;x<w-1;x+=2) place(x===c-c%2?'portal':pick({lancet:2,rampart:3}),x,0)
       if(w%2) place('pillar',w-1,0)
+      const entry=c-1
+      door(entry,h-1,2)
+      wall(0,h-1,entry)
+      wall(entry+2,h-1,w-entry-2)
       place('pantry',1,2)
       place('pantry',w-3,2)
+      if(w>19){
+        const x=west?w-4:3
+        wall(x,h-7,1,2)
+        door(x,h-5,1,2)
+      }
+      if(detail()<density)place('cookies',bench,1)
       place('garland',west?c+2:c-3,1)
       place('yule',west?w-5:4,2)
       place('confection',bench,4)
@@ -226,5 +271,6 @@ const fishingBoat: Recipe = { ...environmentRecipes.sailingShip,
 export function recipeFor(id: string, variant?: LandscapeVariant): Recipe | undefined {
   if(id==='woodlandCamp' && variant==='snow')return snowyCamp
   if(id==='sailingShip' && variant==='fishing')return fishingBoat
+  if(Object.hasOwn(laurewindRecipes,id))return {...laurewindRecipes[id as keyof typeof laurewindRecipes],profile:'Laurewind'}
   return Object.hasOwn(environmentRecipes,id) ? environmentRecipes[id as RecipeId] : undefined
 }

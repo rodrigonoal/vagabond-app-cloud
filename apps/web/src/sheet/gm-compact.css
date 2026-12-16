@@ -121,8 +121,8 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
 .gm-workspace[data-compact] .gm-map-navigation:not([hidden]) {
   position: absolute;
   z-index: 2;
-  inset: 3rem .25rem auto;
-  max-block-size: calc(100% - 3.25rem);
+  inset: var(--gm-tools-top,3rem) .25rem auto;
+  max-block-size: calc(100% - var(--gm-tools-top,3rem) - .25rem);
   overflow: auto;
   padding: .35rem;
   background: var(--paper);

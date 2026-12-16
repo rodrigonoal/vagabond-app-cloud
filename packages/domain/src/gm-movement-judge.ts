@@ -1,3 +1,4 @@
+import { boardLevels } from './gm-relief'
 import { spells } from '@vagabond/rulebook/magic'
 import { feetPerSquare } from './distance'
 import { rangeLimits } from './gear'
@@ -58,15 +59,16 @@ function offensiveActions(board: GmEncounter, token: GmToken, hero?: GmHero, ene
 
 function canHit(board: GmEncounter, origins: GmPoint[], cells: GmPoint[], range: GmActionRange,
   visible: ReturnType<typeof gmSquareVisibility>, areaCoverage: GmPlanningAreaCoverage) {
+  const levels=boardLevels(board)
   if (!range.area) return cells.some((cell) => origins.some((origin) =>
-    (range.feet === null || gmActionCellDistance([origin], cell) <= range.feet) && visible(origin, cell)))
+    (range.feet === null || gmActionCellDistance([origin], cell,levels) <= range.feet) && visible(origin, cell)))
   const tool = range.area
   const coverage = (origin: GmPoint, end?: GmPoint) => areaCoverage({
     tool, origin, end, sizeFeet: range.size, steps: 0, widthSteps: 0, heightSteps: 0,
   })
   if (range.centered === 'chosen') {
     const hitsFrom = (aim: GmPoint) => {
-      const inRange = range.feet === null || gmActionCellDistance(origins, aim) <= range.feet
+      const inRange = range.feet === null || gmActionCellDistance(origins, aim,levels) <= range.feet
       return inRange && origins.some((origin) => visible(origin, aim)) &&
         cells.some((cell) => coverage(aim)?.(cell) && visible(aim, cell))
     }
@@ -154,6 +156,7 @@ function recordOpening(approach: Approach, opening: Opening) {
 
 function analyzeActor(board: GmEncounter, heroes: readonly GmHero[], token: GmToken, targets: Targets,
   visible: ReturnType<typeof gmSquareVisibility>, rounds: number, openingOnly: boolean, areaCoverage: GmPlanningAreaCoverage, hero?: GmHero, enemy?: GmEnemy) {
+  const levels=boardLevels(board)
   const attacks = offensiveActions(board, token, hero, enemy)
   const meleeCapable = attacks.some(({ action }) => action.kind === 'melee')
   const movement = turnSteps(board, token, heroes, hero, enemy)
@@ -176,18 +179,18 @@ function analyzeActor(board: GmEncounter, heroes: readonly GmHero[], token: GmTo
         if (action.kind === 'melee') melee.push(target.token)
         else if (action.kind === 'cast') {
           spell = true
-          const distance = gmActionDistance(actor, target.token)
+          const distance = gmActionDistance(actor, target.token,levels)
           if (delivery !== 'touch' && distance > rangeLimits.close) backline = true
           if (distance > rangeLimits.near) backlineFar = true
         } else {
           ranged = true
-          const distance = gmActionDistance(actor, target.token)
+          const distance = gmActionDistance(actor, target.token,levels)
           if (distance > rangeLimits.close) backline = true
           if (distance > rangeLimits.near) backlineFar = true
         }
       }
     }
-    const flank = targets.some(({ token: target }) => gmActionDistance(actor, target) <= rangeLimits.close &&
+    const flank = targets.some(({ token: target }) => gmActionDistance(actor, target,levels) <= rangeLimits.close &&
       gmFlankers({ ...board, tokens: board.tokens.map((item) => item.id === actor.id ? actor : item) }, target, heroes)
         .some((item) => item.id === actor.id))
     return { melee, ranged, spell, backline, backlineFar, flank, sight: seen.length > 0 }
@@ -202,7 +205,7 @@ function analyzeActor(board: GmEncounter, heroes: readonly GmHero[], token: GmTo
   }
   const starting = at(token)
   const distanceToOpposition = (point: GmPoint) =>
-    Math.min(...targets.map(({ token: target }) => gmActionDistance({ ...token, ...point }, target)))
+    Math.min(...targets.map(({ token: target }) => gmActionDistance({ ...token, ...point }, target,levels)))
   const startsAt = distanceToOpposition(token)
   const firstSteps = movement.steps(token, movement.state.prone)
   const normal = firstSteps.filter((step) => !step.rush && anchor(step) !== anchor(token))

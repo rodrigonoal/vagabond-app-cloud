@@ -5,15 +5,18 @@ import type { GmSceneryId } from './gm-scenery'
 import type { GmToken } from './gm-table'
 import type { GmLayoutControls } from './gm-encounter-layout'
 
-export const tavernVersion = 1
+import { connectFloor } from './gm-environment-builder'
+
+export const tavernVersion = 2
 
 // Reserve a clear route from the door before placing any furniture. Local x
 // measures distance from the serving wall, so the whole bar can change ends.
 export function furnishTavern(columns: number, rows: number, seed: number, decor: number,
-  arrival: GmLayoutControls['arrival'], passage: number) {
+  arrival: GmLayoutControls['arrival'], passage: number, furnishing?:GmLayoutControls['furnishing']) {
   const random = gmSeededRandom(seed ^ tavernVersion)
   const detail = gmSeededRandom(decor)
   const tokens: GmToken[] = []
+  const crowd=furnishing==='sparse'?.22:furnishing==='dense'?1:furnishing==='normal'?.7:.4+detail()*.6
   const right = random() < .5
   const side = !arrival || arrival === 'auto' ? (['south','west','south','east'] as const)[Math.floor(random()*4)] : arrival
   const span = Math.min(Math.max(2, passage), Math.min(columns, rows) - 6)
@@ -40,7 +43,23 @@ export function furnishTavern(columns: number, rows: number, seed: number, decor
     } else wall(x,1,1,rows-2)
   }
   tokens.push({ id: tokens.length + 1, kind: 'object', symbol: 'door', name: '', color: 'ink',
-    mapRole: 'opening', door: 'open', ...door })
+    mapRole: 'opening', door: 'open', doorway:'timber', ...door })
+
+  // Opposite the serving wall, step the footprint back or enclose a private dining room.
+  const extent=Math.max(4,Math.floor(columns*.32))
+  const depth=rows>=14?2+Math.floor(random()*(rows*.22)):1
+  const corner=right?1:columns-extent-1
+  const back={x:corner,y:1,width:extent,height:depth}
+  const setback=rows>=13 && random()<.45 && !gmFootprintsOverlap({...back,height:depth+1},route)?depth:0
+  if(setback)wall(corner,1,extent,setback)
+  const privateRoom=!setback&&columns>=19&&rows>=14&&random()<.58&&side!=='north'&&(horizontal||start>=7)
+  const split=right?1+extent:columns-2-extent
+  if(privateRoom){
+    wall(split,1,1,2)
+    wall(split,5,1,2)
+    wall(corner,6,extent,1)
+    tokens.push({id:tokens.length+1,kind:'object',name:'',symbol:'door',color:'ink',doorway:'timber',mapRole:'opening',door:'open',x:split,y:3,width:1,height:2})
+  }
 
   function prop(id: GmSceneryId, x: number, y: number, vertical = false) {
     const draft = sceneryDraft(id)
@@ -51,31 +70,32 @@ export function furnishTavern(columns: number, rows: number, seed: number, decor
   }
   // An arrangement travels as a unit. Never leave orphan chairs beside a
   // rejected table or a detached return in the middle of a passage.
+  let service: ReturnType<typeof prop> | undefined
   function group(...items: ReturnType<typeof prop>[]) {
-    if (items.some(item => gmFootprintsOverlap(item,route) || tokens.some(other => gmFootprintsOverlap(item,other)))) return false
+    if (items.some(item => (service && gmFootprintsOverlap(service,item)) || gmFootprintsOverlap(item,route) || tokens.some(other => gmFootprintsOverlap(item,other)))) return false
     for (const item of items) tokens.push({ ...item, id: tokens.length + 1 })
     return true
   }
   const barY = rows > 12 && detail() < .55 ? 4 : 3
-  const barX = detail() < .5 ? 2 : 1
-  const runs = columns >= 18 && detail() < .5 ? 3 : 2
-  // A return at the outer end leaves service access on the aisle side.
-  for (let i=0; i<runs; i++) {
-    if (!group(prop('counter',barX+i*2,barY))) break
-    if (i === 0 && detail() < .8) group(prop('counter',barX,barY+1,true))
+  const preferred = columns>=17 && !privateRoom && side!=='north' && random()<.45?Math.floor(columns/2)-3:detail() < .5 ? 2 : 1
+  // Keep the service lane open behind the whole continuous counter.
+  for (const x of [preferred, 1, 2]) {
+    if (!group(prop('counter',x,barY), prop('counter',x+2,barY))) continue
+    const extend = columns >= 18 && detail() < .5 && group(prop('counter',x+4,barY))
+    const span = extend ? 6 : 4
+    service = { ...prop('counter',x,barY-1), x:right?columns-x-span:x, width:span }
+    if (detail()<.7) group(prop('counter',x,barY+1,true))
+    for (let i=1;i<span;i+=2) if(detail()<crowd) group(prop('chair',x+i,barY+1))
+    break
   }
-  if (!tokens.some(token => token.scenery === 'counter')) {
-    group(prop('counter',2,3))
-    group(prop('counter',4,3))
-  }
+  if (!tokens.some(token => token.scenery === 'counter')) group(prop('counter',1,3))
   group(prop('cabinet',1,1))
   group(prop('barrel',2,1))
   if (detail() < .6) group(prop('barrel',3,1))
   // A projecting book nook on the wall opposite the bar changes the rear
   // silhouette. Its entire depth belongs to ordinary wall geometry.
-  const inset = side !== 'north' && rows >= 12 && random() < .6 ? 1 : 0
-  if (inset) wall(right ? 1 : columns-5,1,4,1)
-  group(prop('bookshelf',columns-3,1+inset))
+  const inset = setback
+  if(!group(prop('bookshelf',columns-3,1+inset)))group(prop('bookshelf',columns-5,1+inset))
   const hearth = Math.floor(columns/2) - 1 + Math.floor(detail()*3) - 1
   for (const x of [hearth,columns-5,4,columns-3,2]) {
     if (group(prop('fireplace',x,1))) break
@@ -110,9 +130,30 @@ export function furnishTavern(columns: number, rows: number, seed: number, decor
   group(prop('crate',store,rows-2))
   group(prop('barrel',store,near))
   if (detail() < .75) group(prop('barrel',store === 1 ? 2 : store-1,rows-2))
+  // Scale complete settings with floor area. Keep an unbroken service run.
+  const maximum=Math.floor(columns*rows*crowd/36)+2
+  for(let y=rows-4;y>=5 && tokens.length<135;y-=3){
+    for(let x=2;x<columns-3;x+=5){
+      if(tokens.filter(t=>t.scenery==='table').length>=maximum)break
+      if(detail()<crowd && !dining(x,y,false))dining(x+1,y-1,true)
+    }
+  }
+  if(privateRoom)group(prop('bed',columns-5,1))
+  if(crowd>.55)group(prop('coatStand',columns-2,2+inset))
   const tiles = Array.from({ length: columns * rows }, (): Pick<GmToken,'terrain'|'mapRole'> => ({}))
   for (const token of tokens) for (const {x,y} of gmFootprintCells(token)) {
     tiles[y * columns + x] = { terrain: token.terrain, mapRole: token.mapRole }
+  }
+  connectFloor({tokens,tiles,columns,rows},['table','counter','bookshelf','fireplace','barrel'])
+  // A connectivity repair can remove a table. Remove only its detached seats.
+  for (let i=tokens.length-1;i>=0;i--) {
+    const t=tokens[i]
+    if (t.scenery==='chair' && !tokens.some(other =>
+      (other.scenery==='table'||other.scenery==='counter') &&
+      (gmFootprintsOverlap({...t,x:t.x-1,width:3},other)||gmFootprintsOverlap({...t,y:t.y-1,height:3},other)))) {
+      tokens.splice(i,1)
+      tiles[t.y*columns+t.x]={}
+    }
   }
   return { tokens, tiles }
 }
