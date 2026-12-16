@@ -3434,7 +3434,7 @@ test('preserva o avanço da geleia sobre um quadrado ocupado offline', async ({ 
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
   const targets = page.getByRole('combobox', { name: 'Alvo', exact: true })
-  await expect(targets.locator('option')).toHaveText(['Geleia ocre', 'Geleia ocre 2'])
+  await expect(targets.locator('option')).toHaveText(['#4 · Geleia ocre', '#5 · Geleia ocre 2'])
 })
 
 test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline', async ({ page, context }, info) => {
@@ -3479,7 +3479,9 @@ test('preserva a divisão por Relâmpago e o dano menor da geleia ocre offline',
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
-  expect((await saved()).lastDefense.damage.groups).toMatchObject([{ sides: 6, dice: [[3]] }])
+  const groups = (await saved()).lastDefense.damage.groups
+  expect(groups).toHaveLength(1)
+  expect(groups[0]).toMatchObject({ sides: 6, dice: [[6]] })
 })
 
 test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da rodada', async ({ page, context }) => {
@@ -3980,8 +3982,12 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   await expect(marker).toHaveAttribute('data-facing', 'east')
   await facing.getByRole('button', { name: 'Virar à esquerda' }).click()
   await expect(marker).toHaveAttribute('data-facing', 'north')
+  const startX = Number(await marker.getAttribute('data-x'))
   await clickLeagueCell(grid, 5.5, 5.5)
   await expect(marker).toHaveAttribute('data-x', '5')
+  const afterMove = startX < 5 ? 'east' : startX > 5 ? 'west' : 'north'
+  await expect(marker).toHaveAttribute('data-facing', afterMove)
+  expect(await marker.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none')
   const actions = page.getByRole('region', { name: 'Ações do herói' })
   await actions.getByRole('combobox', { name: 'Arma', exact: true }).selectOption('dagger-1:throw')
   await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
@@ -3994,7 +4000,7 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
-  await expect(marker).toHaveAttribute('data-facing', 'north')
+  await expect(marker).toHaveAttribute('data-facing', afterMove)
   await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
   expect((await saved()).battle.lastAttack).toMatchObject({ sneak: 1, defeated: true, thrown: { item: { id: 'dagger', quantity: 1 } } })
   await page.getByRole('button', { name: 'Continuar exploração' }).click()
@@ -4589,6 +4595,7 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
   await cast.getByRole('button', { name: 'Confirmar teste' }).click()
   if (process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1') {
+    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)

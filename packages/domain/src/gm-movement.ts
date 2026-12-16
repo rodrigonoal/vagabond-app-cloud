@@ -1,4 +1,5 @@
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmMoveTo } from './gm-facing'
 import { feetPerSquare, metersPerSquare } from './distance'
 import { gmFootprintCells, gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
@@ -179,8 +180,10 @@ export function gmReliefMove(board:GmEncounterState,token:GmToken,point:GmPoint,
   return {blocked,gap,climbing,levelChange,distance:path.distance,cost:jump?price:path.cost*(rules.prone?2:1)}
 }
 
-export function gmRecordManualMove(board: GmEncounterState, token: GmToken, point: GmPoint, heroes: readonly GmHero[], via: readonly GmPoint[] = [], jump=false): GmToken {
-  const moved = token.x === point.x && token.y === point.y ? token : { ...token, x: point.x, y: point.y }
+export function gmRecordManualMove(board: GmEncounterState, token: GmToken, point: GmPoint, heroes: readonly GmHero[], via: readonly GmPoint[] = [], jump=false, vertical=false): GmToken {
+  const moved = board.grid?.mode === 'hex'
+    ? token.x === point.x && token.y === point.y ? token : { ...token, x: point.x, y: point.y }
+    : gmMoveTo(token, point, vertical, jump ? [] : via)
   const movement=token.movement
   if (board.grid?.mode === 'hex'||board.tacticalOff||token.kind==='object'||movement&&movement.displacement!=='tactical')return moved
   if(!movement?.enabled&&!board.relief?.length&&!jump)return moved

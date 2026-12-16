@@ -39,6 +39,7 @@ test('review five furnished taverns', async ({page},info) => {
     await page.goto('/#gm')
     await page.reload()
     const grid = page.locator('.gm-grid')
+    await expect(grid).toBeVisible({ timeout: 15_000 })
     await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6)
     await page.getByRole('button',{name:'Diorama',exact:true}).click()
     await page.getByRole('button',{name:'Ajustar e centralizar mapa'}).click()

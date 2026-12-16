@@ -1,6 +1,6 @@
 # The Copper Cup
 
-Open **Mesa → Encontros → Criar taverna**, then choose **Diorama** above the map or in the footer on narrow screens. The tavern is a new, undoable encounter. It takes up to four eligible heroes from the current encounter, falling back to the roster. A completely empty desk offers **Criar taverna e 3 protagonistas de exemplo**. That option also adds the sample heroes to the roster. [Sample party in dark mode](sample.png)
+Use **Mesa → Encontros → Gerar encontro tático**. Select **Taverna mobiliada**, generate a preview, create the encounter and switch to **Diorama**. The [sample party](sample.png) shows an archived layout. The generator uses the chosen party or creates just the map.
 
 **Tática** is the initial view. The camera preference stays local to the mounted map. Both views use the same encounter, targets, footprints and movement rules. The experiment is available on square GM maps with sized participants. The only new layout is this 14 × 11 tavern.
 

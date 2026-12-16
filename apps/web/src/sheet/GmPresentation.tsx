@@ -407,7 +407,7 @@ export function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: row(point.y - (hex ? hexRowStep / 2 : .5)-ground.base(token,token)), width: mapCells(markerWidth), height: row(markerHeight) } as CSSProperties}>
-            {drawing || (paving || sprite && !silhouette ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={facing}>{!sprite && healthIndicator}</GmFootprintBody>
+            {drawing || (paving || sprite && !silhouette ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={sprite ? undefined : facing}>{!sprite && healthIndicator}</GmFootprintBody>
               : <div className="gm-public-marker-icon">
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}

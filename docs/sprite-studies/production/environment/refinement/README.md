@@ -4,7 +4,7 @@
 
 ## Review the room
 
-Open **Mesa → Encontros → Criar taverna → Diorama** for the fixed 14 × 11 encounter. On an empty desk, **Criar taverna e 3 protagonistas de exemplo** adds a [sample party](sample.png) to the roster. The action can be undone. **Tática** opens by default. Diorama is available on square GM maps with sized participants.
+Use **Mesa → Encontros → Gerar encontro tático**. Select **Taverna mobiliada**, generate a preview, create the encounter and switch to **Diorama**. The [sample party](sample.png) shows an archived layout. The generator uses the chosen party or creates just the map.
 
 For a new layout, open **Encontros → Gerar encontro tático**. Under **Ambiente**, select **Taverna mobiliada**. Choose the party and enemies, enter a seed under **Semente e reprodução**, then use **Gerar prévia → Criar novo encontro → Diorama**. On a narrow screen, the view buttons sit below the map. Use **Deslocar vista** for pinch and pan.
 

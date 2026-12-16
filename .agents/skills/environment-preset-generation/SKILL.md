@@ -62,3 +62,7 @@ Use gm-terrain-plan.ts after geometry on the independent terrain planning seed. 
 Store mechanical heights as whole grid squares in level. Use zero with trim for shallow visual steps. Reserve taller platforms and ladders for appropriate terrain. Keep a dry approach usable without climbing. The local Core Rulebook v3 Alpha 5 gives 5 feet or 2 metres per square on page 13. Measure a jump horizontally and leave the ruling on different landing heights to the GM.
 
 Set the reusable grade and suggest a natural light level in naturalLight. Preserve explicit choices through preview and save. Daylight, limited light and total darkness are independent of decorative strength. Use gm-lights.ts for registered sources, occlusion and carrier facing. Keep visibility, Favor and Hinder under GM control. Review the [paired relief study](../../../docs/sprite-studies/production/environment/relief/index.html).
+
+## Approved environment catalog
+
+Use the [consolidation review](../../../docs/sprite-studies/production/environment/consolidation/README.md) and its plate inventory. Use the generated tavern benchmark. Exercise the plate through a contextual recipe, checking its actual footprint, light state, facing, elevation and entrances. Project revealed League rooms without generating new encounters or revealing private props.

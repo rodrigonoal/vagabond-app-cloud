@@ -1,3 +1,4 @@
+import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { preferredAttackSkill } from '@vagabond/domain/gear'
 import { gmDruidDamageTypes } from '@vagabond/domain/gm-druid'
@@ -697,7 +698,7 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     const trigger = hit && trapCheckProfile(hero, hit.trap.hazard) ? hit : undefined
     const revealed = trigger && revealSearchable(exploration, trigger.marker, encounter.id)
     const arrived = { ...encounter, tokens: encounter.tokens.map((token) => {
-      if (token.id === actor.id) return { ...token, ...(trigger?.point ?? command.point), movement: undefined }
+      if (token.id === actor.id) return { ...gmMoveTo(token, trigger?.point ?? command.point), movement: undefined }
       if (trigger && token.id === trigger.marker.id) return { ...token, publication: { ...token.publication, visible: true } }
       return token
     }) }

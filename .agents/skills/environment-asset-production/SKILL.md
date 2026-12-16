@@ -50,3 +50,7 @@ The [creature profiles](../../../docs/sprite-studies/production/monster-directio
 Check existing registered floor, edge, step and ramp PNGs in the [paired relief study](../../../docs/sprite-studies/production/environment/relief/index.html) before commissioning new art. Fit all connections to the same grid and compare a decorative step with ledges one and two grid squares high. Preserve the compressed presentation of faces and the ground contact of stairs, ladders and ramps. The local Core Rulebook v3 Alpha 5 gives 5 feet or 2 metres per square on page 13. Keep the artwork static and upright. Preserve the installed cache and verify every URL with the network disabled.
 
 Tie decorative glow to a scenery ID with a real floor contact. Never bake light coverage into the artwork. Register usable equipment through the domain light catalog with its item ID and documented band. Leave unspecified ranges and any dim cells to the GM.
+
+## Approved environment catalog
+
+Use the [consolidation review](../../../docs/sprite-studies/production/environment/consolidation/README.md) and its plate inventory. Keep opaque source pixels through packing. Compare keyed sources with installed plates and inspect disconnected components before editing. Record support, shadow, surface, reflective and emission regions in gm-environment-materials.ts and gm-emission.ts. Test each real light with its peers off.

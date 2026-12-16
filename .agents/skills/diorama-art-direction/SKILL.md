@@ -48,3 +48,7 @@ Compare the tavern, cavern and forest at fixed gameplay scale before extending t
 Show the origin of every pool of light. Shade occluded floor behind real walls and ledges. Keep unlit crystals and painted flames legible without a surrounding glow in total darkness. Use only a subtle grade for full daylight. Check warm and cold scenes with both light and dark actors.
 
 Keep the exact cell boundaries in the GM guide. Soften the visible light on the floor without filtering the sprites or grid. Check the [doorway comparison](../../../docs/sprite-studies/production/environment/relief/index.html#shadows) and look for the lower edge and contact shadow on raised terrain. Upright figures, furniture and pillars can cast a short fading shadow away from the strongest nearby light.
+
+## Approved environment catalog
+
+Use the [consolidation review](../../../docs/sprite-studies/production/environment/consolidation/README.md) and its plate inventory. Match the tavern reference, native orthographic axes and floor contact. Preserve the approved furniture scale, ink and palette. Differentiate a luminous region from a reflection. Keep flames legible in total darkness.

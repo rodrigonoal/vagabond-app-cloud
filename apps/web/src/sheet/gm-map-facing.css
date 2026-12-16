@@ -1,4 +1,4 @@
-.gm-marker[data-facing]::after {
+.gm-marker[data-facing]:not(:has(> .pixel-sprite))::after {
   content: '';
   position: absolute;
   pointer-events: none;

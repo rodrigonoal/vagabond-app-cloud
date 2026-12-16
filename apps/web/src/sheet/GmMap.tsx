@@ -16,6 +16,7 @@ import { canPlaceToken, defaultGmGrid, gmInitialFacing, gmLimits, gmBackdrop, gm
 import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
+import { hasVerticalPoses } from '../art/monster-render'
 import { gmParticipantMovement, gmRecordManualMove, gmReliefMove } from '@vagabond/domain/gm-movement'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
@@ -397,8 +398,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         if (!point) return token
         const path = via.map((stop) => gmTranslatePoint(token, from, stop, false)).filter((stop) => gmMarkerFits(current, { ...token, ...stop }))
         committed = triggerDiscoveries(committed, token, leaping?[]:path, point,leaping)
-        if (current.tacticalOff) return gmHasDirection(token, point) ? { ...token, x: point.x, y: point.y } : token
-        return gmRecordManualMove(current, token, point, heroes, path,leaping)
+        return gmRecordManualMove(current, token, point, heroes, path, leaping, hasVerticalPoses(mapProfiles.get(token.id)))
       })
       return updated.some((token, index) => token !== current.tokens[index]) ? { ...committed, tokens: updated } : committed
     }, true, t('Movimento no mapa', 'Map move'))
@@ -1388,7 +1388,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               requestAnimationFrame(() => revealOnMap(button))
             }}>
               {footprint
-                ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={facing} healthAtEdge={!!sprite}>{healthBar}</GmFootprintBody>
+                ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={sprite ? undefined : facing} healthAtEdge={!!sprite}>{healthBar}</GmFootprintBody>
                 : sprite || prop || token.surface && !hex || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
               {drawing}

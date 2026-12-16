@@ -238,7 +238,23 @@ test('horses keep their midpoint while serpents and dragons register their orien
     'data-y',
     String(moved.y + 1),
   )
-  moved = { ...moved, y: moved.y + 1 }
+  moved = { ...moved, y: moved.y + 1, facing: 'south' }
+  await check(moved)
+  const actor = page.locator('.gm-grid [data-token="' + dragon.id + '"]')
+  const original = { x: moved.x, y: moved.y }
+  for (const [key, facing, dx, dy] of [
+    ['ArrowLeft', 'west', -1, 0],
+    ['ArrowUp', 'north', 0, -1],
+    ['ArrowRight', 'east', 1, 0],
+    ['ArrowDown', 'south', 0, 1],
+  ] as const) {
+    await actor.press(key)
+    moved = { ...moved, facing, x: moved.x + dx, y: moved.y + dy }
+    await expect(display.locator('.gm-public-marker[data-token="' + dragon.id + '"]')).toHaveAttribute('data-facing', facing)
+    await check(moved)
+    await expect(actor.locator('.gm-footprint-front, [data-front]')).toHaveCount(0)
+  }
+  expect(moved).toMatchObject(original)
   await button(display, 'Aumentar zoom').click()
   for (let turn = 0; turn < 3; turn++) {
     moved = gmTurnToken(board, moved, 1)
