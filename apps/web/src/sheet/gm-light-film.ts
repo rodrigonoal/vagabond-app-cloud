@@ -79,6 +79,7 @@ export type Film = {
   lighting: GmLighting
   cold: ReadonlySet<number>
   decorations: DecorativeLight[]
+  lights?: ReturnType<typeof visualLights>
   offsets?: ReadonlyMap<number, { x: number; y: number }>
 }
 
@@ -316,7 +317,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     red = new Float32Array(n),
     green = new Float32Array(n),
     blue = new Float32Array(n)
-  const lamps = visualLights(field, actors)
+  const lamps = film.lights ?? visualLights(field, actors)
   const panes = (film.windows ?? []).filter((p) => p.warm || !dark)
   const sources: (DecorativeLight & { index: number; pane?: Pane })[] = [
     ...lamps,
@@ -325,8 +326,15 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
   ]
   for (const lamp of sources) {
     const { x: sx, y: sy, radius: r, index, color } = lamp
-    const hand = film.offsets?.get(index)
+    const point = film.offsets?.get(index)
+    const source = field.emitters[index]?.source
     const actor = actors.find((a) => a.id === lamp.id)!
+    const glass =
+      source?.id === 'lamp' ||
+      source?.id.endsWith('lantern') ||
+      actor.scenery === 'pierLamp' ||
+      actor.scenery === 'streetlamp'
+    const scatter = glass ? 0.52 : source?.id.startsWith('candle') ? 0.36 : 0.7
     const from = Math.floor(sy) * columns + Math.floor(sx)
     const start = height[from] ?? 0
     const lift = lamp.lift ?? 0.6
@@ -372,8 +380,8 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
         if (d2 >= limit * limit) continue
         // Project only the aperture and visual source. Trace visibility
         // from the carrier's ground support even at a ledge or map edge.
-        const bx = hand ? x - hand.x : dx
-        const by = hand ? (v + 0.5) / density - hand.y : dy
+        const bx = point ? x - point.x : dx
+        const by = point ? (v + 0.5) / density - point.y : dy
         const beam = shape?.(bx, by, Math.hypot(bx, by)) ?? 1
         if (!beam) continue
         const level = Math.max(start + lift, elevation(x, y))
@@ -404,9 +412,11 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
         const dx = (u + 0.5) / density - sx,
           dy = worldY(v, u) - sy
         const drop = start - elevation(sx + dx, sy + dy)
-        const radial = hand
-          ? ((u + 0.5) / density - hand.x) ** 2 + ((v + 0.5) / density - hand.y) ** 2
-          : dx * dx + dy * dy
+        // A high flame may project over another row. Blend back to the
+        // floor distance at the outer edge so the falloff finishes smoothly.
+        const floor = dx * dx + dy * dy
+        const optical = point ? ((u + 0.5) / density - point.x) ** 2 + ((v + 0.5) / density - point.y) ** 2 : floor
+        const radial = optical + (floor - optical) * smooth(0.25, 1, floor / (limit * limit))
         const d = lightDistance(radial, lift, drop)
         const local = smooth(Math.min(3.2, r + 0.4), 0, d)
         if (decorative) {
@@ -426,6 +436,16 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
           energy[i] += intensity * (1 - energy[i])
           const bounce = day ? dim[i] + (1 - dim[i]) * local * 0.65 : 1
           const strength = (intensity * bounce * (0.6 + 0.78 * local)) / (1 + (3 * d * d) / (r * r))
+          // Keep the near reflection on the same occluded samples as the
+          // broader wash. A glass chamber confines it more than an open flame.
+          if (point && !color && optical < scatter * scatter) {
+            const local = smooth(scatter, 0, Math.sqrt(optical))
+            const weight = intensity * bounce * local * local * (soft ? 0.23 : 0.39)
+            glow[i] += weight
+            red[i] += (cold.has(index) ? 96 : 255) * weight
+            green[i] += (cold.has(index) ? 205 : 145) * weight
+            blue[i] += (cold.has(index) ? 255 : 34) * weight
+          }
           if (color) {
             const weight = strength * (soft ? 0.24 : 0.35)
             glow[i] += weight

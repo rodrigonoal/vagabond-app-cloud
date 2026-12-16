@@ -7,8 +7,18 @@ import type { GmSurface } from '@vagabond/domain/gm-table'
 import { extent } from './gm-perimeter'
 import { windowLights } from './gm-light-film'
 import { GmLightFalloff } from './GmLightFalloff'
-import { castShadow, falloff, fixturePosition, lightDistance, visualLights, type CastLamp } from './gm-light-model'
+import {
+  castShadow,
+  falloff,
+  fixturePosition,
+  lightDistance,
+  projectedSource,
+  visualLights,
+  type CastLamp,
+} from './gm-light-model'
 import type { GmLighting } from '@vagabond/domain/gm-relief'
+import type { HandSurface } from '../art/light-surface'
+import { figureAnchor } from './GmSceneArt'
 import { heldLightPoints } from '../art/held-light'
 import type { PublicToken } from '@vagabond/domain/gm-presentation'
 import {
@@ -81,8 +91,24 @@ export function useIllumination(
     const field = illumination(columns, rows, actors, ground.relief, ambient, lighting?.dim)
     const lights = visualLights(field, actors)
     const slots = new Map<number, LitHands>()
+    const painted = new Set(lighting?.dim?.map((p) => p.y * columns + p.x))
     const offsets = new Map<number, GmPoint>()
+    const surfaces = new Map<number, HandSurface>()
+    const attached = new Set<number>()
+    const byActor = new Map<number, number[]>()
+    for (const [i, emitter] of field.emitters.entries()) {
+      const indices = byActor.get(emitter.carrier) ?? []
+      indices.push(i)
+      byActor.set(emitter.carrier, indices)
+    }
     for (const actor of actors) {
+      const indices = byActor.get(actor.id)
+      if (!indices) continue
+      if (ground.pitch !== 1)
+        for (const i of indices) {
+          const point = projectedSource(actor, field.emitters[i], ground)
+          if (point) offsets.set(i, point)
+        }
       if (!actor.lights?.length || profiles?.get(actor.id)) continue
       const published = actor.sprite && 'portrait' in actor.sprite ? actor.sprite : undefined
       const portrait = published?.portrait ?? heroes?.get(actor.heroId ?? -1)?.combat?.sprite
@@ -90,21 +116,49 @@ export function useIllumination(
       if (!lit || !portrait) continue
       slots.set(actor.id, lit)
       if (ground.pitch === 1) continue
-      const points = heldLightPoints(portrait, lit, actor.east ?? east?.has(actor.id) ?? false)
-      // Match the projected marker size in gm-diorama.css, including the
-      // 98% ground anchor. Cell coverage stays at the carrier's support.
+      const anchor = figureAnchor(actor)
+      const {
+        points,
+        anchor: ink,
+        mask,
+      } = heldLightPoints(portrait, lit, actor.east ?? east?.has(actor.id) ?? false, !!anchor)
       const width = actor.width ?? 1,
         height = actor.height ?? 1
       const scale = (1.17 * Math.min(width, height)) / 96
-      for (const [i, emitter] of field.emitters.entries()) {
-        if (emitter.carrier !== actor.id) continue
-        const point = points.get(actor.lights.indexOf(emitter.source))
-        if (point)
-          offsets.set(i, {
-            x: actor.x + width / 2 + point.x * scale,
-            y: actor.y + height * 0.98 + (point.y * scale) / ground.pitch - ground.base(actor, actor),
-          })
+      const surface: HandSurface = {
+        sources: [],
+        mask,
+        shade: 0,
+        soft: lighting?.level === 'soft',
+        daylight: ambient === 'lit' && !painted.has(actor.y * columns + actor.x),
       }
+      for (const i of indices) {
+        const { source } = field.emitters[i]
+        const index = actor.lights.indexOf(source)
+        const point = points.get(index)
+        if (!point) continue
+        // Use the same foot or centred ink registration as the visible
+        // canvas. Only the optical point is projected up the relief.
+        const x = actor.x + (anchor?.x ?? width / 2) + (point.x - ink.x) * scale
+        const rise = (ink.y - point.y) * scale
+        const y = actor.y + (anchor?.y ?? height * 0.91) - rise / ground.pitch - ground.base(actor, actor)
+        offsets.set(i, { x, y })
+        // Cast from the real hand side even when the pawn is facing north
+        // or south. Keep the ray origin just inside the supporting cell.
+        const origin = field.emitters[i].origin
+        lights[i].x = Math.max(origin.x + 0.01, Math.min(origin.x + 0.99, x))
+        lights[i].y = origin.y + 0.5
+        lights[i].lift = Math.max(0.18, rise)
+        attached.add(i)
+        const side = lit.left === index ? 'left' : 'right'
+        surface.sources.push({
+          ...point,
+          index,
+          lantern: portrait[side] === 'lantern',
+          cold: source.id === 'torch-frigidflame',
+        })
+      }
+      if (surface.sources.length && lighting && lighting.level !== 'off') surfaces.set(actor.id, surface)
     }
     // A single rigid plate can span several squares. Sample only occupied
     // squares, using exactly the field visible in this window.
@@ -115,7 +169,6 @@ export function useIllumination(
       for (const a of actors) if (a.kind === 'object') emission.set(a.id, emissionFor(a, lighting, active.has(a.id)))
     }
     if (ground.pitch !== 1 && (ambient !== 'lit' || lighting?.dim?.length)) {
-      const painted = new Set(lighting?.dim?.map((p) => p.y * columns + p.x))
       const sources = lights.map((lamp, i) => ({
         ...lamp,
         covered: new Set(field.emitters[i].cells),
@@ -130,6 +183,9 @@ export function useIllumination(
             let shade = painted.has(cell) || ambient === 'dim' ? 0.38 : ambient === 'dark' ? 1 : 0
             for (const l of sources) {
               if (!shade || !l.covered.has(cell)) continue
+              // Other lamps still illuminate the carrier normally. Resolve
+              // its own lamp per pixel so the far sleeve stays in shade.
+              if (surfaces.has(actor.id) && attached.has(l.index) && l.id === actor.id) continue
               const d2 = (p.x + 0.5 - l.x) ** 2 + (p.y + 0.5 - l.y) ** 2
               const d = lightDistance(d2, l.lift, l.level - (ground.at(p.x, p.y)?.level ?? 0))
               shade *= 1 - falloff(d, l.radius)
@@ -138,6 +194,11 @@ export function useIllumination(
             return sum + shade * (1 - sheen * (1 - shade) * (field.cells[cell]?.count ? 1 : 0))
           }, 0) / Math.max(1, body.length)
         if (!exposure) continue
+        const surface = surfaces.get(actor.id)
+        if (surface) {
+          surface.shade = exposure * 0.29
+          continue
+        }
         const amount = exposure * (actor.kind === 'object' ? 0.46 : 0.31)
         shades.set(actor.id, 'brightness(' + (1 - amount) + ') saturate(' + (1 - exposure * 0.28) + ')')
       }
@@ -151,6 +212,8 @@ export function useIllumination(
       hands,
       slots,
       offsets,
+      attached,
+      surfaces,
       columns,
       rows,
       ground,
@@ -377,8 +440,10 @@ export const GmLightingLayer = memo(function GmLightingLayer({
           <g
             key={i}
             data-emitter={e.carrier}
-            data-hand-x={data.offsets.get(i)?.x}
-            data-hand-y={data.offsets.get(i)?.y}
+            data-hand-x={data.attached.has(i) ? data.offsets.get(i)?.x : undefined}
+            data-hand-y={data.attached.has(i) ? data.offsets.get(i)?.y : undefined}
+            data-source-x={data.offsets.get(i)?.x}
+            data-source-y={data.offsets.get(i)?.y}
             data-radius={e.feet}
             data-cells={e.cells.join(',')}
             data-source-glow={smooth ? e.carrier : undefined}
@@ -386,7 +451,9 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         ))}
         {atmosphere && <CastShadows contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
       </svg>
-      {atmosphere && <GmLightIcons hands={data.hands} actors={actors} field={field} ground={ground} />}
+      {atmosphere && (
+        <GmLightIcons soft={soft} attached={data.attached} actors={actors} field={field} ground={ground} />
+      )}
       {smooth && (
         <GmLightFalloff
           extended={extended}
@@ -465,7 +532,7 @@ function CastShadows({
         if (a.kind === 'light') return null
         const prop = a.scenery && gmScenery[a.scenery]
         if (a.kind === 'object' && (!prop || !castsShadow(prop.layer))) return null
-        if (lamps.some((l) => l.id === a.id)) return null
+        if (!data.surfaces.has(a.id) && lamps.some((l) => l.id === a.id)) return null
         const width = a.width ?? 1,
           height = a.height ?? 1
         const body = gmFootprintCells(a)

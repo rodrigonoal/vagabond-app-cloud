@@ -71,7 +71,8 @@ export type Brush = ReturnType<typeof pixels> & {
   handLight?: import('@vagabond/domain/gm-lights').HandLight
   pose?: (value: import('./registration').Pose) => void
   litHands?: import('@vagabond/domain/gm-lights').LitHands
-  emitter?: (source: number, x: number, y: number) => void
+  emitter?: (source: number, x: number, y: number, gripX: number, gripY: number) => void
+  luminous?: (source: number, x: number, y: number) => void
   grips?: (points: number[][]) => void
   layer?: (name: Layer) => void
   index?: (value: number) => void
