@@ -427,6 +427,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   golem: {
+    rest: [1, 7, 1],
     lampBottom: 87,
     sleeve: 52,
     farReach: [2, 2],
