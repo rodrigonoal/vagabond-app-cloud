@@ -48,6 +48,7 @@ import journeyBodies from './atlas/journey-bodies.txt?raw'
 import armorArt from './atlas/armored.txt?raw'
 import whiskers from './atlas/beards.txt?raw'
 import equipment from './atlas/extras.txt?raw'
+import angledTorch from './atlas/angled-torch.txt?raw'
 
 // Indexed raster plates. Each group of rows is a tightly trimmed component.
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
@@ -331,7 +332,7 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
   }
 }
 const birds = harpyWardrobe(plate)
-const carry = wardrobe(props, kit, plate(gestures), birds)
+const carry = wardrobe(props, kit, plate(gestures), birds, plate(angledTorch))
 export type Paint = ReturnType<typeof painter>
 type Hand = Pose['near']
 

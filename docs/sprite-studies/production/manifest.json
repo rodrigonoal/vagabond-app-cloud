@@ -740,7 +740,7 @@
         "armor": "a74cc910bf81cf88cef8202470fe687b54b947f30ec9ce76f39b38353d7bdf9e",
         "dartSource": "d7298862d8879fef5f200f14568398e8700adc5f665d7faf82ccfd94e038039c",
         "dartBrief": "6c7e6fba0ef19d21ac0140e031a03f7c49dc5e59fef1b080990e70e460eb7e64",
-        "heads": "fcc99b7ed9c998bbd99134da147e54e2d8d12f0059bcff06a6280aa3bc7a730f",
+        "heads": "df2dfdd6d9feb60c13b95960afe18e50283d1ee99b78f12794196b15e9b9937c",
         "civilian": "00b000514f3857853d2ca22dcd966e33eb057c0ec37e2b99cc150279cce32cbf",
         "tailsSource": "98609b89b5634ff9581009432de00797767d54ec74d26455318a29d53161e2ff",
         "tailsBrief": "e3dac2bdc7e7e2799e14b51db4e16c876093ff9d37b68a127be207c0ee283c33",
@@ -929,14 +929,15 @@
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 765,
+      "assets": 767,
       "byPage": {
         "heads": 232,
         "garments": 314,
         "accessories": 35,
         "gestures": 32,
         "beards": 96,
-        "shared": 56
+        "shared": 56,
+        "lights": 2
       },
       "fabricTrimRenders": 131880
     },
@@ -1207,6 +1208,11 @@
           "laurewindPoses": 674
         }
       }
+    },
+    "angledTorch": {
+      "source": "b2a21d3e65fb7dc0df22bf91f6de9045faca1fde394073ae119449faf77c597d",
+      "brief": "b0d472a677cd1f4cfe98f8c14b41e00f81832fdda701069a75560f7e602bb7d7",
+      "plate": "e520cd83c3422a5f257bffaf815c59680456916e7d3958e742eb8730fb1a7ceb"
     }
   }
 }

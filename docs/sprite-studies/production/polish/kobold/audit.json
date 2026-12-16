@@ -1,0 +1,11 @@
+{
+  "id": "kobold",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 1,
+  "errors": {},
+  "sha256": "4c844f76ff79b848099de2583b54fc429548c9c6331db6e429f417b63d8c3189"
+}

@@ -156,6 +156,7 @@ if (id === 'spark-kindled')
   for (let n = 0; n < tiles('eyepatch').length; n++) add('accessories', 'eyepatch', n)
 if (id === 'dwarf') for (let n = 36; n < 52; n++) add('gestures', 'gestures', n)
 if (id === 'golem') for (let n = 52; n < 68; n++) add('gestures', 'gestures', n)
+if (id === 'kobold') for (const n of [0,1]) add('lights', 'angled-torch', n)
 if (process.argv.includes('--shared'))
   for (const name of ['props', 'extras', 'gestures']) for (let n = 0; n < (name === 'gestures' ? 36 : tiles(name).length); n++) add('shared', name, n)
 

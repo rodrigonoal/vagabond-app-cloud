@@ -5,11 +5,11 @@
   "images": {
     "before.json": "5a58f0c73a7131c0efde5978f9d99cfca52456f88871776639ec7f9e28cc4f80",
     "before.png": "5f9f38c9ec2ded26ca131c2c93d72346415783780c9032609b46a6868faa726a",
-    "native.json": "3474dc5da6c3b6435d3d19a133b56c89c2153afe02a5ed5739b94256420d08c8",
-    "native.png": "8ee2be174b3cb0f06cf73dfebf51f04f949a41f62f2d191beb53674877b3bc2c",
-    "gm.png": "2081bdfb7955b3ef79c5f640f3d83c11505fdbb694a7e48a61951230ccba53e1",
-    "masculine.png": "97b5d466a3a7fce93e18e08e3ef2549e4a113674298f479ba392ad2633156f3c",
-    "feminine.png": "6827887827601fe550ede64de1e7a7802256cf1b28c46c551a68ca2be83f3b1d"
+    "native.json": "313628bb18f16708ee505f899678605c6a61ceb1996964d61419ab229b5aeaa8",
+    "native.png": "6c7e61853163256d03ed7e24426b77962868a8323da8a4da0dda15569e8fd7ba",
+    "gm.png": "9aa3e2185689ff95b3144afc537f068e51d2825c0414ea9760bdb7cc0eef367b",
+    "masculine.png": "b8eec0ac1e71247cce3dcd29f5fa86c22acdf786c78a65f8e1a7cc8c84425a29",
+    "feminine.png": "add09db4df2970ec97ec57ac7e470144d0cda0fe15a15b7549cf3a551ca03b35"
   },
   "history": {
     "additions": {
@@ -21,5 +21,5 @@
       "review": "a2022570391d4af25fe93ce39badf091c6806f8935aaa8f2d18621b2c712fd4d"
     }
   },
-  "note": "Repositioned the piercing along each snout so the face masks the rear and the front arc hangs past the lower nostril. Moved the scar onto the bridge between the eyes, with a shorter diagonal on the narrow heads. Kept all brow and muzzle scale planes independent of the fins."
+  "note": "Repositioned the piercing along each snout so the face masks the rear and the front arc hangs past the lower nostril. Moved the scar onto the bridge between the eyes, with a shorter diagonal on the narrow heads. Kept all brow and muzzle scale planes independent of the fins. New registration after anatomy review. See ../../polish/kobold/compare.png for equal scale pairs."
 }

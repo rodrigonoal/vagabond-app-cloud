@@ -180,13 +180,13 @@
         61,
         53
       ],
-      "plate": "ffc2129d437b03e778050bb906acbf3c21776428edf6faaacea147cd677e371f",
-      "mask": "a2d54fe98e42018412be64fc466568fb1a638caa50f6cd8561b14edd15359630",
+      "plate": "75c0f87f1aa9c646ddf8348af6c312dd334a4e22ff10e66f7ed4d5b409502979",
+      "mask": "839d9c220cc6591c4e343351ef031552ef2e491a83d2435e2287ad7a1fcff5ff",
       "counts": {
-        "outline": 746,
+        "outline": 745,
         "fixed": 595,
         "skin": 655,
-        "eye": 46
+        "eye": 47
       },
       "detached": [],
       "holes": [],
@@ -696,6 +696,44 @@
       "counts": {
         "outline": 45,
         "skin": 103
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "angled-torch",
+      "index": 0,
+      "page": "lights",
+      "cell": 0,
+      "size": [
+        24,
+        40
+      ],
+      "plate": "a96783481f864cdab0803e109bde958e800a72baca953575da48a620f8cba2fc",
+      "mask": "5fc80792d287bc98bcff5f29668ac360da5adc7f7a3b64943210bc1dd3a570fe",
+      "counts": {
+        "outline": 138,
+        "fixed": 192
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "angled-torch",
+      "index": 1,
+      "page": "lights",
+      "cell": 1,
+      "size": [
+        24,
+        40
+      ],
+      "plate": "81f5814570963c0ec5bd7a5d7a548bf74acef14872385566019ae07403a05cd8",
+      "mask": "48b53c4fe4c48a53af804ce8f7ddc0c7ac11777cb91839ac52b016deea283e39",
+      "counts": {
+        "outline": 87,
+        "fixed": 88
       },
       "detached": [],
       "holes": [],

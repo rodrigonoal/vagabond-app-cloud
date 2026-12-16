@@ -673,13 +673,13 @@
         62,
         61
       ],
-      "plate": "e8305008c28c31b32973e53bc55fa9b120709979707ef14d80524f58b81d9f01",
-      "mask": "2ff33dbdec2fc15c492d04c08039cbb1663ef6cab69f143a657d7b7ddc461ac0",
+      "plate": "5938ac31a7ec1d9d55a86f8a54505f6c6d55f8446f503acb2cbb4cbffcaa70af",
+      "mask": "938f21e51c38176726fe5498b6a6853a42a754b9c3857ca37f78e7086aa77d4c",
       "counts": {
         "outline": 746,
         "fixed": 908,
-        "skin": 552,
-        "eye": 35
+        "skin": 551,
+        "eye": 36
       },
       "detached": [],
       "holes": []
@@ -693,13 +693,13 @@
         64,
         51
       ],
-      "plate": "44c0f7a3294b274094f0d58be684816ec98cf926e30743ccaa32b093e7475a1c",
-      "mask": "393f4d1412a879a6b5d8d71fe1e6ae98646d2f6e0f2bbde551290b4adeefcbc5",
+      "plate": "793428252badf8e8900560c256b864f75555e1575441995cd44b53087971efa7",
+      "mask": "a380cf2f2c61ee68ae8f6dd84cb547171b148451c134cbbf57b11b503c3aeee7",
       "counts": {
         "outline": 830,
         "fixed": 1058,
-        "skin": 532,
-        "eye": 32
+        "skin": 530,
+        "eye": 34
       },
       "detached": [],
       "holes": []
@@ -713,13 +713,13 @@
         70,
         53
       ],
-      "plate": "815cd9d6d8e25758f3bf7232d0c36bf07ce035bdf64b045c783e180aee8a39ec",
-      "mask": "bf6b8c52a32ae921a458aeec9f53db576f5615942af6ddd31bf188086347f73b",
+      "plate": "21c194f1758188040ac7c54152bbf901bcadd1bc9dfd07f9f4a93f36164420a8",
+      "mask": "72481bbc6e76210da926722cc9ac1af545e46900ed5105c45636fc22e1f78e8d",
       "counts": {
         "outline": 711,
         "fixed": 471,
-        "skin": 572,
-        "eye": 33
+        "skin": 570,
+        "eye": 35
       },
       "detached": [],
       "holes": []
@@ -733,13 +733,13 @@
         64,
         57
       ],
-      "plate": "4f5fbe4d9ae4d719f846cee38b6b2f59078abcfff60ffad0a1be08c39bc1e02d",
-      "mask": "beaada7fa1c6436361dc6b729054632dd34a2ee9fa93914d57aec0f0c507e034",
+      "plate": "1c42b9eca28269b47ea8cfe7d71305a0388031e1ae057a3440911847190603b0",
+      "mask": "7f52bd4d98457adb18bcf17e2c73b49154fef793a27a9f2df3e4a07e653f7b7a",
       "counts": {
         "outline": 817,
         "fixed": 824,
-        "skin": 528,
-        "eye": 28
+        "skin": 526,
+        "eye": 30
       },
       "detached": [],
       "holes": [

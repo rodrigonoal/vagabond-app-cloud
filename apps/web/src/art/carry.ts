@@ -66,6 +66,7 @@ type Stance = {
   sleeve?: number
   farReach?: Point
   lightReach?: Point
+  angledTorch?: boolean
   // Some sleeves need the entire pose closer to the shoulder. Both hands
   // and the carried illustration move together.
   carry?: Partial<Record<Prop, [front: number, rear: number, dx?: number, dy?: number]>>
@@ -303,6 +304,8 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   kobold: {
+    lightReach: [17, 18],
+    angledTorch: true,
     size: 0.83,
     arm: 0.83,
     lead: 3,
@@ -635,7 +638,7 @@ function sleeve(tile: Tile, fabric: number[]) {
   return { back, fingers }
 }
 const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
-export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>) {
+export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>, angled: Tile[]) {
   const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
   const pinions = gestures.length
   sockets.set(pinions,birds.sockets)
@@ -757,7 +760,10 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       const [slot, width, u, v, a, z] = singles[item]
       const light = item === 'torch' || item === 'lantern'
       const source = light ? b.litHands?.[right ? 'right' : 'left'] : undefined
-      const tile = upright[light && source === undefined ? slot + 2 : slot]
+      // The short arm and projecting muzzle need a separate painted
+      // view. The flame stays upright above the sloping handle.
+      const outward = stance.angledTorch && right && item === 'torch'
+      const tile = outward ? angled[Number(source === undefined)] : upright[light && source === undefined ? slot + 2 : slot]
       const heavy = item === 'axe' || item === 'hammer' || item === 'club'
       const ready = item === 'sword'
       const side = right ? -1 : 1
@@ -767,7 +773,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       // illustrated extended sleeve to its own shoulder on this base.
       const extendedLight = light && stance.lightReach
       const lamp = folded && light
-      const index = extendedLight ? 8 : lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      const index = outward ? 9 : extendedLight ? 8 : lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
       const distance =
         item === 'knife' || item === 'focus'
           ? -2
@@ -778,20 +784,20 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
               : heavy
                 ? 2
                 : 1
-      const w = Math.round(width * size),
+      const w = Math.round((outward ? 20 : width) * size),
         h = Math.round((tile.length * w) / tile[0].length)
       const reverse = ['crossbow', 'gun', 'whip', 'bow'].includes(item)
         ? right
         : (slot >= 20 || item === 'fist') && !right
-      const dx = Math.round((reverse ? 1 - u : u) * w),
-        dy = Math.round(v * h)
+      const dx = Math.round((outward ? .76 : reverse ? 1 - u : u) * w),
+        dy = Math.round((outward ? .81 : v) * h)
       const target = extendedLight
-        ? wrist.sx + side * extendedLight[right ? 0 : 1]
+        ? wrist.sx + side * (outward ? 16 : extendedLight[right ? 0 : 1])
         : wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
-      const x = clamp(target - dx, 2, 94 - w)
+      const x = clamp(target - dx, outward ? 1 : 2, 94 - w)
       const drop = [0, 9, 1, -6, 0, 8, 0, 0, 0, 10, 7, 10, 6, 6, 2, 10][index]
       const y = clamp(
-        shoulder + lift + (reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
+        shoulder + lift + (outward ? 13 : reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
         -20,
         (item === 'lantern' && id === 'dwarf' ? 89 : 92) - h,
       )
@@ -804,7 +810,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       if (source !== undefined) {
         // Centers of the painted flame and glass, measured on harpy-roost.
         const flame = item === 'torch'
-        b.emitter?.(source, x + w * (flame ? (reverse ? .53 : .47) : .5), y + h * (flame ? .26 : .64))
+        b.emitter?.(source, x + w * (outward ? .29 : flame ? (reverse ? .53 : .47) : .5), y + h * (flame ? .26 : .64))
       }
       b.grips?.([socket])
       if (item !== 'shield' && item !== 'fist') close()

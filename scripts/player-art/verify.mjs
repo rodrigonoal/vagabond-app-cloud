@@ -210,6 +210,11 @@ test('production ledger has all playable ancestries', () => {
   assert.deepEqual(Object.keys(ledger.ancestries).sort(), [...ancestryIds].sort())
 })
 
+test('the diagonal torch replays from the angled master with the same grip in both states', () => {
+  const digest = execFileSync(process.execPath,[join(root,'scripts/player-art/angled-torch.mjs')],{cwd:root})
+  assert.deepEqual(JSON.parse(digest),ledger.delivery.angledTorch)
+})
+
 test('every player plate is inspected exactly once, including shared accessories', () => {
   const dir = join(root, 'apps/web/src/art/atlas')
   const expected = readdirSync(dir)
