@@ -1,6 +1,6 @@
 # Pixel art in Vagabond Codex
 
-[Review the 21 ancestries](composition/README.md) and [all 315 current bestiary profiles](bestiary/README.md). The [original production gallery](sprite-studies/production/index.html) records the first iteration. [The approved studies](sprite-studies/v2/index.html) document the three directions. The original art for direction C was generated offline using the supplied references. The game reads local indexed rasters and transparent WebP assets. It makes no image service calls.
+[Review the 21 ancestries](composition/README.md) and [the bestiary profiles](bestiary/README.md). The [original production gallery](sprite-studies/production/index.html) records the first iteration. [The approved studies](sprite-studies/v2/index.html) document the three directions. The original art for direction C was generated offline using the supplied references. The game reads local indexed rasters and transparent WebP assets. It makes no image service calls.
 
 ## Character data
 
@@ -21,8 +21,6 @@ The bestiary loads separately on first use. `creature-catalog.ts` maps each prof
 The GM map always shows available miniatures over transparent footprints, including in browsers with an old disabled sprite preference. The canvas uses its visible bounds and a single proportional scale. Nothing in tactical geometry reads a canvas. Direction arrows, selection, movement and hit testing remain part of the existing map. East mirrors the completed canvas. West displays its original orientation. North and south retain the last horizontal direction while the encounter map is mounted. A token with no horizontal history starts facing visually west.
 
 [Five heroes facing nine enemies](composition/encounter.png) · [Crowded encounter](bestiary/dark-1520.png) · [Mobile](bestiary/dark-mobile.png) · [Appearance editor](sprite-studies/production/editor.png)
-
-The earlier [anatomy experiments](pixel-art-anatomy/README.md) and [GM review](pixel-art-review/README.md) document retired prototypes.
 
 ## Validation
 
