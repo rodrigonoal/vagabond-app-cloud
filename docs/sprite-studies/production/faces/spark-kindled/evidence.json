@@ -1,0 +1,25 @@
+{
+  "id": "spark-kindled",
+  "samples": 390,
+  "browser": 78,
+  "images": {
+    "before.json": "b8216df3adbaf90c7cfa6df7f76446c6df88cacbbd2fc9ae4119928e937fabb3",
+    "before.png": "cd6acace074a73dcf315d3bf97180e74e790460d75792a8fac6356abbde29d2b",
+    "native.json": "035bea192ce14bc5e72bfa828473a4eccd0e398330d248c94deed06fc8911cf9",
+    "native.png": "6da2f60621d55c02eeeb375bc46a174809ecc0ed7c7f618a61c9d0c121dbba5e",
+    "gm.png": "5581b4257f812aab23dfc7426d36dae5ca536579392bb7c69e93d651ca980140",
+    "masculine.png": "9f804dc080999bf7d600e6feebf38a36697ed15707136eebbb6f49483c4b9f97",
+    "feminine.png": "8ffb6b247d3ee22908976b144153bb3c8ba37da2bb0c6fda8cf172cf925d83e1"
+  },
+  "history": {
+    "additions": {
+      "inspection": "32744dc161e4971e23008b80d2144fb2d91280fdba55ee8b391ec0d9762cdd9f",
+      "review": "25c5fc3342724fa5fc69a7f3e68396f680dd0cb457748232ffc139ce0a6c1fe6"
+    },
+    "laurewind": {
+      "inspection": "1718e294a882c813383cad22ab9febc82f6201ba42c447e2bc224926d596d23c",
+      "review": "defb54f62bf6a31bce4b411ae64948cbfdd47c4dfa2353e9856367d142202137"
+    }
+  },
+  "note": "Use separate brow, outer cheek and freckle registrations on all thirteen cuts. Retain Liz’s existing arrangement and raise contrast on umber. Check the near iris against the actual opaque patch and preserve the far iris. Follow the lower lobe on each drop."
+}

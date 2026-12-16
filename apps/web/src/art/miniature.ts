@@ -3,7 +3,7 @@ import { harpyWardrobe } from './harpy'
 import { stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
-import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
+import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
 import { registration, type Pose } from './registration'
 import type { Appearance, Identity, Origin } from '@vagabond/domain/appearance'
 import {
@@ -374,16 +374,18 @@ function features(
   if (a.detail === 'weathered') {
     // Both scars and the freckles come from the illustrated accessory sheet.
     // The brow ends in the ink above the iris, clear of the actual eye.
-    const drawMark = painter(b, { 5: palette[a.skin][1] === palette.ebony[1] ? fixed[16] : fixed[5] })
+    const track = raijinScars[Number(head >= 4)][a.hair]
+    if (!track) return
+    const [bx, by, sx, sy, fx, fy] = track
+    const drawMark = painter(b, { 5: a.skin === 'ebony' ? fixed[16] : a.skin === 'umber' ? fixed[8] : fixed[5] })
     const stamp = (index: number, left: number, top: number, w: number, h: number) =>
       drawMark(ornaments[index], left, top, w, h, 0, 0, 0, false,
         (u, v) => !exposed(left + Math.floor(u * w), top + Math.floor(v * h)))
-    stamp(9, x - 5, y + 3, 6, 4)
-    const scarX = a.hair === 'windswept' ? x - 12 : Math.min(x - 9, f.mouthX - 5)
-    stamp(8, scarX, y + 3, 5, 5)
+    stamp(9, x + fx, y + fy, 6, 4)
+    stamp(8, x + sx, y + sy, 5, 5)
     // Keep the brow nick perpendicular to the brow and clear of both irises.
-    drawMark(ornaments[8], x - 5, y - 11, 6, 9, 0, 0, 0, true,
-      (u, v) => !exposed(x - 5 + Math.floor(u * 6), y - 11 + Math.floor(v * 9)))
+    drawMark(ornaments[8], x + bx, y + by, 6, 9, 0, 0, 0, true,
+      (u, v) => !exposed(x + bx + Math.floor(u * 6), y + by + Math.floor(v * 9)))
   }
   const mark = accessory(id, a, f, ornaments, head, tile, fittedMarks)
   const region = contrastingSkin(id, a, head, tile)

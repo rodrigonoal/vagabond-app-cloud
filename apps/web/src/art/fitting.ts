@@ -359,6 +359,29 @@ export const raijinPatch: Partial<Record<Appearance['hair'], [number, number]>>[
   { windswept: [9, 37], bob: [8, 35], crop: [9, 37], crest: [12, 36], tied: [1, 35], braids: [4, 37], streak: [10, 38] },
 ]
 
+// The brow nick tucks under the fringe. The other scar and freckles
+// need separate positions when the near cheek is foreshortened.
+type Track = [browX: number, browY: number, scarX: number, scarY: number, frecklesX: number, frecklesY: number]
+export const raijinScars: Partial<Record<Appearance['hair'], Track>>[] = [
+  {
+    crop: [-2, -11, 5, 1, -3, 3],
+    crest: [-5, -11, -11, 3, 0, 4],
+    tied: [-5, -11, 5, 1, -4, 3],
+    braids: [-5, -11, -11, 3, -1, 4],
+    undercut: [-5, -11, 6, 1, -3, 3],
+    tousled: [-3, -11, -10, 3, -2, 4],
+  },
+  {
+    crop: [-5, -11, -10, 3, -2, 3],
+    crest: [-6, -11, -12, 3, -4, 3],
+    tied: [-5, -11, -10, 3, -2, 4],
+    braids: [-5, -11, -10, 3, -2, 3],
+    streak: [-5, -12, -11, 3, -3, 3],
+    windswept: [-5, -11, -12, 3, -5, 3],
+    bob: [-4, -11, -11, 3, -3, 4],
+  },
+]
+
 // Origins of rear locks in the unscaled head plate.
 export const rearLocks: Partial<Record<Origin, Record<number, [number, number]>>> = {
   fiend: { 4: [51, 43], 6: [34, 49], 7: [44, 32] },

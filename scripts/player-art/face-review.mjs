@@ -12,7 +12,7 @@ mkdirSync(dir, { recursive: true })
 const baseline = process.argv.includes('--before')
 const verify = process.argv.includes('--verify')
 const planted = process.argv.includes('--planted')
-if(planted) assert.equal(id,'harpy')
+if (planted) assert.equal(id, 'harpy')
 const tag = planted ? 'planted' : baseline ? 'before' : 'native'
 const variants = [],
   native = [],
@@ -90,6 +90,14 @@ function review(p, plain) {
     if (contrast < 50) issue('weak contrast')
     if (!contact.length) issue('no attachment')
   }
+  if (detail === 'weathered' && !baseline) {
+    const { eyeX, eyeY } = plain.f
+    const brow = painted.filter((i) => Math.floor(i / 96) < eyeY + api.headroom)
+    const cheek = painted.filter((i) => Math.floor(i / 96) >= eyeY + api.headroom)
+    if (brow.length < 4) issue('brow')
+    if (cheek.filter((i) => Math.abs((i % 96) - eyeX) > 5).length < 5) issue('scar')
+    if (cheek.filter((i) => Math.abs((i % 96) - eyeX) <= 5).length < 6) issue('freckles')
+  }
   if (detail === 'rings') {
     // An open interior must still show the underlying portrait.
     const pixels = Array.from(r.marks.keys())
@@ -104,7 +112,7 @@ function review(p, plain) {
   return { grid: r.grid, data: [painted.length, contact.length, contrast, changed.length] }
 }
 for (const gender of ['masculine', 'feminine']) {
-  const b = { ancestry: id, gender, ...(planted && {right:'sword'}) }
+  const b = { ancestry: id, gender, ...(planted && { right: 'sword' }) }
   const { defaults, options: o } = api.catalog(b)
   for (const hair of o.hair) {
     const dress = (detail, skin = defaults.skin, hornShape = defaults.hornShape, beard = 'none') => ({
@@ -136,7 +144,9 @@ for (let i = 0; i < variants.length; i += 12) save(tag + '-' + (i / 12 + 1), var
 const proof = { id, plates, samples, errors, worst, rows }
 write(dir + tag + '.json', JSON.stringify(proof, null, 2) + '\n')
 if (verify) {
-  const expected = JSON.parse(read('docs/sprite-studies/production/' + (planted ? 'perch' : 'faces') + '/' + id + '/' + tag + '.json'))
+  const expected = JSON.parse(
+    read('docs/sprite-studies/production/' + (planted ? 'perch' : 'faces') + '/' + id + '/' + tag + '.json'),
+  )
   assert.deepEqual(proof, expected)
   assert.deepEqual(errors, {})
 }

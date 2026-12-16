@@ -6,6 +6,6 @@
     "pngjs": "7.0.0"
   },
   "scripts": {
-    "test": "node --test verify.mjs wardrobe.test.mjs laurewind.test.mjs attachment.test.mjs"
+    "test": "node --test verify.mjs wardrobe.test.mjs laurewind.test.mjs attachment.test.mjs faces.test.mjs"
   }
 }
