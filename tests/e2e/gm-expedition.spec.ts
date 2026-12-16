@@ -54,6 +54,7 @@ for (const environment of recipeIds) {
     await expect(grid.locator('.gm-shape-sphere').first()).toBeVisible()
     await page.getByRole('button',{name:'Manter no mapa',exact:true}).click()
     await page.getByRole('button',{name:'Salvar sobreposição',exact:true}).click()
+    await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters[0].overlays.some(area => area.tool === 'sphere')).toBe(true)
     await page.reload()
     await expect(grid).toBeVisible({ timeout: 30000 })
     await expect(grid.locator('.gm-saved-shape .gm-shape-sphere, .gm-saved-shape.gm-shape-sphere')).toBeVisible()

@@ -1,0 +1,10 @@
+{
+  "refs": [
+    "docs/sprite-studies/production/combat/families.png",
+    "apps/web/public/miniatures/dragon-elder.webp",
+    "apps/web/public/miniatures/dragon-hatchling.webp",
+    "apps/web/public/miniatures/dragon-turtle.webp",
+    "apps/web/public/miniatures/grey-ooze.webp"
+  ],
+  "prompt": "Produce one transparent LANDSCAPE atlas of twelve small 16-bit pixel art bestiary sprites for defeated creatures. Exactly FOUR columns by THREE rows. One subject in the center of each equal grid cell. No panels, no gridlines, no text, no shadows, no floors, no background. Leave generous transparent padding between all sprites. Match the first reference sheet, its dark wide midnight navy outlines, few flat shades and bold simple clusters. Each creature is a low, wide horizontal shape, eyes closed, completely collapsed resting on the ground, limbs relaxed, head on the ground facing left. Gentle, no blood. Slightly overhead orthographic view. Exact order from left to right:\nRow 1: a large cobalt blue dragon with cream swept-back horns and blue wings drooping over a curled tail; an orange little dragon hatchling with small yellow wings and tiny golden horns, both wings collapsed; a dark teal dragon turtle lying flat with a big brown shell and ivory horns; a still flat puddle of silver-grey ooze with pale grey reflections. This row's subjects are the four attached individual references in fallen poses.\nRow 2: one fallen spotted tawny hyena with spiked dark brown mane; a collapsed white snow rat with small pink ears and long tail; a low translucent orange-red blob with two bubbles; a collapsed broad-chested green orc warrior with brown hair, two little white tusks and brown leather outfit.\nRow 3: a fallen white-bearded elderly fantasy magician in a scarlet winter coat and red winter cap lying face down; a bronze and brown broken clockwork toy soldier with two little gears; one fallen golden lion with bronze folded eagle wings; a broken aubergine purple spellbook with some loose cream pages lying completely flat. Leave at least 12 percent empty space around each asset for extracting each illustration separately."
+}
