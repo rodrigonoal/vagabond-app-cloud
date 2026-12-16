@@ -31,6 +31,7 @@ import type { GmInspectorView } from './GmParticipantInspector'
 import { GmActedButton, GmRoster } from './GmRoster'
 import { initials, markerIcons } from './gm-marker-icons'
 import { HelperText } from './HelperText'
+import { GmEquipment } from './GmEquipment'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
 import { SaveLabel } from './save-icons'
@@ -233,6 +234,8 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   const travelMap = encounter.grid?.mode === 'hex'
   const distance = (value: number, unit: string) => `${value.toLocaleString(english ? 'en' : 'pt-BR', { maximumFractionDigits: 2 })} ${unit}`
   const formId = useId()
+  const [kitId, setKitId] = useState<number>()
+  const kitHero = heroes.find(hero => hero.id === kitId)
   const [xpOpen, setXpOpen] = useState<number>()
   const xpTrigger = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<{ draft: HeroDraft; id?: number; revision: number }>()
@@ -288,7 +291,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   }
   const fromCharacter = ({ state, character }: ImportedCharacter, cloudHeroId?: string) => {
     const resources = currentResources(character, state.tracking)
-    const { effective, conditions, combat } = gmSharedSheetContext(character, state.tracking)
+    const { effective, conditions, combat } = gmSharedSheetContext(character, state.tracking, state)
     setError(false)
     setDialog((current) => current && ({ revision: current.revision + 1, draft: {
       ...emptyHero, ...gmHeroAppearance(character.heroClass?.id, character.ancestry?.id), cloudHeroId, name: state.name.trim().slice(0, gmLimits.name),
@@ -322,7 +325,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     let combat = await listShared?.().then((items) => items.find(({ id }) => id === source)?.combat, () => undefined)
     if (!combat && account) {
       const record = await cloudRequest<HeroRecord>('/heroes/' + source + '?scope=table', { account }).catch(() => undefined)
-      if (record) combat = gmSharedSheetContext(deriveCharacter(record.estado), record.estado.tracking).combat
+      if (record) combat = gmSharedSheetContext(deriveCharacter(record.estado), record.estado.tracking, record.estado).combat
     }
     if (combat) change(hero.id, (current) => current.cloudHeroId === source ? { ...current, combat } : current,
       t('Contexto da ficha atualizado', 'Sheet context refreshed'))
@@ -422,7 +425,8 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
               onToggle={() => onActedChange(hero.id)} />}
           </>} />
         {tactical && <>
-          <div className="gm-inspector-buttons">{participation}{!placed && mapAction}</div>
+          <div className="gm-inspector-buttons">{participation}{!placed && mapAction}
+            <button type="button" className="gm-button" onClick={() => setKitId(hero.id)}>{t('Equipar', 'Equip')}</button></div>
           <div className="gm-inspector-combat">
             <div className="gm-inspector-resources">{heroResources(hero)}</div>
             <GmInspectorFacts items={[
@@ -495,6 +499,8 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   const libraryOptions = sources?.library.filter((hero) => !taken(hero)) ?? []
   const sharedOptions = sources?.shared.filter((hero) => !taken(hero) && !libraryOptions.some((item) => item.id === hero.id)) ?? []
   return <section className="gm-panel" aria-labelledby="gm-heroes-heading" data-roster="hero">
+    {kitHero && <GmEquipment key={kitHero.id} hero={kitHero} close={() => setKitId(undefined)}
+      save={apply => change(kitHero.id, apply, t('Equipamento da mesa', 'Table equipment'))} />}
     {readingHero && <PlayDialog title={readingHero.name} open onClose={() => setReadingHero(undefined)} wide
       className="gm-refined-dialog gm-linked-sheet-dialog">
       {loadedSheet === 'unavailable' ? <p role="status">{t('Ficha indisponível para esta conta.', 'This character sheet is unavailable to this account.')}</p>

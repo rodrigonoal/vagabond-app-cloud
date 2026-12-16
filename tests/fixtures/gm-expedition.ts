@@ -44,6 +44,8 @@ export function expeditionTable() {
     const draft = generateGmTacticalDraft({seed,heroes:table.heroes,size:'medium',distance:'standard',mode:'full',
       layout:{environment}, manual:['bandit','archer','thug'].map(profileId=>({profileId,copies:1}))},gmAreaCoverage)
     if(draft.status!=='ready') throw Error(environment+' '+draft.status)
+    // This published archive explicitly used soft light before the default changed.
+    if (draft.board?.lighting) draft.board.lighting.level = 'soft'
     return {...draft.board!,id:i+1,name,notes}
   })
   session.nextEncounterId = session.encounters.length+1

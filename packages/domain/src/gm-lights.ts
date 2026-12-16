@@ -41,8 +41,26 @@ export function sceneryLights(
   if (token.scenery === 'altar') return [{ id: 'candle-basic', on: token.windowLight !== false }]
   return [{ id: 'fixture', on: true, band: 'near' }]
 }
-export function activeLights(lights?: GmLightSource[], held?: HeldLight[]) {
-  return lights?.filter((l) => l.on && (!l.slot || held?.some((s) => s.id === l.id && s.slot === l.slot))) ?? []
+export function equippedLight(item: HeldLight): GmLightSource {
+  return {
+    ...item,
+    on: true,
+    ...(item.id === 'lamp' && { band: 'near' as const }),
+    ...(item.id === 'bullseye-lantern' && { beam: 'cone' as const }),
+  }
+}
+
+// An explicit switch (including off) always wins over the equipped default.
+export function activeLights(lights: GmLightSource[] = [], held: HeldLight[] = []) {
+  const sources = lights.filter((l) => l.on && (!l.slot || held.some((s) => s.id === l.id && s.slot === l.slot)))
+  for (const item of held) {
+    if (
+      !lights.some((s) => s.id === item.id && s.slot === item.slot) &&
+      !sources.some((s) => s.id === item.id && s.slot === item.slot)
+    )
+      sources.push(equippedLight(item))
+  }
+  return sources
 }
 export type HandLight = Partial<Record<'left' | 'right', 'warm' | 'cold' | 'off'>>
 // Publish only the visible pigments on painted props, never inventory slots.

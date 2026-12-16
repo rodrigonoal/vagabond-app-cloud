@@ -1,3 +1,5 @@
+import type { Decisions } from './choices'
+import { handLoadout } from './gear-actions'
 import type {HeldLight} from './light-items'
 import {isPortableLight} from './light-items'
 import { spellById } from './abilities'
@@ -37,7 +39,8 @@ export type GmHeroCombat = {
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
     deliveryDiscount?: number; temporary?: boolean }[]
   heldLights?: HeldLight[]
-  equipment?: { names: [string, string]; quantity: number }[]
+  equipment?: { names: [string, string]; quantity: number; key?: string; carried?: number }[]
+  loadout?: Partial<Record<'left' | 'right' | 'armor' | 'backpack' | 'clothing', string>>
   perks: string[]
   traits?: GmCombatRule[]
   features?: GmCombatRule[]
@@ -57,30 +60,36 @@ export type GmHeroCombat = {
   modifiers: { kind: string; amount: number; note: string }[]
 }
 
-export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHeroCombat {
-  const { luck } = currentResources(sheet, tracking)
-  const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
-  const castCheck: GmHeroCombat['castCheck'] = casting?.difficulty == null ? undefined : {
-    names: [casting.name, englishSkills[casting.id]], difficulty: casting.difficulty,
-  }
-  const attacks: GmHeroCombat['attacks'] = sheet.gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes }) => {
-    const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
+export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
+  const attacks: GmHeroCombat['attacks'] = gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes }) => {
+    const equipment = gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
     const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
     return { names, range: rangeFeet, thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
       defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
   })
-  if (sheet.natural) attacks.push({ names: [sheet.natural.name, 'Breath Attack'], range: 15, damage: '2d6!', cone: true })
-  const equipment: NonNullable<GmHeroCombat['equipment']> = sheet.gear.lines.filter(({ quantity }) => quantity > 0)
-    .map(({ item, metal, quantity }) => ({
+  const equipment: NonNullable<GmHeroCombat['equipment']> = gear.lines.filter(({ quantity }) => quantity > 0)
+    .map(({ item, metal, quantity, key, carried }) => ({
+      ...(includeKeys && { key, carried }),
       names: metal ? [`${item.name} · ${metal.name}`, `${item.original} · ${metal.original}`] : [item.name, item.original],
       quantity,
     }))
-  const heldLights:HeldLight[]=sheet.gear.heldLights.flatMap(({hand,line})=>isPortableLight(line.item.id)?[{id:line.item.id,slot:hand}]:[])
-  for(const {line,copy} of sheet.gear.equipped){
+  const heldLights:HeldLight[]=gear.heldLights.flatMap(({hand,line})=>isPortableLight(line.item.id)?[{id:line.item.id,slot:hand}]:[])
+  for(const {line,copy} of gear.equipped){
     if(line.item.id==='moonlit-blade')heldLights.push({id:'moonlit-blade',slot:'gear'})
-    if(sheet.gear.weaponCoatings.get(line.key+'-'+copy)?.oil.id==='oil-bladefire')heldLights.push({id:'oil-bladefire',slot:'gear'})
+    if(gear.weaponCoatings.get(line.key+'-'+copy)?.oil.id==='oil-bladefire')heldLights.push({id:'oil-bladefire',slot:'gear'})
   }
+  return { attacks, equipment, heldLights }
+}
+
+export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, includeKeys = false): GmHeroCombat {
+  const { luck } = currentResources(sheet, tracking)
+  const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
+  const castCheck: GmHeroCombat['castCheck'] = casting?.difficulty == null ? undefined : {
+    names: [casting.name, englishSkills[casting.id]], difficulty: casting.difficulty,
+  }
+  const { attacks, equipment, heldLights } = gmCombatGear(sheet.gear, includeKeys)
+  if (sheet.natural) attacks.push({ names: [sheet.natural.name, 'Breath Attack'], range: 15, damage: '2d6!', cone: true })
   const modes: GmMovementMode[] = []
   if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
@@ -115,10 +124,17 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking): GmHero
     })) }
 }
 
-export function gmSharedSheetContext(sheet: Character, tracking?: SheetTracking) {
+export function gmSharedSheetContext(sheet: Character, tracking?: SheetTracking, choices?: Decisions) {
   const effective = trackedStatistics(sheet, tracking)
   const conditions = [...new Set<GmCondition>([
     ...sheet.conditions.map(() => 'restrained' as const), ...tracking?.conditions?.map(({ id }) => id) ?? [],
   ])]
-  return { effective, conditions, combat: gmHeroCombat(sheet, tracking) }
+  const combat = gmHeroCombat(sheet, tracking, !!choices)
+  if (choices) {
+    // Share resolved equipment only. The table never stores the original decisions or private notes.
+    const { left, right } = handLoadout(choices, sheet.gear)
+    combat.loadout = { left: left?.id, right: right?.id, armor: sheet.gear.wornArmor?.key,
+      clothing: sheet.gear.wornClothing?.key, backpack: sheet.gear.wornBackpack?.key }
+  }
+  return { effective, conditions, combat }
 }

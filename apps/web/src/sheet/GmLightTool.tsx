@@ -1,3 +1,4 @@
+import { defaultGmLighting } from '@vagabond/domain/gm-relief'
 import { useState } from 'react'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmLightSource } from '@vagabond/domain/light-items'
@@ -73,9 +74,8 @@ export function GmLightTool({
           return { ...m, lights: list.length ? list : undefined }
         })
         const lighting = {
+          ...defaultGmLighting(b.surface),
           ...b.lighting,
-          level: b.lighting?.level ?? ('soft' as const),
-          profile: b.lighting?.profile ?? ('dungeon' as const),
           points: points.length ? points : undefined,
         }
         return { ...b, lighting, tokens }

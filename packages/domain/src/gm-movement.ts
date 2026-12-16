@@ -67,7 +67,8 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
   return { wall, difficult }
 }
 
-function terrainMarkers(board:GmEncounterState){
+type TerrainBoard = Pick<GmEncounterState, 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
+function terrainMarkers(board:TerrainBoard){
  const markers=board.tokens.filter(t=>t.kind==='object'&&(t.terrain||t.symbol==='wall'))
  if(board.underlay||!board.relief?.some(c=>c.material==='bridge'))return markers
  const decks=new Set(board.relief.filter(c=>c.material==='bridge').map(c=>c.y*board.columns+c.x))
@@ -75,7 +76,7 @@ function terrainMarkers(board:GmEncounterState){
    .filter(p=>!decks.has(p.y*board.columns+p.x)).map(p=>({...t,...p,width:1,height:1,footprint:undefined})))
 }
 
-export function gmSquareVisibility(board: GmEncounterState, targetIceSurface = false, revealWallFace = false) {
+export function gmSquareVisibility(board: TerrainBoard, targetIceSurface = false, revealWallFace = false) {
   const wallMarkers = terrainMarkers(board).filter((token) => token.terrain === 'wall' || token.symbol === 'wall' && !token.terrain)
   const walls = new Set(wallMarkers
     .flatMap((token) => gmFootprintCells(token)).map(({ x, y }) => y * board.columns + x))
@@ -107,7 +108,7 @@ const swimmingOnly = (token: GmToken, movement: Movement) =>
 // land or an isolated pool for a creature whose land speed has been disabled.
 export function gmMovementGuide(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[]) {
   const budget = (movement.remaining ?? 0) / (movement.prone ? 2 : 1)
-  if (!board.relief?.length && !swimmingOnly(token, movement)) return gmMovementOverlay(token, board.columns, board.rows, budget)
+  if (!board.trackTurns && !board.relief?.length && !swimmingOnly(token, movement)) return gmMovementOverlay(token, board.columns, board.rows, budget)
   if (budget <= 0) return []
   const area = new Map<number, GmPoint>()
   const destinations = gmMovementCells(board, token, movement, heroes)
@@ -151,6 +152,21 @@ export function newGmMovement(token: GmToken): GmMovementLog {
     spent: 0, traveled: 0, extra: 0, enabled: true, displacement: 'tactical' }
 }
 
+// Tracking is opt-in. Pausing and resuming keeps the cost already paid.
+// A fresh round resets the allowance for both sides, never their positions.
+export function gmTrackTurns<T extends GmEncounterState>(board: T, enabled: boolean, fresh = false): T {
+  return {
+    ...board,
+    trackTurns: enabled || undefined,
+    ...(fresh && { acted: undefined }),
+    tokens: board.tokens.map(token => {
+      if (token.kind === 'object') return token
+      if (fresh || !token.movement) return enabled ? { ...token, movement: newGmMovement(token) } : token
+      return { ...token, movement: { ...token.movement, enabled } }
+    }),
+  }
+}
+
 // Resolve the same sequence of footprint crossings as the reachability search.
 // Jump is an explicit GM decision for one straight leg over a real opening.
 export function gmReliefMove(board:GmEncounterState,token:GmToken,point:GmPoint,heroes:readonly GmHero[],via:readonly GmPoint[]=[],jump=false){
@@ -161,7 +177,7 @@ export function gmReliefMove(board:GmEncounterState,token:GmToken,point:GmPoint,
   const relief=board.underlay||board.grid?.mode==='hex'||token.kind==='object'?undefined:reliefTraversal(board.relief,token,rules.movementMode)
   const inspect=(p:GmPoint)=>{
     const ground=gmTerrainAt(terrain,token,p,rules)
-    return {...ground,blocked:!!relief&&ground.wall&&rules.movementMode!=='phase'}
+    return {...ground,blocked:(!!relief||!!board.trackTurns)&&ground.wall&&rules.movementMode!=='phase'}
   }
   let gap=false,climbing=false,overGap=false
   const path=gmTraceMovement(token,jump?[]:via,point,inspect,relief&&jump?p=>{if(!relief.canLand(p))overGap=true}:undefined,relief&&('flight' in relief.step?relief.step:((from,to)=>{
@@ -177,18 +193,20 @@ export function gmReliefMove(board:GmEncounterState,token:GmToken,point:GmPoint,
   const price=(rules.effective??0)/2
   const failedJump=jump&&(!gap||!overGap||!price||price>(rules.remaining??0)||path.distance>price||board.tokens.some(other=>other.id!==token.id&&other.kind!=='object'&&gmFootprintsOverlap({...token,x:point.x,y:point.y},other)))
   const blocked=!landing||!Number.isFinite(path.cost)||failedJump
-  return {blocked,gap,climbing,levelChange,distance:path.distance,cost:jump?price:path.cost*(rules.prone?2:1)}
+  const cost = jump ? price : path.cost * (rules.prone ? 2 : 1)
+  const overBudget = !!board.trackTurns && token.movement?.enabled !== false && rules.remaining !== undefined && cost > rules.remaining + 1e-8
+  return {blocked,gap,climbing,levelChange,distance:path.distance,cost,overBudget}
 }
 
 export function gmRecordManualMove(board: GmEncounterState, token: GmToken, point: GmPoint, heroes: readonly GmHero[], via: readonly GmPoint[] = [], jump=false, vertical=false): GmToken {
   const moved = board.grid?.mode === 'hex'
     ? token.x === point.x && token.y === point.y ? token : { ...token, x: point.x, y: point.y }
     : gmMoveTo(token, point, vertical, jump ? [] : via)
-  const movement=token.movement
+  const movement=token.movement ?? (board.trackTurns && moved !== token ? newGmMovement(token) : undefined)
   if (board.grid?.mode === 'hex'||board.tacticalOff||token.kind==='object'||movement&&movement.displacement!=='tactical')return moved
   if(!movement?.enabled&&!board.relief?.length&&!jump)return moved
-  const {distance,cost,blocked}=gmReliefMove(board,token,point,heroes,via,jump)
-  if(blocked)return token
+  const {distance,cost,blocked,overBudget}=gmReliefMove(board,token,point,heroes,via,jump)
+  if(blocked||overBudget)return token
   if(!distance||!movement?.enabled)return moved
   return { ...moved, movement: { ...movement, traveled: movement.traveled + distance, spent: movement.spent + cost } }
 }

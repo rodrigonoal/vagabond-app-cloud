@@ -387,7 +387,7 @@ export function generateTerrain(board: GmEncounter, layout: GmLayoutControls, se
     plan.low = true
   if (layout.terrainType === 'climb') Object.assign(plan, { natural: true, material: 'rock', flat: false, low: false })
   const rand = gmSeededRandom(seed)
-  board.lighting = { profile: plan.profile, level: 'soft', ambient: naturalLight(layout) }
+  board.lighting = { profile: plan.profile, level: 'atmospheric', ambient: naturalLight(layout) }
   if (layout.terrainDensity === 'none' || (plan.flat && (!layout.terrainDensity || layout.terrainDensity === 'auto')))
     return
   const hollow = layout.terrainType !== 'climb' && seed % 5 === 1

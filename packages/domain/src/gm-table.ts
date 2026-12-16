@@ -202,6 +202,7 @@ export type GmEncounterState = {
   counters?: GmCounter[]
   time: Record<typeof gmRounds[number], number>
   tacticalOff?: boolean
+  trackTurns?: boolean
   moraleRecords?: GmMoraleRecord[]
   enemies: GmEnemy[]
   tokens: GmToken[]
@@ -417,8 +418,11 @@ const combat = (value: unknown) => record(value) &&
     optional(item.notes, bilingualNotes) && text(item.damage)) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
   optional(value.heldLights, a=>Array.isArray(a)&&a.length<=6&&a.every(l=>record(l)&&isLightId(l.id)&&['left','right','gear'].some(s=>s===l.slot))) &&
+  optional(value.loadout, (slots) => record(slots) && Object.entries(slots).every(([key, item]) =>
+    ['left', 'right', 'armor', 'clothing', 'backpack'].includes(key) && optional(item, name => text(name, 256)))) &&
   optional(value.equipment, (items) => Array.isArray(items) && items.every((item) => record(item) &&
-    pairedText(item.names) && integer(item.quantity, 1, Number.MAX_SAFE_INTEGER))) &&
+    pairedText(item.names) && integer(item.quantity, 1, Number.MAX_SAFE_INTEGER) &&
+    optional(item.key, key => text(key, 256)) && optional(item.carried, count => integer(count, 0, Number(item.quantity))))) &&
   Array.isArray(value.modes) && value.modes.length <= gmMovementModes.length && value.modes.every((mode) => contains(gmMovementModes, mode)) &&
   nullable(value.luck) && integer(value.fatigue, 0, 5) && Array.isArray(value.modifiers) && value.modifiers.length <= 100 &&
   value.modifiers.every((item) => record(item) && text(item.kind) && integer(item.amount, -gmLimits.number) && text(item.note, gmLimits.description)) &&
@@ -577,7 +581,7 @@ function encounterState(value: unknown): value is GmEncounterState {
           ...marker, id: 1, name: '', kind: 'hero', color: 'green', symbol: 'initials', x: 0, y: 0,
         })))) &&
     optional(value.acted, (acted) => record(acted) && linkedIds(acted.heroIds, heroIds) && linkedIds(acted.enemyIds, enemies.map(({ id }) => id))) &&
-    optional(value.tacticalOff, bool) && optional(value.moraleRecords, morale) && record(time) && gmRounds.every((unit) => integer(time[unit]))
+    optional(value.tacticalOff, bool) && optional(value.trackTurns, bool) && optional(value.moraleRecords, morale) && record(time) && gmRounds.every((unit) => integer(time[unit]))
 }
 export const isGmEncounter = (value: unknown): value is GmEncounter => record(value) && id(value.id) && text(value.name) &&
   optional(value.notes, (item) => text(item, gmLimits.notes)) &&

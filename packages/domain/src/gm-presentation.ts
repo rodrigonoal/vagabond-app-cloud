@@ -100,6 +100,8 @@ function portraitFor(hero?: GmHero): Portrait {
       hornShape:a.hornShape, tailStyle:a.tailStyle, hornColor:a.hornColor, tailColor:a.tailColor } }
 }
 
+import { defaultGmLighting } from './gm-relief'
+
 function publicLight({id,on,band,beam,direction,squares,color,appearance}:GmLightSource){
   return {id,on,...(band&&{band}),...(beam&&{beam}),...(direction&&{direction}),...(squares&&{squares}),...(color&&{color}),...(appearance&&{appearance})}
 }
@@ -108,6 +110,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
   // The Desk's camera mode is local. Only a rendered square backdrop
   // can opt unlabelled scenery into publication.
   const hex = (encounter.grid ?? defaultGmGrid).mode === 'hex'
+  const lighting = encounter.lighting ?? defaultGmLighting(encounter.surface)
   const heroById = new Map(heroes.map((hero) => [hero.id, hero]))
   const creatureById = new Map(encounter.enemies.map((creature) => [creature.id, creature]))
   const tokens = encounter.tokens.flatMap<PublicToken>((token) => {
@@ -144,7 +147,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     }) : undefined
     const manual=token.lights?.some(s=>!s.appearance)
     const windowLight=manual&&lights.length&&lights.every(s=>s.appearance)?false:token.windowLight
-    const glow=settings.background&&!hex&&!encounter.underlay&&encounter.lighting&&encounter.lighting.level!=='off'&&sprite&&'portrait' in sprite&&handLight(sprite.portrait,lights)
+    const glow=settings.background&&!hex&&!encounter.underlay&&lighting.level!=='off'&&sprite&&'portrait' in sprite&&handLight(sprite.portrait,lights)
     return [{
       ...(settings.background&&!encounter.underlay&&encounter.grid?.mode!=='hex'&&(lights.length||token.kind==='object'&&(manual||token.lights?.length===0))&&{lights:lights.map(publicLight),...(token.facing&&{facing:token.facing})}),
       id: token.id, x: token.x, y: token.y, width: token.width, height: token.height, kind, label, shape: token.shape,
@@ -180,7 +183,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     diorama: true,
     ...(view?.neutral && {neutral:true}),
     ...(settings.background && !underlay && !hex && encounter.relief?.length && {relief:encounter.relief.map(({x,y,level,trim,walkable,rim,material,edges})=>({x,y,level,...(trim&&{trim}),walkable,rim,material,...(edges&&{edges:{...edges}})}))}),
-    ...(settings.background && !underlay && !hex && encounter.lighting && {lighting:{...(encounter.lighting.points?.some(p=>p.light.on)&&{points:encounter.lighting.points.filter(p=>p.light.on).map(({x,y,light})=>({x,y,light:publicLight(light)}))}),...(encounter.lighting.windows&&{windows:encounter.lighting.windows}),...(encounter.lighting.dim&&{dim:encounter.lighting.dim.map(({x,y})=>({x,y}))}),profile:encounter.lighting.profile,level:encounter.lighting.level,...(encounter.lighting.ambient&&{ambient:encounter.lighting.ambient})}}),
+    ...(settings.background && !underlay && !hex && {lighting:{...(lighting.points?.some(p=>p.light.on)&&{points:lighting.points.filter(p=>p.light.on).map(({x,y,light})=>({x,y,light:publicLight(light)}))}),...(lighting.windows&&{windows:lighting.windows}),...(lighting.dim&&{dim:lighting.dim.map(({x,y})=>({x,y}))}),profile:lighting.profile,level:lighting.level,...(lighting.ambient&&{ambient:lighting.ambient})}}),
     ...(settings.background && !underlay && !hex && encounter.surface && { surface: encounter.surface }),
     grid: { columns, rows, hex, visible: settings.grid && gridStyle?.visible !== false,
       color: gridStyle?.color, opacity: gridStyle?.opacity },
