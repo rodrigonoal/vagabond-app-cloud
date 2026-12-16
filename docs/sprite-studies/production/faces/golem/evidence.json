@@ -1,0 +1,25 @@
+{
+  "id": "golem",
+  "samples": 240,
+  "browser": 48,
+  "images": {
+    "before.json": "2974056e13a99a0485209648f0fac948f7dbb0e7975348a47fd0f291e8e0c566",
+    "before.png": "535771820778633a38fbddf6926d9a86b05f0e7f671485a40f42a34a23344ec0",
+    "native.json": "9a0953fe9dd5ae8612b0a34c247c64b739cd2a12adb9ad0a4ffab3db657227e3",
+    "native.png": "78bf56075a2e6e15f424a4488073840fe55f227d4179bf8f2b6abe3846beb56c",
+    "gm.png": "797960a9adc1dee26ea2ea49af19f6327ce8a0be286de6a676fd8d8326f59423",
+    "masculine.png": "1ddf7926db609b5069109a05d8f521230d28100a74e42227533919395ab92c4a",
+    "feminine.png": "93cb461fbe761e12bdf8bb0dbbc234e0ce2882602e93945137a0e261bcce40e2"
+  },
+  "history": {
+    "additions": {
+      "inspection": "fd57c5d5e79a9bf659263a18256e2a8e8a9a159c042eb5c79b40a2be51dfe7c7",
+      "review": "ee6cc9b7c580beb2cafdcd92b962bbf886342d97de18303e835b8c2541586114"
+    },
+    "laurewind": {
+      "inspection": "50f01c82ce8a158076663364ddd3ac512e8480fd0fa2f6c5a1a57a2de97bd031",
+      "review": "6ea058145dabc5120ae18b364563cef9866201620aca6e44b45726acc428ea59"
+    }
+  },
+  "note": "Keep the chevron and glint on one stone plane below the visor. Use the exposed chin plate under the crown. The ice shell needs a deeper indigo facet on its crystal."
+}

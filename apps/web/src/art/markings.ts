@@ -505,6 +505,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       streamer: {jewel: [13, 'eye', 13, 6, 6], sparks: [12, 'eye', 9, -12, 8], paint: [11, 'eye', -6, 7, 6]},
     },
   ],
+  'golem': [
+    {
+      visor: {paint: [6, 'eye', 0, 10, 9], sparks: [10, 'eye', 0, 10, 7], jewel: [13, 'eye', 17, 10, 6]},
+      mask: {paint: [6, 'eye', -3, 9, 9], sparks: [10, 'eye', -3, 9, 7], jewel: [13, 'eye', 16, 8, 6]},
+      rune: {paint: [6, 'eye', -3, 8, 9], sparks: [10, 'eye', -3, 8, 7], jewel: [13, 'eye', 18, 10, 6]},
+      crown: {paint: [6, 'eye', -12, 17, 9], sparks: [10, 'eye', -12, 17, 7], jewel: [13, 'eye', 17, 10, 6]},
+      steps: {paint: [6, 'eye', -2, 9, 9], sparks: [10, 'eye', -2, 9, 7], jewel: [13, 'eye', 14, 9, 6]},
+      crag: {paint: [6, 'eye', -10, 16, 9], sparks: [10, 'eye', -10, 16, 7], jewel: [13, 'eye', 17, 10, 6]},
+    },
+    {
+      visor: {paint: [6, 'eye', -2, 8, 9], sparks: [10, 'eye', -2, 8, 7], jewel: [13, 'eye', 12, 7, 6]},
+      mask: {paint: [6, 'eye', -3, 8, 9], sparks: [10, 'eye', -3, 8, 7], jewel: [13, 'eye', 11, 8, 6]},
+      rune: {paint: [6, 'eye', -2, 9, 9], sparks: [10, 'eye', -2, 9, 7], jewel: [13, 'eye', 14, 8, 6]},
+      crown: {paint: [6, 'eye', -2, 8, 9], sparks: [10, 'eye', -2, 8, 7], jewel: [13, 'eye', 13, 9, 6]},
+      stoneBloom: {paint: [6, 'eye', 0, 8, 9], sparks: [10, 'eye', 0, 8, 7], jewel: [13, 'eye', 12, 8, 6]},
+      sunDisc: {paint: [6, 'eye', -2, 8, 9], sparks: [10, 'eye', -2, 8, 7], jewel: [13, 'eye', 11, 8, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {

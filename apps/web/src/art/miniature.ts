@@ -429,7 +429,9 @@ function features(
   }
   b.layer?.('detail')
   if (mark && !mark.painted) {
-    draw(mark.tile, mark.x, mark.y, mark.w, mark.h, 0, 0, 0, false, mark.behind)
+    // The usual sky-blue crystal disappears against ice. Deepen its blue facet.
+    const ornament = id === 'golem' && a.detail === 'jewel' && a.skin === 'ice' ? painter(b, { 40: fixed[38] }) : draw
+    ornament(mark.tile, mark.x, mark.y, mark.w, mark.h, 0, 0, 0, false, mark.behind)
     return mark
   }
 }
