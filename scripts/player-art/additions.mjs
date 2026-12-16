@@ -21,13 +21,25 @@ const files = []
 const sizes = recipe.sizes
 
 function pigment(i, u, v, r, g, b) {
-  const head = i < 4 || i > 5
+  const head = ![4,5].includes(i)
   const ink = r < 53 && g < 51 && b < 81
   if (ink) return '0'
   const luminance = (r + 2 * g + b) / 4
   const skin = r > 165 && g >= 104 && r > g * 1.13 && g > b * 1.10 && b > 80 && g < 220 && b > g * 0.63
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
+  if (id === 'fiend') {
+    if (head) {
+      if (g > 74 && g > r * 1.55 && g > b * 0.83) return 's'
+      if (r > 180 && g > 176 && b > 170 && b > r * 0.83) return 'K'
+      if (b > 100 && b > r * 1.45 && b > g * 1.18) return g > 135 ? '&' : g > 60 ? '^' : '%'
+      if (gold && g > 128 && v < 0.5) return 'F'
+    } else {
+      if (r > 86 && g < r * 0.48 && b > g * 0.65 && u > 0.54) return r < 142 ? '!' : r < 245 ? '@' : '#'
+      if (skin && (u < 0.365 || u > 0.55) && v < 0.61) return g >= 200 ? 'v' : 'u'
+      if (gold || (g > 74 && r > 154 && b < 74 && r > g * 1.1)) return g < 121 ? 'D' : g < 172 ? 'E' : 'F'
+    }
+  }
   if (['goblin','orc'].includes(id)) {
     if (g > b * 1.28 && g > 55 && g >= r * 0.9) return g > 209 ? 'v' : g > 140 ? 'u' : 't'
     if (head) {
@@ -69,7 +81,8 @@ for (const part of recipe.sources ?? [{ name: id + '-horizon', columns: 2, rows:
   const bytes = read(source + part.name + '.png')
   hashes[part.name] = [sha(bytes), sha(read(source + part.name + '.md','utf8').replaceAll('\r',''))]
   const start = files.length
-  const sizesFor = i => sizes[i + start]
+  const local = i => part.slots?.[i] ?? i + start
+  const sizesFor = i => sizes[local(i)]
   const cells = extract(bytes, {
     columns: part.columns,
     rows: part.rows,
@@ -77,10 +90,10 @@ for (const part of recipe.sources ?? [{ name: id + '-horizon', columns: 2, rows:
       const size = sizesFor(i)
       return size > 0 ? size / w : -size / h
     },
-    material: (i, ...args) => pigment(start + i, ...args),
+    material: (i, ...args) => pigment(local(i), ...args),
     color: (i, x, y, w, h, r, g, b, n) => alphabet[n],
   })
-  files.push(...cells)
+  cells.forEach((value,i) => { files[local(i)] = value })
 }
 function correct(keys) {
 for (const [i, runs] of Object.entries(keys ?? {})) {
@@ -124,7 +137,7 @@ for (const [i, cell] of files.entries()) {
     const range = a => [Math.min(...points.map(p=>p[a])),Math.max(...points.map(p=>p[a]))].join('..')
     return points.length+'@'+range(0)+','+range(1)
   }
-  console.log(i, im.width+'x'+im.height, i < 4 ? 'eye '+positions('s') : 'fabric '+positions('opqr')+' trim '+positions('DEF'), 'skin '+positions('tuv'))
+  console.log(i, im.width+'x'+im.height, i < 4 || i > 5 ? 'eye '+positions('s') : 'fabric '+positions('opqr')+' trim '+positions('DEF'), 'skin '+positions('tuv'))
 }
 write(dir+'raw.png', PNG.sync.write(board))
 write(dir+'plates.json',JSON.stringify(files))

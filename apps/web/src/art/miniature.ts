@@ -338,6 +338,7 @@ function features(
   f: Pose['face'],
   tile: Tile,
   head: number,
+  beard?: [number, number][],
 ) {
   const { eyeX: x, eyeY: y } = f
   const exposed = (i: number, j: number) => {
@@ -411,7 +412,8 @@ function features(
     const row = beardRows[id]
     if (row !== undefined) {
       const column = { stubble: 0, trim: 1, full: 2, moustache: 3 }[a.beard]
-      draw(facialHair[(row + head) * 4 + column], f.mouthX - 14, f.mouthY - 5, 40, 30, 0, 0, 0)
+      const [dx, dy] = beard?.[column] ?? [0, 0]
+      draw(facialHair[(row + head) * 4 + column], f.mouthX + dx - 14, f.mouthY + dy - 5, 40, 30, 0, 0, 0)
     }
   }
   b.layer?.('detail')
@@ -469,9 +471,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const clothes = collection.extraClothes?.[base] === a.outfit ? extensions[id] : undefined
   const addedCut = additions?.[0] === a.hair ? 0 : additions?.[1] === a.hair ? 1 : -1
   const addedSuit = additions?.[2] === a.outfit
-  const newCrest = id === 'goblin' && !feminine && a.hair === 'crest'
+  const newCrest = (id === 'goblin' || id === 'fiend') && !feminine && a.hair === 'crest'
   const more = addedCut >= 0 || addedSuit || newCrest ? additional(id) : undefined
-  const index = Number(feminine) * 2 + addedCut
+  const hornRow = id === 'fiend' || id === 'draken' ? options.hornShape!.findIndex(shape => shape === a.hornShape) : 0
+  const index = Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
   const style = addedCut >= 0 ? more?.heads[index] : undefined
   const suit = addedSuit ? more?.suits[Number(feminine)] : undefined
   const outfitTile = suit ? more!.tiles[feminine ? 5 : 4] : undefined
@@ -483,13 +486,13 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const crown = id === 'draken' && (a.hornShape === 'ram' || a.hornShape === 'forked')
     ? (a.hornShape === 'ram' ? 0 : 9) + (cut ? 8 : head)
     : undefined
-  const headTile = newCrest ? more!.tiles[6] : style ? more!.tiles[index] : crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
+  const headTile = newCrest ? more!.tiles[id === 'fiend' ? 14 + hornRow : 6] : style ? more!.tiles[index >= 4 ? index + 2 : index] : crown !== undefined ? drakenHorns[crown] : hornSet !== undefined ? tiles[16 + hornSet]
     : cut ? alternateHeads[cut[0]] : plait ? tiles[16] : source
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
   const slot = suit ? sex + suit.base : clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
   const pose = registration(id, head, slot, source)
-  if (hornSet !== undefined) {
+  if (!style && hornSet !== undefined) {
     const [ex, ey] = infernalFaces[hornSet]
     const w = headTile[0].length, H = headTile.length
     const f = pose.face
@@ -524,7 +527,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       })
     }
   }
-  if (crown !== undefined) {
+  if (!style && crown !== undefined) {
     const [ex, ey, earX, earY] = drakenFaces[crown]
     const w = headTile[0].length, H = headTile.length
     const left = pose.face.eyeX - ex, top = pose.face.eyeY - ey
@@ -548,7 +551,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     : clothes
       ? cuff.edge
       : cx + neckOffset + span * (cuff.edge / tiles[8 + slot][0].length - 0.5)
-  const curl = id === 'grimalkin' && weight < 0 ? grimalkinRoots[slot] : undefined
+  const curl = !suit && id === 'grimalkin' && weight < 0 ? grimalkinRoots[slot] : undefined
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : curl?.[0]
   const section = root && (p.both || p.left) ? tiles[curl?.[1] ?? (16 + armorSlot)] : undefined
   const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
@@ -706,7 +709,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, longHair ? back : undefined)
-    ornament = features(b, draw, a, id, pose.face, headTile, head)
+    ornament = features(b, draw, a, id, pose.face, headTile, head, style?.beard)
   }
   // Long props pass behind the face and fringe, but in front of trailing hair.
   function behindFace(i: number, j: number) {

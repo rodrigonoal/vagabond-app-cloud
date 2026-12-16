@@ -42,6 +42,7 @@ export type Color = keyof typeof palette
 // Each row follows its illustrated sheet. Keep both new cuts after the
 // existing options, including the earlier one-off additions.
 export const wardrobe = {
+  'fiend': [['quiff','mane','outlaw'],['chignon','cascade','dancer']],
   'goblin': [['shag','topknot','scavenger'],['plaits','pixie','acrobat']],
   'spark-kindled': [['undercut', 'tousled', 'scout'], ['windswept', 'bob', 'wraps']],
 } as const
@@ -684,7 +685,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
     x ^= x + Math.imul(x ^ (x >>> 7), 61 | x)
     return items[Math.floor((((x ^ (x >>> 14)) >>> 0) / 4294967296) * items.length)]
   }
-  const { options: o, defaults, id } = catalog(identity)
+  const { options: o, defaults } = catalog(identity)
   const skin = pick(o.skin)
   const fabric = pick(o.fabric.filter((c) => c !== skin))
   const hair = pick(o.hair)

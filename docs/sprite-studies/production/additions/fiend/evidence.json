@@ -1,0 +1,42 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 399,
+  "combinations": 6720,
+  "notes": "Replaced the masculine crest above its original face in all three horn sets. Checked the near and far roots on the old tied cut, the fan bun and the side ponytail against the cropped control. Re-registered moustaches by jaw to cover the full smile and leave the fang visible with short beards. Removed two remnants of the old horn contours and isolated the trim on the dancer hem. The cuff stops before the tail and both tails follow skin.",
+  "masters": {
+    "fiend-horizon": [
+      "e812f2967ddc6603888878e9b191abee3646b71d37a5a4773a0a517abf109fc8",
+      "d7dfc21de6f84117d29db2f1d768f61b361e9066e0b83a3abac7968ca6408c08"
+    ],
+    "fiend-horizon-clothes": [
+      "4da73121586870b756a46acd3914034bc847b5983e49eb791827e1fc5f142471",
+      "e9fcf2860976472e49ad014dc55b33bed837b2c94122984896f5ec1643949096"
+    ]
+  },
+  "recipeDigest": "38195eecfbfe67df50880e1767839272f9fb1837a5c2de747e8276b2839ceaf1",
+  "images": {
+    "comparison.png": "679463ae785e606c4ef74c5e82ae250133df4dbe13328806c1811517f76342b8",
+    "raw.png": "adf7b5c95d7a04629995a76ebf0d81d9b67c2bf0e6a04e72c27fc42cca7f3219",
+    "joins.png": "4827ac4cc8aa589463bfd9c57cebcee7c985949d01cf699cc77e45f2b4f7aafa",
+    "details.png": "a946ce188d6bcd1aaaa3fa10b3194ddd1c96123a6c2ca01ff5638d044cc711ed",
+    "fitting.png": "491325a3ab44b58ffa5ecccd059b47c3b2d5d56ba88f32d526f907b880152ff3",
+    "crest.png": "6d42d94949ca1a77cb29c451cc79ce65073030beb8ffce9f81a4622e9dedff0c",
+    "screen.png": "692b52242132bd156e49cb28eab89a870982565f06cc36d3a7a849330d039559",
+    "gm.png": "e1a6a8ba47d26ce242d860662b2b11aa4f37d02f56f3e236d7063846a40f3bc4",
+    "editor-0.png": "ca676b8c18a81c78b8f049a759458fa4f8db6f8dd77aed79246790a9551955de",
+    "editor-1.png": "c4a554f56d985820b53365e42c91e3f941b7951639f95239976e7c57a652553a",
+    "portrait-0.png": "7a553f246ae09ab3633d480c10c0e76d1b788d8292effc8d5abcccb3a5281896",
+    "portrait-1.png": "6dfe96058c601b3199f28cb5eae523b27e93285b3f111cde30fd2978a98fd516",
+    "portrait-2.png": "c798949e0888905a1ba5adc56e6fa12c3824210200b80a4589bf2c38b2032285",
+    "portrait-3.png": "f093ade7a7148ae388e64daf77e95a5154a7969d3925fe4ccdc2e77122ce35d2",
+    "portrait-4.png": "811e1a5bf648e183c8f50cef72054ea6a7a98ddcf929e343e6f2e92d23c0bbd4",
+    "portrait-5.png": "15bcdca207fa3ff6fa54f0d7a5097473d583d625230c9a1743d45fbd1faf6144",
+    "portrait-6.png": "03576df9f115618ec471c501a89f55f219fd0dea65d1d5c637aa1a75f46a47f3",
+    "portrait-7.png": "0ccf64d6c5f7f3d56b2149f5749970bdb36c32c5c37823f8647c5a7743f84f57",
+    "additions-masks.png": "113514e667bbe32368627d1309011dde0f3314728c273f2f5f1c3203d84409c6",
+    "contrast.png": "4e9677f13cf6ba7a9f4fa6a70fa16260dff43a98ca55610ba859eed796f05b0a",
+    "tavern.png": "d04d17211809f614df97e32e0a6959e86c16e90350f3ed6123b8cd26618a8d47",
+    "field.png": "7deff811dea73f2b5925b49194a8953e54b5faf43edf82fabee2e2de40f2a7ec",
+    "cave.png": "8f055138b7f0b09b43b8835b6017872110b7d96ba85c0b52a2c4f7b85d33c780"
+  }
+}

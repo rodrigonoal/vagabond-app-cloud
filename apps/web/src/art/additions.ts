@@ -13,6 +13,7 @@ export interface HeadFit {
   ear: Point
   mouth: Point
   back?: Point[]
+  beard?: Point[]
 }
 interface Suit {
   base: number
@@ -21,6 +22,8 @@ interface Suit {
   // Starting row, then the innermost pixel of each removable cuff.
   left: number[]
   right: number[]
+  // Stop before a tail or other feature beyond the relaxed fingers.
+  edge?: number[]
 }
 interface Sheet {
   heads: HeadFit[]
@@ -68,5 +71,5 @@ export function hideCuff(suit: Suit, tile: Tile, x: number, y: number, near: boo
   const u = x - suit.x
   const v = y - (92 - tile.length)
   const l = v - suit.left[0], r = v - suit.right[0]
-  return (near && l >= 0 && u <= suit.left[l + 1]) || (far && r >= 0 && u >= suit.right[r + 1])
+  return (near && l >= 0 && u <= suit.left[l + 1]) || (far && r >= 0 && u >= suit.right[r + 1] && u < (suit.edge?.[r] ?? Infinity))
 }

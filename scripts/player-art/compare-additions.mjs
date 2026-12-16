@@ -55,6 +55,23 @@ for (const gender of ['masculine','feminine']) {
 const width=Math.max(...rows.map(r=>r.length))
 for(const row of rows)while(row.length<width)row.push(new Uint32Array(96*api.portraitHeight))
 sheet(dir+'comparison',rows)
+if(ancestry==='fiend'||ancestry==='goblin'){
+  const b={ancestry,gender:'masculine'}
+  const {defaults,options:o}=api.catalog(b)
+  const controls=[]
+  for(const hornShape of o.hornShape ?? [undefined]){
+    for (const east of [false,true]) {
+      const row=[]
+      for(const hair of ['crest', o.hair[0]])for(const right of [undefined,'staff']){
+        const appearance={...defaults, hair, ...(hornShape && {hornShape}),dye:'coal',eyes:'sun',detail:'plain',beard:'none',outfit:'medium-armor'}
+        const p={...b,right,appearance}
+        row.push(before.render(p,east),render(p,east))
+      }
+      controls.push(row)
+    }
+  }
+  sheet(dir+'crest',controls,2)
+}
 if(ancestry==='spark-kindled') {
   const base={ancestry,gender:'feminine'}
   const a={...api.catalog(base).defaults, hair:'windswept',outfit:'wraps',eyes:'sun',dye:'copper',skin:'honey',fabric:'walnut',trimColor:'copper',detail:'weathered'}
