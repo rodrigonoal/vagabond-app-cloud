@@ -1,0 +1,31 @@
+{
+  "id": "draken",
+  "samples": 1248,
+  "browser": 52,
+  "images": {
+    "before.json": "0deeba084c14b01d2e3d32fb5dd7a1ed8334da3f5af68d0e6cf4fa5781650c2f",
+    "before.png": "1320fe3111eaf26613311beacfd88f8383c2eb71d0adfe4196805a86b822b266",
+    "before-1.png": "fb11dff4f060d967c7e8d35f74c05f53360190a1910aa53f83a7144e247823d8",
+    "before-2.png": "3894371a53eba848db4fababec245be05a6a49815782ee08a00255b4d45d5b63",
+    "before-3.png": "cf995c769895ff008aa9674b2a6db175d8b5d0ca7ad5fc4582597235fd79687d",
+    "native.json": "4892a177f3fc4b2848c62bcbedb78532c65a5383b647eed27e8cb62973e20e47",
+    "native.png": "f62ce3bba056107d9229bd404e075b054e2f36d8d4659a7023d7a84824105933",
+    "native-1.png": "2fe499893785364e1e5af863348e77c42e0841ca6a758f3f176dcb6efe48e957",
+    "native-2.png": "dc71ba2eda429f02a291e63b150dec1ab83e0a4df538707dd07ea226994a5c49",
+    "native-3.png": "d1ef554c581181c8c00dda0f07dceff5b1d2ec30de7445c548c577db8f6e8b0b",
+    "gm.png": "9443f8f9c6c2924e521ac231cea94a144c03b6281aee7754059db2e5d62fae8d",
+    "masculine.png": "3e131a03214c9058fe3a07515c533bd1176200c652b54a67c4d42c9d3f7f7149",
+    "feminine.png": "c744b24bf12ce53dfac546873d22fc68004465b3f7ac3ef896c35c0f30736529"
+  },
+  "history": {
+    "additions": {
+      "inspection": "556714980714a31013eba86d755c9d960fecd1131795af7fea77823d71f56789",
+      "review": "216da834e39a1f3ba28ee6828161cb720f307bd52aa756489592eb8758e9b6be"
+    },
+    "laurewind": {
+      "inspection": "cc2e00a57c6a2bdf5b256c8784f38bdf3c645f4ced6ff7ddf39ba8db14683cba",
+      "review": "2cf9a4e94d63315a0d31b14289a7cb484f892e9856bbaad584011bf8aad941bc"
+    }
+  },
+  "note": "The broad spots crossed the lower lip and the old hoop hung below the ear on the knots. Fit compact clusters and diagonals to each cheek and hang hoops from the lobe under all three horn sets. Inspected both bases with the short cut and long locks."
+}
