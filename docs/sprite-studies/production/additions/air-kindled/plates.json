@@ -1,0 +1,926 @@
+{
+  "id": "air-kindled",
+  "legend": {
+    "outline": 1053999,
+    "fixed": 7831178,
+    "fabric": 1234676,
+    "trim": 16724662,
+    "skin": 16757337,
+    "hair": 9562707,
+    "eye": 16728128,
+    "tail": 48269,
+    "horn": 10782719,
+    "spine": 3704828,
+    "lightning": 16776994,
+    "sparkle": 16776167
+  },
+  "assets": [
+    {
+      "source": "air-kindled",
+      "index": 0,
+      "page": "heads",
+      "cell": 0,
+      "size": [
+        68,
+        50
+      ],
+      "plate": "9a148870d537b5898e6e6b38f886e953cbb1a5c267295e34d6972c39b74719ac",
+      "mask": "a3ec47fb90d8e48fc68067b42e626aa2cca045a2b43dd7b3294b0124d870e903",
+      "counts": {
+        "outline": 679,
+        "hair": 1162,
+        "fixed": 181,
+        "skin": 274,
+        "eye": 6
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled",
+      "index": 1,
+      "page": "heads",
+      "cell": 1,
+      "size": [
+        71,
+        47
+      ],
+      "plate": "976a082d5d573df971957f5d3b1c230431ffad4deef5cc979ff2d2248bf788c5",
+      "mask": "328ccc758e078053448898efe301d78f2c88948879764fc44d02c236399d22cb",
+      "counts": {
+        "outline": 735,
+        "hair": 1074,
+        "fixed": 235,
+        "skin": 312,
+        "eye": 5
+      },
+      "detached": [],
+      "holes": [
+        [
+          9,
+          35,
+          4
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 2,
+      "page": "heads",
+      "cell": 2,
+      "size": [
+        66,
+        55
+      ],
+      "plate": "6a85051c4ca5764b14a8559ca0060b1bc2433344f876aa5c6e9120d30d6544eb",
+      "mask": "796966516112e92aefe306c6ce518828f4dbc9b7f42f1d31152205556ccc8c56",
+      "counts": {
+        "outline": 792,
+        "hair": 1185,
+        "fixed": 184,
+        "skin": 313,
+        "eye": 6
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled",
+      "index": 3,
+      "page": "heads",
+      "cell": 3,
+      "size": [
+        69,
+        55
+      ],
+      "plate": "b46f4ea6b11a90b80aca9bbdb7ce9890ca2064b0b9b1c49174527af6a9d0e036",
+      "mask": "7dd04647b60f7a61954b564abecabb02b5200ad2c0e0ad38d41b0285e09f1f5a",
+      "counts": {
+        "outline": 945,
+        "hair": 966,
+        "fixed": 178,
+        "skin": 257,
+        "eye": 4
+      },
+      "detached": [],
+      "holes": [
+        [
+          9,
+          44,
+          2
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 4,
+      "page": "heads",
+      "cell": 4,
+      "size": [
+        66,
+        50
+      ],
+      "plate": "7c2269b6fac310a9109102bf84aa28ee63d809c4acebf56fe90ea396a002d99c",
+      "mask": "357bf278547ba50c87074e9806eadbc9f58ad602d26375e4eeff33016717ac9b",
+      "counts": {
+        "outline": 668,
+        "hair": 1325,
+        "fixed": 217,
+        "skin": 239,
+        "eye": 6
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled",
+      "index": 5,
+      "page": "heads",
+      "cell": 5,
+      "size": [
+        72,
+        46
+      ],
+      "plate": "a975abf46413095bb0ce9c311dae269ce3db4397ebe67d25d184593b57565f7b",
+      "mask": "ea254463957284e3040605064d5c33178eb643bcff53bbab58150c11c0917485",
+      "counts": {
+        "outline": 856,
+        "hair": 1205,
+        "fixed": 184,
+        "skin": 284,
+        "eye": 6
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled",
+      "index": 6,
+      "page": "heads",
+      "cell": 6,
+      "size": [
+        65,
+        52
+      ],
+      "plate": "7f7fe43087cf6d8a48479eccd7b362f93c84b730a2f3846633b0f0191567b5e7",
+      "mask": "d46f4acfede46b37afaee8a7a95082ae9487f149f063988bacedfcb529c2d5db",
+      "counts": {
+        "outline": 774,
+        "hair": 1011,
+        "fixed": 234,
+        "skin": 252,
+        "eye": 5
+      },
+      "detached": [],
+      "holes": [
+        [
+          56,
+          25,
+          20
+        ],
+        [
+          48,
+          24,
+          9
+        ],
+        [
+          16,
+          11,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 7,
+      "page": "heads",
+      "cell": 7,
+      "size": [
+        72,
+        54
+      ],
+      "plate": "1e7a1813994aa46fa69c9ddc59d687d0ea578cc2a0a0bff25a7f1fd60544fddd",
+      "mask": "fddfe372dccd1958e3e413ca408aeb4a509c108b2b15522e2e92061a2eac49f6",
+      "counts": {
+        "outline": 1002,
+        "hair": 1094,
+        "fixed": 207,
+        "skin": 251,
+        "eye": 5
+      },
+      "detached": [],
+      "holes": [
+        [
+          56,
+          29,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 8,
+      "page": "garments",
+      "cell": 0,
+      "size": [
+        64,
+        51
+      ],
+      "plate": "0225fb8607a651a122e3f344bc2a7b30d6da4d6e265515c67516604b393414b2",
+      "mask": "631cfd3507b6eda2f0229215ba980cd59d7cd31cf9b1c766953dbcdd645f4cec",
+      "counts": {
+        "outline": 840,
+        "fixed": 452,
+        "trim": 493,
+        "fabric": 336,
+        "skin": 101
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled",
+      "index": 9,
+      "page": "garments",
+      "cell": 1,
+      "size": [
+        64,
+        60
+      ],
+      "plate": "551e234730476945fcbf2e40dc2428071e203654357d736d3161dd69e7d00ab7",
+      "mask": "3ef05af25423562ef28623669d41f70399e6cfe9518f616d3bdeeaab12319579",
+      "counts": {
+        "outline": 1108,
+        "trim": 559,
+        "fixed": 522,
+        "fabric": 402,
+        "skin": 217
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled",
+      "index": 10,
+      "page": "garments",
+      "cell": 2,
+      "size": [
+        64,
+        49
+      ],
+      "plate": "9d8f96d2e979101d10840c3a5feb22db45dce26398f34ee3720a9884f7485bd5",
+      "mask": "dc3c15ef9c6ea878d701a2e4c1d5e871babf573da5995c2c60961bdd066f1286",
+      "counts": {
+        "outline": 742,
+        "fixed": 262,
+        "trim": 539,
+        "fabric": 460,
+        "skin": 83
+      },
+      "detached": [],
+      "holes": [
+        [
+          47,
+          23,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 11,
+      "page": "garments",
+      "cell": 3,
+      "size": [
+        64,
+        51
+      ],
+      "plate": "45279a6f319e520d85f4e56410f0a6594498bf3dc150393c17f934ba3923718d",
+      "mask": "d418b01b70f67a4e0cd26746c2b06844651ab9119e23b102cdd3d98142b1fdee",
+      "counts": {
+        "outline": 821,
+        "trim": 570,
+        "fixed": 432,
+        "skin": 149,
+        "fabric": 173
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled",
+      "index": 12,
+      "page": "garments",
+      "cell": 4,
+      "size": [
+        64,
+        57
+      ],
+      "plate": "c2aca2f94dbe68800c238551dff95143f49b0f681aee5430b6413d2ce820476e",
+      "mask": "6eba9152f686d8e1aa49516fba450acca4f5b914099c6064699c83276e6f4797",
+      "counts": {
+        "outline": 818,
+        "trim": 585,
+        "fixed": 268,
+        "fabric": 377,
+        "skin": 166
+      },
+      "detached": [],
+      "holes": [
+        [
+          33,
+          13,
+          20
+        ],
+        [
+          15,
+          20,
+          4
+        ],
+        [
+          13,
+          23,
+          1
+        ],
+        [
+          12,
+          24,
+          1
+        ],
+        [
+          11,
+          25,
+          1
+        ],
+        [
+          10,
+          26,
+          1
+        ],
+        [
+          9,
+          27,
+          1
+        ],
+        [
+          8,
+          28,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 13,
+      "page": "garments",
+      "cell": 5,
+      "size": [
+        64,
+        60
+      ],
+      "plate": "31a8818922efbf931740e3a2ee6ceb2de37aed29d247f24cb01d2323d1bec7c4",
+      "mask": "13af06279ee76d42b3f10ee2a06b8a25346d7a91a3e9395e57756de049cbab51",
+      "counts": {
+        "outline": 850,
+        "trim": 374,
+        "fixed": 351,
+        "fabric": 564,
+        "skin": 134
+      },
+      "detached": [],
+      "holes": [
+        [
+          8,
+          39,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 14,
+      "page": "garments",
+      "cell": 6,
+      "size": [
+        64,
+        58
+      ],
+      "plate": "96172132f665d87397c6ebd26eb786372fcdce957b82befcbccb0902e2732f4d",
+      "mask": "b49a33224bad9f1e644ca7d682678e1a8674e502617808c4aaac55e9642e9a93",
+      "counts": {
+        "outline": 872,
+        "trim": 388,
+        "fixed": 203,
+        "fabric": 457,
+        "skin": 213
+      },
+      "detached": [],
+      "holes": [
+        [
+          16,
+          20,
+          8
+        ],
+        [
+          32,
+          21,
+          6
+        ],
+        [
+          13,
+          25,
+          1
+        ],
+        [
+          10,
+          28,
+          1
+        ],
+        [
+          37,
+          33,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled",
+      "index": 15,
+      "page": "garments",
+      "cell": 7,
+      "size": [
+        64,
+        55
+      ],
+      "plate": "f76a8061177023e3484e419e50cc9aec713c122a3cdcdb4d63fff58f50bfec6b",
+      "mask": "2019443705160a8091969a076fb3bb89633e0414b31a45411393cb022a8421b3",
+      "counts": {
+        "outline": 750,
+        "trim": 450,
+        "fixed": 251,
+        "fabric": 677,
+        "skin": 78
+      },
+      "detached": [],
+      "holes": [
+        [
+          15,
+          18,
+          15
+        ]
+      ]
+    },
+    {
+      "source": "armored",
+      "index": 102,
+      "page": "garments",
+      "cell": 8,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "2bfb1681e0bd77316c6baddb25b852aaae7c135e2f0ca702f3e3f020c4375672",
+      "mask": "289a8e8b5197bc784809e95c2a28995ba285695f8f033b5de3b1eb885aff378b",
+      "counts": {
+        "outline": 875,
+        "fabric": 392,
+        "trim": 124,
+        "fixed": 399,
+        "skin": 69
+      },
+      "detached": [],
+      "holes": [
+        [
+          55,
+          35,
+          16
+        ],
+        [
+          35,
+          39,
+          6
+        ],
+        [
+          29,
+          46,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "armored",
+      "index": 103,
+      "page": "garments",
+      "cell": 9,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "a5c5a711a648db2555aad42358ff67172aacc7c7a2c77e748f86e5c8866fc442",
+      "mask": "e5f7d260162e9decf72cff0cc1947024d736ed3afff0670d0e687c896e85661a",
+      "counts": {
+        "outline": 938,
+        "fabric": 329,
+        "trim": 142,
+        "fixed": 454,
+        "skin": 69
+      },
+      "detached": [],
+      "holes": [
+        [
+          58,
+          35,
+          15
+        ],
+        [
+          36,
+          38,
+          7
+        ],
+        [
+          62,
+          42,
+          1
+        ],
+        [
+          31,
+          45,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "armored",
+      "index": 104,
+      "page": "garments",
+      "cell": 10,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "88acb4da1a6086bdb98be07118f4063d80867112b30df8c972340695fef21d15",
+      "mask": "2a57ea8a6ebe273e197bbcdb23909d0442c218e6f54bea3d6118bd5b64df7fc2",
+      "counts": {
+        "outline": 935,
+        "fabric": 148,
+        "trim": 46,
+        "fixed": 775,
+        "skin": 66
+      },
+      "detached": [],
+      "holes": [
+        [
+          55,
+          35,
+          9
+        ],
+        [
+          58,
+          40,
+          1
+        ],
+        [
+          59,
+          41,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "armored",
+      "index": 105,
+      "page": "garments",
+      "cell": 11,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "9bf6ff13cda10fa289d060a8fe82afb187051dbafc2d8f88c58681d9bb24366b",
+      "mask": "e6f676c7fb317666c891e1bd0259ba366c769910f6312876fc9aefc393197762",
+      "counts": {
+        "outline": 746,
+        "fabric": 278,
+        "fixed": 388,
+        "trim": 96,
+        "skin": 48
+      },
+      "detached": [],
+      "holes": [
+        [
+          53,
+          25,
+          20
+        ],
+        [
+          38,
+          30,
+          9
+        ],
+        [
+          59,
+          32,
+          1
+        ],
+        [
+          34,
+          34,
+          1
+        ],
+        [
+          33,
+          35,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "armored",
+      "index": 106,
+      "page": "garments",
+      "cell": 12,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "0be785551d09b468e141ea8c233a88a8decdac61f50a5b8dfe4be5a19d953988",
+      "mask": "9f8bf94a902eee4be00421246a36d4e8b76aab663e8952a65ce55a942d678d38",
+      "counts": {
+        "outline": 797,
+        "fabric": 285,
+        "trim": 87,
+        "fixed": 359,
+        "skin": 44
+      },
+      "detached": [],
+      "holes": [
+        [
+          53,
+          27,
+          15
+        ],
+        [
+          39,
+          29,
+          11
+        ],
+        [
+          59,
+          32,
+          1
+        ],
+        [
+          34,
+          34,
+          1
+        ],
+        [
+          70,
+          34,
+          1
+        ],
+        [
+          31,
+          36,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "armored",
+      "index": 107,
+      "page": "garments",
+      "cell": 13,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "6f51b1b1404f594c80e5b8404e14394022a3429abe4e0301f8869c5254a38f47",
+      "mask": "fdc6cb226236aea7c72a94a43ed286ba54c14510cf333bbcd474d9f9d1969582",
+      "counts": {
+        "outline": 777,
+        "fabric": 172,
+        "trim": 75,
+        "fixed": 492,
+        "skin": 41
+      },
+      "detached": [],
+      "holes": [
+        [
+          52,
+          27,
+          9
+        ],
+        [
+          37,
+          31,
+          8
+        ],
+        [
+          57,
+          32,
+          2
+        ],
+        [
+          56,
+          31,
+          1
+        ],
+        [
+          69,
+          35,
+          1
+        ],
+        [
+          31,
+          36,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled-horizon",
+      "index": 0,
+      "page": "additions",
+      "cell": 0,
+      "size": [
+        65,
+        55
+      ],
+      "plate": "849ad68cef72317d09fa84a887ff15299354616d8862f1fbf19443364aa502ca",
+      "mask": "dce4254cf40ed0ecd0b2383e83c4ef1914fd57ef2dc292fb6d4b13b78be97255",
+      "counts": {
+        "outline": 884,
+        "hair": 942,
+        "fixed": 269,
+        "skin": 296,
+        "eye": 4
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled-horizon",
+      "index": 1,
+      "page": "additions",
+      "cell": 1,
+      "size": [
+        67,
+        52
+      ],
+      "plate": "155e9bd8e0b0daefccf532c5cb9a869e66a93c187e57a283f0fe059d9ef1c601",
+      "mask": "c214fc2b17e7d7ca72b4152e81d1c659c8c7b18e0fe44725e13094ec3621399b",
+      "counts": {
+        "outline": 871,
+        "hair": 928,
+        "fixed": 299,
+        "skin": 273,
+        "eye": 6
+      },
+      "detached": [],
+      "holes": [
+        [
+          48,
+          28,
+          3
+        ],
+        [
+          49,
+          27,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled-horizon",
+      "index": 2,
+      "page": "additions",
+      "cell": 2,
+      "size": [
+        66,
+        49
+      ],
+      "plate": "c7b436905500c32a3f1b627d6d840d5c74e971899745a02ba788f105597951dd",
+      "mask": "52892505a0b2d36291c46e88e91d8f11999bf02d7b788f464cc5fcd19bab2ed8",
+      "counts": {
+        "outline": 783,
+        "hair": 1147,
+        "fixed": 156,
+        "skin": 280,
+        "eye": 6
+      },
+      "detached": [],
+      "holes": []
+    },
+    {
+      "source": "air-kindled-horizon",
+      "index": 3,
+      "page": "additions",
+      "cell": 3,
+      "size": [
+        67,
+        58
+      ],
+      "plate": "c4f7a89af9877458c60d496be8a4a565334edf092c87fd90f7d5d4a3888227ae",
+      "mask": "737991609101f3fea6f35cba606c05d5df3675428934493e917656bb3fd52eb4",
+      "counts": {
+        "outline": 996,
+        "fixed": 285,
+        "hair": 1174,
+        "skin": 207,
+        "eye": 5
+      },
+      "detached": [],
+      "holes": [
+        [
+          22,
+          21,
+          6
+        ],
+        [
+          60,
+          21,
+          6
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled-horizon",
+      "index": 4,
+      "page": "additions",
+      "cell": 4,
+      "size": [
+        63,
+        50
+      ],
+      "plate": "4c66d3cac2a620277dfa5a40a7f4a04c1b65e0ca4c966c30e1c68d21bb4a940c",
+      "mask": "d32bb90989942eef75b7ee174288fc73a7ba84848509fc834645a9ebbd47c868",
+      "counts": {
+        "outline": 915,
+        "fabric": 246,
+        "fixed": 511,
+        "trim": 359,
+        "skin": 80
+      },
+      "detached": [],
+      "holes": [
+        [
+          13,
+          25,
+          9
+        ],
+        [
+          35,
+          25,
+          4
+        ],
+        [
+          10,
+          31,
+          1
+        ],
+        [
+          9,
+          32,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "air-kindled-horizon",
+      "index": 5,
+      "page": "additions",
+      "cell": 5,
+      "size": [
+        56,
+        51
+      ],
+      "plate": "198317ac34290e2626c8f8f4e3be5a852f0072c6e7eea925da087b4a8afa2e71",
+      "mask": "845405a6b5527d7726cb15387652479ea1cdc929da5a14a70a88f94a4b3e33b1",
+      "counts": {
+        "outline": 686,
+        "trim": 231,
+        "fabric": 156,
+        "fixed": 289,
+        "skin": 49
+      },
+      "detached": [],
+      "holes": [
+        [
+          11,
+          16,
+          10
+        ],
+        [
+          24,
+          14,
+          7
+        ],
+        [
+          7,
+          22,
+          1
+        ]
+      ]
+    }
+  ]
+}

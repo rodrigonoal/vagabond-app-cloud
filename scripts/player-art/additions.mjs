@@ -29,6 +29,12 @@ function pigment(i, u, v, r, g, b) {
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
   if (recipe.purple) {
+    if (id === 'air-kindled') {
+      if (i === 5 && v > .44 && u > .15 && u < .415 && r > 110 && b > r * .8 && g < r * .86) return '3'
+      if (r > 172 && g > r * .8 && b > r * .67) return g > 213 ? 'K' : 'J'
+      if (!head && r > 165 && g >= 70 && g < r * .65 && b < 77) return g < 121 ? 'D' : 'E'
+      if (!head && r > 170 && g >= r * .65 && b < 104) return g > 180 ? 'F' : 'E'
+    }
     if (id === 'harpy') {
       if (head) {
         if (i===2 && u > .67 && v < .57 && r > 165 && g > 131 && b > 110) return g > 208 ? 'K' : 'J'
