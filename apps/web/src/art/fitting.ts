@@ -324,6 +324,7 @@ export const outerLocks: Partial<Record<Origin, Partial<Record<string, number>>>
   goblin: { plaits: 7 },
   'acid-kindled': { swirl: 8 },
   dwarf: { wildWaves: 8 },
+  'water-kindled': { tidePools: 9 },
   'spark-kindled': { bob: 9 },
   grimalkin: { snowCat: 9 },
   draken: { ringlets: 10, bluntBob: 10 },

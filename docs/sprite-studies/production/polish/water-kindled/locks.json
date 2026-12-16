@@ -1,0 +1,11 @@
+{
+  "id": "water-kindled",
+  "stage": "locks",
+  "perFacing": 4473,
+  "paired": 4068,
+  "lights": 756,
+  "joins": 0,
+  "minimumContact": 9,
+  "errors": {},
+  "sha256": "8ff8ee8eec69195fa6055e72b27f0ae2bd4957097432a2e44f4b6c9e58a2803e"
+}
