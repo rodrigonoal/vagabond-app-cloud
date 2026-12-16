@@ -1037,7 +1037,7 @@ for (const ancestry of reviewAncestry?.split(',') ?? [])
     await page.setViewportSize({ width: 1440, height: 1040 })
     await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
   })
-test('builds the five travelers in the portrait editor and places their saved miniatures on the GM map', async ({
+test('builds the five travelers and Liz in the portrait editor and places their saved miniatures on the GM map', async ({
   page,
   context,
 }, info) => {
@@ -1077,10 +1077,13 @@ test('builds the five travelers in the portrait editor and places their saved mi
       await expect(button).toHaveAttribute('aria-pressed', 'true')
     }
     const preview = editor.locator('.look-preview canvas')
-    // These five portraits use the original illustrated garment pigments.
+    // Liz combines ordinary swatches with the two illustrated pieces.
     await openCategory(editor, 'Roupa')
-    await editor.getByRole('group', { name: 'Acabamento' }).getByRole('button', { name: 'Original' }).click()
-    await preview.screenshot({ path: info.outputPath(ancestry + '.png') })
+    const trim = editor.getByRole('group', { name: 'Acabamento' })
+    const custom = 'trimColor' in appearance
+    if (custom) await trim.getByTitle('Cobre', { exact: true }).click()
+    else await trim.getByRole('button', { name: 'Original' }).click()
+    await preview.screenshot({ path: info.outputPath(custom ? 'liz.png' : ancestry + '.png') })
     const saved = await raster(preview)
     await saveMiniature(page)
     await page.reload()
@@ -1127,8 +1130,8 @@ test('builds the five travelers in the portrait editor and places their saved mi
   )
   await page.goto('/#gm')
   const grid = page.locator('.gm-grid')
-  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(19, { timeout: 15000 })
-  for (let i = 0; i < 5; i++)
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(14 + travelers.length, { timeout: 15000 })
+  for (let i = 0; i < travelers.length; i++)
     await expect(grid.locator('[data-token="' + (15 + i) + '"]')).toHaveAttribute('data-facing', 'east')
   await page
     .getByRole('button', { name: 'Restaurar zoom', exact: true })
