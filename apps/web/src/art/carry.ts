@@ -150,6 +150,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   fiend: {
+    lightReach: [19, 19],
     size: 0.93,
     arm: 0.95,
     lead: 3,

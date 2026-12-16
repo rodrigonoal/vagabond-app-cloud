@@ -1,0 +1,11 @@
+{
+  "id": "fiend",
+  "stage": "full",
+  "perFacing": 53676,
+  "paired": 49032,
+  "lights": 9072,
+  "joins": 0,
+  "minimumContact": 37,
+  "errors": {},
+  "sha256": "48eaac8f405a7ec08e4fdf27f85489872c35f240f62d84dafe01e88f8303471c"
+}
