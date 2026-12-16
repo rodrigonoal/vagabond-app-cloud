@@ -414,7 +414,11 @@ for (const ancestry of ['centaur', 'dwarf', 'draken', 'fiend', 'orc']) {
           expect(dye.x).toBeCloseTo(hair.x, 0)
           expect(dye.y).toBeGreaterThan(hair.y)
         }
-        if (category === 'Roupa') await expect(panel.getByRole('button', { name: 'Original' })).toBeVisible()
+        if (category === 'Roupa') {
+          await expect(panel.getByRole('button', { name: 'Original' })).toBeVisible()
+          await panel.locator('[data-field=outfit] button[title^=Laurewind]').click()
+          await expect(panel.getByRole('group', {name:'Cor secundária'})).toBeVisible()
+        }
         if (category === 'Detalhes' && ancestry === 'fiend') await checkHornSamples(editor)
         const overflow = await dialog.evaluate((root) =>
           [root, ...root.querySelectorAll('.MuiDialogContent-root, .look-editor, .look-preview, .look-controls, .look-options, .look-row')]

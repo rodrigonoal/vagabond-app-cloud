@@ -184,13 +184,19 @@ test('spot colors stay on the original fur, scale and gel masks', async () => {
             pixels.push(i)
           }
           counts[skin] = (counts[skin] || 0) + pixels.length
-          assert.ok(pixels.length >= 8)
+          if (ancestry === 'acid-kindled') assert.equal(pixels.length, 16)
+          else assert.ok(pixels.length >= 8)
           footprint ??= pixels
           assert.deepEqual(pixels, footprint, [ancestry, gender, hair, skin].join(' '))
         }
       }
     }
-    for (const [skin, n] of Object.entries(counts)) assert.equal(samples[skin].pixels, n)
+    // The later gel cheek pass moved all eight original motifs off the
+    // shadow edges. Each now exposes all 16 pixels on every skin.
+    if (ancestry === 'acid-kindled') {
+      assert.ok(Object.values(samples).every(sample => sample.pixels === 121))
+      for (const n of Object.values(counts)) assert.equal(n, 8 * 16)
+    } else for (const [skin, n] of Object.entries(counts)) assert.equal(samples[skin].pixels, n)
   }
 })
 

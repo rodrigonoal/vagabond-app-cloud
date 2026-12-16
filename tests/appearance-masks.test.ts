@@ -118,7 +118,8 @@ for (const name of [
         expect(values.has(56)).toBe(true)
       }
       if (armored) {
-        expect(values.has(50) && values.has(56)).toBe(true)
+        // The relaxed Raijin traveling outfit starts at the second fabric shade.
+        expect(values.has(name === 'journey-bodies' && slot === 0 ? 51 : 50) && values.has(56)).toBe(true)
         expect(values.has(63)).toBe(['draken', 'kobold', 'fiend'].includes(owner))
       }
       if (name === 'beards') expect(values.has(58)).toBe(true)

@@ -52,7 +52,7 @@ exports[`reviewed recolor masks for centaur 1`] = `
 {
   "dye": "4fe1c419b2c95194ac06",
   "eyes": "343aea79c797583c77ec",
-  "fabric": "93547099abf61565f8e4",
+  "fabric": "ef4e6121a7212a5fead3",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "d88a53736b1656e240f3",
@@ -220,7 +220,7 @@ exports[`reviewed recolor masks for halfling 1`] = `
 
 exports[`reviewed recolor masks for harpy 1`] = `
 {
-  "dye": "7aaf1f5d4ddbc6ba8dc9",
+  "dye": "aff5db0c3943f05bc8d7",
   "eyes": "6677237c2817453a1b11",
   "fabric": "b88f1e24efe7d2fe704a",
   "lightning": "e3b0c44298fc1c149afb",
@@ -246,10 +246,10 @@ exports[`reviewed recolor masks for journey-bodies 1`] = `
 {
   "dye": "e3b0c44298fc1c149afb",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "2e66415933a7f0dab315",
+  "fabric": "00f6c3227e470af66050",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "f1fa6c4b5ef85eeb76d5",
-  "skin": "2ab3616e1c0b30df69e8",
+  "skin": "def144a47b1a2500040b",
   "spines": "532d23f919574d710838",
 }
 `;
@@ -319,7 +319,7 @@ exports[`reviewed recolor masks for spark-kindled 1`] = `
 {
   "dye": "6569e14548df32f9c573",
   "eyes": "4f918ed6fcfca0d11fea",
-  "fabric": "4cb698aafde7fb03f5c8",
+  "fabric": "c9bfddcf61565652a8f2",
   "lightning": "79d7c18a0baa89d47ea0",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "883254eacb39e85d6c13",

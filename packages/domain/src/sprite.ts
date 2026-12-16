@@ -3,11 +3,11 @@ import { namedRelicBase } from './relic-equipment'
 import { handLoadout } from './gear-actions'
 import type { Decisions } from './choices'
 import type { deriveGear } from './gear'
-import { handLights } from './hand-lights'
 import type { Identity } from './appearance'
 
 const groups = {
-  ...handLights,
+  torch: 'torch torch-basic torch-frigidflame torch-repel-beast torch-sentry',
+  lantern: 'lamp lantern bullseye-lantern hooded-lantern',
   sword: 'longsword shortsword greatsword rapier league-longsword-plus-one',
   axe: 'battleaxe handaxe greataxe',
   knife: 'dagger katar',
@@ -32,7 +32,8 @@ const props = new Map(
 export function heldProp(item: GearItem, kind: 'weapon' | 'instrument' | 'focus' | 'light', hands = 1): Prop {
   const prop = props.get(namedRelicBase(item.id) ?? item.id)
   if (prop) return prop
-  if (kind === 'light') return 'lantern'
+  // Smaller handheld flames and sunrods share the upright grip.
+  if (kind === 'light') return 'torch'
   if (kind !== 'weapon') return kind
   const w = item.weapon
   if (w?.ammo === 'bolts') return 'crossbow'

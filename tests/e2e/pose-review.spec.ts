@@ -22,7 +22,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
     const saved: string[] = []
     const prototype = ancestry === 'harpy' && !!process.env.VAGABOND_PERCH
     const poses = ['', 'longsword', 'longsword/shield', 'greatsword', 'longbow', 'staff', 'torch-basic', 'hooded-lantern', 'crossbow']
-    if (prototype) { board.columns = 11; board.rows = 7 }
+    if (prototype) { board.columns = 11; board.rows = 10 }
     const looks = prototype ? poses.flatMap((kit) => [kit, kit]) : reference
       ? (Array(6).fill('') as string[])
       : [
@@ -36,6 +36,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           'spear',
         ]
     if (expanded) looks.fill('', 0, 4)
+    const cuff = !!process.env.VAGABOND_CUFF && (ancestry === 'goblin' || ancestry === 'grimalkin')
     for (const [i, kit] of looks.entries()) {
       const gender = reference || i % 2 ? ('feminine' as const) : ('masculine' as const)
       const base = { ancestry, gender }
@@ -76,6 +77,10 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           hand: k ? 'left' : 'right',
           grip: items.length === 2 || item === 'staff' ? '1h' : '2h',
         })),
+      }
+      if (cuff) choices.appearance = {
+        ...defaults, hair: additions![0], outfit: ancestry === 'grimalkin' ? 'laurewind' : additions![2],
+        fabric: 'rose', trimColor: 'ice',
       }
       if (prototype) {
         choices.appearance = { ...defaults, outfit: 'laurewind' }
@@ -210,7 +215,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           id,
           heroId: id,
           x: 1 + (prototype ? Math.floor(i / 2) : i),
-          y: 2 + side + (prototype ? (i % 2) * 2 : 0),
+          y: 2 + (prototype ? side * 2 + (i % 2) * 4 : side),
           name: '',
           facing,
           kind: 'hero',
@@ -222,6 +227,9 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
     await page.evaluate(
       ({ key, value }) => {
         localStorage.setItem(key, value)
+        localStorage.setItem('vagabond-gm-presentation-settings', JSON.stringify({
+          names: false, heroHealth: false, healthBars: false,
+        }))
         localStorage.setItem(
           'vagabond-gm-map-labels',
           JSON.stringify({ health: false, conditions: false, names: false }),
@@ -238,6 +246,21 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
       .first()
       .evaluate((e: HTMLElement) => e.click())
     await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
+    if (prototype) {
+      const expected = await canvases.evaluateAll((list: HTMLCanvasElement[]) => list.map(c => c.toDataURL()).sort())
+      const opening = context.waitForEvent('page')
+      await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()
+      const audience = await opening
+      const grid = audience.locator('.gm-grid')
+      const sprites = grid.locator('canvas.pixel-sprite')
+      for (const display of ['tactical', 'diorama']) {
+        if (display === 'diorama') await page.getByRole('button', { name: 'Diorama', exact: true }).click()
+        await expect(sprites).toHaveCount(expected.length)
+        await expect.poll(() => sprites.evaluateAll((list: HTMLCanvasElement[], matches) =>
+          list.map(c => c.toDataURL()).sort().every((url, i) => matches[i] === url), expected)).toBe(true)
+        await grid.screenshot({path: info.outputPath(ancestry, display + '.png')})
+      }
+    }
     const result = await canvases.evaluateAll((sprites: HTMLCanvasElement[]) =>
       sprites.map((canvas) => {
         const id = Number(canvas.closest('[data-token]')!.getAttribute('data-token'))
