@@ -335,6 +335,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   grimalkin: {
+    lightReach: [18, 18],
     size: 0.91,
     arm: 0.94,
     lead: 1,

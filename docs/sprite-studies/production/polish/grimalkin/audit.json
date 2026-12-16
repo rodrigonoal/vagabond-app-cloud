@@ -1,0 +1,11 @@
+{
+  "id": "grimalkin",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 28,
+  "errors": {},
+  "sha256": "a55ca2167245c4db63ef4e08f3ac9beac3b2e326982a7184eb253f8adb661c76"
+}
