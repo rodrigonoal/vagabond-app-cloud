@@ -1,0 +1,11 @@
+{
+  "id": "spark-kindled",
+  "stage": "audit",
+  "perFacing": 10187,
+  "paired": 8379,
+  "lights": 1596,
+  "joins": 744,
+  "minimumContact": 12,
+  "errors": {},
+  "sha256": "1067be10c934eae7d6bcfa56b67c53738ce4cb8e0d627c050ec05b2f5d7f270c"
+}

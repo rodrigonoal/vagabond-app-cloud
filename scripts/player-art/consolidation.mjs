@@ -111,6 +111,16 @@ function inspect(p, litHands) {
     if (!count) issue('detached sleeve', p)
     record.minimumContact = Math.min(record.minimumContact, count)
   }
+  if (p.both && api.stances[id].rest) {
+    if (grips.length !== 1 || cuffs.length !== 1) issue('expected one carrying arm', p)
+    if (stage === 'rest') {
+      // A stale left slot must never appear beside a mechanically two-handed item.
+      const blocked = render({ ...p, left: 'shield' })
+      if (blocked.some((ink, i) => ink !== west[i])) issue('extra off hand', p)
+      const normal = render({ ...p, both: false })
+      if (normal.every((ink, i) => ink === west[i])) issue('large pose indistinguishable', p)
+    }
+  }
   if (grips.length === 2) {
     const [[a,b],[c,d]] = grips
     if (Math.hypot(a-c,b-d) < 6) issue('merged grips', p)
@@ -169,9 +179,10 @@ for (const gender of ['masculine', 'feminine']) {
   if (stage === 'joins') continue
   for (const [i, outfit] of o.outfit.entries()) {
     for (const [j, kit] of kits.entries()) {
+      if (stage === 'rest' && !kit.both) continue
       if (!isMainThread && j%shards !== workerData) continue
       const lamps = ['right','left'].filter(k=>isLight(kit[k]))
-      const cuts = stage === 'full' ? o.hair : [o.hair[(j+i)%o.hair.length]]
+      const cuts = stage === 'full' || stage === 'rest' ? o.hair : [o.hair[(j+i)%o.hair.length]]
       for (const [h,hair] of cuts.entries()) {
         const appearance = contrast(gender,i+j+h,hair,outfit)
         const p = {...b, appearance, ...kit}
@@ -185,7 +196,7 @@ for (const gender of ['masculine', 'feminine']) {
       }
     }
   }
-  if (!isMainThread) continue
+  if (!isMainThread || stage === 'rest') continue
   const spread = []
   for (let k=0;k<all.length;k+=20) spread.push(all.slice(k,k+20))
   sheet(id+'/pairs-'+gender,pad(spread,20))

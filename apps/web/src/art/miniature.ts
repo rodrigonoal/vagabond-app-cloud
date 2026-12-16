@@ -444,6 +444,11 @@ function features(
 export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean | 'outfit' = false) {
   const headOnly = sample === true
   const { id, feminine, options, additions } = catalog(p)
+  // A large item reserves both hands in the loadout. Keep the relaxed
+  // off arm painted on the body while carrying it beside the torso.
+  const loadout = p
+  const resting = p.both && p.right && stances[id].rest
+  if (resting) p = { ...p, both: false, left: undefined }
   const tiles = plates[id],
     collection = collections[id]
   const a = normalizeAppearance(p)
@@ -691,7 +696,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
     if (sample !== 'outfit' && (p.left || p.right))
-      carry(birdPaint, p, pose, b, a.outfit, id, stances[id], 'primaries')
+      carry(birdPaint, loadout, pose, b, a.outfit, id, stances[id], 'primaries')
     avian.draw(pose, birdPaint, sample === 'outfit')
     if (sample === 'outfit') return
   }
@@ -774,10 +779,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   equipmentPass = true
   if (!headOnly) {
     const stance = stances[id]
-    const lightPaint = stance.lightReach && (p.left === 'torch' || p.right === 'torch')
+    const lightPaint = resting || stance.lightReach && (p.left === 'torch' || p.right === 'torch')
       ? painter(b, pigments, (i, j) => behindFace(i, j, true))
       : undefined
-    carry(birdPaint, p, pose, b, a.outfit, id, stance, avian ? 'grip' : undefined, lightPaint)
+    carry(birdPaint, loadout, pose, b, a.outfit, id, stance, avian ? 'grip' : undefined, lightPaint)
   }
 }
 

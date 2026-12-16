@@ -1,6 +1,7 @@
 import { api } from './sprite-render.mjs'
 const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sleeve: 7 }
 export function audit(p) {
+  const carried = p.both && p.right && api.stances?.[p.ancestry]?.rest
   const errors = new Set(),
     top = new Uint8Array(96 * api.portraitHeight),
     hands = new Set(),
@@ -49,7 +50,7 @@ export function audit(p) {
       const n = (y + api.headroom) * 96 + x
       if (p.ancestry === 'centaur' || p.ancestry === 'harpy') {
         if (layer === 1 && index >= 55 && index <= 57) {
-          if (p.ancestry === 'harpy' && (p.both || (p.left && p.right))) errors.add('resting hand under grip')
+          if (p.ancestry === 'harpy' && !carried && (p.both || (p.left && p.right))) errors.add('resting hand under grip')
           hands.add(n)
         }
         if (layer === 2 && hands.has(n)) errors.add('hair over hand')
@@ -169,7 +170,7 @@ export function audit(p) {
       )
     )
       errors.add('mouth gap')
-    if (grips.length !== (p.both ? 2 : Number(!!p.right) + Number(!!p.left))) errors.add('unsupported grip')
+    if (grips.length !== (carried ? 1 : p.both ? 2 : Number(!!p.right) + Number(!!p.left))) errors.add('unsupported grip')
     const expected = { ...api.catalog(p).defaults, ...p.appearance }
     // Frozen portraits without a trim selection must still reproduce their original pigments.
     if ('outfit' in p.appearance && !('trimColor' in p.appearance)) delete expected.trimColor

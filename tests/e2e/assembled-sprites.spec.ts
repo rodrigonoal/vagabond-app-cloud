@@ -17,6 +17,8 @@ for (const ancestry of process.env.VAGABOND_ASSEMBLY?.split(',') ?? []) {
       columns: 12, rows: 11, heroIds: [], tokens: [], enemies: [], surface: 'stone',
       lighting: {profile:'cavern',level:'atmospheric',ambient:'dark'},
     })
+    const rest = !!process.env.VAGABOND_REST
+    const equipment = ['greatsword','greataxe','maul','spear','staff','longbow','crossbow','greatshield','greatclub','longsword']
     let draft: Decisions = initialDecisions
     for (const [g,gender] of (['masculine','feminine'] as const).entries()) {
       const base = {ancestry,gender}
@@ -43,10 +45,22 @@ for (const ancestry of process.env.VAGABOND_ASSEMBLY?.split(',') ?? []) {
           weapons: choice === 0 && !checkSleeve ? [] : [{item:other,copy:1,hand:hand==='left'?'right':'left',grip:'1h'}],
           heldLights:{[hand]:item},
         }
+        if (rest) {
+          const large = equipment[j]
+          state.purchases = [{id:large,quantity:1}]
+          state.weapons = [{item:large,copy:1,hand:'right',grip:j===9?'1h':'2h'}]
+          delete state.heldLights
+        }
         if (!j && !g) draft = state
         const sheet = deriveCharacter(state)
-        expect(sheet.sprite[hand]).toBe(item === 'torch-basic' ? 'torch' : 'lantern')
-        if (checkSleeve) expect(sheet.sprite.left).toBe('spear')
+        if (rest) {
+          expect(sheet.sprite.both, equipment[j]).toBe(j!==9)
+          expect(sheet.sprite.left).toBeUndefined()
+          expect(sheet.sprite.right).toBe(['sword','axe','hammer','spear','staff','bow','crossbow','shield','club','sword'][j])
+        } else {
+          expect(sheet.sprite[hand]).toBe(item === 'torch-basic' ? 'torch' : 'lantern')
+          if (checkSleeve) expect(sheet.sprite.left).toBe('spear')
+        }
         const id = table.heroes.length + 1
         table.heroes.push({
           id, name:'Review '+id, ancestry, heroClass:'hunter',notes:'',archived:false,
@@ -61,7 +75,7 @@ for (const ancestry of process.env.VAGABOND_ASSEMBLY?.split(',') ?? []) {
           }
           board.tokens.push({
             id:board.tokens.length+1,heroId:id+side,x:1+j,y:2+side*2+g*4,name:'',facing,
-            kind:'hero',color:'blue',symbol:'initials',lights:[{id:item,slot:hand,on}],
+            kind:'hero',color:'blue',symbol:'initials',lights:rest?[]:[{id:item,slot:hand,on}],
           })
         }
       }
@@ -101,7 +115,7 @@ for (const ancestry of process.env.VAGABOND_ASSEMBLY?.split(',') ?? []) {
       expect(actual[1]===saved).toBe(true)
       if (version === 'after') {
         for(let i=1;i<=40;i+=4) expect(actual[i]!==actual[i+2]).toBe(true)
-        await expect(grid.locator('[data-hand-x]')).toHaveCount(20)
+        await expect(grid.locator('[data-hand-x]')).toHaveCount(rest ? 0 : 20)
         await expect.poll(async()=> {
           const publicPixels=await grid.locator('canvas.pixel-sprite').evaluateAll(raster)
           return Object.keys(actual).every(id=>publicPixels[id]===actual[id])

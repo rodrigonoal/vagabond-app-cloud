@@ -63,6 +63,7 @@ sockets.set(52, [
   [8, 14],
 ])
 type Stance = {
+  rest?: [sleeve: number, reach: number, raise: number]
   sleeve?: number
   farReach?: Point
   lightReach?: Point
@@ -529,6 +530,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'spark-kindled': {
+    rest: [1, 7, 1],
+    lampBottom: 89,
+    lightReach: [18, 17],
+    lightDrop: 3,
     size: 0.93,
     arm: 0.87,
     lead: 3,
@@ -574,6 +579,14 @@ export const stances: Record<Origin, Stance> = {
 // The upright views use their painted shaft. Widths here are native delivery
 // widths. Height always follows the illustration's aspect ratio.
 type Single = [plate: number, width: number, socketX: number, socketY: number, near: number, far: number]
+type RestingProp = [slot: number, width: number, x: number, y: number]
+const resting: Partial<Record<Prop, RestingProp>> = {
+  sword: [9, 32, .50, .85], axe: [2, 41, .5, .65], hammer: [3, 39, .50, .63],
+  spear: [5, 18, .50, .70], staff: [4, 29, .50, .68], club: [8, 29, .50, .77],
+  bow: [6, 26, .79, .54], crossbow: [10, 43, .23, .55], gun: [11, 40, .18, .72],
+  shield: [7, 37, .5, .5], focus: [16, 29, .44, .77], instrument: [21, 33, .58, .72],
+  sling: [20, 33, .76, .53],
+}
 const singles: Record<Prop, Single> = {
   torch: [30, 17, .48, .77, 0, 4],
   lantern: [31, 19, .5, .08, 12, 13],
@@ -733,6 +746,29 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
         draw(back, left, top, w, h, 0, 0, 0, mirrored)
       }
       return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
+    }
+    if (p.both && p.right && stance.rest) {
+      const item = p.right
+      const [slot, width, u, v] = resting[item] ?? singles[item]
+      const tile = upright[slot]
+      const reverse = item === 'crossbow' || item === 'gun'
+      const w = Math.round(width * size)
+      const h = Math.round(w * tile.length / tile[0].length)
+      const [index, reach, raise] = stance.rest
+      const dx = Math.round(w * (reverse ? 1 - u : u))
+      const dy = Math.round(h * v)
+      const aim = near.x - reach - (item === 'axe' || item === 'hammer' ? 2 : 0)
+      const x = clamp(aim - dx, 1, 95 - w)
+      const y = clamp(near.y - raise - dy, -20, 92 - h)
+      const point: Point = [x + dx, y + dy]
+      const close = hand(index, point, true)
+      if (wingPass === 'primaries') return
+      b.layer?.('equipment')
+      const paint = lightPaint ?? draw
+      paint(tile, x, y, w, h, 0, 0, 0, reverse)
+      b.grips?.([point])
+      if (item !== 'shield') close()
+      return
     }
     const pair = p.both && p.right
     const hold = pair && braces[pair]
