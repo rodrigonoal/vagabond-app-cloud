@@ -65,6 +65,29 @@ for (const id of ancestryIds) test('wardrobe, materials, saves and review • ' 
   for(const [name,hash] of Object.entries(evidence.images))assert.equal(sha(read(join(dir,name))),hash,name)
 })
 
+test('new Acid Kindled cheek spots keep the same footprint and avoid the eyes on every skin', async () => {
+  const { render } = await import('../sprite-render.mjs')
+  for (const gender of ['masculine','feminine']) {
+    const base = {ancestry:'acid-kindled', gender}
+    const { defaults, options, additions } = api.catalog(base)
+    for (const hair of additions.slice(0,2)) {
+      let footprint
+      for (const skin of options.skin) {
+        const sample = detail => render({...base, appearance:{...defaults, skin, hair, detail}})
+        const plain = sample('plain'), spots = sample('spots'), changed = []
+        for (let i=0; i<plain.length; i++) {
+          if (plain[i]===spots[i]) continue
+          assert.equal(plain[i],parseInt(api.palette[skin][1].slice(1),16))
+          changed.push(i)
+        }
+        assert.equal(changed.length,16)
+        footprint ??= changed
+        assert.deepEqual(changed,footprint)
+      }
+    }
+  }
+})
+
 test('the cowl and overskirt cannot tint either Harpy talon', async () => {
   const { render } = await import('../sprite-render.mjs')
   for (const [gender, expected] of [['masculine', 95], ['feminine', 93]]) {

@@ -692,7 +692,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     }
     bodyPass = true
     if (suit && outfitTile) {
-      drawBody(garment(outfitTile), suit.x, foot + 1, outfitTile[0].length, outfitTile.length, 0, 0, 1)
+      drawBody(garment(outfitTile), suit.x, foot, outfitTile[0].length, outfitTile.length, 0, 0, 1)
     } else if (!clothes && weight < 0) {
       if (bird || id === 'acid-kindled') drawBody(garment(tiles[8 + slot]), 0, 30, 96, 62, 0, 0, 0)
       else drawBody(garment(tailless ? withoutTail[slot] : tiles[8 + slot]), center, foot, span, h, 0, 0.5, 1)

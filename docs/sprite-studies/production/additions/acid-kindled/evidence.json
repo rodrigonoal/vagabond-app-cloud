@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 56,
+  "combinations": 6720,
+  "colors": {
+    "renders": 20576,
+    "changedPixels": 21181167
+  },
+  "notes": "Added the block and globule formations, twin pools and trailing droplets. A first pass detached the raised far sleeve from the dojoFoam shoulder. Corrected the mask and anchor. The sash crease at 34–35,26 now takes shadow trim rather than brown. The hood and waistband on scoutHood stay independent of the buckles and satchel. Both retain paired jelly feet. Confirmed both facings and all looks in the editor and GM. The cheek pattern covers exactly 16 midtone pixels on all eight skins. Corrected the ground origin of the new cropped outfits by one pixel to account for the final outline.",
+  "masters": {
+    "acid-kindled-horizon": [
+      "7ade338ca32de43051394cbe31fbf6289106bd4efe1c402934e2878cf27490e6",
+      "78c0a2c9c4bfd9b043f3efbce9344807353fe2d6bd52502b9e69d9a7b0c46e5c"
+    ]
+  },
+  "recipeDigest": "dad477b458611a34f47a3e1b3463d8a75df267e2a7fa9f526769f38509cbeaa8",
+  "images": {
+    "comparison.png": "3d88b5238aae66cd24d287046207d41a40c6409faae33da70f3578a7e5e43f4e",
+    "raw.png": "a9f2806936f715a44361ca922e9dc9e78cd726b2a2b57aedde81cc1b667f56eb",
+    "joins.png": "3bc5f55205571d411c35d44ef9ca26fcb2df6fc21e986a473ecdffd3a039f536",
+    "details.png": "f228f8c7cb464ef47a3c168047294c83073aa15245aec930c59cd87ff5774747",
+    "fitting.png": "5816cfff41566ab764d25d6adbc048b28412eea64951155baae65521ec28e8b6",
+    "gm.png": "7049bd352490db73d0f438a098cda878cc73075b5dd9a8dfff11da709ac12804",
+    "editor-0.png": "15c73391055378fc200653534873fc1d473a2141cc0dc462982fbde5f566b967",
+    "editor-1.png": "cb28f6d12e7941f499dd48d7a2919b6cb0256c4324b44e9c0ab35d289c7ff1c9",
+    "portrait-0.png": "f27fa634b4f8dabc384869430829d3622cc41acfc41625059fd90ef303654334",
+    "portrait-1.png": "76657849fddd84d96ded02135fd900983fedc17e5e98a77a732beb66260250b4",
+    "portrait-2.png": "b71b89282c77425b61b034c7d0378b10443cf30ac9f8a35e857f0985ce246257",
+    "portrait-3.png": "dc919fa4f33f56ca81839956c7f7545a3c016c524f147b8ed11a426f2c81e8be",
+    "portrait-4.png": "15ca2c26ac1d039ed55b8fc057574e3aefd98ffa27fe77f70a77115a4f7b5a60",
+    "portrait-5.png": "0004dcaac7fe64c5408d05b5ad79a02483be8c84d0de40bd210a025070f9fbcb",
+    "portrait-6.png": "79a95e1ef3891d58466fa345b1adb24526f014ce9703f47a851eaf0f05cf1d7b",
+    "portrait-7.png": "fed6f1b72d0da2a66553c070702372c6752a2d68c28bd204cc2936a368574451",
+    "additions-masks.png": "c4d86d3dcb7700335453dc8ed009308b75cec00339e2debb64aab48100fa9f34",
+    "contrast.png": "e266f4674aa6c99d4c55056a52b97bff4153066711573f752c8ead5bc23342e9",
+    "tavern.png": "75f0f5ffd55c78884fd9dd8ba9210b31330722db7480d36e0ab7694851afa50f",
+    "field.png": "89bb09b52e60387c40aba96b5ef74d7e7f2dde0609acbb682952d5a97e9a7057",
+    "cave.png": "7a2fd803f355bee69d67868f68cb01370c9f3c95823210a45fae07bffeee464a"
+  }
+}

@@ -69,7 +69,7 @@ export function fitHead(pose: Pose, fit: HeadFit, tile: Tile) {
 
 export function hideCuff(suit: Suit, tile: Tile, x: number, y: number, near: boolean, far: boolean) {
   const u = x - suit.x
-  const v = y - (92 - tile.length)
+  const v = y - (91 - tile.length)
   const l = v - suit.left[0], r = v - suit.right[0]
   return (near && l >= 0 && u <= suit.left[l + 1]) || (far && r >= 0 && u >= suit.right[r + 1] && u < (suit.edge?.[r] ?? Infinity))
 }

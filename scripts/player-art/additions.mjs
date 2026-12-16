@@ -36,6 +36,17 @@ function pigment(i, u, v, r, g, b) {
       if (head && g < 75) return '0'
       if (i === 4 && v < .38 && r > 151 && g > 91 && b < 140) return 'F'
     }
+    if (id === 'acid-kindled') {
+      if (i===4 && v > .34 && v < .79 && u > .19 && u < .79 && r > 124 && g < r * .64 && b < 94) return g > 110 ? 'E' : 'D'
+      if (i===5 && v >= .4 && v < .57 && u > .28 && u < .65 && g > b * 1.28 && g > 52 && g >= r * .96) return g > 139 ? 'q' : 'o'
+      if (head && r > 165 && g > 127 && b < 94 && g < r * .93) return 's'
+      if (r > 175 && g > 190 && b > 133 && g > r * .93) return 'K'
+      if (g > b * 1.28 && g > 52 && g >= r * .96) return g > 230 ? 'v' : g > 156 ? 'u' : 't'
+      if (head) return r > 101 && g < r * .8 ? 'g' : '0'
+      if (r > 170 && g > 154 && b > 119) return 'J'
+      if (r > 69 && g > 42 && r > g * 1.23 && b >= g * .63 && b > 52) return r > 175 ? 'h' : r > 132 ? 'g' : 'f'
+      if (i===5 && v > .40 && r > 145 && g > 110 && b < 120) return '9'
+    }
     if (r > 142 && g > 161 && b > r * .79 && b > g * .65) return g > 224 ? 'K' : g > 181 ? 'O' : 'N'
     if (g > 53 && g > b * 1.33 && g >= r * .95) return g > 221 ? 'v' : g > 154 ? 'u' : 't'
     if (head) {
