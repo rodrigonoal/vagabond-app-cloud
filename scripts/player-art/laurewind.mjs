@@ -25,6 +25,11 @@ const files = []
 // swatch bank only for these two plates. Metal and leather stay fixed.
 function pigment(i,u,v,r,g,b) {
   if (r < 50 && g < 51 && b < 84) return '0'
+  if (id === 'kobold') {
+    if (g > b * 1.28 && g > 58 && g > r * .93) return g > 222 ? 'v' : g > 146 ? 'u' : 't'
+    if ((i === 2 || u > .55) && r > 79 && r > g * 1.7 && b > g * 1.2 && b > r * .4)
+      return r > 218 ? '@' : '!'
+  }
   // A lime underpaint isolates the translucent hands and bare feet.
   if (id === 'water-kindled' && g > 49 && g > b * 1.33 && g >= r * .93)
     return g > 224 && r > 220 ? 'v' : g > 146 ? 'u' : 't'
@@ -72,11 +77,11 @@ for(const [i,runs] of Object.entries(recipe.keys??{})){
   }
   files[i]=rows.join('\n')
 }
-assert.equal(files.length,2)
+assert.equal(files.length,id === 'kobold' ? 3 : 2)
 check(files)
 const board=new PNG({width:192,height:84})
 board.data.fill(0)
-for(const [i,tile] of files.entries()){
+for(const [i,tile] of files.slice(0,2).entries()){
   const pic=raster(tile)
   assert.ok(pic.width<=94 && pic.height<=84)
   PNG.bitblt(pic,board,0,0,pic.width,pic.height,i*96+Math.floor((96-pic.width)/2),84-pic.height-2)

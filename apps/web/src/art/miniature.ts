@@ -678,6 +678,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   }
   b.layer?.('body')
   if (!headOnly) {
+    if (suit?.tailRoot && travel?.tailRoot && (p.both || p.left)) {
+      // The short tail root sits behind the workshop smock's resting cuff.
+      const root = travel.tailRoot
+      draw(root, suit.tailRoot[0], suit.tailRoot[1], root[0].length, root.length, 0, 0, 0)
+    }
     if (suit?.tail && !tailless) {
       const plume = more!.tiles[feminine ? 15 : 14]
       draw(plume, suit.tail[0], suit.tail[1], plume[0].length, plume.length, 0, 0, 0)

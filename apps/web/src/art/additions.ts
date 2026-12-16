@@ -26,6 +26,7 @@ interface Suit {
   // Stop before a tail or other feature beyond the relaxed fingers.
   edge?: number[]
   tail?: Point
+  tailRoot?: Point
 }
 interface Sheet {
   heads: HeadFit[]
@@ -62,7 +63,7 @@ export function laurewindPlates(decode: (s: string) => Tile[], register: (id: Or
     let tiles = loaded.get(id)
     if (!tiles) {
       tiles = decode(sheet.plates)
-      for (const [index, tile] of tiles.entries()) {
+      for (const [index, tile] of tiles.slice(0, 2).entries()) {
         for (const row of tile) {
           for (let x = 0; x < row.length; x++) {
             const key = row[x]
@@ -74,7 +75,7 @@ export function laurewindPlates(decode: (s: string) => Tile[], register: (id: Or
       loaded.set(id, tiles)
     }
     const i = Number(feminine)
-    return { suit: sheet.suits[i], tile: tiles[i] }
+    return { suit: sheet.suits[i], tile: tiles[i], tailRoot: tiles[2] }
   }
 }
 

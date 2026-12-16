@@ -1,0 +1,45 @@
+{
+  "id": "kobold",
+  "why": "Tun’s workshop smock has a short double-layer tab and a Y-shaped leather load harness carrying a roll of hide at the waist. The open hem clears the tail. The previous garments use a long apron, a scarf, a diagonal shoulder strap or padded armor.",
+  "feature": "Workshop tunic",
+  "god": "The Servant",
+  "notes": "Filled the gap beneath the lifted wrist with the illustrated fold. The shorter root draft left a broken rim. Traced the scales and their shadow back to the skin palette, and the two sleeves to their shoulder seam. Checked the roll against the hip and the tips of the fins in both orientations with the art director.",
+  "masters": {
+    "kobold-laurewind": [
+      "05539d1c5b02345f2d6dfc5f3765ba91de43ce476eca4af0c484972d66507b0f",
+      "001c4f30679f682aa46685afbd9aaf1b82a57c8c68a966a78f7bd25d9d3e2a42"
+    ],
+    "kobold-laurewind-fold": [
+      "f651d673a92a43869c45b0ece2c46ceeb410d98610862af10e11aecb3fec3e5e",
+      "db9517879ee8bb72eb446adf3715881b1cb93c190f855dc7a687c7c3eb7f7f39"
+    ]
+  },
+  "recipeDigest": "907ba4a3e880ecee1e4344c5da562e3bcf7f264646358d1cd1111486dbafeb22",
+  "images": {
+    "bodies.png": "ad0baf32e465f76c5d13ba598536ff378496a982ffe77ec93d2e732560716f3e",
+    "screen.png": "a3583f9d7559081d5f5358551c7e9287a33dfc0ca82f9bb41dfc6a33a5917b9a",
+    "joins.png": "aca4d330ab56eb24f9d4f57ee5daa900389cef85f729d31d9c75769715a7e158",
+    "map.png": "c1cbbfeeabc759766c5bff8b326774945dbb5cbc8f3b3d9718960ec0a16f5d93",
+    "editor.png": "86b8a5b4d8fb3f9fd37cce60869eaa72a21e08fbaf9fdd4daf94eae0f557a5e3",
+    "raw.png": "c771b0aa26450882c6634b66f9d69d387df437b7385f597b16d4a017e29c8e81",
+    "fitting.png": "26fe492c6040febb81049ab1a75fc94cffda9a8b128386df4c81aa55544ca745",
+    "details.png": "6f4e4793d6593530236e8a17780dbb90c8cd9e6147075919be6d5812b9894cda",
+    "swatches.png": "7ae5afd5317f9bd9b3814ee3b1cb60c4568036395b0609ab36d91071786178e0",
+    "gm.png": "d856569e1b3ccc1e36ae66ca0ba2c40488e8d316955ee75d1616382a1b02394a",
+    "dyes-0.png": "38ced2c72ed76b0198472359d4fc08261416f3bf214120e15b3b757df8fcaf8a",
+    "dyes-1.png": "9f44662fcdd9375f4434b5b31238db5f3c487a766b79a1181b0c1d01268a0f45",
+    "editor-0.png": "6d7c1801114b6d546ed783632ba36d83ad0a6b345688417151c4049aa752bd4b",
+    "editor-1.png": "23e67785c304998be6b6db54dd2b17d115eb836e8e8fb49d4c86f54142ceb264",
+    "portrait-0.png": "eca3bc2f93e40a2218903bed41b5583b14a1636ed3de99fa3ace772cc31ce6d1",
+    "portrait-1.png": "ba667fb6b39bb37b8746216e4899994be0c35a85c59206d07120a715cede335e",
+    "portrait-2.png": "9eee9f3e41cfcb7a1f57ab2447235932c0fe453760b4deea0a5bb74415d7b935",
+    "portrait-3.png": "24ca74b39c042d30f0b303875b3ad468c7976169d3ea7f19c008d00a03c445ec",
+    "portrait-4.png": "25879957cc1b9414ddacca14cb2bc6b1a7b795298cbdfddf9aac3226ca8fd440",
+    "portrait-5.png": "a3f4b91124e0b9765cea06ae8688ad472eb8789fbde0925f2fd05871c0ea445f",
+    "portrait-6.png": "54483d6f83ae8bfa73bd2aaa33e5b3d255f00c59fe4476e2ebefe3d55624aa19",
+    "portrait-7.png": "078a0652d35aa7ad7e0883ff9a702b05afeef322390846bff96305a737368eaa",
+    "tavern.png": "eef45c10b111b76701c783b08188220369e4d884f3bb421de8606dd4242cb753",
+    "field.png": "3dcc6452c5a220aebbb029810f073e03b43f739da355e8cb293293eebef98cee",
+    "cave.png": "ef5a71dfd6c933e92daad9aeba9b26411964617bc7a031cee3b44f0666012cad"
+  }
+}
