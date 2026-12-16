@@ -6,7 +6,7 @@
     "renders": 21476,
     "changedPixels": 6851418
   },
-  "notes": "Matched the original single-eye face and extended the hair dye into the shaved temple of fan. Registered each earring at the lower lobe and split the flowing locks behind the collar. Checked mask boundaries at the poncho, wrap and divided skirt. Both facings preserve the eye and separate the hair from the ear. The final one-pixel outer contour now ends on baseline 91 like the existing outfits.",
+  "notes": "Matched the original single-eye face and extended the hair dye into the shaved temple of fan. Registered each earring at the lower lobe and split the flowing locks behind the collar. Checked mask boundaries at the poncho, wrap and divided skirt. Both facings preserve the eye and separate the hair from the ear. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
   "masters": {
     "elf-horizon": [
       "551637fe44d8bc02d07e8f9ed3716fdf88340df9399e0d43eab40ebee0fd8494",
@@ -17,10 +17,10 @@
   "images": {
     "comparison.png": "a82c9566666294fb0216fa385c92253c55e9afca8803adf21303aee1dc37cce7",
     "raw.png": "72fdf4ac342829e7aeca08b9b41dc51097a50c0eacfc76db9e37dccd5ac5e80b",
-    "joins.png": "ad8084260a3fea0c5d942dc5e5934de4a1550db70687378a5444faaeccc2d4d9",
+    "joins.png": "a6353d52afa62e8a3ef01d837e53725c24dda35c1f47aa06c06d0fe15b74ced2",
     "details.png": "dc6d2ef0e892168df45947b3d30888e9a55ee30c4b2ae211598c92f6c8ae1a63",
-    "fitting.png": "1f9387221654d0abe307cee318dd0342a1d2e169a5775d45c87d2efd0899da81",
-    "gm.png": "4c9771559e88df5b5aa842ada02e870b5adc0414d6cda7aacb3e19f49f3cefcf",
+    "fitting.png": "f13a1950b37417f02f68a47e6a7dc1a746633c79191e5051c11ebea233fb6f51",
+    "gm.png": "265d8c1066f232f36d33e4bbc4cc43e092f287e62d187bcfbbf534e815f07ef1",
     "editor-0.png": "cf2c0b9defa552fc3ea97ac52e5437688cb271e7b311e17fc29b19ded92008b2",
     "editor-1.png": "799a23810245fdc929dd0c04b8555ced329e59c7e47a34d20e92bf1f8f655800",
     "portrait-0.png": "79725fc6c5f0c31f71fd8cc65b3719017d633f33f4cc8cd4bc26e4fb4a5867bf",
@@ -30,7 +30,7 @@
     "portrait-4.png": "e31fee76596e6686f29d6d3d32aa4d0b41d0744da737575ee2d9f7af93b73ff0",
     "portrait-5.png": "61e8d726eef77df0d108469c446e8116ddafb999c257debe21158b79b023f950",
     "portrait-6.png": "10976ad0cc2aff85fd2a459f85023f8563229e89c9f95e320a20e008b0222ab5",
-    "portrait-7.png": "16867bccf76ac6ae7bb7bac55d01f5c37013daed841eedca4a690d69a71cc80b",
+    "portrait-7.png": "a67b3a5f0e3f2b2dc30130228749337666b484d75387e9ad8080d28a8a820b6b",
     "additions-masks.png": "1958dac60d380aa181753980522c00c22f9187998a37dc295c0996594017b9d3",
     "contrast.png": "378294b9ad5357afa816b32f44e150618648fc1bb3135af6fc13fd1951edc16c",
     "tavern.png": "98bfb673f5df9ddd54c4717045b36073a9cc5adc9b961de0d5f8ce89c92d1aad",

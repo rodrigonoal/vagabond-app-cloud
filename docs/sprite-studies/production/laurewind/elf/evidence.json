@@ -1,0 +1,41 @@
+{
+  "id": "elf",
+  "why": "The Stray’s forest canopy poncho is cut into a deep central point and two long parted rear panels like folded leaves. Its pointed bib covers the entire belt. Keep the two forearms free. The earlier brooch cape, short cowl and wrapping sash all end above an exposed waist.",
+  "feature": "Woodland poncho",
+  "god": "The Stray",
+  "notes": "The two tapered corners beneath the poncho are visible beside both boots. Leave the low point intact even when both fists lift. Tiny leather sleeves stay under the cape rather than the turn of the trim. Kept the crossed lead leg on the feminine version. Both poses align within one pixel of reference wrist height.",
+  "masters": {
+    "elf-laurewind": [
+      "8d1e956d457491269b6ca31ab645a3a92293e2193a9097f088e08d80c942125f",
+      "174a06fc41133aa5dd0eb2ee9845c425da4d40ce7806dd552c1fd1b39b45a769"
+    ]
+  },
+  "recipeDigest": "33176f60baf491d19726f289516ffbe0723db324536d6ccbe53f6edc355f4c27",
+  "images": {
+    "bodies.png": "aebd590075819a2f77195972983582339afb896136fc00b674d5835de122c8a1",
+    "screen.png": "d423213f4fabfedb30d87ce3e9b8f83671839d9799f42b2f1bb45896aac64648",
+    "joins.png": "2ea09e35fa4b954540f1b852c26668d1281acf0a81f01c2de773a1aa2dd62c4f",
+    "map.png": "aeebbdbe0704d137a93360d756ca2452968f392cd805c27d0a686f88afce1ff5",
+    "editor.png": "85d48f958d5360f52bda929105686995efde528dc8f5417325dda88189c3ec31",
+    "raw.png": "f27e32a1ec66e596b38cf8c434ddf164494cd22f3fd9bab37469392edbc0d97d",
+    "fitting.png": "9f5b20cae09192f1e34f925e1fda28eb80f45101ed458dee1d0bd363f9e97288",
+    "details.png": "9b70aa61a6f13d852479958b9829c0b148c49effbfbc33c90f58b8e0161d86f2",
+    "swatches.png": "de7dfda1af7d061fac11c63c51bb276bf98e72105efed8f131f90aa4fd58e4ae",
+    "gm.png": "34d7855970e045e28866b847b656958f73c0666d2d7a028a209294db04e85dd0",
+    "dyes-0.png": "4f3b1a1c66e2c7ae67dc955e421cf600c32ab985a968174faeea32cb54586f29",
+    "dyes-1.png": "291d01d5a8aaef82b5237f2d0905701169ceca34e23042d067b094538c1e6f09",
+    "editor-0.png": "d2c51ba76c77f4f5d5016e8166bf68bc0f19b50519b9d1cf00c1cfb54d53fdf1",
+    "editor-1.png": "a8601eabd905867de1c41ac3d6a35cbd4b332033854df3aff137841210cc91f7",
+    "portrait-0.png": "4364ea1013883bb71c99c2d652eccaa4ea2265e567e164b39ec16f736d4a7737",
+    "portrait-1.png": "255ab47cb98d6f1afbed7b05d8311e219e669331593943270293a2446fb2f78f",
+    "portrait-2.png": "490003e595a57befa8c993641f64969b4fba9bde507342f7425db88fcf68f596",
+    "portrait-3.png": "4302f2ddca98cbe1effb1180c380e6f965bc049561ccdb46441d68e49ee22fc2",
+    "portrait-4.png": "62b38f9b077a399df711b4533261bac05c1c42dae465d354d3168945813fd709",
+    "portrait-5.png": "54f6c67eb08caca35ce561708794ad2decc50f36101a31ad2094c71f02c0513a",
+    "portrait-6.png": "5560288355bce31a161e6c23009e24069d048dd48f9856071a0789ff222206c5",
+    "portrait-7.png": "98bab4ed6c770db698a7141d3f274f23cc1a2676fdde49b10b3dc3d39166c4a3",
+    "tavern.png": "c37c09f1d3bcfd35133507b95ebdb24f75c2d30b6a52910ef0359ff93268b91b",
+    "field.png": "29d983284975c751604f7d530c0be6011d544921cffa40b68543198d9fa1db0e",
+    "cave.png": "1727295476707f323e0d59de43280e0395e1c5b36fc55b747ac9875b8da74ca3"
+  }
+}

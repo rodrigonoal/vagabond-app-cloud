@@ -1,0 +1,15 @@
+# elf-laurewind
+
+Integrated ImageGen · transparent production master
+
+Image 1 · `docs/sprite-studies/production/source/elf.png`
+
+Image 2 · `docs/sprite-studies/production/illustrated/elf.png`
+
+Image 3 · `docs/sprite-studies/production/illustrated/elf-horizon.png`
+
+Image 4 · `docs/sprite-studies/production/../v2/assets/C-art.png`
+
+Image 5 · `docs/sprite-studies/production/illustrated/elf-grove.png`
+
+Create a production-ready transparent 2:1 sprite master containing just TWO completely NEW headless RPG player costumes for the same ancestry. Each one is a single connected sprite in its own cell, generous padding on all sides and separation. Left is masculine like the bodies in row 3 of image ONE, right is feminine like row 4 of image ONE. Match their exact stance, species, hands, width and COMPACT proportions. Image TWO and THREE show additional bodies for the same ancestry; reference anatomy only. Match the craftsmanship and bold readability of our approved game art image FOUR. Every sprite just from collar to feet. NO heads, hair, hats, neck stubs, scenery, lettering, extras, weapons or shadows. Big shapes, clean pixel steps, thick dark midnight navy outlines, upscale of approximately 50px pixel art. Two or three flat color planes per material. Each body has two short low arms and both visible relaxed fists at its sides with a little dark outline and negative space separating hands from hips. No excessive details, no embroidery or tiny buckles. The costume is for Laurewind, a medieval frontier of caravans and wanderers. No Victorian or modern clothing. Both costumes need three INDEPENDENT cloth regions visible beneath the chin: saturated TEAL main fabric, rich royal COBALT BLUE second fabric, bold vivid ORANGE trim. These are authoring colors used to control dyes in game. Preserve other materials separately. Elf wanderers in LEAF-TIPPED PONCHOS. Both in precise poses of image TWO. Male 50 px wide, 50 tall, grounded in short dark boots, peach fists low either side of belt. Female 44 wide, 53 tall with elegant CROSSING legs, pointed dark boots, leading foot to viewer left, back boot partly hidden under mantle higher on viewer right like image TWO. Both slender. Full poncho, covering whole torso down past the waist in ONE striking broad triangular inverted V point, like the leaf of the beech tree. TEAL wilderness poncho uninterrupted across the whole front, finished with a wide, single ORANGE chevron band near its lower edge and a lower cobalt blue hem under that. Tucked dark leather sleeves underneath and two relaxed peach bare fists. Long open, forked COBALT mantle at back divided into two separate tapered tails on either side of thighs, framing legs with negative space. Male version angular, female with curved points, fitted dark leggings beneath. A thin leather carrying strap descending diagonally from the shoulder on the feminine version only. No symbols or embroidery. No buttons, NO visible belt, NO clasp, no dangling fabric at shoulders, no heads or weapons. Compact stylized PIXEL ART edges and dark outlines like fourth reference.
