@@ -9,6 +9,8 @@ Use the [registered plates and scale measurements](../../../docs/sprite-studies/
 
 # Inventory and conversion
 
+Inspect the catalog and native image first. Keep intermediate sheets in docs and final runtime files in apps/web/public/environment. Verify the built cache with `node --import tsx scripts/player-art/environment-offline.mjs`. For lighting check both windows with `npm run review:surfaces` after rebuilding.
+
 Search packages/domain/src/gm-scenery.ts and apps/web/public/environment/manifest.json first. Check dimensions against the actual PNG. Reuse an existing cart on snow. A snow-covered canopy needs a seasonal plate.
 
 Use imagegen for missing artwork. Reference docs/sprite-studies/production/environment/illustrated/{taproom,crossroads}.png and the C study. Save the original, exact prompt and references there or in the production review. See frostfair.md for isolated, transparent 3 × 3 components and northgrounds.md for opaque wrapping surfaces. Leave clear gutters. Illustrate directional views separately.
@@ -31,11 +33,7 @@ Study the [old rail](../../../docs/sprite-studies/production/environment/composi
 
 Check for a missing facing before illustrating. Use a separate plate for a different perspective, mirror equivalent sides, and keep uprights vertical. Record anchors, painted dimensions, contacts, footprints and orientation in the pack. Confirm joined tracks, doorways, landings and storage against live furniture. Ship every required plate in the offline cache.
 
-Follow [the setting reference](../../../docs/sprite-studies/production/environment/laurewind.md). Use Laurewind by explicit selection, preserve generic fantasy, keep canon separate from proposals and leave the Seeker and Servant undefined. Distinguish public Fivefold sites, Sevenfold ruins, industrial hubs, rural buildings and ancient magical remnants.
-
 ## Readability and discoveries
-
-Keep actors legible before adding scenery. Use purposeful areas with access, circulation and grouped furnishings. Choose hidden contents by context, reuse the official Vagabond catalog and tables, and identify procedural weights as generator settings. Keep secrets in the GM encounter and explicitly project revealed fields only. Generation must replay deterministically offline. Validate in the running application with both GM and player views.
 
 Before illustrating a container, door or working surface, inspect the existing catalog at play scale. An empty object and one with a hidden cache use the same art, title and footprint. Keep GM pins and interaction hints separate from the packed plates. Confirm the same layout remains readable with the discovery overlay off.
 

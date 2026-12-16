@@ -9,9 +9,11 @@ Check the [staggered dining groups](../../../docs/sprite-studies/production/envi
 
 # Add a recipe
 
+Use `gm-movement-judge.ts` and `gm-path.ts` for legal routes. Terrain and mechanical light belong to the domain. Use `GmRelief.tsx` for projection and inverse selection. Compare the target recipe with `npx playwright test gm-composition gm-expedition -g snowStreet`, substituting its ID. Run the full expedition matrix for shared generation changes.
+
 Start in packages/domain/src/gm-environment-recipes.ts. Copy the snowStreet entry, choose a stable key, bilingual name, version, habitat, size bounds, material and weighted objects. Plan negative space and approaches first. Keep geometry and detail randomness separate. Use the shared builder for ordinary editable objects and ground tokens. For example, place façades on each side of the street opening, reserve a through lane, then dress the curb.
 
-Trace gm-encounter-layout.ts → gm-tactical-draft.ts → apps/web/src/sheet/GmEncounterGenerator.tsx. Use the existing TL selection, regeneration, backup validation and placement judge. Never store a render-only collision map. Check `npm run typecheck` and `npm test -- gm-expedition gm-tactical-draft`. Pass when a replay is identical, the material survives saving and every actor has a legal deployment and move. Preserve the tavern.
+Trace gm-encounter-layout.ts → gm-tactical-draft.ts → apps/web/src/sheet/GmEncounterGenerator.tsx. Use the existing TL selection, regeneration, backup validation and placement judge. Never store a render-only collision map. Check `npm run typecheck` and `npm test -- tests/gm-tactical-draft.test.ts`. Pass when a replay is identical, the material survives saving and every actor has a legal deployment and move. Preserve the tavern.
 
 Use `node scripts/player-art/environment-catalog.mjs cargo` before inventing IDs. Register only the recipe in gm-environment-recipes.ts. recipeIds feeds server validation and both UI languages. The plan exposes shape() for layout, detail() for dressing and pick({crate:1,barrel:2}) for weighted variants. place(id,x,y,role,mirrored,size) returns false on overlap. Use 'free' for floor dressing, 'solid' for obstacles and 'difficult' for rough ground. Call region(mask,'sea','water',edge) last to merge water cells and place front edges. Test dry connectivity separately since water has a movement cost and may be traversed. Set water:true on maps with swimmable deployment. Check the printed grid and occupied cells on a 2 × 2 deployment.
 
@@ -45,11 +47,7 @@ Use the [working rooms study](../../../docs/sprite-studies/production/environmen
 
 Every new location needs reusable composition rules. Establish geometry, entrances and protected routes, functional zones, essential furniture and grouped optional details in that order. Scale density with usable space and vary structure independently of ornament. Keep shape and detail seeded. Use the same domain path offline. Check every opening and both sides of each interior passage before deploying actors.
 
-Follow [the setting reference](../../../docs/sprite-studies/production/environment/laurewind.md). Use Laurewind by explicit selection, preserve generic fantasy, keep canon separate from proposals and leave the Seeker and Servant undefined. Distinguish public Fivefold sites, Sevenfold ruins, industrial hubs, rural buildings and ancient magical remnants.
-
 ## Readability and discoveries
-
-Keep actors legible before adding scenery. Use purposeful areas with access, circulation and grouped furnishings. Choose hidden contents by context, reuse the official Vagabond catalog and tables, and identify procedural weights as generator settings. Keep secrets in the GM encounter and explicitly project revealed fields only. Generation must replay deterministically offline. Validate in the running application with both GM and player views.
 
 Build the floor, reserve openings and circulation, and place functional groups before evaluating eligible hosts and passable trigger cells. Use plan.condition for wear. Keep geometry, dressing, enemy composition, positions, loot and traps on separate streams. In gm-discoveries.ts assign a local context, weighted existing item IDs and p.17 rule rows. Roll each frequency once per site. Keep settings independent, exclude starts, and preserve the stored list and GM edits when reusing an encounter. Never feed discoveries into movement cost or routes.
 

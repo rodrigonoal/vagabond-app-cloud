@@ -27,11 +27,7 @@ In the [old street](../../../docs/sprite-studies/production/environment/composit
 
 Check entrance silhouettes from all four approaches and the cutaway at the foreground. Match furniture to neighbours and doors to complete wall openings. Derive groups and material changes from use. Reject repeated empty rectangles. Compare the structure and population across at least ten paired seeds at different sizes.
 
-Follow [the setting reference](../../../docs/sprite-studies/production/environment/laurewind.md). Use Laurewind by explicit selection, preserve generic fantasy, keep canon separate from proposals and leave the Seeker and Servant undefined. Distinguish public Fivefold sites, Sevenfold ruins, industrial hubs, rural buildings and ancient magical remnants.
-
 ## Readability and discoveries
-
-Keep actors legible before adding scenery. Use purposeful areas with access, circulation and grouped furnishings. Choose hidden contents by context, reuse the official Vagabond catalog and tables, and identify procedural weights as generator settings. Keep secrets in the GM encounter and explicitly project revealed fields only. Generation must replay deterministically offline. Validate in the running application with both GM and player views.
 
 Compare light and dark figures on snow, stone, grass, shallow water and wood at default zoom, then with tactical guides. Check label clearance, contact shadows, upright proportions, door and container silhouettes and occlusion by nearer props. Preserve the existing sprite pixels, colors and registration. Adjust the material midtones and prop contrast locally. Compare the same seed before and after.
 
@@ -47,7 +43,7 @@ Compare the tavern, cavern and forest at fixed gameplay scale before extending t
 
 Show the origin of every pool of light. Shade occluded floor behind real walls and ledges. Keep unlit crystals and painted flames legible without a surrounding glow in total darkness. Use only a subtle grade for full daylight. Check warm and cold scenes with both light and dark actors.
 
-Keep the exact cell boundaries in the GM guide. Soften the visible light on the floor without filtering the sprites or grid. Check the [doorway comparison](../../../docs/sprite-studies/production/environment/relief/index.html#shadows) and look for the lower edge and contact shadow on raised terrain. Upright figures, furniture and pillars can cast a short fading shadow away from the strongest nearby light.
+Keep the exact cell boundaries in the GM guide. Soften the floor in gm-light-film.ts. Use gm-surface-light.ts for directional illumination clipped to the original alpha. Keep emissive regions, contact shadows, cast shadows and the grid separate. Check the [doorway comparison](../../../docs/sprite-studies/production/environment/relief/index.html#shadows) and look for the lower edge and contact shadow on raised terrain. Upright figures, furniture and pillars can cast a short fading shadow away from the strongest nearby light.
 
 ## Approved environment catalog
 

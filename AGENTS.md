@@ -1,8 +1,14 @@
 # Vagabond Codex
 
+## Application checks
+
+Use Node 24. Run the tests that exercise the files you touch. For CSS use the affected Playwright spec and viewport. For rules use the relevant Vitest file. `npm run test:quick` covers draft recovery, projection and lighting. Before integration use `npm run test:integration` plus the affected tests. Reserve `npm run test:release` for publication. See docs/deep-cleanup.md for the inventory and measurement procedure.
+
+The sheet opens at / or /ficha. Follow apps/web/src/navigation.ts for internal paths. Local play shares App and the rules under /mesa-local/. Keep /gm permission checks, local saves, cloud revisions and the public scene projection independent. Compare real GM and player windows when changing maps or synchronization.
+
 ## GM Desk environments
 
-For a new diorama or encounter generator environment use the project agent `diorama_environment_builder`. If unavailable or already working as that agent, follow `.codex/agents/diorama_environment_builder.toml` directly. Read the four repository skills under `.agents/skills/` named there. Keep player artwork review separate.
+For a new diorama or encounter generator environment use the project agent `diorama_environment_builder`. If unavailable or already working as that agent, follow `.codex/agents/diorama_environment_builder.toml` directly. Load the relevant repository skills for the work in progress. Start with the catalog in docs/sprite-studies/production/environment/consolidation/README.md and the paired perspective study in environment/perspective/index.html. Keep player artwork review separate.
 
 ## Player miniature artwork
 
