@@ -56,7 +56,7 @@ export function GmSceneryCatalog({ close, place, uploaded }: {
         {matches.map(({id, name, draft}) => <button key={id} type="button" onClick={() => place(draft, t(...name))}>
           <img alt="" src={`/environment/${id}.png`} />
           <strong>{t(...name)}</strong>
-          <small>{draft.width} × {draft.height} · {draft.terrain ? t('Bloqueio', 'Blocking') :
+          <small>{draft.width} × {draft.height} · {draft.terrain === 'difficult' ? t('Terreno difícil', 'Difficult terrain') : draft.terrain ? t('Bloqueio', 'Blocking') :
             draft.door ? t('Aberta', 'Open') : t('Decorativo', 'Decorative')}</small>
         </button>)}
       </div>

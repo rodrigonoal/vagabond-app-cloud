@@ -4,15 +4,49 @@ import {
   presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
 } from '@vagabond/domain/gm-presentation'
 import type { PresentationFrame } from '@vagabond/domain/gm-presentation'
+import { party } from './fixtures/gm-expedition'
+import { tavernEncounter } from '../apps/web/src/sheet/gm-tavern'
 import { presentationFixture } from './fixtures/gm-presentation'
 
 describe('projeção pública da Mesa', () => {
+  it('projects visible art and only the permitted appearance and health properties', () => {
+    const heroes = party()
+    const encounter = tavernEncounter(1,heroes,false)
+    const hero = encounter.tokens.find(t=>t.heroId===3)!
+    const actor = encounter.tokens.find(t=>t.enemyId)!
+    const portrait = heroes[2].combat!.sprite!
+    Object.assign(portrait,{right:'staff',armor:'medium',privateField:'GM_SECRET'})
+    Object.assign(portrait.appearance!,{privateField:'GM_SECRET'})
+    const cabinet = encounter.tokens.find(t=>t.scenery==='cabinet')!
+    cabinet.publication={visible:false,showTerrain:true}
+    const flag = {...cabinet,id:200,scenery:undefined,publication:undefined,name:'GM_SECRET',notes:'GM_SECRET'}
+    encounter.tokens.push(flag)
+    encounter.discoveries=[{id:1,title:'GM_SECRET',x:3,y:6,width:1,height:1,kind:'trap',state:'hidden',rule:1}]
+    const source={encounter,heroes,view:{diorama:true,east:new Set([actor.id,cabinet.id])}}
+    const project=()=>projectGmScene(source,initialGmPresentationSettings,'pt')
+    const scene=project()
+    expect(scene.diorama).toBe(true)
+    expect(scene.tokens.some(t=>t.id===flag.id||t.id===cabinet.id)).toBe(false)
+    expect(scene.tokens.find(t=>t.id===hero.id)?.sprite).toMatchObject({portrait:{ancestry:'centaur',right:'staff',armor:'medium'}})
+    expect(scene.tokens.find(t=>t.symbol==='door')).toBeDefined()
+    expect(scene.tokens.find(t=>t.scenery==='fireplace')).toBeDefined()
+    const enemy=scene.tokens.find(t=>t.id===actor.id)!
+    expect(enemy.sprite).toMatchObject({id:'bandit'})
+    expect(enemy.health).toEqual({fraction:1})
+    expect(JSON.stringify(scene)).not.toContain('GM_SECRET')
+    expect(isPresentationMessage({type:'scene',revision:1,scene})).toBe(true)
+    expect(isPresentationMessage({type:'scene',revision:2,scene:{...scene,tokens:[{...enemy,health:{points:{current:1,max:4}}}]}})).toBe(false)
+    actor.publication={visible:false}
+    expect(project().tokens.some(t=>t.id===actor.id)).toBe(false)
+    expect(project().tokens.some(t=>t.sprite && 'id' in t.sprite && t.sprite.id==='bandit')).toBe(false)
+  })
+
   it('envia só os marcadores e informações divulgadas pelo mestre', () => {
     const { encounter, table } = presentationFixture()
     const scene = projectGmScene({ encounter, heroes: table.heroes, clocks: table.clocks }, initialGmPresentationSettings, 'pt')
     expect(scene.tokens.map(({ id, name }) => [id, name])).toEqual([[1, 'Vera'], [2, 'Homem de sobretudo'], [5, undefined]])
     expect(scene.tokens[1]).toMatchObject({ kind: 'marker', color: 'ink', symbol: 'initials', conditions: ['burning'] })
-    expect(scene.tokens[1].health).toEqual({ fraction: 5 / 37, points: { current: 5, max: 37 } })
+    expect(scene.tokens[1].health).toEqual({ fraction: 5 / 37 })
     expect(scene.tokens[0].health).toEqual({ fraction: .5, points: { current: 4, max: 8 } })
     expect(scene.background).toBeDefined()
     expect(scene.overlays).toEqual([{ id: 1, tool: 'aura', origin: { x: 4, y: 2 }, end: undefined, steps: 1,
@@ -34,13 +68,13 @@ describe('projeção pública da Mesa', () => {
     }, 'en')
     expect(scene.grid.visible).toBe(false)
     expect(scene.tokens[0].health).toEqual({ fraction: .5, points: { current: 4, max: 8 } })
-    expect(scene.tokens[1].health).toEqual({ fraction: 5 / 37, points: { current: 5, max: 37 } })
+    expect(scene.tokens[1].health).toEqual({ fraction: 5 / 37 })
     expect(scene.tokens.every((token) => !token.label && !Object.hasOwn(token, 'name') && !Object.hasOwn(token, 'conditions'))).toBe(true)
     const withoutBars = projectGmScene({ encounter, heroes: table.heroes }, {
       ...initialGmPresentationSettings, heroHealth: true, healthBars: false,
     }, 'pt')
     expect(withoutBars.tokens[0].health).toEqual({ points: { current: 4, max: 8 } })
-    expect(withoutBars.tokens[1].health).toEqual({ points: { current: 5, max: 37 } })
+    expect(withoutBars.tokens[1]).not.toHaveProperty('health')
   })
 
   it('mostra PV, estados e efeitos por padrão nos inimigos visíveis e respeita as escolhas do marcador', () => {
@@ -53,7 +87,7 @@ describe('projeção pública da Mesa', () => {
     ]
     const project = () => projectGmScene({ encounter, heroes: table.heroes }, initialGmPresentationSettings, 'pt')
       .tokens.find(({ id }) => id === marker.id)
-    expect(project()).toMatchObject({ conditions: ['burning'], health: { points: { current: 5, max: 37 } } })
+    expect(project()).toMatchObject({ conditions: ['burning'], health: { fraction: 5 / 37 } })
     expect(project()?.effects).toEqual([
       { id: 1, name: 'Chama alquímica', remaining: 2, die: undefined },
       { id: 2, name: 'Em Chamas', die: 6, remaining: undefined },

@@ -46,6 +46,7 @@ export type Decisions = {
   weapons: EquippedWeapon[]
   heldFocus?: string
   focusHand?: Hand
+  heldLights?: Partial<Record<Hand,string>>
   heldInstrument?: string
   instrumentHand?: Hand
   ritualDagger?: Pick<EquippedWeapon, 'item' | 'copy'> & { bound?: true }

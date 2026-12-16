@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { gmBackup, gmStorageKey, initialGmTable, isGmEncounter } from '../../packages/domain/src/gm-table'
 import { gmCreatureFootprint } from '../../packages/domain/src/gm-size'
+import { monsterPlate, monsterPose, mountedHeight } from '../../apps/web/src/art/monster-render'
 import { enableGmAccount } from './account-navigation'
 
 type Row = {
@@ -15,9 +16,7 @@ type Row = {
 const inventory: Row[] = JSON.parse(readFileSync('docs/bestiary/manifest.json', 'utf8'))
 const dark = process.env.ART_DARK === '1'
 const filter = process.env.ART_BATCH?.split(',') ?? []
-const groups = [...new Set(inventory.map((r) => r.batch))].filter(
-  (b) => filter.includes('all') || filter.includes(b)
-)
+const groups = [...new Set(inventory.map((r) => r.batch))].filter((b) => filter.includes('all') || filter.includes(b))
 function formation(batch: string) {
   const table = initialGmTable(),
     map = table.sessions[0].encounters[0]
@@ -26,8 +25,16 @@ function formation(batch: string) {
     .flatMap((row) =>
       [0, ...(row.variants ?? []).map((_, i) => i + 1)].map((variant) => {
         const footprint = gmCreatureFootprint({ profileId: row.id, variant })!
-        return { row, variant, footprint }
-      })
+        const west = monsterPlate(row.id, 'west')
+        const pose = monsterPose(row.id, 'west', footprint.height, 1)
+        if (!west) return { row, variant, footprint, pose, shoulder: mountedHeight(row.id) }
+        // Side plates are lossless WebP. Verify the canvas against the packed dimensions.
+        const file = readFileSync('apps/web/public/miniatures/' + west + '.webp')
+        expect(file.toString('ascii', 12, 16)).toBe('VP8L')
+        const bits = file.readUInt32LE(21)
+        const native = [1 + (bits & 16383), 1 + ((bits >>> 14) & 16383)]
+        return { row: { ...row, native, fit: { key: west } }, variant, footprint, pose }
+      }),
     )
     .sort((a, b) => b.footprint.height - a.footprint.height || b.footprint.width - a.footprint.width)
   map.columns = 16
@@ -89,7 +96,7 @@ for (const batch of groups)
         key: gmStorageKey,
         value: gmBackup(table),
         dark,
-      }
+      },
     )
     await page.setViewportSize({ width: 1720, height: 3400 })
     await page.goto('/#gm')
@@ -115,17 +122,15 @@ for (const batch of groups)
           await bars.evaluateAll((els) =>
             els.every(
               (bar) =>
-                Math.abs(
-                  bar.getBoundingClientRect().top - bar.closest('.gm-marker')!.getBoundingClientRect().top
-                ) < 1
-            )
-          )
+                Math.abs(bar.getBoundingClientRect().top - bar.closest('.gm-marker')!.getBoundingClientRect().top) < 1,
+            ),
+          ),
         ).toBe(true)
       }
       const issues = await grid.evaluate((el, items) => {
         const problems: string[] = []
         const cell = parseFloat((el as HTMLElement).style.getPropertyValue('--gm-cell'))
-        items.forEach(({ row, footprint }, index) => {
+        items.forEach(({ row, footprint, pose, shoulder }, index) => {
           const sides = [1, 2].map((n) => {
             const m = el.querySelector<HTMLElement>('[data-token="' + (index * 2 + n) + '"]')!
             const c = m.querySelector('canvas')!,
@@ -139,9 +144,8 @@ for (const batch of groups)
             check(Math.abs(r.width - (r.height * c.width) / c.height) < 0.15, 'distortion')
             check(getComputedStyle(m).backgroundColor === 'rgba(0, 0, 0, 0)', 'background')
             check(
-              Math.abs(box.width - footprint.width * cell) < 1 &&
-                Math.abs(box.height - footprint.height * cell) < 1,
-              'geometry'
+              Math.abs(box.width - footprint.width * cell) < 1 && Math.abs(box.height - footprint.height * cell) < 1,
+              'geometry',
             )
             if (footprint.footprint)
               check(m.querySelectorAll('.gm-footprint-cell').length === footprint.footprint.count, 'cells')
@@ -160,10 +164,7 @@ for (const batch of groups)
                 top = Math.min(top, y)
                 bottom = Math.max(bottom, y + 1)
               }
-            check(
-              left > 0 && right < c.width && top > 0 && bottom < c.height && right > left,
-              'clipped/blank'
-            )
+            check(left > 0 && right < c.width && top > 0 && bottom < c.height && right > left, 'clipped/blank')
             const dx = r.width / c.width,
               dy = r.height / c.height
             const grounded = c.dataset.grounded === 'true'
@@ -171,22 +172,31 @@ for (const batch of groups)
               check(Math.abs(r.y + 116 * dy - (box.top + 0.98 * box.height)) < 1, 'foot baseline')
               check(Math.abs(r.width - 1.06 * Math.min(box.width, box.height)) < 1, 'anatomical scale')
             }
-            check(
-              r.x + left * dx >= box.left - (grounded ? box.width * 0.03 : 0) - 1 &&
-                r.y + top * dy >= box.top - (grounded ? box.height * 0.3 : 0) - 1 &&
-                r.x + right * dx <= box.right + (grounded ? box.width * 0.03 : 0) + 1 &&
-                r.y + bottom * dy <= box.bottom + 1,
-              'spill'
-            )
-            check(
-              Math.max((dx * (right - left)) / box.width, (dy * (bottom - top)) / box.height) > 0.58,
-              'undersized'
-            )
-            if (footprint.width > 1 && footprint.height > 1) {
+            if (shoulder) {
+              check(Math.abs((bottom - top) * dy - cell * shoulder) < 1.6, 'shoulder height')
+              check(Math.abs(r.y + ((top + bottom) * dy) / 2 - box.top - box.height / 2) < 1, 'mounted midpoint')
+            } else if (pose) {
+              check(Math.abs((bottom - top) * dy - cell * pose.span) < 1.6, 'registered height')
+              check(Math.abs(r.x + ((right + left) * dx) / 2 - (box.left + box.width / 2)) < 1, 'registered center')
+              check(Math.abs(r.y + bottom * dy - box.top - pose.bottom * cell) < 1.6, 'contact')
+            } else {
               check(
-                Math.min((dx * (right - left)) / box.width, (dy * (bottom - top)) / box.height) > 0.4,
-                'disproportionate'
+                r.x + left * dx >= box.left - (grounded ? box.width * 0.03 : 0) - 1 &&
+                  r.y + top * dy >= box.top - (grounded ? box.height * 0.3 : 0) - 1 &&
+                  r.x + right * dx <= box.right + (grounded ? box.width * 0.03 : 0) + 1 &&
+                  r.y + bottom * dy <= box.bottom + 1,
+                'spill',
               )
+              check(
+                Math.max((dx * (right - left)) / box.width, (dy * (bottom - top)) / box.height) > 0.58,
+                'undersized',
+              )
+              if (footprint.width > 1 && footprint.height > 1) {
+                check(
+                  Math.min((dx * (right - left)) / box.width, (dy * (bottom - top)) / box.height) > 0.4,
+                  'disproportionate',
+                )
+              }
             }
             const label = m.querySelector('.gm-marker-caption')?.getBoundingClientRect()
             if (label?.width)

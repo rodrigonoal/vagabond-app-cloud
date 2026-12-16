@@ -8,9 +8,17 @@ export const groundNames: Record<GmSurface, [string, string]> = {
   wood: ['Madeira', 'Wood'], water: ['Água', 'Water'],
   stone: ['Pedra', 'Stone'], cobblestone: ['Calçamento', 'Cobblestone'],
 }
+// Match the midtone of each material so lights and shadows converge gently.
+const washes: Record<GmSurface, string> = {
+  frost: '#c4c6cf47', snow:'#d7dbe252', ice:'#aecbdc4d',
+  wood:'#ba937a57', planks:'#b7988052', dirt:'#b1977a4d',
+  grass:'#929f7259', sand:'#d4bd9742', water:'#73a7b445',
+  sea:'#648aa438', stone:'#a09ca457', cobblestone:'#a19b9652',
+}
 export function groundStyle({ underlay, grid, surface }: Pick<GmEncounter, 'underlay' | 'grid' | 'surface'>) {
   if (!surface || grid?.mode === 'hex' || underlay) return
-  return { backgroundImage: `url("/environment/${surface}.png")` }
+  const wash = washes[surface]
+  return { backgroundImage: `linear-gradient(${wash},${wash}),url("/environment/${surface}.png")` }
 }
 
 // Keep the original marker order for keyboard traversal, stacks and pointer

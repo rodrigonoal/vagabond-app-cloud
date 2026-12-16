@@ -1,14 +1,22 @@
 import { camp, cavern, harbour, street, vessel } from './gm-landscapes'
 import type { Recipe } from './gm-environment-builder'
 
+import { settlementRecipes } from './gm-settlements'
+import { trailRecipes } from './gm-trails'
+import { temple } from './gm-sanctuaries'
+import { laurewindRecipes } from './gm-laurewind'
+
 type Plan = Parameters<NonNullable<Recipe['compose']>>[0]
 
 // Keep the outer channel continuous even where the high-water mark steps inland.
-function inlet({columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boolean) {
+function inlet({density,columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boolean) {
   const lip=Math.floor(h*.62)
   const pinch=Math.floor(w*(.3+shape()*.4))
   const radius=2+Math.floor(shape()*3)
+  const cove = pinch < w/2 ? w-6 : 5
+  const depth = shape() < .5 ? 1 : 2
   const tide=Array.from({length:w},(_,x)=>lip+Number(x<3||x>=w-4)
+    -Number(Math.abs(x-cove)<depth)+Number(Math.abs(x-(pinch+cove)/2)<1.6)
     -Number(Math.abs(x-pinch)<=radius)-Number(Math.abs(x-pinch)<2))
   const water=(x:number,y:number)=>y>=tide[x]
   for(let x=0;x<w-1;){
@@ -25,7 +33,8 @@ function inlet({columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boole
     place('crystal',3,3)
     place('stalagmite',w-5,4)
     place('scree',w-6,5,'free')
-    place('crag',Math.floor(w/2)-1,3)
+    place('crag',pinch-1,2)
+    place('ledge',pinch,4)
     place('tarn',4,4,'difficult')
   } else {
     place('crag',0,3)
@@ -34,6 +43,34 @@ function inlet({columns:w,rows:h,place,shape,detail,pick,region}:Plan,cave:boole
     place('snow-pine',w-2,3)
     place('drift',1,4,'free')
     place('snowRock',3,lip-3)
+  }
+  // A cut in the cliff collects meltwater. The landing has a small fishing station.
+  if(cave) {
+    place('slush',w-5,6)
+    place('scree',4,3,'free')
+    place('amethyst',w-4,2)
+    place('snowRock',2,lip-2)
+    place('drift',4,lip-2,'free')
+  } else {
+    const landing=pinch<w/2?w-5:6
+    place('reel',landing,lip-3)
+    place('creel',landing+1,lip-3)
+    place('coil',landing,lip-2,'free')
+    place('fishTub',landing+2,lip-3)
+    place('slush',landing+1,lip-2)
+    place('drift',w-6,2,'free')
+    place('crystal',3,2,'free')
+  }
+  // Spur of cliff or a fishing shelf follows the changing high-water line.
+  for(let x=6;x<w-5;x+=4){
+    if(detail()>density)continue
+    if(cave){
+      place('stalagmite',x,2)
+      place('scree',x,tide[x]-2,'difficult')
+    }else{
+      place('drift',x,2,'free')
+      if(w>22)place('snowRock',x,3)
+    }
   }
   place('floes',1,h-3,'free')
   place('floes',w-4,h-2,'free',true)
@@ -63,20 +100,21 @@ export function towerShell({columns:w,rows:h,place}:Plan) {
 
 // Weight tables are relative. Reserve open routes before placing optional dressing.
 export const environmentRecipes = {
+  ...settlementRecipes, ...trailRecipes, temple, ...laurewindRecipes,
   frozenCoast: {
-    name:['Costa Congelada','Frozen coastline'],version:1,benchmark:32,min:[20,16],aspect:.78,
+    name:['Costa Congelada','Frozen coastline'],version:2,benchmark:32,min:[20,16],aspect:.78,
     habitat:'outdoor',ground:'snow',water:true,required:['crag','tarn','snowRock','strand','floes'],
     compose(plan) { inlet(plan,false) },
   },
   seaCave: {
-    name:['Gruta Marinha','Frozen sea cavern'],version:1,benchmark:32,min:[20,16],aspect:.8,
+    name:['Gruta Marinha','Frozen sea cavern'],version:2,benchmark:32,min:[20,16],aspect:.8,
     habitat:'underground',ground:'ice',water:true,required:['grotto','crag','crystal','strand','floes'],
     compose(plan) { inlet(plan,true) },
   },
   snowyLight: {
-    name:['Farol Nevado','Snowy lighthouse'],version:1,benchmark:32,min:[18,15],aspect:.79,
+    name:['Farol Nevado','Snowy lighthouse'],version:2,benchmark:32,min:[18,15],aspect:.79,
     habitat:'outdoor',ground:'frost',water:true,required:['lighthouse','stoneSteps','snow-wall','streetlamp','strand'],
-    compose({columns:w,rows:h,place,shape,pick,detail,region}) {
+    compose({columns:w,rows:h,place,shape,pick,detail,region,density}) {
       const center = Math.floor(w/2)+Math.floor(shape()*3)-1
       const left = shape()<.5
       const tide = Math.floor(shape()*2)
@@ -95,18 +133,33 @@ export const environmentRecipes = {
         place(pick({snowRock:3,fence:1}),rim(2,2),h-7,'solid',side)
         if(detail()<.7) place('drift',rim(5,2),h-5,'free')
       }
+      const yard=left?2:w-4
+      place('firewood',yard,4)
+      place('fence',left?1:w-2,4)
+      place('fence',left?1:w-2,5)
+      place('slush',center-2,7)
+      place('bench',left?w-4:2,4)
+      place('reel',left?w-4:2,h-6)
+      place('coil',left?w-5:3,h-6,'free')
+      const lane=center-1
+      for(let y=8;y<h-5;y+=3){
+        if(detail()<density)place('snow-wall',lane-4,y)
+        if(detail()<density)place('streetlamp',lane+3,y)
+      }
+      region((x,y)=>x>=lane&&x<=lane+1&&y>=7&&!water(x,y),'cobblestone',undefined)
       place('floes',left?2:w-4,h-2,'free')
       region(water,'sea','water',()=> 'strand')
     },
   },
   lightRoom: {
-    name:['Interior do Farol','Lighthouse interior'],version:1,benchmark:32,min:[16,13],aspect:.78,
+    name:['Interior do Farol','Lighthouse interior'],version:2,benchmark:32,min:[16,13],aspect:.78,
     habitat:'interior',ground:'stone',required:['beacon','lancet','portal','winch','stoneSteps'],
     compose(plan) {
-      const {columns:w,rows:h,place,shape,pick,detail}=plan
+      const {columns:w,rows:h,place,shape,pick,detail,density,door}=plan
       towerShell(plan)
       const c=Math.floor(w/2)
       const east=shape()<.5
+      door(c-c%2,h-1,2)
       place('beacon',c-1,5)
       place('winch',east?c+1:c-2,5,'solid',east)
       place('stoneSteps',east?3:w-5,h-5,'free')
@@ -116,25 +169,63 @@ export const environmentRecipes = {
       place(pick({cabinet:1,sacks:2,barrel:2}),east?w-5:4,h-5)
       if(detail()<.55) place('crate',east?2:w-3,5)
       if(detail()<.55) place('bench',c-1,h-4)
+      const desk=east?w-7:4
+      place('ledger',desk,3)
+      place('chair',desk+Number(!east),4)
+      place('coatStand',east?w-3:2,3)
+      place('screen',east?w-5:3,6)
+      place('coil',east?c+2:c-3,6,'free')
+      place('washstand',east?3:w-4,5)
+      place('puddle',east?3:w-5,6)
+      const side=east?2:w-4
+      place('screen',side,h-3)
+      if(detail()<density)place('belfry',side,h-6)
+      if(h>=16)for(let y=8;y<h-5;y+=3){
+        place('pillar',c-3,y)
+        place('pillar',c+2,y)
+      }
     },
   },
   sweetWorkshop: {
-    name:['Oficina do Doce','Festive workshop'],version:1,benchmark:32,min:[17,13],aspect:.74,
+    name:['Oficina do Doce','Festive workshop'],version:2,benchmark:32,min:[17,13],aspect:.74,
     habitat:'interior',ground:'wood',required:['confection','kettle','pantry','firGifts','candySack'],
-    compose({columns:w,rows:h,shape,detail,pick,place}) {
+    compose({columns:w,rows:h,shape,detail,pick,place,density,door,wall}) {
       const c=Math.floor(w/2)
       const west=shape()<.5
       const bench=west?4:w-6
       for(let x=0;x<w-1;x+=2) place(x===c-c%2?'portal':pick({lancet:2,rampart:3}),x,0)
       if(w%2) place('pillar',w-1,0)
+      const entry=c-1
+      door(entry,h-1,2)
+      wall(0,h-1,entry)
+      wall(entry+2,h-1,w-entry-2)
       place('pantry',1,2)
       place('pantry',w-3,2)
+      if(w>19){
+        const x=west?w-4:3
+        wall(x,h-7,1,2)
+        door(x,h-5,1,2)
+      }
+      if(detail()<density)place('cookies',bench,1)
       place('garland',west?c+2:c-3,1)
       place('yule',west?w-5:4,2)
       place('confection',bench,4)
       place('kettle',west?w-6:5,4)
       place('candySack',bench+2,4)
       place('mantle',west?w-2:1,5)
+      // A packing station returns along the side of the main bench.
+      const pack=west?2:w-4
+      const stove=west?w-6:5
+      place('toyBench',pack,5)
+      place('crate',pack+Number(!west),6)
+      place('counter',pack,7)
+      place('flour',stove-1,4)
+      place('washstand',stove+1,4)
+      place('puddle',stove,5)
+      place('trolley',west?w-5:4,h-5,'solid',west)
+      place('linen',bench,3)
+      place('ledger',c-1,h-4)
+      place('chair',c-1,h-3)
       for(const x of [1,w-4]) {
         place('firGifts',x,h-3)
         place(pick({confection:3,counter:1,crate:1}),x+1,h-3)
@@ -143,27 +234,27 @@ export const environmentRecipes = {
     },
   },
   snowStreet: {
-    name: ['Rua Nevada','Snowy city street'], version:2, benchmark:32, min:[16,12], aspect:.73,
+    name: ['Rua Nevada','Snowy city street'], version:3, benchmark:32, min:[16,12], aspect:.73,
     habitat:'outdoor', ground:'frost', required:['bakery','warehouse','lodge','streetlamp','cart','snow-stall'],
     compose:street,
   },
   frozenDocks: {
-    name:['Porto Congelado','Frozen docks'],version:2,benchmark:32,min:[18,15],aspect:.81,
+    name:['Porto Congelado','Frozen docks'],version:3,benchmark:32,min:[18,15],aspect:.81,
     habitat:'outdoor',water:true,ground:'planks',required:['warehouse','catch','gangway','bollard','cargo','skiff'],
     compose:harbour,
   },
   sailingShip: {
-    name:['Navio','Sailing ship'],version:2,benchmark:32,min:[20,14],aspect:.67,
+    name:['Navio','Sailing ship'],version:3,benchmark:32,min:[20,14],aspect:.67,
     habitat:'outdoor',water:true,ground:'wood',required:['stern','mainmast','foremast','helm','prow','hatch','cargo','stairs','gangway'],
     compose:vessel,
   },
   woodlandCamp: {
-    name:['Acampamento na floresta','Woodland campsite'],version:2,benchmark:32,min:[14,11],aspect:.72,
+    name:['Acampamento na floresta','Woodland campsite'],version:3,benchmark:32,min:[14,11],aspect:.72,
     habitat:'outdoor',ground:'grass',required:['tent','fire','log','oak','pine'],
     compose:camp,
   },
   iceCave: {
-    name:['Caverna de Gelo','Icy caverns'],version:2,benchmark:32,min:[18,14],aspect:.78,
+    name:['Caverna de Gelo','Icy caverns'],version:3,benchmark:32,min:[18,14],aspect:.78,
     habitat:'underground',ground:'snow',required:['crystal','stalagmite','tarn','ledge','grotto'],
     compose:cavern,
   },
@@ -180,5 +271,6 @@ const fishingBoat: Recipe = { ...environmentRecipes.sailingShip,
 export function recipeFor(id: string, variant?: LandscapeVariant): Recipe | undefined {
   if(id==='woodlandCamp' && variant==='snow')return snowyCamp
   if(id==='sailingShip' && variant==='fishing')return fishingBoat
+  if(Object.hasOwn(laurewindRecipes,id))return {...laurewindRecipes[id as keyof typeof laurewindRecipes],profile:'Laurewind'}
   return Object.hasOwn(environmentRecipes,id) ? environmentRecipes[id as RecipeId] : undefined
 }

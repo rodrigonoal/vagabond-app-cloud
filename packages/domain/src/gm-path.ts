@@ -5,6 +5,7 @@ import type { GmFootprintLayout } from './gm-footprint'
 type GmMovementCell = { blocked?: boolean; difficult?: boolean; occupied?: boolean }
 type InspectCell = (point: GmPoint) => GmMovementCell
 type Footprint = GmFootprintLayout
+type TraverseEdge = ((from:GmPoint,to:GmPoint)=>GmMovementCell & {rise?:number;vertical?:boolean}) & {flight?:(p:GmPoint)=>number}
 
 export function gmFootprintCenter(anchor: GmPoint & Footprint, footprint: Footprint = anchor): GmPoint {
   return { x: anchor.x + ((footprint.width ?? 1) - 1) / 2, y: anchor.y + ((footprint.height ?? 1) - 1) / 2 }
@@ -43,8 +44,12 @@ export function gmCenterAnchor(center: GmPoint, footprint: Footprint, board?: { 
   return board ? { x: Math.max(0, Math.min(board.columns - width, x)), y: Math.max(0, Math.min(board.rows - height, y)) } : { x, y }
 }
 
-export const gmMovementDistance = (from: GmPoint, to: GmPoint) =>
-  Math.hypot(to.x - from.x, to.y - from.y) * feetPerSquare
+export function gmMovementDistance(from:GmPoint,to:GmPoint,at?:import('./gm-relief').ReliefIndex) {
+  const horizontal=Math.hypot(to.x-from.x,to.y-from.y)
+  if(!at)return horizontal*feetPerSquare
+  const level=(p:GmPoint)=>at(Math.ceil(p.x),Math.ceil(p.y))?.level??0
+  return Math.hypot(horizontal,level(to)-level(from))*feetPerSquare
+}
 export const gmFootprintMovementDistance = (from: GmPoint, to: GmPoint, footprint: Footprint) =>
   gmMovementDistance(gmFootprintCenter(from, footprint), gmFootprintCenter(to, footprint))
 
@@ -63,12 +68,13 @@ export function gmFormatMovementGrid(feet: number, english: boolean) {
 }
 
 function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from,
-  visit?: (point: GmPoint) => void) {
+  visit?: (point: GmPoint) => void, edge?: TraverseEdge) {
   if (!Number.isSafeInteger(from.x) || !Number.isSafeInteger(from.y) ||
       !Number.isSafeInteger(to.x) || !Number.isSafeInteger(to.y)) {
     throw new RangeError('Movement requires integer grid anchors.')
   }
-  const distance = gmFootprintMovementDistance(from, to, footprint)
+  let distance = gmFootprintMovementDistance(from, to, footprint)
+  if(edge?.flight)distance=Math.hypot(distance,(edge.flight(from)-edge.flight(to))*feetPerSquare)
   if (!distance) return { distance: 0, cost: 0 }
   const dx = to.x - from.x
   const dy = to.y - from.y
@@ -79,30 +85,56 @@ function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectC
   let y = from.y
   let nextX = .5 / width
   let nextY = .5 / height
+  let vertical=0,climbCost=0
+  let slopes: Map<number,number>|undefined
   while (x !== to.x || y !== to.y) {
     // At a corner the line enters the diagonal cell, with no distance inside either side cell.
     const advanceX = x !== to.x && nextX <= nextY + Number.EPSILON
     const advanceY = y !== to.y && nextY <= nextX + Number.EPSILON
+    const previous = edge && {x,y}
     if (advanceX) { x += Math.sign(dx); nextX += 1 / width }
     if (advanceY) { y += Math.sign(dy); nextY += 1 / height }
+    if(edge && previous){
+      const transition=edge(previous,{x,y})
+      if(transition.blocked)return { distance, cost: Infinity }
+      // Walls and ladders add a vertical leg. Sloped connections cross
+      // the horizontal span and change level during that same span.
+      if(transition.rise){
+        const lift=transition.rise*feetPerSquare
+        if(transition.vertical){
+          vertical+=lift
+          climbCost+=lift*(transition.difficult?2:1)
+        }else{
+          const span=Math.max(1,Math.abs(x-from.x),Math.abs(y-from.y))
+          ;(slopes??=new Map()).set(span,(slopes?.get(span)??0)+lift)
+        }
+      }
+    }
     if (inspect({ x, y }).blocked) return { distance, cost: Infinity }
     visit?.({ x, y })
   }
-  let difficultSpans = 0
+  let difficultSpans = 0, slopeDistance=0, slopeCost=0
   for (let span = 1; span <= spans; span++) {
     const point = { x: Math.round(from.x + dx * span / spans), y: Math.round(from.y + dy * span / spans) }
-    if (inspect(point).difficult) difficultSpans++
+    const difficult=inspect(point).difficult
+    if(difficult)difficultSpans++
+    const rise=slopes?.get(span)
+    if(rise){
+      const extra=Math.hypot(distance/spans,rise)-distance/spans
+      slopeDistance+=extra
+      slopeCost+=extra*(difficult?2:1)
+    }
   }
-  return { distance, cost: difficultSpans ? distance * (1 + difficultSpans / spans) : distance }
+  return { distance:distance+vertical+slopeDistance, cost: (difficultSpans ? distance * (1 + difficultSpans / spans) : distance)+climbCost+slopeCost }
 }
 
 export function gmTraceMovement(from: GmPoint & Footprint, through: readonly GmPoint[], to: GmPoint, inspect?: InspectCell,
-  visit?: (point: GmPoint) => void) {
+  visit?: (point: GmPoint) => void, edge?: TraverseEdge) {
   let cost = 0
   let distance = 0
   let point = from
   for (const next of [...through, to]) {
-    const leg = gmMovementLeg(point, next, inspect, from, visit)
+    const leg = gmMovementLeg(point, next, inspect, from, visit, edge)
     cost += leg.cost
     distance += leg.distance
     point = next
@@ -139,7 +171,7 @@ export function gmDragWaypoints(trace: readonly GmPoint[]) {
 
 type MovementCandidate = GmPoint & { cost: number; minimum: number; occupied: boolean; visited: boolean; previous?: MovementCandidate }
 export type GmRouteRequest = { destination: GmPoint; report: (anchors: GmPoint[]) => void }
-export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell, route?: GmRouteRequest) {
+export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell, route?: GmRouteRequest, edge?: TraverseEdge) {
   if (budget <= 0) return []
   const board = new Map<number, GmMovementCell>()
   const inspectOnce = (point: GmPoint) => {
@@ -159,7 +191,7 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
       if (!minimum || !gmMovementFits(minimum, budget)) continue
       const { blocked, occupied = false } = inspectOnce(point)
       if (blocked) continue
-      const { cost } = gmMovementLeg(from, point, inspectOnce)
+      const { cost } = gmMovementLeg(from, point, inspectOnce,from,undefined,edge)
       candidates.push({ ...point, cost, minimum, occupied, visited: false })
     }
   }
@@ -176,7 +208,7 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
         if (candidate.visited || candidate.cost === candidate.minimum) continue
         const lowerBound = next.cost + gmFootprintMovementDistance(next, candidate, from)
         if (lowerBound >= candidate.cost || !gmMovementFits(lowerBound, budget)) continue
-        const cost = next.cost + gmMovementLeg(next, candidate, inspectOnce, from).cost
+        const cost = next.cost + gmMovementLeg(next, candidate, inspectOnce, from,undefined,edge).cost
         if (cost < candidate.cost) {
           candidate.cost = cost
           if (route) candidate.previous = next

@@ -1,0 +1,404 @@
+.gm-relief,
+.gm-elevation-overlay,
+.gm-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+.gm-relief-top {
+  position: absolute;
+  width: calc(var(--gm-cell) + 0.32px);
+  height: calc(var(--gm-row, var(--gm-cell)) + 0.4px);
+  background-size: calc(4 * var(--gm-cell)) calc(4 * var(--gm-row, var(--gm-cell)));
+  image-rendering: pixelated;
+  --west: transparent;
+  --east: transparent;
+  --north: transparent;
+  --south: transparent;
+  box-shadow:
+    inset 2px 0 var(--west),
+    inset -2px 0 var(--east),
+    inset 0 2px var(--north),
+    inset 0 -2px var(--south);
+}
+.gm-relief-top[data-n] {
+  --north: #fff3cdaf;
+}
+.gm-relief-top[data-w] {
+  --west: #ffebbeac;
+}
+.gm-relief-top[data-e] {
+  --east: #43314dbb;
+}
+.gm-relief-top[data-s] {
+  --south: #2d203aea;
+}
+.gm-relief-top[data-low] {
+  --south: #b9a489;
+}
+.gm-relief-top[data-material='timber'] {
+  background-color: #be7032;
+  background-blend-mode: soft-light, normal;
+}
+.gm-relief-top[data-material='earth'] {
+  background-color: #bcca59;
+  background-blend-mode: soft-light, normal;
+}
+.gm-relief-top[data-material='ice'] {
+  background-color: #caebff;
+  background-blend-mode: screen, normal;
+}
+.gm-relief-front,
+.gm-relief-back {
+  display: block;
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: calc(100% - 1px);
+  height: calc(var(--lip) + 1px);
+  background-image: linear-gradient(#2c183933, #25163780), var(--face);
+  background-size:
+    100% 100%,
+    200% auto;
+  background-position:
+    center,
+    center 60%;
+  box-shadow:
+    inset 0 2px #f4cb91a8,
+    inset 0 -2px #1f1635,
+    0 3px 4px #27173190;
+}
+.gm-relief-back {
+  top: auto;
+  bottom: 100%;
+  height: var(--rear);
+}
+.gm-relief-top:is([data-material='earth'], [data-material='rock'], [data-material='ice'], [data-material='sand'])
+  .gm-relief-front {
+  top: calc(100% - var(--gm-cell) * 0.095);
+  height: calc(var(--lip) + var(--gm-cell) * 0.14);
+  background-size:
+    100% 100%,
+    135% 160%;
+  background-position: center;
+  border-radius: 14% 12% 18% 12%;
+  box-shadow:
+    inset 0 -2px #19182d,
+    0 3px 3px #24193180;
+}
+.gm-relief-top[data-material='earth'] .gm-relief-front {
+  background-position:
+    center,
+    center 37%;
+  background-size:
+    100% 100%,
+    130% 220%;
+}
+.gm-relief-top[data-material='ice'] .gm-relief-front {
+  background-position:
+    center,
+    center 19%;
+}
+.gm-relief-top[data-material='timber'] .gm-relief-front {
+  background-size:
+    100% 100%,
+    130% 185%;
+  background-position:
+    center,
+    center 4%;
+}
+.gm-relief-access {
+  position: absolute;
+  display: block;
+  left: 1%;
+  width: 98%;
+  height: calc(var(--lip) + var(--gm-cell) * 0.41);
+  z-index: 1;
+  top: calc(100% - var(--gm-cell) * 0.24);
+  background-size: 100% 100%;
+  filter: drop-shadow(0 2px 1px #17112590);
+}
+.gm-relief-access[data-path] {
+  background-size: 230% auto;
+  clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%);
+  box-shadow:
+    inset 0 3px 5px #ffe4a484,
+    inset 0 -3px 4px #512f4a61;
+}
+.gm-relief-access[data-rear] {
+  bottom: calc(100% - var(--gm-cell) * 0.24);
+  top: auto;
+  height: calc(var(--rear) + var(--gm-cell) * 0.41);
+}
+.gm-relief-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-shadow: inset 0 0 0 0.6px var(--gm-line-color, #191538);
+  opacity: var(--gm-line-opacity, 0.22);
+}
+.gm-grid[data-guides] .gm-relief-lines {
+  opacity: 0.68;
+}
+.gm-grid[data-grid-hidden='true'] .gm-relief-lines {
+  display: none;
+}
+.gm-elevation-overlay {
+  z-index: 77;
+}
+.gm-elevation-overlay span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  line-height: 1.3;
+  font-size: clamp(8px, calc(var(--gm-cell) * 0.24), 14px);
+  padding: 0 2px;
+  background: #1f1933eb;
+  color: #fff4c9;
+  border-radius: 3px;
+}
+
+.gm-grid[data-show-relief-grid] .gm-relief-lines {
+  display: block;
+}
+.gm-light-controls label,
+.gm-relief-fields label {
+  font-size: 0.77rem;
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+.gm-light-controls select,
+.gm-ground-inspector select {
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  font: inherit;
+  min-height: 1.75rem;
+  padding: 0.1rem 0.25rem;
+}
+.gm-ground-inspector {
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.81rem;
+  grid-column: 1/-1;
+}
+.gm-ground-inspector summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.gm-relief-fields {
+  display: flex;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+  margin: 0.45rem 0;
+}
+.gm-atmosphere {
+  z-index: 1;
+  overflow: visible;
+}
+.gm-light-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 76;
+}
+.gm-light-controls {
+  flex-wrap: wrap;
+}
+.gm-light-editor select {
+  max-width: 12rem;
+}
+.gm-light-editor .gm-relief-fields {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.35rem;
+}
+.gm-grid .gm-light-overlay text {
+  font-family: system-ui, sans-serif;
+}
+
+.gm-relief-top:is([data-material='earth'], [data-material='rock'], [data-material='ice'], [data-material='sand']) {
+  --north: transparent;
+  --west: transparent;
+  --east: transparent;
+}
+.gm-relief-top:is(
+    [data-material='earth'],
+    [data-material='rock'],
+    [data-material='ice'],
+    [data-material='sand']
+  )[data-w] {
+  box-shadow: inset 4px 0 4px #f7eeb756;
+}
+.gm-relief-top:is(
+    [data-material='earth'],
+    [data-material='rock'],
+    [data-material='ice'],
+    [data-material='sand']
+  )[data-e] {
+  box-shadow:
+    inset -5px 0 4px #1a183849,
+    3px 1px 3px #1e142c56;
+}
+.gm-relief-top[data-n][data-w] {
+  border-start-start-radius: 32%;
+}
+.gm-relief-top[data-n][data-e] {
+  border-start-end-radius: 28%;
+}
+.gm-relief-top[data-material='timber'] {
+  background-color: #edb061;
+  background-blend-mode: multiply, normal;
+}
+.gm-relief-front[data-even] {
+  transform: scaleX(-1);
+}
+.gm-relief-top[data-material='ice'] .gm-relief-front {
+  background-image: var(--face);
+  background-size: 140% 105%;
+  box-shadow: 0 3px 3px #27173160;
+}
+.gm-relief-top[data-material='earth'] .gm-relief-front {
+  background-position:
+    center,
+    center 28%;
+  background-size:
+    100% 100%,
+    165% 188%;
+  box-shadow: 0 3px 4px #29182d85;
+}
+.gm-relief-top:is([data-material='earth'], [data-material='rock'], [data-material='ice'], [data-material='sand'])
+  .gm-relief-front {
+  left: -3%;
+  width: 106%;
+  height: calc(var(--lip) + var(--gm-cell) * 0.21);
+  top: calc(100% - var(--gm-cell) * 0.16);
+}
+.gm-relief-access[data-path='rock'] {
+  background-size: 100% 100%;
+  clip-path: none;
+  box-shadow: none;
+}
+.gm-relief-access[data-path='earth'] {
+  background-size: 175% auto;
+  box-shadow:
+    inset 6px -1px 4px #36183178,
+    inset -4px 4px 3px #fff3a7a3;
+  clip-path: polygon(8% 0, 94% 6%, 100% 82%, 89% 93%, 4% 100%, 0 76%);
+}
+
+.gm-bank-access {
+  position: absolute;
+  top: -2%;
+  height: 104%;
+  width: 70%;
+  background: center/100% 100% no-repeat;
+  z-index: 1;
+}
+.gm-bank-access[data-side='west'] {
+  left: -40%;
+  transform: rotate(-90deg);
+}
+.gm-bank-access[data-side='east'] {
+  right: -40%;
+  transform: rotate(90deg);
+}
+.gm-map-area.gm-area-elevated {
+  background: transparent;
+  outline: 1px dashed var(--gm-area-edge);
+  outline-offset: -3px;
+  border: 0;
+}
+.gm-relief-top[data-low] {
+  background-color: #c3bacc;
+  background-blend-mode: normal, multiply;
+}
+.gm-relief-top[data-low][data-n] .gm-relief-back {
+  height: calc(var(--rear) + 0.09 * var(--gm-cell));
+  bottom: calc(100% - var(--gm-cell) * 0.09);
+  background-size:
+    100% 100%,
+    125% 185%;
+  background-position:
+    center,
+    center 52%;
+  box-shadow:
+    inset 0 1px #fff3cc9c,
+    inset 0 -3px #241d39b8,
+    0 4px 5px #23143380;
+}
+.gm-relief-top[data-sealed] {
+  background-color: #39304a;
+  background-blend-mode: multiply, multiply;
+}
+.gm-relief-top[data-material='gap'] {
+  background-color: #211b33;
+}
+
+.gm-grid .gm-light-falloff {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  image-rendering: auto;
+}
+.gm-relief-front::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  width: 100%;
+  height: calc(var(--gm-cell) * 0.09 + var(--lip) * 0.38);
+  background: linear-gradient(to bottom, #190f26a6, #26142a42 42%, transparent);
+}
+.gm-relief-top:is([data-material='timber'], [data-material='stone'], [data-material='bridge']) .gm-relief-front {
+  top: calc(100% - var(--gm-cell) * 0.09);
+  height: calc(var(--lip) + var(--gm-cell) * 0.12);
+  background-image: linear-gradient(#301f32a6, #1a132433 27%, #251429b0), var(--face);
+  box-shadow:
+    inset 0 2px #f4cb91b0,
+    inset 0 -2px #21142c,
+    0 3px 4px #21133185;
+}
+.gm-relief-top[data-material='stone'] .gm-relief-front {
+  background-size:
+    100% 100%,
+    172% 205%;
+  background-position:
+    center,
+    center 68%;
+}
+.gm-relief-top[data-material='timber'] .gm-relief-front {
+  background-size:
+    100% 100%,
+    160% 330%;
+  background-position:
+    center,
+    center 39%;
+  background-image: linear-gradient(#fff0b977 7%, #3e21378f 23%, #52243f7a 50%, #180f26cc), var(--face);
+}
+.gm-map-tool-group.gm-light-controls {
+  gap: 0.27rem 0.54rem;
+  align-items: center;
+}
+
+.gm-relief-access[data-access="ladder"] {
+  width: 54%;
+  left: 23%;
+  height: calc(var(--lip) + var(--gm-cell) * 0.53);
+  top: calc(100% - var(--gm-cell) * 0.35);
+  background-repeat: no-repeat;
+  background-size: 154% 128%;
+  background-position: center 70%;
+  border-inline: calc(var(--gm-cell) * .065) solid #ad6835;
+  box-shadow: inset 0 0 0 1px #351d29, 0 0 0 1px #351d29;
+}
+.gm-relief-access[data-access="ladder"][data-rear] {
+  top: auto;
+  height: calc(var(--rear) + var(--gm-cell) * 0.53);
+}
