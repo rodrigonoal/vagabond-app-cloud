@@ -282,6 +282,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   draken: {
+    rest: [1, 7, 1],
     lightReach: [18, 18],
     farReach: [8, 3],
     size: 0.91,
