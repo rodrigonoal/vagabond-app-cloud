@@ -228,7 +228,8 @@ function tabby(tile: Tile) {
 export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: Tile) {
   if (id === 'lepus' && a.detail === 'spots') {
     // Peach and coral inner-ear planes. Exclude the warm muzzle glint.
-    return (_x: number, y: number, key: number) => y < 38 && (key === 7 || key === 8 || key === 12)
+    const earEnd = a.hair === 'lopEars' ? 50 : 38
+    return (_x: number, y: number, key: number) => y < earEnd && (key === 7 || key === 8 || key === 12)
   }
   if (id === 'grimalkin' && a.detail === 'spots') return tabby(tile)
   if (id === 'kobold' && a.detail === 'spots') {

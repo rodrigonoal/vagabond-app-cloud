@@ -1,0 +1,40 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 56,
+  "combinations": 6720,
+  "colors": {
+    "renders": 16632,
+    "changedPixels": 9566272
+  },
+  "notes": "The default inner-ear cutoff missed the lower halves of lopEars. The first longer mask covered clothing. Fitted the two hanging ears so all 164 pink pixels remain above the hands with the dark tips tucked behind. Verified every outfit in both directions, including the fixed muzzle and the separate cotton tail outline. Expanded trailCowl tint to the forward coat flap to keep it clear beneath the low fringe. The brooch, clasp and bag stay fixed. Director accepted.",
+  "masters": {
+    "lepus-horizon": [
+      "0a07ba2f3f50f70c10d8c7f15ab99abf1373831d6f7284d70ee5030e44c96472",
+      "8494b94fd92edae5059206303e2e1b4edb60af544e39b33430649458cd72aa4b"
+    ]
+  },
+  "recipeDigest": "ed9a46d6452b548d91a44a54be4975637f968b6e674f4ed427cf1ceb5444445d",
+  "images": {
+    "comparison.png": "40c7ab348e48475e9fa2047045ae30fdeadd1ce0fdc8df964a79dc35f433e8de",
+    "raw.png": "d19c69711f411028a921f3522a1aeea09a14db7d0adaf82e9688967605a6fc8d",
+    "joins.png": "ea350e7d4efcc0cd659ac7c48e61ee6872b0fb09e864eaf572d3feaea8104e4e",
+    "details.png": "ef2674fed3919fe182c82993a1f29709a44a8aee49d0731a6a5a67646cdf97c5",
+    "fitting.png": "85e6b1792e844be439dc1f53911a3cd826fa2f1889886a8af10776da1841ca53",
+    "gm.png": "a2053a6f3506c52f7145437c68fdc0ee704ed9ea9ee5e0cc59131601588ded3f",
+    "editor-0.png": "946de0127a5a1f3952b5114cce1db0eb4d9a1e2e2b97c297070280b73990bd66",
+    "editor-1.png": "a181f2621b4a97487fbb806f591552c99d3f0b7f3b489384e8a242e91d5355cb",
+    "portrait-0.png": "37232d83b619afcfef8f1befb5f4bed643dd562faac07f5f01d2d76d2f216781",
+    "portrait-1.png": "22c69474c25712247c635ad155553a6b99a6438148c0f1ae75379b1b41dd3134",
+    "portrait-2.png": "5ad5ebc6f9cbd76bec11fb71ae93271dcdeab28903cc0f21e46a1548879ef588",
+    "portrait-3.png": "b1c217a044239dd4467be4e40096cdd9f6460507a4b2014b1400744f2cf0e164",
+    "portrait-4.png": "d96ff8d7587819235169c13f1d24a47245e09a64ba4c62d8a99dec08f161bb81",
+    "portrait-5.png": "820dc17951f336520da37ef0fe183cb5f34d74c9fdc2ee0273092a77d34d32f7",
+    "portrait-6.png": "418f8af77ff2fd75b439dab0a2e9198855d36f540630d6d383badcba64ebd2ba",
+    "portrait-7.png": "50006fb9ed6d03030dfa917d5ef89546b2bf1b0f053e3dc907175ee7a84252ec",
+    "additions-masks.png": "df32eae1e7998e7d70ca52578e352756a5f991ea4b38eabfc595f0387a0f0256",
+    "contrast.png": "4e43a594b52b461f6139997e552cd411fa92e9cd0c6771d1577bbfac9490ed02",
+    "tavern.png": "52d3024ca3d49e6f4d52892fe4d62f3b30b0a6bf61a147edde99a1b4d66cee4e",
+    "field.png": "f76afb28daae074cd57c81adae63bc04ab23c2c4f75f9fbae5bac3e387894174",
+    "cave.png": "6a0f8a4369534b73be3ee83a8c21365a1b4ca4757d46dc61ecd8467e69b47a00"
+  }
+}

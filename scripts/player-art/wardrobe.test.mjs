@@ -111,6 +111,21 @@ test('new spots stay on the same illustrated plane on every skin • '+ancestry,
   }
 })
 
+test('the Lepus inner ear pattern leaves the collar, cuffs and cream muzzle untouched', async () => {
+  const { render } = await import('../sprite-render.mjs')
+  const base = {ancestry:'lepus',gender:'masculine'}
+  const { defaults, options } = api.catalog(base)
+  for(const outfit of options.outfit) {
+    for(const east of [false,true]) {
+      const sample = detail => render({...base,appearance:{...defaults, hair:'lopEars',outfit,detail}},east)
+      const plain = sample('plain'), patterned = sample('spots')
+      const changed = plain.filter((color,i)=>color!==patterned[i])
+      assert.equal(changed.length,164,outfit)
+      assert.ok(changed.every(color=>color===0xf6b576),outfit)
+    }
+  }
+})
+
 test('the cowl and overskirt cannot tint either Harpy talon', async () => {
   const { render } = await import('../sprite-render.mjs')
   for (const [gender, expected] of [['masculine', 95], ['feminine', 93]]) {

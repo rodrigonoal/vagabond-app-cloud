@@ -68,7 +68,15 @@ export function audit(p) {
           beard.push(n)
         }
         if (index >= 55 && index <= 57) skin[n] = 1
-        if (innerEar && (index === 7 || index === 8 || index === 12) && y < pose.face.eyeY) innerEar.add(n)
+        if (innerEar && (index === 7 || index === 8 || index === 12)) {
+          // The two hanging ear panels lie below the eyes on this cut.
+          // Keep the muzzle and clothing out of both source windows.
+          const u = x - pose.face.left, v = y - pose.face.top
+          const ear = p.appearance.hair === 'lopEars'
+            ? v >= 32 && v < 50 && ((u >= 7 && u <= 13) || (u >= 47 && u <= 54))
+            : y < pose.face.eyeY
+          if (ear) innerEar.add(n)
+        }
       }
       if (layer === 3 && color !== '#10152f') {
         if (!skin[n]) errors.add('eye outside face')
