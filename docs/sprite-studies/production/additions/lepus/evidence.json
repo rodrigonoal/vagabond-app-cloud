@@ -7,7 +7,7 @@
     "renders": 16632,
     "changedPixels": 9612525
   },
-  "notes": "The default inner-ear cutoff missed the lower halves of lopEars. The first longer mask covered clothing. Fitted the two hanging ears so all 164 pink pixels remain above the hands with the dark tips tucked behind. Verified every outfit in both directions, including the fixed muzzle and the separate cotton tail outline. Expanded trailCowl tint to the forward coat flap to keep it clear beneath the low fringe. The brooch, clasp and bag stay fixed. Director accepted. The first new cut put the fists against the jaw and the lowered test touched the feet. Selected the stride illustration with both paws at 69. Preserved spread toes, the lifted heel, cream cotton tails, ear marks and fixed satchel hardware. Rechecked the arm openings with two occupied hands. Repositioned each tail behind the hip, kept the front contour, and traced the moving edge of each of the 14 older cuffs after a raised paw exposed remaining dark hooks. Compare raised.png with tail-bodies.png under proportions/lepus. The 56 previous combinations changed only at the hip at rest. All 1,561 changed historical renders were checked in both directions for differences outside the hip and lifted cuff.",
+  "notes": "The default inner-ear cutoff missed the lower halves of lopEars. The first longer mask covered clothing. Fitted the two hanging ears so all 164 pink pixels remain above the hands with the dark tips tucked behind. Verified every outfit in both directions, including the fixed muzzle and the separate cotton tail outline. Expanded trailCowl tint to the forward coat flap to keep it clear beneath the low fringe. The brooch, clasp and bag stay fixed. Director accepted. The first new cut put the fists against the jaw and the lowered test touched the feet. Selected the stride illustration with both paws at 69. Preserved spread toes, the lifted heel, cream cotton tails, ear marks and fixed satchel hardware. Rechecked the arm openings with two occupied hands. Repositioned each tail behind the hip, kept the front contour, and traced the moving edge of each of the 14 older cuffs after a raised paw exposed remaining dark hooks. Compare raised.png with tail-bodies.png under proportions/lepus. The 56 previous combinations changed only at the hip at rest. All 1,561 changed historical renders were checked in both directions for differences outside the hip and lifted cuff. Reviewed shoulder contact on all 337 loadouts. Repositioned the supporting arm for sword, hammer, club, axe, spear, staff. See the previous and final positions in additions/lepus/cuff-fit.png.",
   "masters": {
     "lepus-horizon": [
       "0a07ba2f3f50f70c10d8c7f15ab99abf1373831d6f7284d70ee5030e44c96472",
@@ -26,10 +26,10 @@
   "images": {
     "comparison.png": "c3924bb197e541280a987a55bd3690e0c9a854518523c46f9945235bb8cba6ae",
     "raw.png": "87f61a7aa63f7ae0ce9dad5551be28f2963d5733ae9407ec7d46bd536a1d5d92",
-    "joins.png": "4a069e68c102cd1149ecc4acdc95b34e91ba1fe84857f0c7c048b4b20d6cc19c",
+    "joins.png": "fed2a22f8ef40328deaf4b3a48da1ae54928fba12ec214e48c5d4ef083884e9a",
     "details.png": "998685001d6ff4f9bfd92b15ee9c4a7a3bc2145b77a9c2c211198c81cf613e7a",
-    "fitting.png": "946cd29ec39b30c5e5db6e3ac26331bb031c935db625a320016a74cae10f1f7c",
-    "gm.png": "cc83047ec18e7384dc972d75747beca3fb7a357dc6fb050caf76b61d8e16b409",
+    "fitting.png": "4009fcd8ee309fee753b506226cd1a5aace8b89078424d6a84f010ced635215f",
+    "gm.png": "2b7b091373fc561aa4d80a583720f53408a28c1e30634d5583857dc9d8ee3540",
     "editor-0.png": "2fcef6e2971d381316e6794ab5b2cbba266e435809709183a63801b31404f62d",
     "editor-1.png": "efe4f86057b65877d17e56d15cb1665befad6c76d2231a44b84fe31fdaa478b0",
     "portrait-0.png": "c400de2a2b759632538a4d2cafa391984f635035cd700aca3cd59e97216eb2c8",
@@ -39,7 +39,7 @@
     "portrait-4.png": "0e5b8ddafb6ce950f0dbb4a118ac0c6a45ede6ee2525cb80c1a67db646206ff4",
     "portrait-5.png": "a93b7975d215ce3517fadccba1d4064ad6fd1f6689c71cf3ec68e1bdfb7b58ee",
     "portrait-6.png": "9f330b7404e300c0dc010fe7c649958e5e64c539f1781ef00f5530425bff2f37",
-    "portrait-7.png": "883f4120342683827dad39dffc278ee8acc6d5f1091945ffb7a030892097bc9f",
+    "portrait-7.png": "9981613da4d866e4b493a1c1d3a95962914ffd290909ec8c456ba6b119c73409",
     "additions-masks.png": "e3d878b673bf0e0ec019cf0048267740cf1691d749766640ca34a984c5cf8e3c",
     "contrast.png": "972d965afef8542c5684ced0b7dd183f42bf5072296b6a3efe51bed498bf7a79",
     "tavern.png": "ca813282c217775c06fc282be8928fd33f07a61ed917525469aa5b6579e12fe9",
