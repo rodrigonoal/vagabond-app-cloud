@@ -1,0 +1,11 @@
+{
+  "id": "lepus",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 11,
+  "errors": {},
+  "sha256": "78172c0b1ea2877594d49870d1d903088ae175b04dfc4314fd39f6c2ce601988"
+}

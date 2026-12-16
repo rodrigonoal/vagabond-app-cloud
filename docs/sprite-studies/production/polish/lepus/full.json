@@ -1,0 +1,11 @@
+{
+  "id": "lepus",
+  "stage": "full",
+  "perFacing": 53676,
+  "paired": 49032,
+  "lights": 9072,
+  "joins": 0,
+  "minimumContact": 11,
+  "errors": {},
+  "sha256": "5911628ae8733412a2ee2c7212defbf2dcc1b437bb0cd9315a941fa9acaaf164"
+}
