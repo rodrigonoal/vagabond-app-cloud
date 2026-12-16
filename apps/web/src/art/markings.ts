@@ -541,6 +541,24 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       waterGlobe: {spots: [9, 'eye', 9, 2, 7], jewel: [13, 'eye', 13, 3, 6], sparks: [12, 'eye', 11, 2, 7]},
     },
   ],
+  'air-kindled': [
+    {
+      curls: {jewel: [3, 'eye', 14, 6, 6], sparks: [12, 'eye', 13, -10, 8], freckles: [9, 'eye', 5, 5, 6]},
+      sweep: {jewel: [3, 'eye', 14, 4, 6], sparks: [12, 'eye', 13, -11, 8], freckles: [9, 'eye', 6, 4, 6]},
+      crest: {jewel: [3, 'eye', 14, 5, 6], sparks: [12, 'eye', 13, -9, 8], freckles: [9, 'eye', 5, 5, 6]},
+      tied: {jewel: [3, 'eye', 13, 5, 6], sparks: [12, 'eye', 11, -12, 8], freckles: [9, 'eye', 4, 5, 6]},
+      twister: {jewel: [3, 'eye', 14, 5, 6], sparks: [12, 'eye', 10, -10, 8], freckles: [9, 'eye', 5, 5, 6]},
+      breezeBraid: {jewel: [3, 'eye', 15, 5, 6], sparks: [12, 'eye', 12, -12, 8], freckles: [9, 'eye', 6, 4, 6]},
+    },
+    {
+      curls: {jewel: [3, 'eye', 19, 6, 6], sparks: [12, 'eye', 6, -13, 8], freckles: [9, 'eye', 3, 5, 6]},
+      sweep: {jewel: [3, 'eye', 15, 6, 6], sparks: [12, 'eye', 7, -12, 8], freckles: [9, 'eye', 4, 5, 6]},
+      crest: {jewel: [3, 'eye', 15, 6, 6], sparks: [12, 'eye', 6, -12, 8], freckles: [9, 'eye', 4, 5, 6]},
+      tied: {jewel: [3, 'eye', 15, 5, 6], sparks: [12, 'eye', 7, -13, 8], freckles: [9, 'eye', 4, 5, 6]},
+      cloudBob: {jewel: [3, 'eye', 15, 6, 6], sparks: [12, 'eye', 7, -11, 8], freckles: [9, 'eye', 3, 6, 6]},
+      galeTails: {jewel: [3, 'eye', 15, 5, 6], sparks: [12, 'eye', 7, -12, 8], freckles: [9, 'eye', 5, 5, 6]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile, fitted = false) {

@@ -1,0 +1,25 @@
+{
+  "id": "air-kindled",
+  "samples": 288,
+  "browser": 48,
+  "images": {
+    "before.json": "3a05d0ab8b212817b9d0e99afc50c1ef5cffde550c8e30d54cef96993e9aa005",
+    "before.png": "21c0db42f7e235de2880336edf9796ddaa35e4a54d7d92c0ec1cb38079a291a2",
+    "native.json": "15f780ed96d4123fd009cb2163644d73137b4f5f62281fb709264991e20c34e8",
+    "native.png": "a05ebea4d28a9e9833bf70253cd7151afcabd778cf399dd590e521731fd4d038",
+    "gm.png": "7133a7279f7662d8cc8f8496a04b74e6a729bf275974d67366bec08e82d5f299",
+    "masculine.png": "d2d4284d30c179b062f70fce89cbf8207d46e3a0aaa0fb9b151d1c5c316b2fe5",
+    "feminine.png": "bfb4a0e26bfc761f9410fd78a14ccc2b033ec4f04a6a22266e552c7562e11a8e"
+  },
+  "history": {
+    "additions": {
+      "inspection": "4c48180318551915a2fd73488a700f7e419cac7a0a6a5a724aa8868d7882fb8c",
+      "review": "a1cd8eda939dde0ee98c0279644b5226720c0cfa58d608a4811951976d01dfa1"
+    },
+    "laurewind": {
+      "inspection": "8ff17e5c90f23a725141351a2a2b42e2791b6f4fa0865b8af5305414ab5926f8",
+      "review": "8b2bebfbdf1813422ac3cbefbb06b4509a68048127e1468633bf2075c5e7b191"
+    }
+  },
+  "note": "Lift each hanging drop to the visible lobe. Keep the small freckle cluster off the mouth and set the gleam on solid hair clear of the spiral."
+}
