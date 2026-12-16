@@ -112,7 +112,8 @@ function inspect(p, litHands) {
     record.minimumContact = Math.min(record.minimumContact, count)
   }
   if (p.both && api.stances[id].rest) {
-    if (grips.length !== 1 || cuffs.length !== 1) issue('expected one carrying arm', p)
+    const expected = ['bow', 'crossbow', 'gun'].includes(p.right) ? 2 : 1
+    if (grips.length !== expected || cuffs.length !== expected) issue('incorrect carrying arms', p)
     if (stage === 'rest') {
       // A stale left slot must never appear beside a mechanically two-handed item.
       const blocked = render({ ...p, left: 'shield' })

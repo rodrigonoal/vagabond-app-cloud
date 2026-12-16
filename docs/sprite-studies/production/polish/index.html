@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagabond Codex · Revisão das miniaturas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111b26;color:#f6ead3;font:16px/1.5 system-ui}
+main{width:min(1060px,94%);margin:2rem auto 4rem}
+h1{font:700 clamp(1.7rem,5vw,2.7rem) Georgia,serif;margin:8px 0}
+a,small{color:#ffcb83;text-underline-offset:.2em}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{letter-spacing:.08em;font-size:.85rem}
+p{color:#c3d1db;margin:.5rem 0 1rem}
+nav{padding:.8rem 0;border-top:1px solid #495563}
+button,select{font:inherit;background:#203347;color:inherit;border:1px solid #586f85;border-radius:.35rem;padding:.43rem .75rem;cursor:pointer}
+button[aria-pressed=true]{background:#ffd082;color:#192434;border-color:#ffc566}
+button:hover,select:hover{border-color:#ffd082}
+:focus-visible{outline:3px solid #ffd082;outline-offset:3px}
+#tabs{display:flex;flex-wrap:wrap;gap:.45rem}
+figure{margin:0;border-radius:.6rem;overflow:auto;background:#24374a;text-align:center}
+img{image-rendering:pixelated;display:block;margin:auto;max-width:100%}
+img.zoom{max-width:none;width:var(--width)}
+footer{margin-top:16px;font-size:.9rem}
+</style>
+<main>
+<header><strong>VAGABOND CODEX</strong><a href="../">Galeria de produção</a></header>
+<h1>Revisão das miniaturas</h1>
+<p>Escolha uma ancestralidade para conferir as duas bases, as mãos e as cores no jogo.</p>
+<nav aria-label="Comparação">
+<select aria-label="Ancestralidade" id="people"></select>
+<div id="tabs"></div>
+<button id="zoom" aria-pressed="false">Ampliar 2×</button>
+</nav>
+<p id="caption" aria-live="polite"></p>
+<figure><img id="image" alt=""></figure>
+<footer><span id="counts"></span><a id="open" target="_blank" rel="noopener">Abrir imagem original ↗</a></footer>
+</main>
+<script>
+const data=[["dwarf","Anão",53676,["compare","diorama","editor-0","gm","light-cavern","light-portrait","lights","materials","portrait-0","portrait-1","portrait-2","portrait-3"]],["frost-kindled","Boreal",53676,["flames","hybrid","light-cavern","light-portrait","lights","rest-cavern","rest-portrait","resting","three-cavern","three-portrait"]],["centaur","Centauro",53676,["compare","diorama","editor-0","gm","light-cavern","light-portrait","lights","portrait-0","portrait-1","portrait-2","portrait-3","waistLamps"]],["draken","Draconato",61628,["flames","light-cavern","light-portrait","lights"]],["changeling","Dúplice",53676,["compare","diorama","editor-0","gm","light-cavern","light-portrait","lights","portrait-0","portrait-1","portrait-2","portrait-3"]],["elf","Elfo",61628,["flames","light-cavern","light-portrait","lights"]],["goblin","Goblin",61628,["diorama","dyes","gm","hood","light-cavern","light-portrait","lights","portrait-0","portrait-1"]],["golem","Golem",53676,["flames","light-cavern","light-portrait","lights"]],["grimalkin","Grimalkin",53676,["flames","light-cavern","light-portrait","lights"]],["harpy","Harpia",53676,["diorama","editor-0","gm","light-cavern","light-portrait","lights","picker-0","picker-2","portrait-0","portrait-1","ward"]],["halfling","Hobbit",53676,["far","flames","light-cavern","light-portrait","lights"]],["human","Humano",53676,["flames","light-cavern","light-portrait","lights"]],["fiend","Infernal",53676,["flames","light-cavern","light-portrait","lights","temples"]],["kobold","Kobold",53676,["compare","flames","light-cavern","light-portrait","lights"]],["lepus","Lepus",53676,["flames","light-cavern","light-portrait","lights"]],["orc","Orc",66598,["flames","light-cavern","light-portrait","lights"]],["spark-kindled","Raijin",61628,["flames","hybrid","light-cavern","light-portrait","lights","patch","rest-cavern","rest-portrait","resting","three-cavern","three-portrait"]],["air-kindled","Silfo",53676,["flames","hybrid","light-cavern","light-portrait","lights","rest-cavern","rest-portrait","resting","three-cavern","three-portrait"]]]
+const $=id=>document.getElementById(id)
+const select=$('people'),photo=$('image')
+for(const [id,title] of data)select.add(new Option(title,id))
+const extra={
+  'hybrid':['Três versões','Em cada base, leia de cima para baixo. Primeiro a pose original, depois a simplificada e por último a híbrida.'],
+  'three-portrait':['Três retratos','Da esquerda para a direita, pose original, simplificada e híbrida.'],
+  'three-cavern':['Três cenas','De cima para baixo, a mesma cena com a pose original, a simplificada e a híbrida.'],
+  'resting':['Equipamento','Cada base aparece primeiro na pose anterior e depois na versão atual. As regras de ocupação das mãos continuam as mesmas.'],
+  'rest-portrait':['Retrato','Compare a posição do braço e a frente da roupa. A versão atual aparece à direita.'],
+  'rest-cavern':['No mapa','A cena anterior fica em cima. Embaixo, os mesmos personagens carregam os itens ao lado do corpo.'],
+  'portrait-3':['Traje','A versão anterior fica à esquerda e a revisada à direita.'],
+  'materials':['Destaques','Em cada par, confira o broche e a fivela à direita, com a capa em três cores.'],
+  'hood':['Túnica','Compare as dobras da túnica com a cor do capuz.'],
+  'picker-2':['Em voo','Confira os recortes das asas e das roupas na seleção do editor.'],
+  'temples':['Chifres','Confira as raízes dos chifres com cada opção de cabelo.'],
+  'patch':['Tapa-olho','Cada par de linhas mostra os mesmos cabelos sem e com o tapa-olho. Compare também a direção oposta.'],
+  'far':['Mangas','Em cada base, compare a postura anterior na linha de cima com a revisada na linha de baixo.'],
+  'compare':['Anatomia','Cada par mantém a mesma aparência e escala. A versão atual fica à direita.'],
+  'diorama':['Poses','Compare a mesma cena antes e depois, de cima para baixo.'],
+  'flames':['Encaixe','Para cada base, a linha superior mostra o encaixe anterior. A inferior mostra o atual.'],
+  'lights':['Luzes','Observe a tocha e a lanterna em cada mão, apagadas e acesas, nas duas direções.'],
+  'light-portrait':['Editor','A versão anterior fica à esquerda. À direita, o item aparece apagado no editor.'],
+  'light-cavern':['Diorama','A cena anterior aparece em cima. A cena atual, abaixo, alterna itens apagados e acesos.']
+}
+function show() {
+  const [key,which]=location.hash.slice(1).split('/')
+  const [id,title,n,files]=data.find(([k])=>k===key)??data.find(([k])=>k==='harpy')
+  select.value=id
+  const options=Object.keys(extra).filter(k=>files.includes(k))
+  const current=options.includes(which)?which:options[0]
+  $('tabs').replaceChildren()
+  for (const k of options) {
+    const button=document.createElement('button')
+    button.textContent=extra[k][0]
+    button.setAttribute('aria-pressed',String(k===current))
+    button.onclick=()=>{location.hash=id+'/'+k}
+    $('tabs').append(button)
+  }
+  $('caption').textContent=extra[current][1]
+  photo.alt=title+' · '+extra[current][0]
+  photo.onload=()=>photo.style.setProperty('--width',photo.naturalWidth*2+'px')
+  $('open').href=photo.src=id+'/'+current+'.png'
+  $('counts').textContent=title+' · '+n.toLocaleString('pt-BR')+' configurações de equipamento e aparência por direção'
+}
+select.onchange=()=>{location.hash=select.value+'/'+(location.hash.split('/')[1]||'')}
+$('zoom').onclick=()=>{$('zoom').setAttribute('aria-pressed',String(photo.classList.toggle('zoom')))}
+window.addEventListener('hashchange',show)
+show()
+</script>
+</html>

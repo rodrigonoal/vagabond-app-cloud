@@ -2,10 +2,10 @@
   "id": "air-kindled",
   "stage": "rest",
   "perFacing": 1404,
-  "paired": 0,
+  "paired": 324,
   "lights": 0,
   "joins": 0,
-  "minimumContact": 17,
+  "minimumContact": 10,
   "errors": {},
-  "sha256": "08873971bd2fcb57bc70ee0b1ee816d2b6023006ecb1cb2891b2221013ae6eef"
+  "sha256": "023dde873405c4efac0d9024b7a58b7c3a4238b577b30789d4de75c96b7d237d"
 }

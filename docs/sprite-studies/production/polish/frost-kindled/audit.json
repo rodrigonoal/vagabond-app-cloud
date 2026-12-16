@@ -1,0 +1,11 @@
+{
+  "id": "frost-kindled",
+  "stage": "audit",
+  "perFacing": 9378,
+  "paired": 7938,
+  "lights": 1512,
+  "joins": 432,
+  "minimumContact": 20,
+  "errors": {},
+  "sha256": "78d995bf2cc8f6aa060f79f957d2e6fce3e54505cc73d279f663b9627aa9aa61"
+}

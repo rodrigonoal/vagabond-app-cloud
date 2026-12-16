@@ -2,10 +2,10 @@
   "id": "spark-kindled",
   "stage": "rest",
   "perFacing": 1612,
-  "paired": 0,
+  "paired": 372,
   "lights": 0,
   "joins": 0,
-  "minimumContact": 30,
+  "minimumContact": 11,
   "errors": {},
-  "sha256": "28f8ce67bfd16856f62f58848fd1e86d810eaf4d5a467f8b6315b738330971d9"
+  "sha256": "3d57abae48f5a72d8585051772e35dbe136336ca0194f78ffcb1693bd82e987f"
 }

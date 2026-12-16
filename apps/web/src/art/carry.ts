@@ -63,6 +63,7 @@ sockets.set(52, [
   [8, 14],
 ])
 type Stance = {
+  lower?: number
   rest?: [sleeve: number, reach: number, raise: number]
   sleeve?: number
   farReach?: Point
@@ -509,6 +510,10 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'frost-kindled': {
+    rest: [1, 5, 1],
+    lampBottom: 89,
+    lightDrop: 3,
+    lightReach: [18, 18],
     sleeve: 36,
     size: 0.96,
     arm: 0.96,
@@ -533,6 +538,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   'spark-kindled': {
+    lower: 1,
     rest: [1, 7, 1],
     lampBottom: 89,
     lightReach: [18, 17],
@@ -584,12 +590,14 @@ export const stances: Record<Origin, Stance> = {
 type Single = [plate: number, width: number, socketX: number, socketY: number, near: number, far: number]
 type RestingProp = [slot: number, width: number, x: number, y: number]
 const resting: Partial<Record<Prop, RestingProp>> = {
-  sword: [9, 32, .50, .85], axe: [2, 41, .5, .65], hammer: [3, 39, .50, .63],
-  spear: [5, 18, .50, .70], staff: [4, 29, .50, .68], club: [8, 29, .50, .77],
-  bow: [6, 26, .79, .54], crossbow: [10, 43, .23, .55], gun: [11, 40, .18, .72],
-  shield: [7, 37, .5, .5], focus: [16, 29, .44, .77], instrument: [21, 33, .58, .72],
+  sword: [22, 35, .69, .77], axe: [24, 40, .73, .71], hammer: [25, 38, .73, .71],
+  spear: [27, 35, .64, .69], staff: [28, 39, .64, .70], club: [26, 32, .74, .77],
+  shield: [29, 37, .5, .46], focus: [16, 29, .44, .77], instrument: [21, 33, .58, .72],
   sling: [20, 33, .76, .53],
 }
+export const sideCarry = (p: Portrait, id: Origin) =>
+  !!(p.both && p.right && stances[id].rest && resting[p.right])
+
 const singles: Record<Prop, Single> = {
   torch: [30, 17, .48, .77, 0, 4],
   lantern: [31, 19, .5, .08, 12, 13],
@@ -750,25 +758,23 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       }
       return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
     }
-    if (p.both && p.right && stance.rest) {
+    if (p.right && stance.rest && sideCarry(p, id)) {
       const item = p.right
       const [slot, width, u, v] = resting[item] ?? singles[item]
       const tile = upright[slot]
-      const reverse = item === 'crossbow' || item === 'gun'
       const w = Math.round(width * size)
       const h = Math.round(w * tile.length / tile[0].length)
       const [index, reach, raise] = stance.rest
-      const dx = Math.round(w * (reverse ? 1 - u : u))
+      const dx = Math.round(w * u)
       const dy = Math.round(h * v)
-      const aim = near.x - reach - (item === 'axe' || item === 'hammer' ? 2 : 0)
+      const aim = near.x - reach
       const x = clamp(aim - dx, 1, 95 - w)
-      const y = clamp(near.y - raise - dy, -20, 92 - h)
+      const y = clamp(near.y - raise - (item === 'staff' || item === 'focus' ? 6 : item === 'shield' ? 3 : 0) - dy, -20, 92 - h)
       const point: Point = [x + dx, y + dy]
       const close = hand(index, point, true)
       if (wingPass === 'primaries') return
       b.layer?.('equipment')
-      const paint = lightPaint ?? draw
-      paint(tile, x, y, w, h, 0, 0, 0, reverse)
+      draw(tile, x, y, w, h, 0, 0, 0)
       b.grips?.([point])
       if (item !== 'shield') close()
       return
@@ -778,12 +784,13 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     if (hold) {
       const [slot, [u, v], [secondX, secondY], arms, reach, level] = hold
       const [front, rear, dx = 0, dy = 0] = (pair && stance.carry?.[pair]) || arms
+      const tune = stance.rest ? (stance.lower ?? 3) : 0
       const tile = gestures[slot]
       const w = Math.round(tile[0].length * size),
         h = Math.round(tile.length * size)
       const archery = pair === 'bow'
       const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace) + dx, 2, 94 - w)
-      const y = clamp(shoulder + (level - v) * size + lift + dy, pose.face.chin + 4 - v * size, 91 - h)
+      const y = clamp(shoulder + (level - v) * size + lift + dy + tune, pose.face.chin + 4 - v * size, 91 - h)
       const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
       const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
       const closeFar = hand(rear, z, false),

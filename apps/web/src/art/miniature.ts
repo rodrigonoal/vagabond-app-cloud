@@ -1,6 +1,6 @@
 import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
 import { harpyWardrobe } from './harpy'
-import { stances, wardrobe } from './carry'
+import { sideCarry, stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
 import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
@@ -447,7 +447,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   // A large item reserves both hands in the loadout. Keep the relaxed
   // off arm painted on the body while carrying it beside the torso.
   const loadout = p
-  const resting = p.both && p.right && stances[id].rest
+  const resting = sideCarry(p, id)
   if (resting) p = { ...p, both: false, left: undefined }
   const tiles = plates[id],
     collection = collections[id]
@@ -771,7 +771,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
       const curl = crown === undefined && cut && earClearance[id]?.curl
       if (curl && i >= x - w / 2 + curl[0] && j >= bottom - H + curl[1]) return false
       if (longHair && back((i + 0.5 - x) / w + 0.5, (j + 0.5 - bottom) / H + 1)) return false
-    } else if (i < f.left - 1 || i > f.right || j < f.top) return false
+    } else if (!loadout.both && (i < f.left - 1 || i > f.right || j < f.top)) return false
     const tile = headTile
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
@@ -779,7 +779,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   equipmentPass = true
   if (!headOnly) {
     const stance = stances[id]
-    const lightPaint = resting || stance.lightReach && (p.left === 'torch' || p.right === 'torch')
+    const lightPaint = stance.lightReach && (p.left === 'torch' || p.right === 'torch')
       ? painter(b, pigments, (i, j) => behindFace(i, j, true))
       : undefined
     carry(birdPaint, loadout, pose, b, a.outfit, id, stance, avian ? 'grip' : undefined, lightPaint)
