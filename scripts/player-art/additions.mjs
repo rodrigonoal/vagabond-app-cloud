@@ -28,6 +28,22 @@ function pigment(i, u, v, r, g, b) {
   const skin = r > 165 && g >= 104 && r > g * 1.13 && g > b * 1.10 && b > 80 && g < 220 && b > g * 0.63
   const teal = g > 38 && g > r * 1.2 && b > r * 1.12 && g > b * 0.69
   const gold = r > 157 && g > 98 && r > b * 1.56 && g > b * 1.47 && g > r * 0.54
+  if (recipe.purple) {
+    if (head) {
+      if (g > 74 && g > r * 1.42 && g > b * 0.79) return 's'
+      if (b > r * 0.78 && b > g * 0.99 && b > 53)
+        return r < 66 ? 'w' : r < 91 ? 'x' : r < 143 ? 'y' : 'z'
+      if (id === 'human' && i === 0 && v < 0.44 && r > 80) return 'f'
+      if (gold && b < 110) return g > 155 ? 'F' : 'E'
+      if (r > 140 && r > g * 1.12 && g > b * 1.04) return g >= 200 ? 'v' : g >= 141 ? 'u' : 't'
+      return '0'
+    }
+    if (teal) return g < 84 ? 'o' : g < 117 ? 'p' : g < 146 ? 'q' : 'r'
+    if (gold || (g > 64 && r > 165 && b < 70 && r > g * 1.1))
+      return g < 115 ? 'D' : g < 170 ? 'E' : 'F'
+    if (skin && v < 0.7) return g >= 200 ? 'v' : g >= 137 ? 'u' : 't'
+    return luminance < 45 ? '0' : null
+  }
   if (id === 'fiend') {
     if (head) {
       if (g > 74 && g > r * 1.55 && g > b * 0.83) return 's'
@@ -107,6 +123,11 @@ for (const [i, runs] of Object.entries(keys ?? {})) {
 }
 }
 correct(recipe.keys)
+for (const [i, boxes] of Object.entries(recipe.ink ?? {})) {
+  files[i] = files[i].split('\n').map((s,y) => [...s].map((k,x) =>
+    'wxyz'.includes(k) && boxes.some(([a,b,c,d]) => x >= a && x <= c && y >= b && y <= d) ? '0' : k
+  ).join('')).join('\n')
+}
 if (recipe.seams) {
   // Retain original faces under the illustrated replacement hair. Boundaries
   // follow the artist's lines on each row, before any runtime placement.

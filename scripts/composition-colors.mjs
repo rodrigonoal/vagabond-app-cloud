@@ -83,7 +83,9 @@ for (const ancestry of ids.length ? ids : Object.keys(api.collections)) {
           const actual = tone === p.appearance[key] ? original : render(probe)
           const pale = !(ancestry === 'golem' && tone === 'stone') && ((values[1] >> 8) & 255) >= 122
           for (const [n, k] of offsets) {
-            if (k === -5 && ancestry === 'grimalkin' && tone === 'stone' && p.appearance.detail === 'spots')
+            if (k === -5 && p.appearance.detail === 'weathered')
+              expected[n] = tone === 'ebony' ? 0xfff0bb : 0x6c3e42
+            else if (k === -5 && ancestry === 'grimalkin' && tone === 'stone' && p.appearance.detail === 'spots')
               expected[n] = 0xfff0bb
             else if (k === -5 && ancestry === 'kobold' && p.appearance.detail === 'spots')
               expected[n] = 0x6c3e42

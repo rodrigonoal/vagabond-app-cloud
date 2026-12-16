@@ -1,0 +1,36 @@
+{
+  "baseline": "d1ce7509",
+  "preserved": 168,
+  "combinations": 6720,
+  "notes": "Compared the knot, long mane, short pixie and twin puffs with the original curls. Reassigned the lip and brow in the long cut from purple hair to ink. The two short beards leave the smile untouched and both long versions fully cover it. The travel coat cowl and fighting tunic sash tint separately. Checked the arm gaps and the torn holes in the split coat against the source.",
+  "masters": {
+    "human-horizon": [
+      "1cec951450f71b0997f58797e6aef589eca4aff85a82d8ba6b618c846b96621a",
+      "6e16cadcc5884c2f19289637fc9fbd6877447c1253d3b221b8a4f928914a1448"
+    ]
+  },
+  "recipeDigest": "b5a769fc0c9fab07d908e47e8f439c402c3d30795d39bfe7d1809cba8c62c45e",
+  "images": {
+    "comparison.png": "a2d51da2f9d81190ab80394b9d93460a44360e8bed23f57f92ab6a9e4e8d6569",
+    "raw.png": "a00804de22eaefb4b615d15b77e32eb8c737592f3ea061ff97c59787ed76f2b7",
+    "joins.png": "2f3aa9a404e9e7a69fb9ae0d5b8151ec2d404e52c0c9802198d688d4a1caadf0",
+    "details.png": "d73e08e385ecfadc9b036fe7125822adf7210338ab7455621dc71a0fb2e95cb0",
+    "fitting.png": "624fcb4110c7172a54d235365291f8cbfcfac9e61e78642d0686b0ac7d276543",
+    "gm.png": "d52f4d2fd3eb012d05ad6abbaa6267ef44b370e019d6c8707db46cdffb553ad2",
+    "editor-0.png": "962f58278724e84e29c0a2228dbd2d7a8326e0f71ff48d069133e2b69626f033",
+    "editor-1.png": "ef9aa18519161bd2b3817bd19e4b00335728a7e1d9be151835bd80485e7a1aff",
+    "portrait-0.png": "43f49bd69a79143b0585ed825aa6601338dc43fed743642ec54910717fab9a00",
+    "portrait-1.png": "ee25dc080b5e0234f23480ff1dc0b86cbb96719e98697632cf1f0760f2a0d480",
+    "portrait-2.png": "544fa40ff37ca2bafed155cd5f7a8c4b4b7878c859cb6ac6bec0ed1d425b8b9b",
+    "portrait-3.png": "be304db63e8274ab5a4f176d96fdbb30436823b50d4783216a25a8e5a60d27da",
+    "portrait-4.png": "53b2a4f0914914431240024870ad1e9431683ec6df2c2a43b5facf81b4cc9be4",
+    "portrait-5.png": "92222c218de5fe7b2578d7af463215620c32b607c2f79f90feb261ad100a6e06",
+    "portrait-6.png": "e80ea59cf48f806a734e0e8c2f9bd3e5535e78ceb80c26e34ca44cb655a47cc4",
+    "portrait-7.png": "e8728b29998c1c68fc14b9b20854a0d60e94bc84a8d601d660f99399e0a28e7c",
+    "additions-masks.png": "ef214ccbae6308dcd85d48e742d69ece61f0173a32da96b5e734945f424cc54c",
+    "contrast.png": "22344c9171272503bd7cb1cc116a5bc1a88d51c58b69929abb85b6180c0221a6",
+    "tavern.png": "c95a0948510ecb7445ed9b22ebce7833365811445cc6dff579bbe0775c2f30ea",
+    "field.png": "eaab48f8e073f8eb476439671bbc964f0965898ffc8dbcef79d75a213254fd2c",
+    "cave.png": "b61a49b2f40ad75e4b128cd6a9fb9474306096da140fd25f1383e67be670c468"
+  }
+}
