@@ -679,36 +679,20 @@
       "page": "additions",
       "cell": 4,
       "size": [
-        46,
-        36
+        57,
+        34
       ],
-      "plate": "edd7fe4e9f6dffed87b30da2dea0401c8e21cbfacd7a2e0223ef6dc9c61c0ae9",
-      "mask": "127f7ed6fe04510303e631f79af50234eca7dc7dd35423a19a9f24936735011f",
+      "plate": "9ae3ce0d60100b9f3d4b20c3443365771979d77f0e23c10ba2ae0a6193fe9a44",
+      "mask": "f2da73e3fec309985a2778a64270f568a8d9f251350f25703a78a4a3b99abdde",
       "counts": {
-        "outline": 580,
-        "trim": 219,
-        "fixed": 180,
-        "fabric": 121,
-        "skin": 54
+        "outline": 652,
+        "trim": 334,
+        "fixed": 216,
+        "fabric": 172,
+        "skin": 88
       },
       "detached": [],
-      "holes": [
-        [
-          9,
-          20,
-          2
-        ],
-        [
-          10,
-          19,
-          1
-        ],
-        [
-          7,
-          23,
-          1
-        ]
-      ]
+      "holes": []
     },
     {
       "source": "goblin-horizon",
