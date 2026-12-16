@@ -7,7 +7,7 @@ import type { GmActionRange, GmTacticalAction } from './gm-action-range'
 import { gmHeroForm } from './gm-druid'
 import { gmFootprintCells, gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
-import { gmImmobile, gmMovementCells, gmParticipantMovement, gmSquareVisibility } from './gm-movement'
+import { gmImmobile, gmMovementSearch, gmParticipantMovement, gmSquareVisibility } from './gm-movement'
 import { gmEnemyZone, gmEnemyActionAvailable, gmEnemyActionCanTarget } from './gm-opposition'
 import { gmMovementDistance, gmMovementFits } from './gm-path'
 import { gmFlankers, gmOpposingTokens, gmTokenSize } from './gm-size'
@@ -58,8 +58,7 @@ function offensiveActions(board: GmEncounter, token: GmToken, hero?: GmHero, ene
 }
 
 function canHit(board: GmEncounter, origins: GmPoint[], cells: GmPoint[], range: GmActionRange,
-  visible: ReturnType<typeof gmSquareVisibility>, areaCoverage: GmPlanningAreaCoverage) {
-  const levels=boardLevels(board)
+  visible: ReturnType<typeof gmSquareVisibility>, areaCoverage: GmPlanningAreaCoverage, levels: ReturnType<typeof boardLevels>) {
   if (!range.area) return cells.some((cell) => origins.some((origin) =>
     (range.feet === null || gmActionCellDistance([origin], cell,levels) <= range.feet) && visible(origin, cell)))
   const tool = range.area
@@ -99,8 +98,7 @@ function turnSteps(board: GmEncounter, token: GmToken, heroes: readonly GmHero[]
     return modes.map((mode) => gmParticipantMovement({ ...fresh, movementMode: mode }, standingHero, standingEnemy, form))
   }
   const searches = (prone: boolean) => options(prone).map((movement) => ({
-    movement, search: (point: GmPoint, budget: number) => gmMovementCells(board, { ...fresh, x: point.x, y: point.y },
-      { ...movement, remaining: budget }, heroes),
+    movement, search: gmMovementSearch(board, fresh, movement, heroes),
   }))
   const normal = searches(false)
   const crawl = state.prone ? searches(true) : []
@@ -175,7 +173,7 @@ function analyzeActor(board: GmEncounter, heroes: readonly GmHero[], token: GmTo
     for (const target of targets) {
       for (const { action, delivery } of attacks) {
         if (enemy && !gmEnemyActionCanTarget(action, target.conditions) ||
-            !canHit(board, cells, target.cells, action.range, visible, areaCoverage)) continue
+            !canHit(board, cells, target.cells, action.range, visible, areaCoverage, levels)) continue
         if (action.kind === 'melee') melee.push(target.token)
         else if (action.kind === 'cast') {
           spell = true

@@ -171,31 +171,43 @@ export function gmDragWaypoints(trace: readonly GmPoint[]) {
 
 type MovementCandidate = GmPoint & { cost: number; minimum: number; occupied: boolean; visited: boolean; previous?: MovementCandidate }
 export type GmRouteRequest = { destination: GmPoint; report: (anchors: GmPoint[]) => void }
-export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell, route?: GmRouteRequest, edge?: TraverseEdge) {
+export const movementCache = () => ({
+  cells: [] as GmMovementCell[],
+  edges: [] as ReturnType<TraverseEdge>[],
+  distances: [] as number[],
+})
+
+export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell, route?: GmRouteRequest, edge?: TraverseEdge, cache = movementCache()) {
   if (budget <= 0) return []
-  const board = new Map<number, GmMovementCell>()
   const inspectOnce = (point: GmPoint) => {
     const key = point.y * width + point.x
-    const existing = board.get(key)
-    if (existing) return existing
-    const value = inspect(point)
-    board.set(key, value)
-    return value
+    return cache.cells[key] ??= inspect(point)
+  }
+  // Direction matters at ledges. Flight uses endpoint elevations directly.
+  const cross = !edge || edge.flight ? edge : (a: GmPoint, b: GmPoint) => {
+    const direction = (b.y - a.y + 1) * 3 + b.x - a.x + 1
+    return cache.edges[(a.y * width + a.x) * 9 + direction] ??= edge(a, b)
+  }
+  // Both anchors use the same footprint, so their center offsets cancel.
+  const direct = (a: GmPoint, b: GmPoint) => {
+    const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y)
+    return cache.distances[dy * width + dx] ??= Math.hypot(dx, dy) * feetPerSquare
   }
   const limit = Math.ceil(budget / feetPerSquare)
   const candidates: MovementCandidate[] = []
   for (let y = Math.max(0, from.y - limit); y <= Math.min(height - 1, from.y + limit); y++) {
     for (let x = Math.max(0, from.x - limit); x <= Math.min(width - 1, from.x + limit); x++) {
       const point = { x, y }
-      const minimum = gmFootprintMovementDistance(from, point, from)
+      const minimum = direct(from, point)
       if (!minimum || !gmMovementFits(minimum, budget)) continue
       const { blocked, occupied = false } = inspectOnce(point)
       if (blocked) continue
-      const { cost } = gmMovementLeg(from, point, inspectOnce,from,undefined,edge)
+      const { cost } = gmMovementLeg(from, point, inspectOnce, from, undefined, cross)
       candidates.push({ ...point, cost, minimum, occupied, visited: false })
     }
   }
-  if (candidates.some(({ cost, minimum }) => cost > minimum)) {
+  const indirect = candidates.filter(({ cost, minimum }) => cost > minimum)
+  if (indirect.length) {
     // Visibility graph over legal grid anchors. Every edge is an unobstructed straight segment.
     for (;;) {
       let next: MovementCandidate | undefined
@@ -204,11 +216,11 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
       }
       if (!next) break
       next.visited = true
-      for (const candidate of candidates) {
+      for (const candidate of indirect) {
         if (candidate.visited || candidate.cost === candidate.minimum) continue
-        const lowerBound = next.cost + gmFootprintMovementDistance(next, candidate, from)
+        const lowerBound = next.cost + direct(next, candidate)
         if (lowerBound >= candidate.cost || !gmMovementFits(lowerBound, budget)) continue
-        const cost = next.cost + gmMovementLeg(next, candidate, inspectOnce, from,undefined,edge).cost
+        const cost = next.cost + gmMovementLeg(next, candidate, inspectOnce, from, undefined, cross).cost
         if (cost < candidate.cost) {
           candidate.cost = cost
           if (route) candidate.previous = next
