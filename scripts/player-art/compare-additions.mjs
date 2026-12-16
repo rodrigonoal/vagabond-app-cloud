@@ -19,7 +19,7 @@ for (const gender of ['masculine','feminine']) {
   const { options: old, defaults: d } = before.api.catalog(b)
   assert.deepEqual(d, defaults)
   assert.deepEqual(o.hair, [...old.hair, cut, second])
-  assert.deepEqual(o.outfit, [...old.outfit, outfit])
+  assert.deepEqual(o.outfit, [...old.outfit, outfit, 'laurewind'])
   for (const a of [o.hair, o.outfit]) assert.equal(a.length,new Set(a).size)
   const dress = patch => ({ ...b, appearance:{...defaults, ...patch} })
   const replacement = ['fiend','goblin'].includes(ancestry) && gender === 'masculine'

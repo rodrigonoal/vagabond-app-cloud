@@ -1602,20 +1602,20 @@
       {
         "hair": "forelock",
         "offset": [
-          -5,
-          -5
+          -2,
+          -2
         ],
         "drop": [
-          0,
-          0
+          1,
+          1
         ],
         "eyeX": [
-          -4,
-          -4
+          -1,
+          -1
         ],
         "eyeY": [
-          -10,
-          -10
+          -9,
+          -9
         ],
         "locks": [
           0,
@@ -1627,20 +1627,20 @@
       {
         "hair": "angledBob",
         "offset": [
-          -5,
-          -5
+          -1,
+          -1
         ],
         "drop": [
-          0,
-          0
+          1,
+          1
         ],
         "eyeX": [
-          -4,
-          -4
+          -1,
+          -1
         ],
         "eyeY": [
-          -11,
-          -11
+          -10,
+          -10
         ],
         "locks": [
           0,
@@ -1653,6 +1653,6 @@
   },
   "images": {
     "bodies": "6843ec015146b1c21de1a98e2f018d3dda7d675f43f8c7779f0c2aad9e17ebda",
-    "joins": "55f24afde38421a81e00df4de2192036d67c114b50d49551975d9ba2e154820c"
+    "joins": "7f7cb197aea6b4c4d41efacb144e63d8cb00f58e7fc5abdf7625b1cb3e99b8c6"
   }
 }

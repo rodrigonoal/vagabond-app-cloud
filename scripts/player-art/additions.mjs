@@ -209,6 +209,14 @@ function pigment(i, u, v, r, g, b) {
       }
       if (!head && r > 165 && g > 72 && b < 77) return g > 182 ? 'F' : g > 107 ? 'E' : 'D'
     }
+    // The women's curl and bob use three discrete plum planes, with
+    // peaks at 93, 144 and 205. Keep the two peach ear rims independent.
+    if (id === 'centaur' && (i === 2 || i === 3)) {
+      if (g > 74 && g > r * 1.42 && g > b * .79) return 's'
+      if (b > r * .78 && b > g * .99 && b > 53) return r < 66 ? 'w' : r < 118 ? 'x' : r < 175 ? 'y' : 'z'
+      if (skin) return g < 161 ? 't' : 'u'
+      return '0'
+    }
     if (id === 'centaur' && i === 1 && u > .44 && b < r * .79 && g < r * .8 && r > 90) return 'f'
     if (id === 'centaur' && !head) {
       if (teal) return g > 95 ? 'q' : 'p'

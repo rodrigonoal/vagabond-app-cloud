@@ -238,3 +238,19 @@ test('Draken tail and spines remain independent under relaxed and occupied hands
     }
   }
 })
+
+test('both Centaur cuts keep the short rounded chin and lifted corner of the smile', () => {
+  const tiles = library.centaur.plates.split('\n\n')
+  for (const i of [2,3]) {
+    const rows = tiles[i].split('\n')
+    const { mouth: [x,y], eye: [ex,ey], neck: [,chin] } = library.centaur.heads[i]
+    assert.equal(rows[ey][ex], 's')
+    assert.ok(ey + 6 <= y && y <= ey + 7)
+    assert.equal(rows[y].slice(x-1,x+2), '000')
+    assert.equal(rows[y-1][x+2], '0')
+    const cheeks = rows.slice(y+1,chin).map(row => row.match(/[tuv]/g).length)
+    assert.equal(cheeks.length,4)
+    assert.ok(cheeks.every((n,j) => !j || n < cheeks[j-1]))
+    assert.ok(cheeks[3]<=5)
+  }
+})

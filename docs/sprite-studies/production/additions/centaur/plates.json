@@ -1054,16 +1054,16 @@
       "page": "additions",
       "cell": 2,
       "size": [
-        62,
-        50
+        61,
+        52
       ],
-      "plate": "b14d0880e2702873e1c42301967c34f0a40928bfce752102175cc9898a473efd",
-      "mask": "4b626e991db9cadb241361f03ebb68a98ad218050ac2fffa2f79c2e2d2526f60",
+      "plate": "ddb33f3513c2102f68104d8ff0b598aa6330f6830aa7fed5613e496f08d7bb8e",
+      "mask": "c463a4c696383c75d3a901b5c6ec2b3d26e2cc6cdcc2ac712bafdeb332680e20",
       "counts": {
-        "outline": 934,
-        "hair": 843,
-        "skin": 298,
-        "eye": 6
+        "outline": 897,
+        "hair": 937,
+        "skin": 333,
+        "eye": 4
       },
       "detached": [],
       "holes": []
@@ -1074,16 +1074,16 @@
       "page": "additions",
       "cell": 3,
       "size": [
-        48,
-        49
+        49,
+        50
       ],
-      "plate": "1f63fbaa56ea3c4dbbca37a204fac11548aa756a9d6f949211d797b137c3450e",
-      "mask": "e166205d6ae98299085180f6d137b328dda96c3656edf79f8281587a0d850826",
+      "plate": "8247ccbd01289ab2391ad34ad9a9cceea7147683e69fd4e45a837c26fb565b5d",
+      "mask": "12a81bb1c6f494f180a13678f4fb6fc999c83086ec1623e34963b3a809d26bb3",
       "counts": {
-        "outline": 638,
-        "skin": 244,
-        "hair": 659,
-        "eye": 6
+        "outline": 610,
+        "skin": 281,
+        "hair": 711,
+        "eye": 5
       },
       "detached": [],
       "holes": []

@@ -3,10 +3,10 @@
   "preserved": 168,
   "combinations": 7560,
   "colors": {
-    "renders": 18908,
-    "changedPixels": 5752310
+    "renders": 21624,
+    "changedPixels": 6567335
   },
-  "notes": "Checked the jaw of maneRidge and maneStream through all beard lengths. Stubble and trim preserve 4/4 and 6/6 smile pixels, while full beard and moustache cover them. Measured each inner ear to its lower edge to contain spots. Kept the horizontal mane behind the shoulder. Corrected the single fabric key in the leather X on postRider and restored the dark fold in the scarf. Both wrist boundaries stop before the flank and riding cloth. Checked all four hooves with contrasting hair, saddle and cloth colors. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew both sets with the long equine barrel, raised near hoof and a broad chest. Compared the leather straps and the orange riding blanket separately. Separated color groups at 75, 111 and 154 in the equine coat to preserve the planes of the pale tail and hooves. Verified the change with the project art director in the editor and map views. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
+  "notes": "Checked the jaw of maneRidge and maneStream through all beard lengths. Stubble and trim preserve 4/4 and 6/6 smile pixels, while full beard and moustache cover them. Measured each inner ear to its lower edge to contain spots. Kept the horizontal mane behind the shoulder. Corrected the single fabric key in the leather X on postRider and restored the dark fold in the scarf. Both wrist boundaries stop before the flank and riding cloth. Checked all four hooves with contrasting hair, saddle and cloth colors. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew both sets with the long equine barrel, raised near hoof and a broad chest. Compared the leather straps and the orange riding blanket separately. Separated color groups at 75, 111 and 154 in the equine coat to preserve the planes of the pale tail and hooves. Verified the change with the project art director in the editor and map views. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder. Re-illustrated the curly forelock and angular bob with the original feminine lash, short rounded jaw and curved smile. Brought the eye back above the collar and covered the revised extent of each inner ear. Compare lineup-before and lineup-after in additions/centaur.",
   "masters": {
     "centaur-horizon": [
       "5a470e5d3e655bcad5eeb20e4915d851adaa4648474c67a66abedeafd299ef4d",
@@ -15,30 +15,34 @@
     "centaur-horizon-stance": [
       "a1b2a12f3568c61cf17385dd10a2cb543fce4cceb37e67a9e7af83185e3601d2",
       "841ea832490ba1fa27f5de2151e7f65674c393c1e4552b9b7725285951479d78"
+    ],
+    "centaur-horizon-mares": [
+      "4f359c05be78044e8a75a819324e03fbcb2b5c109c9d7b47ac08de81ec0bc53c",
+      "3ba2a72a90c68186464a4ae63a142f1a2ff23d7bbfe705c63c6355fc5df876df"
     ]
   },
-  "recipeDigest": "3f838c59d7c63e60ec1a2da87b748eb9a1bdc4bb3418e109972715c0ff514a7c",
+  "recipeDigest": "b66242a296571936002ffde0391609a9932b272f960c896902f6a6b7b11aef5d",
   "images": {
-    "comparison.png": "d5f641eb583da7ad59acd727962313d3ac4d88f171a938359a10199be5505e05",
-    "raw.png": "2747766ed5a94378e7ebd30faded37cbacaedfbeb65294aa3feb429972ea7898",
-    "joins.png": "4dced2e034fae23016b01112f3bd87f311de961e6bcf0c636f4685c0ca453e3a",
-    "details.png": "1cc315ad951cd276f2e94c21dacca5a311f76184046512342e0419f87a214b8a",
-    "fitting.png": "e78c42f6e49b655c7242d1ea952c617f242835372ad322711209819f9779af21",
-    "gm.png": "8cdae2d9e67ff8fc07c8d4f9356a132b4caac97d722028e8ee8c167ca44c0e6d",
+    "comparison.png": "b81372e1a20091ede78a7fac9169bc3e057b132964780f1f9f5ef13dd610b087",
+    "raw.png": "545c36fa2b8aba22cdfc434cd61cc57424e58978b6b7d3c5bfff4e3b5b3192e3",
+    "joins.png": "33cd8e719d59b1cdf8407010ad7210b187e7e4a842001f8b52736b1930fb5117",
+    "details.png": "823685cd52a466185b6a0c20f46b2f228ae50eb7023b624f63d8a6d85637d3f3",
+    "fitting.png": "9d5510a9c518df32e922c232b1f9215b8028d3d30b2ff80d28227d8b5a71c7c7",
+    "gm.png": "a68c12b408c0415fe0b5562169633b8d14d8cf367f9c3e4737144b4a9fa17f7e",
     "editor-0.png": "256a6adf6aad669bc1ffcaa6c4f6e0a8e73249ee6bb19e630c46fc941d8ac039",
-    "editor-1.png": "6043d8de9a6df0fa4d7ab7793f365703fbb374339dc097b0fcd08e0a3a146a9d",
+    "editor-1.png": "85e8e78ecb8177214fbbdf45baa980b1f3263b912d98fd8340030c3a69de3399",
     "portrait-0.png": "43868c19c868081d8834900b8dec2c2e9b7d9a7e1ecd342f7c663d5fa5435295",
-    "portrait-1.png": "2329a2e2d36d13567257e2f2db42c2eb05bced8a2c2f414594156fd21d85f6a9",
+    "portrait-1.png": "6c9a58a3225a17620c09c70753766b7f67bb4260fdd02d6877b330bfe31782f3",
     "portrait-2.png": "ff650cdf6e7144cd72ac7d5c5842b01d1fb171bc0143d2b135438b681aeee75b",
-    "portrait-3.png": "78cd2d991c66d9870ccdee2e3ccd78da8728042f4cea6cc8c1d480466040aae6",
+    "portrait-3.png": "49e3e89a8696f8faab8b0302b4d357ca966d60e3e9862c1e8d377250480a8531",
     "portrait-4.png": "8af2d31b6f4cf6ab1aeddb61508f1b3ba74837a8b32d11d793493e86a4503bc2",
-    "portrait-5.png": "38e5011d0a27fcbd766ed2b1dc0523ca400e51c1f98d77c4382d2a7af57c1188",
+    "portrait-5.png": "6de84fc4ee21fd960c84e96f2d335d15ec72c323d5793ce41871d80461566f12",
     "portrait-6.png": "33f21ad89f882d3a433cb78434cfd857f1309857dc5b65b364d830741f542abc",
-    "portrait-7.png": "16cae281a57c96754c035239787d614a98b1083a7a3bebc5850412b2d86f74fd",
-    "additions-masks.png": "862f37cca6d49e707d8a4a42d28ba338a42f9749d08d14d5706ea1b9fc9efe6b",
-    "contrast.png": "9a1d7cdcdf6f6f8625ca722a076d800a6c717bb80cb41c34e3abc9f142b97d8c",
-    "tavern.png": "066a55373889a04a5fcf1e33e32878ed73e6d8c7695627c9e9d5b58910412a11",
-    "field.png": "7698dabe3d78209e7aec0723b4460fc335aaed0c750c532744a9bed82f3e8837",
-    "cave.png": "d55f9f6e934daa74086d7b28d2bd1e6818f331f8c8af2b300eecbad86b91003f"
+    "portrait-7.png": "e287133bf7924cf78a73f1fb14bd28bba983286cb6c1e7cfb13aa4c73c6dd730",
+    "additions-masks.png": "3bd48908c090378356cca5c11dc67e81f62302ea6155a8200ed808945d921821",
+    "contrast.png": "c81a07caa93c11628bfb359b6ff0f9836cea71f9174de07fe69fcc256e8d042e",
+    "tavern.png": "94c260f9f23af210f7e12fe32c155dde0f569403d54692cd898712c1738a86a3",
+    "field.png": "4eb71e7e01ad0dad9c23cae7ccc3d810db23028f803c5951d2e427b1749211ef",
+    "cave.png": "64e44ac1890f85bc66866cc4a3efaaef911807db67c865a8af6ce30c5d5a10b1"
   }
 }

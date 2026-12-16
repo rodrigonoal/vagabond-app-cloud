@@ -237,7 +237,7 @@ export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: T
     return (x: number, y: number, key: number) => key === 57 && x < 28 && (x >= 13 || y >= 20)
   }
   if (id === 'centaur' && a.detail === 'spots') {
-    const ears: Record<string, number> = { maneRidge: 19, maneStream: 15, forelock: 17, angledBob: 12 }
+    const ears: Record<string, number> = { maneRidge: 19, maneStream: 15, forelock: 18, angledBob: 14 }
     const earBottom = ears[a.hair] ?? [13, 13, 11, 18, 11, 15, 11, 12][head]
     return (_x: number, y: number, key: number) => y <= earBottom && key >= 55 && key <= 57
   }
