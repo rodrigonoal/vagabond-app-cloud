@@ -1,12 +1,13 @@
 {
   "baseline": "d1ce7509",
-  "preserved": 56,
+  "preserved": 0,
+  "tucked": 56,
   "combinations": 6720,
   "colors": {
     "renders": 16632,
-    "changedPixels": 9613525
+    "changedPixels": 9612525
   },
-  "notes": "The default inner-ear cutoff missed the lower halves of lopEars. The first longer mask covered clothing. Fitted the two hanging ears so all 164 pink pixels remain above the hands with the dark tips tucked behind. Verified every outfit in both directions, including the fixed muzzle and the separate cotton tail outline. Expanded trailCowl tint to the forward coat flap to keep it clear beneath the low fringe. The brooch, clasp and bag stay fixed. Director accepted. The first new cut put the fists against the jaw and the lowered test touched the feet. Selected the stride illustration with both paws at 69. Preserved spread toes, the lifted heel, cream cotton tails, ear marks and fixed satchel hardware. Rechecked the arm openings with two occupied hands.",
+  "notes": "The default inner-ear cutoff missed the lower halves of lopEars. The first longer mask covered clothing. Fitted the two hanging ears so all 164 pink pixels remain above the hands with the dark tips tucked behind. Verified every outfit in both directions, including the fixed muzzle and the separate cotton tail outline. Expanded trailCowl tint to the forward coat flap to keep it clear beneath the low fringe. The brooch, clasp and bag stay fixed. Director accepted. The first new cut put the fists against the jaw and the lowered test touched the feet. Selected the stride illustration with both paws at 69. Preserved spread toes, the lifted heel, cream cotton tails, ear marks and fixed satchel hardware. Rechecked the arm openings with two occupied hands. Repositioned each tail behind the hip, kept the front contour, and traced the moving edge of each of the 14 older cuffs after a raised paw exposed remaining dark hooks. Compare raised.png with tail-bodies.png under proportions/lepus. The 56 previous combinations changed only at the hip at rest. All 1,561 changed historical renders were checked in both directions for differences outside the hip and lifted cuff.",
   "masters": {
     "lepus-horizon": [
       "0a07ba2f3f50f70c10d8c7f15ab99abf1373831d6f7284d70ee5030e44c96472",
@@ -23,26 +24,26 @@
   },
   "recipeDigest": "2f3009caca7391a3f3e1b100170bcd6b8cf94d20e6072806f183b51f56bb9d0b",
   "images": {
-    "comparison.png": "72220dd6f25d30604e6d50ea2b3a81bd98ac7a3be92d6157e8b9c5564f50a427",
-    "raw.png": "5b44939fc30f5ab23d8b536270c3a5fd06513dd9784110fd91690ac47e9c66cd",
-    "joins.png": "d9df924dabf245234f268e1971477246247669c936d29d82364251c5caedb9b0",
-    "details.png": "daa99f462114a2577a601464830958d1d61855df596b23219a0190654359f077",
-    "fitting.png": "ee617c29954d9e2736b3a64b181ed1142c566481ea3388f4df7445fb6049b879",
-    "gm.png": "f763a44d31ff42c19e6468a749310898ecdb73713abe8724e455570c9595cd11",
-    "editor-0.png": "c4bebb77ec0aa039fe172fe57e3959264447428bad5f480935ad6b3c0488ecb1",
-    "editor-1.png": "2f5d7cbae5de7f2da0e4fc500de20dadf3f6cb3b004144c984fbc7f52312e968",
-    "portrait-0.png": "40f60b8be189d92b05dfcde261525de980d64bf26aa10b5f799fc33fe21525ca",
-    "portrait-1.png": "797b45c170889ddb8b7fcbf2b24e3c1ff4ea6958ec8cc9b43eaedec3fa41a2f7",
-    "portrait-2.png": "3493854748ceeca2255bf0edd3fd81e4c3674dc92334ebf4884c64a01d330bd7",
-    "portrait-3.png": "c4fcd652561fb22a5230c329798d6982bc7f51d583811aee6cf71348061268bb",
-    "portrait-4.png": "ed8a78b316dfc518df5177651491285a807ef6c4c54ebfc4dac3e9e3d2372daf",
-    "portrait-5.png": "9cb1b048dcd47a7b73bbc1ae2d2108ae11c000024b89df0fe7395f13a5a7c507",
-    "portrait-6.png": "25c98eb0b1e8450c3a65f6b34385bf05545a627079dd3b8929654632274170b4",
-    "portrait-7.png": "7a723b9b79392995dadb1b549d933ac523bb16a90044c972961c29930f1d4245",
-    "additions-masks.png": "588c9185fe1fccd345c8a131ccea53f0f3e3ea44c4d69335d07cd1ecbe7e50fb",
-    "contrast.png": "e418456aabb259b41b74baef60156dafecdf4dade902ab3aa8489ebc56445b38",
-    "tavern.png": "72b05d2ebb5a7f4749b04b5496abfd3c14eb4d3085c642e55811af9562cfaaac",
-    "field.png": "9ea75e5412c5d9ef7bea0578e896f894cc5326f7df86b63926feca6a34451c18",
-    "cave.png": "ec4ac8192251ca42f2d26e9249ec8b88ceac3fdab827ed96f5a2d4be354b5c64"
+    "comparison.png": "c3924bb197e541280a987a55bd3690e0c9a854518523c46f9945235bb8cba6ae",
+    "raw.png": "87f61a7aa63f7ae0ce9dad5551be28f2963d5733ae9407ec7d46bd536a1d5d92",
+    "joins.png": "4a069e68c102cd1149ecc4acdc95b34e91ba1fe84857f0c7c048b4b20d6cc19c",
+    "details.png": "998685001d6ff4f9bfd92b15ee9c4a7a3bc2145b77a9c2c211198c81cf613e7a",
+    "fitting.png": "946cd29ec39b30c5e5db6e3ac26331bb031c935db625a320016a74cae10f1f7c",
+    "gm.png": "cc83047ec18e7384dc972d75747beca3fb7a357dc6fb050caf76b61d8e16b409",
+    "editor-0.png": "2fcef6e2971d381316e6794ab5b2cbba266e435809709183a63801b31404f62d",
+    "editor-1.png": "efe4f86057b65877d17e56d15cb1665befad6c76d2231a44b84fe31fdaa478b0",
+    "portrait-0.png": "c400de2a2b759632538a4d2cafa391984f635035cd700aca3cd59e97216eb2c8",
+    "portrait-1.png": "0cee152bdc3f1ebade1f531d93d973130369d37d2ed5635b24ff52f1f9123581",
+    "portrait-2.png": "1de202c9d72adea6b3d096f6b5c87408c08007c81454d7a4afa8c4a5f7176d3f",
+    "portrait-3.png": "0afec55254546fde6d239c8fc52da6fc320575f3078a79b82a3707a3db193604",
+    "portrait-4.png": "0e5b8ddafb6ce950f0dbb4a118ac0c6a45ede6ee2525cb80c1a67db646206ff4",
+    "portrait-5.png": "a93b7975d215ce3517fadccba1d4064ad6fd1f6689c71cf3ec68e1bdfb7b58ee",
+    "portrait-6.png": "9f330b7404e300c0dc010fe7c649958e5e64c539f1781ef00f5530425bff2f37",
+    "portrait-7.png": "883f4120342683827dad39dffc278ee8acc6d5f1091945ffb7a030892097bc9f",
+    "additions-masks.png": "e3d878b673bf0e0ec019cf0048267740cf1691d749766640ca34a984c5cf8e3c",
+    "contrast.png": "972d965afef8542c5684ced0b7dd183f42bf5072296b6a3efe51bed498bf7a79",
+    "tavern.png": "ca813282c217775c06fc282be8928fd33f07a61ed917525469aa5b6579e12fe9",
+    "field.png": "c0a3c04735f55a536e6810742d539668c1707cf1caa3fe43646bb67e47886b46",
+    "cave.png": "972ebdad913a18642e87a5d0483c302ffad54e64dfc3b82beb30bd2064303534"
   }
 }

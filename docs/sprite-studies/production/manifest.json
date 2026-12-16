@@ -806,15 +806,16 @@
       "sha256": {
         "source": "39ecb2d0e06256869ca9ac08a8c80bd9d03157f11e9009797cc1628f2b6dfb9c",
         "brief": "a5fbb2fee3e22c540c6f76cc4dfdf513eafc701bb376d28cdd67670438b581b3",
-        "armor": "3aca5441b03ab29019ef4cf5393f5ac86f4e77375d2fdb06f1cbe25abdd3b823",
+        "armor": "289fb29306fe08ca7bf8bd00dfcb77ad3a4ecf8ab991330ade27eb1cd05a9ee4",
         "faces": "951b3fdf43bf97cf99642e413e843812063b3209af1b3a6c5756fc6923da0c1c",
-        "civilian": "c016ad46770471ddfc9c049d7c93fa3af775e71de4480e79dc80c113dcc4879a"
+        "civilian": "bd582448d9d1163a4a2c0c51fdbc746b2feab04e184a6be2edf036858ed43184"
       },
       "evidence": "review/lepus/",
       "notes": [
         "All eight heads and eight civilian silhouettes preserved. Separated four flecks of fur from iris dye and seven gold eye pixels from fur and fixed pigment.",
         "Six fitted courier suits with separate hocks, broad feet and cream tails. Measured each cuff against the white puff in coal fur and rose cloth with bow, axe, sword and staff. Compare civil-before/after and armor-before/after for the exposed tails.",
-        "Kept the original ear silhouettes. Register a raised staff outside the hanging ear on heads 3 and 7. See ears-before and ears-after with both civilian and heavy outfits."
+        "Kept the original ear silhouettes. Register a raised staff outside the hanging ear on heads 3 and 7. See ears-before and ears-after with both civilian and heavy outfits.",
+        "Tucked the illustrated cotton tail behind the hip on all 16 bodies, including the two stride plates. Preserved cuff ink, all front-facing material masks and both soles. Compare the earlier tail-editor and tail-map sheets with the approved captures under proportions/lepus."
       ],
       "appearancesEachFacing": 5302,
       "seedsPerGender": 256,

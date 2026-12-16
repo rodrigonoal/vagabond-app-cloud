@@ -435,12 +435,6 @@ export const farCuff: Partial<Record<Origin, Record<number, Cuff>>> = {
     11: { topY: 64, hemY: 69 }, 12: { topY: 64, hemY: 69 }, 13: { topY: 64, hemY: 69 },
   },
   // The white tail starts immediately under the cuff. Slots 8–13 are the six suits.
-  lepus: {
-    0: { topY: 70, hemY: 77 }, 1: { hemY: 74 }, 2: { hemY: 75 }, 3: { topY: 69, hemY: 75 },
-    4: { hemY: 73 }, 5: { hemY: 71 }, 6: { hemY: 72 }, 7: { topY: 65, hemY: 71 },
-    8: { hemY: 75 }, 9: { hemY: 75 }, 10: { hemY: 75 },
-    11: { hemY: 71 }, 12: { hemY: 71 }, 13: { hemY: 71 },
-  },
   halfling: { 4: { edge: 53, topY: 68, hemY: 77, lining: [16, 54, 68] } },
   human: { 3: { edge: 55, lining: [16, 53, 67] } },
 }
@@ -488,6 +482,24 @@ const changelingCuffs = [
 ] as const
 
 export const raisedCuffs: Partial<Record<Origin, readonly (readonly number[] | null)[]>> = {
+  // Outer cuff edges stop at the hip. The tucked tail no longer
+  // covers the bottom outline of a lifted paw.
+  lepus: [
+    [70, 60, 59, 58, 57, 57, 58, 60, 64],
+    [65, 65, 64, 63, 62, 62, 62, 62, 63, 63, 65],
+    [65, 65, 64, 63, 62, 62, 61, 61, 62, 62, 63, 66],
+    [69, 64, 60, 60, 60, 61, 61, 67],
+    [64, 57, 58, 58, 57, 56, 56, 56, 56, 56],
+    [63, 66, 65, 64, 64, 62, 62, 62, 63, 63],
+    [64, 65, 64, 63, 62, 61, 61, 60, 62, 62],
+    [64, 65, 65, 65, 63, 61, 61, 62, 63, 63],
+    [65, 66, 66, 65, 64, 62, 61, 61, 61, 62, 63, 64],
+    [64, 66, 65, 65, 64, 64, 63, 62, 62, 62, 62, 62, 63],
+    [65, 66, 65, 65, 65, 64, 64, 63, 63, 63, 64, 66],
+    [64, 56, 57, 58, 59, 59, 60, 61, 62],
+    [64, 65, 64, 63, 62, 62, 62, 62, 62, 63],
+    [64, 65, 64, 64, 62, 61, 62, 62, 63],
+  ],
   golem: golemCuffs,
   changeling: changelingCuffs,
   'spark-kindled': [

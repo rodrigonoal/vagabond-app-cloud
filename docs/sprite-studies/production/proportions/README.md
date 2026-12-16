@@ -91,8 +91,8 @@ Waist and hip are visual landmarks on the reference alone. Use the central belt 
 - **human feminine** Keep the collar below the chin with clear space between cuffs and flaring hem. Preserve the active forward step on the short sash tunic.
 - **kobold masculine** Keep broad splayed boots, a short forearm, clear jaw and a full curve of tail. The compact strap coat draws the feet and paws closer under the bag without displacing the neck.
 - **kobold feminine** Keep the light step and the two small fists at the same height. Allow the raised arc of the tail to clear the elbow behind the fin.
-- **lepus masculine** The compact vest leaves room for both paws below the muzzle. Keep wide toes and the round tail to the side of the hip.
-- **lepus feminine** Keep the nearer foot extended, the other heel lifted and a clear separation between the arm, coat and tail. The raised leg should read through a shortened skirt.
+- **lepus masculine** The compact vest leaves room for both paws below the muzzle. Keep wide toes and tuck the tail behind the hip, leaving only a sliver at most.
+- **lepus feminine** Keep the nearer foot extended, the other heel lifted and a clear separation between the arm, coat and tail. The raised leg should read through a shortened skirt. Only a sliver of the tail should show beyond the hip.
 - **orc masculine** Keep the wide jaw proud of the strap. Lower locks and braids go behind the shoulder. Elbows can extend out during the wrestling stance.
 - **orc feminine** Preserve the visible chin and paired tusks. The open fists on huntress extend past the fur while the head and belt keep their height.
 - **spark-kindled masculine** Compact shoulders and a long visible shin. Keep the knuckles below the belt line and the lightning separate from the brow.

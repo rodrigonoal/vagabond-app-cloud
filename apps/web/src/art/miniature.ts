@@ -610,9 +610,6 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
       const row = j - curve[0] + 1
       return row > 0 && row < curve.length && i >= curve[row]
     }
-    // The top of the cream puffball shares two rows with the resting paw.
-    if (id === 'lepus' && !feminine && weight < 0 && cuff?.hemY &&
-        j >= cuff.hemY - 2 && i >= pose.far.x + 3 && (value < 55 || value > 57)) return false
     // A wide fur cuff can extend above the old hand when the arm lifts.
     const sleeve = anchors?.[4]
     if (sleeve && (p.both || p.left) && i >= sleeve[0] && j >= sleeve[1] && j <= pose.far.y) return true

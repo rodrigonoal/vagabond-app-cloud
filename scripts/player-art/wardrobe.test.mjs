@@ -92,7 +92,9 @@ for (const id of ancestryIds) test('wardrobe, materials, saves and review • ' 
   const contours = json(join(dir,'contours.json'))
   assert.ok(contours.count > 0)
   assert.deepEqual(contours.residue,{})
-  assert.ok(evidence.notes && evidence.preserved && evidence.colors.renders && evidence.combinations)
+  assert.ok(evidence.notes && evidence.colors.renders && evidence.combinations)
+  if (id === 'lepus') assert.equal(evidence.tucked, 56)
+  else assert.ok(evidence.preserved)
   for(const [name,hash] of Object.entries(evidence.images))assert.equal(sha(read(join(dir,name))),hash,name)
 })
 
@@ -142,6 +144,19 @@ test('new spots stay on the same illustrated plane on every skin • '+ancestry,
         assert.deepEqual(changed,footprint)
       }
     }
+  }
+})
+
+test('only the painted outer sliver of each Lepus tail can clear the hip', () => {
+  const tiles = name => read('apps/web/src/art/atlas/'+name+'.txt','utf8').trim().replaceAll('\r','').split('\n\n')
+  const plates = [...tiles('lepus').slice(8,16),...tiles('armored').slice(54,60),...library.lepus.plates.split('\n\n').slice(4)]
+  const registrations = json(join(sources,'../illustrated/lepus-tails.json'))
+  assert.equal(plates.length,16)
+  for(const [i,tile] of plates.entries()) {
+    const [,top,...edge] = registrations[i].registration
+    const rows = tile.split('\n')
+    const visible = edge.map((x,j)=>rows[top+j].slice(x).replace(/[^G-K]/g,'').length)
+    assert.ok(visible.some(n=>n>0) && Math.max(...visible) <= (i<8?3:2), i+' '+visible)
   }
 })
 

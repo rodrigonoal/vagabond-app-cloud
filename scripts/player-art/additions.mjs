@@ -348,6 +348,11 @@ if (recipe.seams) {
   files.splice(recipe.keep, files.length, ...saved)
 }
 correct(recipe.finish)
+if (id === 'lepus') {
+  const { tuck } = await import('./lepus.mjs')
+  files[4] = tuck(files[4], 14)
+  files[5] = tuck(files[5], 15)
+}
 check(files)
 const board = new PNG({width: 4 * 96, height: Math.ceil(files.length / 4) * 90})
 board.data.fill(0)

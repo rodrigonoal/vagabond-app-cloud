@@ -9,6 +9,7 @@ const baseline = process.env.ART_BASELINE ?? out + '/start'
 process.env.ART_SOURCE = baseline + '/apps/web/src/art'
 process.env.ART_APPEARANCE = baseline + '/packages/domain/src/appearance.ts'
 const before = await import('../sprite-render.mjs?additions')
+const tails = new Map()
 const rows = []
 let preserved = 0, tucked = 0
 const dir = ancestry + '/'
@@ -32,6 +33,20 @@ for (const gender of ['masculine','feminine']) {
         continue
       }
       const saved=before.render(p)
+      if (ancestry==='lepus') {
+        const grid=render(p), changes=[]
+        for (let i=0;i<grid.length;i++) if (grid[i]!==saved[i]) {
+          const x=i%96,y=Math.floor(i/96)-api.headroom
+          assert.ok(x>=52 && x<=75 && y>=72 && y<=84, 'outside the hip')
+          changes.push([x,y,saved[i],grid[i]])
+        }
+        assert.ok(changes.length>0)
+        const key=gender+outfit
+        if(tails.has(key)) assert.deepEqual(tails.get(key),changes)
+        else tails.set(key,changes)
+        tucked++
+        continue
+      }
       if (ancestry==='fiend' && gender==='feminine' && hair==='braids' && render(p).some((x,i)=>x!==saved[i])) {
         tucked++
         continue

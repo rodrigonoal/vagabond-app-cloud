@@ -6,6 +6,7 @@ import { drakenForms } from './draken.mjs'
 import { tempest } from './tempest.mjs'
 import { infernal } from './infernal.mjs'
 import { dwarves } from './dwarf.mjs'
+import { tuck, originalClothes } from './lepus.mjs'
 import { updraft, garment } from './updraft.mjs'
 import { gel, resin } from './resin.mjs'
 import { clan } from './clan.mjs'
@@ -494,6 +495,7 @@ for (const [slot, panels] of Object.entries(recipe.finish ?? {})) {
   }
   fitted[slot] = rows.join('\n')
 }
+if (id === 'lepus') for (let i=0;i<6;i++) fitted[i] = tuck(fitted[i], i+8)
 if (recipe.extensionKeys) cells[6] = reviewedKeys(cells[6], recipe.extensionKeys, 'extension')
 const result = {
   ...additional?.result,
@@ -587,6 +589,7 @@ if (recipe.rekey) {
   // Review corrections refer to local indexed runs in previously fitted
   // plates. A replay may see the already reviewed version in the atlas.
   const current = readTiles(id)
+  if (id === 'lepus') current.splice(8, 8, ...originalClothes())
   if (revisedHeads) current.splice(0, 8, ...revisedHeads)
   for (const [slot, edits] of Object.entries(recipe.rekey)) {
     const lines = current[slot].split('\n')
@@ -600,13 +603,19 @@ if (recipe.rekey) {
     const tile = lines.join('\n')
     check([tile])
     if (revisedHeads && Number(slot) < 8) revisedHeads[slot] = tile
-    else put(id, Number(slot), [tile])
+    else if (id !== 'lepus' || Number(slot) < 8) put(id, Number(slot), [tile])
     current[slot] = tile
   }
   if (Object.keys(recipe.rekey).some((n) => Number(n) < 8)) {
     write(join(staging, 'faces.txt'), serialize(current.slice(0, 8)))
     if (revisedHeads) result.heads = sha(serialize(current.slice(0, 8)))
     else result.faces = sha(serialize(current.slice(0, 8)))
+  }
+  if (id === 'lepus') {
+    const tucked = current.slice(8, 16).map(tuck)
+    check(tucked)
+    put(id, 8, tucked)
+    current.splice(8, 8, ...tucked)
   }
   if (!recipe.updraft) {
     write(join(staging, 'clothes.txt'), serialize(current.slice(8, 16)))

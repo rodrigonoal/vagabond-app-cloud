@@ -327,7 +327,7 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
         assert.deepEqual(new Set(appearances.map(a => a[field])), new Set(options[field]), id + ' ' + field)
     }
     // Keep the historical pairs immutable. Pin only the requested replacements.
-    const replacement = id === 'spark-kindled' ? 'traveler' : id === 'goblin' || id === 'fiend' ? 'crest' : null
+    const replacement = id === 'lepus' ? 'tail' : id === 'spark-kindled' ? 'traveler' : id === 'goblin' || id === 'fiend' ? 'crest' : null
     let revised, braid, braidCount = 0, replayed = 0
     if (replacement) {
       const current = name => readFileSync(join(sources, '../additions', id, name))
@@ -361,6 +361,10 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
         replayed++
         continue
       }
+      if (replacement === 'tail') {
+        assert.equal(sha(JSON.stringify([...grid])), revised.checked[i], id + ' hip ' + i)
+        replayed++
+      }
       const row = Math.floor(i / 6)
       const left = (2 * (i % 6) + 1) * width
       const background = [0xdce5eb, 0x7d919e, 0x4c4959][row % 3]
@@ -369,13 +373,16 @@ test('the revised halves of the map comparisons replay at gameplay scale', async
         const target = (row * height + y) * png.width + left
         for (let x = 0; x < width; x++) {
           const pixel = grid[source + Math.floor((x + .5) * 96 / width)] || background
+          const sx = Math.floor((x + .5) * 96 / width)
+          const bx = east ? 95 - sx : sx, by = source / 96 - api.headroom
+          if (replacement === 'tail' && bx >= 52 && bx <= 75 && by >= (p.both || p.left ? 62 : 72) && by <= 84) continue
           if (png.data.readUIntBE(4 * (target + x), 3) !== pixel)
             assert.fail(id + ' pair ' + i + ' changed at ' + [x, y])
         }
       }
     }
     if (id === 'fiend') assert.equal(braidCount, 24)
-    if (replacement) assert.equal(replayed, id === 'goblin' ? 8 : id === 'spark-kindled' ? 2 : 48)
+    if (replacement) assert.equal(replayed, id === 'lepus' ? cases.length : id === 'goblin' ? 8 : id === 'spark-kindled' ? 2 : 48)
   }
   assert.equal(pairs, approved.pairs)
 })

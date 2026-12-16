@@ -605,6 +605,10 @@
           anatomy('shoulders', 'Encaixe dos ombros')
         if (['centaur', 'fiend', 'flame-kindled', 'frost-kindled', 'goblin', 'golem', 'grimalkin', 'halfling', 'human', 'lepus', 'water-kindled'].includes(id))
           anatomy('before', 'Antes do ajuste de postura')
+        if (id === 'lepus') {
+          anatomy('tail-editor', 'Antes do ajuste da cauda · editor')
+          anatomy('tail-map', 'Antes do ajuste da cauda · mapa')
+        }
         if (id === 'fiend') anatomy('braid', 'Trança e ombro')
         if (id === 'spark-kindled') expansion('liz', 'Liz no editor')
         expansion('comparison', 'Novas opções · antes e depois')

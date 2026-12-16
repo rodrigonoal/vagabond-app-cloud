@@ -61,7 +61,7 @@
       "ratio": 1.06,
       "outline": [
         20,
-        74
+        72
       ],
       "visibleJaw": [
         54,
@@ -80,7 +80,7 @@
       "deepestLock": 0,
       "edgeInk": 0,
       "edgeFill": 0,
-      "digest": "8474ff1f625dddee004d",
+      "digest": "8047f3a02f61c43d6447",
       "waist": 75,
       "hip": 81,
       "torso": 16,
@@ -156,7 +156,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "b627704943e07ce3831d"
+        "digest": "1c28f4057daed2d45e4a"
       },
       {
         "outfit": "vest",
@@ -208,7 +208,7 @@
         "ratio": 1.06,
         "outline": [
           20,
-          74
+          72
         ],
         "visibleJaw": [
           54,
@@ -227,7 +227,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "8474ff1f625dddee004d"
+        "digest": "8047f3a02f61c43d6447"
       },
       {
         "outfit": "coat",
@@ -279,7 +279,7 @@
         "ratio": 1.06,
         "outline": [
           20,
-          74
+          72
         ],
         "visibleJaw": [
           54,
@@ -298,7 +298,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "1fb1d3379ff336a43d33"
+        "digest": "68b9b86d348073a2a475"
       },
       {
         "outfit": "mantle",
@@ -350,7 +350,7 @@
         "ratio": 1.06,
         "outline": [
           20,
-          74
+          73
         ],
         "visibleJaw": [
           54,
@@ -369,7 +369,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "6e120551cc448f4ad8bb"
+        "digest": "60da8aea8ef447cbf960"
       },
       {
         "outfit": "burrowGi",
@@ -421,7 +421,7 @@
         "ratio": 1.06,
         "outline": [
           21,
-          70
+          69
         ],
         "visibleJaw": [
           54,
@@ -440,7 +440,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "99375ecc4c9078ae3926"
+        "digest": "b6827cf8b46023922275"
       },
       {
         "outfit": "light-armor",
@@ -511,7 +511,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "9408231c12573e3021a2"
+        "digest": "db59b65a1c30cd1cf4dc"
       },
       {
         "outfit": "medium-armor",
@@ -582,7 +582,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "8808ebc3a30bcd2cb2b2"
+        "digest": "97f258577166af2e4dd3"
       },
       {
         "outfit": "heavy-armor",
@@ -653,7 +653,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "34a6aece01dac69577cd"
+        "digest": "3e047c7225be2b06e4f2"
       }
     ],
     "checks": [
@@ -890,7 +890,7 @@
       "deepestLock": 0,
       "edgeInk": 0,
       "edgeFill": 0,
-      "digest": "88814691e204fea3544f",
+      "digest": "a1fc20d90759e8d26f6c",
       "waist": 69,
       "hip": 76,
       "torso": 12,
@@ -966,7 +966,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "a0b7d338959ad2872e89"
+        "digest": "91d0b08b39281e363a85"
       },
       {
         "outfit": "vest",
@@ -1037,7 +1037,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "370cf76d849da7a6f299"
+        "digest": "7ff7ec27334e30d9c639"
       },
       {
         "outfit": "coat",
@@ -1108,7 +1108,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "88814691e204fea3544f"
+        "digest": "a1fc20d90759e8d26f6c"
       },
       {
         "outfit": "mantle",
@@ -1179,7 +1179,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "dc5a2282c8901c855f68"
+        "digest": "abf62ec8678614e11978"
       },
       {
         "outfit": "trailCowl",
@@ -1250,7 +1250,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "8fdb14817b9ef60989a0"
+        "digest": "7b2d77ff890c5955027f"
       },
       {
         "outfit": "light-armor",
@@ -1321,7 +1321,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "a495664207e6b38b64b9"
+        "digest": "7619aa02408a9fed53fa"
       },
       {
         "outfit": "medium-armor",
@@ -1392,7 +1392,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "f65d0303cfe12becde92"
+        "digest": "880ff94a158886370f57"
       },
       {
         "outfit": "heavy-armor",
@@ -1463,7 +1463,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "0517fd26b6b7cbb1bb67"
+        "digest": "261db5418b5962044689"
       }
     ],
     "checks": [
@@ -1620,7 +1620,7 @@
     ]
   },
   "images": {
-    "bodies": "b1928c8eb1ad94d9dbb0bb0ee9fe7027f9a54f9159a675fcd22889c2acddbf4a",
-    "joins": "b6b2d884ee2882cae31687587bc73e9f8064621e187b0a731cb93d1d48c95877"
+    "bodies": "6ecd4e730169bcfa67de4a3a46c1a9025dd195b92d006c42fa9d2de7152868d2",
+    "joins": "692b6ad9b2b549a6dd334fb86ec98e02fc7197f147210a22cde39095b6a822b8"
   }
 }
