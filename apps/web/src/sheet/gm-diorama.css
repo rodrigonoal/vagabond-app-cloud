@@ -189,7 +189,7 @@
   bottom: calc(.73 * var(--gm-cell));
   transform: translateX(-50%);
 }
-.gm-grid .gm-timber .gm-sconce {
+.gm-grid .gm-timber :is(.gm-sconce,[data-mask=sconce]) {
   width: calc(.53 * var(--gm-cell));
   height: auto;
   bottom: calc(.72 * var(--gm-cell));
@@ -207,7 +207,7 @@
   opacity: .71;
   filter: saturate(.78) brightness(.93);
 }
-.gm-grid .gm-marker[data-prop] > .gm-bar-detail {
+.gm-grid .gm-marker[data-prop] > :is(.gm-bar-detail,[data-mask=lantern]) {
   position: absolute;
   pointer-events: none;
   width: calc(var(--gm-cell) * .62);
@@ -422,23 +422,106 @@
 [data-surroundings] > .gm-grid[data-diorama][data-surface] {
   box-shadow: none;
   border-radius: 0;
-  outline: 1px solid #e4ddb554;
+  outline: none;
 }
-.gm-surroundings {
+[data-surroundings] > .gm-grid[data-diorama][data-surface=wood]::after { content: none; }
+[data-surroundings] > .gm-grid[data-diorama]:not([data-guides])::before,
+[data-surroundings] > .gm-grid[data-diorama] > .gm-public-grid[data-hex=false] {
+  --feather-x: min(30%, calc(var(--gm-cell) * 2));
+  --feather-y: min(30%, calc(var(--gm-row) * 2));
+  mask-image:
+    linear-gradient(to right, #000a, #000 var(--feather-x), #000 calc(100% - var(--feather-x)), #000a),
+    linear-gradient(to bottom, #000a, #000 var(--feather-y), #000 calc(100% - var(--feather-y)), #000a);
+  mask-composite: intersect;
+}
+.gm-surroundings, .gm-distance-fade, .gm-light-apron {
   position: absolute;
   inset: 0;
-  z-index: -5;
   pointer-events: none;
   user-select: none;
+}
+.gm-surroundings {
+  z-index: -2;
   image-rendering: pixelated;
 }
-.gm-surroundings > svg {
+.gm-surroundings > svg, .gm-distance-fade, .gm-light-apron {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
-  opacity: .73;
 }
-.gm-surroundings[data-kind=cavern] > svg { opacity: .89; }
-.gm-surroundings[data-light=dim] > svg { opacity: .54; }
-.gm-surroundings[data-light=dark] > svg { opacity: .34; }
+.gm-distance-fade { z-index: 2; }
+.gm-light-apron { z-index: 1; }
+
+/* The shaded plate keeps all its stonework and trim. Only the cutout
+   follows the light source. Both use the same anchor and depth. */
+.gm-grid[data-diorama] .gm-marker[data-prop] > .gm-prop-art,
+.gm-grid[data-diorama] .gm-public-marker > canvas.pixel-sprite {
+  filter: var(--gm-shade,none);
+}
+.gm-grid[data-diorama] .gm-marker .gm-light-mask {
+  position:absolute;
+  pointer-events:none;
+  display:block;
+  image-rendering:pixelated;
+  max-width:none;
+}
+.gm-grid[data-diorama] .gm-marker[data-prop] > .gm-light-mask:not([data-mask=lantern]) {
+  left:50%;
+  top:calc(100% - var(--gm-cell) * .1);
+  height:auto;
+  z-index:var(--scene-depth);
+}
+.gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-light-mask:not([data-mask=lantern]) { top:91%; }
+.gm-grid .gm-timber .gm-light-mask:not([data-mask=sconce]) {
+  bottom:-1px;
+  height:calc(var(--gm-cell) * 1.99);
+}
+
+.gm-grid > [data-light-icon] {
+  position:absolute;
+  display:block;
+  pointer-events:none;
+  filter:drop-shadow(0 0 calc(.10 * var(--gm-cell)) currentColor);
+}
+.gm-grid > [data-light-icon] canvas {
+  display:block;
+  width:calc(.29 * var(--gm-cell));
+  height:auto;
+  image-rendering:pixelated;
+}
+.gm-grid > [data-light-icon] i {
+  display:block;
+  width:calc(.3 * var(--gm-cell));
+  aspect-ratio:1;
+  background:radial-gradient(circle at 43% 39%,white 17%,currentColor 39% 61%,#33274c 68%);
+  clip-path:polygon(25% 0,75% 0,75% 10%,90% 10%,90% 25%,100% 25%,100% 75%,90% 75%,90% 90%,75% 90%,75% 100%,25% 100%,25% 90%,10% 90%,10% 75%,0 75%,0 25%,10% 25%,10% 10%,25% 10%);
+}
+.gm-grid > [data-light-icon=flame] i {
+  aspect-ratio:.69;
+  background:radial-gradient(ellipse at 50% 80%,white 12%,currentColor 48%);
+  clip-path:polygon(8% 89%,0 67%,22% 30%,27% 53%,55% 0,79% 38%,74% 59%,95% 43%,100% 80%,74% 100%,30% 100%);
+}
+.gm-source-tool {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.5rem;
+  padding:.55rem;
+  border:1px solid var(--rule);
+  border-radius:.4rem;
+  background:var(--recess);
+}
+.gm-source-tool label {font-size:.8rem; display:grid; gap:.15rem; min-width:0;}
+.gm-source-tool label:has(input[type=checkbox]) {display:flex;align-items:center;}
+.gm-source-tool label :is(select,input:not([type=checkbox])) {
+  color:var(--ink);
+  background:var(--paper);
+  border:1px solid var(--rule);
+  border-radius:.35rem;
+  padding:.25rem;
+  min-height:2rem;
+}
+.gm-source-tool select,.gm-source-tool input {font:inherit;max-width:14rem;}
+.gm-source-tool input[type=number]{width:5rem}
+.gm-source-tool > small{flex-basis:100%}

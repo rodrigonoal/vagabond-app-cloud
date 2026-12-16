@@ -1,3 +1,4 @@
+import {equipForDarkness} from './gm-npc-lights'
 import {generateTerrain} from './gm-terrain-plan'
 import { gmLayerSeed as bits } from './gm-generation-random'
 import { generateDiscoveries, normalDiscoveries } from './gm-discoveries'
@@ -101,7 +102,7 @@ function totalThreat(enemies: GmEncounter['enemies']) {
 function sourceDraft(source: GmEncounter) {
   // A preparation is a new encounter. Session counters, combat state and imported assets stay with their existing owners.
   return { ...newEncounter(1), columns: source.columns, rows: source.rows, grid: source.grid,
-    gridStyle: source.gridStyle, surface: source.surface, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays,
+    gridStyle: source.gridStyle, surface: source.surface, lighting:source.lighting, relief:source.relief, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays,
     ...(source.discoveries && { discoveries: source.discoveries }) }
 }
 
@@ -213,7 +214,8 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
     if (!best) { blocked++; continue }
     const placed = placeParticipant({ ...board, tokens }, link, best.x, best.y)
     if (placed.tokens.length === tokens.length) { blocked++; continue }
-    tokens.push({ ...footprint, ...placed.tokens.at(-1)!, name: hero?.name ?? enemy?.name ?? '',
+    const lights=request.regenerate==='positions'?request.source?.tokens.find(t=>isHero?t.heroId===link.id:t.enemyId===link.id)?.lights:undefined
+    tokens.push({ ...footprint, ...placed.tokens.at(-1)!, ...(lights&&{lights}), name: hero?.name ?? enemy?.name ?? '',
       color: hero?.color ?? enemy?.color ?? (isHero ? 'blue' : 'red'),
       symbol: hero?.symbol ?? enemy?.symbol ?? (isHero ? 'initials' : 'skull') })
     if (!isHero) depths.push(best.depth)
@@ -371,6 +373,8 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     if (geometry.length > gmLimits.tokens - actors.length) continue
     const board = { ...base, ...(!source && { surface: recipe?.ground ?? (tavern||habitat==='interior'?'wood':habitat==='underground'?'stone':habitat==='aquatic'?'sand':'grass') as GmEncounter['surface'] }), columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
     if(!source || regenerate==='terrain')generateTerrain(board,request.layout,bits(request.seed,regenerate==='terrain'?revision:0,7))
+    if(source?.lighting && regenerate==='terrain')
+      board.lighting={...source.lighting,...(request.layout.ambient&&{ambient:request.layout.ambient})}
     const separation = request.distance === 'close' ? Math.max(2, spec.columns * .25) : request.distance === 'distant'
       ? Math.max(2, spec.columns * .62) : Math.max(2, Math.min(spec.columns * .52, length / movementLengths[request.size] * 1.24))
     const tiles = tileAt(board)
@@ -429,7 +433,8 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   // Resolve only the winning board. A reroll of a tactical layer should never restock a searched container.
   const discoveries = source ? source.discoveries : generateDiscoveries(board, request.layout.environment,
     request.discoveries ?? normalDiscoveries, bits(request.seed,0,5), bits(request.seed,0,6), request.locale==='en')
-  const complete = discoveries?.length ? syncDiscoveryHosts({ ...board, discoveries }) : board
+  const staged = discoveries?.length ? syncDiscoveryHosts({ ...board, discoveries }) : board
+  const complete = compositionChanges ? equipForDarkness(staged,bits(request.seed,0,9),locked) : staged
   return { status: accepted ? 'ready' : 'review', board: complete, representative: representative && request.mode === 'full',
     usedTl, budgetTl, metrics, diagnostics, archetype: composition?.pattern as string | undefined } as const
 }

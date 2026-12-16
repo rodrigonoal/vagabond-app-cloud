@@ -3,6 +3,10 @@ name: diorama-art-direction
 description: Match new GM Desk scenery to the approved Vagabond tavern when planning or visually reviewing dioramas.
 ---
 
+## Perspective reference
+
+Use the [top row tables](../../../docs/sprite-studies/production/environment/perspective/../illustrated/orthographic.png) and the [tavern scale study](../../../docs/sprite-studies/production/environment/perspective/scale-after.jpg). Compare [the four chair views and both furniture axes](../../../docs/sprite-studies/production/environment/perspective/index.html) at equal scale. Far edges keep their full width. Apply 0.58 to floor depth once and preserve upright heights, bottom anchors, outline weight and the dimensions of each mattress and tabletop.
+
 # Inspect before illustrating
 
 Read docs/sprite-studies/production/workflow.md and environment/README.md beside it. Under that production directory compare environment/refinement/seed-32.png and angled.png, source/goblin.png, illustrated/dwarf-clans.png, illustrated/orc-clan.png and review/travelers/travelers.png against ../v2/assets/C-art.png. Use the character agent for player reviews.

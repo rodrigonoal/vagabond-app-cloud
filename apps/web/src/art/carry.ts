@@ -1,3 +1,4 @@
+import {lightTiles as exposeLights} from './hand-light'
 import type { Appearance, Origin } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
 import type { Paint, Tile } from './miniature'
@@ -632,6 +633,7 @@ function sleeve(tile: Tile, fabric: number[]) {
 const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
 export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>) {
   const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
+  const lightTiles=exposeLights(birds.lights)
   const pinions = gestures.length
   sockets.set(pinions,birds.sockets)
   gestures = [...gestures,...birds.arms.slice(0,16)]
@@ -739,7 +741,8 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
     }
     function single(item: Prop, right: boolean) {
       const [slot, width, u, v, a, z] = singles[item]
-      const tile = upright[slot]
+      const tone=b.handLight?.[right?'right':'left']
+      const tile = tone && (item==='torch'||item==='lantern')?lightTiles[tone][item==='torch'?0:1]:upright[slot]
       const heavy = item === 'axe' || item === 'hammer' || item === 'club'
       const ready = item === 'sword'
       const side = right ? -1 : 1

@@ -101,7 +101,7 @@ export function indexSheet(k, bytes) {
   })
 }
 
-export function extract(bytes, { columns, rows: bands, square, ratio, color, material, span }) {
+export function extract(bytes, { columns, rows: bands, square, ratio, color, material, span, registerX, preserveOpaque }) {
   const png = PNG.sync.read(bytes, { checkCRC: true })
   if (square && (png.width !== png.height || png.width < 256))
     throw Error('Expected a square 4 by 4 RGBA source sheet')
@@ -159,8 +159,9 @@ export function extract(bytes, { columns, rows: bands, square, ratio, color, mat
     const votes = material ? Array.from({ length: W * H }, () => new Map()) : null
     for (const p of group)
       for (const j of p.pix) {
-        const x = Math.floor((((j % w) - left) * W) / width),
-          y = Math.floor(((Math.floor(j / w) - top) * H) / height)
+        const u = (j % w) - left, v = Math.floor(j / w) - top
+        const x = registerX ? Math.max(0, Math.min(W-1, Math.floor(registerX(i, u/width, v/height)*W))) : Math.floor(u*W/width),
+          y = Math.floor(v*H/height)
         const d = 4 * (y * W + x)
         if (votes) {
           const key = material(
@@ -183,7 +184,13 @@ export function extract(bytes, { columns, rows: bands, square, ratio, color, mat
       for (let x = 0; x < W; x++) {
         const d = (y * W + x) * 4,
           count = sum[d + 3]
-        if (count * (span?.[i] ? (W * H) / (width * height) : scale * scale) < 0.36) {
+        // A fractional reduction can give a bin just one source pixel even
+        // when neighbouring bins have four. Never reject a fully covered
+        // bin on the basis of the average area of its neighbours.
+        const full = preserveOpaque && count > 0 && count ===
+          (Math.ceil((x+1)*width/W)-Math.ceil(x*width/W)) *
+          (Math.ceil((y+1)*height/H)-Math.ceil(y*height/H))
+        if (!full && count * (span?.[i] ? (W * H) / (width * height) : scale * scale) < 0.36) {
           row += '.'
           continue
         }

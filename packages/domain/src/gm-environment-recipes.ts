@@ -74,6 +74,14 @@ function inlet({density,columns:w,rows:h,place,shape,detail,pick,region}:Plan,ca
   }
   place('floes',1,h-3,'free')
   place('floes',w-4,h-2,'free',true)
+  // Keep the whirlpool clear of the shoreline and the wreck on dry shingle.
+  if(cave && depth===2){
+    const x=pinch-2
+    if(tide.slice(x,x+4).every(y=>y<h-4))place('eddy',x,h-4,'free')
+  }else if(!cave && depth===2){
+    const x=pinch-2
+    place('fallenSail',x,Math.min(...tide.slice(x,x+5))-1,'free',pinch>w/2)
+  }
   region(water,'sea','water',(x)=>x>0&&x%3===0?'ice-shelf':'strand')
 }
 
@@ -173,7 +181,7 @@ export const environmentRecipes = {
       place('ledger',desk,3)
       place('chair',desk+Number(!east),4)
       place('coatStand',east?w-3:2,3)
-      place('screen',east?w-5:3,6)
+      place(east?'tether':'screen',east?w-5:3,6)
       place('coil',east?c+2:c-3,6,'free')
       place('washstand',east?3:w-4,5)
       place('puddle',east?3:w-5,6)
@@ -223,12 +231,12 @@ export const environmentRecipes = {
       place('washstand',stove+1,4)
       place('puddle',stove,5)
       place('trolley',west?w-5:4,h-5,'solid',west)
-      place('linen',bench,3)
+      place(west?'letters':'linen',bench,3)
       place('ledger',c-1,h-4)
       place('chair',c-1,h-3)
       for(const x of [1,w-4]) {
         place('firGifts',x,h-3)
-        place(pick({confection:3,counter:1,crate:1}),x+1,h-3)
+        place(pick({confection:1,toyHeap:1,yuleGoat:1,counter:1,crate:1}),x+1,h-3)
         if(detail()<.6) place('sacks',x+2,h-2)
       }
     },

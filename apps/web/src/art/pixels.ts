@@ -63,6 +63,7 @@ export function pixels(
 }
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
 export type Brush = ReturnType<typeof pixels> & {
+  handLight?: import('@vagabond/domain/gm-lights').HandLight
   pose?: (value: import('./registration').Pose) => void
   grips?: (points: number[][]) => void
   layer?: (name: Layer) => void

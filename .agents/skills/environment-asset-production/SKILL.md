@@ -3,6 +3,10 @@ name: environment-asset-production
 description: Find, illustrate and register reusable environment plates for Vagabond maps, including modular structures and terrain.
 ---
 
+## Perspective reference
+
+Use the [registered plates and scale measurements](../../../docs/sprite-studies/production/environment/perspective/README.md) to check parallel edges. Compare the full-resolution first two tables with the [packed end views](../../../docs/sprite-studies/production/environment/perspective/index.html). Register measured taper during offline conversion. Validate each candidate beside the dwarf, human and centaur in a copy of the furnished tavern before installing it. Run `node scripts/player-art/environment-perspective.mjs` to check the catalog and edge spans.
+
 # Inventory and conversion
 
 Search packages/domain/src/gm-scenery.ts and apps/web/public/environment/manifest.json first. Check dimensions against the actual PNG. Reuse an existing cart on snow. A snow-covered canopy needs a seasonal plate.

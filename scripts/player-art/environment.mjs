@@ -75,7 +75,18 @@ function objects(sheet, columns, entries) {
   const keys = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
   const tiles = extract(master(sheet), {
     columns, rows: entries.length / columns,
-    ratio: (i, w, h) => entries[i][1] / Math.max(w, h),
+    preserveOpaque: !entries.some(row => row[3]),
+    ratio: (i, w, h) => entries[i][1] / (entries[i][2] ? h : Math.max(w, h)),
+    span: entries.map(entry => entry[2]),
+    // Register the two long edges of an illustrated top to parallel columns.
+    // The leg, skirt and plinth below that plane retain their native silhouette.
+    registerX: entries.some(row=>row[3]) ? (i,x,y) => {
+      const survey = entries[i][3]
+      if (!survey) return x
+      const [back, front, start=0] = survey
+      const span = back+(1-back)*Math.min(1,Math.max(0,(y-start)/(front-start)))
+      return .5+(x-.5)/span
+    } : undefined,
     // The nearest neutral greys introduced tan flecks in the pine. Classify
     // green material in the original illustration before edge averaging.
     material(i, _x, _y, r, g, b) {
@@ -89,6 +100,7 @@ function objects(sheet, columns, entries) {
         return keys[g > 65 ? 26 : 25]
       if (sheet === 'crossroads' && i === 0 && r > 90 && r > g * 1.75 && g < 105)
         return keys[r < 127 ? 5 : r < 171 ? 10 : 6]
+      if(sheet==='orthographic' && i<6 && r>b*1.35 && r>g*1.13) return keys[r<104?5:r<160?42:r<202?43:r<233?7:8]
       if (sheet === 'vault' && i === 4) {
         if (r > b * 1.15) return keys[r < 107 ? 5 : r < 179 ? 6 : 8]
         return keys[b < 99 ? 1 : b < 148 ? 21 : b < 205 ? 23 : 24]
@@ -197,10 +209,23 @@ objects('quarters', 4, [
   ['cookpot', 64], ['trolley', 92], ['fishTub', 50], ['ledger', 80],
   ['puddle', 96], ['slush', 96], ['coil', 50], ['bedroll', 76],
 ])
+objects('aspect',4,[
+  [null,76], [null,76], [null,64], [null,58],
+  ['bookshelf-side',90,49], ['bookshelf-back',90,73], ['cabinet-side',88,52], ['cabinet-back',88,73],
+  ['tent-side',94,100], ['tent-back',94,100], [null,76], ['counter-back',48,88],
+  ['plushSeat-back',68,84], ['plushSeat-side',68,47], ['stoneSteps-side',68,92], ['stairs-side',50,85],
+])
+// Register long and short views to the same physical spans. Each optional
+// fourth entry measures the back edge and the end of the taper in the master.
+objects('orthographic',3,[
+  ['table',38,76], ['table-end',62,35], ['crate',71,64,[.944,.31]],
+  ['counter',48,88], ['bar-end',77,32,[.816,.535]], ['bench-end',58,25,[.79,.70]],
+  ['bed',51,76], ['bed-end',72,42,[.813,.605,.40]], ['chair',40,27],
+])
 objects('taproom', 3, [
   ['oak-bay', 116], ['oak-window', 116], ['oak-post', 88],
-  ['seat-side', 40], ['seat-back', 40], ['feast-end', 74],
-  ['feast', 76], ['bar-end', 76], ['lantern', 42],
+  ['seat-side', 40], ['seat-back', 40], ['feast-end', 64,35,[.69,.67,.085]],
+  ['feast', 76], [null, 76], ['lantern', 42],
 ])
 objects('sills', 2, [
   ['oak-sill', 120], ['oak-side', 100], ['oak-door', 76], ['door-side', 76],
@@ -209,12 +234,12 @@ objects('inn', 2, [
   ['rug-wine', 118], ['rug-teal', 118], ['ale-sign', 55], ['sconce', 44],
 ])
 objects('joinery', 3, [
-  ['table', 60], ['chair', 38], ['bed', 68],
+  [null, 60], [null, 38], [null, 68],
   ['palisade', 52], ['footbridge', 88], ['deck', 48],
   ['cap', 48], ['wall', 48], [null, 48],
 ])
 objects('threshold', 2, [
-  ['bench', 76], ['counter', 88], ['arch', 64], ['door', 64],
+  ['bench', 76], [null, 88], ['arch', 64], ['door', 64],
 ])
 objects('guildhall', 4, [
   [null, 88], [null, 54], [null, 88], [null, 100],
@@ -229,7 +254,7 @@ objects('crossroads', 3, [
 objects('vault', 3, [
   [null, 64], [null, 64], ['broken', 64],
   ['pillar', 86], ['barrel', 58], ['chest', 64],
-  [null, 72], [null, 72], ['crate', 64],
+  [null, 72], [null, 72], [null, 64],
 ])
 objects('woodland', 3, [
   ['oak', 130], ['pine', 128], ['bush', 64], ['boulder', 64], ['log', 96], ['stump', 54],

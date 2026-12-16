@@ -3,6 +3,10 @@ name: environment-preset-generation
 description: Implement seeded, editable environmental presets in the existing Gerar encontro tático generator.
 ---
 
+## Perspective reference
+
+Check the [staggered dining groups](../../../docs/sprite-studies/production/environment/perspective/tavern-49-after.jpg) and [wall runs](../../../docs/sprite-studies/production/environment/perspective/shopWorkshop-32-after.jpg). Keep the service lane open. Derive a chair’s facing from occupied cells, preferring its opposite seat. Consult the visible wall run for cabinets and counters. Check each illustrated side profile against its landing without rotating a painted upright or moving a collision cell.
+
 # Add a recipe
 
 Start in packages/domain/src/gm-environment-recipes.ts. Copy the snowStreet entry, choose a stable key, bilingual name, version, habitat, size bounds, material and weighted objects. Plan negative space and approaches first. Keep geometry and detail randomness separate. Use the shared builder for ordinary editable objects and ground tokens. For example, place façades on each side of the street opening, reserve a through lane, then dress the curb.

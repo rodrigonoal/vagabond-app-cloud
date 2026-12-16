@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { tavernEncounter } from '../apps/web/src/sheet/gm-tavern'
+import { tavernEncounter } from './fixtures/legacy-tavern'
 import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { gmMovementCells, gmParticipantMovement, gmSquareVisibility } from '@vagabond/domain/gm-movement'

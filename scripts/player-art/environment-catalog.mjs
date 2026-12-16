@@ -56,11 +56,19 @@ const groups = {
 const variants = [
   ['rampart','lancet','portal'],['boulder','snowRock'],
   ['stall','snow-stall'],['pine','snow-pine'],['cobblestone','frost'],
-  ['chair','seat-side','seat-back'],['table','feast','feast-end'],['counter','bar-end'],
+  ['chair','seat-side','seat-back'],['table','table-end','feast','feast-end'],['counter','bar-end','counter-back'],
+  ['bench','bench-end'],['bed','bed-end'],['tent','tent-back','tent-side'],
+  ...['bookshelf','cabinet','plushSeat'].map(id=>[id,id+'-back',id+'-side']),
+  ['stairs','stairs-side'],['stoneSteps','stoneSteps-side'],
   ['door','oak-door','door-side','arch'],['bridge','footbridge','deck'],['fence','palisade'],
   ['wall','cap','oak-bay','oak-window','oak-post','oak-sill','oak-side','snow-wall'],
 ]
 const directional = {
+  ...Object.fromEntries(['bookshelf','cabinet','plushSeat','tent','counter'].flatMap(id=>[
+    [id,'south'],[id+'-back','north'],[id+'-side','east west']
+  ])),
+  'table-end':'north south','bench-end':'north south','bed-end':'north south',
+  'stairs-side':'east west','stoneSteps-side':'east west',
   'seat-side':'east west','seat-back':'north', chair:'south', 'bar-end':'north south',
   'feast-end':'north south', feast:'west east', 'door-side':'side', 'oak-door':'front',
   'oak-side':'north south', 'oak-sill':'foreground', 'oak-bay':'rear', 'oak-window':'rear',
@@ -86,7 +94,7 @@ for(const [source,{plates}] of Object.entries(manifest)) for(const [id,p] of Obj
   const connections = prop?.connects || matches(axes,id)[0] || ''
   const native = [p.width,p.height]
   if(prop && (source!==prop.source || String(native)!==String(prop.native))) throw Error('Mismatch '+id)
-  const vertical = ['bar-end','feast-end'].includes(id)
+  const vertical = ['bar-end','feast-end','table-end','bench-end','bed-end','stairs-side'].includes(id)
   const footprint = vertical ? [...parent.footprint].reverse() : parent?.footprint ?? (ground?[1,1]:'host')
   const alternate = group.filter(other=>other!==id)
   const seasonal = Object.fromEntries(alternate.filter(key=>gmScenery[key]?.season || key==='frost')

@@ -4,7 +4,8 @@ import { randomAppearance } from '../../packages/domain/src/appearance'
 import { gmRepresentativeHeroes } from '../../packages/domain/src/gm-generation-party'
 import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
 import { enableGmAccount } from './account-navigation'
-import { expectChoice } from './selection'
+import { tavernEncounter } from '../fixtures/legacy-tavern'
+import { expectChoice, selectChoice } from './selection'
 import { openCompactMapTools, savedGmTable } from './gm-workspace-navigation'
 
 async function openTavern(page: Page) {
@@ -16,6 +17,10 @@ async function openTavern(page: Page) {
     if (i === 1) sprite.gender = 'feminine'
     sprite.appearance = randomAppearance(sprite, 84+i)
   })
+  // Reopen an existing 14 x 11 save for the fixed-coordinate camera and gesture tests.
+  const session=table.sessions[0]
+  session.activeEncounter=session.nextEncounterId++
+  session.encounters.push(tavernEncounter(session.activeEncounter,table.heroes,false))
   await page.addInitScript(({key, value}) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, value)
   }, {key:gmStorageKey, value:gmBackup(table)})
@@ -25,7 +30,9 @@ async function openTavern(page: Page) {
   const tools = page.getByRole('button', { name: 'Ferramentas da mesa', exact: true })
   if (await tools.isVisible()) await tools.click()
   await page.getByLabel('Encontros', { exact: true }).click()
-  await page.getByRole('button', { name:'Criar taverna', exact:true }).click()
+  await expect(page.getByRole('button',{name:/Criar taverna/})).toHaveCount(0)
+  await expect(button(page,'Gerar encontro tático')).toBeVisible()
+  await page.getByLabel('Encontros', { exact: true }).click()
   const grid = page.locator('.gm-grid')
   await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6, {timeout: 20000})
   await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
@@ -245,26 +252,36 @@ test.describe('touch projection', () => {
   })
 })
 
-test('an empty desk offers the sample party and preserves the previous encounter', async ({page},info) => {
+test('an empty desk generates a tavern without adding heroes or replacing the previous encounter', async ({page},info) => {
   await page.addInitScript(() => localStorage.setItem('vagabond-color-mode','dark'))
   await page.setViewportSize({width:1440,height:1040})
   await page.goto('/#gm')
   await page.getByLabel('Encontros',{exact:true}).click()
-  await button(page,'Criar taverna e 3 protagonistas de exemplo').click()
+  await expect(page.getByRole('button',{name:/Criar taverna/})).toHaveCount(0)
+  await button(page,'Gerar encontro tático').click()
+  const dialog=page.getByRole('dialog')
+  await dialog.getByText('Só mapa',{exact:true}).click()
+  await selectChoice(dialog.getByLabel('Ambiente',{exact:true}),'tavern')
+  await dialog.getByText('Semente e reprodução',{exact:true}).click()
+  await dialog.getByLabel('Semente',{exact:true}).fill('32')
+  await dialog.getByRole('button',{name:'Gerar prévia'}).click()
+  await expect(dialog.locator('[data-prop=fireplace]')).toBeVisible({timeout:15000})
+  await dialog.getByRole('button',{name:'Criar novo encontro'}).click()
+  await expect(dialog).toBeHidden()
   const grid = page.locator('.gm-grid')
-  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6)
   await expect(button(page,'Tática')).toHaveAttribute('aria-pressed','true')
-  await expect.poll(async () => (await savedGmTable(page))?.heroes.length).toBe(3)
+  await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters.length).toBe(2)
   const table = await savedGmTable(page)
+  expect(table!.heroes).toEqual([])
   expect(table!.sessions[0].encounters[0].tokens).toEqual([])
-  expect(table!.sessions[0].encounters[1].heroIds).toEqual(table!.heroes.map(hero => hero.id))
+  expect(table!.sessions[0].encounters[1].surface).toBe('wood')
   await button(page,'Diorama').click()
   await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
   await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('sample.png')})
   await button(page,'Aumentar zoom').click()
   await button(page,'Aumentar zoom').click()
   const zoom = await page.getByLabel('Zoom',{exact:true}).textContent()
-  const cellWidth = (await grid.boundingBox())!.width / 14
+  const cellWidth = (await grid.boundingBox())!.width / table!.sessions[0].encounters[1].columns
   const chair = grid.locator('[data-prop=chair]').first()
   const measured = await chair.boundingBox()
   expect(measured!.height / cellWidth).toBeCloseTo(.58,2)

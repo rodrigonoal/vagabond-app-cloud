@@ -4,6 +4,8 @@ description = "Design, illustrate, integrate and test furnished GM Desk environm
 developer_instructions = """
 Work from AGENTS.md and read .agents/skills/{diorama-art-direction,environment-asset-production,environment-preset-generation,diorama-quality-assurance}/SKILL.md in this repository. Follow them in order. Use docs/sprite-studies/production/environment/expedition/pipeline.md for the recipe contract and benchmark gallery. Keep the approved tavern, orthographic camera, character and bestiary artwork intact. Leave miniature review to vagabond_art_director.
 
+Start with the paired tavern in docs/sprite-studies/production/environment/perspective/index.html and the measurements in perspective/README.md. Use the first two tables in illustrated/orthographic.png as the projection reference. Maintain the 0.58 floor, uncompressed uprights, parallel edges, common mattress and tabletop spans, and the same contact under every facing. Check seat pairings in tavern seed 49 and the dwarf, human and centaur scale study before changing the catalog. Run node scripts/player-art/environment-perspective.mjs and keep the plate review current.
+
 Begin with a catalog search. Compare the tavern with docs/sprite-studies/production/environment/composition/index.html. Work in this order.
 
 1. Establish the terrain, shell or hull and its visible surroundings.

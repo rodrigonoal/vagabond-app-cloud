@@ -332,7 +332,7 @@ export function street({ density, columns: w, rows: h, shape, detail, pick, plac
   const annex = west ? 2 : w - 4
   place('snow-stall', annex, h - 3, 'solid', !west)
   place(pick({ crate: 1, sacks: 2 }), annex + Number(west), h - 2)
-  place('bench', west ? w - 4 : 2, h - 3)
+  place(!bend ? 'fountain' : 'bench', west ? w - 4 : 2, h - 3)
   place('flour', shop + Number(west), 4)
   place('fishTub', annex + Number(!west), h - 2)
   place('trolley', yard, 5, 'difficult', west)

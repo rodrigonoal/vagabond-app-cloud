@@ -4,7 +4,7 @@ import { gmStorageKey, gmBackup, initialGmTable } from '@vagabond/domain/gm-tabl
 import { gmPlaceSizedParticipant } from '@vagabond/domain/gm-size'
 import { addProfileEnemies } from '@vagabond/domain/gm-enemy-factory'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
-import { tavernEncounter } from '../../apps/web/src/sheet/gm-tavern'
+import { tavernEncounter } from '../fixtures/legacy-tavern'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { generateGmTacticalDraft } from '@vagabond/domain/gm-tactical-draft'
 import { monsterPlate, monsterPose } from '../../apps/web/src/art/monster-render'
@@ -315,6 +315,19 @@ test('the public floor, vegetation and material seams use the same projected geo
     await expect(layer).toHaveCSS('pointer-events', 'none')
     await expect(root).toHaveCSS('background-image', 'none')
   }
+  const exterior = (root: Locator) =>
+    root.locator('.gm-surroundings image').evaluateAll((images) =>
+      images.map((node) => ['href', 'x', 'y', 'width', 'height', 'transform'].map((key) => node.getAttribute(key))),
+    )
+  const layout = await exterior(desk)
+  expect(layout.length).toBeGreaterThan(1)
+  expect(await exterior(stage)).toEqual(layout)
+  for (const root of [desk, stage]) {
+    await expect(root.locator('.gm-distance-fade')).toHaveCSS('pointer-events', 'none')
+    await expect(root.locator('.gm-landscape')).toHaveCSS('pointer-events', 'none')
+    await expect(root.locator('.gm-surroundings :is(button, [tabindex], [data-token])')).toHaveCount(0)
+    await expect(root.locator('[data-emitter][data-radius="30"]')).toHaveCount(2)
+  }
   const before = await sizes()
   const labels = page.locator('.gm-map-label-options')
   await labels.locator('summary').click()
@@ -328,6 +341,8 @@ test('the public floor, vegetation and material seams use the same projected geo
   await expect(stage.locator('.gm-surroundings')).toHaveCount(1)
   await labels.locator('summary').click()
   expect(await sizes()).toEqual(before)
+  expect(await exterior(stage)).toEqual(layout)
+  expect(await exterior(desk)).toEqual(layout)
   const plates = (root: Locator) =>
     root.locator('[data-prop] img').evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')))
   expect(await plates(scene)).toEqual(await plates(page.locator('.gm-grid')))

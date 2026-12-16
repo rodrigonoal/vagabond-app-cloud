@@ -121,6 +121,7 @@ export type GmMovementLog = {
 import {validSources,isLightId} from './light-items'
 import type {GmLightSource} from './light-items'
 export type GmToken = {
+  windowLight?: boolean
   lights?: GmLightSource[]
   id: number
   name: string
@@ -516,6 +517,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.mapRole, (item) => contains(gmMapRoles, item)) &&
   optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
   optional(value.allowPassage, bool) &&
+  optional(value.windowLight, item => value.kind === 'object' && bool(item)) &&
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
   optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)

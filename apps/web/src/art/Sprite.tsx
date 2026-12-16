@@ -12,12 +12,14 @@ const CreatureSprite = lazy(() => import('./CreatureSprite'))
 
 export const Sprite = memo(function Sprite({
   portrait,
+  handLight,
   id,
   variant,
   facing,
   sample,
   east = false,
 }: {
+  handLight?: import('@vagabond/domain/gm-lights').HandLight
   portrait?: Portrait
   id?: string
   facing?: GmFacing
@@ -25,7 +27,7 @@ export const Sprite = memo(function Sprite({
   sample?: Sample
   east?: boolean
 }) {
-  if (portrait) return <HeroSprite east={east} portrait={portrait} sample={sample} />
+  if (portrait) return <HeroSprite handLight={handLight} east={east} portrait={portrait} sample={sample} />
   return (
     <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
       <CreatureSprite facing={facing} east={east} variant={variant} id={id ?? ''} />
@@ -33,7 +35,7 @@ export const Sprite = memo(function Sprite({
   )
 })
 
-function HeroSprite({ portrait, sample, east }: { portrait: Portrait; sample?: Sample; east: boolean }) {
+function HeroSprite({ portrait, sample, east, handLight }: { handLight?: import('@vagabond/domain/gm-lights').HandLight; portrait: Portrait; sample?: Sample; east: boolean }) {
   const size = nativeSize(portrait)
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
@@ -41,10 +43,10 @@ function HeroSprite({ portrait, sample, east }: { portrait: Portrait; sample?: S
     if (!ctx) return
     if (sample) return drawSample(ctx, portrait, sample)
     const brush = pixels(ctx)
-    adventurer(brush, portrait)
+    adventurer(Object.assign(brush,{handLight}), portrait)
     const bounds = brush.finish(east)
     if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas, bounds)
-  }, [portrait, sample, east])
+  }, [portrait, sample, east, handLight])
   return (
     <canvas
       aria-hidden="true"

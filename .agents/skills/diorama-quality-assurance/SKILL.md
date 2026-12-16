@@ -3,6 +3,10 @@ name: diorama-quality-assurance
 description: Validate Vagabond diorama generation, tactical play and actual screenshots before accepting environment work.
 ---
 
+## Perspective reference
+
+Compare the [paired tavern](../../../docs/sprite-studies/production/environment/perspective/index.html), the [original scale study](../../../docs/sprite-studies/production/environment/perspective/scale-before.jpg) and the [registered scale study](../../../docs/sprite-studies/production/environment/perspective/scale-after.jpg). Keep the camera, grid bounds, seed, ambient, sources and roster fixed across each pair. Verify opposing seats, ground contact, shadows and both mattress dimensions. Run `node scripts/player-art/environment-perspective.mjs` and the gm-furnishing and gm-natural-light tests. See [reproduction steps](../../../docs/sprite-studies/production/environment/perspective/README.md).
+
 # Prove the preset in GM Desk
 
 Run `npm test -- gm-expedition gm-tactical-draft gm-tavern`, then `npx playwright test gm-expedition gm-diorama gm-tavern --workers=1`. Run `npm run build` and the asset check before delivery.

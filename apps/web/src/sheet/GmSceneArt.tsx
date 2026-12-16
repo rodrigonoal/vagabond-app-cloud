@@ -1,3 +1,4 @@
+import type { Emission } from './gm-emission'
 import { useMemo } from 'react'
 import { monsterPose, mountedHeight } from '../art/monster-render'
 import { gmTokenFacing } from '@vagabond/domain/gm-facing'
@@ -6,8 +7,9 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmSurface, GmToken } from '@vagabond/domain/gm-table'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { coversFigure, sceneDepth } from './gm-environment'
-import { GmMaterialEdges, GmMasonry, masonryLayout } from './GmMasonry'
-import { GmSceneryArt, furnishing } from './GmSceneryArt'
+import { GmMaterialEdges, GmMasonry, masonryLayout, wallWindows } from './GmMasonry'
+import { GmSceneryArt } from './GmSceneryArt'
+import { furnishing } from './gm-furnishing'
 
 type Piece = Parameters<typeof masonryLayout>[0][number] &
   Pick<GmToken, 'mirrored' | 'facing'> & { sprite?: { id: string } | { portrait: unknown } }
@@ -72,7 +74,7 @@ export function useSceneArt(
       if (pose) poses.set(t.id, pose)
     }
     // Share the illustrated support line with the directional cast.
-    const contacts = new Map<number, { y: number; dx?: number }>()
+    const contacts = new Map<number, { y: number; dx?: number; span?: number }>()
     for (const [id, pose] of poses)
       contacts.set(id, { y: pose.y + (pose.long ? ((0.5 - pose.support) * pose.span) / pitch : 0) })
     const gutter =
@@ -82,11 +84,12 @@ export function useSceneArt(
     for (const t of furniture) {
       const height = t.height ?? 1
       if (hex || (!diorama && height <= (t.width ?? 1) && t.scenery !== 'chair')) continue
-      const variant = furnishing(t, furniture)
+      const variant = furnishing(t, furniture, masonry.occupied)
       if (!variant) continue
       variants.set(t.id, variant)
       contacts.set(t.id, {
         dx: variant.offset,
+        span: variant.width,
         y: t.scenery === 'ledge' && height > 1 ? 1 - 0.1 / pitch : height * 0.91,
       })
     }
@@ -113,7 +116,13 @@ export function useSceneArt(
           ),
         )
       : 0
-    function piece(token: Piece, point: GmPoint, sprite: boolean, selected?: Piece) {
+    function piece(
+      token: Piece,
+      point: GmPoint,
+      sprite: boolean,
+      selected?: Piece,
+      emission?: ReadonlyMap<number, Emission>,
+    ) {
       const { id, scenery, width = 1, height = 1 } = token
       const prop = !hex && scenery ? gmScenery[scenery] : undefined
       const structure = masonry.pieces.get(id)
@@ -169,9 +178,10 @@ export function useSceneArt(
               ),
             )
       const drawing = structure ? (
-        <GmMasonry bar={bar} focus={focus} pitch={pitch} layout={masonry} id={id} point={point} />
+        <GmMasonry emission={emission} bar={bar} focus={focus} pitch={pitch} layout={masonry} id={id} point={point} />
       ) : prop && scenery ? (
         <GmSceneryArt
+          emission={emission?.get(id)}
           woodland={surface === 'grass'}
           pitch={pitch}
           focus={focus}
@@ -186,10 +196,10 @@ export function useSceneArt(
       ) : null
       return { prop, structure, variant, drawing, anchor, depth, obscured }
     }
-    function floor(columns: number, rows: number) {
+    function floor(columns: number, rows: number, extended = false) {
       return (
         <>
-          <GmMaterialEdges layout={masonry} board={{ columns, rows, surface }} pitch={pitch} />
+          <GmMaterialEdges layout={masonry} board={{ columns, rows, surface, extended }} pitch={pitch} />
           {bar && (
             <img
               className="gm-tavern-rug"
@@ -201,6 +211,11 @@ export function useSceneArt(
         </>
       )
     }
-    return { actors, clearance, gutter, piece, floor, contacts }
+    const panes = diorama && !hex ? wallWindows(masonry, positioned, bar) : []
+    if (diorama && !hex)
+      for (const t of furniture)
+        if (variants.get(t.id)?.clutter)
+          panes.push({ id: t.id, x: t.x + (t.width ?? 1) * 0.65, y: t.y + (t.height ?? 1) - 0.35, fixture: 'lantern' })
+    return { actors, clearance, gutter, piece, floor, contacts, panes }
   }, [tokens, hex, diorama, surface, moving, profiles, columns, ground])
 }

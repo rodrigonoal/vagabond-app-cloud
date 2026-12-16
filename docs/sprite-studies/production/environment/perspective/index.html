@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projection standard · GM Table</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:2.6vw;background:#18161e;color:#f8eed8;max-width:1700px;font:16px/1.5 system-ui}
+header{margin-bottom:2rem}h1,h2{font-family:Georgia,serif;font-weight:400;margin:0 0 .4em}h1{font-size:clamp(2rem,4vw,4rem)}h2{font-size:1.75rem;margin-top:1.7em}p{color:#d2c8bc;max-width:78ch;margin:.4rem 0 1rem}
+a,summary,b{color:#ebc488}summary{cursor:pointer;padding:1em 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:1rem}
+figure{margin:0}img{border:1px solid #554953;border-radius:4px;width:100%;display:block}figcaption{padding:0 0 .5em;font-size:.92em}details{border-top:1px solid #514550}
+form{display:flex;flex-wrap:wrap;gap:18px;margin:1.5em 0}label{display:grid;gap:4px;font-size:.92em;color:#d9c9ae}select{font:inherit;background:#322b37;color:#fff4de;padding:.6em 2em .6em .7em;border:1px solid #876f59;border-radius:4px}details img{max-width:1215px;margin:0 auto 2em}#compare img{aspect-ratio:900/520}
+header{margin-bottom:1em}h1{font-size:clamp(2rem,4vw,3rem)}
+body{max-width:1460px;padding:2vw}form{align-items:flex-end;margin-bottom:1.2em}
+#reason{min-height:3em}#wide{max-width:960px;margin:1.5em auto}img{aspect-ratio:900/520}
+#compare{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){#compare{grid-template-columns:1fr}}
+</style>
+<style>
+#plates{display:flex;flex-flow:row wrap;gap:8px}#plates figure{flex:1 0 116px;text-align:center;padding:12px;background:#38313b;border-radius:4px}#plates img{margin:auto;image-rendering:pixelated;width:auto;height:auto;aspect-ratio:auto;border:none;position:absolute;bottom:0;left:50%;transform:translateX(-50%)}#plates div{height:94px;position:relative;border-bottom:1px solid #c49472;margin-bottom:8px}h2{font-size:1.55rem}
+</style>
+<header><b>VAGABOND · GM TABLE</b><h1>Perspective and scale</h1>
+<p>One column spans a cell width. One row projects to 0.58 of that width. Upright objects retain their height. The dwarf, human and centaur show the scale of the tavern furniture.</p></header>
+<form><label>Comparison<select id="scene"><option value="scale">Tavern scale study</option>
+<option value="tavern-49">Staggered tables</option>
+<option value="shopWorkshop-32">Workshop and counter</option>
+<option value="alchemyLab-32">Alchemy lab</option>
+<option value="temple-32">Temple</option>
+<option value="railStation-32">Railway station</option>
+<option value="railCarriage-32">Carriage</option>
+<option value="woodlandCamp-32">Woodland camp</option>
+<option value="emberMarket-32">Market</option>
+<option value="sailingShip-32">Ship and raised deck</option>
+<option value="tavern-106">Hearth and torches</option>
+<option value="snowyLight-49">Snow and windows</option>
+<option value="swamp-106">Water and foliage</option></select></label></form>
+<section id="compare"><figure><figcaption>Before</figcaption><a href="scale-before.jpg"><img id="before" src="scale-before.jpg" alt="before correction"></a></figure><figure><figcaption>After</figcaption><a href="scale-after.jpg"><img id="after" src="scale-after.jpg" alt="after correction"></a></figure></section>
+<p id="notes"></p>
+<h2>Native artwork and contact line</h2>
+<p>Use the first two tables to check parallel edges. The horizontal line marks the bottom anchor. The four chair views show where the backrest belongs relative to the work surface.</p>
+<section id="plates">
+<figure><div><img  src="../../../../../apps/web/public/environment/table.png" alt="table"></div><figcaption>Long table</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/table-end.png" alt="table-end"></div><figcaption>Short end</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/bar-end.png" alt="bar-end"></div><figcaption>Bar return</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/bench-end.png" alt="bench-end"></div><figcaption>Bench end</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/bed.png" alt="bed"></div><figcaption>Side view</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/bed-end.png" alt="bed-end"></div><figcaption>Foot view</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/chair.png" alt="chair"></div><figcaption>South</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/seat-back.png" alt="seat-back"></div><figcaption>North</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/seat-side.png" alt="seat-side"></div><figcaption>East</figcaption></figure>
+<figure><div><img style="transform:translateX(-50%) scaleX(-1)" src="../../../../../apps/web/public/environment/seat-side.png" alt="seat-side"></div><figcaption>West</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/bookshelf-side.png" alt="bookshelf-side"></div><figcaption>Shelf profile</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/cabinet-back.png" alt="cabinet-back"></div><figcaption>Rear panel</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/tent-side.png" alt="tent-side"></div><figcaption>Tent profile</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/stairs-side.png" alt="stairs-side"></div><figcaption>Timber steps</figcaption></figure>
+<figure><div><img  src="../../../../../apps/web/public/environment/stoneSteps-side.png" alt="stoneSteps-side"></div><figcaption>Stone steps</figcaption></figure>
+</section>
+<p><a href="README.md">Measurements and reproduction</a> · <a href="catalog.md">Plate decisions</a> · <a href="../illustrated/orthographic.png">Illustrated master</a></p>
+<script>
+const choice=document.querySelector('select')
+function show(){
+  const name=choice.value
+  for(const image of document.querySelectorAll('#compare img')){
+    image.parentNode.href=image.src=name+'-'+image.id+'.jpg'
+  }
+  document.querySelector('#notes').textContent=name==='scale'?'Only this copy of tavern seed 32 includes two demonstration beds and an end bench.':(choice.selectedIndex>=10?'Lighting study with the original furniture.':'Furniture study with the revised lighting.')+' Both views use seed '+name.split('-')[1]+' and the same camera.'
+}
+choice.onchange=show
+show()
+</script>
+</html>

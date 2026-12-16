@@ -165,8 +165,11 @@ test('published scenery follows the GM in a second window and survives encounter
   encounter.surface = 'grass'
   encounter.tokens.push(
     { ...sceneryDraft('pine'), id: 8, x: 7, y: 4, publication: { visible: true } },
-    { ...sceneryDraft('oak'), id: 9, x: 6, y: 4 },
-    { ...sceneryDraft('barrel'), id: 10, x: 8, y: 2, terrain: 'wall', publication: { visible: true } },
+    // Unlabelled backdrop scenery is public by default. Check both explicit
+    // privacy switches and make sure a hidden source cannot reveal its location.
+    { ...sceneryDraft('oak'), id: 9, x: 6, y: 4, publication: { visible: false }, lights: [{id:'torch-basic',on:true}] },
+    { ...sceneryDraft('barrel'), id: 10, x: 8, y: 2, terrain: 'wall', publication: { visible: true, showTerrain: false } },
+    { ...sceneryDraft('bush'), id: 11, x: 9, y: 3 },
   )
   await page.addInitScript(({key, value}) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, value)
@@ -179,7 +182,8 @@ test('published scenery follows the GM in a second window and survives encounter
   const pine = display.locator('.gm-public-marker[data-prop=pine]')
   await expect(display.locator('.gm-public-map')).toHaveCSS('background-image', /grass.png/)
   await expect(pine.locator('img')).toBeVisible()
-  await expect(display.locator('[data-prop=oak], [data-prop=barrel]')).toHaveCount(0)
+  await expect(display.locator('[data-prop=bush]')).toHaveCount(1)
+  await expect(display.locator('[data-prop=oak], [data-prop=barrel], [data-emitter="9"], [data-carrier="9"]')).toHaveCount(0)
   const before = await pine.evaluate(el => el.getBoundingClientRect().x)
   await page.locator('.gm-grid [data-prop=pine]').press('ArrowRight')
   await expect.poll(() => pine.evaluate(el => el.getBoundingClientRect().x)).toBeGreaterThan(before)
