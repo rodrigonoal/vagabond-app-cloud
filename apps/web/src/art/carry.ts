@@ -202,6 +202,7 @@ export const stances: Record<Origin, Stance> = {
     },
   },
   goblin: {
+    rest: [1, 7, 1],
     lightReach: [19, 19],
     farReach: [7, 2],
     size: 0.76,
