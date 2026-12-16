@@ -266,14 +266,14 @@ test('legacy import through customization, export and GM snapshot', async ({ pag
   await page.locator('.sheet-mode').getByText('Editar').click()
   const editor = page.locator('.look-editor')
   await openMiniature(page)
-  await expect(editor.getByTitle('Cheia', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(editor.getByTitle('Bifurcada', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   await editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade').click()
   await openCategory(editor, 'Roupa')
   await editor.getByTitle('Túnica').click()
   await expect(editor.getByTitle('Túnica', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   await openCategory(editor, 'Cabeça')
   await expect(editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade')).toHaveAttribute('aria-pressed', 'true')
-  await expect(editor.getByTitle('Curto', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(editor.getByTitle('Tranças', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   const saved = await raster(editor.locator('.look-preview canvas'))
   expect(saved).not.toEqual(original)
   await page.setViewportSize({ width: 1440, height: 1200 })
@@ -461,7 +461,8 @@ test('Draken horn and tail swatches independently update the miniature', async (
   await horns.getByTitle('Ameixa').click()
   const tinted = await raster(preview)
   expect(tinted).not.toEqual(original)
-  await tail.getByTitle('Gelo').click()
+  await expect(tail.getByTitle('Gelo')).toHaveAttribute('aria-pressed', 'true')
+  await tail.getByTitle('Elemento').click()
   expect(await raster(preview)).not.toEqual(tinted)
   await openCategory(editor, 'Cabeça')
   await openCategory(editor, 'Detalhes')
@@ -473,8 +474,8 @@ test('Draken horn and tail swatches independently update the miniature', async (
   const spines = editor.getByRole('group', { name: 'Espinhos da cauda' })
   await spines.getByTitle('Ameixa').click()
   expect(await raster(preview)).not.toEqual(changedTail)
-  await spines.getByTitle('Marfim').click()
-  await tail.getByTitle('Elemento').click()
+  await spines.getByTitle('Gelo').click()
+  await tail.getByTitle('Gelo').click()
   expect(await raster(preview)).toEqual(tinted)
   await checkHornSamples(editor)
   await editor.getByTitle('Enrolados').click()
@@ -531,8 +532,8 @@ test('Infernal colors, horn styles and Raijin lightning persist independently', 
   const editor = page.locator('.look-editor')
   for (const { ancestry, choices } of [
     { ancestry: 'fiend', choices: [
-      ['Detalhes', 'Formato dos chifres', 'Altos'], ['Detalhes', 'Cor dos chifres', 'Gelo'], ['Cabeça', 'Pele', 'Ameixa'],
-      ['Cabeça', 'Olhos', 'Preto'], ['Roupa', 'Acabamento', 'Jade'],
+      ['Detalhes', 'Formato dos chifres', 'Enrolados'], ['Detalhes', 'Cor dos chifres', 'Gelo'], ['Cabeça', 'Pele', 'Ameixa'],
+      ['Cabeça', 'Olhos', 'Sol'], ['Roupa', 'Acabamento', 'Jade'],
     ] },
     { ancestry: 'spark-kindled', choices: [
       ['Detalhes', 'Cor dos raios', 'Carmesim'], ['Roupa', 'Acabamento', 'Gelo'],

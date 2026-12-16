@@ -416,34 +416,41 @@ export function tailPalette(element?: string): Color {
 // are applied afterwards so existing customized heroes keep their selections.
 function look(
   hair: Appearance['hair'], outfit: Appearance['outfit'], skin: Color, dye: Color, eyes: Color,
-  fabric: Color, beard: Appearance['beard'] = 'none', hornColor?: Color
+  fabric: Color,
+  features: Partial<Pick<Appearance, 'beard' | 'detail' | 'hornColor' | 'hornShape' | 'tailColor' | 'spineColor'>> = {}
 ): Partial<Appearance> {
-  return { hair, outfit, skin, dye, eyes, fabric, beard, detail: 'plain', ...(hornColor && { hornColor }) }
+  return { hair, outfit, skin, dye, eyes, fabric, beard: 'none', detail: 'plain', ...features }
 }
-const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appearance>]>> = {
+const initialLooks: Record<Origin, [Partial<Appearance>, Partial<Appearance>]> = {
   'orc': [
     look('crest', 'vest', 'stone', 'copper', 'crimson', 'copper'),
     look('crop', 'scarf', 'moss', 'coal', 'sun', 'rust'),
   ],
   'centaur': [
-    look('crop', 'vest', 'bronze', 'coal', 'teal', 'walnut'),
+    look('tied', 'mantle', 'sand', 'coal', 'teal', 'teal', { beard: 'full' }),
     look('tied', 'robe', 'sand', 'pearl', 'azure', 'pine'),
   ],
   'harpy': [
-    look('tuft', 'robe', 'honey', 'plum', 'teal', 'teal'),
-    look('crest', 'mantle', 'umber', 'coal', 'teal', 'pearl'),
+    look('crest', 'robe', 'honey', 'plum', 'teal', 'teal'),
+    look('crown', 'mantle', 'umber', 'coal', 'teal', 'pearl'),
   ],
   'dwarf': [
-    look('crop', 'mantle', 'sand', 'copper', 'moss', 'pine', 'full'),
-    look('tied', 'vest', 'honey', 'sun', 'teal', 'indigo'),
+    look('braids', 'heavy-armor', 'sand', 'copper', 'moss', 'crimson', { beard: 'forked' }),
+    look('tied', 'medium-armor', 'honey', 'sun', 'teal', 'indigo'),
   ],
   'frost-kindled': [
-    look('crest', 'mantle', 'ice', 'indigo', 'teal', 'coal'),
+    look('crest', 'mantle', 'ice', 'indigo', 'teal', 'indigo'),
     look('sweep', 'robe', 'pearl', 'azure', 'teal', 'indigo'),
   ],
   'draken': [
-    look('crop', 'coat', 'ebony', 'coal', 'sun', 'coal', 'none', 'ice'),
-    look('ringlets', 'overcoat', 'honey', 'ginger', 'umber', 'rust', 'none', 'coal'),
+    look('sweep', 'coat', 'ebony', 'coal', 'black', 'coal', {
+      hornShape: 'forked', hornColor: 'ice', tailColor: 'ice', spineColor: 'ice',
+    }),
+    look('ringlets', 'overcoat', 'honey', 'ginger', 'umber', 'rust', { hornColor: 'coal' }),
+  ],
+  'kobold': [
+    {}, // The masculine player already uses the base look.
+    look('fins', 'hide', 'sun', 'copper', 'azure', 'pine'),
   ],
   'changeling': [
     look('sweep', 'coat', 'pearl', 'jade', 'ice', 'indigo'),
@@ -454,8 +461,8 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
     look('tied', 'mantle', 'jade', 'sun', 'sun', 'copper'),
   ],
   'golem': [
-    look('crown', 'vest', 'stone', 'copper', 'ice', 'copper'),
-    look('mask', 'scarf', 'sun', 'copper', 'azure', 'plum'),
+    look('mask', 'light-armor', 'bronze', 'copper', 'azure', 'pine', { detail: 'jewel' }),
+    look('crown', 'heavy-armor', 'stone', 'copper', 'plum', 'indigo'),
   ],
   'grimalkin': [
     look('tips', 'scarf', 'honey', 'pearl', 'moss', 'indigo'),
@@ -466,60 +473,64 @@ const initialLooks: Partial<Record<Origin, [Partial<Appearance>, Partial<Appeara
     look('curls', 'scarf', 'umber', 'coal', 'sun', 'plum'),
   ],
   'human': [
-    look('curls', 'coat', 'ebony', 'coal', 'sun', 'moss'),
-    look('tied', 'court', 'honey', 'coal', 'umber', 'pine'),
+    look('curls', 'coat', 'ebony', 'coal', 'sun', 'moss', { beard: 'moustache' }),
+    look('curls', 'court', 'honey', 'coal', 'teal', 'pine', { detail: 'jewel' }),
   ],
   'flame-kindled': [
     look('tied', 'scarf', 'umber', 'rose', 'rose', 'coal'),
     look('tied', 'court', 'honey', 'azure', 'umber', 'crimson'),
   ],
   'fiend': [
-    look('sweep', 'coat', 'rose', 'coal', 'sun', 'coal'),
+    look('sweep', 'coat', 'rose', 'pearl', 'black', 'coal', { hornShape: 'upright' }),
     look('curls', 'coat', 'plum', 'pearl', 'teal', 'coal'),
   ],
   'lepus': [
-    look('tuft', 'scarf', 'pearl', 'pearl', 'rose', 'moss'),
-    look('fold', 'vest', 'coal', 'pearl', 'teal', 'coal'),
+    look('tuft', 'light-armor', 'pearl', 'pearl', 'rose', 'walnut'),
+    look('tips', 'light-armor', 'coal', 'pearl', 'teal', 'pine'),
   ],
   'air-kindled': [
     look('crest', 'vest', 'honey', 'pearl', 'rose', 'rust'),
     look('tied', 'mantle', 'bronze', 'ice', 'umber', 'indigo'),
   ],
   'elf': [
-    look('tied', 'coat', 'honey', 'jade', 'umber', 'pine'),
+    look('crop', 'light-armor', 'honey', 'jade', 'teal', 'pine', { detail: 'jewel' }),
     look('crop', 'mantle', 'sand', 'pearl', 'rose', 'plum'),
   ],
   'water-kindled': [
     look('foam', 'court', 'ice', 'ice', 'azure', 'indigo'),
     look('wave', 'robe', 'ice', 'ice', 'rose', 'crimson'),
   ],
+  'acid-kindled': [
+    look('foam', 'scarf', 'lime', 'jade', 'sun', 'walnut'),
+    look('swirl', 'robe', 'amethyst', 'jade', 'ice', 'sun', { detail: 'sparks' }),
+  ],
   'spark-kindled': [
-    look('crest', 'vest', 'sand', 'plum', 'azure', 'coal'),
-    look('crest', 'scarf', 'umber', 'midnight', 'sun', 'indigo'),
+    look('crest', 'vest', 'sand', 'plum', 'azure', 'indigo'),
+    look('crest', 'light-armor', 'umber', 'midnight', 'sun', 'indigo', { detail: 'sparks' }),
   ],
 }
 
 // Garment accents for the two starting looks, masculine then feminine.
 const initialTrim: Record<Origin, [Color, Color]> = {
   elf: ['pearl', 'rose'],
-  dwarf: ['gold', 'ice'],
+  dwarf: ['crimson', 'ice'],
   goblin: ['copper', 'copper'],
   halfling: ['pearl', 'rose'],
   orc: ['gold', 'indigo'],
   fiend: ['crimson', 'ice'],
-  draken: ['azure', 'gold'],
-  kobold: ['crimson', 'crimson'],
+  draken: ['gold', 'gold'],
+  kobold: ['crimson', 'indigo'],
   grimalkin: ['jade', 'pearl'],
-  lepus: ['crimson', 'teal'],
-  centaur: ['teal', 'gold'],
+  lepus: ['crimson', 'gold'],
+  centaur: ['stone', 'gold'],
   harpy: ['pearl', 'pearl'],
   changeling: ['jade', 'gold'],
-  golem: ['gold', 'azure'],
+  golem: ['coal', 'gold'],
   'flame-kindled': ['rose', 'gold'],
   'water-kindled': ['teal', 'pearl'],
-  'acid-kindled': ['plum', 'indigo'],
-  'air-kindled': ['pearl', 'azure'],
-  'frost-kindled': ['azure', 'ice'],
+  'acid-kindled': ['lime', 'plum'],
+  'air-kindled': ['pearl', 'pearl'],
+  'frost-kindled': ['pearl', 'ice'],
   'spark-kindled': ['pearl', 'gold'],
   human: ['jade', 'gold'],
 }
@@ -587,7 +598,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   if (!options.dye.includes(defaults.dye)) defaults.dye = options.dye[0]
   if (!collection.marks.includes(defaults.detail)) defaults.detail = 'plain'
   // Named bestiary figures keep their registered looks when player presets change.
-  if (preset === 'player') Object.assign(defaults, initialLooks[id]?.[Number(feminine)])
+  if (preset === 'player') Object.assign(defaults, initialLooks[id][Number(feminine)])
   return { id, body, feminine, options, defaults }
 }
 export function normalizeAppearance(
@@ -595,10 +606,19 @@ export function normalizeAppearance(
   raw: unknown = identity.appearance,
   preset: 'player' | 'bestiary' = 'player'
 ): Appearance {
-  const { defaults, options } = catalog(identity, preset)
+  const { id, defaults, options } = catalog(identity, preset)
   if (raw && typeof raw === 'object') {
-    // Older saved outfits and registered bestiary portraits predate the trim selector.
-    if (preset === 'player' && 'outfit' in raw && (!('trimColor' in raw) || raw.trimColor === undefined)) delete defaults.trimColor
+    // Saved outfits can predate the trim, horn and tail selectors. Start with
+    // their original settings, then apply any explicit choices below.
+    if (preset === 'player' && 'outfit' in raw) {
+      if (!('trimColor' in raw) || raw.trimColor === undefined) delete defaults.trimColor
+      if (id === 'fiend') defaults.hornShape = 'ram'
+      if (id === 'draken') {
+        defaults.hornShape = 'curved'
+        defaults.tailColor = 'element'
+        defaults.spineColor = 'ivory'
+      }
+    }
     for (const key of Object.keys(options) as (keyof Appearance)[]) {
       let value = (raw as Record<string, unknown>)[key]
       if (typeof value === 'string' && !(options[key] as readonly string[]).includes(value)) {

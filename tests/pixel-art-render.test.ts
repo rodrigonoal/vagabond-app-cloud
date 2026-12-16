@@ -269,7 +269,11 @@ test('every outfit has a visible accent independent of the main fabric', () => {
       const { options, defaults } = catalog(p)
       for (const outfit of options.outfit) {
         const name = [ancestry, gender, outfit].join(' ')
-        const appearance = { ...defaults, outfit, fabric: 'indigo', trimColor: 'lime' } as const
+        // Keep the folded-ear reference for the scarf. The long fringe
+        // covers its trailing end and is checked separately below.
+        const hair = ancestry === 'lepus' && gender === 'feminine' && outfit === 'light-armor'
+          ? 'fold' : defaults.hair
+        const appearance = { ...defaults, hair, outfit, fabric: 'indigo', trimColor: 'lime' } as const
         const base = raster({ ...p, appearance })
         const accent = raster({ ...p, appearance: { ...appearance, trimColor: 'crimson' } })
         const cloth = raster({ ...p, appearance: { ...appearance, fabric: 'azure' } })
@@ -283,13 +287,33 @@ test('every outfit has a visible accent independent of the main fabric', () => {
   }
 })
 
+test('the Lepus fringe covers the trailing scarf but leaves the collar dye visible', () => {
+  const p = { ancestry: 'lepus', gender: 'feminine' } as const
+  const { defaults } = catalog(p)
+  for (const east of [false, true]) {
+    const original = raster(p, east)
+    const recolored = (change: Partial<typeof defaults>) =>
+      raster({ ...p, appearance: { ...defaults, ...change } }, east)
+    const scarf = recolored({ trimColor: 'crimson' })
+    const fabric = recolored({ fabric: 'azure' })
+    const changed = original.flatMap((v, i) => v !== scarf[i] ? [i] : [])
+    expect(changed).toHaveLength(11)
+    for (const i of changed) {
+      expect([58, 59, 60, 61]).toContain(Math.floor(i / 96) - headroom)
+      expect(fabric[i]).toBe(original[i])
+    }
+  }
+})
+
 test('Kobold and Human scarves change across the folds while the gold buckle and clasp stay fixed', () => {
   const hardware = ['#ce691a', '#f99c2d', '#ffd460']
   for (const ancestry of ['kobold', 'human']) {
     for (const gender of ['masculine', 'feminine'] as const) {
       const p = { ancestry, gender }
-      const original = normalizeAppearance(p, { outfit: 'scarf' })
-      for (const east of [false, true]) {
+      const heads = ancestry === 'kobold' && gender === 'feminine'
+        ? ['frill', 'fins'] as const : [catalog(p).defaults.hair]
+      for (const hair of heads) for (const east of [false, true]) {
+        const original = normalizeAppearance(p, { outfit: 'scarf', hair })
         const source = raster({ ...p, appearance: original }, east)
         const red = raster({ ...p, appearance: { ...original, trimColor: 'crimson' } }, east)
         const ice = raster({ ...p, appearance: { ...original, trimColor: 'ice' } }, east)
@@ -299,7 +323,7 @@ test('Kobold and Human scarves change across the folds while the gold buckle and
         // The mouths use the same red pigment as the scarf.
         const aboveScarf = (headroom + (ancestry === 'kobold' ? 56 : 45)) * 96
         // The slimmer frilled cheek exposes two additional scarf pixels on row 55.
-        const exposed = ancestry === 'kobold' && gender === 'feminine'
+        const exposed = ancestry === 'kobold' && gender === 'feminine' && hair === 'frill'
           ? [aboveScarf - 96 + (east ? 41 : 53), aboveScarf - 96 + (east ? 42 : 54)]
           : []
         const changes = red.slice(0, aboveScarf).flatMap((v, i) => v !== ice[i] ? [i] : [])
@@ -478,8 +502,10 @@ test('hair pigments stay off bare scalps and elemental scales stay on Draken tai
     raster({ ancestry, appearance: { ...appearance, dye: 'jade' } })
   )
   const draken = { ancestry: 'draken', armor: 'medium' as const }
-  const fire = raster({ ...draken, element: 'fire' })
-  const cold = raster({ ...draken, element: 'cold' })
+  expect(raster({ ...draken, element: 'fire' })).toEqual(raster({ ...draken, element: 'cold' }))
+  const elemental = normalizeAppearance(draken, { tailColor: 'element' })
+  const fire = raster({ ...draken, appearance: elemental, element: 'fire' })
+  const cold = raster({ ...draken, appearance: elemental, element: 'cold' })
   expect(fire.slice(0, 40 * 96)).toEqual(cold.slice(0, 40 * 96))
   expect(fire).not.toEqual(cold)
 })
