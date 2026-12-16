@@ -42,6 +42,7 @@ export type Color = keyof typeof palette
 // Each row follows its illustrated sheet. Keep both new cuts after the
 // existing options, including the earlier one-off additions.
 export const wardrobe = {
+  'flame-kindled': [['triFlame','cinderRoll','fireSash'],['torchBraid','fireFan','fireDancer']],
   'frost-kindled': [['iceSwell','pineTail','alpine'],['snowCurls','braidCoil','snowWrap']],
   'air-kindled': [['twister','breezeBraid','updraft'],['cloudBob','galeTails','zephyr']],
   'harpy': [['falconCut','hornedOwl','skyScout'],['pinnedPlume','highPlume','skyDancer']],
