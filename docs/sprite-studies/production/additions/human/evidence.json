@@ -6,7 +6,7 @@
     "renders": 20240,
     "changedPixels": 8161615
   },
-  "notes": "Compared the knot, long mane, short pixie and twin puffs with the original curls. Reassigned the lip and brow in the long cut from purple hair to ink. The two short beards leave the smile untouched and both long versions fully cover it. The travel coat cowl and fighting tunic sash tint separately. Checked the arm gaps and the torn holes in the split coat against the source. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Reillustrated wayfarer with the established open stance and brawler with the crossover tunic, avoiding the compressed boots in the second draft. Shoulder span 20 to 29 and 23 to 26 respectively. Changed the shaded ends of the bare knuckles from leather to skin in plate 4. Inspected armpit and sash gaps and all 480 cuff checks.",
+  "notes": "Compared the knot, long mane, short pixie and twin puffs with the original curls. Reassigned the lip and brow in the long cut from purple hair to ink. The two short beards leave the smile untouched and both long versions fully cover it. The travel coat cowl and fighting tunic sash tint separately. Checked the arm gaps and the torn holes in the split coat against the source. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Reillustrated wayfarer with the established open stance and brawler with the crossover tunic, avoiding the compressed boots in the second draft. Shoulder span 20 to 29 and 23 to 26 respectively. Changed the shaded ends of the bare knuckles from leather to skin in plate 4. Inspected armpit and sash gaps and all 480 cuff checks. Reviewed shoulder contact on all 337 loadouts. Repositioned the supporting arm for sword, spear, staff. See the previous and final positions in additions/human/cuff-fit.png.",
   "masters": {
     "human-horizon": [
       "1cec951450f71b0997f58797e6aef589eca4aff85a82d8ba6b618c846b96621a",
@@ -27,8 +27,8 @@
     "raw.png": "75458dd3a4b348c634b1616ad08f11685d20d0107affd1421a1a6a7b9e9dfbd2",
     "joins.png": "7ec131a057061daf6963f3be3de81c9891746710ebf134c8959b53a241b45595",
     "details.png": "761309478c990e5631851052f947048c3e612b65f4683e19a818c38e1ea0ce9e",
-    "fitting.png": "afed92a65e574ceabecfcc0d8064228fc1343f0e0ea41217b9b5eb84da8e812e",
-    "gm.png": "98bd0948ed9873e9dd0c488a4bc8a322fe72f7f01b7083a6845238f84ff60383",
+    "fitting.png": "a358d2a440b0e52afaca6a34fad12a00b3f4dc414a6d391a7d50433c68b06aef",
+    "gm.png": "1f7142ddb94ec5af5bb7bd7ee550d8d165e5603ffa98f17b3c69a6c4a0e7a9ce",
     "editor-0.png": "4b8cf8a34e7b5e4c079c4d9f0f5b55c82f896e1a2ba9105cbc5dd743b738042f",
     "editor-1.png": "31511e8c7bf16975bb953431271d84dac1b2809a1fe037a7fe3298a10bf6fc2b",
     "portrait-0.png": "893669d64ff88fa6da6d64c8bf22815831e1ea1907573af05624e89fb2c1e33b",
@@ -38,7 +38,7 @@
     "portrait-4.png": "0d603bd98016d5edba925a0c4d9329fb72b71acb2ac69e9ea20d388bbfbc0c01",
     "portrait-5.png": "42328adea061a1bde8097ad315dd067fe4054e9b447a6365a08f3e894e22268a",
     "portrait-6.png": "5e192ee122ba8b6e61c4b5f270c62a8dbb74ab05a3fafecd7586e157c4ec10e5",
-    "portrait-7.png": "f4ea4d80be1e945eced9dc4324673599e6cd0baa3d6a28d5912445ea94aa7016",
+    "portrait-7.png": "d3cf1fd08a05a85daccd4d01c06eaca6ae1bb33c11a535a0957dd20118528ff6",
     "additions-masks.png": "0640a2d4e688911ac52970b374997b261a031d1a724504539d47d70dd593dc7b",
     "contrast.png": "929634bcdd3ce364dd88f0f6914d5885fa7c89c16443a98f27ecb29f8274b62e",
     "tavern.png": "668d374d1de770e74ab23c1280a35f2fdb52800a17bad5037ff81918ccaf049d",

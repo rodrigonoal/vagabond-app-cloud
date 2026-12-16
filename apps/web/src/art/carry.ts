@@ -522,7 +522,22 @@ export const stances: Record<Origin, Stance> = {
       crossbow: [0, 10],
     },
   },
-  human: { size: 1, arm: 1, lead: 2, guard: 2, lift: 0, brace: 0, draw: 0, ready: [0, 4], heavy: [1, 5] },
+  human: {
+    size: 1,
+    arm: 1,
+    lead: 2,
+    guard: 2,
+    lift: 0,
+    brace: 0,
+    draw: 0,
+    ready: [0, 4],
+    heavy: [1, 5],
+    carry: {
+      staff: [15, 15, 1, -5],
+      spear: [12, 15, 1, -5],
+      sword: [5, 15, 1, -5],
+    },
+  },
 }
 
 // The upright views use their painted shaft. Widths here are native delivery
