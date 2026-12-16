@@ -1,0 +1,11 @@
+{
+  "id": "harpy",
+  "stage": "audit",
+  "perFacing": 11538,
+  "paired": 8136,
+  "lights": 1512,
+  "joins": 2592,
+  "minimumContact": 154,
+  "errors": {},
+  "sha256": "282baf9db1d1397c9a3c86bdcba5cc4a9b5a0b1daec36a50a393854039338257"
+}

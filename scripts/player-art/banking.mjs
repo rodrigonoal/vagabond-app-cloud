@@ -1,7 +1,7 @@
 // Both sweeps use the ordinary map renderer, including the weapon-specific hands.
 // Run the full matrix with node scripts/player-art/banking.mjs [gender].
 import { audit } from '../pose-audit.mjs'
-import { api, render, sheet, out } from '../sprite-render.mjs'
+import { api, renderFrame, sheet, out } from '../sprite-render.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -49,7 +49,7 @@ for (const gender of process.argv[2] ? [process.argv[2]] : ['masculine', 'femini
         if (j === 0)
           rows.push(
             samples.map((kit, k) =>
-              render(
+              renderFrame(
                 {
                   ...p,
                   ...kit,
@@ -59,17 +59,18 @@ for (const gender of process.argv[2] ? [process.argv[2]] : ['masculine', 'femini
                     wingColor: o.dye[(k + i) % o.dye.length],
                   },
                 },
-                !!(h % 2),
+                !!(h % 2), undefined, api.flightWidth,
               ),
             ),
           )
         for (const kit of kits) {
           const sample = { ...p, ...kit },
             check = audit(sample)
-          const top = new Uint8Array(96 * 120),
+          const width = api.nativeSize(sample)
+          const top = new Uint8Array(width * api.portraitHeight),
             visible = [0, 0, 0]
           let layer, key
-          const west = render(sample, false, {
+          const west = renderFrame(sample, false, {
             ...check.observer,
             layer(v) {
               layer = v
@@ -81,7 +82,7 @@ for (const gender of process.argv[2] ? [process.argv[2]] : ['masculine', 'femini
             },
             pixel(x, y, c) {
               check.observer.pixel(x, y, c)
-              const t = (y + api.headroom) * 96 + x
+              const t = (y + api.headroom) * width + x + (width - 96) / 2
               if (top[t]) visible[top[t] - 1]--
               const mark =
                 (layer === 'body' || layer === 'sleeve') && key >= 58 && key <= 61
@@ -97,9 +98,9 @@ for (const gender of process.argv[2] ? [process.argv[2]] : ['masculine', 'femini
           })
           min = [Math.min(min[0], visible[0]), Math.min(min[1], visible[1])]
           claws = Math.min(claws, visible[2])
-          const east = render(sample, true)
+          const east = renderFrame(sample, true)
           for (let n = 0; n < west.length; n++)
-            if (west[n] !== east[n + 95 - 2 * (n % 96)]) throw Error('Facing ' + JSON.stringify(sample))
+            if (west[n] !== east[n + width - 1 - 2 * (n % width)]) throw Error('Facing ' + JSON.stringify(sample))
           hash.update(west).update(east)
           const findings = check.finish()
           if (visible[0] < 30 || visible[1] < 30) findings.add('missing wing')
@@ -116,7 +117,7 @@ for (const gender of process.argv[2] ? [process.argv[2]] : ['masculine', 'femini
     const select = rows.filter((_, k) => Math.floor(k / o.outfit.length) === (n / 8) % o.hair.length)
     sheet(
       'harpy/bank-' + gender + '-' + n,
-      select.map((r) => r.slice(n, n + 8)),
+      select.map((r) => r.slice(n, n + 8)), 1, api.flightWidth,
     )
   }
   const auditResult = { gender, colors, ...count, minWing: min, minClaw: claws, errors, sha256: hash.digest('hex') }

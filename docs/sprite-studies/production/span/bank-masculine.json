@@ -1,0 +1,20 @@
+{
+  "gender": "masculine",
+  "colors": [
+    [
+      "plum",
+      "plum"
+    ]
+  ],
+  "kits": 413,
+  "heads": 6,
+  "outfits": 9,
+  "perFacing": 22302,
+  "minWing": [
+    48,
+    47
+  ],
+  "minClaw": 40,
+  "errors": {},
+  "sha256": "476050f4f53277e8c3d23a0fe1e231f268519e20681672ba34b1586bc8df5b2a"
+}

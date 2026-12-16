@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs'
 import { ancestryIds, sha } from './archive.mjs'
-import { api, render, sheet, out } from '../sprite-render.mjs'
+import { api, renderFrame as render, sheet, out } from '../sprite-render.mjs'
 
 const id = process.argv[2]
 assert.ok(ancestryIds.includes(id))
@@ -20,7 +20,9 @@ const variants = [],
   errors = {},
   worst = {}
 let samples = 0
-const encode = (x, y) => (y + api.headroom) * 96 + x
+const width = api.nativeSize({ ancestry: id, ...(planted && { right: 'sword' }) })
+const inset = (width - 96) / 2
+const encode = (x, y) => (y + api.headroom) * width + x + inset
 function observe(p) {
   const head = new Map(),
     eyes = [],
@@ -66,14 +68,14 @@ function review(p, plain) {
   }
   const flip = render(p, true)
   for (let i = 0; i < flip.length; i++) {
-    if (flip[i] !== r.grid[i + 95 - 2 * (i % 96)]) throw Error('mirror')
+    if (flip[i] !== r.grid[i + width - 1 - 2 * (i % width)]) throw Error('mirror')
     if (r.grid[i] !== plain.grid[i]) changed.push(i)
   }
   if (detail === 'eyepatch') {
     const single = gender === 'masculine' && hair === 'crop'
-    const first = Math.min(...plain.eyes.map((n) => n % 96))
+    const first = Math.min(...plain.eyes.map((n) => n % width))
     for (const i of plain.eyes) {
-      const near = single || i % 96 > first + 2
+      const near = single || i % width > first + 2
       if (near !== (r.top[i] === 'detail')) issue('wrong iris under cover')
     }
   } else if (plain.eyes.some((i) => r.grid[i] !== plain.grid[i])) issue('eye')
@@ -92,18 +94,18 @@ function review(p, plain) {
   }
   if (detail === 'weathered' && !baseline) {
     const { eyeX, eyeY } = plain.f
-    const brow = painted.filter((i) => Math.floor(i / 96) < eyeY + api.headroom)
-    const cheek = painted.filter((i) => Math.floor(i / 96) >= eyeY + api.headroom)
+    const brow = painted.filter((i) => Math.floor(i / width) < eyeY + api.headroom)
+    const cheek = painted.filter((i) => Math.floor(i / width) >= eyeY + api.headroom)
     if (brow.length < 4) issue('brow')
-    if (cheek.filter((i) => Math.abs((i % 96) - eyeX) > 5).length < 5) issue('scar')
-    if (cheek.filter((i) => Math.abs((i % 96) - eyeX) <= 5).length < 6) issue('freckles')
+    if (cheek.filter((i) => Math.abs((i % width) - inset - eyeX) > 5).length < 5) issue('scar')
+    if (cheek.filter((i) => Math.abs((i % width) - inset - eyeX) <= 5).length < 6) issue('freckles')
   }
   if (detail === 'rings') {
     // An open interior must still show the underlying portrait.
     const pixels = Array.from(r.marks.keys())
-    const x = Math.min(...pixels.map((n) => n % 96)),
-      y = Math.min(...pixels.map((n) => Math.floor(n / 96)))
-    const clear = [3, 4].flatMap((j) => [3, 4].map((i) => 96 * (y + j) + x + i))
+    const x = Math.min(...pixels.map((n) => n % width)),
+      y = Math.min(...pixels.map((n) => Math.floor(n / width)))
+    const clear = [3, 4].flatMap((j) => [3, 4].map((i) => width * (y + j) + x + i))
     if (!baseline && clear.some((n) => r.marks.has(n))) issue('closed ring')
     if (!baseline && (![20, 14, 15].every((k) => painted.some((n) => r.marks.get(n) === k)) || contact.length < 4))
       issue('metal')
@@ -136,7 +138,7 @@ for (const gender of ['masculine', 'feminine']) {
 }
 const plates = {}
 function save(name, data) {
-  sheet(id + '/' + name, data)
+  sheet(id + '/' + name, data, 1, width)
   plates[name] = sha(read(dir + name + '.png'))
 }
 save(tag, native)

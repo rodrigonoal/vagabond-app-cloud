@@ -34,8 +34,8 @@ export function drawSample(ctx: CanvasRenderingContext2D, portrait: Portrait, fi
       // The wings reach the edges of the plate. Frame the collar and hem,
       // letting the outer feathers continue past the sides of the swatch.
       cx = neck[0] + 2
-      cy = neck[1] + 7
-      width = 48
+      cy = neck[1] + 20
+      width = 56
       return
     }
     if (field === 'beard') {
@@ -65,6 +65,8 @@ export function drawSample(ctx: CanvasRenderingContext2D, portrait: Portrait, fi
     cy = (bounds.top + bounds.bottom) / 2
     width = Math.max(bounds.right - bounds.left, (bounds.bottom - bounds.top) * aspect) / .87
   }
+  // The other samples use finish() bounds, which include the canvas inset.
+  if (flight || field === 'beard' || field === 'detail') cx += brush.inset
   const { style } = ctx.canvas
   style.width = 100 * ctx.canvas.width / width + '%'
   style.left = 100 * (.5 - cx / width) + '%'

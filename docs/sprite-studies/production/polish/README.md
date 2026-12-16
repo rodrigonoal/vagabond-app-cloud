@@ -1,6 +1,6 @@
 # Character assembly review
 
-Use the approved controls from [the anatomy study](../proportions/README.md) at the same scale as the current editor. Compare with revision `398a5310`. Preserve the 96 × 120 canvas, including 24 rows above the play area. A larger robe must still read as the same person. Protect all established art, especially Acid and Fire. Limit work beyond compatibility to the specified Goblin habit, Harpy postures, Dwarf body size, Changeling and feminine Kobold faces and Centaur waist transition.
+Use the approved controls from [the anatomy study](../proportions/README.md) at the same scale as the current editor. Compare with revision `398a5310`. Preserve the 96 × 120 frame, including 24 rows above the play area. [Harpy flight](../span/README.md) adds 12 pixels of lateral space on each side at unchanged scale. A larger robe must still read as the same person. Protect all established art, especially Acid and Fire. Limit work beyond compatibility to the specified Goblin habit, Harpy postures, Dwarf body size, Changeling and feminine Kobold faces and Centaur waist transition.
 
 ## Work in order on one ancestry
 
@@ -30,7 +30,7 @@ Each cell lists the control outfit, neck x,y, skull height, shoulder span, waist
 | [halfling](../proportions/halfling/survey.json) | courier · 46,61 · 36 · 26 · 77 · 80 | scarf · 44,58 · 35 · 23 · 72 · 77 |
 | [changeling](../proportions/changeling/survey.json) | coat · 46,46 · 36 · 29 · 68 · 73 | acrobat · 46,45 · 34 · 28 · 65 · 71 |
 | [centaur](../proportions/centaur/survey.json) | mantle · 32,42 · 30 · 20 · 60 · 71 | robe · 32,41 · 30 · 19 · 57 · 70 |
-| [harpy](../proportions/harpy/survey.json) | skyScout · 45,46 · 34 · 22 · 63 · 69 | vest · 45,46 · 33 · 22 · 62 · 69 |
+| [harpy](../proportions/harpy/survey.json) | skyScout · 45,39 · 34 · 22 · 55 · 65 | vest · 45,39 · 33 · 22 · 53 · 64 |
 | [frost-kindled](../proportions/frost-kindled/survey.json) | coat · 46,51 · 36 · 34 · 72 · 78 | robe · 46,49 · 34 · 33 · 68 · 75 |
 | [flame-kindled](../proportions/flame-kindled/survey.json) | vest · 47,53 · 35 · 34 · 73 · 80 | court · 47,51 · 34 · 31 · 67 · 74 |
 | [water-kindled](../proportions/water-kindled/survey.json) | court · 48,53 · 34 · 31 · 71 · 77 | robe · 46,51 · 34 · 28 · 67 · 73 |

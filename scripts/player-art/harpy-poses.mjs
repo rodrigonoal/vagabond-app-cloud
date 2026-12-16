@@ -152,11 +152,26 @@ const sockets = [...arms, left, right].map((cell, i) => {
   return center
 })
 const fans = pack('harpy-primaries', 4, (i, w, h) => [26, 26, 26, 26, 21, 21, 24, 24][i] / h, 'fan', 2)
+// Heights are registered to the collar and extended talon on each master.
+// Allow the wing tips to extend beyond the cell at the same reduction.
 const bodies = {}
-for (const [id, { name, height, socket, mode, soar, airWidth }] of Object.entries(recipe.bodies)) {
-  const cells = pack(name, 2, (i, w, h) => (i < 2 && !soar ? airWidth[i] / w : height[i] / h), mode ?? id)
-  if (soar) cells.splice(0, 2, ...pack(soar, 1, (i, w) => airWidth[i] / w, mode ?? id, 2))
-  bodies[id] = { socket, plates: cells.join('\n\n') }
+for (const [id, { name, height, socket, mode, soar }] of Object.entries(recipe.bodies)) {
+  const scale = (i, w, h) => height[i] / h
+  const cells = pack(name, 2, scale, mode ?? id)
+  if (soar) cells.splice(0, 2, ...pack(soar, 1, scale, mode ?? id, 2))
+  // Paint and anchors come from the same unscaled illustration. Locate
+  // each outstretched fist relative to the neck and the hovering talons.
+  const wrists = cells.slice(0, 2).map((cell, i) => {
+    const rows = cell.split('\n')
+    const hands = rows.flatMap((row, y) => [...row].flatMap((key, x) =>
+      'tuv'.includes(key) ? [[x - socket[i], y - rows.length]] : []))
+    return [-1, 1].map(side => {
+      const points = hands.filter(([x]) => x * side > 0)
+      assert.ok(points.length >= 12, id + ' flight hand')
+      return [0, 1].map(n => Math.round(points.reduce((sum, p) => sum + p[n], 0) / points.length))
+    })
+  })
+  bodies[id] = { socket, wrists, plates: cells.join('\n\n') }
   console.log(
     id,
     ...cells.map((c) =>

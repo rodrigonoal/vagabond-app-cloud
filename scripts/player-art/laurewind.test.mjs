@@ -88,6 +88,20 @@ test('the raised workshop sleeve reveals a continuous tail in the selected skin'
   }
 })
 
+test('the Harpy collar and extended talon keep their spacing when the wing opens', () => {
+  const { bodies } = json('apps/web/src/art/atlas/harpy-poses.json')
+  for (const [outfit, { plates, socket }] of Object.entries(bodies)) {
+    const cells = plates.split('\n\n').map(s => s.split('\n'))
+    for (const i of [0, 1]) {
+      // The central collar belongs to the torso. Exclude the raised wing.
+      const height = n => cells[n].length - cells[n].findIndex(row =>
+        /[^.]/.test(row.slice(socket[n] - 2, socket[n] + 8)))
+      assert.ok(Math.abs(height(i) - height(i + 2)) <= 1, outfit + ' ' + i)
+      assert.ok(cells[i][0].length > cells[i + 2][0].length)
+    }
+  }
+})
+
 test('the flight reference set remains intact',()=>{
   const dir=base+'flight/harpy/'
   for(const [name,hash] of Object.entries(json(dir+'evidence.json').images))
@@ -142,7 +156,7 @@ test('all outfits, both Harpy postures, fitted heads and the whole talon mask',a
             y+start>=floor-14&&'DEF'.includes(key)?[[x+nx-suit.socket[i],y+start,'DEF'.indexOf(key)+13]]:[]))
           assert.ok(toes.length>=35,[gender,outfit,hair,kit.right,toes.length].join(' '))
           assert.deepEqual(gold,toes)
-          const shape=face.map(([x,y,p])=>[x-nx,y+(j?0:2),p])
+          const shape=face.map(([x,y,p])=>[x-nx,y+(j?0:9),p])
           heads.push(sha(JSON.stringify(shape)))
         }
         assert.notEqual(heads[0],heads[1])

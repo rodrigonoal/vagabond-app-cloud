@@ -1,4 +1,4 @@
-import { illustration, miniature } from './miniature'
+import { illustration, miniature, nativeSize } from './miniature'
 import { figures } from './creature-catalog'
 import { palette } from '@vagabond/domain/appearance'
 import { portraitHeight, type Brush } from './pixels'
@@ -6,7 +6,7 @@ import { portraitHeight, type Brush } from './pixels'
 export function creatureCanvas(id: string) {
   const figure = figures.get(id)
   if (!figure) return [32, 32]
-  return [96, 'portrait' in figure ? portraitHeight : 96]
+  return 'portrait' in figure ? [nativeSize(figure.portrait), portraitHeight] : [96, 96]
 }
 
 export function creature(brush: Brush, id: string) {

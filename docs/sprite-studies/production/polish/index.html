@@ -41,7 +41,14 @@ const data=[["dwarf","Anão",53676,["clearance","compare","diorama","editor-0","
 const $=id=>document.getElementById(id)
 const select=$('people'),photo=$('image')
 for(const [id,title] of data)select.add(new Option(title,id))
+const flight={
+  matches:['Escala em voo','Em cada trio, veja o voo anterior, o voo atual e a mesma Harpia em solo. As nove linhas mantêm a escala e as cores.'],
+  heads:['Cabeças','Compare cada corte no ar e no chão, olhando para os dois lados.'],
+  'tactical-gm':['Grade','Cada Harpia ocupa uma casa. Compare a postura ao lado do goblin com a versão em solo na casa seguinte.'],
+  'diorama-audience':['Vista dos jogadores','As pontas das asas passam da borda da casa. A sombra continua sob o corpo.']
+}
 const extra={
+  ...flight,
   'hybrid':['Protótipos','De cima para baixo, as poses original, simplificada e híbrida de cada base. Veja a seleção final na aba Equipamento.'],
   'three-portrait':['Três retratos','Da esquerda para a direita, pose original, simplificada e híbrida.'],
   'three-cavern':['Três cenas','De cima para baixo, a mesma cena com a pose original, a simplificada e a híbrida.'],
@@ -75,7 +82,7 @@ function show() {
   const [key,which]=location.hash.slice(1).split('/')
   const [id,title,n,files]=data.find(([k])=>k===key)??data.find(([k])=>k==='harpy')
   select.value=id
-  const options=Object.keys(extra).filter(k=>files.includes(k))
+  const options=Object.keys(extra).filter(k=>k in flight ? id==='harpy' : files.includes(k))
   const current=options.includes(which)?which:options[0]
   $('tabs').replaceChildren()
   for (const k of options) {
@@ -88,7 +95,7 @@ function show() {
   $('caption').textContent=extra[current][1]
   photo.alt=title+' · '+extra[current][0]
   photo.onload=()=>photo.style.setProperty('--width',photo.naturalWidth*2+'px')
-  $('open').href=photo.src=id+'/'+current+'.png'
+  $('open').href=photo.src=(current in flight ? '../span' : id)+'/'+current+'.png'
   $('counts').textContent=title+' · '+n.toLocaleString('pt-BR')+' configurações de equipamento e aparência por direção'
 }
 select.onchange=()=>{location.hash=select.value+'/'+(location.hash.split('/')[1]||'')}

@@ -5,13 +5,16 @@ import { availableParallelism } from 'node:os'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { api, out, render, sheet } from '../sprite-render.mjs'
+import { api, out, renderFrame, sheet } from '../sprite-render.mjs'
 import { audit } from '../pose-audit.mjs'
 import { ancestryIds } from './archive.mjs'
 
 const [id, stage = 'audit'] = process.argv.slice(2)
 assert.ok(ancestryIds.includes(id))
 const dir = out + '/' + id + '/'
+const stride = api.nativeSize({ ancestry: id })
+const inset = (stride - 96) / 2
+const render = (p, east, observer) => renderFrame(p, east, observer, stride)
 mkdirSync(dir, { recursive: true })
 const held = [undefined, ...'sword knife axe hammer club spear staff shield gun crossbow fist whip sling instrument focus bottle bow torch lantern'.split(' ')]
 const shared = 'sword hammer club axe spear staff bow crossbow gun shield instrument focus sling'.split(' ')
@@ -67,7 +70,7 @@ function issue(label, p) {
 function inspect(p, litHands) {
   const check = audit(p)
   const { observer } = check
-  const body = new Uint8Array(96 * api.portraitHeight)
+  const body = new Uint8Array(stride * api.portraitHeight)
   let layer, key, sleeve
   const cuffs = [], emitters = [], grips = [], lightInk = new Set()
   const west = render(p, false, {
@@ -92,7 +95,7 @@ function inspect(p, litHands) {
     },
     pixel(x, y, color) {
       observer.pixel(x, y, color)
-      const n = (y + api.headroom) * 96 + x
+      const n = (y + api.headroom) * stride + x + inset
       if (litHands && layer === 'equipment') lightInk.add(n)
       if (layer === 'body') body[n] = 1
       if (layer === 'sleeve') {
@@ -107,7 +110,7 @@ function inspect(p, litHands) {
   // surface independently of which layer was drawn first.
   for (const arm of cuffs) {
     let count = 0
-    for (const n of arm) if (body[n] || body[n+1] || body[n-1] || body[n-96] || body[n+96]) count++
+    for (const n of arm) if (body[n] || body[n+1] || body[n-1] || body[n-stride] || body[n+stride]) count++
     if (!count) issue('detached sleeve', p)
     record.minimumContact = Math.min(record.minimumContact, count)
   }
@@ -130,12 +133,12 @@ function inspect(p, litHands) {
   }
   if (emitters.length !== Object.keys(litHands ?? {}).length) issue('light mismatch', p)
   for (const {x,y} of emitters) {
-    const pos = Math.floor(x) + (Math.floor(y)+api.headroom)*96
+    const pos = Math.floor(x) + inset + (Math.floor(y)+api.headroom)*stride
     if (!west[pos] || !lightInk.has(pos)) issue('empty emitter', p)
   }
   const east = render(p, true, {litHands})
   for (let i=0; i<west.length; i++) {
-    if (west[i] !== east[i + 95 - 2*(i%96)]) throw Error('Mirror '+JSON.stringify(p))
+    if (west[i] !== east[i + stride - 1 - 2*(i%stride)]) throw Error('Mirror '+JSON.stringify(p))
   }
   hash.update(west).update(east)
   record.perFacing++
@@ -143,7 +146,7 @@ function inspect(p, litHands) {
   return west
 }
 const pad = (rows, width) => {
-  for(const row of rows) while(row.length < width) row.push(new Uint32Array(96 * api.portraitHeight))
+  for(const row of rows) while(row.length < width) row.push(new Uint32Array(stride * api.portraitHeight))
   return rows
 }
 const contrast = (gender, i, hair, outfit) => {
@@ -176,7 +179,7 @@ for (const gender of ['masculine', 'feminine']) {
       }
       rows.push(row)
     }
-    sheet(id+'/joined-'+gender, rows)
+    sheet(id+'/joined-'+gender, rows, 1, stride)
   }
   if (stage === 'joins') continue
   for (const [i, outfit] of o.outfit.entries()) {
@@ -202,7 +205,7 @@ for (const gender of ['masculine', 'feminine']) {
   if (!isMainThread || stage === 'rest' || stage === 'locks') continue
   const spread = []
   for (let k=0;k<all.length;k+=20) spread.push(all.slice(k,k+20))
-  sheet(id+'/pairs-'+gender,pad(spread,20))
+  sheet(id+'/pairs-'+gender,pad(spread,20),1,stride)
 }
 record.sha256 = hash.digest('hex')
 if (isMainThread) save(record)

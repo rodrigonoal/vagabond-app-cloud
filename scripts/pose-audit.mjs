@@ -1,11 +1,14 @@
 import { api } from './sprite-render.mjs'
 const layers = { body: 1, head: 2, eye: 3, beard: 4, detail: 5, equipment: 6, sleeve: 7 }
 export function audit(p) {
+  const width = api.nativeSize(p)
+  const inset = (width - 96) / 2
+  const gliding = p.ancestry === 'harpy' && !p.left && !p.right
   const carried = p.both && p.right && api.stances?.[p.ancestry]?.beside?.includes(p.right)
   const errors = new Set(),
-    top = new Uint8Array(96 * api.portraitHeight),
+    top = new Uint8Array(width * api.portraitHeight),
     hands = new Set(),
-    skin = new Uint8Array(96 * api.portraitHeight)
+    skin = new Uint8Array(width * api.portraitHeight)
   // Pale inner-ear pixels have fixed swatches separate from the fur dye.
   const innerEar = p.ancestry === 'lepus' && p.appearance.detail === 'spots' ? new Set() : undefined
   const eye = [],
@@ -37,17 +40,17 @@ export function audit(p) {
         let onHandle = 0
         for (let i = Math.round(x) - 3; i <= x + 3; i++)
           for (let j = Math.round(y) - 3; j <= y + 3; j++)
-            if (top[(j + api.headroom) * 96 + i] === 6) onHandle++
+            if (top[(j + api.headroom) * width + i + inset] === 6) onHandle++
         if (onHandle < 3) errors.add('detached grip')
         grips.push([x, y])
       }
     },
     pixel(x, y, color) {
-      if (x < 0 || y < -api.headroom || x >= 96 || y >= 96) {
+      if (x < -inset || y < -api.headroom || x >= width - inset || y >= 96) {
         errors.add('clip ' + layer)
         return
       }
-      const n = (y + api.headroom) * 96 + x
+      const n = (y + api.headroom) * width + x + inset
       if (p.ancestry === 'centaur' || p.ancestry === 'harpy') {
         if (layer === 1 && index >= 55 && index <= 57) {
           if (p.ancestry === 'harpy' && !carried && (p.both || (p.left && p.right))) errors.add('resting hand under grip')
@@ -130,7 +133,9 @@ export function audit(p) {
     if (
       ![...neck, ...Object.values(near), ...Object.values(far), foot, reach].every(Number.isFinite) ||
       near.sy >= near.y ||
-      far.sy >= far.y ||
+      // The banked wing reaches above the shoulder. Its wrist still
+      // sits at the outer end of the forearm, above the near hand.
+      (gliding ? far.y >= near.y || far.x <= far.sx || far.y < far.sy - 6 : far.sy >= far.y) ||
       f.noseY > f.mouthY ||
       f.cheekX < f.left ||
       f.cheekX > f.right ||
@@ -165,7 +170,7 @@ export function audit(p) {
       errors.add('hidden ' + p.appearance.detail)
     if (integral) {
       // The heavy ink border between nose and moustache can be 3 pixels thick.
-      for (const n of beard) for (let d = 1; d <= 5; d++) if (skin[n - 96 * d]) contact++
+      for (const n of beard) for (let d = 1; d <= 5; d++) if (skin[n - width * d]) contact++
     }
     if (p.appearance.beard !== 'none' && (!contact || !beard.some((n) => top[n] === (integral ? 2 : 4))))
       errors.add('beard detached')
@@ -173,7 +178,7 @@ export function audit(p) {
       p.appearance.beard === 'moustache' &&
       !beard.some(
         (n) =>
-          Math.abs((n % 96) - f.mouthX) < 4 && Math.abs(Math.floor(n / 96) - api.headroom - f.mouthY) <= 2
+          Math.abs((n % width) - inset - f.mouthX) < 4 && Math.abs(Math.floor(n / width) - api.headroom - f.mouthY) <= 2
       )
     )
       errors.add('mouth gap')

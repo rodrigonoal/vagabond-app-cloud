@@ -210,15 +210,15 @@
   "harpy": {
     "masculine": {
       "outfit": "skyScout",
-      "waist": 63,
-      "hip": 69,
+      "waist": 55,
+      "hip": 65,
       "note": "Follow the scout's diagonal lean. Clear both wing roots and keep the far leg tucked behind a distinct forward talon.",
       "hair": "crest"
     },
     "feminine": {
       "outfit": "vest",
-      "waist": 62,
-      "hip": 69,
+      "waist": 53,
+      "hip": 64,
       "note": "The fitted waist leaves a clean path from jaw to belt and extended claw. Preserve the lifted rear foot and open space between feathers.",
       "hair": "crown"
     }

@@ -376,7 +376,7 @@ test('clothing trim leaves the Harpy talons gold on every outfit', () => {
       const pair = (['gold', 'jade'] as const).map((trimColor) =>
         raster({ ...p, appearance: { ...defaults, outfit, trimColor } })
       )
-      const feet = (headroom + 78) * 96
+      const feet = (headroom + 78) * nativeSize(p)
       expect(pair[0].slice(feet).some(Boolean)).toBe(true)
       expect(pair[0].slice(feet)).toEqual(pair[1].slice(feet))
       expect(pair[0].some((c, i) => c !== pair[1][i])).toBe(hasTrim(p, outfit))
@@ -521,21 +521,33 @@ test('every haircut preserves the skull dimensions, neck, shoulder line and foot
         const measures = new Set<string>()
         for (const hair of options.hair) {
           const label = [ancestry, gender, outfit, hair].join(' ')
+          let airborne: Pose | undefined
           const grid = raster(
             { ...p, appearance: { ...defaults, hair, outfit } },
             false,
-            ({ anatomy, neck, near, far, face }) => {
+            (pose) => {
+              const { anatomy, neck, near, far, face } = pose
+              if (ancestry === 'harpy') airborne = pose
               measures.add(JSON.stringify([anatomy, neck, near, far, face.chin]))
             }
           )
+          const width = nativeSize(p)
           const flying = ancestry === 'harpy'
-          expect(Math.floor(grid.findLastIndex(Boolean) / 96), label).toBe(headroom + (flying ? 82 : 91))
+          expect(Math.floor(grid.findLastIndex(Boolean) / width), label).toBe(headroom + (flying ? 82 : 91))
           if (flying) {
-            expect(grid.every((c, i) => !c || (i % 96 > 0 && i % 96 < 95)), label).toBe(true)
-            const landed = raster({ ...p, right: 'sword', appearance: { ...defaults, hair, outfit } })
+            expect(grid.every((c, i) => !c || (i % width > 0 && i % width < width - 1)), label).toBe(true)
+            const landed = raster({ ...p, right: 'sword', appearance: { ...defaults, hair, outfit } }, false, standing => {
+              const flight = airborne!
+              expect(flight.foot).toBe(standing.foot)
+              expect(flight.anatomy.skullWidth).toBe(standing.anatomy.skullWidth)
+              expect(flight.anatomy.skullHeight).toBe(standing.anatomy.skullHeight)
+              expect(flight.neck).toEqual([standing.neck[0], standing.neck[1] - 9])
+              expect(flight.face.chin).toBe(standing.face.chin - 9)
+              expect(flight.far.x - flight.near.x).toBeGreaterThan(standing.far.x - standing.near.x)
+            })
             expect(Math.floor(landed.findLastIndex(Boolean) / 96), label).toBe(headroom + 91)
           }
-          expect(grid.findIndex(Boolean), label).toBeGreaterThanOrEqual(96)
+          expect(grid.findIndex(Boolean), label).toBeGreaterThanOrEqual(width)
         }
         expect(measures.size, [ancestry, gender, outfit].join(' ')).toBe(1)
       }
@@ -560,7 +572,8 @@ for (const { id } of ancestries) {
         for (const colors of [west, east])
           digest.update(Uint32Array.from(colors, (c) => (c ? Number.parseInt(c.slice(1), 16) : 0)))
         expect(digest.digest('hex').slice(0, 20), name + ' ' + index).toBe(selection[name][index])
-        expect(west.every((pixel, n) => east[n + 95 - 2 * (n % 96)] === pixel)).toBe(true)
+        const width = nativeSize(p)
+        expect(west.every((pixel, n) => east[n + width - 1 - 2 * (n % width)] === pixel)).toBe(true)
       }
     }
   })

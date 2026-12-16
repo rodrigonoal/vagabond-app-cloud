@@ -267,7 +267,7 @@
   inset-block-start: calc(100% + min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * .51);
 }
 .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite) > canvas.pixel-sprite[data-grounded] {
-  width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.17);
+  width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.17 * var(--portrait-span, 1));
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption]:is(:hover,[aria-pressed=true]) > .gm-marker-caption {
   background: #271a2cd9;

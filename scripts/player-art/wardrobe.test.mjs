@@ -179,7 +179,7 @@ test('the Lepus inner ear pattern leaves the collar, cuffs and cream muzzle unto
 test('the cowl and overskirt cannot tint either Harpy talon', async () => {
   const { render } = await import('../sprite-render.mjs')
   const sky = json('apps/web/src/art/atlas/harpy-poses.json').bodies.sky
-  for (const [i, expected] of [57, 59, 131, 131].entries()) {
+  for (const [i, expected] of [67, 67, 131, 131].entries()) {
     const base = {ancestry:'harpy', gender: i % 2 ? 'feminine' : 'masculine'}
     const { defaults, additions } = api.catalog(base)
     const plate = sky.plates.split('\n\n')[i].split('\n')

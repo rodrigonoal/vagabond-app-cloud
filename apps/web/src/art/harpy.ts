@@ -8,7 +8,8 @@ import book from './atlas/harpy-poses.json'
 // Only visible props select the planted pose. Armor, storage, and the
 // number of slots in the inventory have no bearing on the silhouette.
 export const planted = (p: Portrait) => !!(p.left || p.right)
-type Pair = { socket: number[]; plates: string }
+const hover = 9
+type Pair = { socket: number[]; wrists: number[][][]; plates: string }
 export function harpyWardrobe(decode: (s: string) => Tile[]) {
   const arms = decode(book.arms)
   // Keep the hanging feathers under the coat, but bring the painted cuff,
@@ -34,7 +35,7 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
             if (n >= 62 && n <= 64) row[x] = n - 62 + 73
             if (n >= 10 && n <= 12) row[x] = n - 10 + 78
           }
-      return [outfit, { socket: pair.socket, cells }] as const
+      return [outfit, { socket: pair.socket, wrists: pair.wrists, cells }] as const
     }),
   )
   function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number) {
@@ -50,11 +51,11 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
     return {
       head: heads[index],
       fit,
-      lift: down ? 0 : 2,
+      lift: down ? 0 : hover,
       // Broad trailing locks pass behind the two raised wrists. The face
       // and the nape always remain in front of the shirt.
       behindWrist(x: number, y: number) {
-        return !down && ((x >= 59 && y >= 37) || (x <= 31 && y >= 51))
+        return !down && ((x >= 59 && y >= 30) || (x <= 31 && y >= 44))
       },
       register(pose: Pose) {
         const x = pose.neck[0],
@@ -63,9 +64,15 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
           pose.face.cheekX = x - fit.neck[0] + fit.cheek[0]
           pose.face.cheekY = pose.face.chin - fit.neck[1] + fit.cheek[1]
         }
-        const span = down ? 15 : 22
-        pose.near = { x: x - span, y: y + (down ? 17 : 13), sx: x - 11, sy: y + (down ? 7 : 2) }
-        pose.far = { x: x + span, y: y + (down ? 17 : 5), sx: x + 11, sy: y + (down ? 7 : 2) }
+        if (down) {
+          pose.near = { x: x - 15, y: y + 17, sx: x - 11, sy: y + 7 }
+          pose.far = { x: x + 15, y: y + 17, sx: x + 11, sy: y + 7 }
+        } else {
+          const [[lx, ly], [rx, ry]] = suit.wrists[i]
+          const toes = pose.foot - hover
+          pose.near = { x: x + lx, y: toes + ly, sx: x - 11, sy: y + 7 }
+          pose.far = { x: x + rx, y: toes + ry, sx: x + 11, sy: y + 5 }
+        }
       },
       draw(pose: Pose, paint: Paint, garmentOnly: boolean) {
         const x = pose.neck[0]
@@ -78,7 +85,7 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
           paint(tile, at.x - dx + (index === 16 ? 1 : -1), at.y - dy + 3, tile[0].length, tile.length, 0, 0, 0)
         }
         if (free !== undefined) foldedArm(free, arms[free])
-        paint(body, x - suit.socket[i], pose.foot - (down ? 0 : 9), body[0].length, body.length, 0, 0, 1)
+        paint(body, x - suit.socket[i], pose.foot - (down ? 0 : hover), body[0].length, body.length, 0, 0, 1)
         if (free !== undefined) foldedArm(free, wrists[free - 16])
       },
     }

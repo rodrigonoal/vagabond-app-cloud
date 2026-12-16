@@ -1,7 +1,7 @@
 // Compare the same portrait on every garment. All measurements use the
 // native 96 px frame. Keep the 24 px headroom outside the y coordinates.
 import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } from 'node:fs'
-import { api, render, out, sheet } from '../sprite-render.mjs'
+import { api, renderFrame, out, sheet } from '../sprite-render.mjs'
 import { ancestryIds, sha } from './archive.mjs'
 import { strict as assert } from 'node:assert'
 const withCampaign = process.argv.includes('--laurewind')
@@ -28,7 +28,9 @@ function capture(p) {
     front = [],
     skull = [],
     overflow = []
-  const grid = render(p, false, {
+  const stride = api.nativeSize(p)
+  const inset = (stride - 96) / 2
+  const grid = renderFrame(p, false, {
     pose(v) {
       pose = v
     },
@@ -39,7 +41,7 @@ function capture(p) {
       key = v
     },
     pixel(x, y) {
-      if (x < 1 || x > 94 || y < 1 - api.headroom) overflow.push([x, y, key])
+      if (x < 1 - inset || x > 94 + inset || y < 1 - api.headroom) overflow.push([x, y, key])
       if (layer === 'body') body.push([x, y, key])
       if (layer !== 'head') return
       if (body.length) front.push([x, y, key])
@@ -54,8 +56,8 @@ function capture(p) {
   const toes = p.ancestry === 'harpy' && !p.left && !p.right ? foot - 9 : foot
   const sole = body.filter(([, y]) => y >= toes - 3).map(([x]) => x)
   const base = body.filter(([, y]) => y >= toes - 6).map(([x]) => x)
-  const opaque = new Set(body.map(([x, y]) => y * 96 + x))
-  const onBody = front.filter(([x, y, k]) => opaque.has(y * 96 + x) && k >= 58 && k <= 61)
+  const opaque = new Set(body.map(([x, y]) => y * stride + x))
+  const onBody = front.filter(([x, y, k]) => opaque.has(y * stride + x) && k >= 58 && k <= 61)
   const chin = skull.length ? Math.max(...skull.map(([, y]) => y)) : null
   const jaw = span(skull.filter(([, y]) => y >= chin - 3).map(([x]) => x))
   const shoulder = (y) => width(body.filter(([x, t, k]) => t === y && !(k >= 62 && k <= 72)).map(([x]) => x))
@@ -96,6 +98,7 @@ function capture(p) {
 }
 for (const ancestry of subjects.length ? subjects : ancestryIds) {
   assert.ok(ancestryIds.includes(ancestry))
+  const width = api.nativeSize({ ancestry })
   const rows = [],
     cuts = [],
     records = {}
@@ -116,7 +119,7 @@ for (const ancestry of subjects.length ? subjects : ancestryIds) {
     const bodies = figures.map((r) => r.stats)
     rows.push(
       figures.map((r) => r.grid),
-      slots.map((t) => render({ ...look(base.hair, t), right: 'bow', both: true }, true))
+      slots.map((t) => renderFrame({ ...look(base.hair, t), right: 'bow', both: true }, true, undefined, width))
     )
     const checks = []
     for (const hornShape of o.hornShape ?? [undefined])
@@ -167,13 +170,13 @@ for (const ancestry of subjects.length ? subjects : ancestryIds) {
   }
   const pad = (items) => {
     const n = Math.max(...items.map((r) => r.length))
-    for (const row of items) while (row.length < n) row.push(new Uint32Array(96 * api.portraitHeight))
+    for (const row of items) while (row.length < n) row.push(new Uint32Array(width * api.portraitHeight))
     return items
   }
   const file = out + '/' + ancestry + '/'
   mkdirSync(file, { recursive: true })
-  sheet(ancestry + '/bodies', pad(rows), 2)
-  sheet(ancestry + '/joins', pad(cuts))
+  sheet(ancestry + '/bodies', pad(rows), 2, width)
+  sheet(ancestry + '/joins', pad(cuts), 1, width)
   const tests = {
     ...records,
     images: Object.fromEntries(['bodies', 'joins'].map((n) => [n, sha(read(file + n + '.png'))])),
