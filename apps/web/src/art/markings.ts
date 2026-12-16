@@ -302,6 +302,25 @@ const byHead: Partial<Record<Origin, [Styles, Styles]>> = {
       quills: {rings: [14, 'eye', -23, 10], scar: [8, 'eye', -10, -1, 7]},
     },
   ],
+  'goblin': [
+    {
+      hood: {rings: [14, 'eye', 22, 10], scar: [8, 'eye', 5, 6, 6], paint: [5, 'eye', 4, 5, 6]},
+      crest: {rings: [14, 'eye', 23, 10], scar: [8, 'eye', 8, 4, 7], paint: [5, 'eye', 8, 5, 7]},
+      bare: {rings: [14, 'eye', 21, 10], scar: [8, 'eye', 7, 5, 7], paint: [5, 'eye', 7, 5, 7]},
+      crop: {rings: [14, 'eye', 22, 11], scar: [8, 'eye', 6, 5, 6], paint: [5, 'eye', 6, 5, 6]},
+      cowl: {rings: [14, 'eye', 21, 10], scar: [8, 'eye', 4, 5, 6], paint: [5, 'eye', 4, 5, 6]},
+      shag: {rings: [14, 'eye', 19, 10], scar: [8, 'eye', 7, 4, 7], paint: [5, 'eye', 7, 4, 7]},
+      topknot: {rings: [14, 'eye', 20, 10], scar: [8, 'eye', 8, 4, 7], paint: [5, 'eye', 8, 4, 7]},
+    },
+    {
+      hood: {rings: [14, 'eye', 22, 9], scar: [8, 'eye', 4, 5, 6], paint: [5, 'eye', 3, 5, 6]},
+      crest: {rings: [14, 'eye', 22, 10], scar: [8, 'eye', 7, 4, 7], paint: [5, 'eye', 7, 4, 7]},
+      crop: {rings: [14, 'eye', 21, 9], scar: [8, 'eye', 5, 5, 6], paint: [5, 'eye', 5, 5, 6]},
+      tied: {rings: [14, 'eye', 22, 7], scar: [8, 'eye', 4, 5, 5], paint: [5, 'eye', 4, 5, 5]},
+      plaits: {rings: [14, 'eye', 19, 10], scar: [8, 'eye', 7, 4, 7], paint: [5, 'eye', 7, 5, 7]},
+      pixie: {rings: [14, 'eye', 20, 10], scar: [8, 'eye', 7, 4, 7], paint: [5, 'eye', 7, 5, 7]},
+    },
+  ],
 }
 
 export function accessory(id: Origin, a: Appearance, face: Pose['face'], plates: Tile[], head: number, skull: Tile) {

@@ -1,0 +1,25 @@
+{
+  "id": "goblin",
+  "samples": 260,
+  "browser": 52,
+  "images": {
+    "before.json": "1abf9d141e8d0796d2c4c0529121b42ece9b6b99ec6066caeb62cac2b056c2f6",
+    "before.png": "d675dc01ca526250bc6af28f6d6bf5dc6222452206c5f279f2a1fe2b30e6b7d0",
+    "native.json": "9c4581c7db22ff88bcda924bc334a72cbe5ab131ab7afa5fbab9d9d9365c52a2",
+    "native.png": "5224b37e8ed2bdc402c71dac8f64f6ddf26fe017e4ef805da8334aa47aa67590",
+    "gm.png": "66ae8f4dfc352e7c84457a01945723b46adb3ef8e8c2947d4cfa1c85c7a866c1",
+    "masculine.png": "e1e705507e9fbb40344b78d77b0f518375430135ae5b5e35e22275a66f84e8fc",
+    "feminine.png": "a7c9be40213262f8040265b92bc33b89982993aaea867680815441fab83bf7ca"
+  },
+  "history": {
+    "additions": {
+      "inspection": "82cea656329a7d631e625e06dbbdbcb9fd3636ee3f9857ea5b03bac4b671455b",
+      "review": "0343e3137c068353255f531e060dd19d402f55f91b63d6b6e920ee7945330bfa"
+    },
+    "laurewind": {
+      "inspection": "86d1d81a96bd94c2322ffa6a317a76ed153e944ae177c19adfc97de853f3ecf3",
+      "review": "38d38aa184a6de5a7ca04bdf441609dc6f2a9135bb08ad2653ba7119d7515852"
+    }
+  },
+  "note": "The original paint crossed the shadow cast by the hood and lost contrast on the sun palette. Moved the wedge and shortened the diagonal on covered cheeks, lifting each ring to its own lobe. Verified all 13 cuts on both bases including the redesigned crest."
+}

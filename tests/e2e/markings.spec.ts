@@ -4,7 +4,7 @@ import { enableGmAccount } from './account-navigation'
 import { initialDecisions, type Decisions } from '../../packages/domain/src/choices'
 import { catalog, normalizeAppearance } from '../../packages/domain/src/appearance'
 import { deriveCharacter } from '../../packages/domain/src/character'
-import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
+import { gmBackup, gmHeroAppearance, gmStorageKey, gmLimits, initialGmTable } from '../../packages/domain/src/gm-table'
 import { gmHeroCombat } from '../../packages/domain/src/gm-hero-combat'
 
 for (const ancestry of process.env.VAGABOND_MARK_REVIEW?.split(',') ?? []) {
@@ -104,39 +104,51 @@ for (const ancestry of process.env.VAGABOND_MARK_REVIEW?.split(',') ?? []) {
         await page.getByRole('button', { name: 'Salvar retrato' }).click()
         await expect(editor).toHaveCount(0)
       }
-      await page.evaluate(
-        ({ key, value }) => {
-          localStorage.setItem(key, value)
-          localStorage.setItem(
-            'vagabond-gm-map-labels',
-            JSON.stringify({ health: false, conditions: false, names: false }),
-          )
-        },
-        { key: gmStorageKey, value: gmBackup(table) },
-      )
-      await page.goto('/#gm')
-      const grid = page.locator('.gm-grid')
-      const canvases = grid.locator('canvas.pixel-sprite')
-      await expect(canvases).toHaveCount(saved.length * 2, { timeout: 15000 })
-      await page
-        .getByRole('button', { name: 'Restaurar zoom', exact: true })
-        .first()
-        .evaluate((e: HTMLElement) => e.click())
-      await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
-      const result = await canvases.evaluateAll((sprites: HTMLCanvasElement[]) =>
-        sprites.map((canvas) => {
-          const id = Number(canvas.closest('[data-token]')!.getAttribute('data-token'))
-          const copy = document.createElement('canvas')
-          copy.width = canvas.width
-          copy.height = canvas.height
-          const ctx = copy.getContext('2d')!
-          if (id % 2 === 0) ctx.setTransform(-1, 0, 0, 1, copy.width, 0)
-          ctx.drawImage(canvas, 0, 0)
-          return { id, data: copy.toDataURL() }
-        }),
-      )
-      for (const { id, data } of result)
-        expect(data === saved[Math.floor((id - 1) / 2)], ancestry + ' token ' + id).toBe(true)
+      const batches = table.heroes.length > gmLimits.heroes ? ['west', 'east'] : ['both']
+      for (const facing of batches) {
+        const fixture = structuredClone(table)
+        const encounter = fixture.sessions[0].encounters[0]
+        if (facing !== 'both') {
+          encounter.tokens = encounter.tokens.filter((t) => t.facing === facing)
+          const included = new Set(encounter.tokens.map((t) => t.id))
+          encounter.heroIds = encounter.heroIds.filter((id) => included.has(id))
+          fixture.heroes = fixture.heroes.filter((h) => included.has(h.id))
+        }
+        await page.evaluate(
+          ({ key, value }) => {
+            localStorage.setItem(key, value)
+            localStorage.setItem(
+              'vagabond-gm-map-labels',
+              JSON.stringify({ health: false, conditions: false, names: false }),
+            )
+          },
+          { key: gmStorageKey, value: gmBackup(fixture) },
+        )
+        await page.goto('/#gm')
+        if (facing === 'east') await page.reload()
+        const grid = page.locator('.gm-grid')
+        const canvases = grid.locator('canvas.pixel-sprite')
+        await expect(canvases).toHaveCount(encounter.tokens.length, { timeout: 15000 })
+        await page
+          .getByRole('button', { name: 'Restaurar zoom', exact: true })
+          .first()
+          .evaluate((e: HTMLElement) => e.click())
+        await grid.screenshot({ path: info.outputPath(ancestry, facing === 'both' ? 'gm.png' : facing + '.png') })
+        const result = await canvases.evaluateAll((sprites: HTMLCanvasElement[]) =>
+          sprites.map((canvas) => {
+            const id = Number(canvas.closest('[data-token]')!.getAttribute('data-token'))
+            const copy = document.createElement('canvas')
+            copy.width = canvas.width
+            copy.height = canvas.height
+            const ctx = copy.getContext('2d')!
+            if (id % 2 === 0) ctx.setTransform(-1, 0, 0, 1, copy.width, 0)
+            ctx.drawImage(canvas, 0, 0)
+            return { id, data: copy.toDataURL() }
+          }),
+        )
+        for (const { id, data } of result)
+          expect(data === saved[Math.floor((id - 1) / 2)], ancestry + ' token ' + id).toBe(true)
+      }
     },
   )
 }
