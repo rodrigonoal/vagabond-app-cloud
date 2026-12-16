@@ -370,7 +370,7 @@ export function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene
           const semantic = gmMapSemantic(token)
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
-          const sprite = token.sprite && <Sprite {...token.sprite} facing={hex?undefined:facing} east={token.east}/>
+          const sprite = token.sprite && <Sprite {...token.sprite} surface={light.surfaces.get(id)} facing={hex?undefined:facing} east={token.east}/>
           const { structure, variant, drawing, anchor, depth, obscured } = piece(token, token, !!sprite, undefined, light.emission)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)

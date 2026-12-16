@@ -307,6 +307,7 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
     v = 0.5,
     flip = false,
     mask?: (x: number, y: number) => boolean,
+    light?: { source: number; mask: Tile },
   ) => {
     const cos = Math.cos(angle),
       sin = Math.sin(angle)
@@ -325,11 +326,13 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
         const a = ((i + 0.5 - ox) * cos + (j + 0.5 - oy) * sin) / w
         const b = ((j + 0.5 - oy) * cos - (i + 0.5 - ox) * sin) / h
         if (a < 0 || b < 0 || a >= 1 || b >= 1 || mask?.(a, b)) continue
-        const row = tile[Math.floor(b * tile.length)]
-        const value = row[Math.floor((flip ? 1 - a : a) * row.length)]
+        const ty = Math.floor(b * tile.length)
+        const tx = Math.floor((flip ? 1 - a : a) * tile[ty].length)
+        const value = tile[ty][tx]
         if (colors[value] && !skip?.(i, j, value)) {
           brush.index?.(value)
           brush.box(i, j, 1, 1, colors[value])
+          if (light?.mask[ty][tx]) brush.luminous?.(light.source, i, j)
         }
       }
     }

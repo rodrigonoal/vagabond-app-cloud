@@ -3,6 +3,8 @@ import { gmTokenFacing } from '@vagabond/domain/gm-facing'
 import type { LightCarrier, LightField } from '@vagabond/domain/gm-lights'
 import { reliefDirections, reliefVectors } from '@vagabond/domain/gm-relief'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
+import { lightPixel } from '../art/hand-light'
+import type { Ground } from './GmRelief'
 import { masks } from './gm-emission'
 
 type Emitter = LightField['emitters'][number]
@@ -12,14 +14,27 @@ export function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t)
 }
 
+const fixturePixels: Record<string, [number, number]> = {
+  fireplace: [44.5, 55],
+  fire: [30.5, 26],
+  grainHearth: [40, 36],
+  altar: [45.5, 5.5],
+  streetlamp: [40, 35.5],
+  pierLamp: [20, 23],
+}
+
 // Ground projection of the luminous part of a plate. Keep the tactical
 // origin in its occupied square even when a hearth spans two squares.
 export function fixturePosition(a: LightCarrier) {
   const prop = a.scenery && gmScenery[a.scenery]
   const boxes = a.scenery && masks[a.scenery]
   const box = boxes?.length === 1 ? boxes[0] : undefined
-  const dx = prop && box ? ((box[0] + box[2] + 1) / (2 * prop.native[0]) - prop.anchor[0]) * prop.width : 0
-  const lift = prop && box ? (prop.anchor[1] - (box[1] + box[3] + 1) / (2 * prop.native[1])) * prop.height : 0.6
+  // The hearth burns at the logs, below the centre of its tall mask.
+  const pixel = a.scenery && fixturePixels[a.scenery]
+  const cx = pixel?.[0] ?? (box ? (box[0] + box[2] + 1) / 2 : 0)
+  const cy = pixel?.[1] ?? (box ? (box[1] + box[3] + 1) / 2 : 0)
+  const dx = prop && box ? (cx / prop.native[0] - prop.anchor[0]) * prop.width : 0
+  const lift = prop && box ? (prop.anchor[1] - cy / prop.native[1]) * prop.height : 0.6
   return {
     x: a.x + (a.width ?? 1) / 2 + (a.mirrored ? -dx : dx),
     y: a.y + (a.height ?? 1) - 0.5,
@@ -28,7 +43,7 @@ export function fixturePosition(a: LightCarrier) {
 }
 
 export function lightPosition(actor: LightCarrier, { origin, source }: Emitter) {
-  const handheld = source.id.startsWith('torch-')
+  const handheld: 'torch' | 'lantern' | undefined = source.id.startsWith('torch-')
     ? 'torch'
     : source.id.endsWith('lantern') || source.id === 'lamp'
       ? 'lantern'
@@ -47,6 +62,30 @@ export function lightPosition(actor: LightCarrier, { origin, source }: Emitter) 
           lift: fixed ? 0.25 : 0.72,
         }
   return { ...point, handheld, style }
+}
+
+// Upright icons are centred on the plate. Measure from that centre to
+// the luminous pixel. Both the free prop and the held variant use the
+// same original torch and lantern plates.
+export const portableWidth = 0.29
+export function iconRise(fixed: boolean, portable: boolean) {
+  return fixed ? 0.14 : portable ? 0.32 : 0.74
+}
+export function projectedSource(actor: LightCarrier, emitter: Emitter, ground: Ground) {
+  const { handheld, style, x, y, lift } = lightPosition(actor, emitter)
+  const base = ground.base(actor, actor)
+  if (handheld || style === 'flame') {
+    const [w, h] = handheld === 'lantern' ? [17, 28] : [18, 44]
+    const [cx, cy] = handheld ? lightPixel[handheld] : [w / 2, h / 2]
+    const rise = iconRise(actor.kind === 'light', !!handheld)
+    const wick = !handheld && style === 'flame' ? (0.3 / 0.69) * 0.3 : 0
+    return {
+      x: x + ((cx - w / 2) * portableWidth) / w,
+      y: y - base + (((cy - h / 2) * portableWidth) / w + wick - rise) / ground.pitch,
+    }
+  }
+  if (actor.scenery && fixturePixels[actor.scenery] && !emitter.source.appearance)
+    return { x, y: actor.y + (actor.height ?? 1) * 0.91 - base - lift / ground.pitch }
 }
 
 export function visualLights(field: LightField, actors: readonly LightCarrier[]) {
