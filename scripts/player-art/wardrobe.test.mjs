@@ -70,6 +70,7 @@ for (const id of ancestryIds) test('wardrobe, materials, saves and review • ' 
     const base={ancestry:id,gender}
     const {options, additions}=api.catalog(base)
     assert.deepEqual(options.hair.slice(-2),additions.slice(0,2))
+    options.outfit = options.outfit.filter(v=>v!=='laurewind')
     assert.equal(options.outfit.at(-1),additions[2])
     outfits+=options.outfit.length
     combinations+=options.outfit.length*options.hair.length*options.beard.length*options.detail.length*(options.hornShape?.length??1)

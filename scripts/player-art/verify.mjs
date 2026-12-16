@@ -21,7 +21,7 @@ function previousOptions({ options, additions }) {
   return {
     ...options,
     hair: options.hair.filter(h => !additions.slice(0, 2).includes(h)),
-    outfit: options.outfit.filter(o => o !== additions[2]),
+    outfit: options.outfit.filter(o => o !== 'laurewind' && o !== additions[2]),
     detail: options.detail.filter(d => d !== 'weathered'),
   }
 }

@@ -1,0 +1,40 @@
+{
+  "id": "human",
+  "why": "The coat has a round fur collar and the open wayfarer splits around a scarf. The One joins two falling coat panels into a closed rain front. The continuous lower edge and an overhanging storm yoke keep this shape distinct with the same dyes.",
+  "feature": "Road duster",
+  "god": "The One",
+  "notes": "Rejected the high-waisted first study. The trail master keeps both fists level below the belt. The left lapel turns back under the collar and the rear corner of the skirt clears the raised arm. Both rain capes use the second fabric.",
+  "masters": {
+    "human-laurewind-trail": [
+      "768426505843f20e6fc709352213aa466d556da390c6c6eef63462bb74c82701",
+      "6a7a3e0ee86d00c2299d0add551c401e589fbb45dcc07aa5f05365e11554ddd3"
+    ]
+  },
+  "recipeDigest": "c264260fd168f68c95e2a1f83431ba09dc167dc97e7ea581bc9a7d2bda2b4858",
+  "images": {
+    "bodies.png": "6c4ca259f8e80f21ff200a38bf1cd47ac3db6df538a1e16dce17f7369c3e9153",
+    "joins.png": "6d931601acbdf3ae3ef04c9c287368612a136cd7b2def74c20b4bf6ba626759f",
+    "map.png": "974b820737b5949489ab1c63f17bb9efa75dd2a04b893a3e6915c136468d1d29",
+    "editor.png": "c01268c4000dbb8b4c805bdae0a20a213accd2345309d9d67e1773e166b9f52b",
+    "raw.png": "5a45e25eb7ba89a316a7cd7e3c4267e36e3f276445e09362b8e231385a65deac",
+    "fitting.png": "4cc9dde74f52bc3cc281bbb672f567213c98f10d0143678d13ff4a543c367a47",
+    "details.png": "eba7ce879032729dccc54367a85561ca9ac55f8181514acca923b5097b880b27",
+    "swatches.png": "71082183b2fede1bfd45595ae9d277245ec4eb6dae83358fcaabfee362fbf1be",
+    "gm.png": "21ddc08555de6c9b0d9daf1ecec9bbceddbb13214338ef84110cce0da5177553",
+    "dyes-0.png": "d850c13137f094b39f2a4267eb6bd1c21f71ee61b4a7f3e23f81917cbf4a20bf",
+    "dyes-1.png": "e67723a2fc4db321f0fea3fcdb0e72b3d4973ef54cc010b241002f2be24a1a7d",
+    "editor-0.png": "947de66aedf1ba421292587bcd904a8e166f495d5029a081d21822a63ee478ad",
+    "editor-1.png": "99106f6da25640070fc76c1dc2378a15253fe3802e9b173ba03da512b3c2f033",
+    "portrait-0.png": "ad62301a96dd04539cce4475fd280e4e0de138c900396efe874ed8cf9a79d06b",
+    "portrait-1.png": "ee361d6055b0ac067ff4f5dce2b10230f21b63c38145bbd9867c2377de7f6ba0",
+    "portrait-2.png": "57b42092f8cad641d6cd58e660d24feb17252de7c58b7a3e392c43dbee328a2e",
+    "portrait-3.png": "8b2ab1da6620b8036d93ea66cd81312e62202ad5e3b7b31cf4cc51eea7931684",
+    "portrait-4.png": "230753f82cc5574e776b520cc0c41bb88628049130a7eb04ea7c6379e25b8510",
+    "portrait-5.png": "ec0e97a67095e6125e7c2dcb00cb4e2e229e1658aa587d6012396e997d751ef9",
+    "portrait-6.png": "550a5c11c2f71db0ef890d35cc3f89e8a447b14f62b3e775264b190a055f5255",
+    "portrait-7.png": "39faf11dc0e7bbc3551dbc881518b52a78ba7778d996acf7aeac93d808fcaf16",
+    "tavern.png": "324ba6e1c555abf285a058f52e2b537564e0d314022853ce0579a4ef7b7677b5",
+    "field.png": "6655ae16341f642b0a9c0c66efc298db43230e1d5ed76365c12443804108532e",
+    "cave.png": "3ba10802b47009c5635bb8d8606a2964048d3e03d7e6ca1a8ea39de41d074a61"
+  }
+}

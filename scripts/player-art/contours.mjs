@@ -19,7 +19,8 @@ function islands(grid) {
   }
   return segments.sort((a,b)=>b[2]-a[2]).slice(1)
 }
-const ids=process.argv.slice(2)
+const laurewind = process.argv.includes('--laurewind')
+const ids=process.argv.slice(2).filter(v=>v!=='--laurewind')
 for(const ancestry of ids.length?ids:Object.keys(api.wardrobe)){
   const residue={}
   let count=0
@@ -27,7 +28,7 @@ for(const ancestry of ids.length?ids:Object.keys(api.wardrobe)){
     const b={ancestry,gender}
     const {options,defaults,additions}=api.catalog(b)
     for(const hair of options.hair)
-      for(const outfit of options.outfit)
+      for(const outfit of options.outfit.filter(v=>(v==='laurewind')===laurewind))
         for(const hornShape of options.hornShape??[undefined])
           for (const tailStyle of options.tailStyle??[undefined])
             for(const gear of [{},{right:'knife'},{left:'knife'},{right:'knife',left:'knife'},{right:'bow',both:true}]){
@@ -38,7 +39,7 @@ for(const ancestry of ids.length?ids:Object.keys(api.wardrobe)){
               for(const p of parts){
                 const key=p.join(',')
                 const found=residue[key]??={count:0,examples:[],added:false}
-                if(additions.includes(hair)||additions[2]===outfit)found.added=true
+                if(laurewind||additions.includes(hair)||additions[2]===outfit)found.added=true
                 if(++found.count<=2)found.examples.push([gender,hair,outfit,hornShape,gear])
               }
             }

@@ -4,6 +4,7 @@ import { readFileSync as read, writeFileSync as write, mkdirSync, existsSync } f
 import { api, render, out, sheet } from '../sprite-render.mjs'
 import { ancestryIds, sha } from './archive.mjs'
 import { strict as assert } from 'node:assert'
+const withCampaign = process.argv.includes('--laurewind')
 const folder = 'docs/sprite-studies/production/proportions/'
 const controls = existsSync(folder + 'controls.json') ? JSON.parse(read(folder + 'controls.json')) : {}
 const subjects = process.argv.slice(2).filter((s) => !s.startsWith('--'))
@@ -107,7 +108,7 @@ for (const ancestry of subjects.length ? subjects : ancestryIds) {
       detail: 'plain',
       hair: control?.hair ?? defaults.hair,
     })
-    const slots = o.outfit.filter((v) => !api.armorStyles.includes(v)).concat(api.armorStyles)
+    const slots = o.outfit.filter((v) => (withCampaign || v !== 'laurewind') && !api.armorStyles.includes(v)).concat(api.armorStyles)
     const look = (hair, outfit, patch = {}) => ({ ...b, appearance: { ...base, hair, outfit, ...patch } })
     const figures = slots.map((t) => capture(look(base.hair, t)))
     const bodies = figures.map((r) => r.stats)
@@ -176,6 +177,6 @@ for (const ancestry of subjects.length ? subjects : ancestryIds) {
     images: Object.fromEntries(['bodies', 'joins'].map((n) => [n, sha(read(file + n + '.png'))])),
   }
   if (check)
-    assert.deepEqual(JSON.parse(JSON.stringify(tests)), JSON.parse(read(folder + ancestry + '/survey.json')))
+    assert.deepEqual(JSON.parse(JSON.stringify(tests)), JSON.parse(read((withCampaign ? 'docs/sprite-studies/production/laurewind/' : folder) + ancestry + '/survey.json')))
   write(file + 'survey.json', JSON.stringify(tests, null, 2) + '\n')
 }

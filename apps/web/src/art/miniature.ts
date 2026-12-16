@@ -1,4 +1,4 @@
-import { additionalPlates, fitHead, hideCuff } from './additions'
+import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
 import { stances, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
@@ -51,7 +51,7 @@ import equipment from './atlas/extras.txt?raw'
 // Fixed pigments 0..49 include trim, leather and metal. The remaining slots
 // carry fabric (50..53), iris (54), skin (55..57), hair or beard (58..61)
 // tail scales (62..64), horns and shine (65..68), lightning (69) and spines (70..72).
-// Slots 73..77 are reserved for registered garment accents.
+// Slots 73..77 are garment accents and 78..80 are secondary fabric.
 const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#%^&*~[]+'
 const fixed =
   '10152f 20223f 383050 54415d 765570 6c3e42 a35b47 c7855e f6b576 ffd5a0 973044 d6484d ff815a ce691a f99c2d ffd460 fff0bb 655245 948576 dcc1aa fff9ea 494f73 717aa1 9ba6c8 ced1e9 253b54 315779 398491 61b4b1 98e3cf 344638 687840 9ca94e d4e77e 442f65 744891 a869ad f1aad7 324795 4770c0 81bdfa 583535 854b42 b67451 453053 212841 581f37 ad2935 b8edfa 369c64'
@@ -197,10 +197,13 @@ for (const id of Object.keys(plates) as Origin[]) {
     if (cuff.lining) registerAccent(plates[id][cuff.lining[0]], id, Number(slot), digits)
 }
 
-const additional = additionalPlates(plate, (id, slot, tile) => registerAccent(tile, id, slot, digits))
+const registerGarment = (id: Origin, slot: number, tile: Tile) => registerAccent(tile, id, slot, digits)
+const additional = additionalPlates(plate, registerGarment)
+const laurewind = laurewindPlates(plate, registerGarment)
 
 export function hasTrim(identity: Identity, outfit: Appearance['outfit']) {
   const { id, feminine, options, additions } = catalog(identity)
+  if (outfit === 'laurewind') return hasAccent(laurewind(id, feminine).tile)
   if (outfit === additions?.[2]) return hasAccent(additional(id)!.tiles[feminine ? 5 : 4])
   const slot = options.outfit.indexOf(outfit)
   if (slot < 0) return false
@@ -463,6 +466,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
     ...(a.spineColor && a.spineColor !== 'ivory' ? palette[a.spineColor] : [fixed[7], fixed[8], fixed[9]]),
     ...trim,
     ...(a.trimColor === 'gold' ? [fixed[7], fixed[8]] : [trim[0], trim[1]]),
+    ...palette[a.secondaryColor ?? 'indigo'],
   ]
   const occluded = (i: number, j: number, value: number) =>
     bodyPass ? hideHand(i, j, value) : equipmentPass && behindFace(i, j)
@@ -475,15 +479,16 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   const addedCut = additions?.[0] === a.hair ? 0 : additions?.[1] === a.hair ? 1 : -1
   const addedSuit = additions?.[2] === a.outfit
   const newCrest = (id === 'goblin' || id === 'fiend') && !feminine && a.hair === 'crest'
-  const more = addedCut >= 0 || addedSuit || newCrest ? additional(id) : undefined
+  const travel = a.outfit === 'laurewind' ? laurewind(id, feminine) : undefined
+  const more = addedCut >= 0 || addedSuit || newCrest || travel?.suit.tail ? additional(id) : undefined
   const hornRow = id === 'fiend' || id === 'draken' ? options.hornShape!.findIndex(shape => shape === a.hornShape) : 0
   // Dwarf heads have two painted faces per beard after the four clean cuts.
   const beardRow = id === 'dwarf' ? beards.indexOf(a.beard) : 0
   const index = beardRow > 0 ? 2 + beardRow * 2 + addedCut
     : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
   const style = addedCut >= 0 ? more?.heads[index] : undefined
-  const suit = addedSuit ? more?.suits[Number(feminine)] : undefined
-  const outfitTile = suit ? more!.tiles[feminine ? 5 : 4] : undefined
+  const suit = addedSuit ? more?.suits[Number(feminine)] : travel?.suit
+  const outfitTile = addedSuit ? more!.tiles[feminine ? 5 : 4] : travel?.tile
   const head = style?.base ?? (cut ? cut[1] : plait ? 1 : sex + options.hair.indexOf(a.hair))
   // Each dwarf beard is part of the complete illustrated face, registered by its iris.
   const variant = id === 'dwarf' && a.beard !== 'none' ? 16 + 4 * (beards.indexOf(a.beard) - 1) : 0
@@ -549,7 +554,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, headOnly = fals
   } = pose
   b.pose?.(pose)
   const armorSlot = Number(feminine) * 3 + weight
-  const cuffSlot = suit ? 15 + Number(feminine) : clothes ? 14 : weight < 0 ? slot : 8 + armorSlot
+  const cuffSlot = travel ? 17 + Number(feminine) : suit ? 15 + Number(feminine) : clothes ? 14 : weight < 0 ? slot : 8 + armorSlot
   const cuff = farCuff[id]?.[cuffSlot]
   const curve = raisedCuffs[id]?.[cuffSlot]
   const drapeX = cuff?.edge === undefined

@@ -263,14 +263,15 @@
   .look-options[data-category=head] .look-row:has(.look-sample):not(:has(button:nth-of-type(5))) { --samples: 4; }
   .look-options[data-category=outfit] .look-row { --swatches: 16; }
   .look-options .look-row[data-field=outfit] { --samples: 7; --sample-size: 5.375rem; }
-  /* The extra garment makes two rows of four. Keep both palettes beside them. */
+  /* Keep the dyes beside all rows of garment choices. */
   .look-options[data-category=outfit]:has([data-field=outfit] button:nth-of-type(8)) {
     grid-template-columns: 1.08fr 1fr;
     column-gap: .625rem;
     padding-inline: .5rem;
     align-items: start;
     .look-row { --swatches: 8; --samples: 4; --gap: .1875rem; }
-    .look-row[data-field=outfit] { grid-row: span 2; }
+    .look-row[data-field=outfit] { grid-row: span 2; --samples: 5; }
+    &:has([data-field=secondaryColor]) .look-row[data-field=outfit] { grid-row: span 3; }
   }
 }
 @container (width > 36rem) and (height >= 23rem) {

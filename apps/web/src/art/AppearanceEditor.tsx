@@ -10,7 +10,7 @@ import {
   randomAppearance,
   tailPalette,
 } from '@vagabond/domain/appearance'
-import type { Appearance, Color } from '@vagabond/domain/appearance'
+import type { Appearance, Color, Origin } from '@vagabond/domain/appearance'
 import { useT } from '../sheet/language'
 import type { SheetProps } from '../sheet/PeopleSheet'
 import { hasTrim } from './miniature'
@@ -18,6 +18,7 @@ import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
   wingColor: ['Cor das asas', 'Wing color'],
+  secondaryColor: ['Cor secundária', 'Secondary color'],
   trimColor: ['Acabamento', 'Trim color'],
   lightningColor: ['Cor dos raios', 'Lightning color'],
   hornShape: ['Formato dos chifres', 'Horn shape'],
@@ -35,6 +36,7 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  laurewind: 'Laurewind',
   shag: 'Juba em camadas',
   topknot: 'Coque alto',
   scavenger: 'Catador',
@@ -253,9 +255,32 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   sparks: 'Centelhas',
 }
 
+const laurewind: Record<Origin, [string, string]> = {
+  human: ['Guarda-pó de viagem', 'Road duster'],
+  draken: ['Manto bipartido', 'Split mantle'],
+  orc: ['Sobretudo de estrada', 'Trail overcoat'],
+  'frost-kindled': ['Manto boreal', 'Northern mantle'],
+  halfling: ['Colete de colheita', 'Harvest waistcoat'],
+  lepus: ['Capa do pomar', 'Orchard cloak'],
+  'flame-kindled': ['Túnica da lareira', "Hearthkeeper's tunic"],
+  changeling: ['Veste de oráculo', "Oracle's robes"],
+  'water-kindled': ['Véu de correnteza', 'River drapery'],
+  centaur: ['Manto de erudito', "Scholar's mantle"],
+  dwarf: ['Avental de artífice', "Artisan's apron"],
+  kobold: ['Jaleco de oficina', 'Workshop tunic'],
+  golem: ['Traje de carregador', "Porter's workwear"],
+  goblin: ['Casaco de feirante', 'Market jacket'],
+  harpy: ['Colete de expedição', 'Expedition vest'],
+  'air-kindled': ['Casaca de explorador', "Explorer's coat"],
+  elf: ['Poncho de mata', 'Woodland poncho'],
+  fiend: ['Capa do exílio', "Exile's cloak"],
+  'acid-kindled': ['Capuz de andarilho', "Wanderer's hood"],
+  grimalkin: ['Pelerine de caça', 'Hunting capelet'],
+  'spark-kindled': ['Poncho de lutador', "Fighter's poncho"],
+}
 const categories = {
   head: ['hair', 'dye', 'skin', 'eyes', 'beard', 'detail'],
-  outfit: ['outfit', 'fabric', 'trimColor'],
+  outfit: ['outfit', 'fabric', 'secondaryColor', 'trimColor'],
   details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor', 'wingColor'],
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
 type Category = keyof typeof categories
@@ -266,6 +291,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const appearance = normalizeAppearance(state)
   // Older saves call the orc mane "ringlets".
   const optionName = (value: keyof typeof names) =>
+    value === 'laurewind' ? 'Laurewind · ' + t(...laurewind[id]) :
     value === 'weathered' ? t('Cicatrizes e sardas', 'Scars and freckles') :
     value === 'wraps' ? t('Traje de luta', 'Fighting wraps') :
     id === 'acid-kindled' && value === 'drop' ? t('Mecha de gel', 'Swept gel') :
@@ -298,6 +324,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
   const available = (field: keyof Appearance) => {
     if ((options[field]?.length ?? 0) < 2) return false
     if (appearance.tailStyle === 'tailless' && (field === 'spineColor' || field === 'tailColor')) return false
+    if (field === 'secondaryColor') return appearance.outfit === 'laurewind'
     if (field === 'trimColor') return hasTrim(state, appearance.outfit)
     if (field === 'dye' && appearance.hair === 'bare' && appearance.beard === 'none')
       return id === 'centaur' || id === 'harpy' || id === 'air-kindled'
@@ -405,7 +432,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     <button
                       type="button"
                       key={value}
-                      aria-pressed={appearance[field] === value}
+                      aria-pressed={(field === 'secondaryColor' ? selected : appearance[field]) === value}
                       title={name}
                       aria-label={name}
                       onClick={() => change({ appearance: { ...appearance, [field]: value } })}

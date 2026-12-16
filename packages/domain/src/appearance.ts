@@ -80,6 +80,7 @@ export type Appearance = {
   // Absent on legacy Harpies and when feathers follow the hair dye.
   wingColor?: Color
   trimColor?: Color
+  secondaryColor?: Color
   lightningColor?: Color
   hornShape?: 'ram' | 'upright' | 'swept' | 'curved' | 'forked'
   tailStyle?: 'spined' | 'tailless'
@@ -105,7 +106,7 @@ export type Appearance = {
     | 'drop'
     | 'foam'
     | 'swirl'
-  outfit: (typeof outfits)[number] | Wardrobe[2]
+  outfit: (typeof outfits)[number] | Wardrobe[2] | 'laurewind'
   beard: (typeof beards)[number]
   detail: (typeof marks)[number]
 }
@@ -562,6 +563,7 @@ const initialTrim: Record<Origin, [Color, Color]> = {
   human: ['jade', 'gold'],
 }
 
+const laurewind: Origin[] = ['human']
 export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'bestiary' = 'player') {
   const id = originId(ancestry)
   const body = bases[id]
@@ -576,6 +578,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   const cuts = extraHair ? [...hair, extraHair] : hair
   const beard = !feminine && chin.includes(id) ? (id === 'dwarf' ? beards : shortList) : (['none'] as const)
   const options = {
+    secondaryColor: ['indigo', 'teal', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'] as const,
     ...(id === 'harpy' && { wingColor: [...collection.dye, 'jade', 'azure', 'ice', 'rose', 'crimson'] as const }),
     trimColor: ['gold', 'pearl', 'stone', 'coal', 'copper', 'ice', 'jade', 'teal', 'crimson', 'indigo', 'plum', 'lime', 'rose', 'azure'] as const,
     ...(id === 'spark-kindled' && {
@@ -598,7 +601,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
     eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice', 'black', 'jade', 'indigo', 'copper', 'crimson', 'lime', 'stone'],
     beard,
     detail: collection.marks,
-    outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : []), ...(additions ? [additions[2]] : [])],
+    outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : []), ...(additions ? [additions[2]] : []), ...(laurewind.includes(id) ? ['laurewind' as const] : [])],
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
   const defaults: Appearance = {
@@ -726,5 +729,8 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
     ...(o.tailColor && { tailColor: pick(o.tailColor) }),
   }
   const trimColor = pick(o.trimColor.filter((c) => c !== fabric))
-  return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric, trimColor, ...scales }
+  const secondary = outfit === 'laurewind'
+    ? { secondaryColor: pick(o.secondaryColor.filter((c) => c !== fabric && c !== trimColor)) }
+    : {}
+  return { ...defaults, skin, hair, dye, eyes, beard, detail, outfit, fabric, trimColor, ...secondary, ...scales }
 }

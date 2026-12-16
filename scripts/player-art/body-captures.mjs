@@ -11,7 +11,7 @@ import { PNG } from 'pngjs'
 import { ancestryIds, sha } from './archive.mjs'
 import { strict as assert } from 'node:assert'
 import { api } from '../sprite-render.mjs'
-const folder = 'docs/sprite-studies/production/proportions/'
+const folder = process.env.VAGABOND_LAUREWIND ? 'test-results-art/laurewind/' : 'docs/sprite-studies/production/proportions/'
 const results = process.argv[2] || 'test-results-art/proportions/app'
 const only = process.argv.slice(3)
 for (const ancestry of only.length ? only : ancestryIds) {

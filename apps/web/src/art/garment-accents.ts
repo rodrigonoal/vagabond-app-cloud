@@ -3,7 +3,7 @@ import { harpyTalons } from './fitting'
 import type { Tile } from './miniature'
 
 // Coordinates are inclusive, on the isolated source plate before fitting.
-// Slots 0–7 are civilian, 8–13 armored and 14 the additional traveler outfit.
+// Slots 0–7 are civilian, 8–13 armored, 14 the traveler, 15–16 the extra pair and 17–18 Laurewind.
 // Keep the belt hardware out of the accent even when the hem uses the same keys.
 type Box = [left: number, top: number, right: number, bottom: number]
 type Slots<T> = Partial<Record<Origin, Partial<Record<number, T>>>>
@@ -469,7 +469,7 @@ export function registerAccent(tile: Tile, id: Origin, slot: number, alphabet: s
   const belt = buckles[id]?.[slot]
   const armorBelt = armorBelts[id]?.[slot - 8]
   const ochre = material === 'trim' && slot < 8 && (id === 'fiend' || id === 'changeling')
-  // The last five slots of the miniature palette hold three accent shades and two legacy ochres.
+  // Indices 73–77 hold three accent shades and two legacy ochres.
   const shades = new Map<number, number>()
   inks[material].forEach((group, i) => {
     for (const key of group) shades.set(alphabet.indexOf(key), 73 + i)

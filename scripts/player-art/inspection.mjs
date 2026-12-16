@@ -11,8 +11,9 @@ const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
 const dir = out + '/' + ancestry + '/'
 const verify = process.argv.includes('--verify')
+const laurewind = process.argv.includes('--laurewind')
 const expanded = process.argv.includes('--expanded') || !!api.wardrobe?.[ancestry]
-const reviewRoot = 'docs/sprite-studies/production/' + (expanded ? 'additions' : 'poses') + '/'
+const reviewRoot = 'docs/sprite-studies/production/' + (laurewind ? 'laurewind' : expanded ? 'additions' : 'poses') + '/'
 const acceptedLooks = verify && !expanded ? reviewedLooks(ancestry) : undefined
 if (!verify) mkdirSync(dir, { recursive: true })
 const digest = createHash('sha256')
@@ -90,6 +91,8 @@ const kits = [
 for (const gender of ['masculine', 'feminine']) {
   const base = { ancestry, gender }
   const { defaults: current, options: o } = api.catalog(base)
+  o.outfit = o.outfit.filter(v => (v === 'laurewind') === laurewind)
+  assert.ok(o.outfit.length)
   const defaults = acceptedLooks?.[gender] ?? current
   const pick = (key, wanted) => (o[key]?.includes(wanted) ? wanted : defaults[key])
   const last = o.outfit.length - 1

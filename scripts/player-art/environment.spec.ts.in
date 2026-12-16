@@ -32,7 +32,8 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? []) {
         sprite.appearance = {
           ...defaults,
           ...(o.wingColor && { wingColor: i === 1 ? 'ice' as const : 'jade' as const }),
-          outfit: additions?.[2] ?? o.outfit[4 + i],
+          outfit: process.env.VAGABOND_LAUREWIND ? 'laurewind' : additions?.[2] ?? o.outfit[4 + i],
+          ...(process.env.VAGABOND_LAUREWIND && { secondaryColor: o.secondaryColor[scene * 3 + i] }),
           skin: i === 1 ? o.skin.at(-1)! : o.skin[0],
           hair: additions ? additions[(scene + i) % 2 as 0 | 1] : o.hair[(scene + i) % o.hair.length],
           beard: o.beard[(scene + i + 1) % o.beard.length],

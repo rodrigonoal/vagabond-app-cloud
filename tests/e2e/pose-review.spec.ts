@@ -17,6 +17,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
     board.heroIds = []
     board.tokens = []
     const reference = process.env.VAGABOND_ATTACHMENT_REVIEW
+    const campaign = !!process.env.VAGABOND_LAUREWIND
     const expanded = !!process.env.VAGABOND_ADDITION_REVIEW
     const saved: string[] = []
     const looks = reference
@@ -87,6 +88,14 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           }),
         }
       }
+      if (campaign) choices.appearance = {
+        ...defaults,
+        outfit: 'laurewind',
+        hair: options.hair[(i+2) % options.hair.length],
+        fabric: 'teal',
+        secondaryColor: 'copper',
+        trimColor: 'ice',
+      }
       const sheet = deriveCharacter(choices)
       if (kit) expect(sheet.sprite.right).toBeTruthy()
       if (items.length === 2) expect(sheet.sprite.left).toBeTruthy()
@@ -103,6 +112,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
           ...choices,
           appearance: {
             ...choices.appearance,
+            ...(campaign && i < 2 && { outfit: options.outfit[0], fabric:'rose', secondaryColor:'indigo',trimColor:'coal' }),
             hair: options.hair.find((h) => h !== choices.appearance!.hair),
           },
         },
@@ -127,6 +137,18 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         await expect(outfits).toHaveCount(options.outfit.length)
         const labels = await outfits.evaluateAll(buttons => buttons.map(button => button.getAttribute('title')))
         expect(labels.slice(-3)).toEqual(['Armadura leve', 'Armadura média', 'Armadura pesada'])
+        if (campaign) {
+          await outfits.nth(labels.findIndex(v=>v?.startsWith('Laurewind'))).click()
+          for (const field of ['fabric','secondaryColor','trimColor'] as const) {
+            const start = await pixels()
+            const index = options[field].findIndex(v => v === choices.appearance![field])
+            const chip = editor.locator('[data-field="'+field+'"] button').nth(index)
+            await chip.click()
+            await expect(chip).toHaveAttribute('aria-pressed','true')
+            expect((await pixels()) !== start).toBe(true)
+          }
+          await editor.screenshot({path: info.outputPath(ancestry,'dyes-'+i+'.png')})
+        }
         await editor.getByRole('tab', { name: reference ? 'Detalhes' : 'Cabeça', exact: true }).click()
       }
       const image = await pixels()
@@ -144,6 +166,7 @@ for (const ancestry of process.env.VAGABOND_POSE_REVIEW?.split(',') ?? []) {
         )
         .toBe(true)
       if (i === 0) {
+        if (campaign) await page.reload()
         await open()
         expect(await pixels()).toEqual(image)
         await page.keyboard.press('Escape')

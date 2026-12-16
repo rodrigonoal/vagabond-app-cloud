@@ -2,6 +2,7 @@ import type { Origin } from '@vagabond/domain/appearance'
 import type { Pose } from './registration'
 import type { Tile } from './miniature'
 import library from './atlas/additions.json'
+import caravan from './atlas/laurewind.json'
 
 // Coordinates refer to the unscaled illustrated crop. The base selects
 // the matching skull and shoulder rig in registration.ts.
@@ -47,6 +48,33 @@ export function additionalPlates(decode: (s: string) => Tile[], register: (id: O
       loaded.set(id, tiles)
     }
     return { ...sheet, tiles }
+  }
+}
+
+// Each illustrated pair shares the regular wardrobe's hand and neck rig.
+// ABC in this book marks a second fabric. Move those indices out of the
+// fixed palette once, without affecting faces, limbs or carried items.
+export function laurewindPlates(decode: (s: string) => Tile[], register: (id: Origin, i: number, tile: Tile) => void) {
+  const sheets = caravan as unknown as Record<Origin, Pick<Sheet, 'suits' | 'plates'>>
+  const loaded = new Map<Origin, Tile[]>()
+  return (id: Origin, feminine: boolean) => {
+    const sheet = sheets[id]
+    let tiles = loaded.get(id)
+    if (!tiles) {
+      tiles = decode(sheet.plates)
+      for (const [index, tile] of tiles.entries()) {
+        for (const row of tile) {
+          for (let x = 0; x < row.length; x++) {
+            const key = row[x]
+            if (key >= 10 && key <= 12) row[x] = 78 + key - 10
+          }
+        }
+        register(id, 17 + index, tile)
+      }
+      loaded.set(id, tiles)
+    }
+    const i = Number(feminine)
+    return { suit: sheet.suits[i], tile: tiles[i] }
   }
 }
 

@@ -9,15 +9,16 @@ import { ancestryIds, reviewedLooks } from './archive.mjs'
 const ancestry = process.argv[2]
 if (!ancestryIds.includes(ancestry)) throw Error('Expected one playable ancestry')
 const verify = process.argv.includes('--verify')
+const laurewind = process.argv.includes('--laurewind')
 const expanded = process.argv.includes('--expanded') || !!api.wardrobe?.[ancestry]
-const reviewRoot = 'docs/sprite-studies/production/' + (expanded ? 'additions' : 'poses') + '/'
+const reviewRoot = 'docs/sprite-studies/production/' + (laurewind ? 'laurewind' : expanded ? 'additions' : 'poses') + '/'
 const acceptedLooks = verify && !expanded ? reviewedLooks(ancestry) : undefined
 const dir = out + '/' + ancestry + '/'
 if (!verify) mkdirSync(dir, { recursive: true })
 const baseline = process.env.ART_BASELINE ?? 'test-results-art/poses/baseline'
 process.env.ART_SOURCE = baseline + '/apps/web/src/art'
 process.env.ART_APPEARANCE = baseline + '/packages/domain/src/appearance.ts'
-const before = !verify && (await import('../sprite-render.mjs?poses'))
+const before = !verify && !laurewind && (await import('../sprite-render.mjs?poses'))
 const one =
   'sword knife axe hammer club spear staff shield gun crossbow fist whip sling instrument focus bottle bow'.split(
     ' ',
@@ -83,6 +84,8 @@ const inspect = (p) => {
 for (const gender of ['masculine', 'feminine']) {
   const identity = { ancestry, gender }
   const { options, defaults: current } = api.catalog(identity)
+  options.outfit = options.outfit.filter(v => (v === 'laurewind') === laurewind)
+  assert.ok(options.outfit.length)
   const defaults = acceptedLooks?.[gender] ?? current
   const dress = (look, kit) => ({ ...identity, ...kit, appearance: { ...defaults, ...look } })
   for (const [i, outfit] of options.outfit.entries()) {
@@ -116,7 +119,7 @@ for (const gender of ['masculine', 'feminine']) {
       ),
     )
   }
-  if (verify) continue
+  if (verify || laurewind) continue
   const sets = [
     {},
     ...one.map((right) => ({ right })),
@@ -157,10 +160,10 @@ for (const gender of ['masculine', 'feminine']) {
     }
   }
 }
-if (!verify) for (const [name, rows] of Object.entries(boards)) sheet(ancestry + '/' + name, rows)
+if (!verify) for (const [name, rows] of Object.entries(boards)) if (rows.length) sheet(ancestry + '/' + name, rows)
 const report = {
   ancestry,
-  baseline: expanded || baseline.endsWith('/start') ? 'd1ce7509' : '207aad1',
+  baseline: laurewind ? 'anatomy' : expanded || baseline.endsWith('/start') ? 'd1ce7509' : '207aad1',
   loadouts: loadouts.length,
   perFacing: count,
   sha256: hash.digest('hex'),
