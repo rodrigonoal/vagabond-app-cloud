@@ -50,6 +50,15 @@ export function portraits(id, spec, src, installed, result) {
       }
       if (id === 'changeling') {
         if (iris) return 's'
+        // Copper hair highlights and the tie share peach's red channel.
+        if (i >= 8) {
+          if (i === 9 && v < .38 && g > 118 && r > 179 && b < .76*g) return g > 175 ? 'F' : 'E'
+          if (g > 204 && b > 185 && r > 219) return 'K'
+          if (g > 130 && b > 147 && b > g && r > 132) return 'J'
+          if (r > 206 && g > 128 && b > 115 && g - b < 48 && v > .34) return 'u'
+          if (r > 60 && r > g * 1.14) return r < 108 ? 'w' : r < 147 ? 'x' : r < 210 ? 'y' : 'z'
+          return '0'
+        }
         if (r > 216 && g > 141 && r - g > 47 && b > 115 && g - b < 51) return g > 201 ? 'v' : 'u'
         if (i === 3 && u > 0.41 && u < 0.65 && v < 0.35 && r > 220 && g > 157) return 'F'
         if (r > 57 && r > g * 1.14 && r > b * 1.15) return r < 111 ? 'w' : r < 148 ? 'x' : r < 199 ? 'y' : 'z'

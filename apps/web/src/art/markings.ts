@@ -303,14 +303,14 @@ const byHead: Record<Origin, [Styles, Styles]> = {
   changeling: [
     {
       sweep: { jewel: [13, 12, 5, 6], sparks: [12, 9, -16, 8], paint: [11, -6, -4, 6] },
-      curls: { jewel: [13, 12, 3, 6], sparks: [12, 7, -14, 8], paint: [11, -5, -6, 6] },
+      curls: { jewel: [13, 12, 3, 6], sparks: [12, 7, -14, 8], paint: [11, -2, -8, 6] },
       crop: { jewel: [13, 12, 7, 6], sparks: [12, 6, -14, 8], paint: [11, -6, -4, 6] },
-      tied: { jewel: [13, 12, 3, 6], sparks: [12, 9, -14, 8], paint: [11, -5, -6, 6] },
+      tied: { jewel: [13, 12, 3, 6], sparks: [12, 9, -14, 8], paint: [11, -2, -8, 6] },
       pompadour: { jewel: [13, 12, 5, 6], sparks: [12, 7, -12, 8], paint: [11, -6, -4, 6] },
       razor: { jewel: [13, 12, 6, 6], sparks: [12, 4, -12, 8], paint: [11, 1, -6, 6] },
     },
     {
-      sweep: { jewel: [13, 6, 3, 6], sparks: [12, 8, -13, 8], paint: [11, -4, 8, 6] },
+      sweep: { jewel: [13, 10, 5, 6], sparks: [12, 8, -13, 8], paint: [11, -6, 7, 6] },
       curls: { jewel: [13, 7, 6, 6], sparks: [12, 9, -12, 8], paint: [11, -6, 7, 6] },
       crop: { jewel: [13, 12, 5, 6], sparks: [12, 7, -13, 8], paint: [11, -8, 6, 6] },
       tied: { jewel: [13, 14, 6, 6], sparks: [12, 7, -12, 8], paint: [11, -6, 7, 6] },

@@ -1,0 +1,11 @@
+{
+  "id": "changeling",
+  "stage": "full",
+  "perFacing": 53676,
+  "paired": 49032,
+  "lights": 9072,
+  "joins": 0,
+  "minimumContact": 8,
+  "errors": {},
+  "sha256": "7e73337d839facd30a6881e7a4d908b614af824cd0066d0935a5d720351bae6a"
+}

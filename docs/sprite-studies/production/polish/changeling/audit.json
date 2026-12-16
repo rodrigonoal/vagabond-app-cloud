@@ -1,0 +1,11 @@
+{
+  "id": "changeling",
+  "stage": "audit",
+  "perFacing": 10242,
+  "paired": 8172,
+  "lights": 1512,
+  "joins": 1296,
+  "minimumContact": 8,
+  "errors": {},
+  "sha256": "ed8af39d68a7d5c70972a85ab236d91f8fa1c9f170b9253d8094839ba78bb794"
+}

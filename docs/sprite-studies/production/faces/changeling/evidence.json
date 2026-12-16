@@ -7,13 +7,13 @@
     "before.png": "7079e947a3fcbc32ee00ed591ce66a08cf2bb3040928d99638ae7c9ad43a16a7",
     "before-1.png": "e87bd55cebb81b4dc000521df255ecbd37d7a4190e534b6fab18c1e267b578a4",
     "before-2.png": "8c2f62d67e1fc662022a841c30faab0b3b70520b69f924f1e2fbdc11267fd380",
-    "native.json": "010f3966eefd81d573b16a690fa05dd2a411fd82cb4ccb6f82acafc70c3133be",
-    "native.png": "01def4235aabcfdf4a221b27454c5de184b71119aefd36ccea6ecff0b5260048",
-    "native-1.png": "c9d9edb3759b58cb53fbb4e077b45cbba05372298ac260bbaf84da86d05198bc",
-    "native-2.png": "d4e65c3874ba9e21b69be78269fa0c5fc520a2f7d3a33cef1e9bfeb58511243c",
-    "gm.png": "be1aeffb55d84c2819a819af966386c196a19ee4cbf13ad67328d9cba8bea06c",
-    "masculine.png": "d7346c2ac6573b7a2e657611b4cbf9cef3b785f3ef5d8934270f7dcd22877bfb",
-    "feminine.png": "afdfcbb2d75e04a8557325a8fdcd389d8ac921ae5a20119d14453100c3d6a3dc"
+    "native.json": "c40c83ac7de86c3fd62f14b1ded0943b8329f4e64082b68623d2d4458c0a9756",
+    "native.png": "4f48cee0b97318debb84d9783ebfebf32361a867c1f3431896ea9925956510d5",
+    "native-1.png": "f208ab2f0654118daa1b1aa6433115e93f7100e3b68ea5b9e3355d6b1b11104f",
+    "native-2.png": "c978b126de6fd08346bd52a88e9c42f789ea840db91b05139a672518884a954e",
+    "gm.png": "ca714751ac876427908107f5b082b90ebde88b847828b2f020e78b50d52ac043",
+    "masculine.png": "511f08558811123859fa55c4205904696e9d4b6991504262b975ae446e0fb4ea",
+    "feminine.png": "46b771f11d77491e2d756b89b5982ad69be511fe86e07dbcffab947afc437339"
   },
   "history": {
     "additions": {
@@ -25,5 +25,5 @@
       "review": "0df6ebd2cfafb748a409d43726b81847599e2e8247b81dc1a4be68331a7097c1"
     }
   },
-  "note": "Shorten the gems under the ear and move the glints onto the outer curl. On masked faces use the visible forehead or lower mask and keep the eye slit and beard edge clear."
+  "note": "Shorten the gems under the ear and move the glints onto the outer curl. On masked faces use the visible forehead or lower mask and keep the eye slit and beard edge clear. New registration after anatomy review. See ../../polish/changeling/compare.png for equal scale pairs."
 }
