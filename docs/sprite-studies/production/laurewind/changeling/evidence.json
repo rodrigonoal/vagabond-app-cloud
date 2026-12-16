@@ -1,0 +1,41 @@
+{
+  "id": "changeling",
+  "why": "The Seer’s reader wears a long flat front panel almost to the floor, suspended from a triple folded shoulder sash. This vertical shape bridges the two contrasting halves. All earlier flamboyant sets break the front with a belt, short diamonds, tails or a flared skirt.",
+  "feature": "Oracle's robes",
+  "god": "The Seer",
+  "notes": "Rejected the narrow study after the assembled comparison. The broader master gives the tabard a grounded stance with room for both hands. The pale sleeve and the fabric sleeve stay on opposite sides even in mirrored equipped poses. Rechecked five adjusted poses, both directions, including old and new robes.",
+  "masters": {
+    "changeling-laurewind-broad": [
+      "bce05457305d7a27321daa9f7e4c1fe63a64309abc61440bb677773f3741780b",
+      "0845c404a1599c7f290db4e384c65327271ccb65853a731fefd3495974e1692a"
+    ]
+  },
+  "recipeDigest": "6eae3218c893ead605c7096df3473b8b62cedaab3bf54ef31babd29f3f498a0a",
+  "images": {
+    "bodies.png": "a502fa1e3cfed1d35cc1cba7e847aa9b227e30d92db76cf083589afb655fcaaa",
+    "screen.png": "762b7d5bac433dd54db256d33c31963274487c588653a6f4879c33b3b76f8ed0",
+    "joins.png": "03c1ac37e8d724d60ad32181ddde433cb0b15d11a70619c357b493c9bc2d9823",
+    "map.png": "bcad4b5c02b36eb3bfeef9f45575439d0205bfb081518a773be6a5014cbe1f05",
+    "editor.png": "71ce2dedfa7d9f86f0fb4e932d9b2472a8cc86f6c2495acc6b1cfeb7ff2f2e21",
+    "raw.png": "fef49de4efbf8279f8324d66479c903d0cf16ada94db38692b2b93b10385fe23",
+    "fitting.png": "11725805e39c993ee8f9f7db7be96b5dee8608595616ecb2ae1f6961876d6e7a",
+    "details.png": "1acc04b259fd867bb370da9d631719417a71629383a37d346ecf48a240b3c1f9",
+    "swatches.png": "3f6019aa82dea3ef7314d61025a8035b9e60a4404a2ce7c446c86ec90fd01106",
+    "gm.png": "a0248343cded449c733740f85f2254c5b1b2bf1cc0fb515ef40a42566c0f057e",
+    "dyes-0.png": "0c1ca61bbccf96c21e1882952b90a702d58b6545d9f6bf6e4d6ebf56d1e7251d",
+    "dyes-1.png": "d04e0637b6304410706161f75186a97367d03c1b56a2f2e66c271ab4f78b915c",
+    "editor-0.png": "3af25708d6f7965ae2426e4093e5e2419a3fcae7b04ea945c4693d653a08ccf3",
+    "editor-1.png": "c1b699d71987ed67281ef4d5869044733178954b106079d958797107c18f2052",
+    "portrait-0.png": "dc89a11c5d22c40973d7014bd49420c6fd12a67844b946c4e5d55cac152ce6a9",
+    "portrait-1.png": "b09d8c9c6c8c93b7fe5db71c6b50f1d3bf3fe43f15914b32b0ccf51cfea44a40",
+    "portrait-2.png": "9e4338e54bdc2c4e77351f78c322e950b358590d8b56b2f5314fbf1accd49658",
+    "portrait-3.png": "96a1b65885c4e57c208eb3ebbecc7e681a2f664fa56f9da6dceb53e9273987a6",
+    "portrait-4.png": "1256c0e2ffb98ff3054c5e0950aaec7a97398f2948de953eeb93eddf614e1a75",
+    "portrait-5.png": "ac2f4cba0539bc0ced8e578e8f0e7c1803fa5d096abcb48b94ff63e43efc414d",
+    "portrait-6.png": "26efc84c63fc66ba08926a2ce255812c219667c498220a73e68a0c7494d91703",
+    "portrait-7.png": "d96b90a48507a7c80fdba1a691453a0bff81bcb7a774ca5b680421253ed35741",
+    "tavern.png": "1b37434ce7b69734c02cd6eae9158f8f35e7ab03f34e63d1e3ecb5e2b9f3cbdd",
+    "field.png": "0622978ebf0d1cb18ef73fc8ec8b0ac8c1a93f6eba7bfcdd5dcdf71a18755c6d",
+    "cave.png": "e2db62f24c2c7059a7a3d5b2d9c9d9ad35427c2b4bd67402181d03f965ba1dcc"
+  }
+}

@@ -6,7 +6,7 @@
     "renders": 25616,
     "changedPixels": 6905123
   },
-  "notes": "Preserved the two-tone hair and the uninterrupted dark domino mask. The razor fringe concealed the original paint placement in 80 samples. Moved that cut’s paint onto the exposed forehead above the mask and aligned both feminine jewels with the ear. Verified paint through all beard lengths. Split the dark orange sash folds from leather. Compared the visible contact between gloves and cuffs in both facings and the silhouette at reset zoom. The final one-pixel outer contour now ends on baseline 91 like the existing outfits.",
+  "notes": "Preserved the two-tone hair and the uninterrupted dark domino mask. The razor fringe concealed the original paint placement in 80 samples. Moved that cut’s paint onto the exposed forehead above the mask and aligned both feminine jewels with the ear. Verified paint through all beard lengths. Split the dark orange sash folds from leather. Compared the visible contact between gloves and cuffs in both facings and the silhouette at reset zoom. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
   "masters": {
     "changeling-horizon": [
       "274f8ac99aff228a9c22b6f762b772476b69d30df7c7a15b07c9732b2b065e4b",
@@ -17,10 +17,10 @@
   "images": {
     "comparison.png": "0cd14a6148428dca23dcb11f86932a25f9d66867c714d6f74bf19f66f81e3af6",
     "raw.png": "dbbb5449b065ad9f198882ebb1d15e01277cf8f2510f94a65e72ebd06f3e4c20",
-    "joins.png": "c81d05d27e72539dc4c4a965cc2a15c2a438ca808fe6e695f399ea3ba9f4c7ff",
+    "joins.png": "2ddb300166a2df894a735e1167b97ddec1b9cdf4c3c7f1a4df333f61b103010c",
     "details.png": "0c9cb4c07ea1d74197b914e93bc32cdd73fa2dd1abdfb1f6a7dc5d09e81b2c87",
-    "fitting.png": "354d89870be48f714c1e7f37b945c2f9cd349e95ec83db82585c8791661da108",
-    "gm.png": "cab5c634b1fb384c8ce89dfa040ed00b08cd0daa48eddce2f6bd8563ebd414fd",
+    "fitting.png": "0263ecd475dfe95cebba8c84d2b22ad817e17bd2cee3974bd8c77fb9ce967ee4",
+    "gm.png": "83db2b69efcaab0b7a8afa821ed2b726cffb543e69fc2876ecbdfb88154ac669",
     "editor-0.png": "25c4fcbc2d7f61b2ac8fb79f471cfb4e6c31ddc4e3db728feaf4b70a3ac8cd2b",
     "editor-1.png": "c0a97adc2d43f38dee035c0985069e40ab67de715655c3f8b272090cff69ff00",
     "portrait-0.png": "0f2d3024f49266ee5d3502aedd325ba36b0960ad5c8e9693800dd3ac37a7afb4",
@@ -30,7 +30,7 @@
     "portrait-4.png": "e66985f7499a79bcb7cf7d6c36f51ca9f07de531dca93d9c43fc6d67cecc1542",
     "portrait-5.png": "a1f4b87407ef22632aa70db8b1a2926cd5bcfd8d541c3d83f4cb700a02de61be",
     "portrait-6.png": "cbd9d8e4525b2d4340f54de81737059e4f9255bec34928292615e90f792c432b",
-    "portrait-7.png": "2689d1034f535525ddf420bbea0f1a9c8452fa7c2c93fe36a5199787c570d7c8",
+    "portrait-7.png": "6569d6c7faf35d2f19736dd11b025d680c3fd355c6bd01b40ed52c39b325cceb",
     "additions-masks.png": "87ec07cfd789e7b998e79b3371a40b36a37f23b2a8f9cf10afa04e1b0bf8913d",
     "contrast.png": "f799ffbf5675d2dbce846d649cfb46c70a88f5130b11bf27dd0c73fd575bbbc1",
     "tavern.png": "00264a305baf3f4909abfb0bce9becd19d9f20d66af14053df5badc676e11039",

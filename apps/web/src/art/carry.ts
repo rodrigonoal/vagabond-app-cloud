@@ -362,12 +362,12 @@ export const stances: Record<Origin, Stance> = {
     ready: [3, 6],
     heavy: [1, 7],
     carry: {
-      sword: [5, 9],
-      axe: [12, 11],
+      sword: [5, 15, 3, -7],
+      axe: [12, 15, 3, -7],
       bow: [8, 14],
-      hammer: [10, 9],
-      staff: [0, 10],
-      spear: [2, 11],
+      hammer: [10, 15, 3, -7],
+      staff: [0, 15, 3, -7],
+      spear: [2, 15, 3, -7],
       crossbow: [0, 9],
       gun: [12, 8],
     },
@@ -635,7 +635,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[]) {
     const sleeves = fabrics.get(material(outfit, id))!
     // The white half stays on the anatomical right when a Changeling
     // raises a hand, crosses both arms or turns around.
-    const split = id === 'changeling' && ['court', 'mantle', 'robe', 'coat'].includes(outfit)
+    const split = id === 'changeling' && ['court', 'mantle', 'robe', 'coat', 'laurewind'].includes(outfit)
     const nearSleeves = split ? fabrics.get(linen)! : sleeves
     const hand = (index: number, [x, y]: Point, forward: boolean, mirrored = false) => {
       const [u, v] = points[index]
