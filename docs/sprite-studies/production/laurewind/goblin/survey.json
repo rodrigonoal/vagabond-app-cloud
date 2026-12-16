@@ -523,7 +523,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "97b76f3b5827db55d50d"
+        "digest": "5b04ea6dbea0b59a5ea2"
       },
       {
         "outfit": "laurewind",
@@ -1886,7 +1886,7 @@
     ]
   },
   "images": {
-    "bodies": "fd7df3a8e7c33693d9d2d2c9ee36d983f00684c444ac159ef68d1e95f338611c",
-    "joins": "28b906b0e7e6cede8312b0c7310a313314b4aa9f61631fb116b2afd1ab2a15d4"
+    "bodies": "27896d6130b691d393fabdbdb4c710fd103bc9e51b174005a4e58c3903e191c3",
+    "joins": "f726fb5f24e35908a96778e599354e388c27cec9f68e39ac7d87a5645b16e809"
   }
 }

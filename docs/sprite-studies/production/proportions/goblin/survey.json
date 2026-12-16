@@ -523,7 +523,7 @@
         "deepestLock": 0,
         "edgeInk": 0,
         "edgeFill": 0,
-        "digest": "97b76f3b5827db55d50d"
+        "digest": "5b04ea6dbea0b59a5ea2"
       },
       {
         "outfit": "light-armor",
@@ -1740,7 +1740,7 @@
     ]
   },
   "images": {
-    "bodies": "ebe43a55d10c13c074bb00de89b5f97a7e8ff28881af193cf5b088bde9f0e043",
-    "joins": "9ebd597821033236e303541ee73c54385bf5b9ea1695ccee4e120ec4485f50de"
+    "bodies": "c0ceea537234901460420d31786f13753b7b308067987b864d44092ef5927b15",
+    "joins": "8d5a55712704700111347aef07f84126ef636cd7ea0a97d40ac1760f03c9f681"
   }
 }

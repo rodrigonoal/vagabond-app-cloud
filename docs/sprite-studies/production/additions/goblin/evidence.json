@@ -6,7 +6,7 @@
     "renders": 16978,
     "changedPixels": 7707955
   },
-  "notes": "Replaced the masculine crest with the high swept-back study, using the original nose, eye, ears and jaw below the hairline. Cleared two obsolete hair keys at the far temple. Registered the twin plaits behind the shoulder and retained the yellow bands as fixed fittings. The scavenger scarf and acrobat sash take the accent. Both buckles remain independent. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew scavenger with the stance of vest, at 29 pixels between shoulder joints. Kept the thin triangle of visible cloth between the bag and the hand at 42,25 on plate 4. It corresponds to the teal wedge in the master. Hand highlights follow the selected skin. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder.",
+  "notes": "Replaced the masculine crest with the high swept-back study, using the original nose, eye, ears and jaw below the hairline. Cleared two obsolete hair keys at the far temple. Registered the twin plaits behind the shoulder and retained the yellow bands as fixed fittings. The scavenger scarf and acrobat sash take the accent. Both buckles remain independent. The final one-pixel outer contour now ends on baseline 91 like the existing outfits. Redrew scavenger with the stance of vest, at 29 pixels between shoulder joints. Kept the thin triangle of visible cloth between the bag and the hand at 42,25 on plate 4. It corresponds to the teal wedge in the master. Hand highlights follow the selected skin. Rechecked both orientations after correcting the supporting sleeve. In each changed pose a hand brushing the hem no longer counts as contact with the upper arm. See cuff-fit pairs in this folder. Reassigned the single garment pigment at (42,25) to the dark seam separating the satchel and cuff, following the original stance master.",
   "masters": {
     "goblin-horizon": [
       "aaf79d6273756cc160abf8df8a6343e00a851587f7f51a9289f57f2fd5459742",
@@ -17,10 +17,10 @@
       "b44ce0f8c9fcb124e2890d604cfea6f28ea457d7e62600babd2e7a9327e311c2"
     ]
   },
-  "recipeDigest": "ec550be724db8455e365091832b08c3af3234baddd32be350ecfc6497f128dbf",
+  "recipeDigest": "2d44fd7fd43275ecbee1667bbc79cd34a7b065dcecda226320adcd810ecddefa",
   "images": {
     "comparison.png": "4598a75c50f6fa9c4c314b962289a9a3842b592f899846063553ceb78e047e0a",
-    "raw.png": "b1d127c44a0f1aeec2885e9085feaf4e2a83685dd958ddda0e7b214df68e9f09",
+    "raw.png": "397bfd6f7f00907930e9682635866ec862757452666b73481c893997b5d76517",
     "joins.png": "27f83173ab1269f7463de8532cf4e4da9857f57a343307d2f84c5d9223e67681",
     "details.png": "3044c927d9d9f80d9181afc7abc20053792cdf6b045dc3b149d4ea6f81d1e3b2",
     "fitting.png": "609d4beec90700fb11b76d0eaef9b448acfcfc4e69a95d81b59fee52dfb1a746",
@@ -36,10 +36,12 @@
     "portrait-5.png": "4f14b77e5d9876d392a6b6074c1a1dc2f6c33943220e7b1c5beeaf7bd5256d99",
     "portrait-6.png": "dda745fa5faa4007253d0a6faa1e4e391cfafa9d1ec08743f08c0c84a1202f39",
     "portrait-7.png": "b795458291ff74275c8359eb60f2ae48d85d69b8bd90e1555672c5cf3d31b4b8",
-    "additions-masks.png": "3de14044938eceba90a6129c377701705cde81cd58f4f13a7eaad458a25d34f4",
+    "additions-masks.png": "03ed9cbb29511c66ff7499284d77b38cb60e8c0a883cfd07954e5cc1f7575240",
     "contrast.png": "feb9e6150f537fb6420e77926b8e3fc3572d8f1e65a1ca51bbf2f84e4d6800de",
     "tavern.png": "b463864d50e51dfb4b08e8ea3c0cbf1d9a8cf14ec42f4f0a53118d700602b81f",
     "field.png": "764f55b68a0c994a3b137ee5f0020e532c1913328523e9861d8660fb8c5206f5",
-    "cave.png": "404c82cf4bacbdcff1866fbb2916ee2e8ee38abdea113054b5e301cae8b06adc"
+    "cave.png": "404c82cf4bacbdcff1866fbb2916ee2e8ee38abdea113054b5e301cae8b06adc",
+    "cuff-before.png": "1768fcfc9242ecffb1a28efc4b765b993296e4cde2895bb3ac9e4496b8d0c5c9",
+    "cuff-after.png": "5ebe83de6582ede2957fe74925891db6ddf0cfbefce5f835f0cd889edee8b4c9"
   }
 }

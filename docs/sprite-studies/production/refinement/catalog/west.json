@@ -42,7 +42,7 @@
     "extra": {
       "columns": 34,
       "rows": 21,
-      "sha256": "eb9312f9be26b780d86b24d2d8a87c006b61fa571c0870f4053b0244a2455ca7"
+      "sha256": "bbf12d306ab3e7c71d775aa016e892e4941c5202258ddcf74db98e92440abf89"
     },
     "trials": {
       "columns": 8,
@@ -52,7 +52,7 @@
     "trim": {
       "columns": 19,
       "rows": 21,
-      "sha256": "c59f401ae4f70893ea14d4761a28afb6862ae5d968c04690c53f08894b82f417"
+      "sha256": "b28fb3cd463eec93b9c94cb60c01a66e43f1c7f72746ea776414de8f735dbbdc"
     },
     "defaults": {
       "columns": 6,

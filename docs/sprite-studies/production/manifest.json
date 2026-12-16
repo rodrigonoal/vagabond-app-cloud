@@ -7,7 +7,7 @@
     {
       "pass": 1,
       "facing": "west",
-      "revision": "8db5ec78",
+      "revision": "e92a5476",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1818,
@@ -18,7 +18,7 @@
     {
       "pass": 2,
       "facing": "east",
-      "revision": "8db5ec78",
+      "revision": "e92a5476",
       "status": "reviewed",
       "ancestries": 21,
       "cells": 1818,
@@ -1000,7 +1000,7 @@
       "fabricTrim": 131880
     },
     "expansion": {
-      "revision": "8db5ec78",
+      "revision": "e92a5476",
       "extraHeadOptions": 84,
       "extraGarments": 84,
       "totals": {

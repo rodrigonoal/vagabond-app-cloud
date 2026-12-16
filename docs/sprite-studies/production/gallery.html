@@ -547,7 +547,7 @@
       east: 'Coleção · Leste',
       compare: 'Comparação histórica',
       scarves: 'Lenços de Kobolds e humanos',
-      travelers: 'Os cinco viajantes',
+      travelers: 'Viajantes e Liz',
       ...names,
     }
     for (const [id, label] of Object.entries(entries)) group.add(new Option(label, id))
@@ -571,6 +571,7 @@
       } else if (id === 'scarves') {
         add('refinement/catalog/scarves', 'Carmesim, gelo, jade e ameixa')
       } else if (id === 'travelers') {
+        add('additions/spark-kindled/liz', 'Liz · Raijin')
         add('refinement/travelers/travelers', 'Na mesa')
         for (const part of ['spark-kindled', 'draken', 'orc', 'goblin', 'elf'])
           add('refinement/travelers/' + part, names[part])
@@ -597,10 +598,34 @@
         const pose = (part, title) => add('poses/' + id + '/' + part, title)
         const anatomy = (part, title) => add('proportions/' + id + '/' + part, title)
         const expansion = (part, title) => add('additions/' + id + '/' + part, title)
-        anatomy('editor', 'Todas as roupas no editor')
-        anatomy('map', 'Todas as roupas no mapa')
-        anatomy('bodies', 'Postura · mãos livres e arco')
-        anatomy('joins', 'Todos os cabelos e roupas')
+        const collection = (part, title) => add('laurewind/' + id + '/' + part, title)
+        const faces = (part, title) => add('faces/' + id + '/' + part, title)
+        if (id === 'harpy') {
+          const pose = (part, title) => add('perch/harpy/' + part, title)
+          pose('release-tactical', 'Harpias · voo e pouso no mapa')
+          pose('release-diorama', 'Harpias · diorama')
+          pose('release-gm', 'Harpias · Mesa do Mestre')
+          pose('paired', 'Harpias · pares de cabeças')
+          pose('compare', 'Harpias · postura e equipamento')
+          pose('standing-gm', 'Harpias · marcas em repouso')
+          for (const [part, label] of [['tavern', 'Taverna'], ['field', 'Neve'], ['cave', 'Caverna']])
+            pose('mixed-' + part, 'Harpias · ' + label)
+        }
+        collection('editor', 'Laurewind · todas as roupas no editor')
+        collection('map', 'Laurewind · todas as roupas no mapa')
+        collection('bodies', 'Laurewind · mãos livres e arco')
+        collection('joins', 'Laurewind · penteados e roupas')
+        collection('fitting', 'Laurewind · equipamentos')
+        faces('gm', 'Marcas e acessórios no mapa')
+        faces('masculine', 'Marcas · masculino')
+        faces('feminine', 'Marcas · feminino')
+        const pages = { draken: 4, dwarf: 4, fiend: 9, halfling: 3, changeling: 3, harpy: 3, centaur: 3, human: 3 }
+        for (let n = 0; n < (pages[id] ?? 1); n++)
+          faces(n ? 'native-' + n : 'native', 'Marcas · pixels originais · ' + (n + 1))
+        anatomy('editor', 'Proporções · editor')
+        anatomy('map', 'Proporções · mapa')
+        anatomy('bodies', 'Proporções · mãos livres e arco')
+        anatomy('joins', 'Proporções · cabelos e roupas')
         if (['golem', 'grimalkin', 'water-kindled'].includes(id))
           anatomy('shoulders', 'Encaixe dos ombros')
         if (['centaur', 'fiend', 'flame-kindled', 'frost-kindled', 'goblin', 'golem', 'grimalkin', 'halfling', 'human', 'lepus', 'water-kindled'].includes(id))
@@ -751,7 +776,7 @@
       }
       const same = catalog
         ? previous.replace(/^refinement\/catalog\/\w+-/, 'refinement/catalog/' + id + '-')
-        : previous.replace(/^(proportions|additions|poses|precision|readability|review|refinement)\/[^/]+\//, '$1/' + id + '/')
+        : previous.replace(/^(laurewind|faces|proportions|additions|poses|precision|readability|review|refinement)\/[^/]+\//, '$1/' + id + '/')
       if (Array.from(page.options).some((option) => option.value === same)) page.value = same
       show()
     }
@@ -809,7 +834,9 @@
               : 'Cada linha reúne as duas bases. ') + Object.values(names).join(' · ')
       } else {
         caption.textContent = entries[id] + ' · ' + part
-        if (page.value.startsWith('proportions/')) {
+        if (page.value.startsWith('perch/harpy/release-')) {
+          key.textContent = 'Da esquerda para a direita · mãos livres, espada, espada e escudo, montante, arco, cajado, tocha, lanterna e besta.'
+        } else if (page.value.startsWith('proportions/') || page.value.startsWith('laurewind/')) {
           key.textContent = {
             editor: 'Mesmo cabelo e mesmas cores em cada linha. As três últimas opções de cada base são as armaduras leve, média e pesada.',
             map: 'As mesmas roupas em duas direções, no zoom padrão da mesa.',
@@ -848,5 +875,6 @@
     const start = location.hash.slice(1)
     if (Object.hasOwn(entries, start)) group.value = start
     options()
+    group.addEventListener('change', () => history.replaceState(null, '', '#' + group.value))
   </script>
 </html>
