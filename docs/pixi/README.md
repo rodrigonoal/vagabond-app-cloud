@@ -90,7 +90,7 @@ Run scripts/battlefield/environments.ts without MAPS once per backend, then node
 
 All six sheets were reviewed. Seven Shrine had the highest mean difference, mostly palette, small-scale sampling and labels. Keep the matching silhouettes. Controls retain separate, accessible hit targets. Track repeats extend to the station perimeter. Clipped fence and palisade joins, deck spans, painted beds and edge runs use shared layout data. A small off-grid dune accent was added after the catalog capture. The 72 pairs cover one generated layout per ID, with separate multi-seed tavern and variant vessel reviews. Custom imported backgrounds, hex and flat maps remain on their previous rendering paths at this checkpoint.
 
-42 focused tests and TypeScript passed. The perspective audit verified 283 plates and seven parallel surfaces. The SVG serializer adds a lazy 205 kB uncompressed chunk. Source images are cached only for bundled terrain paths. A full composition and route run is also in progress.
+42 focused tests and TypeScript passed. The perspective audit verified 283 plates and seven parallel surfaces. The SVG serializer adds a lazy 205 kB uncompressed chunk. Source images are cached only for bundled terrain paths. The broader sweep passed 484 of 485 checks. The sole mismatch was a stale northern-route example missing the greatsword cleave flag. Regenerating it changed one line. The four-board archive round trip then passed. No rules, live saves or storage formats changed.
 
 ## Next
 

@@ -4255,6 +4255,7 @@
               "range": 5,
               "difficulty": 6,
               "relic": false,
+              "cleave": true,
               "ranged": false,
               "damage": "d10",
               "crit": 19,
