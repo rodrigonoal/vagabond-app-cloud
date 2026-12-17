@@ -82,7 +82,7 @@ export type GmHeroCombat = {
   castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
   weaponMagic?: WeaponMagic[]
   released?: string[]
-  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
+  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; ranged?: boolean; damage: string;
     defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
@@ -115,7 +115,9 @@ export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
     const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
     return { ...(includeKeys && equipment && {weapon:id}), names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
       piercing: mechanics.damage.armorIgnored, metal: notes.some(n => n.id === 'silver' || n.id === 'blessed-weapon') ? 'silver' : equipment?.line.metal?.id,
-      relic: !!equipment?.line.item.relic || notes.some(n=>n.id==='weapon-bonus'), bonus: printedDamageRoll(damage)?.bonus, thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
+      relic: !!equipment?.line.item.relic || notes.some(n=>n.id==='weapon-bonus'), bonus: printedDamageRoll(damage)?.bonus,
+      ...(properties.some(({ id, active }) => id === 'cleave' && active) && { cleave: true as const }),
+      thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
       defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
   })

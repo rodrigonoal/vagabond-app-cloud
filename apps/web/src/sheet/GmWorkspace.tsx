@@ -23,6 +23,7 @@ import { gmImmobile, gmMovementGuide, gmParticipantMovement, gmTrackTurns } from
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
+import {FlankNote} from './GmFlanks'
 import { gmApplyResolution, gmIsAttack, gmMatchingRecipient, gmResolutionPreview, gmResolutionRecipients, newGmResolution, prepareGmEnemyDamage } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import { gmApplyDruidForm, gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmParticipantFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
@@ -223,7 +224,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     const source = encounter.tokens.find(token => token.enemyId === enemyId)
     const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, enemyId), draft.target)
     if (actor && source && target?.token) {
-      const review = gmResolutionPreview(draft, action, actor, target)
+      const review = gmResolutionPreview({...draft,flankingBonus:gmIsAttack(action)&&!!gmFlankers(encounter,target.token,table.heroes).length}, action, actor, target)
       if (gmIsAttack(action) || review.rules.dealsHp || review.damage) {
         pendingImpact.current = { committed, effects: stageArea([{
           attacker: source.id, targets: [target.token.id], damageType: review.damageType ?? 'untyped',
@@ -1178,16 +1179,13 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
           setTargeting(false); setAreaAim(undefined); setMeasurement(!measuring && selectedToken ? { token: selectedToken.id } : undefined)
           if (!measuring && window.matchMedia(gmCompactQuery).matches) focusMap()
         }} />}
-      {flankers.length >= 2 && <small>{selectedHero?.combat?.perks.includes('situational-awareness')
-          ? t('Possível flanqueamento. A habilidade impede Vulnerável pelo flanqueamento. Dano de ataque +2 se confirmado.',
-            'Possible flank. The perk prevents Vulnerable from flanking. Attack damage +2 if confirmed.')
-          : t('Possível flanqueamento. Vulnerável e dano de ataque +2 se confirmado.', 'Possible flank. Vulnerable and attack damage +2 if confirmed.')}{' '}
-          {flankers.map(nameOf).join(', ')}</small>}
+      <FlankNote names={flankers.map(nameOf)} protected={selectedHero?.combat?.perks.includes('situational-awareness')}/>
   </>
   const track = encounter.trackTurns
   const allowance = (movement.effective ?? 0) + (selectedToken?.movement?.extra ?? 0)
   const left = Math.max(0, movement.remaining ?? 0)
   const turnBar = <div className="gm-turn-bar" data-active={track || undefined}>
+    <FlankNote brief names={flankers.map(nameOf)} protected={selectedHero?.combat?.perks.includes('situational-awareness')}/>
     {track && <button type="button" className="gm-button" disabled={round >= gmLimits.number} onClick={nextRound}
       title={t('Renova o movimento e limpa as ações de todos neste encontro.', 'Refresh movement and clear actions for everyone in this encounter.')}>
       {t('Nova rodada', 'New round')} · {round + 1}</button>}
@@ -1225,7 +1223,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
         turnBar={assistance && tacticalMap && turnBar}
         inlineTurn={!track && !!selectedToken && !selectedToken.movement?.enabled}
         emptyAction={emptyAction}
-        movementCells={movementCells}
+        movementCells={movementCells} flankDestination={measuring?measurement.point:undefined}
         rangeCells={showRange ? actionField?.cells : undefined}
         blockedCells={showRange ? actionField?.blockedCells : undefined}
         coverCells={showRange ? actionField?.coverCells : undefined}
@@ -1332,7 +1330,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
         setAreaAim(undefined); setMeasurement(undefined); setTargeting(!targeting)
         if (!targeting && window.matchMedia(gmCompactQuery).matches) focusMap()
       }}
-      flanked={(token) => gmFlankers(encounter, token, heroes).length >= 2}
+      flanked={(token) => gmFlankers(encounter, token, heroes).map(nameOf)} actorFlanked={!!flankers.length}
       update={(apply) => {
         const next = apply(selectedCreature.pendingResolution)
         if (!next) { setActionChoice(undefined); setAreaAim(undefined); setTargeting(false) }

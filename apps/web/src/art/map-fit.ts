@@ -2,6 +2,11 @@ import { headroom, portraitHeight } from './pixels'
 
 type Ink = { left: number; top: number; right: number; bottom: number }
 
+// Reuse the decoded plate for light masks without reading the displayed canvas back.
+export const sourcePlate = new WeakMap<HTMLCanvasElement, HTMLImageElement>()
+export const visibleInk = new WeakMap<HTMLCanvasElement, Ink>()
+export const castingTips = new WeakMap<HTMLCanvasElement, { x: number; y: number; element?: string; staff: boolean }[]>()
+
 // A confirmed death can commit before the corresponding visual event.
 // Share only the unmounted pose with the next layout effect on this marker.
 const departing = new WeakMap<HTMLElement, { ink: HTMLCanvasElement; box: DOMRect; origin: DOMRect }>()
@@ -36,6 +41,7 @@ export function holdDepartingInk(marker: HTMLElement) {
 function registerInk(canvas: HTMLCanvasElement, bounds: Ink) {
   const marker = canvas.closest<HTMLElement>('.gm-marker')
   if (!marker) return
+  visibleInk.set(canvas,bounds)
   const { left, right, top, bottom } = bounds
   const style = marker.style
   style.setProperty('--ink-margin', (100 * (canvas.height - bottom)) / canvas.height + '%')

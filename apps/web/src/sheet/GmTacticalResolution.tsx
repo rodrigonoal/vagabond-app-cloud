@@ -1,3 +1,4 @@
+import { FlankNote } from './GmFlanks'
 import { Dices } from 'lucide-react'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
@@ -17,11 +18,11 @@ import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, targetRef, picking, pickTarget, chooseTarget, outsideRange, lineBlocked }: {
+export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, actorFlanked, targetRef, picking, pickTarget, chooseTarget, outsideRange, lineBlocked }: {
   enemy: GmEnemy; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
   update: (apply: (draft?: GmResolutionDraft) => GmResolutionDraft | undefined) => void
   confirm: (draft: GmResolutionDraft, action: GmTacticalAction) => void; markActed: () => void; acted: boolean
-  flanked: (target: GmToken) => boolean
+  actorFlanked: boolean; flanked: (target: GmToken) => string[]
   targetRef?: Ref<SelectionFocus>; picking: boolean; pickTarget: () => void
   chooseTarget: (target?: GmResolutionRecipient) => void
   outsideRange: boolean; lineBlocked?: boolean
@@ -32,8 +33,9 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const draft = enemy.pendingResolution
   const pendingAction = draft && actions.find(({ id }) => id === draft.action)
   const target = gmMatchingRecipient(recipients, draft?.target)
-  const flank = !!(target?.token && gmIsAttack(pendingAction) && flanked(target.token))
-  const review = draft && target && gmResolutionPreview(draft, pendingAction, enemy, target)
+  const threats = target?.token && gmIsAttack(pendingAction) ? flanked(target.token) : []
+  const flank = !!threats.length
+  const review = draft && target && gmResolutionPreview({ ...draft, flankingBonus: flank }, pendingAction, enemy, target)
   const receipt = enemy.lastResolution
   const saveNames = { reflex: t('Reflexo', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
   const outcomeNames = { pass: t('Êxito', 'Pass'), fail: t('Fracasso', 'Fail'), critical: t('Crítico', 'Critical') }
@@ -52,8 +54,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const poolLabel = rules.pool?.map(({ count, sides, explosion, damage }) => count + 'd' + sides + (explosion ? '!' : '')
     + (damage?.fixed ? (damage.fixed > 0 ? ' + ' : ' − ') + Math.abs(damage.fixed) : '')).join(' + ')
   const dice = poolLabel && poolLabel + (pendingAction?.attackBonus ? ' + ' + pendingAction.attackBonus : '')
-  const ready = !!(pendingAction && review?.outcome && review.damage !== undefined && !review.needsSecondary
-    && (!draft?.flankingBonus || flank))
+  const ready = !!(pendingAction && review?.outcome && review.damage !== undefined && !review.needsSecondary)
   const manualProcedure = draft?.defense === 'manual' || draft?.defense === 'save' &&
     !pendingAction?.save && !pendingAction?.alwaysHits && draft.difficulty === undefined
   const guards = target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
@@ -81,6 +82,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
       {!draft && receipt && <small className="gm-resolution-receipt" aria-live="polite">
         {t('Último resultado', 'Last result')} · {receipt.target?.name} · {outcomeNames[receipt.confirmedOutcome]} · {receipt.confirmedDamage} {t('de dano', 'damage')}
         {receipt.confirmedCondition && ` · ${statusRules[receipt.confirmedCondition][locale].name}`}
+        {receipt.flankingBonus&&t(' · Flanqueado',' · Flanked')}
         {receipt.usedLuck && ` · ${t('Sorte informada', 'Luck reported')}`}{receipt.special && ` · ${receipt.special}`}
       </small>}
       {!draft && receipt && !acted && <button className="gm-button" type="button" onClick={markActed}>{t('Marcar Ação realizada', 'Mark Action taken')}</button>}
@@ -97,6 +99,9 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           {picking ? t('Cancelar seleção', 'Cancel selection') : t('Visar no mapa', 'Target on map')}</button>}
         </div>
         {target && <>
+          <FlankNote names={threats} protected={hero?.combat?.perks.includes('situational-awareness')}/>
+          {!manualProcedure&&gmIsAttack(pendingAction)&&actorFlanked&&<small>{t('Atacante flanqueado · Vantagem na resistência contra o ataque.','Flanked attacker · Favor on the save against the attack.')}</small>}
+          {!manualProcedure&&flank&&!hero?.combat?.perks.includes('situational-awareness')&&!hints.ignoresReflexHinder&&<small>{t('Desvantagem na resistência contra o ataque.','Hinder on the save against the attack.')}</small>}
           {lineBlocked && <small className="warning">{t('Linha de visão bloqueada no mapa.', 'Line of sight blocked on the map.')}</small>}
           {outsideRange && <small className="warning">{t('Alvo fora do alcance geométrico.', 'Target outside geometric range.')}</small>}
           {draft.defense === 'save' && pendingAction?.alwaysHits && <small>{t('Este ataque acerta automaticamente.', 'This attack hits automatically.')}</small>}
@@ -170,6 +175,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           </ChoiceField>}
           {draft.defense === 'guard' && <small><MechanicalText text={lang === 1 ? weaponPropertiesEn.defense.description : weaponProperties.defense.description} /></small>}
 
+
           {draft.defense === 'save' && (hints.ward || hints.exposed || hints.enemyExposed) && <small>
             {hints.exposed || hints.ward ? t('Estados do alvo podem impor Desvantagem. ', 'The target’s conditions can impose Hinder. ') : ''}
             {hints.enemyExposed ? t('Estados do inimigo podem conceder Vantagem. ', 'The enemy’s conditions can grant Favor. ') : ''}
@@ -208,11 +214,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             {!recordDamage && rules.average !== undefined && <button type="button" className="text-button" onClick={() => patch({ rawDamage: rules.average })}>
               {t('Usar média do perfil', 'Use statblock average')} · {rules.average}</button>}
             {!recordDamage && numberField(t('Dano bruto informado', 'Reported raw damage'), 'rawDamage')}
-            {(flank || draft.flankingBonus) && <label><input type="checkbox" checked={!!draft.flankingBonus}
-              onChange={(event) => patch({ flankingBonus: event.currentTarget.checked })} disabled={!flank && !draft.flankingBonus} />
-              {' '}{t('Aplicar +2 de dano por flanqueamento confirmado', 'Apply +2 damage for confirmed flanking')}</label>}
-            {!flank && draft.flankingBonus && <small className="warning">{t('Revise o flanqueamento após a mudança de posição.',
-              'Review flanking after the position changed.')}</small>}
+
             <div className="gm-fields">
               {numberField(t('Armadura de referência', 'Armor to use'), 'armor', { placeholder: String(target.participant?.armor ?? 0) })}
               {numberField(t('Redução adicional', 'Additional reduction'), 'reduction')}

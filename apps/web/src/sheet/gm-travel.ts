@@ -236,6 +236,8 @@ export function useTravel(
       }
       for (const lamp of node.querySelectorAll('[data-carrier="' + t.id + '"]'))
         animations.push(lamp.animate(translations, options))
+      if(node.querySelector('[data-creature-light="'+t.id+'"]'))
+        node.dispatchEvent(new CustomEvent('gm-light-trip',{detail:{id:t.id,samples,animation:animations[0]}}))
       const cast = node.querySelector('[data-cast="' + t.id + '"],[data-daylight-cast="' + t.id + '"]')
       if (cast)
         animations.push(

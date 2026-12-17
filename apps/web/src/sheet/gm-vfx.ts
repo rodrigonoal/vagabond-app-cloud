@@ -1,3 +1,5 @@
+import { sourcePlate } from '../art/map-fit'
+import { impactPose, waveContacts, type Pose } from './gm-impact-pose'
 import type { CombatEffect, SpatialEffect } from '@vagabond/domain/gm-combat-effect'
 import sheet from '../assets/combat-vfx.png'
 import { sceneDepth } from './gm-environment'
@@ -62,7 +64,7 @@ function animator(canvas: HTMLCanvasElement, duration: number, delay = 0, beats?
     if (mirror) ctx.scale(-1, 1)
     ctx.globalAlpha = alpha
     ctx.drawImage(
-      atlas!,
+      inkAtlas(),
       index * 96,
       row * 96,
       96,
@@ -97,10 +99,75 @@ function animator(canvas: HTMLCanvasElement, duration: number, delay = 0, beats?
   }
 }
 
-export function strike(element: HTMLElement, event: CombatEffect, angle: number, delay: number, duration: number) {
+export function strike(
+  element: HTMLElement,
+  event: CombatEffect,
+  angle: number,
+  delay: number,
+  duration: number,
+  target: Pose,
+  grid: HTMLElement,
+) {
   const canvas = element.appendChild(document.createElement('canvas'))
   canvas.width = canvas.height = 144
   const { damageType: type, result } = event
+  const dx = target.chest.x - target.x,
+    dy = target.chest.y - target.y
+  canvas.style.translate = dx + 'px ' + dy + 'px'
+  if (grid.hasAttribute('data-diorama') && target.depth) element.style.zIndex = String(target.depth)
+  if (result !== 'miss' && event.delivery !== 'wave') {
+    glimmer(grid, target, type, delay, duration)
+    if (type === 'magic' || type === 'fire' || type === 'shock' || type === 'cold') {
+      const view = grid.getBoundingClientRect()
+      const around = grid.querySelectorAll<HTMLElement>('.gm-marker[data-token]:not([data-fallen])')
+      let lit = 0
+      for (const m of around) {
+        if (lit >= 6) break
+        if (
+          m === target.marker ||
+          !m.querySelector('.pixel-sprite') ||
+          Math.hypot(
+            Number(m.dataset.x) - Number(target.marker.dataset.x),
+            Number(m.dataset.y) - Number(target.marker.dataset.y),
+          ) > 2
+        )
+          continue
+        edgeLight(grid, impactPose(m, view, type), target.chest.x, target.chest.y, type, delay, duration)
+        lit++
+      }
+    }
+    edgeLight(grid, target, target.x, target.foot, type, delay, duration)
+    if (type === 'acid' || type === 'cold') {
+      const side = target.size * 1.52
+      const c = layer(
+        grid,
+        target.chest.x - side / 2,
+        target.foot - side * 0.39,
+        side,
+        side * 0.78,
+        target.depth - 1,
+        duration + delay + 300,
+      )
+      animator(
+        c,
+        duration + 300,
+        delay,
+      )((p, draw) => {
+        if (p > 0.2)
+          draw(
+            rows[type],
+            type === 'acid' ? 8 : 7,
+            c.width / 2,
+            c.height * (type === 'acid' ? 0.5 : 0.23),
+            c.width,
+            c.height * 0.88,
+            0,
+            false,
+            Math.min(1, (1 - p) * 3),
+          )
+      })
+    }
+  }
   const response = { miss: 0, resist: 1, weak: 2, immune: 3, absorb: 4, damage: -1, contact: -1 }[result]
   const beats =
     response < 0 && type !== 'acid' ? [0, ...cuts[type]].map((t) => (duration * t) / rhythm[type]) : undefined
@@ -116,18 +183,27 @@ export function strike(element: HTMLElement, event: CombatEffect, angle: number,
     const scale =
       (type === 'poison' || type === 'magic' ? 0.81 : 1) *
       (result === 'absorb' ? 1 - p : guarded ? 0.68 : result === 'weak' ? 1.1 : 1) *
-      (event.delivery === 'wave' ? 0.71 : 1)
+      (event.delivery === 'wave' ? 0.45 : 1)
     const upright = type === 'fire' || type === 'acid' || type === 'cold'
-    const shift = type === 'pierce' ? (slot - 2) * 9 : upright ? -31 : type === 'poison' || type === 'magic' ? -20 : 0
+    const stance = upright ? Math.max(0.54, Math.min(1, (target.height / target.size) * 0.78)) : 1
+    const width = (upright ? (type === 'fire' ? 59 : 68) : 102) * scale * stance
+    const shift = type === 'pierce' ? (slot - 2) * 9 : type === 'slash' ? (slot - 2) * 6 : 0
     if (result !== 'miss' && (!guarded || p < 0.52)) {
-      const y = type === 'acid' && slot === 0 ? 36 + p * 155 : upright ? 84 : 72
+      const y =
+        type === 'acid' && slot === 0
+          ? 36 + p * 155
+          : upright
+            ? Math.min(115, 72 + (80 * (target.foot - target.chest.y)) / target.size) - width * 0.42
+            : type === 'blunt' && slot >= 4
+              ? 72 + (slot - 3) * 16
+              : 72
       draw(
         rows[type],
-        slot,
-        72 + shift * Math.cos(angle),
+        event.delivery === 'wave' && slot === 3 ? 6 : slot,
+        72 + shift * Math.cos(angle) + (upright ? (target.id % 2 ? 1 : -1) * width * 0.12 : 0),
         y + (upright ? shift * 0.4 : shift) * Math.sin(angle),
-        (upright ? 84 : 102) * scale,
-        (upright ? 84 : 102) * scale,
+        width,
+        width,
         tilt,
       )
     }
@@ -139,7 +215,301 @@ export function strike(element: HTMLElement, event: CombatEffect, angle: number,
   })
 }
 
-const lights = { fire: '#ff8b23', shock: '#8d8aff', cold: '#68cdff' }
+// Preserve the illustrated pixel clusters. Only the alpha channel of a
+// temporary, shared copy changes, once per atlas load.
+let treated: HTMLCanvasElement | ImageBitmap | undefined
+if (atlas)
+  atlas.onload = () => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => inkAtlas())
+    else setTimeout(inkAtlas, 0)
+  }
+export function pigment(row: number, slot: number, r: number, g: number, b: number) {
+  if (row === 0) return g >= 168 && r > 230 ? 1 : 0.79
+  if (row === 1) return r > 205 && g > 194 && b > 215 ? 1 : 0.77
+  if (row === 2) return 0.93
+  if (row === 3) return slot === 8 ? 0.55 : 0.85
+  if (row === 7) return 0.55
+  if (row === 8) return 0.83
+  return 1
+}
+function inkAtlas() {
+  if (treated) return treated
+  const c = document.createElement('canvas')
+  c.width = atlas!.naturalWidth
+  c.height = atlas!.naturalHeight
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(atlas!, 0, 0)
+  const image = ctx.getImageData(0, 0, c.width, c.height),
+    d = image.data
+  for (let i = 0; i < d.length; i += 4)
+    if (d[i + 3])
+      d[i + 3] *= pigment(
+        Math.floor(i / 4 / c.width / 96),
+        Math.floor(((i / 4) % c.width) / 96),
+        d[i],
+        d[i + 1],
+        d[i + 2],
+      )
+  ctx.putImageData(image, 0, 0)
+  treated = c
+  if (typeof createImageBitmap === 'function') {
+    // All contact canvases can share an immutable texture across frames.
+    createImageBitmap(image).then(
+      (bitmap) => {
+        treated = bitmap
+      },
+      () => {
+        /* Keep the canvas fallback. */
+      },
+    )
+  }
+  return c
+}
+
+function layer(grid: HTMLElement, x: number, y: number, w: number, h: number, depth: number, duration: number) {
+  const c = document.createElement('canvas')
+  c.className = 'gm-vfx-plane'
+  c.width = Math.min(220, Math.ceil(w * 1.35))
+  c.height = Math.min(220, Math.ceil(h * 1.35))
+  Object.assign(c.style, {
+    left: x + 'px',
+    top: y + 'px',
+    width: w + 'px',
+    height: h + 'px',
+    zIndex: String(depth || 12),
+  })
+  transient(grid, c, duration)
+  return c
+}
+
+const lights = { fire: '#ff8b23', shock: '#a9bfff', cold: '#68cdff', magic: '#ff90df' }
+function edgeLight(
+  grid: HTMLElement,
+  pose: Pose,
+  x: number,
+  y: number,
+  type: Kind,
+  delay: number,
+  duration: number,
+  crowded = false,
+) {
+  if (!pose.sprite || !(type in lights) || grid.dataset.lightLevel === 'off') return
+  const { box, sprite } = pose
+  const angle = Math.atan2(pose.chest.y - y, pose.chest.x - x)
+  // Reuse the silhouette already in the compositor for small or crowded
+  // figures. Append the brief, one-pixel reflection to the current shade.
+  if (pose.height < 38 || crowded) {
+    const color = lights[type as keyof typeof lights]
+    const edge = (alpha: string) =>
+      'drop-shadow(' +
+      -Math.round(Math.cos(angle)) +
+      'px ' +
+      -Math.round(Math.sin(angle)) +
+      'px 0 ' +
+      color +
+      alpha +
+      ')'
+    sprite.animate(
+      { filter: [edge('00'), edge('85'), edge('43'), edge('00')] },
+      { composite: 'add', delay, duration, easing: 'steps(3)' },
+    )
+    return
+  }
+  const c = layer(
+    grid,
+    pose.x - box.width / 2,
+    pose.y - box.height / 2,
+    box.width,
+    box.height,
+    pose.depth,
+    delay + duration,
+  )
+  c.width = sprite.width
+  c.height = sprite.height
+  const ctx = c.getContext('2d')!
+  const radius = Math.max(2, Math.round(c.height * 0.033))
+  const plate = sourcePlate.get(sprite)
+  const mirror = plate && sprite.dataset.mirrored === 'true'
+  if (mirror) ctx.setTransform(-1, 0, 0, 1, c.width, 0)
+  ctx.drawImage(plate ?? sprite, 0, 0)
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.drawImage(
+    plate ?? sprite,
+    Math.round(radius * Math.cos(angle)) * (mirror ? -1 : 1),
+    Math.round(radius * Math.sin(angle)),
+  )
+  ctx.globalCompositeOperation = 'source-in'
+  ctx.fillStyle = lights[type as keyof typeof lights]
+  ctx.fillRect(0, 0, c.width, c.height)
+  c.style.animation = 'gm-rim ' + duration + 'ms linear ' + delay + 'ms both'
+}
+
+// A smaller, independent contact cel at the actor's own depth. Its base
+// follows painted feet, including hovering and the waterline.
+function contact(grid: HTMLElement, p: Pose, type: Kind, start: number, factor: number, angle: number) {
+  const size = Math.max(14, Math.min(p.height, unit(grid) * 2.5))
+  const side = size * 1.62,
+    life = rhythm[type]
+  const c = layer(grid, p.chest.x - side / 2, p.foot - size * 1.32, side, side, p.depth, (life + start) * factor)
+  c.dataset.contact = String(p.id)
+  const w = c.width / 1.62,
+    x = w * 0.81,
+    y = w * 1.32,
+    row = rows[type]
+  const right = p.id % 2 === 0
+  const drift = right ? 1 : -1
+  animator(
+    c,
+    life * factor,
+    start * factor,
+    [0, ...cuts[type]].map((t) => t * factor),
+  )((time, draw) => {
+    const k = frame(type, life * time)
+    if (!k) return
+    if (type === 'fire') {
+      if (k === 3) draw(row, 7, x - drift * w * 0.18, y - 0.32 * w, w * 0.83, w * 0.69, 0, !right)
+      if (k < 5)
+        draw(
+          row,
+          k === 1 ? 1 : k === 2 ? 7 : k === 3 ? 6 : 4,
+          x + drift * w * (k === 3 ? 0.17 : 0.04),
+          y - w * (k === 3 ? 0.35 : 0.4),
+          w * (k === 3 ? 0.72 : 1.04),
+          w * (k === 3 ? 0.83 : 0.9),
+          0,
+          right,
+        )
+      if (k >= 3) draw(row, 8, x - drift * w * 0.18, y - w * (0.46 + k * 0.058), w * 0.68, w * 0.59, 0, !right)
+    } else if (type === 'cold') {
+      draw(
+        row,
+        k === 5 ? 8 : k < 3 ? 1 : 6,
+        x + drift * w * 0.22,
+        y - w * (k === 5 ? 0.49 : 0.27),
+        w * 0.69,
+        w * 0.63,
+        0,
+        right,
+      )
+    } else if (type === 'acid') {
+      if (k <= 3) draw(row, 6, x + drift * w * 0.15, y - w * (0.22 + k * 0.045), w * 0.7, w * 0.8, 0, right)
+      if (k >= 3) draw(row, 7, x - drift * w * 0.13, y - w * (0.6 - (k - 3) * 0.21), w * 0.74, w * 0.68)
+    } else if (type === 'poison' || type === 'magic') {
+      draw(row, k < 4 ? 6 : k, x, y - 0.41 * w, w * 1.12, w * 0.99, 0, right)
+    } else if (type === 'shock') {
+      draw(row, k < 4 ? 6 : 8, x, y - 0.45 * w, w * 0.87, w * 0.83, angle, right)
+    } else draw(row, k, x, y - 0.43 * w, w, w, type === 'slash' || type === 'pierce' ? angle : 0)
+  })
+}
+
+// A remote bolt follows the actual casting socket and the receiver's torso.
+// Keep the contact flash on the target and let its short branches detach there.
+export function bolt(grid: HTMLElement, from: Pose, to: Pose, factor: number) {
+  const a = from.cast,
+    b = to.chest,
+    u = unit(grid)
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    d = Math.hypot(dx, dy)
+  if (d < 0.55 * u) return
+  const angle = Math.atan2(dy, dx)
+  const h = Math.min(u * 1.35, d * 0.68)
+  const c = layer(grid, (a.x + b.x - d) / 2, (a.y + b.y - h) / 2, d, h, Math.max(from.depth, to.depth), 380 * factor)
+  c.style.rotate = angle + 'rad'
+  const n = Math.max(1, Math.ceil(d / u / 2.6)),
+    slice = c.width / n
+  animator(
+    c,
+    380 * factor,
+    0,
+    [0, 68, 138, 248, 316].map((ms) => ms * factor),
+  )((time, draw) => {
+    for (let i = 0; i < n; i++) {
+      if (time < 0.17 && i > 0) continue
+      const slot = time < 0.17 || time > 0.8 ? 7 : time < 0.36 ? 2 : time < 0.65 ? 3 : 4
+      draw(
+        rows.shock,
+        slot,
+        (i + 0.5) * slice,
+        c.height * 0.48,
+        slice * (i ? 1.22 : 1.04),
+        c.height * 0.92,
+        0,
+        false,
+        time > 0.8 ? 0.65 : 1,
+      )
+      if (i) draw(rows.shock, 8, i * slice, c.height / 2, slice * 0.48, c.height * 0.43)
+    }
+  })
+}
+
+function glimmer(grid: HTMLElement, pose: Pose, type: Kind, delay: number, duration: number) {
+  if (grid.dataset.lightLevel === 'off' || !(type in lights)) return
+  const glow = document.createElement('span')
+  const size = Math.min(unit(grid) * 3, pose.height * 2.7)
+  Object.assign(glow.style, {
+    position: 'absolute',
+    pointerEvents: 'none',
+    zIndex: '3',
+    left: pose.chest.x + 'px',
+    top: pose.foot + 'px',
+    transform: 'translate(-50%,-50%)',
+    width: size + 'px',
+    height: size * 0.51 + 'px',
+    background: 'radial-gradient(closest-side,' + lights[type as keyof typeof lights] + ',transparent)',
+  })
+  transient(grid, glow, duration + delay)
+  glow.animate({ opacity: [0, 0.47, 0.23, 0] }, { delay, duration, fill: 'both' })
+}
+
+// Only bend contiguous visual spans. The range stencil still owns gaps,
+// cover and the end of the run. The first tip starts on the actual socket.
+function attachBolt(layout: ReturnType<typeof wavePlan>, poses: ReturnType<typeof waveContacts>, pitch: number) {
+  const { origin, hits, u } = poses
+  if (!origin) return
+  const { ox, oy, angle, spans } = layout
+  const dx = Math.cos(angle),
+    dy = Math.sin(angle)
+  const along = (x: number, y: number) => (x - ox) * dx + (y - oy) * dy
+  const launch = { x: origin.cast.x / u, y: origin.cast.y / u, d: 0 }
+  const stops = hits
+    .map((p) => ({
+      x: p.chest.x / u,
+      y: p.chest.y / u,
+      d: along(
+        Number(p.marker.dataset.x) + (Number(p.marker.dataset.spanX) || 1) / 2,
+        oy +
+          (Number(p.marker.dataset.y) -
+            Number(origin.marker.dataset.y) +
+            ((Number(p.marker.dataset.spanY) || 1) - 1) / 2) *
+            pitch,
+      ),
+    }))
+    .filter((p) => p.d > 0.2)
+    .sort((a, b) => a.d - b.d)
+  const sample = (d: number) => {
+    let a = launch
+    for (const b of stops) {
+      if (d < b.d) {
+        const t = Math.max(0, d - a.d) / (b.d - a.d)
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+      }
+      a = b
+    }
+    return { x: a.x + (d - a.d) * dx, y: a.y + (d - a.d) * dy }
+  }
+  for (const s of spans) {
+    const mid = along(s.x, s.y)
+    const a = sample(mid - s.length / 2 < 0.68 ? 0 : mid - s.length / 2),
+      b = sample(mid + s.length / 2)
+    s.x = (a.x + b.x) / 2
+    s.y = (a.y + b.y) / 2
+    s.angle = Math.atan2(b.y - a.y, b.x - a.x)
+    s.length = Math.hypot(b.x - a.x, b.y - a.y)
+  }
+  for (const p of layout.plan) Object.assign(p, sample(along(p.x, p.y)))
+}
+
 // The light pass is independent of the ink. Paint once, then let the
 // compositor pulse the reflected light underneath the cels.
 function flash(
@@ -153,6 +523,7 @@ function flash(
   const light = document.createElement('canvas')
   light.className = 'gm-flash'
   light.style.cssText = canvas.style.cssText
+  light.style.zIndex = '3'
   light.width = Math.ceil(canvas.width / 4)
   light.height = Math.ceil(canvas.height / 4)
   const ctx = light.getContext('2d')!
@@ -189,6 +560,15 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
   const ground = projectedGround.get(grid)
   if (!ground || !field.cells.length) return
   const layout = wavePlan(field, ground)
+  const poses = waveContacts(grid, field, type, actor)
+  if (poses.origin && (field.shape === 'line' || field.shape === 'cone')) {
+    const { cast } = poses.origin
+    // Include airborne sockets in the canvas without modifying the stencil.
+    const extra = Math.max(0, layout.top - cast.y / poses.u + 1)
+    layout.top -= extra
+    layout.height += extra
+  }
+  if (field.shape === 'line' && type === 'shock') attachBolt(layout, poses, ground.pitch)
   const { left, top, width, height, plan, spans, aura, line, angle } = layout
   const q = Math.min(
     75,
@@ -201,8 +581,14 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
   canvas.dataset.shape = field.shape
   canvas.dataset.cells = String(field.cells.length)
   canvas.dataset.hit = type
-  if (grid.hasAttribute('data-diorama') && type !== 'shock' && field.shape !== 'glyph')
-    canvas.style.zIndex = String(sceneDepth(Math.max(0, field.origin.y - 2), 1, 'object'))
+  if (grid.hasAttribute('data-diorama')) {
+    const depth = sceneDepth(field.origin.y, 1, 'object')
+    canvas.style.zIndex = String(
+      type === 'shock'
+        ? Math.max(depth + 1, ...poses.hits.map((p) => p.depth), poses.origin?.depth ?? 0)
+        : Math.min(depth, ...poses.hits.map((p) => p.depth - 1)),
+    )
+  }
   if (actor && aura) canvas.dataset.aura = String(actor)
   canvas.width = Math.ceil(width * q)
   canvas.height = Math.ceil(height * q)
@@ -239,8 +625,53 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
   suspendGuide(grid, field, end * factor)
   canvas.dataset.playing = 'true'
   if (film && !aura) window.setTimeout(() => delete canvas.dataset.playing, end * factor)
-  if (!aura && grid.dataset.lightLevel !== 'off' && (type === 'fire' || type === 'shock' || type === 'cold'))
+  if (
+    !aura &&
+    grid.dataset.lightLevel !== 'off' &&
+    (type === 'fire' || type === 'shock' || type === 'cold' || type === 'magic')
+  )
     flash(grid, canvas, layout, type, q, factor)
+  if (!aura) {
+    const { u, near, hits } = poses
+    // Finish delivering the cast before sampling sprite alpha for its reflected light.
+    if (type in lights && near.length && grid.dataset.lightLevel !== 'off') {
+      requestAnimationFrame(() => {
+        if (!canvas.isConnected) return
+        const crowded = grid.querySelectorAll('.gm-marker .pixel-sprite').length > 12
+        // In a crowd the contact art already lights each struck body. Spend
+        // the additional edge highlights on the nearest unstruck neighbours.
+        const receivers = crowded
+          ? near
+              .filter((p) => !hits.includes(p))
+              .sort(
+                (a, b) =>
+                  Math.hypot(a.x - layout.ox * u, a.y - layout.oy * u) -
+                  Math.hypot(b.x - layout.ox * u, b.y - layout.oy * u),
+              )
+              .slice(0, 4)
+          : near.slice(0, 16)
+        for (const p of receivers)
+          if (p.sprite?.isConnected)
+            edgeLight(grid, p, layout.ox * u, layout.oy * u, type, 34 * factor, life * 0.73 * factor, crowded)
+      })
+    }
+    for (const p of hits.slice(0, 24)) {
+      const start = Math.min(210, Math.hypot(p.chest.x / u - layout.ox, p.foot / u - layout.oy) * (line ? 32 : 52))
+      contact(grid, p, type, start, factor, angle)
+      if (p.material === 'water' && type in lights && grid.dataset.lightLevel !== 'off') {
+        const s = Math.min(u * 1.45, p.height)
+        const c = layer(grid, p.chest.x - s / 2, p.foot, s, s * 0.26, p.depth - 1, (start + life) * factor)
+        c.style.transform = 'scaleY(-1)'
+        animator(
+          c,
+          life * factor,
+          start * factor,
+        )((t, draw) =>
+          draw(rows[type], frame(type, life * t), c.width / 2, c.height / 2, c.width, c.height, 0, false, 0.19),
+        )
+      }
+    }
+  }
   const row = rows[type]
   animator(
     canvas,
@@ -255,11 +686,22 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
       const slot = frame(type, t)
       const x = (s.x - left) * q,
         y = (s.y - top) * q
-      const length = s.length * q * 1.17
+      const length = s.length * q * (type === 'shock' ? (i === 0 ? 1.06 : 1.28) : 1.17)
       if (type === 'shock') {
+        if (i && slot > 0 && slot < 5) {
+          draw(
+            row,
+            7,
+            x - Math.cos(s.angle) * length * 0.42,
+            y - Math.sin(s.angle) * length * 0.42,
+            q * 0.94,
+            q * 0.83,
+            s.angle,
+          )
+        }
         const k = field.shape === 'wall' && i % 2 ? [7, 2, 4, 2, 3, 7][slot] : [7, 2, 3, 3, 4, 7][slot]
         const wide = slot === 5 ? 0.38 : slot === 0 ? 0.52 : 0.94
-        draw(row, k, x, y, length, q * 2.45 * wide, s.angle + (i % 2 ? Math.PI : 0), !!(i % 2))
+        draw(row, k, x, y, length, q * 1.78 * wide, s.angle + (i % 2 ? Math.PI : 0), !!(i % 2))
       } else if (type === 'fire' && slot > 0 && slot < 5) {
         draw(
           row,
@@ -300,9 +742,24 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
       // break the embers and splatter carry out to the receiving surface.
       const reach = lobe ? [0.31, 0.42, 0.55, 0.67, 0.84, type === 'acid' ? 0.83 : 1][slot] : 1
       const drift = lobe ? [0.29, -0.18, 0.08][v] : 0
-      const x = (layout.ox + (c.x - layout.ox) * reach + drift - left) * q
+      const launch =
+        layout.directed && field.shape !== 'wall' && poses.origin && type !== 'shock' ? Math.max(0, 1 - c.along / 3) : 0
+      const x =
+        (layout.ox +
+          (c.x - layout.ox) * reach +
+          drift -
+          left +
+          launch * ((poses.origin?.cast.x ?? 0) / poses.u - layout.ox)) *
+        q
       const turn = lobe ? (c.x - layout.ox) * 0.115 : 0
-      const y = (layout.oy + (c.y - layout.oy) * reach + drift * 0.31 + turn - top) * q
+      const y =
+        (layout.oy +
+          (c.y - layout.oy) * reach +
+          drift * 0.31 +
+          turn -
+          top +
+          launch * ((poses.origin?.cast.y ?? 0) / poses.u - layout.oy + 0.36)) *
+        q
       const w = q * c.size * (lobe ? 1.38 : 1)
       if (film && !aura && slot >= 2) {
         const age = Math.max(0, t - life)

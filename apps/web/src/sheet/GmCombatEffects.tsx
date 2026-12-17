@@ -1,5 +1,6 @@
 import { throwPlate, tempo } from './gm-living'
-import { spread, strike, rhythm } from './gm-vfx'
+import { impactPose } from './gm-impact-pose'
+import { bolt,spread, strike, rhythm } from './gm-vfx'
 import { useState } from 'react'
 import { impactResults, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import type { PublicToken } from '@vagabond/domain/gm-presentation'
@@ -100,10 +101,7 @@ export function showImpact(event: CombatEffect, selector = '.gm-public-map') {
   const measure = (id: number) => {
     const marker = grid.querySelector<HTMLElement>('[data-token="' + id + '"]')
     if (!marker) return
-    const pose = marker.querySelector<HTMLCanvasElement>('canvas.pixel-sprite:not([data-remains])')
-    const box = (pose ?? marker.querySelector('canvas[data-remains]') ?? marker).getBoundingClientRect()
-    return { marker, x: box.left + box.width/2 - bounds.left, y: box.top + box.height/2 - bounds.top,
-      size: Math.max(18, Math.min(88, Math.max(box.width, box.height)*.70)),material:marker.dataset.receiver }
+    return impactPose(marker,bounds,event.damageType)
   }
   const origin = measure(event.attacker)
   if (!origin) return
@@ -128,7 +126,9 @@ export function showImpact(event: CombatEffect, selector = '.gm-public-map') {
     element.style.left = x + 'px'
     element.style.top = y + 'px'
     element.style.width = size + 'px'
-    strike(element,event,Math.atan2(y-origin.y,x-origin.x),delay,duration)
+    if(!event.field&&!event.flight&&event.damageType==='shock'&&event.delivery!=='wave'&&event.delivery!=='touch'&&event.result!=='miss')
+      bolt(grid,origin,target,factor)
+    strike(element,event,Math.atan2(target.chest.y-origin.cast.y,target.chest.x-origin.cast.x),delay,duration,target,grid)
     layer.append(element)
     window.setTimeout(() => element.remove(), duration+delay+38)
   }

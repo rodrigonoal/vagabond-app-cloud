@@ -1,7 +1,7 @@
 import { creatureVariants, gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import type { GmFootprintFamily, gmFootprintTemplates } from '@vagabond/rulebook/gm-footprint-templates'
 import { boardLevels } from './gm-relief'
-import { gmFootprintDistance } from './gm-grid'
+import { gmFootprintCells, gmFootprintDistance, gmGridSteps } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import { gmFacings, gmTokenFacing, gmTurnFacing } from './gm-facing'
 import type { GmFacing } from './gm-facing'
@@ -169,13 +169,98 @@ export function gmOpposingTokens(first: GmToken, second: GmToken) {
   return firstSide !== 'neutral' && secondSide !== 'neutral' && firstSide !== secondSide
 }
 
+// Positioning (pp. 12–13). Close is one step, regardless of weapon reach.
+// Both allies may stand on the same side. Check each one's size separately.
+function standing(board: GmEncounter, heroes: readonly GmHero[]) {
+  const foes = new Map(board.enemies.map((t) => [t.id, t]))
+  const party = new Map(heroes.map((t) => [t.id, t]))
+  return (t: GmToken) =>
+    t.kind !== 'object' &&
+    gmTokenSide(t) !== 'neutral' &&
+    (t.heroId === undefined || party.get(t.heroId)?.hp !== 0) &&
+    (t.enemyId === undefined || (foes.get(t.enemyId)?.hp !== 0 && !foes.get(t.enemyId)?.remains))
+}
+
+function flankSize(board: GmEncounter, t: GmToken, heroes: readonly GmHero[]) {
+  const size = gmProfileSize(gmHeroForm(board, t.heroId))
+  return size ? gmSizes.indexOf(size) : gmTokenSize(t, board.enemies, heroes)
+}
 export function gmFlankers(board: GmEncounter, target: GmToken, heroes: readonly GmHero[]) {
-  if (board.grid?.mode === 'hex') return []
-  const targetSize = gmProfileSize(gmHeroForm(board, target.heroId))
-  const size = targetSize ? gmSizes.indexOf(targetSize) : gmTokenSize(target, board.enemies, heroes)
-  const at=boardLevels(board)
-  const eligible = board.tokens.filter((token) => gmOpposingTokens(token, target) &&
-    board.enemies.find(({ id }) => id === token.enemyId)?.hp !== 0 && heroes.find(({ id }) => id === token.heroId)?.hp !== 0 &&
-    gmFootprintDistance(token, target, false,at) <= 1 && size <= gmTokenSize(token, board.enemies, heroes) + 1)
-  return eligible.length >= 2 ? eligible : []
+  const active = standing(board, heroes)
+  if (board.grid?.mode === 'hex' || !active(target)) return []
+  const at = boardLevels(board),
+    size = flankSize(board, target, heroes)
+  const allies = board.tokens.filter(
+    (t) =>
+      gmOpposingTokens(t, target) &&
+      active(t) &&
+      size <= flankSize(board, t, heroes) + 1 &&
+      gmFootprintDistance(t, target, false, at) <= 1,
+  )
+  return allies.length >= 2 ? allies : []
+}
+
+// A single neighborhood index for an entire frame, including a tentative move.
+// A large combatant contributes once even if multiple occupied cells touch.
+export function gmBattleFlanks(board: GmEncounter, heroes: readonly GmHero[]) {
+  const result = new Map<number, GmToken[]>()
+  if (board.grid?.mode === 'hex') return result
+  const at = boardLevels(board)
+  const actors = board.tokens
+    .filter(standing(board, heroes))
+    .map((t) => ({ t, size: flankSize(board, t, heroes), cells: gmFootprintCells(t) }))
+  if (actors.length < 3) return result
+  const index = new Map<string, typeof actors>()
+  for (const actor of actors)
+    for (const p of actor.cells) {
+      const key = p.x + ',' + p.y,
+        list = index.get(key)
+      if (list) list.push(actor)
+      else index.set(key, [actor])
+    }
+  for (const a of actors) {
+    const allies = new Set<GmToken>()
+    for (const p of a.cells)
+      for (let y = p.y - 1; y <= p.y + 1; y++)
+        for (let x = p.x - 1; x <= p.x + 1; x++) {
+          const close = index.get(x + ',' + y)
+          if (!close || gmGridSteps(p, { x, y }, false, at) > 1) continue
+          for (const b of close) if (a.size <= b.size + 1 && gmOpposingTokens(a.t, b.t)) allies.add(b.t)
+        }
+    if (allies.size >= 2) result.set(a.t.id, [...allies])
+  }
+  return result
+}
+
+export function gmFlankVulnerable(hero?: GmHero) {
+  return !hero?.combat?.perks.includes('situational-awareness')
+}
+
+// Bravado concerns this attack only. It never creates a persistent map condition.
+export function gmAttackFlank(
+  board: GmEncounter,
+  heroes: readonly GmHero[],
+  source: GmToken | undefined,
+  target: GmToken,
+) {
+  const allies = gmFlankers(board, target, heroes)
+  if (
+    allies.length ||
+    !source?.heroId ||
+    !heroes.find((h) => h.id === source.heroId)?.combat?.perks.includes('bravado') ||
+    !gmOpposingTokens(source, target) ||
+    board.grid?.mode === 'hex'
+  )
+    return allies
+  const at = boardLevels(board),
+    active = standing(board, heroes)
+  if (!active(target) || !active(source) || gmFootprintDistance(source, target, false, at) > 1) return []
+  const supported = board.tokens.some(
+    (t) =>
+      t.id !== target.id &&
+      active(t) &&
+      gmTokenSide(t) === gmTokenSide(target) &&
+      gmFootprintDistance(t, target, false, at) <= 1,
+  )
+  return supported ? [] : [source]
 }

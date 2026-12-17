@@ -16,7 +16,9 @@ import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
-import { gmTokenSide } from '@vagabond/domain/gm-size'
+import { FlankNote } from '../sheet/GmFlanks'
+import {gmIsAttack} from '@vagabond/domain/gm-resolution'
+import { gmFlankers, gmAttackFlank, gmFlankVulnerable, gmTokenSide } from '@vagabond/domain/gm-size'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmMovementMode } from '@vagabond/domain/gm-table'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
@@ -358,6 +360,8 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   const defender = battle.heroes.find(({ id }) => id === draft.target?.id)
   const guards = leagueGuardOptions(exchange, key, defender)
   const target = exchange.heroes.find(({ id }) => id === draft.target?.id)
+  const recipient=target&&linkedToken(exchange.encounter,{type:'hero',id:target.id})
+  const threats=recipient&&gmIsAttack(action)?gmFlankers(exchange.encounter,recipient,exchange.heroes):[]
   const luck = target?.combat?.luck ?? 0
   const result = exchange.roll?.groups[0]
   const guard = guards.find(({ weapon }) => weapon === (exchange.guardWeapon ?? (pickedGuard?.key === key ? pickedGuard.weapon : undefined)))
@@ -370,6 +374,7 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   return <section className="league-combat-controls" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
     <h3>{enemy?.name} · {action?.names[english ? 1 : 0]}</h3>
     <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}{rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    <FlankNote names={threats.map(p=>exchange.encounter.enemies.find(e=>e.id===p.enemyId)?.name||p.name||'#'+p.id)} protected={!gmFlankVulnerable(target)}/>
     {leaguePendingEnemyArea(exchange) && <p className="quiet">{t('Área destacada no mapa.', 'Affected area highlighted on the map.')}</p>}
     {leagueAutomaticStrike(exchange, key) && <p>{t('Acerto automático após os golpes anteriores.', 'Automatic hit after the earlier strikes.')}</p>}
     {choices.length > 0 && !result && <label className="field">
@@ -588,6 +593,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
   const readyToWithdraw = hasExit && leagueWithdrawal(battle)
   const attackTarget = attackDoor || attackSurface || target
   const destination = attackDoor || attackSurface || (target && linkedToken(map, { type: 'creature', id: target.id }))
+  const allies = marker && destination && !attackSurface && !attackDoor ? gmAttackFlank(map, heroes, marker, destination) : []
+  const exposed = marker && gmFlankers(map, marker, heroes)
   const shotBlock = marker && weapon && destination
     ? leagueShotBlock(attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain,
       marker, destination, selectedWeapon?.thrown ? null : weapon.rangeFeet, !!attackSurface?.spellIce) : undefined
@@ -724,6 +731,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
         }
       }} />
     <div className="league-combat-layout">
+
       <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={heroes} outdoors={!inRoom}
         selected={marker?.id}
         movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
@@ -811,6 +819,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls" aria-label={t('Ações do herói', 'Hero actions')}>
+          {exposed && <FlankNote names={exposed.map(p => map.enemies.find(e => e.id === p.enemyId)?.name || p.name || '#' + p.id)}
+            protected={!gmFlankVulnerable(heroes.find(h => h.id === hero.id))} />}
           {reaction !== undefined ? <h3>{second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
             : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : living.length === 1 ? <h3 className="league-active-hero">{hero.name}</h3>
             : <label className="field league-active-hero">{t('Herói', 'Hero')}
@@ -894,7 +904,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
               <option value="slash">{t('Corte', 'Slash')}</option>
             </select></label>
           </div>}
-          {canAttack && canAttack.pending?.kind === 'weapon' && canAttack.pending.attack.flanked && <p className="quiet">{t('Flanqueado · Vulnerável · +2 de dano', 'Flanked · Vulnerable · +2 damage')}</p>}
+          <FlankNote names={allies.map(p=>heroes.find(h=>h.id===p.heroId)?.name||p.name||'#'+p.id)}/>
           {held !== 'move' && (supply || reason) && <p className="quiet" role="status" id="league-attack-status">
             {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
           </p>}

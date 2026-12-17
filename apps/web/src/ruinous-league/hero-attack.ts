@@ -10,7 +10,7 @@ import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-acti
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
-import { gmOpposingTokens } from '@vagabond/domain/gm-size'
+import { gmFlankers, gmOpposingTokens } from '@vagabond/domain/gm-size'
 import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
@@ -105,6 +105,7 @@ export function leagueShotBlock(terrain: GmEncounter, actor: GmToken, target: Gm
   return inRange ? 'blocked' : 'range'
 }
 
+
 function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true, flanked?: true) {
   const { choices } = hero
   const sheet = deriveCharacter(choices)
@@ -139,7 +140,10 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const conditions: readonly GmCondition[] = foe.conditions
   const favor = Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
-  const hinder = Number(active.has('vulnerable') || conditions.includes('invisible'))
+  const subject = actor.size ? actor : { ...actor, size: sheet.ancestry?.size === 'Pequeno' ? 'small' as const : 'medium' as const }
+  const exposed = !sheet.countPerk('situational-awareness') && !attack.properties.some(p => p.id === 'cleave' && p.active)
+    && gmFlankers(encounter, subject, []).length > 0
+  const hinder = Number(exposed || active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
     + Number(beyondNear && !attack.notes.some(({ id }) => id === 'knife-juggler'))
 

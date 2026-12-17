@@ -1,3 +1,4 @@
+import {gmBattleFlanks,gmFlankVulnerable} from './gm-size'
 import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
 import { handMagic, type HandMagic } from './weapon-magic'
 import { gmDruidDamageTypes } from './gm-druid'
@@ -40,6 +41,7 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
   kind: 'hero' | 'object' | 'marker'
   movementMode?: 'fly' | 'glide' | 'swim' | 'walk'
   door?: 'open'
+  flank?: {by:number[]; protected?:true}
   remains?: RemainsPlate
   sprite?: { portrait: Portrait; imbuements?: HandMagic; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number }
   east?: boolean
@@ -187,6 +189,19 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       ...(!remains && health && { health }),
     }]
   })
+  if (settings.conditions && !hex && !encounter.tacticalOff) {
+    // Rebuild using disclosed participants only. Never publish a private
+    // flanker, its direction, or the fact that an undisclosed pair exists.
+    const shown = new Map(tokens.map((t) => [t.id, t]))
+    const visible = encounter.tokens.filter((t) => shown.has(t.id) && t.kind !== 'object')
+    const flanks = gmBattleFlanks({ ...encounter, tokens: visible }, heroes)
+    for (const t of visible) {
+      const by = flanks.get(t.id)
+      if (!by || !gmMarkerSharesConditions(t)) continue
+      const hero = t.heroId === undefined ? undefined : heroById.get(t.heroId)
+      shown.get(t.id)!.flank = { by: by.map((p) => p.id), ...(!gmFlankVulnerable(hero) && { protected: true }) }
+    }
+  }
   const { columns, rows, underlay, gridStyle } = encounter
   return {
     language,
@@ -302,6 +317,9 @@ function validPublicTokens(tokens: unknown) {
   return Array.isArray(tokens) && tokens.length <= gmLimits.tokens && tokens.every((token) => record(token) &&
       nonNegativeInteger(token.id) && point(token) && typeof token.label === 'boolean' &&
       (token.kind === 'hero' || token.kind === 'marker' || token.kind === 'object') &&
+      (token.flank===undefined||record(token.flank)&&Array.isArray(token.flank.by)&&token.flank.by.length>=2&&token.flank.by.length<=tokens.length&&
+        (token.flank.protected===undefined||token.flank.protected===true)&&new Set(token.flank.by).size===token.flank.by.length&&
+        token.flank.by.every((id:unknown)=>nonNegativeInteger(id)&&id!==token.id&&tokens.some(t=>record(t)&&t.id===id&&t.kind!=='object'&&!t.remains))) &&
       (token.movementMode===undefined||token.sprite!==undefined&&['fly','glide','swim','walk'].some(mode=>mode===token.movementMode)) &&
       (token.remains === undefined || token.kind === 'marker' && remainsPlates.some(p => p === token.remains)
         && token.sprite === undefined && token.health === undefined && token.facing === undefined) &&

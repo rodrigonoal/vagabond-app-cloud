@@ -204,7 +204,10 @@ export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonl
   const enemy = encounter.enemies.find(({ id }) => id === enemyId)
   if (!enemy || action.id !== draft.action) return
   const target = gmMatchingRecipient(gmResolutionRecipients(encounter, heroes, enemyId), draft.target)
-  if (!target || draft.flankingBonus && (!target.token || !gmFlankers(encounter, target.token, heroes).length)) return
+  if (!target) return
+  // Resolve against current positions, including drafts opened before a move.
+  const flank = gmIsAttack(action) && !!target.token && gmFlankers(encounter, target.token, heroes).length > 0
+  draft = { ...draft, flankingBonus: flank || undefined }
   const preview = gmResolutionPreview(draft, action, enemy, target)
   if (!preview.outcome || preview.damage === undefined || preview.needsSecondary) return
   const { outcome: confirmedOutcome, damage: confirmedDamage, condition: confirmedCondition, rules } = preview

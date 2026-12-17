@@ -3475,6 +3475,9 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
     }
   }
   await expect(attackButton).toBeEnabled()
+  // Bento stands next to opponents 1, 4 and 5. Vulnerable hinders his first attack.
+  await expect(actions.locator('.gm-flank-note').first()).toContainText('Flanqueado · Vulnerável')
+  await expect(grid.locator('[data-flank="16"] i')).toHaveCount(3)
   await actions.getByRole('checkbox', { name: /Punhos de ferro/ }).check()
   await attackButton.click()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle.pending.attack.request))
@@ -3486,6 +3489,8 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect(after.encounter.acted.heroIds).toEqual([1])
+  expect(after.lastAttack).toMatchObject({ mark: 'failed', strike: { hero: 1, hit: false } })
+  expect(after.checkMarks).toEqual(['failed'])
   const bento = roster.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Selecionar Bento' }) })
   await expect(bento).toContainText('0 Ações')
   if (testInstalledLeague) {
@@ -3598,7 +3603,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   await expect(grid).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: info.outputPath('proxima-sala.png'), animations: 'disabled', fullPage: true })
-  expect((await readParty()).expedition).toMatchObject({ marks: [], treasureValue: 5 * coin.gold })
+  expect((await readParty()).expedition).toMatchObject({ marks: ['failed'], treasureValue: 5 * coin.gold })
   expect((await storedBattle()).encounter.enemies).toHaveLength(2)
   const contact = page.getByRole('region', { name: 'Reação', exact: true })
   await expect(contact).toContainText('Desconfiada')
