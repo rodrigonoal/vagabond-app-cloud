@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import { Dices, RotateCcw } from 'lucide-react'
@@ -11,6 +11,7 @@ import {
   tailPalette,
 } from '@vagabond/domain/appearance'
 import type { Appearance, Color, Origin } from '@vagabond/domain/appearance'
+import type { Portrait } from '@vagabond/domain/sprite'
 import { useT } from '../sheet/language'
 import type { SheetProps } from '../sheet/PeopleSheet'
 import { hasTrim } from './miniature'
@@ -285,7 +286,15 @@ const categories = {
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
 type Category = keyof typeof categories
 
-export function AppearanceEditor({ state, sheet, change }: SheetProps) {
+// Pass primitive props so React can skip painting unchanged option canvases.
+type SampleProps = Appearance & Pick<Portrait, 'ancestry' | 'gender' | 'element' | 'right' | 'left' | 'both'> & { field: keyof Appearance }
+const LookSample = memo(function LookSample({ field, ancestry, gender, element, right, left, both, ...appearance }: SampleProps) {
+  return <span className="look-sample" data-crop={field}>
+    <Sprite sample={field} portrait={{ ancestry, gender, element, right, left, both, appearance }} />
+  </span>
+})
+
+export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { east?: boolean }) {
   const t = useT()
   const { options, id } = catalog(state)
   const appearance = normalizeAppearance(state)
@@ -338,7 +347,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
     <div className="look-editor" data-ancestry={sheet.sprite.ancestry}>
       <div className="look-preview">
         <div className="look-stage">
-          <Sprite portrait={{ ...sheet.sprite, appearance }} />
+          <Sprite portrait={{ ...sheet.sprite, appearance }} east={east} />
         </div>
         <div className="look-actions">
           <button type="button" onClick={shuffle}>
@@ -421,6 +430,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     [field]: value,
                   }
                   const name = optionName(value)
+                  const pressed = (field === 'secondaryColor' ? selected : appearance[field]) === value
                   const color =
                     value === 'ivory'
                       ? '#ffd5a0'
@@ -432,31 +442,20 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     <button
                       type="button"
                       key={value}
-                      aria-pressed={(field === 'secondaryColor' ? selected : appearance[field]) === value}
+                      aria-pressed={pressed}
                       title={name}
                       aria-label={name}
-                      onClick={() => change({ appearance: { ...appearance, [field]: value } })}
+                      onClick={() => { if (!pressed) change({ appearance: { ...appearance, [field]: value } }) }}
                     >
                       {field === 'tailStyle' ? name : color ? (
                         <i style={{ backgroundColor: color }} />
                       ) : (
-                        <span className="look-sample" data-crop={field}>
-                          <Sprite
-                            sample={field}
-                            portrait={{
-                              ancestry: state.ancestry,
-                              gender: state.gender,
-                              element: sheet.sprite.element,
-                              // Harpy heads, markings and clothing have separate flying and standing plates.
-                              ...(id === 'harpy' && {
-                                right: sheet.sprite.right,
-                                left: sheet.sprite.left,
-                                both: sheet.sprite.both,
-                              }),
-                              appearance: next,
-                            }}
-                          />
-                        </span>
+                        <LookSample {...next} field={field} ancestry={state.ancestry} gender={state.gender}
+                          element={sheet.sprite.element}
+                          // Harpy samples have separate flying and standing plates.
+                          {...(id === 'harpy' && {
+                            right: sheet.sprite.right, left: sheet.sprite.left, both: sheet.sprite.both,
+                          })} />
                       )}
                     </button>
                   )
@@ -466,6 +465,7 @@ export function AppearanceEditor({ state, sheet, change }: SheetProps) {
                     type="button"
                     aria-pressed={!appearance[field]}
                     onClick={() => {
+                      if (!appearance[field]) return
                       const original = { ...appearance }
                       delete original[field]
                       change({ appearance: original })

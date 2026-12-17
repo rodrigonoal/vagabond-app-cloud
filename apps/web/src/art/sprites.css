@@ -228,7 +228,60 @@
   .look-actions button { min-height: 2.75rem; }
   .look-tabs .MuiTab-root { font-size: .88rem; }
 }
+@media (max-width: 39rem) and (max-height: 48rem) {
+  .look-preview { padding-block: .1rem; }
+  .look-stage { height: 6rem; }
+  .look-actions { gap: .25rem; }
+}
+@media (32rem < width <= 44rem) and (height < 28rem) {
+  .look-editor { grid-template-columns: 10rem minmax(0, 1fr); }
+  .look-preview { padding: .35rem; }
+  .look-stage { height: auto; }
+}
+
+/* Fingers need a stable target even on the shortest screens. Only the choices scroll. */
+@media (pointer: coarse) and (max-width: 70rem) {
+  [data-color-mode=dark] .look-preview {
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ink) 18%, var(--paper)), var(--recess));
+  }
+  [data-color-mode=dark] .look-row button:has(.look-sample) {
+    background: color-mix(in srgb, var(--ink) 18%, var(--recess));
+  }
+  .look-actions button, .look-tabs .MuiTab-root { min-height: 44px; }
+  .look-options { padding: .5rem 7px; gap: .5rem; }
+  .look-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    gap: 3px;
+    align-items: stretch;
+  }
+  .look-row strong { grid-column: 1 / -1; line-height: 1.2; }
+  .look-row button, .look-row button:has(.look-sample) {
+    width: 100%;
+    min-width: 44px;
+    min-height: 44px;
+    aspect-ratio: auto;
+  }
+  .look-row:has(.look-sample) { grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); }
+  .look-row[data-field=outfit] { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); }
+  .look-row[data-field=tailStyle] { grid-template-columns: repeat(2, 1fr); }
+  .look-row[data-field=tailStyle] button,
+  .look-row:is([data-field=trimColor], [data-field=wingColor]) button:last-child { width: 100%; }
+  .look-row[data-field=trimColor] button:last-child { grid-column: span 2; }
+  .look-row[data-field=wingColor] button:last-child { grid-column: span 3; }
+  .look-row [aria-pressed=true]:has(.look-sample) { box-shadow: inset 0 -3px var(--ink), 0 0 0 1px var(--ink); }
+  @container (width >= 23rem) and (width < 32rem) {
+    .look-options[data-category=head] { gap: .4rem; }
+  }
+  @container (width >= 32rem) {
+    .look-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1rem; }
+    .look-row[data-field=outfit] { grid-column: 1 / -1; }
+    .look-row[data-field=dye] { grid-column: 1; grid-row: 2; }
+  }
+}
+
 /* Size the densest panels against the space left after the preview and dialog actions. */
+@media not ((pointer: coarse) and (max-width: 70rem)) {
 @container (height < 28rem) or ((height < 32rem) and (width <= 36rem)) {
   .look-options { gap: .5rem; padding: .5rem .75rem; }
   .look-row {
@@ -364,16 +417,6 @@
 @media (max-height: 44rem) {
   .look-tabs .MuiTab-root { min-height: 2.5rem; }
 }
-@media (max-width: 39rem) and (max-height: 48rem) {
-  .look-preview { padding-block: .1rem; }
-  .look-stage { height: 6rem; }
-  .look-actions { gap: .25rem; }
-}
-@media (32rem < width <= 44rem) and (height < 28rem) {
-  .look-editor { grid-template-columns: 10rem minmax(0, 1fr); }
-  .look-preview { padding: .35rem; }
-  .look-stage { height: auto; }
-}
 .look-options:has([data-field=tailStyle]) { row-gap: .5rem; padding-block: .6rem; }
 .look-row[data-field=tailStyle] {
   flex-wrap: nowrap;
@@ -398,6 +441,7 @@
 @container (height < 17rem) and (width > 25rem) {
   .look-options:has([data-field=tailStyle]) .look-row[data-field=hornShape] { grid-row: 1 / span 2; --samples: 3; }
   .look-options:has([data-field=tailStyle]) .look-row[data-field=hornColor] { grid-row: 3; }
+}
 }
 .reference-card-title .pixel-sprite { width: calc(2.5rem * var(--portrait-span, 1)); vertical-align: middle; margin-right: .4rem; }
 .gm-profile-reader > .pixel-sprite { float: right; width: calc(6rem * var(--portrait-span, 1)); margin-inline-start: .5rem; }

@@ -214,7 +214,7 @@
 .gm-marker-tools > .gm-turn-bar { margin: 0; }
 .gm-turn-bar strong, .gm-shot-key button { overflow-wrap: anywhere; max-width: 100%; }
 .gm-workspace[data-compact] .gm-turn-bar { gap: .25rem .4rem; }
-.gm-workspace[data-compact] .gm-turn-bar .gm-button { min-height: 2.4rem; }
+.gm-workspace[data-compact] .gm-turn-bar .gm-button { min-height: 44px; }
 .gm-workspace[data-compact] .gm-turn-balance meter { width: 3rem; }
 .gm-turn-bar .gm-button { min-height: 1.8rem; font-size: inherit; padding: .2rem .48rem; }
 .gm-turn-bar .gm-button[aria-pressed=true] { color: var(--paper); background: var(--ink); }
@@ -333,11 +333,6 @@
   .gm-workspace:not([data-compact]) .gm-map-actions .gm-discoveries-button { order: 1; }
   .gm-workspace:not([data-compact]) .gm-map-actions::after { content: ''; flex-basis: 100%; }
   .gm-desk .gm-map-footer { font-size: .8rem; }
-}
-@media (width < 23rem) {
-  .gm-compact-bar .gm-time > div { gap: .1rem; padding: 0; }
-  .gm-compact-bar .gm-time strong { position: absolute; clip-path: inset(50%); }
-  .gm-compact-bar .gm-compact-toggle svg { display: none; }
 }
 @media (pointer: coarse) {
   .gm-workspace .gm-map-actions .gm-button, .gm-workspace .gm-marker-tools .icon-action { min-height: 44px; min-width: 44px; }

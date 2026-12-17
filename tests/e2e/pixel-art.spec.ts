@@ -434,6 +434,57 @@ for (const ancestry of ['centaur', 'dwarf', 'draken', 'fiend', 'orc']) {
   })
 }
 
+test.describe('touch miniature editor', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+  test('keeps touch choices reachable and supports undo, redo and preview-only flipping', async ({ page }) => {
+    await page.goto('/#ficha')
+    await chooseCatalog(page, 'ancestry', 'draken')
+    await page.getByRole('button', { name: 'Adicionar retrato' }).tap()
+    const dialog = page.getByRole('dialog')
+    const preview = dialog.locator('.look-preview canvas')
+    const save = dialog.getByRole('button', { name: 'Salvar retrato' })
+    const undo = dialog.getByRole('button', { name: 'Desfazer alteração' })
+    const redo = dialog.getByRole('button', { name: 'Refazer alteração' })
+    const original = await raster(preview)
+    for (const [width, height] of [[320, 568], [568, 320], [640, 360], [844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height })
+      for (const name of ['Cabeça', 'Roupa', 'Detalhes']) {
+        await dialog.getByRole('tab', { name }).tap()
+        await expect(preview).toBeInViewport({ ratio: 1 })
+        await expect(save).toBeInViewport({ ratio: 1 })
+        const panel = dialog.getByRole('tabpanel', { name })
+        expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+        expect(await dialog.locator('button:visible').evaluateAll(buttons => buttons
+          .filter(button => button.getBoundingClientRect().width < 44 || button.getBoundingClientRect().height < 44)
+          .map(button => button.outerHTML.slice(0, 100)))).toEqual([])
+      }
+    }
+    await dialog.getByTitle('Sem cauda').tap()
+    const edited = await raster(preview)
+    expect(edited).not.toEqual(original)
+    await dialog.getByRole('button', { name: 'Sortear' }).tap()
+    await undo.tap()
+    expect(await raster(preview)).toEqual(edited)
+    await undo.tap()
+    expect(await raster(preview)).toEqual(original)
+    await expect(save).toBeDisabled()
+    await redo.tap()
+    expect(await raster(preview)).toEqual(edited)
+    await dialog.getByRole('button', { name: 'Restaurar padrão' }).tap()
+    await expect(redo).toBeDisabled()
+    expect(await raster(preview)).toEqual(original)
+    await undo.tap()
+    await dialog.getByRole('button', { name: 'Inverter prévia' }).tap()
+    expect(await raster(preview)).not.toEqual(edited)
+    await save.tap()
+    await expect(dialog).toBeHidden()
+    await page.getByRole('button', { name: 'Adicionar retrato' }).tap()
+    expect(await raster(preview)).toEqual(edited)
+    await expect(undo).toBeDisabled()
+  })
+})
+
 test('only miniature choices scroll on a very short screen and keyboard tabs keep the draft', async ({ page }) => {
   await page.goto('/#ficha')
   await chooseCatalog(page, 'ancestry', 'dwarf')

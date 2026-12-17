@@ -550,6 +550,16 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       onClick={() => editEncounter(board => ({ ...gmTrackTurns(board, !encounter.trackTurns), time: { ...board.time, round: session.time.round } }), true, t('Contar turno', 'Track turn'))}>
       {t('Contar turno', 'Track turn')}</button>
   )
+  const undoButton = <HelperText text={undo?.label ?? t('Desfazer', 'Undo')}><button type="button" className="gm-button gm-header-icon"
+    aria-label={t('Desfazer', 'Undo')} disabled={!undo} onClick={() => {
+      if (!undo) return
+      dispatch({ undo }); setNotice('')
+    }}><Undo2 size={18} aria-hidden="true" /></button></HelperText>
+  const generateButton = <button type="button" className="gm-button gm-generate" disabled={!canCreateEncounter} aria-haspopup="dialog"
+    aria-label={t('Gerar encontro tático', 'Generate tactical encounter')}
+    onClick={() => setGenerateEncounter(true)}>
+    <Plus size={16} aria-hidden="true" />{t('Gerar encontro', 'Generate encounter')}
+  </button>
   const syncSeverity = sync === 'failed' ? 'error'
     : sync === 'conflict' || sync === 'maps-unavailable' || sync === 'quota' ? 'warning' : undefined
   const syncStatus = cloud && <>
@@ -594,6 +604,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       <h1 className="sr-only">{t('Mesa do Mestre', 'GM Table')}</h1>
       <GmTime time={session.time} units={['round']} adjust={adjustTime} />
       {trackTurn}
+      {undoButton}
       <button type="button" className="gm-button gm-compact-toggle" aria-controls="gm-table-tools"
         aria-label={t('Ferramentas da mesa', 'Table tools')}
         aria-expanded={tableToolsOpen} onClick={() => setTableToolsOpen(!tableToolsOpen)}>
@@ -605,20 +616,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       {!compact && <h1>{t('Mesa do Mestre', 'GM Table')}</h1>}
       <div className="gm-actions-row">
         <button type="button" className="gm-button" onClick={() => openLookup()}><Search size={16} aria-hidden="true" />{t('Buscar', 'Search')}</button>
-        <HelperText text={undo?.label ?? t('Desfazer', 'Undo')}><button type="button" className="gm-button gm-header-icon"
-          aria-label={t('Desfazer', 'Undo')} disabled={!undo} onClick={() => {
-          if (!undo) return
-          dispatch({ undo }); setNotice('')
-        }}><Undo2 size={16} aria-hidden="true" /></button></HelperText>
+        {!compact && undoButton}
         <HelperText text={redo?.label ?? t('Refazer', 'Redo')}><button type="button" className="gm-button gm-header-icon"
           aria-label={t('Refazer', 'Redo')} disabled={!redo} onClick={() => {
           if (redo) { dispatch({ redo }); setNotice('') }
         }}><Redo2 size={16} aria-hidden="true" /></button></HelperText>
-        <button type="button" className="gm-button gm-generate" disabled={!canCreateEncounter} aria-haspopup="dialog"
-          aria-label={t('Gerar encontro tático', 'Generate tactical encounter')}
-          onClick={() => setGenerateEncounter(true)}>
-          <Plus size={16} aria-hidden="true" />{t('Gerar encontro', 'Generate encounter')}
-        </button>
+        {generateButton}
         <GmPresentationControls presentation={presentation} />
         <HelperText text={t('Backup da mesa', 'Table backup')}><button type="button" className="gm-button gm-header-icon" disabled={backupExporting} onClick={() => void download()}
           aria-label={t('Backup da mesa', 'Table backup')}><Download size={16} aria-hidden="true" /></button></HelperText>
@@ -696,6 +699,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       {syncSeverity ? <Alert severity={syncSeverity} role="none">{syncStatus}</Alert> : syncStatus}
     </div>}
     <GmEncounterPanels round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
+        emptyAction={!tableToolsOpen && generateButton}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
         canUseForce={(hero) => gmCanUseForceOfNature(hero, session)}
@@ -883,10 +887,11 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
   </div>
 }
 
-function GmEncounterPanels({ round, nextRound, encounter, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
+function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
   listShared, account, confirmResolution, renderHeroSheet, canUseForce, changeDruidForm }: {
   round: number; nextRound: () => void
+  emptyAction: ReactNode
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
   sessionXp: GmRosterXp
   saveUnderlay: SaveUnderlay
@@ -1167,6 +1172,7 @@ function GmEncounterPanels({ round, nextRound, encounter, heroes, edit, sessionX
         sizedParticipants placementFootprint={pendingFootprint}
         turnBar={assistance && tacticalMap && turnBar}
         inlineTurn={!track && !!selectedToken && !selectedToken.movement?.enabled}
+        emptyAction={emptyAction}
         movementCells={movementCells}
         rangeCells={showRange ? actionField?.cells : undefined}
         blockedCells={showRange ? actionField?.blockedCells : undefined}
@@ -1180,6 +1186,7 @@ function GmEncounterPanels({ round, nextRound, encounter, heroes, edit, sessionX
         mapLibrary={mapLibrary} mapAssetInUse={mapAssetInUse} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
         onViewChange={onViewChange} onCameraChange={onCameraChange} onAreaPreview={shareMapPreview} onInspect={(token) => {
           if (token) inspectMarker(token)
+          else setShowInspector(false)
         }}
         cancelPlacement={() => setPlacement(undefined)} onPlace={(x, y) => {
           if (!placement) return

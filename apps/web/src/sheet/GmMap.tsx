@@ -102,7 +102,7 @@ type MapTool = typeof mapTools[number]
 type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' | 'enemy-area' | 'search' | 'trap-clue' | 'antimagic' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview,
-  turnBar, inlineTurn, movementCells, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
+  turnBar, inlineTurn, emptyAction, movementCells, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
   highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
@@ -115,6 +115,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
   turnBar?: React.ReactNode
   inlineTurn?: boolean
+  emptyAction?: React.ReactNode
   blockedCells?: readonly Square[]; coverCells?: readonly Square[]
   rangeCells?: readonly Square[]; rangeTargets?: ReadonlySet<number>
   mapLibrary?: GmMapAsset[]; mapAssetInUse?: (id: string) => boolean; renameMapAsset?: (id: string, name: string) => void
@@ -177,6 +178,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [expanded, setExpanded] = useState(false)
   const compact = useMediaQuery(gmCompactQuery) && sizedParticipants
   const footerSwitch = useMediaQuery('(max-width: 29rem)') && compact
+  const shortScreen = useMediaQuery('(max-height: 32rem)') && compact && !previewOnly
+  const discoveriesInMenu = useMediaQuery('(max-width: 40rem)') && (footerSwitch || shortScreen)
   const [mapToolsOpen, setMapToolsOpen] = useState(false)
   const mapToolsToggle = useRef<HTMLButtonElement>(null)
   // The compact toolbar can wrap when the map gains more controls.
@@ -323,6 +326,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }
   const clearOverlay = () => { setOrigin(undefined); setEnd(undefined) }
   const changeTool = (next: MapTool) => {
+    if (compact && next !== 'move' && !targeting && !onMeasureDestination) onInspect?.()
     setInspectMode(false)
     setLightTool(false)
     pan.current = undefined
@@ -1002,15 +1006,37 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       onClick={() => setShowFinds(!showFinds)}>{t('Descobertas', 'Discoveries')}</button>
   const environmentControls = supportsDiorama && !encounter.underlay &&
     <GroundControls coverage={coverage} setCoverage={setCoverage} board={encounter} edit={edit} overlay={elevationOverlay} setOverlay={setElevationOverlay} jump={jump} setJump={setJump} diorama={diorama}/>
+  const mapScale = <span>{hex ? t(`Jornada · ${distance(settings.hexKm)} por hex`, `Travel · ${distance(settings.hexKm)} per hex`) : english ? '5 ft / square' : '2 m / quadrado'}</span>
+  const mapLegend =
+    <GmMapLegend tokens={encounter.tokens} geometry={encounter} hasAreas={!!areas.length && !hex} openType={(type) => {
+      if (shortScreen) setMapToolsOpen(false)
+      if (type === 'area' && areas.length) {
+        const first = areas[0]
+        const point = gmAreaInspectionPoint(first, encounter)
+        setInspection({ point, id: 'area:' + first.id })
+        return
+      }
+      const token = encounter.tokens.find((item) => gmMapSemantic(item) === type)
+      if (token) inspectPoint(gmFootprintCells(token, hex)[0], token)
+      else {
+        const points = Array.from({ length: encounter.columns * encounter.rows }, (_, index) =>
+          ({ x: index % encounter.columns, y: Math.floor(index / encounter.columns) }))
+        const point = points.find((at) => !mapItemsAt(encounter.tokens, at, hex).some((item) => item.terrain))
+        setInspection({ point: point ?? { x: 0, y: 0 } })
+      }
+    }} />
   const expandLabel = expanded ? t('Recolher mapa', 'Collapse map') : t('Ampliar mapa', 'Expand map')
   const backgroundLabel = t('Imagem de fundo', 'Map background')
-  const setupControls = <>
+  const expandButton =
     <HelperText text={expandLabel}><button type="button" className="gm-button" aria-label={expandLabel}
-      aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
+      aria-pressed={expanded} onClick={() => { setExpanded(!expanded); setMapToolsOpen(false) }}>
       {expanded ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+      {compact && !expanded && expandLabel}
     </button></HelperText>
+  const setupControls = <>
+    {(!compact || !expanded) && expandButton}
     <HelperText text={backgroundLabel}><button type="button" className="gm-button" aria-haspopup="dialog"
-      aria-label={backgroundLabel} onClick={() => setUnderlayOpen(true)}><Image size={16} aria-hidden="true" /></button></HelperText>
+      aria-label={backgroundLabel} onClick={() => setUnderlayOpen(true)}><Image size={16} aria-hidden="true" />{compact && backgroundLabel}</button></HelperText>
   </>
   const labelOptions = <details className="gm-map-label-options">
     <summary>{t('Rótulos do mapa', 'Map labels')}</summary>
@@ -1037,6 +1063,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }} duplicate={duplicateArea} remove={removeArea} />
   // Reuse the marker strip so switching tools keeps the map and its camera in place.
   const toolHint = sizedParticipants && !previewOnly && !lightTool && (tool !== 'move' || inspectMode)
+  const placingOnPhone = compact && !previewOnly && (placement || moving)
+  const clearPlacement = () => { cancelPlacement(); setMovingArea(undefined); clearOverlay(); setMessage('') }
   const help = <p className="gm-map-help" id={helpId} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{lightTool ? '' : (inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
       : targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
       : moving ? t(`Escolha o destino de ${moving.name}.`, `Choose a destination for ${moving.name}.`)
@@ -1081,15 +1109,25 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!previewOnly && <HelperText text={t('Inspecionar célula ou elemento', 'Inspect a cell or element')}>
           <button type="button" className="gm-button" aria-label={t('Inspecionar mapa', 'Inspect map')} aria-pressed={inspectMode}
             onClick={() => {
+              if (compact) setMapToolsOpen(false)
               if (inspectMode) { setInspectMode(false); setLightTool(false); setInspection(undefined) }
-              else { changeTool('move'); setInspectMode(true) }
+              else { changeTool('move'); setInspectMode(true); if (compact) onInspect?.() }
             }}><Search size={16} aria-hidden="true" /></button>
         </HelperText>}
         {previewOnly && <HelperText text={label.pan}>
           <button type="button" className="gm-button" aria-label={label.pan} aria-pressed={tool === 'pan'}
             onClick={() => changeTool(tool === 'pan' ? 'move' : 'pan')}><Hand size={16} aria-hidden="true" /></button>
         </HelperText>}
-        {!footerSwitch && discoveriesButton}
+        {!discoveriesInMenu && discoveriesButton}
+        {compact && !previewOnly && (expanded ? expandButton : !mapToolsOpen && (['pan', 'ruler'] as const).map(item => {
+          const Icon = toolIcons[item]
+          const pressed = tool === item && !inspectMode && !placement && !moving
+          return <button key={item} type="button" className="gm-button" data-quick-tool={item}
+            aria-label={label[item]} aria-pressed={pressed} onClick={() => {
+              setMapToolsOpen(false)
+              changeTool(pressed ? 'move' : item)
+            }}><Icon size={18} aria-hidden="true" /></button>
+        }))}
         {!previewOnly && !compact && environmentControls && <details className="gm-environment">
           <summary className="gm-button" title={t('Iluminação e elevação', 'Lighting and elevation')}>
             {t('Ambiente', 'Environment')}
@@ -1104,11 +1142,6 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </div>
     </div>
     {!previewOnly && <div className="gm-map-navigation" id={compact ? 'gm-map-tool-panel' : undefined} hidden={compact && !mapToolsOpen}>
-    {compact && <div className="gm-map-setup">{setupControls}{footerSwitch && discoveriesButton}
-    {environmentControls}
-    </div>}
-    {compact && labelOptions}
-    {compact && savedAreas}
     <div className="gm-map-tools" role="group" aria-label={t('Ferramentas do mapa', 'Map tools')}>
       {[tools.slice(0, 3), tools.slice(3)].filter((group) => group.length > 0).map((group) =>
         <div className="gm-map-tool-group" key={group[0]}>{group.map((item) => {
@@ -1117,7 +1150,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           aria-pressed={!lightTool && !placement && !moving && tool === item}
           aria-keyshortcuts={item === 'move' ? 'M' : item === 'pan' ? 'P' : item === 'ruler' ? 'R' : undefined}
           onClick={() => { changeTool(item); if (compact) { setMapToolsOpen(false); mapToolsToggle.current?.focus() } }}>
-          <Icon size={16} aria-hidden="true" /></button></HelperText>
+          <Icon size={16} aria-hidden="true" />{compact && label[item]}</button></HelperText>
         })}</div>)}
       <div className="gm-map-tool-group">
       {!hex&&!encounter.underlay&&<HelperText text={t('Fonte de luz','Light source')}><button type="button" className="gm-button"
@@ -1126,26 +1159,27 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           changeTool('move')
           setInspection(undefined)
           if(!lightTool){ setLightTool(true);setInspectMode(true);pickLight(undefined);setMapToolsOpen(false) }
-        }}><Lightbulb size={16} aria-hidden="true"/></button></HelperText>}
+        }}><Lightbulb size={16} aria-hidden="true"/>{compact && t('Luz', 'Light')}</button></HelperText>}
       <HelperText text={t('Selecionar em grupo', 'Select as a group')}><button className="gm-button" type="button"
         aria-label={t('Seleção em grupo', 'Group selection')} aria-pressed={groupMode} onClick={() => {
-          changeTool('move'); setGroupMode(!groupMode)
-        }}><SquareDashedMousePointer size={16} aria-hidden="true" /></button></HelperText>
+          changeTool('move'); setGroupMode(!groupMode); setMapToolsOpen(false)
+        }}><SquareDashedMousePointer size={16} aria-hidden="true" />{compact && t('Grupo', 'Group')}</button></HelperText>
       {!hex && <HelperText text={t('Objetos do mapa', 'Map objects')}>
         <button type="button" className="gm-button" aria-label={t('Objetos do mapa', 'Map objects')}
           disabled={targeting || encounter.tokens.length >= gmLimits.tokens} onClick={() => setCatalogOpen(true)}>
           <Trees size={17} aria-hidden="true" />
+          {compact && t('Objetos', 'Objects')}
         </button>
       </HelperText>}
       <HelperText text={t('Adicionar marcador', 'Add marker')}><button type="button" className="gm-button" aria-label={t('Marcador', 'Marker')}
         disabled={encounter.tokens.length >= gmLimits.tokens} onClick={() => {
           setMessage(''); setEditor({ draft: { name: '', kind: 'object', symbol: 'box', color: 'amber', width: 1, height: 1 } })
-        }}><Plus size={16} aria-hidden="true" /></button></HelperText>
+        }}><Plus size={16} aria-hidden="true" />{compact && t('Marcador', 'Marker')}</button></HelperText>
       <HelperText text={t('Configurar grade', 'Configure grid')}><button type="button" className="gm-button" aria-label={t('Grade', 'Grid')}
-        onClick={() => { setMessage(''); setGridMode(settings.mode); setResizing(true) }}><Grid2X2 size={16} aria-hidden="true" /></button></HelperText>
-      {(origin || placement || moving) && <HelperText text={placement || moving ? t('Cancelar posicionamento', 'Cancel placement') : t('Limpar marcação', 'Clear overlay')}>
+        onClick={() => { setMessage(''); setGridMode(settings.mode); setResizing(true) }}><Grid2X2 size={16} aria-hidden="true" />{compact && t('Grade', 'Grid')}</button></HelperText>
+      {!placingOnPhone && (origin || placement || moving) && <HelperText text={placement || moving ? t('Cancelar posicionamento', 'Cancel placement') : t('Limpar marcação', 'Clear overlay')}>
         <button type="button" className="gm-button" aria-label={placement || moving ? t('Cancelar posicionamento', 'Cancel placement') : t('Limpar marcação', 'Clear overlay')}
-          onClick={() => { cancelPlacement(); setMovingArea(undefined); clearOverlay(); setMessage('') }}><X size={16} aria-hidden="true" /></button></HelperText>}
+          onClick={clearPlacement}><X size={16} aria-hidden="true" />{compact && t('Limpar', 'Clear')}</button></HelperText>}
       </div>
     </div>
     {!hex && <div className="gm-map-orientation" role="group" aria-label={t('Girar participante', 'Rotate participant')}>
@@ -1160,6 +1194,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </button></HelperText>
       <output aria-label={t('Frente', 'Facing')}>{orientation ? gmFacingLabel(gmTokenFacing(orientation), english) : '—'}</output>
     </div>}
+    {compact && <div className="gm-map-setup">{setupControls}{discoveriesInMenu && discoveriesButton}
+      {environmentControls}
+    </div>}
+    {shortScreen && <>{mapScale}{mapLegend}</>}
+    {compact && labelOptions}
+    {compact && savedAreas}
     {!sizedParticipants && cameraControls}
     </div>}
     {areaTool && <div className="gm-area-controls">
@@ -1177,7 +1217,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     {lightTool&&!hex&&!encounter.underlay&&!previewOnly&&<GmLightTool board={encounter} edit={edit} at={destination} pick={pickLight}
       name={semanticLabel} close={()=>{setLightTool(false);setInspectMode(false)}}/>}
     {(!inlineTurn || compact) && turnBar}
-    {!toolHint && help}
+    {!toolHint && !placingOnPhone && help}
     {targeting && <button className="gm-button gm-target-cancel" type="button" onClick={() => onSelect(undefined)}>
       {t('Cancelar seleção de alvo', 'Cancel targeting')}</button>}
     {!previewOnly && <TrapAlerts board={encounter} edit={edit} label={semanticLabel}
@@ -1454,7 +1494,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </div>
     </div>
     <div className="gm-map-footer">
-      <span>{hex ? t(`Jornada · ${distance(settings.hexKm)} por hex`, `Travel · ${distance(settings.hexKm)} per hex`) : english ? '5 ft / square' : '2 m / quadrado'}</span>
+      {!shortScreen && mapScale}
       {selectedIds.size > 1 && <output aria-live="polite">{t(`${selectedIds.size} marcadores selecionados`, `${selectedIds.size} markers selected`)}</output>}
       {!hex && tool === 'ruler' && origin && end && <span className="quiet">{t('Alcance de Vagabond', 'Vagabond range')}</span>}
       {tool === 'ruler' && origin && end && <output aria-label={t('Distância medida', 'Measured distance')}>
@@ -1467,22 +1507,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       {footerSwitch && viewSelector}
       {!previewOnly && !compact && savedAreas}
       {!previewOnly && !compact && labelOptions}
-      <GmMapLegend tokens={encounter.tokens} geometry={encounter} hasAreas={!!areas.length && !hex} openType={(type) => {
-        if (type === 'area' && areas.length) {
-          const first = areas[0]
-          const point = gmAreaInspectionPoint(first, encounter)
-          setInspection({ point, id: 'area:' + first.id })
-          return
-        }
-        const token = encounter.tokens.find((item) => gmMapSemantic(item) === type)
-        if (token) inspectPoint(gmFootprintCells(token, hex)[0], token)
-        else {
-          const points = Array.from({ length: encounter.columns * encounter.rows }, (_, index) =>
-            ({ x: index % encounter.columns, y: Math.floor(index / encounter.columns) }))
-          const point = points.find((at) => !mapItemsAt(encounter.tokens, at, hex).some((item) => item.terrain))
-          setInspection({ point: point ?? { x: 0, y: 0 } })
-        }
-      }} />
+      {!shortScreen && mapLegend}
     </div>
     {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} tokens={encounter.tokens} inspection={inspection} hex={hex} areas={areas}
       ground={!hex&&!encounter.underlay&&<><LightInspector key={inspection.id} cell={light.field.at(inspection.point)} token={inspected} held={heroesById.get(inspected?.heroId??-1)?.combat?.heldLights} edit={previewOnly?undefined:edit}/><GroundInspector key={inspection.point.x+','+inspection.point.y} ground={ground} columns={encounter.columns} rows={encounter.rows} point={inspection.point} edit={previewOnly?undefined:edit} lighting={encounter.lighting}/></>} onChange={setInspection}
@@ -1499,10 +1524,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       onParticipant={previewOnly ? undefined : onInspect} onLock={onLock} locked={locked} />}
     {!previewOnly && (sizedParticipants || active) && <div className="gm-marker-tools">
       {inlineTurn && !compact && turnBar}
-      {toolHint && help}
-      {!toolHint && !active && <small className="quiet">{compact ? t('Toque em um marcador para selecioná-lo.', 'Tap a marker to select it.')
-        : t('Arraste para mover. Use Shift para selecionar vários.', 'Drag to move. Hold Shift to select multiple markers.')}</small>}
-      {!toolHint && active && <>
+      {(toolHint || placingOnPhone) && help}
+      {placingOnPhone ? <button className="gm-button" type="button" aria-label={t('Cancelar posicionamento', 'Cancel placement')}
+        onClick={clearPlacement}>{t('Cancelar', 'Cancel')}</button>
+        : compact && toolHint && !inspectMode && <button className="gm-button" type="button" onClick={() => changeTool('move')}>
+          {t('Concluir', 'Done')}</button>}
+      {!toolHint && !active && !placingOnPhone && !targeting && (compact && !encounter.tokens.length
+        ? <><small className="quiet">{t('Mapa vazio', 'Empty map')}</small>{emptyAction}</>
+        : <small className="quiet">{compact ? t('Toque para selecionar ou arraste para mover.', 'Tap to select or drag to move.')
+          : t('Arraste para mover. Use Shift para selecionar vários.', 'Drag to move. Hold Shift to select multiple markers.')}</small>)}
+      {!toolHint && !placingOnPhone && active && <>
       {activeStack.length > 1 && <ChoiceField className="field" label={t('Marcadores no quadrado', 'Markers on this square')}>
         <Selection value={active.id} onChange={(selectedValue) => choose(Number(selectedValue))}>
           {activeStack.map((token) => <ChoiceOption key={token.id} value={token.id}>{semanticLabel(token)}</ChoiceOption>)}

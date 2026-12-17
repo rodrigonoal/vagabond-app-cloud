@@ -10,6 +10,27 @@
 - Na Liga, mostre fase, herói ativo e recursos juntos. Ofereça o seletor de herói somente quando houver escolha. Vincule mensagens aos controles indisponíveis e separe o fim de turno dos comandos de ação.
 - Ao revisar a interface, compare o mesmo encontro, tamanho de janela e idioma. Meça a área visível da grade antes e depois de selecionar, ajustar PV, deslocar a vista e usar a régua. Em telas pequenas confira a área coberta pelo inspetor e os alvos de toque.
 
+## Mesa e miniaturas no celular
+
+A meta desta rodada foi reduzir o número de toques na Mesa e manter a prévia da miniatura, as abas e Salvar ao alcance durante a edição. Adotamos 44 × 44 pixels CSS para os controles frequentes de toque, uma adaptação das orientações da Apple para [controles de jogos](https://developer.apple.com/design/human-interface-guidelines/game-controls) e [barras de ferramentas](https://developer.apple.com/design/human-interface-guidelines/toolbars).
+
+Comparação com `ddab6469` no Chromium com toque simulado.
+
+| Tarefa ou medida | Antes | Depois |
+| --- | --- | --- |
+| Desfazer uma alteração de PV em 390 × 844 | 2 toques | 1 toque |
+| Ativar a régua ou deslocar a vista em 390 × 844 | 2 toques | 1 toque |
+| Abrir o gerador no mapa vazio em 390 × 844 | 2 toques | 1 toque |
+| Altura da grade vazia em 568 × 320, em inglês | 62 px | 153 px |
+| Altura da grade vazia em 844 × 390, em inglês | 179 px | 223 px |
+| Amostras redesenhadas ao mudar a barba do humano em 390 × 844 | 16 | 0 |
+
+Para repetir a medição da grade, abra a Mesa vazia em inglês e consulte `clientHeight` de `.gm-map-scroll` após girar a tela. Na horizontal, procure a escala e a legenda em Ferramentas do mapa. Em larguras menores os atalhos que não cabem continuam disponíveis nesse menu.
+
+Para repetir a medição das amostras, abra a miniatura de um humano masculino com as escolhas iniciais e conte as chamadas de `clearRect` em `.look-sample canvas` ao trocar Bigode por Sem barba. A prévia principal muda nos dois casos. A contagem mede trabalho de renderização e não estima o tempo de resposta em um aparelho real.
+
+O histórico guarda até 50 alterações enquanto o editor estiver aberto. Inverter prévia muda somente a visualização. Em telas pequenas, role as opções para alcançar as últimas cores. Os testes em `gm-desk.spec.ts` e `pixel-art.spec.ts` verificam a seleção, os controles de toque, o histórico e o resultado salvo.
+
 ## Comparação com `96e2d806`
 
 Capturas do Chromium em português, com Liga descoberta e conta de mestre simulada na Mesa. A amostra usa `presentationFixture()` sem imagem de fundo e `savedCombatFixture()` na Liga. Na configuração padrão, o conteúdo da prévia varia com a semente. Os valores em pixels CSS medem a janela visível do mapa, limitada pela tela, e o excesso vertical do conteúdo da configuração sobre o espaço disponível.
