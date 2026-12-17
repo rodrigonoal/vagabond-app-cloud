@@ -30,6 +30,14 @@ Shared hero composition now returns ink bounds, traced attachment points and wea
 
 36 targeted tests and all 21 legacy Playwright cases across gm-diorama, gm-public-diorama and gm-relief passed. The native six-seed walkthrough checks both windows separately. Rare body plans, NPC variants, immersed creatures and defeated poses still need wider visual coverage.
 
+## M4 routes, occlusion and camera follow
+
+[Recorded traversal](native/travel.webm) · [Behind the table](native/behind.png) · [Player zoom](native/follow.png). Set SEEDS to 106 and run the native review with --travel. The recording uses a 4× longer animation clock for inspection. Run `node scripts/battlefield/playback.mjs` to sample frames. It is not a performance sample.
+
+Pixi samples the existing accepted route clock for the figure, hand masks, contact, shadow and row order. The existing interruption, public route validation, teleport and reduced-motion behavior remain authoritative. Motion fades crossed foreground props and resting cutaways reveal only the overlapping part. The GM drag carries a local fractional offset, while selection and placement still resolve from the canonical cells. A first recording exposed a stale frame during a viewport resize. Redrawing in the resize callback and withholding the board until its assets arrive fixed the visible strip.
+
+Chromium verified a drag stayed private until release, both torch bearers moved out and back, the player animated and settled, one actor walked 11 legal steps to a table aperture, and the player followed zoom from 1388.81 to 1745 px board width. The final canvas origin matched the viewport to within two pixels. Playback was 18.72 s at 1440 × 960. 23 projection, route and presentation tests and eight legacy Playwright cases passed. Moving floor illumination still needs interpolation. Drag and label controls remain accessible HTML.
+
 ## Next
 
-M4 covers travel, M5–7 lighting, materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.
+M5–7 cover lighting, materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.

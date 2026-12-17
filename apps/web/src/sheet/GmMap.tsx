@@ -480,7 +480,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const dx=event.clientX-current.startX-(cell.x-current.from.x)*cellSize
       const dy=event.clientY-current.startY-(cell.y-current.from.y-ground.base(dest,t)+ground.base(t,t))*cellSize*pitch
       current.handle=event.currentTarget
-      current.handle.style.translate=gmMarkerFits(encounter,{...t,...dest}) ? dx+'px '+dy+'px' : ''
+      const fits=gmMarkerFits(encounter,{...t,...dest})
+      current.handle.style.translate=fits ? dx+'px '+dy+'px' : ''
+      if(native) grid.current?.dispatchEvent(new CustomEvent('battlefield-drag',{
+        detail:{id:t.id,x:fits?dx/cellSize:0,y:fits?dy/cellSize:0}
+      }))
     }
     if (!gmHasDirection(current.lastCell ?? current.from, cell)) return
     current.lastCell = cell
@@ -491,6 +495,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const current = drag.current
     if (!current || current.pointer !== event.pointerId) return
     current.handle?.style.removeProperty('translate')
+    if(native && current.handle)grid.current?.dispatchEvent(new CustomEvent('battlefield-drag',{
+      detail:{id:current.id,x:0,y:0,end:true}
+    }))
     drag.current = undefined
     setPreview(undefined)
     if (cancelled || !current.moved) return

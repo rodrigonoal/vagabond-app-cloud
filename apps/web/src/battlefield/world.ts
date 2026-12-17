@@ -1,3 +1,4 @@
+import { Movement, type Trip } from './motion'
 import { Actors } from './actors'
 import { actorBounds } from './scene'
 import { Plates, type Plate } from './plates'
@@ -13,6 +14,15 @@ export class World {
   private renderer = new WebGLRenderer()
   private root = new Container({isRenderGroup:true})
   private ground = new Container()
+  private movement=new Movement()
+  private dragOffset?:{id:number;x:number;y:number;end?:boolean}
+  private drag=(event:Event)=>{
+    this.dragOffset=(event as CustomEvent).detail
+    this.invalidate()
+  }
+  private travel=(event:Event)=>{
+    this.movement.add((event as CustomEvent<Trip>).detail)
+  }
   private actors = new Actors()
   private pieces = new Plates()
   private revision=0
@@ -20,7 +30,12 @@ export class World {
   private textures = new Textures()
   private board:HTMLElement
   private viewport:HTMLElement
-  private resize = new ResizeObserver(()=>this.invalidate())
+  private resize = new ResizeObserver(()=>{
+    // ResizeObserver runs before paint. Waiting another frame here exposes
+    // a strip of the board while the player follows a GM zoom.
+    cancelAnimationFrame(this.frame)
+    this.draw()
+  })
   private frame = 0
   private stopped = false
   private scene?:BattlefieldScene
@@ -42,6 +57,8 @@ export class World {
   async start() {
     await this.renderer.init({canvas:this.canvas,backgroundAlpha:0,autoDensity:true,antialias:false,
       resolution:Math.min(devicePixelRatio,2),width:1,height:1})
+    this.board.addEventListener('battlefield-drag',this.drag)
+    this.board.addEventListener('battlefield-travel',this.travel)
     this.viewport.addEventListener('scroll',this.invalidate)
     this.canvas.addEventListener('webglcontextlost',this.loss)
     this.canvas.addEventListener('webglcontextrestored',this.restore)
@@ -83,9 +100,9 @@ export class World {
       this.textures.sweep()
       this.canvas.dataset.battlefield='ready'
       this.canvas.dataset.uploads=String(this.textures.uploads)
+      this.canvas.dataset.apertures=String(plates.filter(p=>p.art.startsWith('opening/')).length)
       this.invalidate()
     }).catch(this.failed)
-    this.invalidate()
   }
 
   private async floor({surface,columns,rows,pitch}:BattlefieldScene,key:string,base?:Promise<import("pixi.js").Texture>) {
@@ -116,9 +133,11 @@ export class World {
   // gestures. Only the visible area needs a framebuffer, even at 250%.
   private invalidate = ()=>{
     if(this.frame || this.stopped || this.lost)return
-    this.frame=requestAnimationFrame(()=>{
+    this.frame=requestAnimationFrame(this.draw)
+  }
+  private draw=()=>{
       this.frame=0
-      if(!this.scene || this.lost)return
+      if(!this.scene || this.lost || this.stopped)return
       try {
         const view=this.viewport.getBoundingClientRect()
         const board=this.board.getBoundingClientRect()
@@ -134,17 +153,29 @@ export class World {
         this.root.position.set(x,y)
         this.root.scale.set(cell)
         this.lines(this.scene,cell)
+        const offsets=this.movement.sample()
+        if(this.dragOffset){
+          const {id,x,y,end}=this.dragOffset
+          offsets.set(id,{x,y,row:0,depth:0,direction:0,progress:end?1:0})
+          if(end)this.dragOffset=undefined
+        }
+        this.pieces.travel(offsets,this.scene)
         this.renderer.render(this.root)
+        if(this.movement.moving){
+          this.canvas.dataset.moving=[...offsets.keys()].join(',')
+          this.invalidate()
+        }else if(this.canvas.dataset.moving)delete this.canvas.dataset.moving
         this.canvas.dataset.draws=String(++this.draws)
         this.canvas.dataset.textureBytes=String(this.textures.bytes)
       } catch(error) { this.failed(error) }
-    })
   }
 
   destroy() {
     actorBounds.delete(this.board)
     this.stopped=true
     cancelAnimationFrame(this.frame)
+    this.board.removeEventListener('battlefield-drag',this.drag)
+    this.board.removeEventListener('battlefield-travel',this.travel)
     this.viewport.removeEventListener('scroll',this.invalidate)
     this.canvas.removeEventListener('webglcontextlost',this.loss)
     this.canvas.removeEventListener('webglcontextrestored',this.restore)

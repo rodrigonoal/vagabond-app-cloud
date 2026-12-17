@@ -1,3 +1,5 @@
+import type { Motion } from './motion'
+import type { BattlefieldScene } from './scene'
 import { Sprite, Texture, Container } from 'pixi.js'
 import type { Textures } from './textures'
 
@@ -16,7 +18,42 @@ export function paint(width:number,height:number) {
 }
 
 export class Plates extends Container {
-  private sprites=new Map<string, {art:string;sprite:Sprite}>()
+  private sprites=new Map<string, {art:string;sprite:Sprite;plate:Plate}>()
+  private fading=new Set<Sprite>()
+
+  travel(offsets:Map<number,Motion>,scene:BattlefieldScene) {
+    for(const [id,m] of offsets){
+      const look=scene.appearances.get(id)
+      const mirror=m.progress<1 && m.direction!==0 && (m.direction>0)!==!!look?.east && !scene.placement.poses.get(id)?.long
+      for(const {sprite,plate:p} of this.sprites.values()){
+        const actor=p.key==='actor'+id||p.key.startsWith('actor'+id+'/')
+        if(!actor&&p.key!=='sole'+id&&p.key!=='cast'+id)continue
+        sprite.position.set(p.x+m.x,p.y+m.y+(actor?m.depth:0))
+        if(actor){
+          sprite.zIndex=p.z+2*m.y/scene.pitch
+          sprite.scale.x=Math.abs(sprite.scale.x)*(mirror?-1:1)
+          sprite.anchor.x=mirror?1-(p.ax??0):p.ax??0
+        }
+      }
+    }
+    if(!offsets.size&&!this.fading.size)return
+    for(const {sprite,plate:p} of this.sprites.values()){
+      if(!p.key.startsWith('prop')||p.z<2)continue
+      if(this.fading.delete(sprite))sprite.alpha=p.alpha??1
+      for(const [id,m] of offsets){
+        if(m.progress>=1)continue
+        const box=this.sprites.get('actor'+id)
+        if(!box||box.sprite.zIndex>=p.z)continue
+        const other=box.sprite
+        const dx=Math.abs(other.x-p.x)
+        const dy=p.y-other.y
+        if(dy<-.08||dy>sprite.height+.25||dx>p.w/2+.24)continue
+        const strength=Math.min(1,Math.max(0,(p.w/2+.24-dx)*4),Math.max(0,(sprite.height+.25-dy)*4))
+        sprite.alpha=Math.min(sprite.alpha,1-.66*strength)
+        this.fading.add(sprite)
+      }
+    }
+  }
   constructor() {
     super({sortableChildren:true})
   }
@@ -28,7 +65,7 @@ export class Plates extends Container {
       keep.add(p.key)
       const current=this.sprites.get(p.key)
       const sprite=current?.sprite ?? this.addChild(new Sprite(Texture.EMPTY))
-      const item={art:p.art,sprite}
+      const item={art:p.art,sprite,plate:p}
       this.sprites.set(p.key,item)
       const update=(texture:Texture)=>{
         if(this.destroyed || this.sprites.get(p.key)!==item)return

@@ -589,3 +589,4 @@
   border-color: transparent;
   margin-block-start: 2px;
 }
+.gm-grid:has(> canvas[data-battlefield="loading"]) { opacity:0; }

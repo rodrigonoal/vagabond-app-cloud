@@ -219,6 +219,8 @@ export function useTravel(
           options,
         ),
       ]
+      if(marker.hasAttribute('data-world-actor'))
+        node.dispatchEvent(new CustomEvent('battlefield-travel',{detail:{id:t.id,samples,animation:animations[0]}}))
       for (const aura of node.querySelectorAll<HTMLElement>('[data-aura="' + t.id + '"]')) {
         // Attach a live pulse to the carrier's legal path, including bends.
         const first = translations[0]

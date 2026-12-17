@@ -1,3 +1,4 @@
+import { sampleRoute } from '../apps/web/src/battlefield/motion'
 import { describe, expect, it } from 'vitest'
 import { project, unproject, zoomAt } from '../apps/web/src/battlefield/projection'
 import { gmCellAt } from '@vagabond/domain/gm-grid'
@@ -12,4 +13,15 @@ describe('battlefield camera',()=>{
     expect(project(result,anchor).x).toBeCloseTo(pointer.x)
     expect(project(result,anchor).y).toBeCloseTo(pointer.y)
   })
+})
+
+it('follows validated corners and projected height without cutting across a wall',()=>{
+  const steps=[
+    {x:-1,y:-.58,row:2,time:0,depth:0,lip:0,offset:0},
+    {x:0,y:-.58,row:2,time:135,depth:0,lip:0,offset:.5},
+    {x:0,y:0,row:3,time:270,depth:.17,lip:0,offset:1},
+  ]
+  expect(sampleRoute(steps,.25)).toMatchObject({x:-.5,y:-.58,direction:1})
+  expect(sampleRoute(steps,.75)).toMatchObject({x:0,y:-.29,depth:-.085,row:2.5})
+  expect(sampleRoute(steps,1)).toMatchObject({x:0,y:0,depth:0})
 })

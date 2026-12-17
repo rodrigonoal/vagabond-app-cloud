@@ -5,6 +5,7 @@ import { gmStorageKey } from '@vagabond/domain/gm-table'
 import { fixture } from './fixture'
 
 const url = process.env.URL ?? 'http://127.0.0.1:5221'
+const motion=process.argv.includes('--travel')
 const native = process.argv.includes('--native')
 const out = 'docs/pixi/' + (native ? 'native' : 'legacy')
 await mkdir(out, { recursive:true })
@@ -13,7 +14,7 @@ try {
   for(const seed of (process.env.SEEDS ?? '7,19,32,49,81,106').split(',').map(Number)) {
     const west=process.argv.includes('--west')
     const f = fixture(seed,false,west)
-    const context = await browser.newContext({ viewport:{width:1440,height:960},hasTouch:true })
+    const context = await browser.newContext({ ...(motion?{recordVideo:{dir:'test-results/travel',size:{width:1440,height:960}}}:{}),viewport:{width:1440,height:960},hasTouch:true })
     context.on('page',p=>p.on('pageerror', e=>console.error(e.message)).on('console',m=>{if(m.type()==='error'||m.text().includes('Battlefield unavailable'))console.error(m.text().slice(0,200))}))
     await context.addInitScript({content:'window.__name = fn => fn'})
     await context.addInitScript(entries=>{
@@ -41,6 +42,78 @@ try {
       await page.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))})
       await page.waitForTimeout(500)
       await page.screenshot({path:out+'/'+(west?'west-':'')+seed+'-'+name+'.png'})
+    }
+    if(native && motion){
+      const actor=(page:typeof gm,id:number)=>page.locator('.gm-grid > [data-token="'+id+'"]')
+      const canvas=player.locator('canvas[data-battlefield]')
+      const wait=async(id:number,p:{x:number;y:number})=>{
+        await expect(actor(player,id)).toHaveAttribute('data-x',String(p.x))
+        await expect(actor(player,id)).toHaveAttribute('data-y',String(p.y))
+      }
+      for(const page of [gm,player])await page.evaluate(()=>{
+        document.documentElement.style.setProperty('--gm-tempo','4')
+      })
+      const first=f.paths[0]
+      const handle=actor(gm,first.id)
+      await handle.scrollIntoViewIfNeeded()
+      const box=(await handle.boundingBox())!
+      const size=await gm.locator('.gm-grid[data-diorama]').first().evaluate(e=>parseFloat((e as HTMLElement).style.getPropertyValue('--gm-cell')))
+      const x=box.x+box.width/2,y=box.y+box.height/2
+      await gm.mouse.move(x,y)
+      await gm.mouse.down()
+      await gm.mouse.move(x+size*(first.to.x-first.x),y+.58*size*(first.to.y-first.y),{steps:7})
+      await expect.poll(async()=>{const p=(await handle.boundingBox())!;return Math.hypot(p.x-box.x,p.y-box.y)}).toBeGreaterThan(size*.4)
+      await expect(handle).toHaveAttribute('data-x',String(first.x))
+      await expect(handle).toHaveAttribute('data-y',String(first.y))
+      await wait(first.id,first)
+      await gm.mouse.up()
+      await wait(first.id,first.to)
+      await handle.press(first.reverse)
+      await wait(first.id,first)
+      await player.waitForTimeout(600)
+      for(const path of f.paths){
+        await actor(gm,path.id).press(path.key)
+        await wait(path.id,path.to)
+        await expect(canvas).toHaveAttribute('data-moving',String(path.id))
+        await expect(canvas).not.toHaveAttribute('data-moving',/./)
+        await actor(gm,path.id).press(path.reverse)
+        await wait(path.id,path)
+        await player.waitForTimeout(600)
+      }
+      const torch=actor(gm,f.paths[0].id)
+      await torch.press('Enter')
+      if(!f.foregroundSteps.length)throw Error('Missing legal approach')
+      for(const step of f.foregroundSteps) {
+        await torch.press(step.key)
+        await wait(f.paths[0].id,step)
+        await player.waitForTimeout(340)
+      }
+      await expect(canvas).not.toHaveAttribute('data-moving',/./)
+      await expect.poll(async()=>Number(await canvas.getAttribute('data-apertures'))).toBeGreaterThan(0)
+      await player.screenshot({path:out+'/behind.png'})
+      const visibility=gm.locator('summary[aria-label="Visibilidade da apresentação"]')
+      await visibility.click()
+      await gm.getByRole('checkbox',{name:'Acompanhar a câmera do mestre'}).check()
+      await expect(player.locator('.gm-public-viewport')).toHaveAttribute('data-follow','true')
+      await visibility.click()
+      const scale=()=>player.locator('.gm-public-map').evaluate(e=>e.getBoundingClientRect().width)
+      const width=await scale()
+      await button('Aumentar zoom').press('Enter')
+      await button('Aumentar zoom').press('Enter')
+      await expect.poll(scale).toBeGreaterThan(width*1.03)
+      await player.waitForTimeout(500)
+      const delta=await canvas.evaluate(c=>{
+        const board=c.closest('.gm-public-viewport')!.getBoundingClientRect()
+        const frame=c.getBoundingClientRect()
+        return Math.max(Math.abs(frame.x-board.x),Math.abs(frame.y-board.y))
+      })
+      expect(delta).toBeLessThan(2)
+      await player.screenshot({path:out+'/follow.png'})
+      const video=player.video()
+      console.log({steps:f.foregroundSteps.length,scale:await scale(),width})
+      await context.close()
+      await video?.saveAs(out+'/travel.webm')
+      continue
     }
     if(native && seed===32 && !west){
       const canvas=gm.locator('canvas[data-battlefield]')
