@@ -8,8 +8,8 @@
     "percentOver48": 0.92
   },
   "32-gm": {
-    "meanChannelDelta": 1.57,
-    "percentOver48": 0.9
+    "meanChannelDelta": 1.58,
+    "percentOver48": 0.91
   },
   "49-gm": {
     "meanChannelDelta": 1.96,
@@ -20,8 +20,8 @@
     "percentOver48": 1.02
   },
   "106-gm": {
-    "meanChannelDelta": 1.72,
-    "percentOver48": 0.76
+    "meanChannelDelta": 1.67,
+    "percentOver48": 0.72
   },
   "7-player": {
     "meanChannelDelta": 4.25,
@@ -32,8 +32,8 @@
     "percentOver48": 1.02
   },
   "32-player": {
-    "meanChannelDelta": 3.97,
-    "percentOver48": 1.19
+    "meanChannelDelta": 4.18,
+    "percentOver48": 1.39
   },
   "49-player": {
     "meanChannelDelta": 4.23,

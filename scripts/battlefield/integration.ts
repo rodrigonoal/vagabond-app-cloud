@@ -119,9 +119,11 @@ try {
   await fallback.setViewportSize({ width: 390, height: 900 })
   await fallback.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext
-    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-      return type.includes('webgl') ? null : get.call(this, type, ...args)
-    }
+    HTMLCanvasElement.prototype.getContext = new Proxy(get, {
+      apply(fn, canvas, args) {
+        return args[0].includes('webgl') ? null : Reflect.apply(fn, canvas, args)
+      },
+    })
   })
   await fallback.goto(url + '/liga-ruinosa/index.html?local=1')
   await fallback.locator('.gm-grid canvas.pixel-sprite').first().waitFor()

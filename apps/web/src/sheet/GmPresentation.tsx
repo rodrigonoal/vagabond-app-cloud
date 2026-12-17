@@ -60,13 +60,18 @@ function positionPublicLabels(map: HTMLElement) {
     const canvas = actor && marker.querySelector('canvas')
     // A long vertical base can be much taller than its sideways sprite.
     // Keep the name and bar with the visible figure after a turn.
-    const bounds = !nativeBoxes?.has(Number(marker.dataset.token)) ? marker.getBoundingClientRect() : undefined
     const native=nativeBoxes?.get(Number(marker.dataset.token))
-    const box=native?{left:0,top:0,width:native.width*cell,height:native.height*cell}:canvas ? canvas.getBoundingClientRect() : bounds!
+    if(native) return {
+      originX: compact?0:marker.offsetLeft,originY:compact?0:marker.offsetTop,
+      left:native.x*cell,top:native.y*cell,width:native.width*cell,height:native.height*cell,
+      compact,actor,label,labelWidth:compact?0:label?.offsetWidth??0,labelHeight:compact?0:label?.offsetHeight??0,
+    }
+    const bounds=marker.getBoundingClientRect()
+    const box=canvas ? canvas.getBoundingClientRect() : bounds
     return {
       originX: marker.offsetLeft, originY: marker.offsetTop,
-      left: native?native.x*cell:marker.offsetLeft + box.left - bounds!.left,
-      top: native?native.y*cell:marker.offsetTop + box.top - bounds!.top,
+      left: marker.offsetLeft + box.left - bounds.left,
+      top: marker.offsetTop + box.top - bounds.top,
       width: box.width, height: box.height,
       compact, actor, label, labelWidth: label?.offsetWidth ?? 0, labelHeight: label?.offsetHeight ?? 0,
     }
@@ -323,8 +328,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, piece, clearance, gutter, contacts, panes, bodies, placement:layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
-  const appearances=useMemo(()=>new Map(drawing.filter(t=>t.sprite||t.remains).map(({id,sprite,remains,east,facing,health})=>
-    [id,{sprite,remains,east,facing,health:health?.fraction}])),[drawing])
+  // Geometry can be shared across health-only presentation patches.
+  // Restorative effects still need the latest authorized health fraction.
+  const appearances=useMemo(()=>new Map(scene.tokens.filter(t=>t.sprite||t.remains).map(({id,sprite,remains,east,facing,health})=>
+    [id,{sprite,remains,east,facing,health:health?.fraction}])),[scene.tokens])
   const crowded=!!native && appearances.size>=20
   const threats=useMemo(()=>publicThreats(drawing),[drawing])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
@@ -336,7 +343,6 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useLayoutEffect(() => {
     const element = map.current
     if (!element) return
-    positionPublicLabels(element)
     const refresh=()=>positionPublicLabels(element)
     element.addEventListener('battlefield-actors',refresh)
     const observer = new ResizeObserver(refresh)
@@ -349,7 +355,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     })
     loaded.observe(element,{childList:true,subtree:true})
     return () => { observer.disconnect();loaded.disconnect();element.removeEventListener('battlefield-actors',refresh) }
-  }, [cell, scene.tokens, pitch, inspection?.id])
+  }, [scene.tokens, !!native])
+  useLayoutEffect(()=>{
+    if(map.current)positionPublicLabels(map.current)
+  }, [cell, scene.tokens, pitch, inspection?.id, !!native])
   useEffect(() => {
     if (!viewport.current) return
     const observer = new ResizeObserver(([entry]) => setViewportSize({ width: entry.contentRect.width, height: entry.contentRect.height }))

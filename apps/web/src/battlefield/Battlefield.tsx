@@ -4,44 +4,64 @@ import type { BattlefieldScene } from './scene'
 import type { World } from './world'
 
 export function wantsBattlefield() {
-  if(typeof location==='undefined')return false
-  const mode=new URLSearchParams(location.search).get('battlefield')
-  return mode ? mode==='pixi' : import.meta.env.MODE==='pixi'
+  if (typeof location === 'undefined') return false
+  const mode = new URLSearchParams(location.search).get('battlefield')
+  return mode ? mode === 'pixi' : import.meta.env.MODE === 'pixi'
 }
 
-export function Battlefield({scene,failed}:{scene:BattlefieldScene;failed:()=>void}) {
+export function Battlefield({ scene, failed }: { scene: BattlefieldScene; failed: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const world = useRef<World>(undefined)
   const latest = useRef(scene)
-  useLayoutEffect(()=>{
-    latest.current=scene
-    world.current?.sync(scene)
-  },[scene])
-  useLayoutEffect(()=>{
-    let closed = false
-    const node = canvas.current!
-    const fallback = (error:unknown)=>{
-      if(closed)return
-      console.warn('Battlefield unavailable',error)
+  useLayoutEffect(() => {
+    latest.current = scene
+    try {
+      world.current?.sync(scene)
+    } catch (error) {
+      console.warn('Battlefield update failed', error)
       failed()
     }
-    void import('./world').then(async ({World})=>{
-      if(closed)return
-      const next = new World(node,fallback)
-      await next.start()
-      if(closed) { next.destroy(); return }
-      world.current=next
-      next.sync(latest.current)
-    }).catch(fallback)
-    return ()=>{ closed=true;world.current?.destroy();world.current=undefined }
-  },[failed])
-  return <canvas aria-hidden="true" ref={canvas} data-battlefield="loading"
-    style={{position:'absolute',pointerEvents:'none',zIndex:-4,maxWidth:'none'}}/>
+  }, [scene, failed])
+  useLayoutEffect(() => {
+    let closed = false
+    const node = canvas.current!
+    const fallback = (error: unknown) => {
+      if (closed) return
+      console.warn('Battlefield unavailable', error)
+      failed()
+    }
+    void import('./world')
+      .then(async ({ World }) => {
+        if (closed) return
+        const next = new World(node, fallback)
+        await next.start()
+        if (closed) {
+          next.destroy()
+          return
+        }
+        world.current = next
+        next.sync(latest.current)
+      })
+      .catch(fallback)
+    return () => {
+      closed = true
+      world.current?.destroy()
+      world.current = undefined
+    }
+  }, [failed])
+  return (
+    <canvas
+      aria-hidden="true"
+      ref={canvas}
+      data-battlefield="loading"
+      style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', zIndex: -4, maxWidth: 'none' }}
+    />
+  )
 }
 
-export function useBattlefield(enabled:boolean) {
-  const [unavailable,fail] = useState(false)
-  const [failed] = useState(()=>()=>fail(true))
-  if(!enabled || unavailable || !wantsBattlefield())return
-  return (scene:BattlefieldScene):ReactNode=><Battlefield scene={scene} failed={failed}/>
+export function useBattlefield(enabled: boolean) {
+  const [unavailable, fail] = useState(false)
+  const [failed] = useState(() => () => fail(true))
+  if (!enabled || unavailable || !wantsBattlefield()) return
+  return (scene: BattlefieldScene): ReactNode => <Battlefield scene={scene} failed={failed} />
 }

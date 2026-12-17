@@ -1,16 +1,16 @@
 import type { PublicToken } from '@vagabond/domain/gm-presentation'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 
-export type Appearance={
-  health?:number|null
-  sprite?:PublicToken['sprite']
-  remains?:PublicToken['remains']
-  east?:boolean
-  facing?:GmFacing
+export type Appearance = {
+  health?: number | null
+  sprite?: PublicToken['sprite']
+  remains?: PublicToken['remains']
+  east?: boolean
+  facing?: GmFacing
 }
 
-export type ActorBox={x:number;y:number;width:number;height:number}
-export const actorBounds=new WeakMap<HTMLElement,Map<number,ActorBox>>()
+export type ActorBox = { x: number; y: number; width: number; height: number }
+export const actorBounds = new WeakMap<HTMLElement, Map<number, ActorBox>>()
 import type { useSceneArt } from '../sheet/GmSceneArt'
 import type { useIllumination } from '../sheet/GmLighting'
 import type { GmLighting } from '@vagabond/domain/gm-relief'
@@ -18,19 +18,19 @@ import type { GmSurface } from '@vagabond/domain/gm-table'
 
 // Only data supplied by this view. The public adapter never fetches a GM encounter.
 export type BattlefieldScene = {
-  columns:number
-  rows:number
-  pitch:number
-  background?:import('@vagabond/domain/gm-presentation').GmPublicScene['background']
-  surface?:GmSurface
-  surroundings?:import('../sheet/gm-diorama-backdrop').Surroundings
-  exterior:Parameters<typeof import('../sheet/GmMasonry').masonryLayout>[0]
-  appearances:Map<number,Appearance>
-  placement:ReturnType<typeof useSceneArt>['placement']
-  contacts:ReturnType<typeof useSceneArt>['contacts']
-  panes:ReturnType<typeof useSceneArt>['panes']
-  light:ReturnType<typeof useIllumination>
-  lighting?:GmLighting
-  guides:import('./tactical').Guides
-  lines?:{color?:string; opacity?:number}
+  columns: number
+  rows: number
+  pitch: number
+  background?: import('@vagabond/domain/gm-presentation').GmPublicScene['background']
+  surface?: GmSurface
+  surroundings?: import('../sheet/gm-diorama-backdrop').Surroundings
+  exterior: Parameters<typeof import('../sheet/GmMasonry').masonryLayout>[0]
+  appearances: Map<number, Appearance>
+  placement: ReturnType<typeof useSceneArt>['placement']
+  contacts: ReturnType<typeof useSceneArt>['contacts']
+  panes: ReturnType<typeof useSceneArt>['panes']
+  light: ReturnType<typeof useIllumination>
+  lighting?: GmLighting
+  guides: import('./tactical').Guides
+  lines?: { color?: string; opacity?: number }
 }

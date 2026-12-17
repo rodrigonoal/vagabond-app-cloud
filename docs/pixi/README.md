@@ -4,6 +4,8 @@ Work only on `migration/pixijs-hd2d`. Based on full-stack 99d5b319 and its illus
 
 Use Node 24 and `npm ci`, then `npm run dev:pixi -- --host 127.0.0.1 --port 5221`. Open [/mesa-local/gm?battlefield=pixi](http://127.0.0.1:5221/mesa-local/gm?battlefield=pixi) and select Diorama. This mode defaults to Pixi for square dioramas. Use `?battlefield=legacy` for fallback. The standard dev and build commands retain legacy by default. The GM opens the matching player backend. Use `node --import tsx scripts/battlefield/review.ts` for the six legacy fixtures and append `--native` for the migration. Screenshots are evidence only. They are never loaded by the application.
 
+See the [ownership and resource guide](architecture.md) for the scene boundary, invalidation and extension points.
+
 ## M1 camera and textures
 
 One lazy WebGL renderer per board, one retained world, no Pixi ticker. The native canvas draws the base material and grid. Scroll and pinch use the existing accessible controls. The view-sized buffer follows the scroll region and Pixi applies the origin and cell scale. Floor depth is 0.58. Coordinate inversion precedes the existing relief and grid picking. The player starts from the public projection. Context restore requests a draw. Unmount releases the scene and its private texture cache. WebGL initialization errors return to the independent legacy view.
@@ -36,7 +38,7 @@ Shared hero composition now returns ink bounds, traced attachment points and wea
 
 Pixi samples the existing accepted route clock for the figure, hand masks, contact, shadow and row order. The existing interruption, public route validation, teleport and reduced-motion behavior remain authoritative. Motion fades crossed foreground props and resting cutaways reveal only the overlapping part. The GM drag carries a local fractional offset, while selection and placement still resolve from the canonical cells. A first recording exposed a stale frame during a viewport resize. Redrawing in the resize callback and withholding the board until its assets arrive fixed the visible strip.
 
-Chromium verified a drag stayed private until release, both torch bearers moved out and back, the player animated and settled, one actor walked 11 legal steps to a table aperture, and the player followed zoom from 1388.81 to 1745 px board width. The final canvas origin matched the viewport to within two pixels. Playback was 18.72 s at 1440 × 960. 23 projection, route and presentation tests and eight legacy Playwright cases passed. Moving floor illumination still needs interpolation. Drag and label controls remain accessible HTML.
+Chromium verified a drag stayed private until release, both torch bearers moved out and back, the player animated and settled, one actor walked 11 legal steps to a table aperture, and the player followed zoom from 1388.81 to 1745 px board width. The final canvas origin matched the viewport to within two pixels. The refreshed playback is 16.76 s at 1440 × 960. 23 projection, route and presentation tests and eight legacy Playwright cases passed. Moving floor illumination still needs interpolation. Drag and label controls remain accessible HTML.
 
 ## M5 environmental lighting
 
@@ -44,7 +46,7 @@ Chromium verified a drag stayed private until release, both torch bearers moved 
 
 A native WebGL mesh blends premultiplied samples before applying the field to the floor. A single step reuses the previous and current cached fields. Longer trips use at most six interpolation intervals. This preserves static occlusion and elevation at the endpoints and avoids a new image upload per display frame. The existing optical field, ray visibility, colored sources, reflective material response and directional cast functions are shared. Tactical light coverage stays authoritative in the domain.
 
-The three levels and the door cycle produced four unique field builds and four simultaneous sources. Sampled resident texture size after the sequence was 1,927,268 bytes, excluding renderer targets, drivers and decoded CPU images. The mean RGB channel differences were 3.18–4.05. 32 focused tests, TypeScript, both window paths and another movement recording passed. Interpolated casts still use the destination orientation. Simultaneous trips use one clock for the field, so staggered starts can diverge from hand positions. Ice receivers remain for M9.
+The three levels and the door cycle produced four unique field builds and four simultaneous sources. Sampled resident texture size after the sequence was 1,927,268 bytes, excluding renderer targets, drivers and decoded CPU images. The mean RGB channel differences were 3.18–4.05. 32 focused tests, TypeScript, both window paths and another movement recording passed. Interpolated casts still use the destination orientation. At M5 simultaneous trips used one clock for the field. The readiness pass below corrects staggered starts. Ice receivers remain for M9.
 
 ## M6 materials
 
@@ -60,7 +62,7 @@ Eleven tests passed for the inventory, selective pigment, compositor and carried
 
 Both backends use the same pigment correction, cel timing, strike placement, wave planner and wave stamps. Pixi draws pooled sprites from a shared sheet. Foreground contact is above the body, frost and acid film behind it. A targeted bolt originates at the elemental carry tip, staff or profile socket. Field contacts intersect the projected footprint. Short additive light reaches the receiving floor. A returning throw substitutes a temporary unarmed composition. Revealed health increases trigger a brief restorative accent. This is a visual approximation and could also fire on a manual correction. No new combat or network fields.
 
-16 focused tests, TypeScript, nine existing browser tests and the two-window replay passed. The manual picker excluded the private marker. Native playback created no legacy impact nodes. Native public health changes, throw synchronization through real damage resolution and line turns around multiple targets need further gameplay coverage.
+16 focused tests, TypeScript, nine existing browser tests and the two-window replay passed. The manual picker excluded the private marker. Native playback created no legacy impact nodes. The readiness pass covers public health changes. Throw synchronization through real damage resolution and line turns around multiple targets have narrower gameplay coverage.
 
 ## M8 natural terrain and contact
 
@@ -125,6 +127,16 @@ The [first phone pass](scales/phone-before.jpg) exposed extensive label collisio
 
 Review priority followed the supplied weights. The 25% identity and 20% spatial checks favored the original artwork, fixed projection and aligned furnishings. The 15% readability check rejected full crowd captions. The 15% lighting review favored restrained falloff with sharp silhouettes. The 10% reuse check favored one renderer and one public projection. The remaining 15% is assessed by the performance run. These are qualitative decisions, with no synthetic aggregate score. Five public diorama browser regressions and type checking passed after the caption changes.
 
+## Phase VI reconciliation and regression checks
+
+The retained plate registry now skips unchanged bindings as well as avoiding redundant decodes. Failed image requests can be tried again. Removal releases the temporary waterline frame and any foreground fade reference. The field clock runs until the longest remaining light-bearing trip finishes, with intermediate samples taken from each lamp's own offset and duration. Separate tests check the clocks, the positions of two carriers and the caster art. Cast directions are still computed from committed positions.
+
+A scroll and ResizeObserver notification sometimes submitted the same follow geometry twice in one frame. The first 60-actor probe recorded 270 drawing callbacks in 135 intervals. The geometry check cut the comparable follow run to 134 callbacks in 133 intervals. At DPR 1 the renderer now keeps device-pixel grid geometry across zoom changes. At higher DPR it preserves one CSS pixel. The viewport counter-translation avoids moving the canvas layout box when scrolling, and caption observers persist across zoom. The inactive board submits no frames. The migration modules and review scripts were formatted as a group.
+
+[Measured flank preview](native/flank.png) · [Health recovery](native/healing.png) · [Verified pan](native/pan.png) · [Updated recording](native/travel.webm). The new native browser regression found the public health bar was current while the healing effect saw old cached geometry. Using the latest public token health fixed it. Seven native and legacy checks passed across tests/e2e/gm-pixi.spec.ts and gm-public-diorama.spec.ts, including all four facings, healing, preview versus committed movement, hiding a cabinet and participant, and switching the GM camera during presentation. The native production-mode preview also passed its offline, loss and restoration, edit, wheel, pinch, travel and follow checks.
+
+The final broad sweep passed 1,011 tests in 45 battlefield, League and GM files. The winter example archive had the same omitted cleave flag as Northern Route. The one-line regeneration matches the fixture and passed round-trip validation. All 79 integration checks, including dependency boundaries and TypeScript, passed. These counts overlap.
+
 ## Next
 
-Phase VI native frame timing, resource behavior and follow latency.
+Final isolated measurements and readiness findings.
