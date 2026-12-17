@@ -88,6 +88,7 @@ function positionPublicLabels(map: HTMLElement) {
     const candidates = [
       [centered, marker.top + marker.height + gap],
       [centered, marker.top - height - gap],
+      ...(nativeBoxes ? [[centered, marker.top + marker.height + height + gap*2], [centered,marker.top - 2*(height+gap)]] : []),
       [marker.left + marker.width + gap, middle],
       [marker.left - width - gap, middle],
       [marker.left + marker.width, marker.top - height],
@@ -98,7 +99,10 @@ function positionPublicLabels(map: HTMLElement) {
     ].map(([left, top]) => ({
       left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height,
     }))
-    const cost = (candidate: LabelBox) => labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
+    // Native boxes include transparent bleed. Prefer centered captions over
+    // a sideways jump to avoid a few pixels of overlap with that margin.
+    const cost = (candidate: LabelBox) => (nativeBoxes ? (candidate.left-centered)**2*.2 : 0)
+      + labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
       + markerBoxes.reduce((sum, box) => sum + (box.actor ? overlap(candidate, box) * 7 : 0), 0)
     const best = candidates.map(box => ({box, score:cost(box)}))
       .reduce((a,b) => b.score < a.score ? b : a).box

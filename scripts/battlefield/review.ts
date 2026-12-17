@@ -14,7 +14,8 @@ const browser = await chromium.launch({ args:['--enable-gpu'] })
 try {
   for(const seed of (process.env.SEEDS ?? '7,19,32,49,81,106').split(',').map(Number)) {
     const west=process.argv.includes('--west')
-    const f = fixture(seed,false,west)
+    const materials=process.argv.includes('--materials')
+    const f = fixture(seed,false,west,materials)
     const context = await browser.newContext({ ...(motion?{recordVideo:{dir:'test-results/travel',size:{width:1440,height:960}}}:{}),viewport:{width:1440,height:960},hasTouch:true })
     context.on('page',p=>p.on('pageerror', e=>console.error(e.message)).on('console',m=>{if(m.type()==='error'||m.text().includes('Battlefield unavailable'))console.error(m.text().slice(0,200))}))
     await context.addInitScript({content:'window.__name = fn => fn'})
@@ -42,7 +43,7 @@ try {
       }
       await page.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))})
       await page.waitForTimeout(500)
-      if(!process.argv.includes('--lights')&&!motion)await page.screenshot({path:out+'/'+(west?'west-':'')+seed+'-'+name+'.png'})
+      if(!process.argv.includes('--lights')&&!motion)await page.screenshot({path:out+'/'+(materials?'materials-':west?'west-':'')+seed+'-'+name+'.png'})
     }
     if(process.argv.includes('--lights')){
       const canvas=player.locator('canvas[data-battlefield]')
@@ -145,7 +146,7 @@ try {
       await video?.saveAs(out+'/travel.webm')
       continue
     }
-    if(native && seed===32 && !west){
+    if(native && !materials && seed===32 && !west){
       const canvas=gm.locator('canvas[data-battlefield]')
       const before=await canvas.getAttribute('data-draws')
       await gm.waitForTimeout(1000)

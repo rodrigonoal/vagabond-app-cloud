@@ -46,6 +46,14 @@ A native WebGL mesh blends premultiplied samples before applying the field to th
 
 The three levels and the door cycle produced four unique field builds and four simultaneous sources. Sampled resident texture size after the sequence was 1,927,268 bytes, excluding renderer targets, drivers and decoded CPU images. The mean RGB channel differences were 3.18–4.05. 32 focused tests, TypeScript, both window paths and another movement recording passed. Interpolated casts still use the destination orientation. Simultaneous trips use one clock for the field, so staggered starts can diverge from hand positions. Ice receivers remain for M9.
 
+## M6 materials
+
+[Original](legacy/materials-32-player.png) · [Native](native/materials-32-player.png) · [Desk](native/materials-32-gm.png) · [326 reviewed entries](../sprite-studies/production/combat/vfx/integration/inventory.md). Run the review with SEEDS=32 and --materials. The test checks the union of reference profiles and both fit tables against the illustrated inventory. All five sheets were reviewed. Keep the existing 41 specialized finishes. Among the ordinary entries the archmage gem, blink dog trail and stone colossus runes now get a cold accent without adding a light source.
+
+Cached painted-region masks keep bright pigment independent of ambient shading. Sharp contours sit beside a faint, localized halo. Crystal facets receive no halo. Gel, water and spirit fills keep their ink and reduced contact. The two blades on Nim use independent cold and fire carry masks. We rejected shifting labels sideways to avoid small transparent margins after seeing the ghost identified under the statue. Two vertical rows now fit both names and bars.
+
+Eleven tests passed for the inventory, selective pigment, compositor and carried equipment, along with type checking and both browser windows. Static comparisons confirm the treatments at 100%. Generic tint keys remain vulnerable to palette changes.
+
 ## Next
 
-M6–7 cover materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.
+M7 combat. M8–11 environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open.

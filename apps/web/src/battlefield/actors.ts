@@ -4,7 +4,8 @@ import { monsterPlate, mountedHeight } from '../art/monster-render'
 import { nativeSize } from '../art/miniature'
 import { headroom, pixels, portraitHeight } from '../art/pixels'
 import { canGlow, weaponGlow } from '../art/weapon-light'
-import { creatureFinish, finishInk } from '../art/creature-materials'
+import { contactStrength } from '../art/creature-materials'
+import { finishMaterial } from './materials'
 import { castingTips, type ArtFit } from '../art/map-fit'
 import type { HandSurface } from '../art/light-surface'
 import remainsURL from '../assets/remains.png'
@@ -64,13 +65,6 @@ async function compose({sprite,remains,east=false,facing}:Appearance,surface?:Ha
   const {fits}=await import('../art/CreatureSprite')
   const fit=fits[id+'/'+variant]??fits[id]??{scale:.95}
   const name=monsterPlate(id,facing)??fit.key
-  const finish=(ctx:CanvasRenderingContext2D)=>{
-    const material=creatureFinish(id)
-    if(!material)return
-    const image=ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height)
-    finishInk(image,id,material.kind)
-    ctx.putImageData(image,0,0)
-  }
   if(name){
     const image=new Image()
     image.src='/miniatures/'+name+'.webp'
@@ -80,9 +74,9 @@ async function compose({sprite,remains,east=false,facing}:Appearance,surface?:Ha
       const ctx=paint(w,h)
       if(east && (name===fit.key || name.endsWith('-west')))ctx.setTransform(-1,0,0,1,w,0)
       ctx.drawImage(image,0,0)
-      finish(ctx)
+      const masks=finishMaterial(ctx,id)
       const waterline=/^(shark-|whale-|sea-serpent|electric-eel|octopus-|kraken|demon-ray)/.test(name.replace(/^facings\//,''))
-      return {canvas:ctx.canvas,fit,bounds:{left:2,top:2,right:w-2,bottom:h-2},waterline}
+      return {canvas:ctx.canvas,masks,fit,bounds:{left:2,top:2,right:w-2,bottom:h-2},waterline}
     }
   }
   const {creatureCanvas,creature}=await import('../art/creatures')
@@ -91,8 +85,8 @@ async function compose({sprite,remains,east=false,facing}:Appearance,surface?:Ha
   const brush=pixels(ctx)
   creature(brush,id)
   const bounds=brush.finish(east)
-  finish(ctx)
-  return {canvas:ctx.canvas,bounds,fit,grounded:height===portraitHeight}
+  const masks=finishMaterial(ctx,id)
+  return {canvas:ctx.canvas,masks,bounds,fit,grounded:height===portraitHeight}
 }
 
 export class Actors {
@@ -147,7 +141,7 @@ export class Actors {
       const base=anchor&&!pose?y+h*(bottom-top)/(2*canvas.height):y
       const output:Plate[]=[{key:'sole'+id,art:'contact',source:contact,smooth:true,x,y:base-(body?.depth??0),
         w:pose?Math.min(width*.96,pose.shadow*w):anchor?Math.min(width*.9,w*.76):width*.65,h:pose?.long?pose.span*.76:.14,
-        ax:.5,ay:.5,z:1,alpha:body?.flight?.3:creatureFinish(profile)?.kind==='spectral'?.35:1},actor]
+        ax:.5,ay:.5,z:1,alpha:body?.flight?.3:contactStrength(profile)},actor]
       for(const [name,mask] of masks??[]){
         const glint=String(name).endsWith('-glint')
         output.push({...actor,key:actor.key+'/'+name,art:actor.art+'/'+name,z:z+.01,tint:0xffffff,alpha:glint?.32:1,

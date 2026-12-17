@@ -14,7 +14,7 @@ import { furnishing } from '../../apps/web/src/sheet/gm-furnishing'
 
 const moves = [[1, 0, 'ArrowRight'], [-1, 0, 'ArrowLeft'], [0, 1, 'ArrowDown'], [0, -1, 'ArrowUp']] as const
 
-export function fixture(seed = 32, dense = false, west = false) {
+export function fixture(seed = 32, dense = false, west = false, materials = false) {
   const table = initialGmTable()
   const heroes = gmRepresentativeHeroes()
   heroes.forEach((hero, index) => { hero.name = ['Bran', 'Fia', 'Nim'][index] })
@@ -22,7 +22,8 @@ export function fixture(seed = 32, dense = false, west = false) {
   heroes[0].combat = { ...heroes[0].combat!, ...livingFixture('torch').hero.combat! }
   heroes[1].combat!.sprite = { ...heroes[1].combat!.sprite!, left: 'torch', both: false }
   heroes[1].combat!.heldLights = [{ id: 'torch-basic', slot: 'left' }]
-  const manual = ['bandit', 'archer', 'thug', 'gelatinous-cube', 'elemental-fire']
+  if(materials) heroes[2].combat = {...heroes[2].combat!, ...livingFixture('dual').hero.combat!}
+  const manual = ['bandit', 'archer', 'thug', 'gelatinous-cube', 'elemental-fire', ...(materials ? ['ghost','living-statue-crystal','will-o-wisp','magmot','blink-dog'] : [])]
     .map(profileId => ({ profileId, copies: 1, variant: 0 }))
   const generated = generateGmTacticalDraft({
     seed, heroes, size: 'medium', distance: 'standard', mode: 'full',
