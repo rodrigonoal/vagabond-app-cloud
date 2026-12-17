@@ -1,5 +1,7 @@
 # GM Desk environment production
 
+[Open the diorama atlas and gameplay recordings](hillclimb/index.html) · [Read the production notes and checks](hillclimb/README.md)
+
 [Generate and install offline maps](procedural/README.md) · [Compare 25 rendered dioramas](procedural/index.html) · [Laurewind reference](laurewind.md)
 
 [Titio do Doce · mapas de inverno e arquivo da Mesa](titio/README.md)
