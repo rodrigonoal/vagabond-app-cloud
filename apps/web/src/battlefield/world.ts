@@ -1,3 +1,7 @@
+import { Plates, type Plate } from './plates'
+import { reliefPlates } from './terrain'
+import { structures, furnishings } from './scenery'
+import { lightPlates } from './lighting'
 import { Container, Graphics, TilingSprite, WebGLRenderer } from 'pixi.js'
 import { washes } from '../sheet/gm-environment'
 import { Textures } from './textures'
@@ -7,6 +11,8 @@ export class World {
   private renderer = new WebGLRenderer()
   private root = new Container({isRenderGroup:true})
   private ground = new Container()
+  private pieces = new Plates()
+  private revision=0
   private grid = new Graphics()
   private textures = new Textures()
   private board:HTMLElement
@@ -27,7 +33,7 @@ export class World {
     this.failed=failed
     this.board=canvas.parentElement!
     this.viewport=canvas.closest<HTMLElement>('.gm-map-scroll,.gm-public-viewport')!
-    this.root.addChild(this.ground,this.grid)
+    this.root.addChild(this.ground,this.grid,this.pieces)
   }
 
   async start() {
@@ -44,17 +50,37 @@ export class World {
   private restore = ()=>{ this.lost=false;this.invalidate() }
 
   sync(scene:BattlefieldScene) {
+    const previous=this.scene
     this.scene=scene
-    const key=[scene.surface,scene.columns,scene.rows,scene.pitch].join('/')
-    if(key!==this.floorKey){
-      this.floorKey=key
-      void this.floor(scene,key).catch(this.failed)
+    if(previous && previous.placement===scene.placement && previous.light===scene.light &&
+      previous.lighting===scene.lighting && previous.surface===scene.surface &&
+      previous.columns===scene.columns && previous.rows===scene.rows){
+      if(previous.lines?.opacity!==scene.lines?.opacity || previous.lines?.color!==scene.lines?.color ||
+        !!previous.lines!==!!scene.lines)this.invalidate()
+      return
     }
+    const key=[scene.surface,scene.columns,scene.rows,scene.pitch].join('/')
+    const rev=++this.revision
+    const base=scene.surface ? this.textures.image(scene.surface).ready : undefined
+    const pending=key!==this.floorKey ? this.floor(scene,key,base) : undefined
+    this.floorKey=key
+    const plates:Plate[]=[]
+    reliefPlates(scene,plates)
+    structures(scene,plates)
+    furnishings(scene,plates)
+    lightPlates(scene,plates)
+    void Promise.all([pending,this.pieces.reconcile(plates,this.textures)]).then(()=>{
+      if(this.stopped || rev!==this.revision)return
+      this.textures.sweep()
+      this.canvas.dataset.battlefield='ready'
+      this.canvas.dataset.uploads=String(this.textures.uploads)
+      this.invalidate()
+    }).catch(this.failed)
     this.invalidate()
   }
 
-  private async floor({surface,columns,rows,pitch}:BattlefieldScene,key:string) {
-    const texture=surface && await this.textures.image(surface)
+  private async floor({surface,columns,rows,pitch}:BattlefieldScene,key:string,base?:Promise<import("pixi.js").Texture>) {
+    const texture=await base
     if(this.stopped || key!==this.floorKey)return
     this.ground.removeChildren().forEach(child=>child.destroy())
     if(texture && surface) {
@@ -63,7 +89,6 @@ export class World {
       this.ground.addChild(tiles)
       this.ground.addChild(new Graphics().rect(0,0,columns,rows*pitch).fill(washes[surface]))
     }
-    this.canvas.dataset.battlefield='ready'
     this.invalidate()
   }
 

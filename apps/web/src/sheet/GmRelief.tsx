@@ -112,12 +112,57 @@ function labels({ relief, at }: Ground) {
   return badges
 }
 
-export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surface }: { ground: Ground; overlay?: boolean; surface?: import('@vagabond/domain/gm-table').GmSurface }) {
+export function reliefAccess(ground: Ground,cell:GmReliefCell,dx:number,dy:number,i:number) {
+  const {at,shift,pitch}=ground
+  const { x, y } = cell
+  const next = { x: x + dx, y: y + dy }
+  const other = at(next.x, next.y)
+  // A shared edge belongs to its higher neighbour. At a pit the
+  // unrecorded grade can be higher, so the hollow owns that edge.
+  if (other && drawHeight(cell) <= drawHeight(other)) return null
+  const via = cell.trim && !other ? cell.edges?.[reliefDirections[i]] : reliefEdge(cell, other, i)
+  if (via !== 'ramp' && via !== 'stairs' && via !== 'ladder') return null
+  const a = shift(cell),
+    b = shift(next)
+  if (a === b) return null
+  const delta = Math.abs(a - b)
+  const side = dx !== 0
+  const near = dy * (a - b) > 0
+  const natural = ['earth', 'rock', 'sand', 'ice'].includes(cell.material)
+  const plate =
+    via === 'ladder'
+      ? 'stairs'
+      : via === 'stairs'
+        ? ['timber', 'bridge'].includes(cell.material)
+          ? 'stairs'
+          : 'stoneSteps'
+        : natural
+          ? cell.material === 'rock'
+            ? 'bedrock'
+            : cell.material === 'ice'
+              ? 'ice'
+              : cell.material === 'sand' ? 'sand' : 'dirt'
+          : 'gangway'
+  const interior = !side && !near && Math.min(a, b) < 0
+  const span = side ? 0.92 : (delta + (near ? 0.72 : 0.28)) * pitch
+  const width = via === 'ladder' ? 0.42 : side ? 0.72 * pitch : 0.88
+  // Upright risers have an illustrated profile. Only flat paths
+  // and the ladder rungs can pivot in the plane of the grid.
+  const profile = side && via === 'stairs'
+  const facing = -dx * Math.sign(a - b)
+  const turn = via === 'stairs' ? 0 : side ? 90 * facing : near ? 0 : 180
+  const cx = x + 0.5 + dx * 0.5
+  const cy = y + 0.5 + dy * 0.5 - (interior ? delta / 2 - 0.06 : (a + b) / 2)
+  const tilt = side ? dx * (a - b) * pitch / span : 0
+  return {x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate}
+}
+
+export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surface, guidesOnly }: { guidesOnly?:boolean; ground: Ground; overlay?: boolean; surface?: import('@vagabond/domain/gm-table').GmSurface }) {
   const { at, shift, pitch, relief } = ground
   if (!relief?.length) return null
   return (
     <>
-      <div className="gm-relief" aria-hidden="true">
+      {!guidesOnly && <div className="gm-relief" aria-hidden="true">
         {pitch !== 1 && <GmCutaway surface={surface} cells={relief} at={at} shift={shift} />}
         {relief.map((c) => {
           const { x, y, level, material } = c
@@ -180,46 +225,9 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surf
         {pitch !== 1 &&
           relief.map((cell) =>
             reliefVectors.map(([dx, dy], i) => {
-              const { x, y } = cell
-              const next = { x: x + dx, y: y + dy }
-              const other = at(next.x, next.y)
-              // A shared edge belongs to its higher neighbour. At a pit the
-              // unrecorded grade can be higher, so the hollow owns that edge.
-              if (other && drawHeight(cell) <= drawHeight(other)) return null
-              const via = cell.trim && !other ? cell.edges?.[reliefDirections[i]] : reliefEdge(cell, other, i)
-              if (via !== 'ramp' && via !== 'stairs' && via !== 'ladder') return null
-              const a = shift(cell),
-                b = shift(next)
-              if (a === b) return null
-              const delta = Math.abs(a - b)
-              const side = dx !== 0
-              const near = dy * (a - b) > 0
-              const natural = ['earth', 'rock', 'sand', 'ice'].includes(cell.material)
-              const plate =
-                via === 'ladder'
-                  ? 'stairs'
-                  : via === 'stairs'
-                    ? ['timber', 'bridge'].includes(cell.material)
-                      ? 'stairs'
-                      : 'stoneSteps'
-                    : natural
-                      ? cell.material === 'rock'
-                        ? 'bedrock'
-                        : cell.material === 'ice'
-                          ? 'ice'
-                          : cell.material === 'sand' ? 'sand' : 'dirt'
-                      : 'gangway'
-              const interior = !side && !near && Math.min(a, b) < 0
-              const span = side ? 0.92 : (delta + (near ? 0.72 : 0.28)) * pitch
-              const width = via === 'ladder' ? 0.42 : side ? 0.72 * pitch : 0.88
-              // Upright risers have an illustrated profile. Only flat paths
-              // and the ladder rungs can pivot in the plane of the grid.
-              const profile = side && via === 'stairs'
-              const facing = -dx * Math.sign(a - b)
-              const turn = via === 'stairs' ? 0 : side ? 90 * facing : near ? 0 : 180
-              const cx = x + 0.5 + dx * 0.5
-              const cy = y + 0.5 + dy * 0.5 - (interior ? delta / 2 - 0.06 : (a + b) / 2)
-              const tilt = side ? dx * (a - b) * pitch / span : 0
+              const access = reliefAccess(ground,cell,dx,dy,i)
+              if(!access)return null
+              const { x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate }=access
               return (
                 <i
                   key={x + ',' + y + ':' + i}
@@ -241,7 +249,7 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surf
               )
             }),
           )}
-      </div>
+      </div>}
       {overlay && (
         <div className="gm-elevation-overlay" aria-hidden="true">
           {labels(ground).map((c) => (

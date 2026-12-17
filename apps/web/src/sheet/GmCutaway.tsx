@@ -4,7 +4,7 @@ import { cutFace, cutFloor, paintCut, paintRise, rise, span } from './gm-cutaway
 import type { Ground } from './GmRelief'
 
 const plates = new Map<string, Promise<ImageData>>()
-function pixels(id: string) {
+export function pixels(id: string) {
   let result = plates.get(id)
   if (!result) {
     const source = new Image()
@@ -85,7 +85,7 @@ function Cut({ cells, at, shift }: Part) {
 export function paintedRelief(c: GmReliefCell) {
   return c.level < 0 || c.trim === 'dip' || ((c.level > 0 || c.trim === 'rise') && c.material !== 'bridge')
 }
-export const GmCutaway = memo(function GmCutaway({ cells, at, shift, surface }: Part) {
+export function reliefChunks(cells:Part["cells"],surface:Part["surface"]) {
   const chunks = new Map<number, GmReliefCell[]>()
   for (const c of cells)
     if (paintedRelief(c)) {
@@ -106,6 +106,11 @@ export const GmCutaway = memo(function GmCutaway({ cells, at, shift, surface }: 
                   : 'rock'
       chunks.get(id)!.push(c.material === 'gap' ? { ...c, material } : c)
     }
+  return chunks
+}
+
+export const GmCutaway = memo(function GmCutaway({ cells, at, shift, surface }: Part) {
+  const chunks = reliefChunks(cells,surface)
   return (
     <>
       {[...chunks]

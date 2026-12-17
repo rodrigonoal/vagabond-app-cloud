@@ -228,7 +228,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const supportsDiorama = !hex && (previewOnly ? !!previewProjection : sizedParticipants)
   const diorama = (previewProjection?.diorama ?? angled) && supportsDiorama
   const pitch = scenePitch(diorama)
-  const native = useBattlefield(diorama && !encounter.underlay)
+  const native = useBattlefield(diorama && !encounter.underlay && encounter.surface==='wood')
   const ground=useGround(hex||encounter.underlay?undefined:encounter.relief,pitch)
   const [elevationOverlay,setElevationOverlay]=useState(false)
   const [jump,setJump]=useState(false)
@@ -296,7 +296,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [coverage,setCoverage]=useState(false)
   const lighting = useMemo(() => encounter.lighting ?? (diorama && !encounter.underlay ? defaultGmLighting(encounter.surface) : undefined),
     [encounter.lighting, diorama, encounter.underlay, encounter.surface])
-  const { actors, clearance, gutter, floor, piece, contacts, panes, bodies } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
+  const { actors, clearance, gutter, floor, piece, contacts, panes, bodies, placement:layout } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
   const light=useIllumination(encounter.columns,encounter.rows,visualTokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,previewById,east,mapProfiles,bodies)
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
@@ -1291,7 +1291,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         data-grid-hidden={!!native || gridStyle?.visible === false} data-diorama={diorama || undefined}
         data-guides={diorama && (targeting || rangeCells?.length || movementCells?.length || placement || moving || tool !== 'move' && tool !== 'pan') ? true : undefined}
         data-surface={!hex && !encounter.underlay ? encounter.surface : undefined}
-        style={{ ...(!native && groundStyle(encounter)), '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
+        style={{ outline:native?"none":undefined, ...(!native && groundStyle(encounter)), '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
           '--gm-pitch': pitch, width: cells(size.width), height: row(size.height) } as CSSProperties}
         tabIndex={anchoredTool && tool !== 'pan' ? 0 : undefined} aria-label={t('Posicionar ferramenta na grade', 'Position tool on grid')}
         onKeyDown={(event) => {
@@ -1338,17 +1338,17 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
-        {native?.({columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
+        {native?.({placement:layout,contacts,panes,light,lighting:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
           lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:gridStyle?.opacity}})}
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
         {surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
           surface={encounter.surface} pitch={pitch} lighting={lighting} tokens={exterior} kind={surroundings}/>}
-        {!encounter.underlay && floor(encounter.columns,encounter.rows,!!surroundings)}
-        <GmReliefFloor surface={encounter.underlay?undefined:encounter.surface} ground={ground} overlay={elevationOverlay}/>
+        {!native && !encounter.underlay && floor(encounter.columns,encounter.rows,!!surroundings)}
+        <GmReliefFloor guidesOnly={!!native} surface={encounter.underlay?undefined:encounter.surface} ground={ground} overlay={elevationOverlay}/>
         {pathPreview}
         <FlankLayer threats={flank.threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:selected}/>
-        {!hex&&!encounter.underlay&&<GmLightingLayer surface={encounter.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={lighting} overlay={coverage}/>}
+        {!hex&&!encounter.underlay&&(!native||coverage)&&<GmLightingLayer guidesOnly={!!native} surface={encounter.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={lighting} overlay={coverage}/>}
         {plane(<>
         {!hex && !!concealedCells?.length && <svg className="gm-map-concealed" aria-hidden="true"
           viewBox={`0 0 ${encounter.columns} ${encounter.rows}`} preserveAspectRatio="none">
@@ -1552,7 +1552,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
                 : sprite || prop || token.surface && !hex || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
               {sprite}
               {contact && <GmContact contact={contact}/>}
-              {drawing}
+              {!native && drawing}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : previewProjection && tight && hero ? label.split(' ')[0] : label}</span>}
               {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}

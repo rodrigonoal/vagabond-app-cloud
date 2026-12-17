@@ -1,0 +1,69 @@
+import { grades, lightLayout, shadowLayout } from '../sheet/GmLighting'
+import { density, floorLightKey, paintLightFilm, type Film } from '../sheet/gm-light-film'
+import { paint, type Plate } from './plates'
+import type { BattlefieldScene } from './scene'
+
+export function lightPlates(scene:BattlefieldScene,plates:Plate[]) {
+  const {light,lighting,surface,columns,rows,pitch,panes}=scene
+  if(!lighting)return
+  const {actors,optical:field,ground}=light
+  const {lamps,windows,blooms,smooth}=lightLayout(light,lighting,panes)
+  const sun=(lighting.ambient??'lit')==='lit' && !lighting.dim?.length && ['desert','forest','snow','jungle','swamp','station'].includes(lighting.profile)
+  if(lighting.level!=='off')for(const cast of shadowLayout(light,scene.contacts,lamps,sun,lighting.level==='soft')){
+    if(!cast)continue
+    const {x,y,length,radius,source,a,opacity}=cast
+    const theta=source.angle*Math.PI/180
+    const tilt=Math.atan2(Math.sin(theta)*pitch,Math.cos(theta))
+    const stretch=Math.hypot(Math.cos(theta),Math.sin(theta)*pitch)
+    plates.push({key:'cast'+a.id,art:'cast'+lighting.profile,source:()=>{
+      const ctx=paint(96,96)
+      const gradient=ctx.createRadialGradient(17,48,1,48,48,48)
+      const color=grades[lighting.profile][2]
+      gradient.addColorStop(0,color+'ef')
+      gradient.addColorStop(.44,color+'8f')
+      gradient.addColorStop(1,color+'00')
+      ctx.fillStyle=gradient
+      ctx.fillRect(0,0,96,96)
+      return ctx.canvas
+    },x,y:y*pitch,ax:.065,ay:.5,z:-1,w:length*stretch,h:2*radius*pitch/stretch,
+      angle:tilt*180/Math.PI,alpha:opacity,smooth:true})
+  }
+  const cold=new Set<number>()
+  field.emitters.forEach((e,i)=>{
+    const host=actors.find(a=>a.id===e.carrier)
+    if(['monolith','crystal','amethyst','stormShard','orrery','starOwl'].includes(host?.scenery??'') ||
+      ['moon','torch-frigidflame','moonlit-blade'].includes(e.source.id))cold.add(i)
+  })
+  const film:Film={field,ground,lighting,surface,columns,rows,actors,cold,offsets:light.offsets,lights:light.lights,
+    windows,decorations:blooms}
+  const w=columns*density,h=rows*density
+  plates.push({key:'light',art:'film'+lighting.profile+floorLightKey(film),x:0,y:0,ay:0,z:-2,w:columns,h:rows*pitch,smooth:true,
+    source:()=>{
+      const ctx=paint(w,h)
+      if(lighting.level!=='off'){
+        const [warm,cool]=grades[lighting.profile]
+        const sky=ctx.createLinearGradient(0,0,w*.55,h)
+        sky.addColorStop(0,warm+'8f')
+        sky.addColorStop(.66,cool+'7a')
+        sky.addColorStop(1,cool+'d1')
+        ctx.globalAlpha=(lighting.level==='soft'?.68:1)*(lighting.profile==='cavern'?.54:.38)
+        ctx.fillStyle=sky
+        ctx.fillRect(0,0,w,h)
+        ctx.globalAlpha=1
+      }
+      if(smooth){
+        const local=paint(w,h)
+        const image=local.createImageData(w,h)
+        paintLightFilm(film,image.data)
+        local.putImageData(image,0,0)
+        ctx.drawImage(local.canvas,0,0)
+      } else {
+        field.cells.forEach(({condition},i)=>{
+          if(condition==='lit')return
+          ctx.fillStyle=condition==='dark'?'#090d2a96':'#20244434'
+          ctx.fillRect(i%columns*density,Math.floor(i/columns)*density,density,density)
+        })
+      }
+      return ctx.canvas
+    }})
+}

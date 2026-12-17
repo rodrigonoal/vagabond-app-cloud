@@ -14,6 +14,14 @@ The Three study informed the fixed camera and separation of public state. The ea
 
 Chromium, 1440 × 960. GM board width 628.56 → 722.83 after wheel → 1301.08 after pinch. Zero additional GM draws during one settled second. Hidden archer absent from player markers. Five projection tests through 250%, 79 integration tests and 22 quick tests passed. Narrow player labels crowd the figures and the controls overlap. Physical touch and context recovery still need verification.
 
+## M2 live furnished tavern
+
+The wooden diorama path uses retained Pixi plates for the floor, raised timber and access stairs, rugs, joined walls, windows, columns, shutters and doors, tavern signs, furniture, lamps, masks and hearth. It consumes the existing wall runs, bay selection, furniture variants, ground shifts, light reach and cast calculations. The local light film is a 12-sample-per-cell texture. User artwork and generator data remain independent of the renderer. Reconciliation owns plates by marker or wall cell. A changed texture key updates only that asset. Static camera changes skip resource work. Other surfaces and underlays keep the legacy backend until their passes are available.
+
+[GM pairs](gm.jpg) · [Player pairs](player.jpg) · [Full-frame differences](comparison.json). Each sheet shows legacy on the left and native on the right, ordered 7, 19, 32, 49, 81, 106. Same dim settings, actors, 1440 × 960 and fit. Run `node scripts/battlefield/compare.mjs` after both captures. Mean channel delta is the absolute RGB difference averaged over the entire viewport. The second measure counts pixels with mean absolute RGB difference at least 48. UI pixels dilute both, especially for GM. They are diagnostics only.
+
+Review caught the public outline crossing the walls, a tall southern cutaway, mirrored western leaf origin, bright seating, and missing cast and lamp softness. Corrected the projection and palette and retained the softer result. Plate sampling, contact gradients, window masks and wall-core texture still differ at pixel scale. Actor art and captions remain in the legacy actor layer at this checkpoint, so final foreground acceptance needs M3–4. A production-mode build and 50 targeted tests passed.
+
 ## Next
 
-M2 converts the connected structures, rugs and furnishings. The remaining layers still use their original renderers. M3–4 cover actors and travel, M5–7 lighting, materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. No artistic acceptance beyond the base plane yet.
+M3–4 cover actors and travel, M5–7 lighting, materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.

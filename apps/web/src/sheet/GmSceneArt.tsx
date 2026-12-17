@@ -222,6 +222,6 @@ export function useSceneArt(
       for (const t of furniture)
         if (variants.get(t.id)?.clutter)
           panes.push({ id: t.id, x: t.x + (t.width ?? 1) * 0.65, y: t.y + (t.height ?? 1) - 0.35, fixture: 'lantern' })
-    return { actors, clearance, gutter, piece, floor, contacts, panes, bodies }
+    return { placement:{masonry,positioned,variants,bar,focus}, actors, clearance, gutter, piece, floor, contacts, panes, bodies }
   }, [tokens, hex, diorama, surface, moving, profiles, columns, ground, stoneWalls])
 }

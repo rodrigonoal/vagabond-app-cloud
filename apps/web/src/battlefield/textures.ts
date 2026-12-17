@@ -1,31 +1,51 @@
 import { Texture } from 'pixi.js'
 
-// A board owns its textures. Share decoded images across instances through
-// the browser cache, never retain an actor in a process-wide Pixi cache.
-export class Textures {
-  private entries = new Map<string,Promise<Texture>>()
-  private disposed = false
-  bytes = 0
+type Entry={ready:Promise<Texture>;texture?:Texture;used:number}
 
-  image(name:string) {
-    const cached = this.entries.get(name)
-    if(cached) return cached
-    const source = new Image()
-    source.src = '/environment/'+name+'.png'
-    const ready = source.decode().then(()=>{
-      if(this.disposed) throw new DOMException('Board closed','AbortError')
-      const texture = Texture.from(source,true)
-      texture.source.scaleMode = 'nearest'
-      this.bytes += source.naturalWidth*source.naturalHeight*4
+// A board owns its textures. An asset remains resident while any plate
+// references it. A small grace period covers rapid flips and undo.
+export class Textures {
+  private entries=new Map<string,Entry>()
+  private disposed=false
+  private revision=0
+  bytes=0
+  uploads=0
+
+  image(name:string,make?:()=>Promise<HTMLCanvasElement>|HTMLCanvasElement,smooth=false):Entry {
+    const cached=this.entries.get(name)
+    if(cached){cached.used=this.revision;return cached}
+    const decode=async()=>{
+      if(make)return make()
+      const image=new Image()
+      image.src='/environment/'+name+'.png'
+      await image.decode()
+      return image
+    }
+    const entry:Entry={used:this.revision,ready:decode().then(source=>{
+      if(this.disposed || !this.entries.has(name)) throw new DOMException('Board closed','AbortError')
+      const texture=Texture.from(source,true)
+      texture.source.scaleMode=smooth?'linear':'nearest'
+      this.bytes+=texture.width*texture.height*4
+      this.uploads++
+      entry.texture=texture
       return texture
-    })
-    this.entries.set(name,ready)
-    return ready
+    })}
+    this.entries.set(name,entry)
+    return entry
+  }
+
+  sweep() {
+    for(const [name,entry] of this.entries)if(entry.used<this.revision-2 && entry.texture){
+      this.bytes-=entry.texture.width*entry.texture.height*4
+      entry.texture.destroy(true)
+      this.entries.delete(name)
+    }
+    this.revision++
   }
 
   destroy() {
-    this.disposed = true
-    for(const entry of this.entries.values()) void entry.then(t=>t.destroy(true),()=>{})
+    this.disposed=true
+    for(const entry of this.entries.values())entry.texture?.destroy(true)
     this.entries.clear()
   }
 }

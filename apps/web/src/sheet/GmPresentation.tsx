@@ -306,12 +306,12 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
-  const native = useBattlefield(!hex && !scene.background)
+  const native = useBattlefield(!hex && !scene.background && scene.surface==='wood')
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
   useTravel(map,scene.tokens,ground,scene.surface)
-  const { floor, piece, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
+  const { floor, piece, clearance, gutter, contacts, panes, bodies, placement:layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
   const threats=useMemo(()=>publicThreats(drawing),[drawing])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
@@ -387,18 +387,18 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         const found = mapItemsAt(scene.tokens, point, hex)
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
-      }} style={{ ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
-        {native?.({columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
+      }} style={{ outline:native?"none":undefined, ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
+        {native?.({placement:layout,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
         {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: row(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5-ground.shift(inspection?.point??inspectionCursor)), height:row(1),
         }} />}
         {surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
-        {!scene.background && floor(columns,rows,!!surroundings)}
-        <GmReliefFloor surface={scene.background?undefined:scene.surface} ground={ground}/>
+        {!native && !scene.background && floor(columns,rows,!!surroundings)}
+        <GmReliefFloor guidesOnly={!!native} surface={scene.background?undefined:scene.surface} ground={ground}/>
         <FlankLayer threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
-        {!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
+        {!native&&!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),
@@ -463,7 +463,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: row(point.y - (hex ? hexRowStep / 2 : .5)-ground.base(token,contact?.flight?{...token,movementMode:'fly'}:token)), width: mapCells(markerWidth), height: row(markerHeight) } as CSSProperties}>
-            {drawing || (paving || sprite && !silhouette ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={sprite ? undefined : facing}>{!sprite && healthIndicator}</GmFootprintBody>
+            {native && drawing ? null : drawing || (paving || sprite && !silhouette ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={sprite ? undefined : facing}>{!sprite && healthIndicator}</GmFootprintBody>
               : <div className="gm-public-marker-icon">
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}

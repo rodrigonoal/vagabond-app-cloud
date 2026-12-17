@@ -1,0 +1,50 @@
+{
+  "7-gm": {
+    "meanChannelDelta": 1.64,
+    "percentOver48": 0.82
+  },
+  "19-gm": {
+    "meanChannelDelta": 1.56,
+    "percentOver48": 0.67
+  },
+  "32-gm": {
+    "meanChannelDelta": 1.34,
+    "percentOver48": 0.7
+  },
+  "49-gm": {
+    "meanChannelDelta": 1.62,
+    "percentOver48": 0.71
+  },
+  "81-gm": {
+    "meanChannelDelta": 1.44,
+    "percentOver48": 0.79
+  },
+  "106-gm": {
+    "meanChannelDelta": 1.42,
+    "percentOver48": 0.53
+  },
+  "7-player": {
+    "meanChannelDelta": 4,
+    "percentOver48": 1.18
+  },
+  "19-player": {
+    "meanChannelDelta": 3.48,
+    "percentOver48": 0.94
+  },
+  "32-player": {
+    "meanChannelDelta": 3.68,
+    "percentOver48": 1.02
+  },
+  "49-player": {
+    "meanChannelDelta": 3.92,
+    "percentOver48": 1.15
+  },
+  "81-player": {
+    "meanChannelDelta": 3.92,
+    "percentOver48": 1.1
+  },
+  "106-player": {
+    "meanChannelDelta": 3.65,
+    "percentOver48": 1.05
+  }
+}

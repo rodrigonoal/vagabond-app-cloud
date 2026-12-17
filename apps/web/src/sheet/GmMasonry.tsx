@@ -121,7 +121,7 @@ export const GmMaterialEdges = memo(function GmMaterialEdges({layout,board,pitch
 
 // The painter and the light film share exactly the same panel positions,
 // including inset walls, joined markers and the bay occupied by the sign.
-function wallSection(layout:ReturnType<typeof masonryLayout>,col:number,row:number) {
+export function wallSection(layout:ReturnType<typeof masonryLayout>,col:number,row:number) {
   const {occupied,openings}=layout
     const wall = (dx: number, dy: number) => occupied.has(`${col+dx},${row+dy}`)
     const joins = (dx: number, dy: number) => wall(dx,dy) || openings.has(`${col+dx},${row+dy}`)
@@ -135,7 +135,7 @@ function wallSection(layout:ReturnType<typeof masonryLayout>,col:number,row:numb
       (wall(dx-1,0)||wall(dx+1,0))
     return {wall,joins,across,along,inset,rear,exposed,deep}
 }
-function wallBays(layout:ReturnType<typeof masonryLayout>,col:number,row:number,bar?:GmPoint,first=true) {
+export function wallBays(layout:ReturnType<typeof masonryLayout>,col:number,row:number,bar?:GmPoint,first=true) {
     const {exposed,deep,rear}=wallSection(layout,col,row)
     let length=1
     if(first)while(exposed(length)&&!deep(length))length++
