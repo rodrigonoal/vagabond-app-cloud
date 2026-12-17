@@ -28221,6 +28221,9 @@
         },
         "conditions": [],
         "combat": {
+          "spellBonus": 0,
+          "instrument": false,
+          "handsReady": true,
           "sprite": {
             "ancestry": "dwarf",
             "gender": "masculine",
@@ -28247,6 +28250,8 @@
                 "Greatsword"
               ],
               "range": 5,
+              "difficulty": 6,
+              "relic": false,
               "ranged": false,
               "damage": "d10",
               "crit": 19,
@@ -28376,6 +28381,10 @@
         },
         "conditions": [],
         "combat": {
+          "castMax": 3,
+          "spellBonus": 0,
+          "instrument": false,
+          "handsReady": true,
           "sprite": {
             "ancestry": "human",
             "gender": "feminine",
@@ -28457,6 +28466,8 @@
                 "Unarmed"
               ],
               "range": 5,
+              "difficulty": 12,
+              "relic": false,
               "ranged": false,
               "damage": "1",
               "crit": 20,
@@ -28584,6 +28595,9 @@
         },
         "conditions": [],
         "combat": {
+          "spellBonus": 0,
+          "instrument": false,
+          "handsReady": true,
           "sprite": {
             "ancestry": "centaur",
             "gender": "masculine",
@@ -28610,6 +28624,8 @@
                 "Longbow"
               ],
               "range": null,
+              "difficulty": 8,
+              "relic": false,
               "ranged": true,
               "damage": "d8",
               "crit": 19,

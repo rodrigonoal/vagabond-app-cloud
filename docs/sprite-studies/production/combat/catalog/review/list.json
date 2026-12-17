@@ -1,0 +1,9056 @@
+[
+  {
+    "profileId": "alligator-crocodile",
+    "variant": 0,
+    "plate": "lizard",
+    "size": "Large",
+    "geometry": {
+      "width": 3,
+      "height": 1,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 3,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "lizard",
+    "name": "Crocodilo",
+    "id": "alligator-crocodile",
+    "art": "alligator-crocodile"
+  },
+  {
+    "profileId": "alligator-crocodile-giant",
+    "variant": 0,
+    "plate": "lizard",
+    "size": "Huge",
+    "geometry": {
+      "width": 4,
+      "height": 2,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 8,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "lizard",
+    "name": "Crocodilo Gigante",
+    "id": "alligator-crocodile-giant",
+    "art": "alligator-crocodile-giant"
+  },
+  {
+    "profileId": "ant-giant",
+    "variant": 0,
+    "plate": "profile-ant-giant",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "beetle",
+    "name": "Formiga gigante",
+    "id": "ant-giant",
+    "art": "ant-giant"
+  },
+  {
+    "profileId": "ape",
+    "variant": 0,
+    "plate": "profile-ape",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Símio",
+    "id": "ape",
+    "art": "ape"
+  },
+  {
+    "profileId": "ape-giant",
+    "variant": 0,
+    "plate": "profile-ape",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Símio gigante",
+    "id": "ape-giant",
+    "art": "ape"
+  },
+  {
+    "profileId": "badger",
+    "variant": 0,
+    "plate": "profile-badger",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bear",
+    "name": "Texugo",
+    "id": "badger",
+    "art": "badger"
+  },
+  {
+    "profileId": "bat",
+    "variant": 0,
+    "plate": "bat",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bat",
+    "name": "Morcego",
+    "id": "bat",
+    "art": "bat"
+  },
+  {
+    "profileId": "bat-giant",
+    "variant": 0,
+    "plate": "bat",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bat",
+    "name": "Morcego gigante",
+    "id": "bat-giant",
+    "art": "bat"
+  },
+  {
+    "profileId": "bear",
+    "variant": 0,
+    "plate": "profile-bear",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bear",
+    "name": "Urso",
+    "id": "bear",
+    "art": "bear"
+  },
+  {
+    "profileId": "bee-giant",
+    "variant": 0,
+    "plate": "profile-bee-giant",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "beetle",
+    "name": "Abelha gigante",
+    "id": "bee-giant",
+    "art": "bee-giant"
+  },
+  {
+    "profileId": "beetle-bombardier",
+    "variant": 0,
+    "plate": "profile-beetle-bombardier",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "beetle",
+    "name": "Besouro-bombardeiro",
+    "id": "beetle-bombardier",
+    "art": "beetle-bombardier"
+  },
+  {
+    "profileId": "beetle-giant-fire",
+    "variant": 0,
+    "plate": "profile-beetle-giant-fire",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "beetle",
+    "name": "Besouro-de-fogo gigante",
+    "id": "beetle-giant-fire",
+    "art": "beetle-giant-fire"
+  },
+  {
+    "profileId": "beetle-giant-tiger",
+    "variant": 0,
+    "plate": "profile-beetle-giant-tiger",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "beetle",
+    "name": "Besouro-tigre gigante",
+    "id": "beetle-giant-tiger",
+    "art": "beetle-giant-tiger"
+  },
+  {
+    "profileId": "boar",
+    "variant": 0,
+    "plate": "boar",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "boar",
+    "name": "Javali",
+    "id": "boar",
+    "art": "boar"
+  },
+  {
+    "profileId": "boar-giant",
+    "variant": 0,
+    "plate": "boar",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "boar",
+    "name": "Javali gigante",
+    "id": "boar-giant",
+    "art": "boar"
+  },
+  {
+    "profileId": "cat",
+    "variant": 0,
+    "plate": "cat",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "cat",
+    "name": "Gato",
+    "id": "cat",
+    "art": "cat"
+  },
+  {
+    "profileId": "cat-great",
+    "variant": 0,
+    "plate": "profile-cat-great",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "cat",
+    "name": "Grande felino",
+    "id": "cat-great",
+    "art": "cat-great"
+  },
+  {
+    "profileId": "cattle",
+    "variant": 0,
+    "plate": "profile-cattle",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stag",
+    "name": "Bovino",
+    "id": "cattle",
+    "art": "cattle"
+  },
+  {
+    "profileId": "centipede-giant",
+    "variant": 0,
+    "plate": "profile-centipede-giant",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "worm",
+    "name": "Centopeia gigante",
+    "id": "centipede-giant",
+    "art": "centipede-giant"
+  },
+  {
+    "profileId": "chicken",
+    "variant": 0,
+    "plate": "profile-chicken",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bird",
+    "name": "Galinha",
+    "id": "chicken",
+    "art": "chicken"
+  },
+  {
+    "profileId": "crab-giant",
+    "variant": 0,
+    "plate": "profile-crab-giant",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "crab",
+    "name": "Caranguejo gigante",
+    "id": "crab-giant",
+    "art": "crab-giant"
+  },
+  {
+    "profileId": "crayfish-giant",
+    "variant": 0,
+    "plate": "profile-crayfish-giant",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "crab",
+    "name": "Lagostim gigante",
+    "id": "crayfish-giant",
+    "art": "crayfish-giant"
+  },
+  {
+    "profileId": "deer",
+    "variant": 0,
+    "plate": "stag",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "stag",
+    "name": "Cervo",
+    "id": "deer",
+    "art": "deer"
+  },
+  {
+    "profileId": "dog",
+    "variant": 0,
+    "plate": "profile-dog",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Cão",
+    "id": "dog",
+    "art": "dog"
+  },
+  {
+    "profileId": "dog",
+    "variant": 1,
+    "plate": "profile-dog",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Cão",
+    "id": "dog/1",
+    "art": "dog"
+  },
+  {
+    "profileId": "electric-eel",
+    "variant": 0,
+    "plate": "profile-electric-eel",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snake",
+    "name": "Enguia elétrica",
+    "id": "electric-eel",
+    "art": "electric-eel"
+  },
+  {
+    "profileId": "elephant",
+    "variant": 0,
+    "plate": "elephant",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 6,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "elephant",
+    "name": "Elefante",
+    "id": "elephant",
+    "art": "elephant"
+  },
+  {
+    "profileId": "frog-toad",
+    "variant": 0,
+    "plate": "frog",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "frog",
+    "name": "Sapo",
+    "id": "frog-toad",
+    "art": "frog-toad"
+  },
+  {
+    "profileId": "frog-toad-giant",
+    "variant": 0,
+    "plate": "frog",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "frog",
+    "name": "Sapo Gigante",
+    "id": "frog-toad-giant",
+    "art": "frog-toad"
+  },
+  {
+    "profileId": "hawk",
+    "variant": 0,
+    "plate": "bird",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bird",
+    "name": "Falcão",
+    "id": "hawk",
+    "art": "hawk"
+  },
+  {
+    "profileId": "hippopotamus",
+    "variant": 0,
+    "plate": "profile-hippopotamus",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "rhino",
+    "name": "Hipopótamo",
+    "id": "hippopotamus",
+    "art": "hippopotamus"
+  },
+  {
+    "profileId": "hippopotamus-behemoth",
+    "variant": 0,
+    "plate": "profile-hippopotamus",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "rhino",
+    "name": "Hipopótamo colossal",
+    "id": "hippopotamus-behemoth",
+    "art": "hippopotamus"
+  },
+  {
+    "profileId": "horse-draft",
+    "variant": 0,
+    "plate": "horse",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "horse",
+    "name": "Cavalo de tração",
+    "id": "horse-draft",
+    "art": "horse-riding"
+  },
+  {
+    "profileId": "horse-riding",
+    "variant": 0,
+    "plate": "horse",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "horse",
+    "name": "Cavalo de montaria",
+    "id": "horse-riding",
+    "art": "horse-riding"
+  },
+  {
+    "profileId": "horse-war",
+    "variant": 0,
+    "plate": "profile-horse-war",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "horse",
+    "name": "Cavalo de guerra",
+    "id": "horse-war",
+    "art": "horse-war"
+  },
+  {
+    "profileId": "leech-giant",
+    "variant": 0,
+    "plate": "profile-leech-giant",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "worm",
+    "name": "Sanguessuga gigante",
+    "id": "leech-giant",
+    "art": "leech-giant"
+  },
+  {
+    "profileId": "lizard-giant-draco",
+    "variant": 0,
+    "plate": "profile-lizard-giant-draco",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "lizard",
+    "name": "Lagarto-dragão gigante",
+    "id": "lizard-giant-draco",
+    "art": "lizard-giant-draco"
+  },
+  {
+    "profileId": "lizard-giant-gecko",
+    "variant": 0,
+    "plate": "profile-lizard-giant-gecko",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "lizard",
+    "name": "Lagartixa gigante",
+    "id": "lizard-giant-gecko",
+    "art": "lizard-giant-gecko"
+  },
+  {
+    "profileId": "mantis-giant",
+    "variant": 0,
+    "plate": "profile-mantis-giant",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "beetle",
+    "name": "Louva-a-deus gigante",
+    "id": "mantis-giant",
+    "art": "mantis-giant"
+  },
+  {
+    "profileId": "mastodon",
+    "variant": 0,
+    "plate": "profile-mastodon",
+    "size": "Huge",
+    "geometry": {
+      "width": 2,
+      "height": 3,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 6,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "elephant",
+    "name": "Mastodonte",
+    "id": "mastodon",
+    "art": "mastodon"
+  },
+  {
+    "profileId": "octopus-giant",
+    "variant": 0,
+    "plate": "profile-octopus-giant",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "tentacles",
+    "name": "Polvo gigante",
+    "id": "octopus-giant",
+    "art": "octopus-giant"
+  },
+  {
+    "profileId": "owl",
+    "variant": 0,
+    "plate": "owl",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "owl",
+    "name": "Coruja",
+    "id": "owl",
+    "art": "owl"
+  },
+  {
+    "profileId": "phorusrhacos",
+    "variant": 0,
+    "plate": "profile-phorusrhacos",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bird",
+    "name": "Forusraco",
+    "id": "phorusrhacos",
+    "art": "phorusrhacos"
+  },
+  {
+    "profileId": "pteranodon",
+    "variant": 0,
+    "plate": "profile-pteranodon",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bird",
+    "name": "Pteranodonte",
+    "id": "pteranodon",
+    "art": "pteranodon"
+  },
+  {
+    "profileId": "quetzalcoatlus",
+    "variant": 0,
+    "plate": "profile-quetzalcoatlus",
+    "size": "Huge",
+    "geometry": {
+      "width": 4,
+      "height": 2,
+      "footprint": {
+        "archetype": "broad",
+        "count": 8,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bird",
+    "name": "Quetzalcoatlo",
+    "id": "quetzalcoatlus",
+    "art": "quetzalcoatlus"
+  },
+  {
+    "profileId": "rabbit",
+    "variant": 0,
+    "plate": "rabbit",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "rabbit",
+    "name": "Coelho",
+    "id": "rabbit",
+    "art": "rabbit"
+  },
+  {
+    "profileId": "rat",
+    "variant": 0,
+    "plate": "profile-rat",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "rat",
+    "name": "Rato",
+    "id": "rat",
+    "art": "rat"
+  },
+  {
+    "profileId": "rat-giant",
+    "variant": 0,
+    "plate": "profile-rat",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "rat",
+    "name": "Rato gigante",
+    "id": "rat-giant",
+    "art": "rat"
+  },
+  {
+    "profileId": "rhinoceros",
+    "variant": 0,
+    "plate": "rhino",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "rhino",
+    "name": "Rinoceronte",
+    "id": "rhinoceros",
+    "art": "rhinoceros"
+  },
+  {
+    "profileId": "sabre-tooth-tiger",
+    "variant": 0,
+    "plate": "profile-sabre-tooth-tiger",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "cat",
+    "name": "Tigre-dentes-de-sabre",
+    "id": "sabre-tooth-tiger",
+    "art": "sabre-tooth-tiger"
+  },
+  {
+    "profileId": "scorpion-giant",
+    "variant": 0,
+    "plate": "profile-scorpion-giant",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "crab",
+    "name": "Escorpião gigante",
+    "id": "scorpion-giant",
+    "art": "scorpion-giant"
+  },
+  {
+    "profileId": "shark-great-white",
+    "variant": 0,
+    "plate": "profile-shark-great-white",
+    "size": "Huge",
+    "geometry": {
+      "width": 4,
+      "height": 2,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 8,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "fish",
+    "name": "Tubarão-branco",
+    "id": "shark-great-white",
+    "art": "shark-great-white"
+  },
+  {
+    "profileId": "shark-megalodon",
+    "variant": 0,
+    "plate": "profile-shark-megalodon",
+    "size": "Giant",
+    "geometry": {
+      "width": 6,
+      "height": 2,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 12,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "fish",
+    "name": "Megalodonte",
+    "id": "shark-megalodon",
+    "art": "shark-megalodon"
+  },
+  {
+    "profileId": "slug-giant",
+    "variant": 0,
+    "plate": "profile-slug-giant",
+    "size": "Giant",
+    "geometry": {
+      "width": 6,
+      "height": 2,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 12,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "worm",
+    "name": "Lesma gigante",
+    "id": "slug-giant",
+    "art": "slug-giant"
+  },
+  {
+    "profileId": "snake-cobra",
+    "variant": 0,
+    "plate": "profile-snake-cobra",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snake",
+    "name": "Naja",
+    "id": "snake-cobra",
+    "art": "snake-cobra"
+  },
+  {
+    "profileId": "snake-pit-viper",
+    "variant": 0,
+    "plate": "profile-snake-pit-viper",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snake",
+    "name": "Víbora",
+    "id": "snake-pit-viper",
+    "art": "snake-pit-viper"
+  },
+  {
+    "profileId": "snake-giant-poisonous",
+    "variant": 0,
+    "plate": "profile-snake-giant-poisonous",
+    "size": "Large",
+    "geometry": {
+      "width": 3,
+      "height": 1,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 3,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "snake",
+    "name": "Serpente venenosa gigante",
+    "id": "snake-giant-poisonous",
+    "art": "snake-giant-poisonous"
+  },
+  {
+    "profileId": "snake-giant-constrictor",
+    "variant": 0,
+    "plate": "profile-snake-giant-constrictor",
+    "size": "Huge",
+    "geometry": {
+      "width": 4,
+      "height": 2,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 8,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "snake",
+    "name": "Serpente constritora gigante",
+    "id": "snake-giant-constrictor",
+    "art": "snake-giant-constrictor"
+  },
+  {
+    "profileId": "spider-giant-black-widow",
+    "variant": 0,
+    "plate": "profile-spider-giant-black-widow",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "spider",
+    "name": "Viúva-negra gigante",
+    "id": "spider-giant-black-widow",
+    "art": "spider-giant-black-widow"
+  },
+  {
+    "profileId": "spider-giant-crab",
+    "variant": 0,
+    "plate": "profile-spider-giant-crab",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "spider",
+    "name": "Aranha-caranguejo gigante",
+    "id": "spider-giant-crab",
+    "art": "spider-giant-crab"
+  },
+  {
+    "profileId": "spider-giant-tarantella",
+    "variant": 0,
+    "plate": "profile-spider-giant-tarantella",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "spider",
+    "name": "Aranha-tarantela gigante",
+    "id": "spider-giant-tarantella",
+    "art": "spider-giant"
+  },
+  {
+    "profileId": "spider-giant",
+    "variant": 0,
+    "plate": "profile-spider-giant-tarantella",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "spider",
+    "name": "Aranha gigante",
+    "id": "spider-giant",
+    "art": "spider-giant"
+  },
+  {
+    "profileId": "thunderfoot",
+    "variant": 0,
+    "plate": "profile-thunderfoot",
+    "size": "Colossal",
+    "geometry": {
+      "width": 5,
+      "height": 5,
+      "footprint": {
+        "archetype": "compact",
+        "count": 21,
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 4
+          },
+          {
+            "x": 3,
+            "y": 4
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "rhino",
+    "name": "Pé-de-trovão",
+    "id": "thunderfoot",
+    "art": "thunderfoot"
+  },
+  {
+    "profileId": "triceratops",
+    "variant": 0,
+    "plate": "profile-triceratops",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "rhino",
+    "name": "Tricerátopo",
+    "id": "triceratops",
+    "art": "triceratops"
+  },
+  {
+    "profileId": "tyrannosaurus-rex",
+    "variant": 0,
+    "plate": "profile-tyrannosaurus-rex",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "lizard",
+    "name": "Tiranossauro rex",
+    "id": "tyrannosaurus-rex",
+    "art": "tyrannosaurus-rex"
+  },
+  {
+    "profileId": "velociraptor",
+    "variant": 0,
+    "plate": "profile-velociraptor",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "lizard",
+    "name": "Velocirraptor",
+    "id": "velociraptor",
+    "art": "velociraptor"
+  },
+  {
+    "profileId": "weasel-giant",
+    "variant": 0,
+    "plate": "profile-weasel-giant",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "rat",
+    "name": "Doninha gigante",
+    "id": "weasel-giant",
+    "art": "weasel-giant"
+  },
+  {
+    "profileId": "whale-blue",
+    "variant": 0,
+    "plate": "whale",
+    "size": "Colossal",
+    "geometry": {
+      "width": 7,
+      "height": 3,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 21,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 5,
+            "y": 2
+          },
+          {
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "whale",
+    "name": "Baleia-azul",
+    "id": "whale-blue",
+    "art": "whale-blue"
+  },
+  {
+    "profileId": "whale-killer",
+    "variant": 0,
+    "plate": "profile-whale-killer",
+    "size": "Colossal",
+    "geometry": {
+      "width": 7,
+      "height": 3,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 21,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 5,
+            "y": 2
+          },
+          {
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "whale",
+    "name": "Orca",
+    "id": "whale-killer",
+    "art": "whale-killer"
+  },
+  {
+    "profileId": "wolf",
+    "variant": 0,
+    "plate": "wolf",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Lobo",
+    "id": "wolf",
+    "art": "wolf"
+  },
+  {
+    "profileId": "wolf-dire",
+    "variant": 0,
+    "plate": "wolf",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "wolf",
+    "name": "Lobo atroz",
+    "id": "wolf-dire",
+    "art": "wolf"
+  },
+  {
+    "profileId": "wolf-winter",
+    "variant": 0,
+    "plate": "frostwolf",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "frostwolf",
+    "name": "Lobo do inverno",
+    "id": "wolf-winter",
+    "art": "wolf-winter"
+  },
+  {
+    "profileId": "acolyte",
+    "variant": 0,
+    "plate": "profile-acolyte",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Acólito",
+    "id": "acolyte",
+    "art": "indexed"
+  },
+  {
+    "profileId": "apothecary",
+    "variant": 0,
+    "plate": "profile-apothecary",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Boticário",
+    "id": "apothecary",
+    "art": "indexed"
+  },
+  {
+    "profileId": "archer",
+    "variant": 0,
+    "plate": "profile-archer",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Arqueiro",
+    "id": "archer",
+    "art": "indexed"
+  },
+  {
+    "profileId": "archmage",
+    "variant": 0,
+    "plate": "profile-archmage",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Arquimago",
+    "id": "archmage",
+    "art": "indexed"
+  },
+  {
+    "profileId": "assassin",
+    "variant": 0,
+    "plate": "profile-assassin",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Assassino",
+    "id": "assassin",
+    "art": "indexed"
+  },
+  {
+    "profileId": "bandit",
+    "variant": 0,
+    "plate": "profile-bandit",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Bandido",
+    "id": "bandit",
+    "art": "indexed"
+  },
+  {
+    "profileId": "bard",
+    "variant": 0,
+    "plate": "profile-bard",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Bardo",
+    "id": "bard",
+    "art": "indexed"
+  },
+  {
+    "profileId": "berserker",
+    "variant": 0,
+    "plate": "profile-berserker",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Furioso",
+    "id": "berserker",
+    "art": "indexed"
+  },
+  {
+    "profileId": "bounty-hunter",
+    "variant": 0,
+    "plate": "profile-bounty-hunter",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Caçador de recompensas",
+    "id": "bounty-hunter",
+    "art": "indexed"
+  },
+  {
+    "profileId": "brawler",
+    "variant": 0,
+    "plate": "profile-brawler",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Brigão",
+    "id": "brawler",
+    "art": "indexed"
+  },
+  {
+    "profileId": "brigand",
+    "variant": 0,
+    "plate": "profile-brigand",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Salteador",
+    "id": "brigand",
+    "art": "indexed"
+  },
+  {
+    "profileId": "commander",
+    "variant": 0,
+    "plate": "profile-commander",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Comandante",
+    "id": "commander",
+    "art": "indexed"
+  },
+  {
+    "profileId": "commoner",
+    "variant": 0,
+    "plate": "profile-commoner",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Plebeu",
+    "id": "commoner",
+    "art": "indexed"
+  },
+  {
+    "profileId": "cultist",
+    "variant": 0,
+    "plate": "profile-cultist",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Cultista",
+    "id": "cultist",
+    "art": "indexed"
+  },
+  {
+    "profileId": "druid",
+    "variant": 0,
+    "plate": "profile-druid",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Druida",
+    "id": "druid",
+    "art": "indexed"
+  },
+  {
+    "profileId": "jester",
+    "variant": 0,
+    "plate": "profile-jester",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Bobo da corte",
+    "id": "jester",
+    "art": "indexed"
+  },
+  {
+    "profileId": "gladiator",
+    "variant": 0,
+    "plate": "profile-gladiator",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Gladiador",
+    "id": "gladiator",
+    "art": "indexed"
+  },
+  {
+    "profileId": "guard",
+    "variant": 0,
+    "plate": "armor",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Guarda",
+    "id": "guard",
+    "art": "indexed"
+  },
+  {
+    "profileId": "knight",
+    "variant": 0,
+    "plate": "armor",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Cavaleiro",
+    "id": "knight",
+    "art": "indexed"
+  },
+  {
+    "profileId": "mage-fire",
+    "variant": 0,
+    "plate": "profile-mage-fire",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Mago do fogo",
+    "id": "mage-fire",
+    "art": "indexed"
+  },
+  {
+    "profileId": "mage-frost",
+    "variant": 0,
+    "plate": "profile-mage-frost",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Mago do gelo",
+    "id": "mage-frost",
+    "art": "indexed"
+  },
+  {
+    "profileId": "mage-shock",
+    "variant": 0,
+    "plate": "profile-mage-shock",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Mago do choque",
+    "id": "mage-shock",
+    "art": "indexed"
+  },
+  {
+    "profileId": "necromancer",
+    "variant": 0,
+    "plate": "profile-necromancer",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Necromante",
+    "id": "necromancer",
+    "art": "indexed"
+  },
+  {
+    "profileId": "noble",
+    "variant": 0,
+    "plate": "profile-noble",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Nobre",
+    "id": "noble",
+    "art": "indexed"
+  },
+  {
+    "profileId": "scholar",
+    "variant": 0,
+    "plate": "profile-scholar",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Erudito",
+    "id": "scholar",
+    "art": "indexed"
+  },
+  {
+    "profileId": "scout",
+    "variant": 0,
+    "plate": "profile-scout",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Batedor",
+    "id": "scout",
+    "art": "indexed"
+  },
+  {
+    "profileId": "sellsword",
+    "variant": 0,
+    "plate": "profile-sellsword",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Mercenário",
+    "id": "sellsword",
+    "art": "indexed"
+  },
+  {
+    "profileId": "spy",
+    "variant": 0,
+    "plate": "profile-spy",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Espião",
+    "id": "spy",
+    "art": "indexed"
+  },
+  {
+    "profileId": "squire",
+    "variant": 0,
+    "plate": "profile-squire",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Escudeiro",
+    "id": "squire",
+    "art": "indexed"
+  },
+  {
+    "profileId": "thug",
+    "variant": 0,
+    "plate": "profile-thug",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Capanga",
+    "id": "thug",
+    "art": "indexed"
+  },
+  {
+    "profileId": "trader",
+    "variant": 0,
+    "plate": "profile-trader",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Mercador",
+    "id": "trader",
+    "art": "indexed"
+  },
+  {
+    "profileId": "veteran",
+    "variant": 0,
+    "plate": "profile-veteran",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Veterano",
+    "id": "veteran",
+    "art": "indexed"
+  },
+  {
+    "profileId": "watchman",
+    "variant": 0,
+    "plate": "armor",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Vigia",
+    "id": "watchman",
+    "art": "indexed"
+  },
+  {
+    "profileId": "animated-armor",
+    "variant": 0,
+    "plate": "profile-animated-armor",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "metal",
+    "name": "Armadura animada",
+    "id": "animated-armor",
+    "art": "indexed"
+  },
+  {
+    "profileId": "dungeonheart",
+    "variant": 0,
+    "plate": "profile-dungeonheart",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "eye",
+    "name": "Coração da masmorra",
+    "id": "dungeonheart",
+    "art": "dungeonheart"
+  },
+  {
+    "profileId": "flying-spellbook",
+    "variant": 0,
+    "plate": "book",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "book",
+    "name": "Grimório voador",
+    "id": "flying-spellbook",
+    "art": "flying-spellbook"
+  },
+  {
+    "profileId": "flying-sword",
+    "variant": 0,
+    "plate": "profile-flying-sword",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "metal",
+    "name": "Espada voadora",
+    "id": "flying-sword",
+    "art": "flying-sword"
+  },
+  {
+    "profileId": "joust-guardian",
+    "variant": 0,
+    "plate": "profile-joust-guardian",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "metal",
+    "name": "Guardião da justa",
+    "id": "joust-guardian",
+    "art": "joust-guardian"
+  },
+  {
+    "profileId": "gargoyle",
+    "variant": 0,
+    "plate": "stone",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "stone",
+    "name": "Gárgula",
+    "id": "gargoyle",
+    "art": "gargoyle"
+  },
+  {
+    "profileId": "golem-bone",
+    "variant": 0,
+    "plate": "profile-golem-bone",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bones",
+    "name": "Golem de ossos",
+    "id": "golem-bone",
+    "art": "golem-bone"
+  },
+  {
+    "profileId": "golem-flesh",
+    "variant": 0,
+    "plate": "profile-golem-flesh",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "zombie",
+    "name": "Golem de carne",
+    "id": "golem-flesh",
+    "art": "golem-flesh"
+  },
+  {
+    "profileId": "homunculus",
+    "variant": 0,
+    "plate": "profile-homunculus",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Homúnculo",
+    "id": "homunculus",
+    "art": "homunculus"
+  },
+  {
+    "profileId": "living-statue-crystal",
+    "variant": 0,
+    "plate": "ice",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "ice",
+    "name": "Estátua viva de cristal",
+    "id": "living-statue-crystal",
+    "art": "indexed"
+  },
+  {
+    "profileId": "living-statue-iron",
+    "variant": 0,
+    "plate": "metal",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "metal",
+    "name": "Estátua viva de ferro",
+    "id": "living-statue-iron",
+    "art": "indexed"
+  },
+  {
+    "profileId": "living-statue-rock",
+    "variant": 0,
+    "plate": "profile-living-statue-rock",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "stone",
+    "name": "Estátua viva de pedra",
+    "id": "living-statue-rock",
+    "art": "indexed"
+  },
+  {
+    "profileId": "necrophidius",
+    "variant": 0,
+    "plate": "profile-necrophidius",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bones",
+    "name": "Necrophidius",
+    "id": "necrophidius",
+    "art": "necrophidius"
+  },
+  {
+    "profileId": "potead-small",
+    "variant": 0,
+    "plate": "clay",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "clay",
+    "name": "Potead pequeno",
+    "id": "potead-small",
+    "art": "potead-small"
+  },
+  {
+    "profileId": "potead-medium",
+    "variant": 0,
+    "plate": "clay",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "clay",
+    "name": "Potead médio",
+    "id": "potead-medium",
+    "art": "potead-small"
+  },
+  {
+    "profileId": "potead-large",
+    "variant": 0,
+    "plate": "clay",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "clay",
+    "name": "Potead grande",
+    "id": "potead-large",
+    "art": "potead-small"
+  },
+  {
+    "profileId": "ripworm",
+    "variant": 0,
+    "plate": "profile-ripworm",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "worm",
+    "name": "Verme perfurador",
+    "id": "ripworm",
+    "art": "ripworm"
+  },
+  {
+    "profileId": "scarecrow",
+    "variant": 0,
+    "plate": "profile-scarecrow",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "plant",
+    "name": "Espantalho",
+    "id": "scarecrow",
+    "art": "scarecrow"
+  },
+  {
+    "profileId": "achaierai",
+    "variant": 0,
+    "plate": "profile-achaierai",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bird",
+    "name": "Achaierai",
+    "id": "achaierai",
+    "art": "achaierai"
+  },
+  {
+    "profileId": "agropelter",
+    "variant": 0,
+    "plate": "profile-agropelter",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bear",
+    "name": "Agropelter",
+    "id": "agropelter",
+    "art": "agropelter"
+  },
+  {
+    "profileId": "almiraj",
+    "variant": 0,
+    "plate": "profile-almiraj",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "rabbit",
+    "name": "Almiraj",
+    "id": "almiraj",
+    "art": "almiraj"
+  },
+  {
+    "profileId": "amikuk",
+    "variant": 0,
+    "plate": "profile-amikuk",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bear",
+    "name": "Amikuk",
+    "id": "amikuk",
+    "art": "amikuk"
+  },
+  {
+    "profileId": "amphiptere",
+    "variant": 0,
+    "plate": "profile-amphiptere",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snake",
+    "name": "Anfíptero",
+    "id": "amphiptere",
+    "art": "amphiptere"
+  },
+  {
+    "profileId": "ankheg",
+    "variant": 0,
+    "plate": "profile-ankheg",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "beetle",
+    "name": "Ankheg",
+    "id": "ankheg",
+    "art": "ankheg"
+  },
+  {
+    "profileId": "aurumvorax",
+    "variant": 0,
+    "plate": "profile-aurumvorax",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bear",
+    "name": "Aurumvorax",
+    "id": "aurumvorax",
+    "art": "aurumvorax"
+  },
+  {
+    "profileId": "basilisk",
+    "variant": 0,
+    "plate": "profile-basilisk",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "lizard",
+    "name": "Basilisco",
+    "id": "basilisk",
+    "art": "basilisk"
+  },
+  {
+    "profileId": "bugbear",
+    "variant": 0,
+    "plate": "profile-bugbear",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Bugbear",
+    "id": "bugbear",
+    "art": "bugbear"
+  },
+  {
+    "profileId": "bulette",
+    "variant": 0,
+    "plate": "profile-bulette",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "tarrasque",
+    "name": "Bulette",
+    "id": "bulette",
+    "art": "bulette"
+  },
+  {
+    "profileId": "carbuncle",
+    "variant": 0,
+    "plate": "profile-carbuncle",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "lizard",
+    "name": "Carbúnculo",
+    "id": "carbuncle",
+    "art": "carbuncle"
+  },
+  {
+    "profileId": "carcass-crawler",
+    "variant": 0,
+    "plate": "profile-carcass-crawler",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "worm",
+    "name": "Rastejador de carcaças",
+    "id": "carcass-crawler",
+    "art": "carcass-crawler"
+  },
+  {
+    "profileId": "catoblepas",
+    "variant": 0,
+    "plate": "profile-catoblepas",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bear",
+    "name": "Catóblepa",
+    "id": "catoblepas",
+    "art": "catoblepas"
+  },
+  {
+    "profileId": "cave-fisher",
+    "variant": 0,
+    "plate": "profile-cave-fisher",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "beetle",
+    "name": "Pescador de cavernas",
+    "id": "cave-fisher",
+    "art": "cave-fisher"
+  },
+  {
+    "profileId": "chimera",
+    "variant": 0,
+    "plate": "profile-chimera",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "cat",
+    "name": "Quimera",
+    "id": "chimera",
+    "art": "chimera"
+  },
+  {
+    "profileId": "choker",
+    "variant": 0,
+    "plate": "profile-choker",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Estrangulador",
+    "id": "choker",
+    "art": "choker"
+  },
+  {
+    "profileId": "cockatrice",
+    "variant": 0,
+    "plate": "profile-cockatrice",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bird",
+    "name": "Cocatriz",
+    "id": "cockatrice",
+    "art": "cockatrice"
+  },
+  {
+    "profileId": "darkmantle",
+    "variant": 0,
+    "plate": "profile-darkmantle",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bat",
+    "name": "Manto sombrio",
+    "id": "darkmantle",
+    "art": "darkmantle"
+  },
+  {
+    "profileId": "dobar-chu",
+    "variant": 0,
+    "plate": "profile-dobar-chu",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "wolf",
+    "name": "Dobar-Chú",
+    "id": "dobar-chu",
+    "art": "dobar-chu"
+  },
+  {
+    "profileId": "dragon-young",
+    "variant": 0,
+    "plate": "dragon",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "simple",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "dragon",
+    "name": "Dragão jovem",
+    "id": "dragon-young",
+    "art": "facings/dragon-young-west"
+  },
+  {
+    "profileId": "dragon-hatchling",
+    "variant": 0,
+    "plate": "hatchling",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "hatchling",
+    "name": "Filhote de dragão",
+    "id": "dragon-hatchling",
+    "art": "facings/dragon-hatchling-west"
+  },
+  {
+    "profileId": "drake",
+    "variant": 0,
+    "plate": "profile-drake",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "dragon",
+    "name": "Drake",
+    "id": "drake",
+    "art": "drake"
+  },
+  {
+    "profileId": "ettercap",
+    "variant": 0,
+    "plate": "profile-ettercap",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "spider",
+    "name": "Ettercap",
+    "id": "ettercap",
+    "art": "ettercap"
+  },
+  {
+    "profileId": "flail-snail",
+    "variant": 0,
+    "plate": "profile-flail-snail",
+    "size": "Huge",
+    "geometry": {
+      "width": 2,
+      "height": 3,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 6,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "worm",
+    "name": "Caracol mangual",
+    "id": "flail-snail",
+    "art": "flail-snail"
+  },
+  {
+    "profileId": "giant",
+    "variant": 0,
+    "plate": "profile-giant",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Gigante",
+    "id": "giant",
+    "art": "giant"
+  },
+  {
+    "profileId": "goblin",
+    "variant": 0,
+    "plate": "profile-goblin",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Goblin",
+    "id": "goblin",
+    "art": "indexed"
+  },
+  {
+    "profileId": "gremlin",
+    "variant": 0,
+    "plate": "profile-gremlin",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Gremlin",
+    "id": "gremlin",
+    "art": "indexed"
+  },
+  {
+    "profileId": "griffon",
+    "variant": 0,
+    "plate": "profile-griffon",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "broad",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bird",
+    "name": "Grifo",
+    "id": "griffon",
+    "art": "griffon"
+  },
+  {
+    "profileId": "jarjacha",
+    "variant": 0,
+    "plate": "profile-jarjacha",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bear",
+    "name": "Jarjacha",
+    "id": "jarjacha",
+    "art": "jarjacha"
+  },
+  {
+    "profileId": "harpy",
+    "variant": 0,
+    "plate": "profile-harpy",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bird",
+    "name": "Harpia",
+    "id": "harpy",
+    "art": "indexed"
+  },
+  {
+    "profileId": "hippocampus",
+    "variant": 0,
+    "plate": "profile-hippocampus",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "horse",
+    "name": "Hipocampo",
+    "id": "hippocampus",
+    "art": "hippocampus"
+  },
+  {
+    "profileId": "hippogriff",
+    "variant": 0,
+    "plate": "profile-hippogriff",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "broad",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "horse",
+    "name": "Hipogrifo",
+    "id": "hippogriff",
+    "art": "hippogriff"
+  },
+  {
+    "profileId": "hobgoblin",
+    "variant": 0,
+    "plate": "profile-hobgoblin",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Hobgoblin",
+    "id": "hobgoblin",
+    "art": "indexed"
+  },
+  {
+    "profileId": "hodag",
+    "variant": 0,
+    "plate": "profile-hodag",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Hodag",
+    "id": "hodag",
+    "art": "hodag"
+  },
+  {
+    "profileId": "hydra",
+    "variant": 0,
+    "plate": "hydra",
+    "size": "Giant",
+    "geometry": {
+      "width": 4,
+      "height": 4,
+      "footprint": {
+        "archetype": "compact",
+        "count": 16,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "hydra",
+    "name": "Hidra",
+    "id": "hydra",
+    "art": "hydra"
+  },
+  {
+    "profileId": "kobold",
+    "variant": 0,
+    "plate": "profile-kobold",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Kobold",
+    "id": "kobold",
+    "art": "indexed"
+  },
+  {
+    "profileId": "lindworm",
+    "variant": 0,
+    "plate": "profile-lindworm",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "lizard",
+    "name": "Lindworm",
+    "id": "lindworm",
+    "art": "lindworm"
+  },
+  {
+    "profileId": "manticore",
+    "variant": 0,
+    "plate": "profile-manticore",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "cat",
+    "name": "Mantícora",
+    "id": "manticore",
+    "art": "manticore"
+  },
+  {
+    "profileId": "medusa",
+    "variant": 0,
+    "plate": "profile-medusa",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Medusa",
+    "id": "medusa",
+    "art": "medusa"
+  },
+  {
+    "profileId": "mimic",
+    "variant": 0,
+    "plate": "chest",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "chest",
+    "name": "Mímico",
+    "id": "mimic",
+    "art": "mimic"
+  },
+  {
+    "profileId": "minotaur",
+    "variant": 0,
+    "plate": "profile-minotaur",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Minotauro",
+    "id": "minotaur",
+    "art": "minotaur"
+  },
+  {
+    "profileId": "nymit",
+    "variant": 0,
+    "plate": "profile-nymit",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Nymit",
+    "id": "nymit",
+    "art": "nymit"
+  },
+  {
+    "profileId": "ogre",
+    "variant": 0,
+    "plate": "profile-ogre",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Ogro",
+    "id": "ogre",
+    "art": "ogre"
+  },
+  {
+    "profileId": "orc",
+    "variant": 0,
+    "plate": "profile-orc",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "orc",
+    "name": "Orc",
+    "id": "orc",
+    "art": "indexed"
+  },
+  {
+    "profileId": "owl-bear",
+    "variant": 0,
+    "plate": "profile-owl-bear",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bear",
+    "name": "Urso-coruja",
+    "id": "owl-bear",
+    "art": "owl-bear"
+  },
+  {
+    "profileId": "peryton",
+    "variant": 0,
+    "plate": "profile-peryton",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bird",
+    "name": "Peryton",
+    "id": "peryton",
+    "art": "peryton"
+  },
+  {
+    "profileId": "piercer",
+    "variant": 0,
+    "plate": "stone",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "stone",
+    "name": "Perfurador",
+    "id": "piercer",
+    "art": "piercer"
+  },
+  {
+    "profileId": "pseudodragon",
+    "variant": 0,
+    "plate": "profile-pseudodragon",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "dragon",
+    "name": "Pseudodragão",
+    "id": "pseudodragon",
+    "art": "pseudodragon"
+  },
+  {
+    "profileId": "questing-beast",
+    "variant": 0,
+    "plate": "profile-questing-beast",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stag",
+    "name": "Fera da demanda",
+    "id": "questing-beast",
+    "art": "questing-beast"
+  },
+  {
+    "profileId": "rhagodessa",
+    "variant": 0,
+    "plate": "profile-rhagodessa",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "spider",
+    "name": "Rhagodessa",
+    "id": "rhagodessa",
+    "art": "rhagodessa"
+  },
+  {
+    "profileId": "rot-grub",
+    "variant": 0,
+    "plate": "profile-rot-grub",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "worm",
+    "name": "Larva da podridão",
+    "id": "rot-grub",
+    "art": "rot-grub"
+  },
+  {
+    "profileId": "rumptifusel",
+    "variant": 0,
+    "plate": "profile-rumptifusel",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "tentacles",
+    "name": "Rumptifusel",
+    "id": "rumptifusel",
+    "art": "rumptifusel"
+  },
+  {
+    "profileId": "rust-monster",
+    "variant": 0,
+    "plate": "profile-rust-monster",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "beetle",
+    "name": "Monstro da ferrugem",
+    "id": "rust-monster",
+    "art": "rust-monster"
+  },
+  {
+    "profileId": "sea-lion",
+    "variant": 0,
+    "plate": "profile-sea-lion",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fish",
+    "name": "Leão marinho",
+    "id": "sea-lion",
+    "art": "sea-lion"
+  },
+  {
+    "profileId": "skeljaskrimsli",
+    "variant": 0,
+    "plate": "profile-skeljaskrimsli",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "lizard",
+    "name": "Skeljaskrimsli",
+    "id": "skeljaskrimsli",
+    "art": "skeljaskrimsli"
+  },
+  {
+    "profileId": "snakeman",
+    "variant": 0,
+    "plate": "profile-snakeman",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snake",
+    "name": "Homem-serpente",
+    "id": "snakeman",
+    "art": "snakeman"
+  },
+  {
+    "profileId": "snallygaster",
+    "variant": 0,
+    "plate": "profile-snallygaster",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bird",
+    "name": "Snallygaster",
+    "id": "snallygaster",
+    "art": "snallygaster"
+  },
+  {
+    "profileId": "stirge",
+    "variant": 0,
+    "plate": "profile-stirge",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bat",
+    "name": "Stirge",
+    "id": "stirge",
+    "art": "stirge"
+  },
+  {
+    "profileId": "troglodyte",
+    "variant": 0,
+    "plate": "profile-troglodyte",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Troglodita",
+    "id": "troglodyte",
+    "art": "troglodyte"
+  },
+  {
+    "profileId": "troll",
+    "variant": 0,
+    "plate": "profile-troll",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Troll",
+    "id": "troll",
+    "art": "troll"
+  },
+  {
+    "profileId": "warp-beast",
+    "variant": 0,
+    "plate": "profile-warp-beast",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "cat",
+    "name": "Fera distorciva",
+    "id": "warp-beast",
+    "art": "warp-beast"
+  },
+  {
+    "profileId": "wererat",
+    "variant": 0,
+    "plate": "profile-wererat",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "rat",
+    "name": "Rato transmorfo",
+    "id": "wererat",
+    "art": "wererat"
+  },
+  {
+    "profileId": "werewolf",
+    "variant": 0,
+    "plate": "profile-werewolf",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Lobisomem",
+    "id": "werewolf",
+    "art": "werewolf"
+  },
+  {
+    "profileId": "werewolf-dire",
+    "variant": 0,
+    "plate": "profile-werewolf",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "wolf",
+    "name": "Lobisomem atroz",
+    "id": "werewolf-dire",
+    "art": "werewolf"
+  },
+  {
+    "profileId": "yeti",
+    "variant": 0,
+    "plate": "profile-yeti",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Yeti",
+    "id": "yeti",
+    "art": "yeti"
+  },
+  {
+    "profileId": "blink-dog",
+    "variant": 0,
+    "plate": "profile-blink-dog",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Cão saltador",
+    "id": "blink-dog",
+    "art": "blink-dog"
+  },
+  {
+    "profileId": "brollachan",
+    "variant": 0,
+    "plate": "profile-brollachan",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Brollachan",
+    "id": "brollachan",
+    "art": "brollachan"
+  },
+  {
+    "profileId": "brownie",
+    "variant": 0,
+    "plate": "profile-brownie",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Brownie",
+    "id": "brownie",
+    "art": "indexed"
+  },
+  {
+    "profileId": "doppelganger",
+    "variant": 0,
+    "plate": "profile-doppelganger",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Doppelgänger",
+    "id": "doppelganger",
+    "art": "indexed"
+  },
+  {
+    "profileId": "hag-green",
+    "variant": 0,
+    "plate": "profile-hag-green",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Bruxa verde",
+    "id": "hag-green",
+    "art": "hag-green"
+  },
+  {
+    "profileId": "hag-grove",
+    "variant": 0,
+    "plate": "profile-hag-green",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Bruxa do bosque",
+    "id": "hag-grove",
+    "art": "hag-green"
+  },
+  {
+    "profileId": "hag-sea",
+    "variant": 0,
+    "plate": "profile-hag-sea",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "robe",
+    "name": "Bruxa do mar",
+    "id": "hag-sea",
+    "art": "hag-sea"
+  },
+  {
+    "profileId": "mermaid",
+    "variant": 0,
+    "plate": "profile-mermaid",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Sereia",
+    "id": "mermaid",
+    "art": "mermaid"
+  },
+  {
+    "profileId": "nymph",
+    "variant": 0,
+    "plate": "profile-nymph",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Ninfa",
+    "id": "nymph",
+    "art": "indexed"
+  },
+  {
+    "profileId": "pixie",
+    "variant": 0,
+    "plate": "profile-pixie",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Fada",
+    "id": "pixie",
+    "art": "pixie"
+  },
+  {
+    "profileId": "satyr",
+    "variant": 0,
+    "plate": "profile-satyr",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Sátiro",
+    "id": "satyr",
+    "art": "satyr"
+  },
+  {
+    "profileId": "unicorn",
+    "variant": 0,
+    "plate": "unicorn",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "unicorn",
+    "name": "Unicórnio",
+    "id": "unicorn",
+    "art": "unicorn"
+  },
+  {
+    "profileId": "will-o-wisp",
+    "variant": 0,
+    "plate": "profile-will-o-wisp",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Fogo-fátuo",
+    "id": "will-o-wisp",
+    "art": "will-o-wisp"
+  },
+  {
+    "profileId": "agnar",
+    "variant": 0,
+    "plate": "profile-agnar",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "lizard",
+    "name": "Agnar",
+    "id": "agnar",
+    "art": "agnar"
+  },
+  {
+    "profileId": "chort",
+    "variant": 0,
+    "plate": "profile-chort",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Chort",
+    "id": "chort",
+    "art": "indexed"
+  },
+  {
+    "profileId": "cloaker",
+    "variant": 0,
+    "plate": "profile-cloaker",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bat",
+    "name": "Manto vivo",
+    "id": "cloaker",
+    "art": "cloaker"
+  },
+  {
+    "profileId": "couatl",
+    "variant": 0,
+    "plate": "profile-couatl",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snake",
+    "name": "Couatl",
+    "id": "couatl",
+    "art": "couatl"
+  },
+  {
+    "profileId": "deep-one",
+    "variant": 0,
+    "plate": "profile-deep-one",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Ser das profundezas",
+    "id": "deep-one",
+    "art": "deep-one"
+  },
+  {
+    "profileId": "demon-ray",
+    "variant": 0,
+    "plate": "profile-demon-ray",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bat",
+    "name": "Arraia demoníaca",
+    "id": "demon-ray",
+    "art": "demon-ray"
+  },
+  {
+    "profileId": "dethbat",
+    "variant": 0,
+    "plate": "profile-dethbat",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bat",
+    "name": "Morcego da morte",
+    "id": "dethbat",
+    "art": "dethbat"
+  },
+  {
+    "profileId": "dimension-ripper",
+    "variant": 0,
+    "plate": "profile-dimension-ripper",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "wisp",
+    "name": "Rasgador dimensional",
+    "id": "dimension-ripper",
+    "art": "dimension-ripper"
+  },
+  {
+    "profileId": "false-hydra",
+    "variant": 0,
+    "plate": "profile-false-hydra",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "hydra",
+    "name": "Falsa hidra",
+    "id": "false-hydra",
+    "art": "false-hydra"
+  },
+  {
+    "profileId": "floating-eye",
+    "variant": 0,
+    "plate": "eye",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "eye",
+    "name": "Olho flutuante",
+    "id": "floating-eye",
+    "art": "floating-eye"
+  },
+  {
+    "profileId": "gibbering-mouther",
+    "variant": 0,
+    "plate": "profile-gibbering-mouther",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "eye",
+    "name": "Bocas balbuciantes",
+    "id": "gibbering-mouther",
+    "art": "gibbering-mouther"
+  },
+  {
+    "profileId": "hellhound",
+    "variant": 0,
+    "plate": "profile-hellhound",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Cão infernal",
+    "id": "hellhound",
+    "art": "hellhound"
+  },
+  {
+    "profileId": "imp",
+    "variant": 0,
+    "plate": "profile-imp",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Diabrete",
+    "id": "imp",
+    "art": "imp"
+  },
+  {
+    "profileId": "nightmare",
+    "variant": 0,
+    "plate": "profile-nightmare",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "horse",
+    "name": "Pesadelo",
+    "id": "nightmare",
+    "art": "nightmare"
+  },
+  {
+    "profileId": "oni",
+    "variant": 0,
+    "plate": "profile-oni",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Oni",
+    "id": "oni",
+    "art": "oni"
+  },
+  {
+    "profileId": "otyugh",
+    "variant": 0,
+    "plate": "profile-otyugh",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "tentacles",
+    "name": "Otyugh",
+    "id": "otyugh",
+    "art": "otyugh"
+  },
+  {
+    "profileId": "thoom",
+    "variant": 0,
+    "plate": "profile-thoom",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "tentacles",
+    "name": "Thoom",
+    "id": "thoom",
+    "art": "thoom"
+  },
+  {
+    "profileId": "thulhan",
+    "variant": 0,
+    "plate": "profile-thulhan",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "tentacles",
+    "name": "Thulhan",
+    "id": "thulhan",
+    "art": "thulhan"
+  },
+  {
+    "profileId": "vigzud",
+    "variant": 0,
+    "plate": "profile-vigzud",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "spider",
+    "name": "Vigzud",
+    "id": "vigzud",
+    "art": "vigzud"
+  },
+  {
+    "profileId": "viper-tree",
+    "variant": 0,
+    "plate": "profile-viper-tree",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "plant",
+    "name": "Árvore-víbora",
+    "id": "viper-tree",
+    "art": "viper-tree"
+  },
+  {
+    "profileId": "viskyd",
+    "variant": 0,
+    "plate": "redgel",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "redgel",
+    "name": "Viskyd",
+    "id": "viskyd",
+    "art": "viskyd"
+  },
+  {
+    "profileId": "wolf-in-sheep-s-clothing",
+    "variant": 0,
+    "plate": "profile-wolf-in-sheep-s-clothing",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "plant",
+    "name": "Lobo em pele de cordeiro",
+    "id": "wolf-in-sheep-s-clothing",
+    "art": "wolf-in-sheep-s-clothing"
+  },
+  {
+    "profileId": "air-bubble",
+    "variant": 0,
+    "plate": "profile-air-bubble",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "wisp",
+    "name": "Bolha de ar",
+    "id": "air-bubble",
+    "art": "air-bubble"
+  },
+  {
+    "profileId": "assassin-vine",
+    "variant": 0,
+    "plate": "plant",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "plant",
+    "name": "Cipó assassino",
+    "id": "assassin-vine",
+    "art": "assassin-vine"
+  },
+  {
+    "profileId": "black-pudding",
+    "variant": 0,
+    "plate": "profile-black-pudding",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "sludge",
+    "name": "Pudim negro",
+    "id": "black-pudding",
+    "art": "black-pudding"
+  },
+  {
+    "profileId": "efreeti",
+    "variant": 0,
+    "plate": "profile-efreeti",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "ash",
+    "name": "Efreeti",
+    "id": "efreeti",
+    "art": "efreeti"
+  },
+  {
+    "profileId": "elemental-lesser-air",
+    "variant": 0,
+    "plate": "profile-elemental-air",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Elemental menor do ar",
+    "id": "elemental-lesser-air",
+    "art": "elemental-air"
+  },
+  {
+    "profileId": "elemental-lesser-earth",
+    "variant": 0,
+    "plate": "profile-elemental-earth",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "stone",
+    "name": "Elemental menor da terra",
+    "id": "elemental-lesser-earth",
+    "art": "elemental-earth"
+  },
+  {
+    "profileId": "elemental-lesser-fire",
+    "variant": 0,
+    "plate": "ash",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "ash",
+    "name": "Elemental menor do fogo",
+    "id": "elemental-lesser-fire",
+    "art": "elemental-fire"
+  },
+  {
+    "profileId": "elemental-lesser-water",
+    "variant": 0,
+    "plate": "water",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "water",
+    "name": "Elemental menor da água",
+    "id": "elemental-lesser-water",
+    "art": "elemental-water"
+  },
+  {
+    "profileId": "firebat",
+    "variant": 0,
+    "plate": "profile-firebat",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "ash",
+    "name": "Morcego de fogo",
+    "id": "firebat",
+    "art": "firebat"
+  },
+  {
+    "profileId": "gelatinous-cube",
+    "variant": 0,
+    "plate": "slime",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "slime",
+    "name": "Cubo gelatinoso",
+    "id": "gelatinous-cube",
+    "art": "gelatinous-cube"
+  },
+  {
+    "profileId": "grasping-goo",
+    "variant": 0,
+    "plate": "slime",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "slime",
+    "name": "Gosma agarradora",
+    "id": "grasping-goo",
+    "art": "grasping-goo"
+  },
+  {
+    "profileId": "green-slime",
+    "variant": 0,
+    "plate": "slime",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "slime",
+    "name": "Limo verde",
+    "id": "green-slime",
+    "art": "green-slime"
+  },
+  {
+    "profileId": "grey-ooze",
+    "variant": 0,
+    "plate": "silver",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "silver",
+    "name": "Lodo cinza",
+    "id": "grey-ooze",
+    "art": "grey-ooze"
+  },
+  {
+    "profileId": "hydrangean",
+    "variant": 0,
+    "plate": "profile-hydrangean",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "plant",
+    "name": "Hortênsio",
+    "id": "hydrangean",
+    "art": "hydrangean"
+  },
+  {
+    "profileId": "invisible-stalker",
+    "variant": 0,
+    "plate": "profile-invisible-stalker",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Perseguidor invisível",
+    "id": "invisible-stalker",
+    "art": "invisible-stalker"
+  },
+  {
+    "profileId": "kelpie",
+    "variant": 0,
+    "plate": "profile-kelpie",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "horse",
+    "name": "Kelpie",
+    "id": "kelpie",
+    "art": "kelpie"
+  },
+  {
+    "profileId": "ooze-blood",
+    "variant": 0,
+    "plate": "redgel",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "redgel",
+    "name": "Lodo de sangue",
+    "id": "ooze-blood",
+    "art": "ooze-blood"
+  },
+  {
+    "profileId": "ooze-ectoplasmic",
+    "variant": 0,
+    "plate": "profile-ooze-ectoplasmic",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Lodo ectoplásmico",
+    "id": "ooze-ectoplasmic",
+    "art": "ooze-ectoplasmic"
+  },
+  {
+    "profileId": "ooze-quicksilver",
+    "variant": 0,
+    "plate": "silver",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "silver",
+    "name": "Lodo de mercúrio",
+    "id": "ooze-quicksilver",
+    "art": "ooze-quicksilver"
+  },
+  {
+    "profileId": "ochre-jelly",
+    "variant": 0,
+    "plate": "profile-ochre-jelly",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "slime",
+    "name": "Geleia ocre",
+    "id": "ochre-jelly",
+    "art": "ochre-jelly"
+  },
+  {
+    "profileId": "shambling-mound",
+    "variant": 0,
+    "plate": "plant",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "plant",
+    "name": "Monte cambaleante",
+    "id": "shambling-mound",
+    "art": "shambling-mound"
+  },
+  {
+    "profileId": "magmot",
+    "variant": 0,
+    "plate": "profile-magmot",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "ash",
+    "name": "Magmot",
+    "id": "magmot",
+    "art": "magmot"
+  },
+  {
+    "profileId": "treant",
+    "variant": 0,
+    "plate": "plant",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "plant",
+    "name": "Ent",
+    "id": "treant",
+    "art": "treant"
+  },
+  {
+    "profileId": "triffid",
+    "variant": 0,
+    "plate": "profile-triffid",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "plant",
+    "name": "Triffid",
+    "id": "triffid",
+    "art": "triffid"
+  },
+  {
+    "profileId": "violet-fungus",
+    "variant": 0,
+    "plate": "profile-violet-fungus",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "plant",
+    "name": "Fungo violeta",
+    "id": "violet-fungus",
+    "art": "violet-fungus"
+  },
+  {
+    "profileId": "vortex",
+    "variant": 0,
+    "plate": "profile-elemental-air",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "water",
+    "name": "Vórtice",
+    "id": "vortex",
+    "art": "elemental-air"
+  },
+  {
+    "profileId": "yellow-mould",
+    "variant": 0,
+    "plate": "profile-yellow-mould",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "plant",
+    "name": "Bolor amarelo",
+    "id": "yellow-mould",
+    "art": "yellow-mould"
+  },
+  {
+    "profileId": "banshee",
+    "variant": 0,
+    "plate": "profile-banshee",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Banshee",
+    "id": "banshee",
+    "art": "banshee"
+  },
+  {
+    "profileId": "carrion-clump",
+    "variant": 0,
+    "plate": "profile-carrion-clump",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Massa de carniça",
+    "id": "carrion-clump",
+    "art": "carrion-clump"
+  },
+  {
+    "profileId": "church-grim",
+    "variant": 0,
+    "plate": "profile-church-grim",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wolf",
+    "name": "Espectro do cemitério",
+    "id": "church-grim",
+    "art": "church-grim"
+  },
+  {
+    "profileId": "crawling-claw",
+    "variant": 0,
+    "plate": "profile-crawling-claw",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Garra rastejante",
+    "id": "crawling-claw",
+    "art": "crawling-claw"
+  },
+  {
+    "profileId": "ghost",
+    "variant": 0,
+    "plate": "wisp",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Fantasma",
+    "id": "ghost",
+    "art": "ghost"
+  },
+  {
+    "profileId": "ghoul",
+    "variant": 0,
+    "plate": "profile-ghoul",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Carniçal",
+    "id": "ghoul",
+    "art": "ghoul"
+  },
+  {
+    "profileId": "mummy",
+    "variant": 0,
+    "plate": "profile-mummy",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Múmia",
+    "id": "mummy",
+    "art": "mummy"
+  },
+  {
+    "profileId": "shadow",
+    "variant": 0,
+    "plate": "profile-shadow",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Sombra",
+    "id": "shadow",
+    "art": "shadow"
+  },
+  {
+    "profileId": "skeleton",
+    "variant": 0,
+    "plate": "bones",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bones",
+    "name": "Esqueleto",
+    "id": "skeleton",
+    "art": "skeleton"
+  },
+  {
+    "profileId": "skeleton-blazing-bones",
+    "variant": 0,
+    "plate": "bones",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bones",
+    "name": "Esqueleto de ossos em chamas",
+    "id": "skeleton-blazing-bones",
+    "art": "skeleton-blazing-bones"
+  },
+  {
+    "profileId": "skeleton-giant",
+    "variant": 0,
+    "plate": "profile-skeleton-giant",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bones",
+    "name": "Esqueleto gigante",
+    "id": "skeleton-giant",
+    "art": "skeleton-giant"
+  },
+  {
+    "profileId": "vampire",
+    "variant": 0,
+    "plate": "profile-vampire",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Vampiro",
+    "id": "vampire",
+    "art": "vampire"
+  },
+  {
+    "profileId": "wight",
+    "variant": 0,
+    "plate": "profile-wight",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Assombração",
+    "id": "wight",
+    "art": "wight"
+  },
+  {
+    "profileId": "wraith",
+    "variant": 0,
+    "plate": "profile-wraith",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "wisp",
+    "name": "Espectro",
+    "id": "wraith",
+    "art": "wraith"
+  },
+  {
+    "profileId": "zombie",
+    "variant": 0,
+    "plate": "zombie",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Zumbi",
+    "id": "zombie",
+    "art": "zombie"
+  },
+  {
+    "profileId": "zombie-boomer",
+    "variant": 0,
+    "plate": "profile-zombie-boomer",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Zumbi explosivo",
+    "id": "zombie-boomer",
+    "art": "zombie-boomer"
+  },
+  {
+    "profileId": "zombie-drowner",
+    "variant": 0,
+    "plate": "profile-zombie-drowner",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Zumbi afogado",
+    "id": "zombie-drowner",
+    "art": "zombie-drowner"
+  },
+  {
+    "profileId": "titio-rodolpho",
+    "variant": 0,
+    "plate": "profile-titio-rodolpho",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stag",
+    "name": "Rodolpho",
+    "id": "titio-rodolpho",
+    "art": "titio/rodolpho"
+  },
+  {
+    "profileId": "titio-homem-de-ferro",
+    "variant": 0,
+    "plate": "profile-titio-homem-de-ferro",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "metal",
+    "name": "Homem de Ferro",
+    "id": "titio-homem-de-ferro",
+    "art": "titio/homem-de-ferro"
+  },
+  {
+    "profileId": "titio-saco",
+    "variant": 0,
+    "plate": "profile-titio-saco",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Saco do Malcriado",
+    "id": "titio-saco",
+    "art": "titio/saco"
+  },
+  {
+    "profileId": "titio-duende",
+    "variant": 0,
+    "plate": "profile-titio-duende",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "goblin",
+    "name": "Duende do Inverno",
+    "id": "titio-duende",
+    "art": "titio/duende"
+  },
+  {
+    "profileId": "titio-quebra-nozes",
+    "variant": 0,
+    "plate": "profile-titio-quebra-nozes",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "toy",
+    "name": "Quebra-Nozes",
+    "id": "titio-quebra-nozes",
+    "art": "titio/quebra-nozes"
+  },
+  {
+    "profileId": "titio-bengala",
+    "variant": 0,
+    "plate": "profile-titio-bengala",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "fallen",
+    "name": "Bengala-Chocante",
+    "id": "titio-bengala",
+    "art": "titio/bengala"
+  },
+  {
+    "profileId": "titio-geleia",
+    "variant": 0,
+    "plate": "profile-titio-geleia",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "slime",
+    "name": "Geleia de Natal",
+    "id": "titio-geleia",
+    "art": "titio/geleia"
+  },
+  {
+    "profileId": "titio-embrulhadora",
+    "variant": 0,
+    "plate": "profile-titio-embrulhadora",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "metal",
+    "name": "Embrulhadora",
+    "id": "titio-embrulhadora",
+    "art": "titio/embrulhadora"
+  },
+  {
+    "profileId": "titio-doce",
+    "variant": 0,
+    "plate": "winter",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "winter",
+    "name": "Titio do Doce",
+    "id": "titio-doce",
+    "art": "titio/doce"
+  },
+  {
+    "profileId": "titio-boneco",
+    "variant": 0,
+    "plate": "profile-titio-boneco",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "ice",
+    "name": "Boneco de Neve",
+    "id": "titio-boneco",
+    "art": "titio/boneco"
+  },
+  {
+    "profileId": "ice-maw",
+    "variant": 0,
+    "plate": "profile-ice-maw",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "ice",
+    "name": "Fauce de Gelo",
+    "id": "ice-maw",
+    "art": "ice-maw"
+  },
+  {
+    "profileId": "frost-rat",
+    "variant": 0,
+    "plate": "snowrat",
+    "size": "Small",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snowrat",
+    "name": "Rato da Geada",
+    "id": "frost-rat",
+    "art": "frost-rat"
+  },
+  {
+    "profileId": "frost-rat-matron",
+    "variant": 0,
+    "plate": "snowrat",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "snowrat",
+    "name": "Matriarca dos Ratos da Geada",
+    "id": "frost-rat-matron",
+    "art": "frost-rat"
+  },
+  {
+    "profileId": "bone-gnasher",
+    "variant": 0,
+    "plate": "hyena",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "hyena",
+    "name": "Rói-Ossos",
+    "id": "bone-gnasher",
+    "art": "bone-gnasher"
+  },
+  {
+    "profileId": "bone-gnasher-leader",
+    "variant": 0,
+    "plate": "hyena",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "hyena",
+    "name": "Rói-Ossos líder",
+    "id": "bone-gnasher-leader",
+    "art": "bone-gnasher"
+  },
+  {
+    "profileId": "frost-hound",
+    "variant": 0,
+    "plate": "frostwolf",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "frostwolf",
+    "name": "Cão da Geada",
+    "id": "frost-hound",
+    "art": "wolf-winter"
+  },
+  {
+    "profileId": "frost-hound-leader",
+    "variant": 0,
+    "plate": "frostwolf",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "frostwolf",
+    "name": "Cão da Geada líder",
+    "id": "frost-hound-leader",
+    "art": "wolf-winter"
+  },
+  {
+    "profileId": "rimehorn",
+    "variant": 0,
+    "plate": "profile-rimehorn",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stag",
+    "name": "Rimehorn",
+    "id": "rimehorn",
+    "art": "rimehorn"
+  },
+  {
+    "profileId": "ice-maw-ancient",
+    "variant": 0,
+    "plate": "profile-ice-maw-ancient",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "ice",
+    "name": "Fauce de Gelo Ancestral",
+    "id": "ice-maw-ancient",
+    "art": "ice-maw-ancient"
+  },
+  {
+    "profileId": "crawling-wall",
+    "variant": 0,
+    "plate": "profile-crawling-wall",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stone",
+    "name": "Parede Rastejante",
+    "id": "crawling-wall",
+    "art": "crawling-wall"
+  },
+  {
+    "profileId": "golem-clay",
+    "variant": 0,
+    "plate": "profile-golem-clay",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "clay",
+    "name": "Golem de Argila",
+    "id": "golem-clay",
+    "art": "indexed"
+  },
+  {
+    "profileId": "golem-iron",
+    "variant": 0,
+    "plate": "metal",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "metal",
+    "name": "Golem de Ferro",
+    "id": "golem-iron",
+    "art": "indexed"
+  },
+  {
+    "profileId": "golem-stone",
+    "variant": 0,
+    "plate": "stone",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stone",
+    "name": "Golem de Pedra",
+    "id": "golem-stone",
+    "art": "indexed"
+  },
+  {
+    "profileId": "stone-colossus",
+    "variant": 0,
+    "plate": "profile-stone-colossus",
+    "size": "Colossal",
+    "geometry": {
+      "width": 5,
+      "height": 5,
+      "footprint": {
+        "archetype": "compact",
+        "count": 21,
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 4
+          },
+          {
+            "x": 3,
+            "y": 4
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stone",
+    "name": "Colosso de Pedra",
+    "id": "stone-colossus",
+    "art": "stone-colossus"
+  },
+  {
+    "profileId": "dragon-ancient",
+    "variant": 0,
+    "plate": "dragon",
+    "size": "Giant",
+    "geometry": {
+      "width": 4,
+      "height": 5,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 16,
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 4
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "dragon",
+    "name": "Dragão Ancião",
+    "id": "dragon-ancient",
+    "art": "facings/dragon-ancient-west"
+  },
+  {
+    "profileId": "dragon-elder",
+    "variant": 0,
+    "plate": "elder",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 4,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 8,
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "elder",
+    "name": "Dragão Venerável",
+    "id": "dragon-elder",
+    "art": "facings/dragon-elder-west"
+  },
+  {
+    "profileId": "dragon-turtle",
+    "variant": 0,
+    "plate": "turtle",
+    "size": "Colossal",
+    "geometry": {
+      "width": 6,
+      "height": 4,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 24,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 5,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 5,
+            "y": 3
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "turtle",
+    "name": "Tartaruga-Dragão",
+    "id": "dragon-turtle",
+    "art": "dragon-turtle"
+  },
+  {
+    "profileId": "froghemoth",
+    "variant": 0,
+    "plate": "profile-froghemoth",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "tentacles",
+    "name": "Froghemoth",
+    "id": "froghemoth",
+    "art": "froghemoth"
+  },
+  {
+    "profileId": "kraken",
+    "variant": 0,
+    "plate": "profile-kraken",
+    "size": "Colossal",
+    "geometry": {
+      "width": 5,
+      "height": 5,
+      "footprint": {
+        "archetype": "compact",
+        "count": 21,
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 4
+          },
+          {
+            "x": 3,
+            "y": 4
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "tentacles",
+    "name": "Kraken",
+    "id": "kraken",
+    "art": "kraken"
+  },
+  {
+    "profileId": "purple-worm",
+    "variant": 0,
+    "plate": "profile-purple-worm",
+    "size": "Colossal",
+    "geometry": {
+      "width": 7,
+      "height": 3,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 21,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 5,
+            "y": 2
+          },
+          {
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "worm",
+    "name": "Verme Púrpura",
+    "id": "purple-worm",
+    "art": "purple-worm"
+  },
+  {
+    "profileId": "roc",
+    "variant": 0,
+    "plate": "profile-roc",
+    "size": "Colossal",
+    "geometry": {
+      "width": 6,
+      "height": 4,
+      "footprint": {
+        "archetype": "broad",
+        "count": 24,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 5,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 5,
+            "y": 3
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bird",
+    "name": "Roca",
+    "id": "roc",
+    "art": "roc"
+  },
+  {
+    "profileId": "roper",
+    "variant": 0,
+    "plate": "profile-roper",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "simple",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stone",
+    "name": "Roper",
+    "id": "roper",
+    "art": "roper"
+  },
+  {
+    "profileId": "sea-serpent",
+    "variant": 0,
+    "plate": "profile-sea-serpent",
+    "size": "Huge",
+    "geometry": {
+      "width": 8,
+      "height": 1,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 8,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          }
+        ]
+      },
+      "facing": "east"
+    },
+    "old": "snake",
+    "name": "Serpente Marinha",
+    "id": "sea-serpent",
+    "art": "sea-serpent"
+  },
+  {
+    "profileId": "tarrasque",
+    "variant": 0,
+    "plate": "tarrasque",
+    "size": "Colossal",
+    "geometry": {
+      "width": 6,
+      "height": 4,
+      "footprint": {
+        "archetype": "bulky",
+        "count": 24,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 5,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 5,
+            "y": 3
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "tarrasque",
+    "name": "Tarrasque",
+    "id": "tarrasque",
+    "art": "tarrasque"
+  },
+  {
+    "profileId": "wyvern",
+    "variant": 0,
+    "plate": "profile-wyvern",
+    "size": "Huge",
+    "geometry": {
+      "width": 4,
+      "height": 2,
+      "footprint": {
+        "archetype": "broad",
+        "count": 8,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "dragon",
+    "name": "Serpe",
+    "id": "wyvern",
+    "art": "wyvern"
+  },
+  {
+    "profileId": "beisht-kione-dhoo",
+    "variant": 0,
+    "plate": "profile-beisht-kione-dhoo",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "snake",
+    "name": "Beisht Kione Dhoo",
+    "id": "beisht-kione-dhoo",
+    "art": "beisht-kione-dhoo"
+  },
+  {
+    "profileId": "carcolh",
+    "variant": 0,
+    "plate": "profile-carcolh",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "worm",
+    "name": "Carcolh",
+    "id": "carcolh",
+    "art": "carcolh"
+  },
+  {
+    "profileId": "angel",
+    "variant": 0,
+    "plate": "profile-angel",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Anjo",
+    "id": "angel",
+    "art": "angel"
+  },
+  {
+    "profileId": "byakhee",
+    "variant": 0,
+    "plate": "profile-byakhee",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bat",
+    "name": "Byakhee",
+    "id": "byakhee",
+    "art": "byakhee"
+  },
+  {
+    "profileId": "ogler",
+    "variant": 0,
+    "plate": "eye",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "eye",
+    "name": "Ogler",
+    "id": "ogler",
+    "art": "ogler"
+  },
+  {
+    "profileId": "phoenix",
+    "variant": 0,
+    "plate": "profile-phoenix",
+    "size": "Giant",
+    "geometry": {
+      "width": 4,
+      "height": 4,
+      "footprint": {
+        "archetype": "compact",
+        "count": 16,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bird",
+    "name": "Fênix",
+    "id": "phoenix",
+    "art": "phoenix"
+  },
+  {
+    "profileId": "pit-fiend",
+    "variant": 0,
+    "plate": "profile-pit-fiend",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "fallen",
+    "name": "Demônio do Fosso",
+    "id": "pit-fiend",
+    "art": "pit-fiend"
+  },
+  {
+    "profileId": "sphinx",
+    "variant": 0,
+    "plate": "profile-sphinx",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "sphinx",
+    "name": "Esfinge",
+    "id": "sphinx",
+    "art": "sphinx"
+  },
+  {
+    "profileId": "sphinx-archon",
+    "variant": 0,
+    "plate": "profile-sphinx",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "sphinx",
+    "name": "Esfinge Arconte",
+    "id": "sphinx-archon",
+    "art": "sphinx"
+  },
+  {
+    "profileId": "stolas-demon",
+    "variant": 0,
+    "plate": "profile-stolas-demon",
+    "size": "Giant",
+    "geometry": {
+      "width": 4,
+      "height": 4,
+      "footprint": {
+        "archetype": "compact",
+        "count": 16,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "owl",
+    "name": "Demônio Stolas",
+    "id": "stolas-demon",
+    "art": "stolas-demon"
+  },
+  {
+    "profileId": "zotz-demon",
+    "variant": 0,
+    "plate": "profile-zotz-demon",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "bat",
+    "name": "Demônio Zotz",
+    "id": "zotz-demon",
+    "art": "zotz-demon"
+  },
+  {
+    "profileId": "elemental-air",
+    "variant": 0,
+    "plate": "profile-elemental-air",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "wisp",
+    "name": "Elemental do Ar",
+    "id": "elemental-air",
+    "art": "elemental-air"
+  },
+  {
+    "profileId": "elemental-greater-air",
+    "variant": 0,
+    "plate": "profile-elemental-air",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "wisp",
+    "name": "Elemental Maior do Ar",
+    "id": "elemental-greater-air",
+    "art": "elemental-air"
+  },
+  {
+    "profileId": "elemental-earth",
+    "variant": 0,
+    "plate": "profile-elemental-earth",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stone",
+    "name": "Elemental da Terra",
+    "id": "elemental-earth",
+    "art": "elemental-earth"
+  },
+  {
+    "profileId": "elemental-greater-earth",
+    "variant": 0,
+    "plate": "profile-elemental-earth",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "stone",
+    "name": "Elemental Maior da Terra",
+    "id": "elemental-greater-earth",
+    "art": "elemental-earth"
+  },
+  {
+    "profileId": "elemental-fire",
+    "variant": 0,
+    "plate": "ash",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "ash",
+    "name": "Elemental do Fogo",
+    "id": "elemental-fire",
+    "art": "elemental-fire"
+  },
+  {
+    "profileId": "elemental-greater-fire",
+    "variant": 0,
+    "plate": "ash",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "ash",
+    "name": "Elemental Maior do Fogo",
+    "id": "elemental-greater-fire",
+    "art": "elemental-fire"
+  },
+  {
+    "profileId": "elemental-water",
+    "variant": 0,
+    "plate": "water",
+    "size": "Large",
+    "geometry": {
+      "width": 2,
+      "height": 2,
+      "footprint": {
+        "archetype": "compact",
+        "count": 4,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "water",
+    "name": "Elemental da Água",
+    "id": "elemental-water",
+    "art": "elemental-water"
+  },
+  {
+    "profileId": "elemental-greater-water",
+    "variant": 0,
+    "plate": "water",
+    "size": "Huge",
+    "geometry": {
+      "width": 3,
+      "height": 3,
+      "footprint": {
+        "archetype": "compact",
+        "count": 9,
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "water",
+    "name": "Elemental Maior da Água",
+    "id": "elemental-greater-water",
+    "art": "elemental-water"
+  },
+  {
+    "profileId": "death-knight",
+    "variant": 0,
+    "plate": "profile-death-knight",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "armor",
+    "name": "Cavaleiro da Morte",
+    "id": "death-knight",
+    "art": "death-knight"
+  },
+  {
+    "profileId": "lich",
+    "variant": 0,
+    "plate": "profile-lich",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bones",
+    "name": "Lich",
+    "id": "lich",
+    "art": "lich"
+  },
+  {
+    "profileId": "mummy-lord",
+    "variant": 0,
+    "plate": "profile-mummy-lord",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "zombie",
+    "name": "Lorde Múmia",
+    "id": "mummy-lord",
+    "art": "mummy-lord"
+  },
+  {
+    "profileId": "zombie-dragon",
+    "variant": 0,
+    "plate": "dracolich",
+    "size": "Giant",
+    "geometry": {
+      "width": 4,
+      "height": 5,
+      "footprint": {
+        "archetype": "elongated",
+        "count": 16,
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 4
+          }
+        ]
+      },
+      "facing": "north"
+    },
+    "old": "dracolich",
+    "name": "Dragão Zumbi",
+    "id": "zombie-dragon",
+    "art": "facings/zombie-dragon-west"
+  },
+  {
+    "profileId": "grim-reaper",
+    "variant": 0,
+    "plate": "profile-grim-reaper",
+    "size": "Medium",
+    "geometry": {
+      "width": 1,
+      "height": 1
+    },
+    "old": "bones",
+    "name": "Ceifador",
+    "id": "grim-reaper",
+    "art": "grim-reaper"
+  }
+]
