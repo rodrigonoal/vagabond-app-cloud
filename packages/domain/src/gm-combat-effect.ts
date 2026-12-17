@@ -25,9 +25,11 @@ export function confirmedImpact(draft: GmResolutionDraft, review: ReturnType<typ
 // Whitelist the wire fields. A hidden actor cancels the entire event.
 // Do not include private ids, rolls, totals, names or omitted target counts.
 export function projectImpact(effect: CombatEffect, scene: GmPublicScene): CombatEffect | undefined {
-  const visible = new Set(scene.tokens.filter(t => t.kind !== 'object' && !t.remains).map(t => t.id))
   const { attacker, result, damageType } = effect
-  if (!visible.has(attacker)) return
+  // The committed scene already contains the remains when the lethal hit arrives.
+  if (!scene.tokens.some(t => t.id === attacker && t.kind !== 'object' && !t.remains)) return
+  const lethal = result === 'damage' || result === 'weak' || result === 'resist'
+  const visible = new Set(scene.tokens.filter(t => t.kind !== 'object' && (!t.remains || lethal)).map(t => t.id))
   const targets = [...new Set(effect.targets.filter(id => visible.has(id)))]
   if (targets.length) return { attacker, result, damageType, targets }
 }

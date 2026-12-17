@@ -1,4 +1,4 @@
-import type { DeathStyle } from '@vagabond/domain/gm-remains'
+import { resolveEnemyDeath, type DeathStyle } from '@vagabond/domain/gm-remains'
 import { GmWinterFacts } from './GmWinterFacts'
 import { winterById } from '@vagabond/rulebook/gm-titio'
 import { Sprite } from '../art/Sprite'
@@ -202,7 +202,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       armor: optional('armor'), morale: optional('morale'), attacks: String(data.get('attacks')), notes: String(data.get('notes')),
       color: data.get('color') as GmEnemy['color'], symbol: data.get('symbol') as GmEnemy['symbol'], conditions: editing?.conditions ?? [],
       group: String(data.get('group') ?? '').trim() || undefined }
-    edit((current) => editing ? patchGmEnemy(current, id, () => item) : { ...current, enemies: [...current.enemies, item] }, true,
+    edit((current) => editing ? patchGmEnemy(current, id, (enemy) => resolveEnemyDeath(enemy, item)) : { ...current, enemies: [...current.enemies, item] }, true,
       editing ? t('Edição de criatura', 'Creature edit') : t('Nova criatura', 'New creature'))
     onSelect(id)
     close()
@@ -271,6 +271,23 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
         setEditing(enemy); setDialog('custom')
       }}><PencilLine size={15} aria-hidden="true" />{npc ? t('Editar NPC', 'Edit NPC') : t('Editar inimigo', 'Edit enemy')}
     </button>
+    const deathControl = (manage || tactical) && enemy.hp === 0 && <GmInspectorGroup title={t('Estado no mapa', 'Map state')}>
+          {enemy.remains && <ChoiceField className="field" label={t('Restos', 'Remains')}>
+            <Selection value={enemy.remains} onChange={style => edit(current =>
+              patchGmEnemy(current, enemy.id, item => item.remains ? { ...item, remains: style as DeathStyle } : item),
+              true, t('Aparência dos restos', 'Remains appearance'))}>
+              <ChoiceOption value="natural">{t('Natural', 'Natural')}</ChoiceOption>
+              <ChoiceOption value="fire">{t('Fogo · cinzas', 'Fire · ashes')}</ChoiceOption>
+              <ChoiceOption value="cold">{t('Frio · gelo', 'Cold · ice')}</ChoiceOption>
+              <ChoiceOption value="acid">{t('Ácido · gosma', 'Acid · goo')}</ChoiceOption>
+            </Selection>
+          </ChoiceField>}
+          <button type="button" className="gm-button" onClick={() => edit(current =>
+            patchGmEnemy(current, enemy.id, item => item.hp ? item : { ...item, remains: item.remains ? undefined : 'natural' }),
+            true, t('Estado no mapa', 'Map state'))}>
+            {enemy.remains ? t('Restaurar miniatura', 'Restore miniature') : t('Confirmar morte', 'Confirm death')}
+          </button>
+        </GmInspectorGroup>
     return <div key={enemy.id} className="gm-enemy-detail">
       {integrated && <>
         <GmInspectorIdentity avatar={enemy.profileId ? <Sprite id={enemy.profileId} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
@@ -291,6 +308,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
               [<button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button>, enemy.morale ?? '—'],
             ]} />
           </div>
+          {deathControl}
           {tacticalPreview}
           <GmEnemyConditions enemy={enemy} edit={edit} inspector />
           {tacticalEvents}
@@ -301,24 +319,8 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       {showProfile && <GmCreatureActions profileId={enemy.profileId} manual={enemy.attacks} />}
       {showProfile && enemy.notes && <GmInspectorGroup title={t('Anotações', 'Notes')}><p className="gm-preline">{enemy.notes}</p></GmInspectorGroup>}
       {!integrated && <div className="gm-inspector-buttons">{mapAction}{editAction}</div>}
+      {(!integrated || !tactical) && deathControl}
       {manage && <>
-        {enemy.hp === 0 && <GmInspectorGroup title={t('Estado no mapa', 'Map state')}>
-          {enemy.remains && <ChoiceField className="field" label={t('Restos', 'Remains')}>
-            <Selection value={enemy.remains} onChange={style => edit(current =>
-              patchGmEnemy(current, enemy.id, item => item.remains ? { ...item, remains: style as DeathStyle } : item),
-              true, t('Aparência dos restos', 'Remains appearance'))}>
-              <ChoiceOption value="natural">{t('Natural', 'Natural')}</ChoiceOption>
-              <ChoiceOption value="fire">{t('Fogo · cinzas', 'Fire · ashes')}</ChoiceOption>
-              <ChoiceOption value="cold">{t('Frio · gelo', 'Cold · ice')}</ChoiceOption>
-              <ChoiceOption value="acid">{t('Ácido · gosma', 'Acid · goo')}</ChoiceOption>
-            </Selection>
-          </ChoiceField>}
-          <button type="button" className="gm-button" onClick={() => edit(current =>
-            patchGmEnemy(current, enemy.id, item => item.hp ? item : { ...item, remains: item.remains ? undefined : 'natural' }),
-            true, t('Estado no mapa', 'Map state'))}>
-            {enemy.remains ? t('Restaurar miniatura', 'Restore miniature') : t('Confirmar morte', 'Confirm death')}
-          </button>
-        </GmInspectorGroup>}
         {integrated && <GmInspectorGroup title={t('Cadastro da criatura', 'Creature record')}>{editAction}</GmInspectorGroup>}
         <GmInspectorSection title={t('Duplicar criatura', 'Duplicate creature')}>
           <div className="gm-inspector-buttons">

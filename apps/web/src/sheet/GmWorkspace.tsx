@@ -21,7 +21,7 @@ import { gmImmobile, gmMovementGuide, gmParticipantMovement, gmTrackTurns } from
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
-import { gmApplyResolution, gmIsAttack, gmMatchingRecipient, gmResolutionPreview, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
+import { gmApplyResolution, gmIsAttack, gmMatchingRecipient, gmResolutionPreview, gmResolutionRecipients, newGmResolution, prepareGmEnemyDamage } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import { gmApplyDruidForm, gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmParticipantFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmCanUseForceOfNature, gmDruidLevel, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -49,6 +49,9 @@ import { GmInspectorGroup, GmParticipantInspector, gmParticipantInspectorId, GmT
 import type { GmInspectorView } from './GmParticipantInspector'
 import { GmTacticalMovement } from './GmTacticalMovement'
 import { GmHeroProfile, GmTacticalRange } from './GmTacticalRange'
+import { GmOffense } from './GmOffense'
+import { gmOffenseTargets, startStrike, planStrike, prepareEnemyStrike, type Strike } from '@vagabond/domain/gm-offense'
+import { spellDeliveryDimensions } from '@vagabond/domain/spell-calculator'
 import { GmTacticalResolution } from './GmTacticalResolution'
 import { GmTacticalEvents } from './GmTacticalEvents'
 import { beastSize } from './BeastReference'
@@ -205,11 +208,11 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     previewArea: mapPreview?.scope === encounterScope ? mapPreview.area : undefined })
   // Only a local confirmation can enqueue an effect. Import, undo, cloud
   // hydration and re-opening a display never inspect past receipts.
-  const pendingImpact = useRef<{ committed: GmTable; effect: CombatEffect }>(undefined)
+  const pendingImpact = useRef<{ committed: GmTable; effects: CombatEffect[] }>(undefined)
   useEffect(() => {
     const pending = pendingImpact.current
     pendingImpact.current = undefined
-    if (pending?.committed === table) presentation.send(pending.effect)
+    if (pending?.committed === table) pending.effects.forEach(presentation.send)
   }, [table, presentation.send])
   const confirmStrike = (enemyId: number, draft: GmResolutionDraft, action: GmTacticalAction) => {
     const committed = gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action)
@@ -217,13 +220,13 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     const actor = encounter.enemies.find(enemy => enemy.id === enemyId)
     const source = encounter.tokens.find(token => token.enemyId === enemyId)
     const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, enemyId), draft.target)
-    if (presentation.scene && actor && source && target?.token && action.id !== 'manual') {
+    if (actor && source && target?.token) {
       const review = gmResolutionPreview(draft, action, actor, target)
       if (gmIsAttack(action) || review.rules.dealsHp || review.damage) {
-        pendingImpact.current = { committed, effect: {
+        pendingImpact.current = { committed, effects: [{
           attacker: source.id, targets: [target.token.id], damageType: review.damageType ?? 'untyped',
           result: confirmedImpact(draft, review),
-        } }
+        }] }
       }
     }
     edit(current => current === table ? committed : gmApplyResolution(current, session.id, encounter.id, enemyId, draft, action),
@@ -709,7 +712,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
           return true
         }}
-        confirmResolution={confirmStrike}
+        confirmResolution={confirmStrike} commitOffense={strike => {
+          const plan = planStrike(table, session.id, encounter, strike)
+          if (!plan) return
+          pendingImpact.current = { committed: plan.next, effects: plan.effects }
+          edit(plan.apply, encounterScope, t('Resolução de Ação', 'Action resolution'))
+        }}
         onViewChange={presentation.reportView} onCameraChange={presentation.reportCamera} shareActionArea={shareActionArea} shareMapPreview={shareMapPreview}
         listShared={cloud?.sharedHeroes} account={account} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
         renderHeroSheet={renderHeroSheet}
@@ -889,7 +897,7 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 
 function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
-  listShared, account, confirmResolution, renderHeroSheet, canUseForce, changeDruidForm }: {
+  listShared, account, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm }: {
   round: number; nextRound: () => void
   emptyAction: ReactNode
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
@@ -898,6 +906,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   mapLibrary?: GmMapAsset[]; mapAssetInUse: (id: string) => boolean; renameMapAsset: (id: string, name: string) => void; deleteMapAsset: (id: string) => Promise<boolean>
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
   deleteHero: (id: number) => void; onMorale: () => void
+  commitOffense: (strike: Strike) => void
   confirmResolution: (enemy: number, draft: GmResolutionDraft, action: GmTacticalAction) => void
   onMoveHero: (id: number, neighborId: number) => void; sessionTools: ReactNode; listShared?: CampaignConnection['sharedHeroes']; onCameraChange?: (camera: GmPresentationCamera) => void
   onViewChange?: (view: GmVisualView) => void
@@ -915,6 +924,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   const [rangeHidden, setRangeHidden] = useState<string>()
   const [showMovement, setShowMovement] = useState(true)
   const [measurement, setMeasurement] = useState<{ token: number; point?: GmPoint }>()
+  const [draftStrike, setDraftStrike] = useState<Strike>()
   const [delivery, setDelivery] = useState<DeliveryId>('remote')
   const [actionChoice, setActionChoice] = useState<{ participant: string; id: string }>()
   const [areaAim, setAreaAim] = useState<{ id: string; point?: GmPoint; aiming: boolean; shared?: boolean }>()
@@ -955,11 +965,25 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   const findCard = (link: GmLink) => roster.current?.querySelector<HTMLElement>(`[data-participant="${link.type}-${link.id}"]`)
   const inspectorOpen = showInspector && !!(selectedHero || selectedCreature || selectedToken)
   const participant = selected && `${selected.type}-${selected.id}`
-  const actions = useMemo(() => selectedHero ? gmHeroActions(selectedHero, delivery, form) : gmCreatureActions(selectedCreature),
+  const actions = useMemo<GmTacticalAction[]>(() => selectedHero ? [...gmHeroActions(selectedHero, delivery, form),
+    { id: 'hero-manual', names: ['Ataque informado', 'Reported attack'], kind: 'melee' },
+    { id: 'direct', names: ['Aplicar dano', 'Apply damage'], kind: 'other' },
+  ] : gmCreatureActions(selectedCreature),
     [selectedHero, selectedCreature, delivery, form])
   const pendingAction = selectedCreature?.pendingResolution?.action
   const actionId = pendingAction ?? (actionChoice?.participant === participant ? actionChoice?.id : undefined)
-  const action = actions.find(({ id }) => id === actionId)
+  const baseAction = actions.find(({ id }) => id === actionId)
+  const strike = draftStrike && baseAction && draftStrike.actor.type === selected?.type && draftStrike.actor.id === selected.id &&
+    draftStrike.action.id === baseAction.id ? draftStrike : undefined
+  const setStrike = (next?: Strike) => setDraftStrike(next && prepareEnemyStrike(encounter, heroes, next, strike))
+  const steps = strike?.deliverySteps ?? 0
+  const widthSteps = strike?.lineWidthSteps ?? 0
+  const action = useMemo(() => {
+    const range = baseAction?.range
+    if (!range?.area || !baseAction?.id.startsWith('spell-') || !(steps || widthSteps)) return baseAction
+    const {size} = spellDeliveryDimensions(delivery, steps, 0, 0)
+    return { ...baseAction, range: { ...range, size, deliverySteps:steps, widthSteps, feet: range.centered === 'actor' ? size ?? null : range.feet } }
+  }, [baseAction, delivery, steps, widthSteps])
   const acting = selectedHero ?? selectedCreature
   const actingConditions = acting ? gmFormConditions(acting.conditions, form) : []
   const actionBlocked = !!action && (acting?.hp === 0 || gmImmobile(actingConditions)
@@ -993,8 +1017,12 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
     setMeasurement(undefined)
     setActionChoice(participant && id ? { participant, id } : undefined)
     setAreaAim(undefined)
-    if (!selectedCreature || selectedCreature.kind === 'npc' || pendingAction) return
     const option = actions.find((entry) => entry.id === id)
+    setTargeting(false)
+    const enhanced = selectedHero || selectedCreature?.kind === 'npc' || option?.kind === 'cast' || /\d+\/Day/i.test(option?.header ?? '')
+    setStrike(option && selected && selected.type !== 'marker' && enhanced
+      ? { ...startStrike(selected, option, delivery, selectedHero), manual: id === 'direct' } : undefined)
+    if (!selectedCreature || enhanced || pendingAction) return
     if (!option) return
     const draft = newGmResolution(option, crypto.randomUUID())
     edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) =>
@@ -1064,22 +1092,33 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   }, true, t('Ação realizada', 'Action taken'))
   const pendingEnemies = encounter.enemies.filter((enemy) => enemy.kind !== 'npc' && enemy.hp > 0 && !gmImmobile(enemy.conditions)
     && !encounter.acted?.enemyIds.includes(enemy.id)).length
-  const recipients = selectedCreature ? gmResolutionRecipients(encounter, heroes, selectedCreature.id) : []
-  const currentTarget = selectedCreature?.pendingResolution?.target
+  const recipients = strike ? gmOffenseTargets(encounter, heroes, strike.actor) : selectedCreature ? gmResolutionRecipients(encounter, heroes, selectedCreature.id) : []
+  const currentTarget = strike ? strike.targets[0] : selectedCreature?.pendingResolution?.target
   const resolvedTargetToken = recipients.find(({ id, type }) => currentTarget?.id === id && currentTarget.type === type)?.token
   const targetMarker = resolvedTargetToken?.id
   const chooseTarget = (target?: GmResolutionRecipient) => {
+    if (strike && target && target.type !== 'marker') {
+      const { id, name, type } = target
+      const rest = strike.targets.filter(t => t.id !== id || t.type !== type)
+      setStrike({ ...strike, targets: rest.length === strike.targets.length ? [...rest, {id,name,type}] : rest })
+      setTargeting(false)
+      setShowInspector(true)
+      return
+    }
     if (!selectedCreature) return
-    edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) => {
-      const draft = enemy.pendingResolution
-      if (!draft || draft.target?.id === target?.id && draft.target?.type === target?.type) return enemy
-      const selectedAction = actions.find(({ id }) => id === draft.action)
-      if (!selectedAction) return enemy
-      return { ...enemy, pendingResolution: {
-        ...newGmResolution(selectedAction, draft.key),
-        target: target && { id: target.id, name: target.name, type: target.type },
-      } }
-    }))
+    if (target?.type === 'creature' && action) {
+      setStrike({...startStrike({type:'creature',id:selectedCreature.id},action,delivery),
+        targets:[{type:'creature',id:target.id,name:target.name}]})
+      setTargeting(false)
+      setShowInspector(true)
+      return
+    }
+    const draft = selectedCreature.pendingResolution
+    if (!draft || !action || draft.target?.id === target?.id && draft.target?.type === target?.type) return
+    const next = { ...newGmResolution(action, draft.key), target: target && { id: target.id, name: target.name, type: target.type } }
+    const pendingResolution = target ? prepareGmEnemyDamage(next, action, selectedCreature, target) : next
+    edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) =>
+      enemy.pendingResolution?.key === draft.key ? { ...enemy, pendingResolution } : enemy))
     setTargeting(false)
     if (targeting) {
       setShowInspector(true)
@@ -1169,6 +1208,8 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
       }}>{t('Cancelar seleção no mapa', 'Cancel map selection')}</button>}
       <GmMap encounter={encounter} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} placement={pending?.name}
         ref={mapControls} targeting={targeting} targetMarker={targetMarker}
+        targetMarkers={strike && new Set(recipients.flatMap(({ id, type, token }) =>
+          token && strike.targets.some(t => t.id === id && t.type === type) ? [token.id] : []))}
         sizedParticipants placementFootprint={pendingFootprint}
         turnBar={assistance && tacticalMap && turnBar}
         inlineTurn={!track && !!selectedToken && !selectedToken.movement?.enabled}
@@ -1227,7 +1268,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
         areaShared={!!sharedCells} toggleSharedArea={areaCells && rangeKey ? () => setAreaAim({
           id: rangeKey, point: aimPoint, aiming: !!areaTarget?.aiming, shared: !areaTarget?.shared,
         }) : undefined}
-        nameOf={nameOf} delivery={delivery} selectAction={selectAction} selectDelivery={(value) => { setDelivery(value); setRangeHidden(undefined); setAreaAim(undefined) }}
+        nameOf={nameOf} delivery={delivery} selectAction={selectAction} selectDelivery={(value) => { setDelivery(value); if (strike) setStrike({...strike,delivery:value,deliverySteps:undefined,lineWidthSteps:undefined,lineHeightSteps:undefined,targets:[],mana:undefined}); setRangeHidden(undefined); setAreaAim(undefined) }}
         aiming={!!areaTarget?.aiming} aim={() => {
           setMeasurement(undefined)
           if (rangeKey) setAreaAim({ id: rangeKey, point: aimPoint, aiming: !areaTarget?.aiming, shared: areaTarget?.shared })
@@ -1240,7 +1281,17 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
         participant={selectedCreature} enemy={selectedCreature} actions={actions}
         change={(change, label) => edit((current) => patchGmEnemy(current, selectedCreature.id, change), true, label)} />}
     </>
-  const resolution = assistance && selectedCreature?.kind !== 'npc' && selectedCreature &&
+  const stopStrike = () => {
+    setStrike(undefined); setActionChoice(undefined); setAreaAim(undefined); setTargeting(false)
+  }
+  const resolution = assistance && (strike && action ? <GmOffense strike={{ ...strike, action }} heroes={heroes}
+    encounter={encounter} recipients={recipients} setStrike={setStrike} blocked={actionBlocked}
+    inArea={actionField?.hasArea ? rangeTargets : undefined} outside={token => !!actionField && !rangeTargets.includes(token)}
+    pick={() => {
+      setMeasurement(undefined); setTargeting(!targeting)
+      if (!targeting && window.matchMedia(gmCompactQuery).matches) focusMap()
+    }} picking={targeting} choose={chooseTarget} cancel={stopStrike} confirm={() => { commitOffense({...strike,action}); stopStrike() }} />
+    : selectedCreature?.kind !== 'npc' && selectedCreature && <>
     <GmTacticalResolution key={`resolution-${selectedCreature.id}`} targetRef={resolutionTarget}
       enemy={selectedCreature} actions={actions} recipients={recipients} picking={targeting} chooseTarget={chooseTarget}
       lineBlocked={!!resolvedTargetToken && actionField?.blockedTargets.includes(resolvedTargetToken)}
@@ -1253,17 +1304,38 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
       update={(apply) => {
         const next = apply(selectedCreature.pendingResolution)
         if (!next) { setActionChoice(undefined); setAreaAim(undefined); setTargeting(false) }
-        edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) => ({ ...enemy, pendingResolution: apply(enemy.pendingResolution) })))
+        const target = gmMatchingRecipient(recipients, next?.target)
+        const pendingResolution = next && action && target
+          ? prepareGmEnemyDamage(next, action, selectedCreature, target, selectedCreature.pendingResolution) : next
+        edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) =>
+          enemy.pendingResolution?.key === selectedCreature.pendingResolution?.key ? { ...enemy, pendingResolution } : enemy))
       }}
       confirm={(draft, action) => {
         confirmResolution(selectedCreature.id, draft, action)
         setActionChoice(undefined); setAreaAim(undefined); setTargeting(false)
       }}
       markActed={() => markEnemyActed(selectedCreature.id)} acted={!!encounter.acted?.enemyIds.includes(selectedCreature.id)} />
+    {action && pendingAction && <button type="button" className="text-button" onClick={() => {
+      const draft = selectedCreature.pendingResolution
+      const target = draft?.target
+      const next = startStrike({type:'creature',id:selectedCreature.id},action,delivery)
+      setStrike({...next, targets:target && target.type!=='marker' ? [{...target,type:target.type,roll:draft.roll,outcome:draft.outcome,
+        modifier:draft.modifier,difficulty:draft.difficulty,reduction:draft.reduction,armor:draft.armor}] : [],
+        parts:[{type:draft?.damageType ?? next.parts[0].type,raw:draft?.rawDamage,weak:draft?.weakRoll}]})
+    }}>{t('Vários alvos ou tipos de dano','Multiple targets or damage types')}</button>}
+    </>)
   const tacticalPreview = <div className="gm-inspector-tactics">
     {tacticalOverview}
     {(recommendation || actionRange || resolution) && <section className="gm-action-workflow" aria-label={t('Ação e resolução', 'Action and resolution')}>
-      {recommendation}{actionRange}{resolution}
+      {recommendation}
+      {!action && selectedHero && <div className="gm-strike-line">
+        <button className="gm-button" type="button" onClick={()=>selectAction(actions.find(a=>a.kind==='melee'||a.kind==='ranged')!.id)}>
+          {t('Atacar','Attack')}</button>
+        {actions.some(a=>a.kind==='cast' && a.id.startsWith('spell-')) && <button className="gm-button" type="button"
+          onClick={()=>selectAction(actions.find(a=>a.id.startsWith('spell-'))!.id)}>{t('Conjurar','Cast')}</button>}
+        <button className="gm-button" type="button" onClick={()=>selectAction('direct')}>{t('Aplicar dano','Apply damage')}</button>
+      </div>}
+      {actionRange}{resolution}
       {selectedCreature?.profileId && actions.every(({ id }) => id === 'manual') &&
         <GmCreatureActions profileId={selectedCreature.profileId} />}
     </section>}

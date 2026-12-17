@@ -5,12 +5,12 @@ import { useT } from './language'
 import './gm-combat-effects.css'
 
 // Aligned with the rows of the illustrated impacts sheet.
-const impacts = {
+export const impacts = {
   slash: ['Corte','Slashing'], blunt: ['Impacto','Blunt'], pierce: ['Perfuração','Piercing'],
   fire: ['Fogo','Fire'], acid: ['Ácido','Acid'], shock: ['Choque','Shock'],
   cold: ['Frio','Cold'], poison: ['Veneno','Poison'], magic: ['Magia','Magic'],
 } as const satisfies Record<Exclude<CombatEffect['damageType'], 'untyped'>, readonly [string, string]>
-const feedback = {
+export const feedback = {
   damage: ['Dano','Damage'], miss: ['Erro','Miss'], resist: ['Resistência','Resistance'],
   weak: ['Fraqueza','Weakness'], immune: ['Imunidade','Immunity'], absorb: ['Absorção','Absorption'],
   contact: ['Sem dano confirmado','No confirmed damage'],
@@ -61,8 +61,8 @@ function ImpactFields({ tokens, send }: { tokens: PublicToken[]; send: (event: C
 
 // Use the actual positioned sprite, including pitch, camera, support and elevation.
 // Batch geometry reads before writing. No animation state goes through the map.
-export function showImpact(event: CombatEffect) {
-  const grid = document.querySelector<HTMLElement>('.gm-public-map')
+export function showImpact(event: CombatEffect, selector = '.gm-public-map') {
+  const grid = document.querySelector<HTMLElement>(selector)
   if (!grid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const bounds = grid.getBoundingClientRect()
   const measure = (id: number) => {
@@ -85,6 +85,7 @@ export function showImpact(event: CombatEffect) {
     element.dataset.result = event.result
     element.dataset.hit = event.damageType
     element.dataset.target = String(id)
+    element.dataset.ends = String(performance.now() + 370)
     element.dataset.attacker = String(event.attacker)
     element.style.left = x + 'px'
     element.style.top = y + 'px'

@@ -1,0 +1,321 @@
+import { itemById, alchemicalWeapon } from '@vagabond/domain/gear'
+import { gmAttackDamageType, gmSpellDamageType } from '@vagabond/domain/gm-hero-combat'
+import { spellById } from '@vagabond/domain/abilities'
+import {
+  gmActionConsequences,
+  rollGmEnemyDamage,
+  newGmResolution,
+  prepareGmEnemyDamage,
+} from '@vagabond/domain/gm-resolution'
+import { changeEnemyHp } from '@vagabond/domain/gm-table'
+import { remainsFor } from '@vagabond/domain/gm-remains'
+import { expect, it } from 'vitest'
+import { gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
+import { gmHistoryEntry } from '@vagabond/domain/gm-history'
+import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
+import {
+  planStrike,
+  reviewStrike,
+  startStrike,
+  prepareEnemyStrike,
+  type Strike,
+  type StrikeTarget,
+} from '@vagabond/domain/gm-offense'
+import { battleFixture } from './fixtures/gm-battle'
+
+function combat(id = 'weapon-0', targets = [1]) {
+  const f = battleFixture()
+  const { hero, table, encounter, session } = f
+  const action = gmHeroActions(hero, 'remote').find((a) => a.id === id)!
+  const draft = startStrike({ type: 'hero', id: hero.id }, action, 'remote', hero)
+  const enemy = (id: number): StrikeTarget => ({ type: 'creature', id, name: encounter.enemies[id - 1].name })
+  draft.targets = targets.map(enemy)
+  const plan = (s: Strike = draft) => planStrike(table, session.id, encounter, s)
+  const preview = (s: Strike = draft) => reviewStrike(encounter, table.heroes, s)!
+  return { ...f, plan, preview, draft, enemy }
+}
+
+it('requires a check and reported weapon total, and binds the transaction to its snapshot', () => {
+  const { table, plan, draft, preview, creature } = combat()
+  expect(readGmBackup(gmBackup(table))).toBeTruthy()
+  expect(plan()).toBeUndefined()
+  draft.roll = 11
+  draft.targets[0].final = 5
+  expect(plan()).toBeUndefined()
+  draft.parts = [{ type: 'slash', raw: 8 }]
+  expect(preview().results[0].next).toBe(4)
+  draft.targets[0].final = undefined
+  const p = plan()!
+  expect(p.apply(table).sessions[0].encounters[0].enemies[0].hp).toBe(3)
+  expect(p.apply(p.next)).toBe(p.next)
+  const changed = { ...table }
+  expect(p.apply(changed)).toBe(changed)
+  expect(creature.hp).toBe(9)
+  expect(p.effects).toEqual([{ attacker: 1, targets: [2], result: 'damage', damageType: 'slash' }])
+  draft.targets.push(draft.targets[0])
+  expect(plan()).toBeUndefined()
+})
+it('does not request damage for a miss or an immune target, and requires a reported weakness die', () => {
+  const { draft, preview, plan, creature } = combat()
+  draft.roll = 4
+  expect(plan()?.effects[0].result).toBe('miss')
+  creature.profileId = 'skeleton'
+  draft.outcome = 'pass'
+  draft.parts = [{ type: 'slash' }]
+  expect(plan()?.effects[0].result).toBe('immune')
+  draft.parts = [{ type: 'blunt', raw: 3 }]
+  expect(plan()).toBeUndefined()
+  draft.parts[0].weak = 2
+  expect(preview().results[0]).toMatchObject({ next: 4, result: 'weak', shield: 0 })
+})
+it('applies armor once across parts, includes piercing and accounts for frightened dice', () => {
+  const { hero, draft, preview } = combat()
+  draft.parts = [
+    { type: 'blunt', raw: 6, dice: 2 },
+    { type: 'cold', raw: 4 },
+  ]
+  draft.piercing = 1
+  draft.roll = 12
+  hero.conditions = ['frightened']
+  expect(preview().results[0]).toMatchObject({ damage: 3, shield: 1, next: 6 })
+})
+it('resolves mixed outcomes with a single cast, caps absorption and undoes the entire operation', () => {
+  const { table, plan, preview, draft, session, encounter } = combat('spell-burn', [1, 2, 3, 4])
+  draft.mode = 'both'
+  draft.delivery = 'sphere'
+  draft.roll = 15
+  draft.parts[0].raw = 7
+  expect(plan()).toBeUndefined()
+  draft.parts[0].weak = 3
+  const review = preview()
+  expect(review.results.map((r) => [r.result, r.next, r.condition])).toEqual([
+    ['damage', 4, 'burning'],
+    ['immune', 9, undefined],
+    ['absorb', 16, undefined],
+    ['weak', 0, 'burning'],
+  ])
+  const { next, effects } = plan()!
+  expect(next.heroes[0].mana).toBe(7)
+  expect(next.sessions[0].encounters[0].time).toEqual(encounter.time)
+  expect(effects).toHaveLength(4)
+  expect(readGmBackup(gmBackup(next))).toBeTruthy()
+  const entry = gmHistoryEntry(session.id + ':' + encounter.id, 'cast', table, next)
+  expect(entry.undo(next)).toEqual(table)
+  expect(entry.redo(table)).toEqual(next)
+  draft.roll = 10
+  expect(preview().results[2].result).toBe('miss')
+  draft.roll = 2
+  draft.parts[0].raw = undefined
+  const failed = plan()!
+  expect(failed.next.heroes[0].mana).toBe(7)
+  expect(failed.next.sessions[0].encounters[0].enemies).toEqual(encounter.enemies)
+  expect(failed.effects).toEqual([{ attacker: 1, targets: [2, 3, 4, 5], result: 'miss', damageType: 'fire' }])
+})
+it('prices remote casts and refuses insufficient Mana and unknown spells', () => {
+  const { hero, preview, draft, plan } = combat('spell-zap', [1, 2, 3])
+  draft.damageSteps = 1
+  draft.roll = 1
+  // A level four wizard has one point of Sculpt.
+  expect(preview().mana).toBe(2)
+  hero.mana = 1
+  expect(plan()).toBeUndefined()
+  hero.combat!.spells = []
+  expect(plan()).toBeUndefined()
+})
+it('requires reported healing, removes only cured conditions, caps HP and records temporary immunity', () => {
+  const { draft, plan, ally } = combat('spell-cure', [])
+  draft.targets = [{ type: 'hero', id: ally.id, name: ally.name }]
+  draft.effectSteps = 1
+  expect(plan()).toBeUndefined()
+  draft.parts[0].raw = 6
+  const next = plan()!.next
+  expect(next.heroes[0].mana).toBe(9)
+  expect(next.heroes[1]).toMatchObject({
+    conditions: [],
+    hp: 8,
+    effects: [{ immunities: ['blinded', 'sickened'], remaining: 1 }],
+  })
+  expect(readGmBackup(gmBackup(next))).toBeTruthy()
+})
+it('applies an enemy spell only after each defense, respecting the GM amount and daily use', () => {
+  const { encounter, hero, ally, plan, preview } = combat()
+  const mage = encounter.enemies[4]
+  const s = startStrike({ type: 'creature', id: mage.id }, gmCreatureActions(mage)[0], 'remote')
+  s.targets = [hero, ally].map((h) => ({ type: 'hero', id: h.id, name: h.name }))
+  s.parts[0].raw = 6
+  s.targets[0].roll = 1
+  expect(plan(s)).toBeUndefined()
+  s.targets[1].outcome = 'pass'
+  expect(preview(s).results.map((r) => r.next)).toEqual([4, 3])
+  const p = plan(s)!
+  expect(p.next.sessions[0].encounters[0].enemies[4].dailyUses?.[0].spent).toBe(1)
+  expect(p.effects[0].damageType).toBe('fire')
+  expect(p.next.heroes[0].effects?.[0].die).toBe(6)
+  expect(readGmBackup(gmBackup(p.next))).toBeTruthy()
+})
+it('preserves zombie HP floor until sunlight or a critical and automatically leaves remains on a lethal hit', () => {
+  const { draft, creature, preview, plan } = combat()
+  creature.profileId = 'zombie'
+  draft.parts = [{ type: 'pierce', raw: 22 }]
+  draft.roll = 14
+  expect(preview().results[0].next).toBe(1)
+  draft.roll = 19
+  expect(preview().results[0].next).toBe(0)
+  expect(plan()!.next.sessions[0].encounters[0].enemies[0].remains).toBe('natural')
+})
+it('includes the weapon bonus once, supports a GM adjustment and preserves hero ownership', () => {
+  const { draft, hero, preview, plan } = combat()
+  const weapon = hero.combat!.attacks[0]
+  weapon.bonus = 2
+  weapon.piercing = 1
+  const s = startStrike(draft.actor, draft.action, 'remote', hero)
+  s.roll = 14
+  s.parts = [{ type: 'slash', raw: 4 }]
+  s.targets = draft.targets
+  expect(preview(s).results[0].damage).toBe(5)
+  s.bonus = 0
+  expect(preview(s).results[0].damage).toBe(3)
+  expect(plan(s)?.next.heroes[0].cloudHeroId).toBe(hero.cloudHeroId)
+})
+it('requires a separate reported amount per missile and enough purchased dice', () => {
+  const { draft, plan, preview } = combat('spell-missile', [1, 2])
+  draft.mode = 'effect'
+  draft.parts[0].raw = 6
+  expect(plan()).toBeUndefined()
+  draft.damageSteps = 1
+  expect(plan()).toBeUndefined()
+  draft.targets[0].damage = 3
+  draft.targets[1].damage = 4
+  expect(preview().results.map((r) => r.next)).toEqual([8, 7])
+  expect(plan()?.next.heroes[0].mana).toBe(9)
+})
+it('keeps ongoing effects on the table and applies temporary immunity and resistance', () => {
+  const { draft, ally, plan, preview } = combat('spell-zap', [])
+  draft.mode = 'both'
+  draft.targets = [{ type: 'hero', id: ally.id, name: ally.name }]
+  draft.parts[0].raw = 11
+  draft.outcome = 'pass'
+  ally.combat = {
+    attacks: [],
+    spells: [],
+    perks: [],
+    modes: [],
+    luck: null,
+    fatigue: 0,
+    modifiers: [],
+    halfDamageType: 'shock',
+    damageReduction: { type: 'shock', amount: 2 },
+  }
+  ally.effects = [{ id: 1, name: 'Shield', timing: 'round', remaining: 1, immunities: ['dazed'] }]
+  expect(preview().results[0]).toMatchObject({ condition: undefined, damage: 3, result: 'resist' })
+  expect(plan()?.next.heroes[1].conditions).toEqual(ally.conditions)
+  ally.effects = []
+  draft.criticalEffect = true
+  draft.outcome = 'critical'
+  expect(plan()?.next.heroes[1].effects?.[0]).toMatchObject({ condition: 'paralyzed', remaining: 1 })
+})
+it('charges failed casts once even when the Sorcerer pays from HP, and accounts for Quality Assurance', () => {
+  const { hero, draft, plan } = combat('spell-freeze')
+  hero.combat!.classId = 'sorcerer'
+  hero.combat!.perks.push('quality-assurance')
+  draft.delivery = 'cone'
+  draft.tap = 1
+  draft.damageSteps = 2
+  draft.roll = 2
+  expect(plan()?.next.heroes[0]).toMatchObject({ mana: 8, hp: 7 })
+  expect(hero.hp).toBe(8)
+})
+
+it('heals Leech from actual HP lost and tracks frostburn independently of the caster', () => {
+  const { draft, plan, hero } = combat('spell-zap')
+  hero.hp = 3
+  hero.combat!.spells.push('leech', 'frostburn')
+  const cast = (id: string) => {
+    const action = gmHeroActions(hero, 'remote').find((a) => a.id === 'spell-' + id)!
+    const s = startStrike(draft.actor, action, 'remote', hero)
+    s.targets = draft.targets
+    s.mode = 'both'
+    s.outcome = 'pass'
+    s.parts[0].raw = 15
+    return plan(s)!.next
+  }
+  expect(cast('leech').heroes[0].hp).toBe(7)
+  const frozen = cast('frostburn')
+  expect(frozen.sessions[0].encounters[0].enemies[0].effects).toMatchObject([
+    { condition: 'burning', die: 4 },
+    { speedPenalty: 10 },
+  ])
+  expect(readGmBackup(gmBackup(frozen))).toBeTruthy()
+})
+
+it('infers types for the whole weapon and damaging spell catalog and lets the GM override a thrown weapon', () => {
+  for (const item of itemById.values()) {
+    if (item.weapon || alchemicalWeapon(item))
+      expect(gmAttackDamageType([item.name, item.original]), item.id).toBeDefined()
+  }
+  for (const spell of spellById.values()) {
+    if (spell.damageBase) expect(gmSpellDamageType(spell.id), spell.id).toBeDefined()
+  }
+  const { hero, draft, plan } = combat()
+  hero.combat!.attacks[0] = { names: ['Adaga', 'Dagger'], range: 5, damage: 'd4', thrown: true }
+  const thrown = gmHeroActions(hero, 'remote').find((a) => a.id === 'throw-0')!
+  const strike = startStrike(draft.actor, thrown, 'remote', hero)
+  expect(strike.parts[0].type).toBe('pierce')
+  strike.targets = draft.targets
+  strike.outcome = 'pass'
+  strike.parts[0] = { type: 'cold', raw: 12 }
+  expect(plan(strike)?.effects[0].damageType).toBe('cold')
+  expect(gmAttackDamageType(['Incomum', 'Unknown'])).toBeUndefined()
+})
+
+it('rolls enemy damage only when needed and keeps a manual override, including zero', () => {
+  const { hero, creature, encounter, table, draft } = combat()
+  const action = gmCreatureActions({ ...creature, profileId: 'leech-giant' })[0]
+  expect(gmActionConsequences(action).damageType).toBe('pierce')
+  const target = { type: 'hero' as const, id: hero.id, name: hero.name, participant: hero }
+  const pending = newGmResolution(action, 'drain')
+  expect(prepareGmEnemyDamage(pending, action, creature, target).rawDamage).toBeUndefined()
+  expect(prepareGmEnemyDamage({ ...pending, outcome: 'pass' }, action, creature, target).rawDamage).toBeUndefined()
+  const hit = prepareGmEnemyDamage({ ...pending, outcome: 'fail' }, action, creature, target)
+  expect(hit.rawDamage).toBeGreaterThanOrEqual(1)
+  expect(hit.rawDamage).toBeLessThanOrEqual(4)
+  expect(prepareGmEnemyDamage({ ...hit, armor: 2 }, action, creature, target, hit).rawDamage).toBe(hit.rawDamage)
+  expect(prepareGmEnemyDamage({ ...hit, rawDamage: 0 }, action, creature, target, hit).rawDamage).toBe(0)
+  expect(
+    prepareGmEnemyDamage({ ...pending }, { ...action, alwaysHits: true }, creature, target).rawDamage,
+  ).toBeDefined()
+  expect(rollGmEnemyDamage({ ...action, procedure: '7 (2d4! + 2)' }, false, () => 2)).toBe(6)
+  expect(rollGmEnemyDamage({ ...action, procedure: '7 (2d4! + 2)' }, true, () => 2)).toBe(2)
+  expect(prepareEnemyStrike(encounter, table.heroes, { ...draft, outcome: 'pass' }).parts[0].raw).toBeUndefined()
+})
+
+it('chooses the final damaging component for each creature and handles healing and manual HP loss', () => {
+  const { draft, plan, creature, encounter } = combat()
+  draft.outcome = 'pass'
+  for (const [type, style] of [
+    ['fire', 'fire'],
+    ['cold', 'cold'],
+    ['acid', 'acid'],
+    ['blunt', 'natural'],
+    ['shock', 'natural'],
+  ] as const) {
+    draft.parts = [
+      { type: 'slash', raw: 4 },
+      { type, raw: 12 },
+      { type: 'fire', raw: 0 },
+    ]
+    const board = plan()!.next.sessions[0].encounters[0]
+    expect(board.enemies[0].remains).toBe(style)
+    expect(changeEnemyHp(board, creature.id, 1).enemies[0].remains).toBeUndefined()
+  }
+  draft.targets[0].defense = 'immune'
+  draft.parts = [
+    { type: 'cold', raw: 16 },
+    { type: 'fire', raw: 12 },
+  ]
+  expect(remainsFor(plan()!.next.sessions[0].encounters[0].enemies[0])).toBe('ash')
+  draft.outcome = 'fail'
+  expect(plan()!.next.sessions[0].encounters[0].enemies[0].remains).toBeUndefined()
+  expect(changeEnemyHp(encounter, creature.id, -9).enemies[0].remains).toBe('natural')
+  expect(creature.hp).toBe(9)
+})

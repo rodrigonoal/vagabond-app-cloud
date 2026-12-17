@@ -9,16 +9,26 @@ export const GmRemains = memo(function GmRemains({ plate }: { plate: RemainsPlat
   useLayoutEffect(() => {
     const canvas = ref.current
     if (!canvas) return
+    const marker = canvas.closest<HTMLElement>('[data-token]')
+    const impact = marker?.closest('.gm-grid, .gm-public-map')?.querySelector<HTMLElement>(
+      '.gm-impact[data-target="' + marker.dataset.token + '"]')
+    const delay = Number(impact?.dataset.ends) - performance.now()
     const image = atlas ??= new Image()
+    let timer: number | undefined
     const draw = () => {
       const ctx = canvas.getContext('2d')
       ctx?.clearRect(0, 0, 80, 48)
-      ctx?.drawImage(image, 0, remainsPlates.indexOf(plate) * 48, 80, 48, 0, 0, 80, 48)
+      const slot = remainsPlates.indexOf(plate)
+      ctx?.drawImage(image, (slot % 16) * 80, Math.floor(slot / 16) * 48, 80, 48, 0, 0, 80, 48)
     }
     if (!image.src) image.src = source
-    if (image.complete && image.naturalWidth) draw()
-    else image.addEventListener('load', draw)
-    return () => image.removeEventListener('load', draw)
+    const ready = () => {
+      if (delay > 0) timer = window.setTimeout(draw, delay)
+      else draw()
+    }
+    if (image.complete && image.naturalWidth) ready()
+    else image.addEventListener('load', ready)
+    return () => { window.clearTimeout(timer); image.removeEventListener('load', ready) }
   }, [plate])
   return <canvas aria-hidden="true" ref={ref} data-remains={plate} className="pixel-sprite" width={80} height={48} />
 })

@@ -1,9 +1,13 @@
 /* Rest on the same elevation and under the same light filter as the miniature. */
 .gm-grid[data-grid] button.gm-marker[data-fallen][data-kind] {
-  --art-width: min(calc(var(--gm-marker-size-x) * .85), calc(var(--gm-marker-size-y) * 1.55));
+  --art-width: min(calc(var(--gm-marker-size-x) * .85), calc(var(--gm-marker-size-y) * var(--fallen-span, 1.55)));
   --ink-y: -73%;
   --contact-offset: 10%;
 }
+/* Shallow, coiled bodies have up to half a cell of transparent headroom. */
+.gm-grid button.gm-marker:is([data-fallen="lizard"],[data-fallen="profile-shark-megalodon"]) { --fallen-span: 2; }
+.gm-grid button.gm-marker:is([data-fallen="profile-snake-giant-poisonous"],[data-fallen="profile-slug-giant"],
+  [data-fallen="profile-sea-serpent"],[data-fallen="profile-purple-worm"]) { --fallen-span: 2.55; }
 .gm-grid[data-grid][data-dense] button.gm-marker[data-fallen][data-kind] > canvas.pixel-sprite[data-remains] {
   width: var(--art-width);
   left: var(--gm-anchor-x,50%);
@@ -16,6 +20,6 @@
 .gm-grid[data-grid][data-dense] button.gm-marker[data-fallen][data-kind]::after { display: none; }
 .gm-grid[data-grid][data-dense] button.gm-marker[data-fallen][data-kind]:has(> canvas[data-remains])::before {
   inset: calc(var(--gm-anchor-y,55%) + 6%) auto auto var(--gm-anchor-x,50%);
-  width: 78%;
+  width: min(78%, calc(var(--art-width) * .88));
   transform: translate(-50%, -50%);
 }

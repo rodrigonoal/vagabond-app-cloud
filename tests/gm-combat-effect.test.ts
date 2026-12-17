@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { creatureVariants, gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { changeEnemyHp, gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
 import { initialGmPresentationSettings, isPresentationMessage, projectGmScene } from '@vagabond/domain/gm-presentation'
@@ -9,7 +10,7 @@ import { presentationFixture } from './fixtures/gm-presentation'
 
 it('assigns every bestiary profile and keeps the elemental overrides explicit', () => {
   expect([...remainsByProfile.keys()].sort()).toEqual([...gmReferenceProfileById.keys()].sort())
-  expect(new Set([...remainsByProfile.values(),'acid'])).toEqual(new Set(remainsPlates))
+  expect(new Set([...remainsByProfile.values(),'acid','fallen'])).toEqual(new Set(remainsPlates))
   const { creature } = presentationFixture()
   creature.hp = 0
   expect(remainsFor(creature)).toBeUndefined()
@@ -17,6 +18,28 @@ it('assigns every bestiary profile and keeps the elemental overrides explicit', 
     expect(remainsFor({ ...creature, profileId, remains: 'natural' })).toBe(plate)
   for (const [remains, plate] of [['fire','ash'],['cold','ice'],['acid','acid']] as const)
     expect(remainsFor({ ...creature, remains })).toBe(plate)
+})
+
+it('round trips every natural appearance and projects identical plates in both languages', () => {
+  const { table, encounter, creature } = presentationFixture()
+  let reviewed = 0
+  for (const [profileId, profile] of gmEncounterCreatureById) {
+    for (const [variant] of creatureVariants(profile).entries()) {
+      Object.assign(creature, { hp: 0, name: profile.name, profileId, variant, remains: 'natural' })
+      const restored = readGmBackup(gmBackup(table))!
+      const board = restored.sessions[0].encounters[0]
+      const plate = remainsByProfile.get(profileId)!
+      expect(remainsFor(board.enemies[0])).toBe(plate)
+      for (const language of ['pt','en'] as const) {
+        const scene = projectGmScene({encounter:board, heroes:restored.heroes},initialGmPresentationSettings,language)
+        expect(scene.tokens.find(t => t.id===2)?.remains).toBe(plate)
+        expect(isPresentationMessage({type:'scene',scene,revision:1})).toBe(true)
+      }
+      expect(changeEnemyHp(board,creature.id,1).enemies[0].remains).toBeUndefined()
+      reviewed++
+    }
+  }
+  expect(reviewed).toBe(326)
 })
 
 it('round trips a confirmed death, rejects invalid plates, clears it on healing and preserves the underlying creature', () => {

@@ -1,4 +1,4 @@
-import { deathStyles, type DeathStyle } from './gm-remains'
+import { deathStyles, resolveEnemyDeath, type DeathStyle } from './gm-remains'
 import { discoveryLimit, syncDiscoveryHosts, validDiscovery } from './gm-discovery-state'
 import type { GmDiscovery } from './gm-discovery-state'
 import { isScenery } from './gm-scenery'
@@ -291,7 +291,7 @@ export function changeEnemyHp(encounter: GmEncounter, id: number, change: number
   if (!Number.isSafeInteger(change)) return encounter
   return patchGmEnemy(encounter, id, (enemy) => {
     const hp = Math.min(enemy.maxHp, Math.max(0, enemy.hp + change))
-    return enemy.hp === hp ? enemy : { ...enemy, hp }
+    return enemy.hp === hp ? enemy : resolveEnemyDeath(enemy, { ...enemy, hp })
   })
 }
 
@@ -417,9 +417,13 @@ const combat = (value: unknown) => record(value) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
     (item.range === null || distance(item.range)) && [item.thrown, item.cone].every((flag) => optional(flag, (flag) => flag === true)) &&
+    optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
+    optional(item.metal, v => text(v, 120)) && optional(item.relic, bool) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
     optional(item.notes, bilingualNotes) && text(item.damage)) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
+  optional(value.castMax, integer) && optional(value.spellBonus, signed) &&
+  optional(value.handsReady, bool) && optional(value.instrument, bool) &&
   optional(value.heldLights, a=>Array.isArray(a)&&a.length<=6&&a.every(l=>record(l)&&isLightId(l.id)&&['left','right','gear'].some(s=>s===l.slot))) &&
   optional(value.loadout, (slots) => record(slots) && Object.entries(slots).every(([key, item]) =>
     ['left', 'right', 'armor', 'clothing', 'backpack'].includes(key) && optional(item, name => text(name, 256)))) &&

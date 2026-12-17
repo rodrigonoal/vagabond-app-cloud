@@ -2,7 +2,7 @@ import { Dices } from 'lucide-react'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
 import type { Ref } from 'react'
-import { gmActionConsequences, gmCombatValue, gmIsAttack, gmMatchingRecipient, gmRecipientKey, gmResistanceHints, gmResolutionPreview, newGmResolution } from '@vagabond/domain/gm-resolution'
+import { gmActionConsequences, gmCombatValue, gmIsAttack, gmMatchingRecipient, gmRecipientKey, gmResistanceHints, gmResolutionPreview, newGmResolution, rollGmEnemyDamage } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmDruidDamageTypes, gmDruidFeatures } from '@vagabond/domain/gm-druid'
@@ -49,7 +49,8 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
     || draft.damage !== undefined || draft.damageType !== undefined || draft.damageSpell !== undefined
     || draft.relicDamage || draft.weakRoll !== undefined || draft.condition !== undefined || draft.special
     || draft.flankingBonus || !!draft.registerRecharge !== !!pendingAction?.recharge)
-  const poolLabel = rules.pool?.map(({ count, sides, explosion }) => count + 'd' + sides + (explosion ? '!' : '')).join(' + ')
+  const poolLabel = rules.pool?.map(({ count, sides, explosion, damage }) => count + 'd' + sides + (explosion ? '!' : '')
+    + (damage?.fixed ? (damage.fixed > 0 ? ' + ' : ' − ') + Math.abs(damage.fixed) : '')).join(' + ')
   const dice = poolLabel && poolLabel + (pendingAction?.attackBonus ? ' + ' + pendingAction.attackBonus : '')
   const ready = !!(pendingAction && review?.outcome && review.damage !== undefined && !review.needsSecondary
     && (!draft?.flankingBonus || flank))
@@ -133,11 +134,13 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             {rules.average !== undefined && <button type="button" className="gm-button" onClick={() => patch({ rawDamage: rules.average })}
               aria-label={t(`Usar média do perfil · ${rules.average}`, `Use statblock average · ${rules.average}`)}>
               {t('Média', 'Average')} · {rules.average}</button>}
-            {rules.pool && <button type="button" className="gm-button" aria-label={t('Abrir dados de dano', 'Open damage dice')}
-              title={t('Abrir dados de dano', 'Open damage dice')} onClick={() => openQuickDice(rules.pool!)}>
+            {rules.pool && pendingAction && <button type="button" className="gm-button"
+              aria-label={t('Rolar dano novamente', 'Reroll damage')} title={t('Rolar dano novamente', 'Reroll damage')}
+              onClick={() => patch({ rawDamage: rollGmEnemyDamage(pendingAction),
+                weakRoll: review?.damageDefense?.weak ? rollGmEnemyDamage(pendingAction, true) : undefined })}>
               <Dices size={16} aria-hidden="true" /></button>}
           </div>}
-          {review?.outcome && review.damageDefense?.weak && <>
+          {recordDamage && review?.damageDefense?.weak && <>
             <small>{t('Fraqueza ignora Armadura e Imunidade e acrescenta um dado de dano.',
               'Weak ignores Armor and Immunity and adds one damage die.')}</small>
             {numberField(t('Resultado do dado adicional', 'Extra damage die result'), 'weakRoll', { min: 1 })}
@@ -181,7 +184,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           <label><input type="checkbox" checked={!!draft.usedLuck} onChange={(event) => patch({ usedLuck: event.currentTarget.checked })} />
             {' '}{t('Jogador informou uso de Sorte', 'Player reported using Luck')}</label>
             <h4>{t('Dano e efeitos', 'Damage and effects')}</h4>
-            {typeMatters && <>
+            {(typeMatters || rules.dealsHp || draft.action==='manual') && <>
               <ChoiceField className="field" label={t('Tipo de dano', 'Damage type')}>
                 <Selection value={review?.damageType ?? ''} onChange={(selectedValue) => patch({ damageType: gmDruidDamageTypes.find((type) => type === selectedValue), damageSpell: undefined, weakRoll: undefined })}>
                   <ChoiceOption value="">{t('Use o tipo indicado na Ação', 'Use the type shown in the Action')}</ChoiceOption>
@@ -200,7 +203,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             {!!review?.ancestryReduction && <small>{t('Redução de dano ancestral', 'Ancestral damage reduction')} · −{review.ancestryReduction}</small>}
             {review?.ancestryHalf && <small>{t('Resiliência dracônica · metade do dano sofrido, arredondada para baixo.',
               'Draconic Resilience · half damage taken, rounded down.')}</small>}
-            {!recordDamage && rules.pool && <button type="button" className="gm-button" onClick={() => openQuickDice(rules.pool!)}>
+            {rules.pool && <button type="button" className="gm-button" onClick={() => openQuickDice(rules.pool!)}>
               {t('Abrir dados de dano', 'Open damage dice')}</button>}
             {!recordDamage && rules.average !== undefined && <button type="button" className="text-button" onClick={() => patch({ rawDamage: rules.average })}>
               {t('Usar média do perfil', 'Use statblock average')} · {rules.average}</button>}
@@ -239,7 +242,8 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
               <small>{t('Proposta', 'Proposed')} · {target.name}{overrides && ' · ' + t('Ajustada', 'Adjusted')}
                 {recordDamage && draft.rawDamage !== undefined &&
                   ' · ' + t('Bruto', 'Raw') + ' ' + draft.rawDamage + ' · ' + t('Armadura', 'Armor') + ' ' +
-                    (review.damageDefense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0)}</small>
+                    (review.damageDefense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0)}
+                {review.damage!==undefined && target.participant?.hp!=null && ' · '+t('PV ','HP ')+target.participant.hp+' → '+Math.max(0,target.participant.hp-review.damage)}</small>
               <output className="gm-resolution-receipt" aria-live="polite">
                 {outcomeNames[review.outcome]} · {review.damage ?? '—'} {t('de dano final', 'final damage')}
                 {review.condition && ' · ' + statusRules[review.condition][locale].name}

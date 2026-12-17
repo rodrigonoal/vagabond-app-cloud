@@ -16,7 +16,7 @@ import type { GmDruidForm, GmEnemy, GmHero, GmOverlay, GmToken } from './gm-tabl
 
 export type GmSave = 'fortitude' | 'reflex' | 'will'
 type AreaTool = GmOverlay['tool']
-export type GmActionRange = { feet: number | null; area?: AreaTool; size?: number; centered?: 'actor' | 'chosen'; self?: boolean }
+export type GmActionRange = { feet: number | null; area?: AreaTool; size?: number; deliverySteps?: number; widthSteps?: number; centered?: 'actor' | 'chosen'; self?: boolean }
 export type GmTacticalAction = { id: string; names: [string, string]; range?: GmActionRange; kind: 'melee' | 'ranged' | 'cast' | 'combo' | 'other';
   detail?: [string, string]; notes?: [string, string][]; header?: string; procedure?: string; save?: GmSave; recharge?: string
   attackBonus?: number; alwaysHits?: boolean }

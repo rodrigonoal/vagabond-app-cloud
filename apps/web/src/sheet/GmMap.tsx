@@ -102,7 +102,7 @@ type MapTool = typeof mapTools[number]
 type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' | 'enemy-area' | 'search' | 'trap-clue' | 'antimagic' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview,
-  turnBar, inlineTurn, emptyAction, movementCells, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker,
+  turnBar, inlineTurn, emptyAction, movementCells, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker, targetMarkers,
   highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
@@ -131,6 +131,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   ref?: Ref<GmMapHandle>
   targeting?: boolean
   targetMarker?: number
+  targetMarkers?: ReadonlySet<number>
   highlights?: readonly GmCellHighlight[]
   threatAreas?: readonly GmArea[]
   castingArea?: GmArea
@@ -1419,7 +1420,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             data-zero-hp={zero} data-primary={!previewOnly && active?.id === token.id}
             data-caption={caption && (mapLabels.names || active?.id === token.id)}
             data-tactical-target={rangeTargets?.has(token.id) || undefined}
-            data-chosen-target={targetMarker === token.id || undefined}
+            data-chosen-target={targetMarker === token.id || targetMarkers?.has(token.id) || undefined}
             data-silhouette={footprint ? true : undefined}
             data-occupied={footprint?.count}
             data-footprint={width > 1 || (token.height ?? 1) > 1 ? 'large' : undefined}

@@ -179,7 +179,9 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const sequence = useRef(0)
   const send = (effect: CombatEffect) => {
     const frame = latest.current
-    if (!settings.combatEffects || !frame || !channel.current) return
+    if (!settings.combatEffects) return
+    showImpact(effect, '.gm-grid:not(.gm-public-map)')
+    if (!frame || !channel.current) return
     const impact = projectImpact(effect, frame.scene)
     if (impact) channel.current.postMessage({ ...impact, type: 'impact', revision: frame.revision,
       sequence: ++sequence.current } satisfies CombatMessage)
@@ -404,7 +406,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const point = gmCellCenter({ x, y }, hex)
           const markerWidth = hex && width === 1 ? .84 : width
           const markerHeight = height * (hex ? hexRowStep : 1)
-          const conditionNames = conditions?.map((condition) => statusRules[condition][scene.language].name) ?? []
+          const conditionNames = conditions?.map((condition) => statusRules[condition][scene.language].name)
+            .filter(name => !effects?.some(effect => effect.name === name)) ?? []
           const effectLabels = effects?.map(({ id, name, die, remaining }) => ({
             id, text: die !== undefined ? `${name} (Cd${die})`
               : remaining !== undefined ? `${name} · ${remaining} ${remaining === 1 ? t('intervalo', 'interval') : t('intervalos', 'intervals')}` : name,

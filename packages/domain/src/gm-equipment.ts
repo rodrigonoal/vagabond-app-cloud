@@ -2,7 +2,7 @@ import { freeStartingItems } from '@vagabond/rulebook/gear'
 import { deriveAbilities } from './abilities'
 import { legacyIdentity } from './appearance'
 import { initialDecisions, type Decisions, type Purchase } from './choices'
-import { deriveGear, itemById, itemKey, metalById, noWornClothing } from './gear'
+import { isMusicalInstrument, deriveGear, itemById, itemKey, metalById, noWornClothing } from './gear'
 import { emptyHands, equipInHand, handChoices, handIds, handLoadout } from './gear-actions'
 import { gmCombatGear, type GmHeroCombat } from './gm-hero-combat'
 import type { GmHero } from './gm-table'
@@ -123,7 +123,7 @@ export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
     (a) =>
       combat?.attacks.find(
         (prior) => prior.names[1] === a.names[1] && prior.damage === a.damage && prior.range === a.range,
-      ) ?? a,
+      ) ?? { ...a, difficulty: undefined },
   )
   const extra =
     combat?.attacks.filter(
@@ -148,6 +148,11 @@ export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
       sprite,
       equipment: kit.items,
       loadout: refreshHands ? { ...kit.slots, left: hands.left?.id, right: hands.right?.id } : kit.slots,
+      ...(refreshHands && {
+        spellBonus:gear.relicSpellDamage,
+        handsReady:gear.castingEquipment?.ready!==false,
+        instrument:!!gear.castingEquipment?.focus?.item && isMusicalInstrument(gear.castingEquipment.focus.item),
+      }),
       attacks: !refreshHands && combat ? combat.attacks : [...updated, ...extra],
       heldLights: !refreshHands && combat ? combat.heldLights : heldLights,
     },

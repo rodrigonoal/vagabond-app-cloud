@@ -1,0 +1,683 @@
+import { resolveEnemyDeath } from './gm-remains'
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { spellById } from './abilities'
+import { printedDamageRoll } from './attack-dice'
+import type { GmTacticalAction } from './gm-action-range'
+import type { CombatEffect } from './gm-combat-effect'
+import { gmFormConditions, gmHeroForm } from './gm-druid'
+import { gmAttackDamageType, gmSpellDamageType } from './gm-hero-combat'
+import {
+  gmActionConsequences,
+  gmDamageAfterProtection,
+  gmHeroDamageDefense,
+  gmMatchingRecipient,
+  gmRecipientImmune,
+  gmResolutionPreview,
+  gmResolutionRecipients,
+  newGmResolution,
+  rollGmEnemyDamage,
+} from './gm-resolution'
+import type { GmResolutionDraft, GmResolutionRecipient } from './gm-resolution'
+import { gmLimits, linkedToken, nextGmId, patchGmEncounter } from './gm-table'
+import type {
+  GmCondition,
+  GmCountdownFace,
+  GmEncounter,
+  GmEnemy,
+  GmHero,
+  GmLink,
+  GmTable,
+  GmTimedEffect,
+} from './gm-table'
+import { gmTacticalConditions } from './gm-tactical-events'
+import { estimateSpell, type DeliveryId, type SpellMode, type TableCaster } from './spell-calculator'
+
+export type DamageKind = CombatEffect['damageType']
+export type Report = { roll?: number; difficulty?: number; modifier?: number; outcome?: GmResolutionDraft['outcome'] }
+export type StrikeTarget = GmLink &
+  Report & {
+    name: string
+    defense?: 'normal' | 'half' | 'immune' | 'weak' | 'absorb'
+    armor?: number
+    reduction?: number
+    final?: number
+    sunlight?: boolean
+    condition?: GmCondition | 'none'
+    duration?: number
+    countdown?: GmCountdownFace
+    secondary?: GmResolutionDraft['secondary']
+    damage?: number
+  }
+export type StrikePart = { type: DamageKind; raw?: number; weak?: number; dice?: number }
+export type Strike = Report & {
+  actor: GmLink
+  action: GmTacticalAction
+  targets: StrikeTarget[]
+  parts: StrikePart[]
+  delivery: DeliveryId
+  deliverySteps?: number
+  lineWidthSteps?: number
+  lineHeightSteps?: number
+  damageSteps?: number
+  effectSteps?: number
+  source?: number
+  mode?: SpellMode
+  mana?: number
+  tap?: number
+  criticalEffect?: boolean
+  piercing?: number
+  bonus?: number
+  relic?: boolean
+  metal?: string
+  manual?: boolean
+  override?: boolean
+}
+export const isRestoration = (id?: string) => id === 'cure' || id === 'hymn'
+export const attackIndex = (id: string) => /^(?:throw|weapon)-(\d+)$/.exec(id)?.[1]
+export const spellOf = (action: GmTacticalAction) => (action.id.startsWith('spell-') ? action.id.slice(6) : undefined)
+export function gmOffenseTargets(encounter: GmEncounter, heroes: readonly GmHero[], actor: GmLink) {
+  return gmResolutionRecipients(encounter, heroes, actor.type === 'creature' ? actor.id : -1).filter(
+    (r): r is GmResolutionRecipient & { type: GmLink['type'] } =>
+      r.type !== 'marker' && !(r.participant && 'remains' in r.participant && r.participant.remains),
+  )
+}
+
+export function startStrike(actor: GmLink, action: GmTacticalAction, delivery: DeliveryId, hero?: GmHero): Strike {
+  const spell = spellOf(action)
+  const rules = gmActionConsequences(action)
+  const attack = hero?.combat?.attacks[Number(attackIndex(action.id))]
+  const type =
+    gmSpellDamageType(spell) ??
+    rules.damageType ??
+    (attack?.names[1] === 'Breath Attack' ? hero?.combat?.halfDamageType : undefined) ??
+    (attack && gmAttackDamageType(attack.names)) ??
+    'untyped'
+  return {
+    actor,
+    action,
+    delivery,
+    targets: [],
+    parts: [{ type }],
+    mode: spell && gmSpellDamageType(spell) ? 'damage' : 'effect',
+    piercing: attack?.piercing,
+    metal: attack?.metal,
+    relic: attack?.relic || !!action.attackBonus,
+    bonus: hero ? (action.attackBonus ?? attack?.bonus) : undefined,
+  }
+}
+
+export function gmCastCost(hero: GmHero, request: Strike) {
+  const spellId = spellOf(request.action)
+  const combat = hero.combat
+  if (!spellId || !combat?.spells.includes(spellId)) return
+  const source = combat.spellCasting?.find((entry) => entry.id === spellId)
+  const selected = source?.checks[request.source ?? 0]
+  const caster: TableCaster = {
+    heroClass: { id: combat.classId },
+    level: hero.level ?? 1,
+    mana: hero.maxMana ?? null,
+    hp: hero.hp,
+    castMax: combat.castMax ?? hero.maxMana ?? null,
+    countPerk: (id) => combat.perks.filter((k) => k === id).length,
+    instrument: !!combat.instrument,
+    gear: { castingEquipment: { ready: combat.handsReady !== false }, relicSpellDamage: combat.spellBonus },
+    known: [{ id: spellId, discount: source?.deliveryDiscount, elven: !!selected?.discount }],
+  }
+  const { delivery, damageSteps, effectSteps, tap } = request
+  const deliverySteps =
+    delivery === 'remote' && !(spellId === 'missile' && request.mode !== 'damage')
+      ? Math.max(0, request.targets.length - 1)
+      : request.deliverySteps
+  return estimateSpell(
+    caster,
+    {
+      spellId,
+      delivery,
+      deliverySteps,
+      damageSteps,
+      effectSteps,
+      lineWidthSteps: request.lineWidthSteps,
+      lineHeightSteps: request.lineHeightSteps,
+      mode: request.mode ?? 'damage',
+      hpPayment: tap,
+      elvenDiscount: !!selected?.discount,
+    },
+    { currentMana: hero.mana, conditionIds: hero.conditions.filter((c) => c !== 'fatigued') },
+  )
+}
+
+const absorb: Record<string, DamageKind> = {
+  'golem-iron': 'fire',
+  'golem-clay': 'acid',
+  'golem-flesh': 'shock',
+  'shambling-mound': 'shock',
+}
+
+function protection(recipient: GmResolutionRecipient, part: StrikePart, strike: Strike) {
+  const type = part.type === 'untyped' ? undefined : part.type
+  if (recipient.type === 'hero') {
+    const { defense, half } = gmHeroDamageDefense(recipient.participant as GmHero, recipient.form, type, strike.relic)
+    return { ...defense, half, absorb: false }
+  }
+  const enemy = recipient.participant as GmEnemy
+  const profile = gmReferenceProfileById.get(enemy.profileId ?? '')
+  const physical = type === 'slash' || type === 'blunt' || type === 'pierce'
+  const matches = (list?: string) =>
+    !!type &&
+    !!list
+      ?.toLowerCase()
+      .split(/[,;]\s*/)
+      .some((key) => {
+        if (key === type || (key === 'fogo' && type === 'fire')) return true
+        if (!physical) return false
+        if (/silvered|prateadas/.test(key)) return strike.metal === 'silver'
+        if (key === 'adamant weapons') return strike.metal === 'adamant'
+        if (key.includes('ferro frio')) return strike.metal === 'cold-iron'
+        if (key === 'damage from axes') return /axe/i.test(strike.action.names[1])
+        if (key === 'physical') return true
+        return (
+          !strike.relic &&
+          (key === type + ' from non-relics' ||
+            key.startsWith('physical from non-relics') ||
+            key.startsWith('physical from weapons weaker'))
+        )
+      })
+  return {
+    immune: matches(profile?.stats.Immune),
+    weak: matches(profile?.stats.Weak),
+    half: enemy.profileId === 'snallygaster' && type === 'poison',
+    absorb: !!enemy.profileId && absorb[enemy.profileId] === type && !!type,
+    reduction: 0,
+  }
+}
+
+function reported(report: Report, difficulty?: number | null, critical = 20) {
+  if (report.outcome) return report.outcome
+  const dc = report.difficulty ?? difficulty
+  if (report.roll === undefined || dc == null) return
+  if (report.roll >= critical) return 'critical'
+  if (report.roll + (report.modifier ?? 0) < dc) return 'fail'
+  return 'pass'
+}
+
+const numberOK = (n: number | undefined, min = 0) =>
+  n === undefined || (Number.isInteger(n) && n >= min && n <= gmLimits.number)
+const validReport = (r: Report) =>
+  numberOK(r.roll, 1) &&
+  (r.roll ?? 1) <= 20 &&
+  numberOK(r.difficulty, -gmLimits.number) &&
+  numberOK(r.modifier, -gmLimits.number)
+
+export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], strike: Strike) {
+  const { actor, action, targets, parts } = strike
+  const player = actor.type === 'hero'
+  const hero = player
+    ? heroes.find((h) => h.id === actor.id && !h.archived && encounter.heroIds.includes(h.id))
+    : undefined
+  const enemy = !player ? encounter.enemies.find((e) => e.id === actor.id) : undefined
+  const caster = hero ?? enemy
+  if (
+    !caster ||
+    (player && (hero?.combat?.fatigue ?? 0) >= 5) ||
+    (strike.manual && action.id !== 'direct') ||
+    caster.hp === 0 ||
+    !parts.length ||
+    !validReport(strike) ||
+    ![strike.tap, strike.mana, strike.piercing, strike.damageSteps, strike.effectSteps, strike.deliverySteps].every(
+      (v) => numberOK(v),
+    ) ||
+    !numberOK(strike.bonus, -gmLimits.number) ||
+    !parts.every((p) => numberOK(p.raw) && numberOK(p.weak, 1) && numberOK(p.dice, 1))
+  )
+    return
+  const source = linkedToken(encounter, actor)
+  const combat = hero?.combat
+  const spell = spellOf(action)
+  const checks = combat?.spellCasting?.find((entry) => entry.id === spell)?.checks
+  const weapon = combat?.attacks[Number(attackIndex(action.id))]
+  const magic = !!spell || action.kind === 'cast'
+  const restore = isRestoration(spell)
+  const effect = !!spell && strike.mode !== 'damage'
+  const missile = effect && spell === 'missile'
+  const rules = gmActionConsequences(action)
+  const cast = hero && spell ? gmCastCost(hero, strike) : undefined
+  if (spell && !cast) return
+  const mana = strike.mana ?? (cast?.cast.mana ?? 0) + (cast?.prep?.mana ?? 0)
+  const tap = strike.tap ?? 0
+  const difficulty =
+    strike.difficulty ??
+    (spell
+      ? (checks?.[strike.source ?? 0]?.difficulty ?? combat?.castCheck?.difficulty)
+      : action.id.startsWith('beast-')
+        ? combat?.castCheck?.difficulty
+        : weapon?.difficulty)
+  const check = restore || missile || strike.manual ? 'pass' : reported(strike, difficulty, weapon?.crit)
+  const consumes = mana > 0 || tap > 0
+  const insufficient = consumes && (!hero || mana > (hero.mana ?? 0) || tap > (hero.hp ?? 0))
+  const daily = /([0-9]+)\/Day/i.exec(action.header ?? '')
+  const spent = enemy?.dailyUses?.find((u) => u.action === action.id)?.spent ?? 0
+  const limited =
+    !!enemy?.recharges?.some((r) => r.action === action.id) ||
+    (!!daily && spent >= Number(daily[1])) ||
+    (!!cast &&
+      (cast.cast.exceedsLimit || !!cast.prep?.exceedsLimit || !cast.handsReady || !!cast.prohibitingConditions.length))
+  const deals = restore
+    ? !spell || !!strike.effectSteps
+    : spell
+      ? !!cast?.damageDice
+      : player || rules.dealsHp || action.id === 'manual' || parts[0].raw !== undefined
+  const recipients = gmOffenseTargets(encounter, heroes, actor)
+  const conditions = hero ? gmFormConditions(hero.conditions, gmHeroForm(encounter, hero.id)) : caster.conditions
+  const seen = new Set<string>()
+  const rows = targets.map((target) => {
+    const recipient = gmMatchingRecipient(recipients, target)
+    const entity = recipient?.participant
+    const key = target.type + '-' + target.id
+    if (
+      !recipient ||
+      !entity ||
+      seen.has(key) ||
+      !validReport(target) ||
+      !numberOK(target.armor, -gmLimits.number) ||
+      ![target.damage, target.reduction, target.final].every((v) => numberOK(v)) ||
+      !numberOK(target.duration, 1)
+    )
+      return
+    seen.add(key)
+    const monster = target.type === 'creature' ? (entity as GmEnemy) : undefined
+    const profile = gmReferenceProfileById.get(monster?.profileId ?? '')
+    const text = profile?.actions.join(' ') ?? ''
+    const ward = magic ? Number(/Magic Ward [IVX]+:.*?difficulty by (\d+)/i.exec(text)?.[1] ?? 0) : 0
+    const defense =
+      enemy &&
+      gmResolutionPreview(
+        {
+          ...newGmResolution(action, 'preview'),
+          ...target,
+          damage: undefined,
+          target,
+          reduction: 0,
+          modifier: target.modifier ?? 0,
+          defense: 'save',
+        },
+        action,
+        enemy,
+        recipient,
+      )
+    const outcome = player
+      ? strike.outcome || restore || !ward || difficulty == null || missile
+        ? check
+        : (strike.roll ?? 0) + (strike.modifier ?? 0) < difficulty + ward && strike.roll !== undefined
+          ? 'fail'
+          : check
+      : strike.manual
+        ? 'fail'
+        : defense?.outcome
+    const hit = !!outcome && (player ? outcome !== 'fail' : outcome === 'fail' || !!defense?.halfDamage)
+    const hp =
+      entity.hp == null ? null : Math.max(0, entity.hp - (hero?.id === target.id && target.type === 'hero' ? tap : 0))
+    const primary = parts[0]
+    const armor = target.armor ?? entity.armor ?? 0
+    const details = parts.map((p, i) => {
+      const auto = protection(recipient, p, strike)
+      const mode = restore ? 'normal' : i === 0 ? target.defense : undefined
+      const weak = mode ? mode === 'weak' : auto.weak
+      const absorbed = mode ? mode === 'absorb' : auto.absorb && !weak
+      const immune = mode ? mode === 'immune' : auto.immune && !weak && !absorbed
+      const half = mode ? mode === 'half' : auto.half
+      const needed = hit && deals && (!immune || restore)
+      const raw = i === 0 ? (target.damage ?? (missile && targets.length > 1 ? undefined : p.raw)) : p.raw
+      const missing = needed && (raw === undefined || (!restore && weak && p.weak === undefined))
+      const dice =
+        p.dice ??
+        (i ? 1 : (cast?.damageDice?.count ?? (rules.damageDice || printedDamageRoll(weapon?.damage)?.count || 1)))
+      const rage =
+        (target.type === 'hero' && (entity as GmHero).combat?.rageReduction) ||
+        (monster?.profileId === 'berserker' && entity.conditions.includes('berserk'))
+      const penalty = !restore && conditions.includes('frightened') ? 2 * (dice + Number(weak)) : 0
+      const bonus = !i ? (strike.bonus ?? cast?.damageDice?.bonus ?? 0) : 0
+      const base = needed ? Math.max(0, (raw ?? 0) + (weak && !restore ? (p.weak ?? 0) : 0) + bonus - penalty) : 0
+      const reduction = restore || !base ? 0 : auto.reduction + (rage ? dice : 0)
+      const amount = Math.max(0, base - reduction)
+      return {
+        type: p.type,
+        raw,
+        needed,
+        missing,
+        bonus,
+        penalty,
+        perDieReduction: !!rage,
+        weak,
+        immune,
+        absorbed,
+        half,
+        base,
+        reduction,
+        amount,
+      }
+    })
+    const damaging = details.filter((d) => !d.immune && !d.absorbed && !restore)
+    const weak = damaging.some((d) => d.weak)
+    const blocked = details.every((d) => d.immune)
+    const gain = details.reduce((sum, d) => sum + (restore || d.absorbed ? d.amount : 0), 0)
+    // A weak component ignores protection. Charge armor just once against the remaining components.
+    const rating = Math.min(armor, 0) + Math.max(0, armor - (strike.piercing ?? 0))
+    const shield = damaging.some((d) => !d.weak) && hit && deals ? rating : 0
+    const afterSave = (n: number) => (defense?.halfDamage ? Math.floor(n / 2) : n)
+    const reduced = (list: typeof details, applies: boolean) => {
+      const normal = list.filter((d) => !d.half)
+      const resistant = list.filter((d) => d.half)
+      const adjusted = (group: typeof details) =>
+        Math.max(
+          0,
+          afterSave(group.reduce((sum, d) => sum + d.base, 0)) - group.reduce((sum, d) => sum + d.reduction, 0),
+        )
+      const normalAmount = adjusted(normal)
+      const halfAmount = adjusted(resistant)
+      const cost = applies ? shield : 0
+      return normal.length
+        ? gmDamageAfterProtection(normalAmount, cost, 0) +
+            Math.floor(Math.max(0, halfAmount - Math.max(0, cost - normalAmount)) / 2)
+        : Math.floor(gmDamageAfterProtection(halfAmount, cost, 0) / 2)
+    }
+    const total = (components: typeof damaging) =>
+      reduced(
+        components.filter((d) => !d.weak),
+        true,
+      ) +
+      reduced(
+        components.filter((d) => d.weak),
+        false,
+      )
+    const before = total(damaging)
+    const damage = hit && deals ? Math.max(0, before - (target.reduction ?? 0)) : 0
+    const zombie = /\bZombie: It can't be reduced below 1 HP/i.test(text)
+    const floor =
+      monster?.profileId === 'angel' ||
+      (!weak && (monster?.profileId === 'troll' || (zombie && !target.sunlight && !(player && outcome === 'critical'))))
+    const healing = restore || (gain > 0 && !damage)
+    const change = hit ? (target.final !== undefined ? (healing ? target.final : -target.final) : gain - damage) : 0
+    const next =
+      hp == null
+        ? null
+        : Math.max(
+            floor && hp > 0 && target.final === undefined ? 1 : 0,
+            Math.min(entity.maxHp ?? gmLimits.number, hp + change),
+          )
+    // For mixed hits, ignore trailing components that added no damage after protection.
+    let type = primary.type
+    if (monster && hp && next === 0) {
+      for (let i = damaging.length - 1; i >= 0; i--) {
+        if (damaging[i].amount > 0 && total(damaging.slice(0, i)) < before) {
+          type = damaging[i].type
+          break
+        }
+      }
+    }
+    const critical = player && outcome === 'critical' && strike.criticalEffect
+    const specialStatus = enemy && /and (Burning|Dazed) \(Cd4, or Cd6 if failed as a 1\)/.exec(action.procedure ?? '')
+    const standard: GmCondition | undefined = specialStatus
+      ? specialStatus[1] === 'Burning'
+        ? 'burning'
+        : 'dazed'
+      : effect && (spell === 'burn' || spell === 'frostburn')
+        ? 'burning'
+        : effect && spell === 'zap'
+          ? critical
+            ? 'paralyzed'
+            : 'dazed'
+          : effect && spell === 'color'
+            ? 'blinded'
+            : effect && spell === 'charm'
+              ? 'charmed'
+              : effect && spell === 'fear'
+                ? 'frightened'
+                : effect && spell === 'confuse'
+                  ? 'confused'
+                  : effect && spell === 'apoplex'
+                    ? 'berserk'
+                    : defense?.condition
+    const chosen = target.condition === 'none' ? undefined : (target.condition ?? standard)
+    const immune = chosen && gmRecipientImmune(recipient, chosen)
+    const applied = hit && (!blocked || target.final !== undefined) && !details[0].absorbed
+    const condition =
+      applied && !immune && (!defense?.halfDamage || outcome === 'fail' || target.condition) ? chosen : undefined
+    const cleanup: GmCondition[] =
+      applied && spell === 'cure'
+        ? ['blinded', 'sickened']
+        : applied && spell === 'hymn'
+          ? ['berserk', 'frightened']
+          : []
+    const slow =
+      applied && effect && (spell === 'freeze' || (spell === 'frostburn' && !critical)) && target.condition !== 'none'
+    const timed: GmTimedEffect[] = []
+    const countdown =
+      target.countdown ??
+      (!target.duration && condition && condition === standard
+        ? specialStatus
+          ? target.roll === 1
+            ? 6
+            : 4
+          : spell === 'burn' || spell === 'frostburn'
+            ? critical
+              ? 6
+              : 4
+            : rules.duration
+        : undefined)
+    if (condition && (countdown || target.duration || effect)) {
+      timed.push({
+        id: 1,
+        name: '',
+        condition,
+        endsCondition:
+          !entity.conditions.includes(condition) ||
+          !!entity.effects?.some((e) => e.condition === condition && e.endsCondition),
+        timing: countdown && condition === 'burning' ? 'turn-start' : rules.timing,
+        ...(countdown ? { die: countdown } : { remaining: target.duration ?? 1 }),
+      })
+    }
+    if (slow || cleanup.length)
+      timed.push({
+        id: 1,
+        name: spellById.get(spell!)!.name,
+        timing: 'round',
+        remaining: 1,
+        ...(cleanup.length ? { immunities: cleanup } : { speedPenalty: 10 }),
+      })
+    const update = <T extends GmHero | GmEnemy>(current: T): T => {
+      let result = cleanup.length
+        ? gmTacticalConditions(
+            current,
+            current.conditions.filter((id) => !cleanup.includes(id)),
+          )
+        : current
+      if (condition && !result.conditions.includes(condition))
+        result = { ...result, conditions: [...result.conditions, condition] }
+      for (const fx of timed) {
+        const active = result.effects ?? []
+        result = { ...result, effects: [...active, { ...fx, id: nextGmId(active) }] }
+      }
+      return { ...result, hp: next, ...('remains' in result && next && { remains: undefined }) }
+    }
+    const special = damaging.some((d) => d.reduction || d.half) || defense?.halfDamage || !!target.reduction
+    const result: CombatEffect['result'] = !hit
+      ? 'miss'
+      : target.final !== undefined
+        ? !target.final
+          ? 'contact'
+          : healing
+            ? 'absorb'
+            : 'damage'
+        : healing
+          ? 'absorb'
+          : blocked
+            ? 'immune'
+            : weak
+              ? 'weak'
+              : special
+                ? 'resist'
+                : damage
+                  ? 'damage'
+                  : 'contact'
+    const unresolved =
+      !outcome ||
+      details.some((d) => d.missing) ||
+      (defense?.needsSecondary && !target.condition) ||
+      (entity.effects?.length ?? 0) + timed.length > gmLimits.counters ||
+      (deals && hit && hp == null)
+    return {
+      target,
+      hp,
+      next,
+      damage,
+      gain,
+      outcome,
+      result,
+      details,
+      shield,
+      ward,
+      zombie,
+      floor,
+      condition,
+      immune,
+      cleanup,
+      slow,
+      countdown,
+      defense,
+      unresolved,
+      update,
+      hit,
+      token: recipient.token,
+      type,
+    }
+  })
+  const results = rows.filter((r): r is NonNullable<typeof r> => !!r)
+  const recovered =
+    spell === 'leech' && effect && hero?.hp != null
+      ? Math.min(
+          Math.max(0, (hero.maxHp ?? gmLimits.number) - hero.hp + tap),
+          results.reduce(
+            (total, row) =>
+              total + (row.hp != null && row.next != null ? Math.floor(Math.max(0, row.hp - row.next) / 2) : 0),
+            0,
+          ),
+        )
+      : 0
+  const refund =
+    spell &&
+    combat?.perks.includes('quality-assurance') &&
+    strike.mode === 'damage' &&
+    results.every((r) => r.next === r.hp)
+      ? Math.floor(mana / 2)
+      : 0
+  const cost = mana - refund
+  const ready =
+    (!missile || targets.length <= (cast?.damageDice?.count ?? 0)) &&
+    targets.length > 0 &&
+    targets.length === results.length &&
+    !insufficient &&
+    (!limited || strike.override) &&
+    results.every((r) => !r.unresolved)
+  return {
+    ready: !!ready,
+    recovered,
+    caster,
+    check,
+    difficulty,
+    cost,
+    mana,
+    refund,
+    tap,
+    cast,
+    insufficient,
+    limited,
+    deals,
+    restore,
+    rules,
+    weapon,
+    checks,
+    spell,
+    source,
+    results,
+  }
+}
+
+// One damage roll per enemy action, shared by its targets. Only the primary component
+// has a printed dice pool. Extra components and all player rolls come from the table.
+export function prepareEnemyStrike(
+  encounter: GmEncounter,
+  heroes: readonly GmHero[],
+  next: Strike,
+  previous?: Strike,
+  reroll = false,
+): Strike {
+  if (next.actor.type !== 'creature' || !next.targets.length) return next
+  const review = reviewStrike(encounter, heroes, next)
+  if (!review?.rules.pool) return next
+  const [first, ...others] = next.parts
+  const needs = review.results.filter((r) => r.details[0].needed)
+  const before = previous && reviewStrike(encounter, heroes, previous)?.results.filter((r) => r.details[0].needed)
+  const rollBase =
+    needs.some((r) => r.target.damage === undefined) &&
+    (reroll || (first.raw === undefined && !before?.some((r) => r.target.damage === undefined)))
+  const rollWeak =
+    needs.some((r) => r.details[0].weak) &&
+    (reroll || (first.weak === undefined && !before?.some((r) => r.details[0].weak)))
+  const raw = rollBase ? rollGmEnemyDamage(next.action) : first.raw
+  const weak = rollWeak ? rollGmEnemyDamage(next.action, true) : first.weak
+  return { ...next, parts: [{ ...first, raw, weak }, ...others] }
+}
+
+// Each preview belongs to one immutable desk snapshot. Reapplying it on a later
+// revision, including a cloud replacement, is a no-op. Effects are never saved.
+export function planStrike(table: GmTable, sessionId: number, board: GmEncounter, strike: Strike) {
+  const review = reviewStrike(board, table.heroes, strike)
+  if (!review?.ready || !table.sessions.find((s) => s.id === sessionId)?.encounters.includes(board)) return
+  const { actor, action } = strike
+  const effects: CombatEffect[] = []
+  for (const row of review.results) {
+    if (!review.source || !row.token) continue
+    const previous = effects.find((f) => f.result === row.result && f.damageType === row.type)
+    if (previous) previous.targets.push(row.token.id)
+    else effects.push({ attacker: review.source.id, targets: [row.token.id], damageType: row.type, result: row.result })
+  }
+  const heroes = table.heroes.map((hero) => {
+    const row = review.results.find((r) => r.target.type === 'hero' && r.target.id === hero.id)
+    const next = row ? row.update(hero) : hero
+    if (actor.type !== 'hero' || actor.id !== hero.id) return next
+    return {
+      ...next,
+      ...(review.cost && { mana: hero.mana! - review.cost }),
+      ...((review.recovered || (!row && review.tap)) && {
+        hp: (row?.next ?? hero.hp! - review.tap) + review.recovered,
+      }),
+    }
+  })
+  const next = patchGmEncounter({ ...table, heroes }, sessionId, board.id, (encounter) => ({
+    ...encounter,
+    enemies: encounter.enemies.map((enemy) => {
+      const row = review.results.find((r) => r.target.type === 'creature' && r.target.id === enemy.id)
+      if (actor.type !== 'creature' || actor.id !== enemy.id)
+        return row ? resolveEnemyDeath(enemy, row.update(enemy), row.type) : enemy
+      const { recharge } = review.rules
+      const daily = /(\d+)\/Day/i.exec(action.header ?? '')
+      const spent = enemy.dailyUses?.find((u) => u.action === action.id)?.spent ?? 0
+      return {
+        ...enemy,
+        pendingResolution: undefined,
+        ...(recharge !== undefined &&
+          !enemy.recharges?.some((r) => r.action === action.id) && {
+            recharges: [...(enemy.recharges ?? []), { action: action.id, die: recharge }],
+          }),
+        ...(daily &&
+          spent < Number(daily[1]) && {
+            dailyUses: [
+              ...(enemy.dailyUses?.filter((u) => u.action !== action.id) ?? []),
+              { action: action.id, spent: spent + 1 },
+            ],
+          }),
+      }
+    }),
+  }))
+  return { effects, next, apply: (current: GmTable) => (current === table ? next : current) }
+}

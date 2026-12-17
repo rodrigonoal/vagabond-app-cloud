@@ -1,10 +1,12 @@
 import type { Decisions } from './choices'
+import { printedDamageRoll } from './attack-dice'
 import { handLoadout } from './gear-actions'
 import type {HeldLight} from './light-items'
 import {isPortableLight} from './light-items'
 import { spellById } from './abilities'
 import type { Character } from './character'
-import { preferredAttackSkill } from './gear'
+import { isMusicalInstrument, itemById, preferredAttackSkill } from './gear'
+import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 import type { DamageBase } from '@vagabond/rulebook/magic'
 import type { GmDruidDamageType } from './gm-druid'
 import type { GmCondition, GmMovementMode } from './gm-table'
@@ -26,6 +28,56 @@ export function gmSpellDamageType(spellId: string | undefined) {
   return damage ? gmDamageType[damage] : undefined
 }
 
+// Snapshots include both display names, even on desks saved before damage type suggestions.
+// These are editable defaults. An explicit type from the action or spell takes precedence.
+const weaponDefaults: Partial<Record<GmDruidDamageType, string[]>> = {
+  slash: ['battleaxe', 'greataxe', 'greatsword', 'handaxe', 'longsword', 'poleblade', 'shortsword',
+    'chain-whip', 'leather-whip', 'league-halberd', 'league-longsword-plus-one', 'dyrnwyn', 'luck-blade',
+    'moonlit-blade', 'skyhowel', 'voidedge', 'vorpal-blade', 'playing-cards', 'marked-cards', 'tarot-cards', 'deck-of-many-things'],
+  pierce: ['arbalest', 'crossbow', 'light-crossbow', 'dagger', 'handgun', 'javelin', 'katar', 'lance', 'longbow',
+    'morningstar', 'pike', 'rapier', 'rifle', 'spiked-shield', 'shortbow', 'shotgun', 'sawn-off-shotgun', 'spear',
+    'league-hand-crossbow', 'black-wing', 'blink-dagger', 'standard-of-the-herald', 'tally-ho'],
+  blunt: ['glass-bottle', 'caestus', 'club', 'flail', 'greatclub', 'light-hammer', 'lucerne', 'mace', 'maul',
+    'shield', 'greatshield', 'sling', 'staff', 'warhammer', 'loyalty-shield', 'magistaff', 'sunder',
+    'dwarfblind-stone', 'thunderstone', 'tanglefoot-bag'],
+  magic: ['holy-water'],
+}
+const byAttackName = new Map<string, GmDruidDamageType>()
+function addNames(type: GmDruidDamageType, ...names: string[]) {
+  for (const name of names) byAttackName.set(name.toLowerCase(), type)
+}
+for (const type of Object.keys(weaponDefaults) as GmDruidDamageType[]) {
+  for (const id of weaponDefaults[type]!) {
+    const item = itemById.get(id)
+    if (item) addNames(type, item.original, item.name)
+  }
+}
+for (const [id, damage] of Object.entries(alchemyDamage)) {
+  const item = itemById.get(id)
+  if (item && damage?.type && !damage.trigger) addNames(gmDamageType[damage.type], item.original, item.name)
+}
+for (const spell of spellById.values()) {
+  if (spell.damageBase) addNames(gmDamageType[spell.damageBase], spell.original, spell.name)
+}
+addNames('blunt', 'Unarmed', 'Desarmado', 'Marreta Orgânica', 'Organic Maul', 'Caestus', 'Hoof', 'Hooves',
+  'Stomp', 'Slam', 'Pancada', 'Trample', 'Fist', 'Headbutt', 'Rock', 'Buckler', 'Tail', 'Tentacle', 'Constrict')
+addNames('pierce', 'Bite', 'Mordida', 'Sting', 'Stinger', 'Tusk', 'Horn', 'Horns', 'Beak', 'Fang', 'Trident',
+  'Light Crossbow', 'Dagger Throw', 'Drain', 'Latch', 'Spike', 'Tail Spike', 'Chomp', 'Gore', 'Talon', 'Snakebite')
+addNames('slash', 'Sword', 'Espada', 'Axe', 'Machado', 'Slash', 'Claw', 'Claws', 'Garra', 'Cutlass', 'Scythe', 'Colossal Sword')
+addNames('fire', 'Fireball', 'Firebolt', 'Flame', 'Holy Flame', 'Flare', 'Hellfire', 'Fire Breath', 'Hurl Fire', 'Magma Jet')
+addNames('cold', 'Blizzard', 'Ice Knife', 'Frost Breath', 'Cone of Cold', 'Chill Touch', 'Bola de gelo')
+addNames('shock', 'Lightning Bolt', 'Shock', 'Choque', 'Life Zap')
+addNames('acid', 'Acid Spit', 'Spit Acid', 'Acid Spray')
+addNames('poison', 'Noxious Gas', 'Caustic Venom')
+addNames('magic', 'Mind Blast', 'Necrotic Blast', 'Death Ray', 'Life Drain', 'Energy Drain')
+
+export function gmAttackDamageType(names: readonly [string, string]) {
+  for (const name of [names[1], names[0]]) {
+    const type = byAttackName.get(name.replace(/^\(\+\d+\)\s*/, '').split(' · ')[0].trim().toLowerCase())
+    if (type) return type
+  }
+}
+
 type GmCastCheck = { names: [string, string]; difficulty: number }
 type GmCombatRule = { names: [string, string]; text: [string, string] }
 
@@ -33,8 +85,9 @@ export type GmHeroCombat = {
   sprite?: Character['sprite']
   classId?: string
   castCheck?: GmCastCheck
+  castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
   attacks: { names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
-    defense?: number; crit?: number; notes?: [string, string][] }[]
+    defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
     deliveryDiscount?: number; temporary?: boolean }[]
@@ -61,10 +114,12 @@ export type GmHeroCombat = {
 }
 
 export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
-  const attacks: GmHeroCombat['attacks'] = gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes }) => {
+  const attacks: GmHeroCombat['attacks'] = gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes, mechanics }) => {
     const equipment = gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
     const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
-    return { names, range: rangeFeet, thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
+    return { names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
+      piercing: mechanics.damage.armorIgnored, metal: notes.some(n => n.id === 'silver' || n.id === 'blessed-weapon') ? 'silver' : equipment?.line.metal?.id,
+      relic: !!equipment?.line.item.relic || notes.some(n=>n.id==='weapon-bonus'), bonus: printedDamageRoll(damage)?.bonus, thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
       defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
   })
@@ -110,7 +165,10 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
   for (const { entry, text } of situationalSaveReminders(sheet)) {
     saveNotes.push([`${entry.name} · ${text[0]}`, `${entry.original} · ${text[1]}`])
   }
-  return { sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, ...(heldLights.length&&{heldLights}), modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+  const focus = sheet.gear.castingEquipment?.focus?.item
+  return { castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
+    spellBonus: sheet.gear.relicSpellDamage, instrument: !!focus && isMusicalInstrument(focus),
+    handsReady: sheet.gear.castingEquipment?.ready !== false, sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, ...(heldLights.length&&{heldLights}), modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
     ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),

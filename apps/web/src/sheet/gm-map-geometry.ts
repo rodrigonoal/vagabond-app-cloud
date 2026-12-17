@@ -38,7 +38,8 @@ export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tok
   const areaOrigins = chosenCenter ? (aim && !aimOutOfRange && !aimBlocked ? [aim] : []) : origins
   const coverages = tool && sizeFeet !== undefined && (!directed || aim)
     ? areaOrigins.flatMap(origin => {
-      const covers = gmAreaCoverage({ origin, end: aim, tool, sizeFeet, steps: 0, widthSteps: 0, heightSteps: 0 })
+      const covers = gmAreaCoverage({ origin, end: aim, tool, sizeFeet: range.deliverySteps===undefined ? sizeFeet : undefined,
+        steps: range.deliverySteps ?? 0, widthSteps: range.widthSteps ?? 0, heightSteps: 0 })
       return covers ? [{ origin, covers }] : []
     }) : []
   const rays = coverages.length ? coverages : origins.map(origin => ({

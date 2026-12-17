@@ -85,8 +85,24 @@ export function spellForCalculator(sheet: Character, id: string) {
   if (entry) return { entry, casts: [], archwizard: true, temporary: false, ancestryDeliveryDiscount: undefined }
 }
 
-export function castingOptions(sheet: Character, spellId: string, delivery: DeliveryId, mode: SpellMode) {
-  const spell = spellForCalculator(sheet, spellId)
+// The table holds a combat snapshot, never the owner's sheet or its decisions.
+export type TableCaster = {
+  heroClass?: { id?: string }
+  level: number
+  castMax: number | null
+  mana: number | null
+  hp: number | null
+  countPerk: Character['countPerk']
+  gear: { castingEquipment?: { ready: boolean }; relicSpellDamage?: number }
+  instrument: boolean
+  known: { id: string; discount?: number; elven?: boolean; archwizard?: boolean }[]
+}
+
+export function castingOptions(sheet: Character | TableCaster, spellId: string, delivery: DeliveryId, mode: SpellMode) {
+  const snapshot = 'known' in sheet && sheet.known.find(item => item.id === spellId)
+  const entry = snapshot && spellById.get(snapshot.id)
+  const spell = 'known' in sheet ? entry && snapshot ? { entry, casts: [], archwizard: !!snapshot.archwizard,
+    temporary: false, ancestryDeliveryDiscount: snapshot.discount } : undefined : spellForCalculator(sheet, spellId)
   const delayed = delivery === 'imbue' || delivery === 'glyph'
   const damage = !!spell?.entry.damageBase && (mode !== 'effect' || spellId === 'missile')
   const { level, heroClass } = sheet
@@ -100,7 +116,7 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
     : canUpcast && spell?.entry.upcast
       ? spellId === 'aqua' ? 'push' : spellId === 'enchant' ? 'enchant' : 'linear'
       : undefined
-  const focus = sheet.gear.castingEquipment?.focus?.item
+  const focus = 'instrument' in sheet ? undefined : sheet.gear.castingEquipment?.focus?.item
   return {
     spell,
     delayed,
@@ -111,10 +127,10 @@ export function castingOptions(sheet: Character, spellId: string, delivery: Deli
     effect,
     isSorcerer,
     ancestryDeliveryDiscount: spell?.ancestryDeliveryDiscount ?? 0,
-    elven: spell?.casts.some(({ discount }) => Boolean(discount)) ?? false,
+    elven: snapshot ? !!snapshot.elven : spell?.casts.some(({ discount }) => Boolean(discount)) ?? false,
     sculpt: isWizard ? Math.floor(level / 4) : 0,
     aura: isRevelator && delivery === 'aura' ? 1 + Math.floor(level / 4) : 0,
-    resonance: sheet.countPerk('harmonic-resonance') > 0 && !!focus && isMusicalInstrument(focus)
+    resonance: sheet.countPerk('harmonic-resonance') > 0 && ('instrument' in sheet ? sheet.instrument : !!focus && isMusicalInstrument(focus))
       && (delivery === 'aura' || delivery === 'cone') && mode === 'effect',
     snareroot: delivery === 'glyph' && spellId === 'sprout' && sheet.countPerk('snareroot-trapper') > 0,
     surge: isMagus && delivery === 'imbue' ? Math.floor(level / 4) : 0,
@@ -144,11 +160,11 @@ export function spellDamageExplodesOnOne(sheet: Pick<Character, 'countPerk'>) {
 }
 
 /** Base spell damage die before upcasting: Sorcerers roll d8 from level 4. */
-export function spellDamageSides(sheet: Pick<Character, 'heroClass' | 'level'>) {
+export function spellDamageSides(sheet: Pick<Character, 'heroClass' | 'level'> | TableCaster) {
   return sheet.heroClass?.id === 'sorcerer' && sheet.level >= 4 ? 8 : 6
 }
 
-export function estimateSpell(sheet: Character, draft: SpellEstimate, resources: CastingResources = {}) {
+export function estimateSpell(sheet: Character | TableCaster, draft: SpellEstimate, resources: CastingResources = {}) {
   const {
     spellId, delivery, mode, deliverySteps = 0, lineWidthSteps = 0, lineHeightSteps = 0, imbueTargets = 1,
     damageSteps = 0, effectSteps = 0, pushDistanceSteps = 0, enchantedItems = [0, 0, 0],

@@ -1,0 +1,114 @@
+.gm-strike,
+.gm-strike-row,
+.gm-strike label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+}
+.gm-strike {
+  border-top: 1px solid var(--rule);
+  padding: 0.4rem 0;
+  gap: 0.4rem;
+}
+.gm-strike-title,
+.gm-strike-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.gm-strike-line {
+  align-items: end;
+}
+.gm-strike-line > label {
+  flex: 1 1 3.2rem;
+}
+.gm-strike-line > label:has(select) {
+  flex: 1.55 1 5.1rem;
+}
+.gm-strike input:not([type='checkbox']),
+.gm-strike select {
+  box-sizing: border-box;
+  min-height: 1.95rem;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 0.84rem;
+  color: inherit;
+  background: var(--paper, #fff9ec);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.22rem;
+}
+.gm-strike label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.gm-strike .gm-button {
+  min-height: 1.95rem;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.6rem;
+}
+.gm-strike summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.gm-strike details,
+.gm-strike details::details-content {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.gm-strike details[open] {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+.gm-strike-row {
+  border: 1px solid var(--rule);
+  padding: 0.4rem;
+  border-radius: 0.35rem;
+  background: #81622c09;
+}
+.gm-strike-row strong {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.gm-strike-row output,
+.gm-strike-title strong {
+  font-size: 0.87rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gm-strike small {
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+.gm-strike-buttons > button:last-child {
+  flex: 1;
+  color: #fff;
+  background: #345363;
+}
+.gm-strike-buttons button:disabled {
+  opacity: 0.55;
+}
+
+.gm-workspace .gm-strike .gm-strike-line > label > :is(input, select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.gm-strike .gm-strike-line > .gm-strike-target {
+  flex: 1 1 0;
+}
+.gm-strike [role='status'] {
+  color: var(--muted);
+}
+.gm-strike .gm-resolution-outcomes > .gm-button[aria-pressed='true'] {
+  background: #345363;
+  color: white;
+}

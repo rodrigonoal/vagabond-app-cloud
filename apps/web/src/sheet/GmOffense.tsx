@@ -1,0 +1,814 @@
+import { useLayoutEffect, useRef } from 'react'
+import { gmCountdownFaces, type GmEncounter, type GmHero, type GmToken } from '@vagabond/domain/gm-table'
+import { gmRecipientKey, type GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
+import { gmSpellDamageType } from '@vagabond/domain/gm-hero-combat'
+import { deliveryIncrement } from '@vagabond/domain/spell-calculator'
+import {
+  isRestoration,
+  prepareEnemyStrike,
+  reviewStrike,
+  spellOf,
+  type Report,
+  type Strike,
+  type StrikePart,
+  type StrikeTarget,
+} from '@vagabond/domain/gm-offense'
+import { spellById } from '@vagabond/domain/abilities'
+import { statusRules } from '@vagabond/rulebook/status'
+import { feedback, impacts } from './GmCombatEffects'
+import { useLanguage, useT } from './language'
+import './gm-offense.css'
+
+function Amount({
+  label,
+  value,
+  set,
+  hint,
+  min = 0,
+  max,
+}: {
+  label: string
+  value?: number
+  set: (v?: number) => void
+  hint?: number | string | null
+  min?: number
+  max?: number
+}) {
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        step={1}
+        min={min}
+        max={max}
+        value={value ?? ''}
+        placeholder={String(hint ?? '—')}
+        onChange={(e) => set(e.target.value === '' ? undefined : e.target.valueAsNumber)}
+      />
+    </label>
+  )
+}
+
+function Check({
+  report,
+  set,
+  label,
+  dc,
+}: {
+  report: Report
+  set: (r: Report) => void
+  label: string
+  dc?: number | null
+}) {
+  const t = useT()
+  return (
+    <>
+      <div className="gm-strike-line">
+        <Amount
+          label={label}
+          value={report.roll}
+          set={(roll) => set({ roll, outcome: undefined })}
+          min={1}
+          max={20}
+          hint="d20"
+        />
+        <Amount
+          label={t('Dif.', 'DC')}
+          value={report.difficulty}
+          set={(difficulty) => set({ difficulty })}
+          min={-99}
+          hint={dc}
+        />
+        <Amount
+          label={t('Ajuste', 'Mod')}
+          value={report.modifier}
+          set={(modifier) => set({ modifier })}
+          hint={0}
+          min={-99}
+        />
+        <label>
+          {t('Resultado', 'Outcome')}
+          <select
+            value={report.outcome ?? ''}
+            onChange={(e) => set({ outcome: (e.target.value as Report['outcome']) || undefined, roll: undefined })}
+          >
+            <option value="">{t('Por teste', 'By roll')}</option>
+            <option value="pass">{t('Sucesso', 'Pass')}</option>
+            <option value="fail">{t('Falha', 'Fail')}</option>
+            <option value="critical">{t('Crítico', 'Critical')}</option>
+          </select>
+        </label>
+      </div>
+    </>
+  )
+}
+
+type Props = {
+  strike: Strike
+  heroes: GmHero[]
+  encounter: GmEncounter
+  recipients: GmResolutionRecipient[]
+  blocked: boolean
+  setStrike: (s: Strike) => void
+  choose: (target: GmResolutionRecipient) => void
+  pick: () => void
+  picking: boolean
+  inArea?: readonly GmToken[]
+  outside: (token: GmToken) => boolean
+  confirm: () => void
+  cancel: () => void
+}
+
+export function GmOffense({
+  strike: s,
+  heroes,
+  encounter,
+  recipients,
+  setStrike,
+  choose,
+  pick,
+  picking,
+  inArea,
+  outside,
+  confirm,
+  cancel,
+  blocked,
+}: Props) {
+  const t = useT()
+  const lang = useLanguage() === 'en' ? 'en' : 'pt'
+  const side = lang === 'en' ? 1 : 0
+  const review = reviewStrike(encounter, heroes, s)
+  const player = s.actor.type === 'hero'
+  const hero = player ? heroes.find((h) => h.id === s.actor.id) : undefined
+  const spell = spellOf(s.action)
+  const info = spell ? spellById.get(spell) : undefined
+  const restore = isRestoration(spell)
+  const missile = spell === 'missile' && s.mode !== 'damage'
+  const dice = review?.cast?.damageDice
+  const set = (change: Partial<Strike>) => setStrike({ ...s, ...change })
+  const part = (index: number, patch: Partial<StrikePart>) =>
+    set({ parts: s.parts.map((p, i) => (i === index ? { ...p, ...patch } : p)) })
+  const target = (key: string, patch: Partial<StrikeTarget>) =>
+    set({ targets: s.targets.map((r) => (gmRecipientKey(r) === key ? { ...r, ...patch } : r)) })
+  const available = recipients.filter((r) => !s.targets.some((row) => gmRecipientKey(r) === gmRecipientKey(row)))
+  const area = available.filter((r) => r.token && inArea?.some((token) => token.id === r.token!.id))
+  const attack = player && !spell && !s.manual
+  const damageLabel =
+    attack && s.bonus
+      ? t('Dados da arma', 'Weapon dice')
+      : restore
+        ? t('Cura informada', 'Reported healing')
+        : player
+          ? t('Dano informado', 'Reported damage')
+          : t('Dano do Mestre', 'GM damage')
+  const result = review?.check
+  const multiple = s.targets.length > 1
+  const bonus = s.bonus ?? dice?.bonus ?? 0
+  const amountHint = attack
+    ? undefined
+    : dice
+      ? dice.count + 'd' + dice.sides
+      : restore
+        ? s.effectSteps + 'd6'
+        : review?.weapon?.damage
+  const kind = spell
+    ? t('Conjurar', 'Cast')
+    : s.manual
+      ? t('Aplicar dano', 'Apply damage')
+      : attack
+        ? s.action.names[side]
+        : t('Resolver ataque', 'Resolve attack')
+  const noRoll = s.manual || restore || missile
+  const attacking = attack && s.targets.length > 0
+  const showDamage = !attack || (attacking && !!s.outcome && s.outcome !== 'fail')
+  const panel = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const form = panel.current
+    const body = form?.closest<HTMLElement>('.gm-inspector-body')
+    if (!attack || !form || !body) return
+    // Keep the new controls and confirmation together, without scrolling the map.
+    const bounds = form.getBoundingClientRect()
+    const viewport = body.getBoundingClientRect()
+    const overflow = bounds.bottom - viewport.bottom + 16
+    if (overflow > 0) body.scrollTop += Math.min(overflow, Math.max(0, bounds.top - viewport.top - 72))
+  }, [attack, s.action.id, attacking, s.outcome])
+  const diceMatter =
+    s.parts.some((p) => p.dice !== undefined) ||
+    review?.results.some((r) => r.details.some((d) => d.penalty || d.perDieReduction))
+  const needsRaw = review?.results.some((r) => r.details.some((d) => d.needed && d.raw === undefined))
+  const needsExtra = review?.results.some((r) =>
+    r.details.some((d, i) => d.needed && d.weak && s.parts[i].weak === undefined),
+  )
+  const prompt =
+    !attack || blocked || review?.ready
+      ? undefined
+      : !attacking
+        ? t('Escolha o alvo na lista ou no mapa.', 'Choose a target from the list or on the map.')
+        : !s.outcome
+          ? t('O jogador acertou o ataque?', 'Did the player hit?')
+          : needsRaw
+            ? t('Digite o dano que o jogador rolou.', 'Enter the damage the player rolled.')
+            : needsExtra
+              ? t('Peça o dado extra de fraqueza ao jogador.', 'Ask the player for the extra weakness die.')
+              : undefined
+  return (
+    <div className="gm-strike" ref={panel}>
+      <div className="gm-strike-title">
+        <strong>{kind}</strong>
+        {spell && review && (
+          <strong>
+            Mana {hero?.mana ?? '—'} → {(hero?.mana ?? 0) - review.cost}
+          </strong>
+        )}
+        {!spell && review?.weapon && <span>{review.weapon.damage}</span>}
+      </div>
+      {spell && (
+        <div className="gm-strike-line">
+          {gmSpellDamageType(spell) && (
+            <label>
+              {t('Modo', 'Mode')}
+              <select
+                value={s.mode}
+                onChange={(e) =>
+                  set({
+                    mode: e.target.value as Strike['mode'],
+                    damageSteps: undefined,
+                    effectSteps: undefined,
+                    mana: undefined,
+                    criticalEffect: false,
+                    outcome: undefined,
+                    roll: undefined,
+                  })
+                }
+              >
+                <option value="damage">{t('Dano', 'Damage')}</option>
+                <option value="both">{t('Ambos', 'Both')}</option>
+                <option value="effect">{t('Efeito', 'Effect')}</option>
+              </select>
+            </label>
+          )}
+          {(s.mode !== 'effect' || missile) && (
+            <Amount
+              label={t('+ Dados', '+ Dice')}
+              hint={0}
+              value={s.damageSteps}
+              set={(damageSteps) => set({ damageSteps })}
+            />
+          )}
+          {info?.upcast && s.mode !== 'damage' && (
+            <Amount
+              label={t('+ Efeito', '+ Effect')}
+              hint={0}
+              value={s.effectSteps}
+              set={(effectSteps) => set({ effectSteps })}
+            />
+          )}
+          {s.delivery === 'line' && (
+            <>
+              <Amount
+                label={t('+ Largura', '+ Width')}
+                hint={0}
+                value={s.lineWidthSteps}
+                set={(lineWidthSteps) => set({ lineWidthSteps })}
+              />
+              <Amount
+                label={t('+ Altura', '+ Height')}
+                hint={0}
+                value={s.lineHeightSteps}
+                set={(lineHeightSteps) => set({ lineHeightSteps })}
+              />
+            </>
+          )}
+          {deliveryIncrement[s.delivery] && (s.delivery !== 'remote' || missile) && (
+            <Amount
+              label={t('+ Entrega', '+ Delivery')}
+              hint={0}
+              value={s.deliverySteps}
+              set={(deliverySteps) => set({ deliverySteps })}
+            />
+          )}
+        </div>
+      )}
+      {spell && (review?.checks?.length ?? 0) > 1 && (
+        <label>
+          {t('Perícia', 'Skill')}
+          <select value={s.source ?? 0} onChange={(e) => set({ source: +e.target.value })}>
+            {review?.checks?.map((check, i) => (
+              <option key={i} value={i}>
+                {check.names[side]} · {check.difficulty}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="gm-strike-line">
+        <label className="gm-strike-target">
+          {attack ? t('Alvo', 'Target') : t('Adicionar alvo', 'Add target')}
+          <select
+            aria-label={t('Adicionar alvo', 'Add target')}
+            value=""
+            onChange={(e) => {
+              const r = available.find((v) => gmRecipientKey(v) === e.target.value)
+              if (r) choose(r)
+            }}
+          >
+            <option value="">{attacking ? s.targets.map((r) => r.name).join(', ') : t('Escolher…', 'Choose…')}</option>
+            {available.map((r) => (
+              <option key={gmRecipientKey(r)} value={gmRecipientKey(r)}>
+                {r.name}
+                {r.token ? ' · ' + (r.token.x + 1) + ',' + (r.token.y + 1) : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="gm-button" aria-pressed={picking} onClick={pick}>
+          {picking ? t('Parar', 'Stop') : t('No mapa', 'On map')}
+        </button>
+        {inArea && (
+          <button
+            className="gm-button"
+            type="button"
+            disabled={!area.length}
+            onClick={() =>
+              set({
+                targets: [
+                  ...s.targets,
+                  ...area.flatMap(({ type, id, name }) => (type === 'marker' ? [] : [{ type, id, name }])),
+                ],
+              })
+            }
+          >
+            {t('Área', 'Area')}
+            {area.length ? ' +' + area.length : ' ✓'}
+          </button>
+        )}
+      </div>
+      {prompt && !s.outcome && <small role="status">{prompt}</small>}
+      {attacking && (
+        <div className="gm-resolution-outcomes" role="group" aria-label={t('Resultado do ataque', 'Attack outcome')}>
+          {(['pass', 'fail', 'critical'] as const).map((outcome) => (
+            <button
+              type="button"
+              className="gm-button"
+              key={outcome}
+              aria-pressed={s.outcome === outcome}
+              onClick={() => set({ outcome, roll: undefined })}
+            >
+              {outcome === 'pass'
+                ? t('Acertou', 'Hit')
+                : outcome === 'fail'
+                  ? t('Errou', 'Miss')
+                  : t('Crítico', 'Critical')}
+            </button>
+          ))}
+        </div>
+      )}
+      {player && spell && !noRoll && (
+        <Check report={s} set={set} label={t('Conjuração', 'Casting')} dc={review?.difficulty} />
+      )}
+      {player && spell && !noRoll && result && (
+        <small>
+          {result === 'critical'
+            ? t('Crítico', 'Critical')
+            : result === 'pass'
+              ? t('Sucesso', 'Pass')
+              : t('Falha', 'Fail')}
+          {s.roll !== undefined && ' · ' + (s.roll + (s.modifier ?? 0)) + ' / ' + review?.difficulty}
+        </small>
+      )}
+      {attack && showDamage && !!bonus && (
+        <small>
+          {t('Informe só os dados. Bônus automático', 'Enter dice only. Automatic bonus')} · {bonus}
+        </small>
+      )}
+      {prompt && !!s.outcome && <small role="status">{prompt}</small>}
+      {spell && ['burn', 'zap', 'frostburn'].includes(spell) && result === 'critical' && s.mode !== 'damage' && (
+        <label>
+          <input
+            type="checkbox"
+            checked={!!s.criticalEffect}
+            onChange={(e) => set({ criticalEffect: e.target.checked })}
+          />
+          {t('Usar efeito crítico', 'Use critical effect')}
+        </label>
+      )}
+      {showDamage &&
+        ((review?.deals ?? true) || !player) &&
+        s.parts.map((p, i) => (
+          <div className="gm-strike-line" key={i}>
+            {!restore && (
+              <label>
+                {t('Tipo de dano', 'Damage type')}
+                <select
+                  value={p.type}
+                  onChange={(e) => part(i, { type: e.target.value as StrikePart['type'], weak: undefined })}
+                >
+                  <option value="untyped">{t('Sem tipo', 'Untyped')}</option>
+                  {Object.entries(impacts).map(([k, names]) => (
+                    <option key={k} value={k}>
+                      {names[side]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {(!missile || !multiple || i > 0) && (
+              <Amount
+                label={damageLabel}
+                hint={i ? undefined : amountHint}
+                value={p.raw}
+                set={(raw) => part(i, { raw })}
+              />
+            )}
+            {!i && !player && review?.rules.pool && review.results.some((r) => r.details[0].needed) && (
+              <button
+                className="gm-button"
+                type="button"
+                onClick={() => setStrike(prepareEnemyStrike(encounter, heroes, s, s, true))}
+              >
+                {t('Rolar de novo', 'Reroll')}
+              </button>
+            )}
+            {!i && !player && review?.rules.average !== undefined && (
+              <button className="gm-button" type="button" onClick={() => part(i, { raw: review.rules.average })}>
+                {t('Média', 'Avg')} {review.rules.average}
+              </button>
+            )}
+            {review?.results.some((r) => r.details[i].weak && r.details[i].needed) && (
+              <Amount label={t('Dado extra', 'Extra die')} min={1} value={p.weak} set={(weak) => part(i, { weak })} />
+            )}
+            {i > 0 && (
+              <button
+                className="text-button"
+                type="button"
+                aria-label={t('Excluir componente', 'Remove component')}
+                onClick={() => set({ parts: s.parts.filter((_, index) => index !== i) })}
+              >
+                ×
+              </button>
+            )}
+          </div>
+        ))}
+      {showDamage && (
+        <details>
+          <summary>{t('Ajustes opcionais', 'Optional adjustments')}</summary>
+          {!restore && (
+            <>
+              <div className="gm-strike-line">
+                <Amount
+                  label={t('Bônus', 'Bonus')}
+                  hint={bonus}
+                  min={-999}
+                  value={s.bonus}
+                  set={(v) => set({ bonus: v })}
+                />
+                <Amount
+                  label={t('Ignorar Arm.', 'Ignore armor')}
+                  value={s.piercing}
+                  set={(piercing) => set({ piercing })}
+                />
+                <label>
+                  {t('Metal', 'Metal')}
+                  <select value={s.metal ?? ''} onChange={(e) => set({ metal: e.target.value })}>
+                    <option value="">—</option>
+                    <option value="silver">{t('Prata', 'Silver')}</option>
+                    <option value="adamant">{t('Adamante', 'Adamant')}</option>
+                    <option value="cold-iron">{t('Ferro frio', 'Cold iron')}</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <input type="checkbox" checked={!!s.relic} onChange={(e) => set({ relic: e.target.checked })} />
+                {t('Ataque de Relíquia', 'Relic attack')}
+              </label>
+              {diceMatter && (
+                <div className="gm-strike-line">
+                  {s.parts.map((p, i) => (
+                    <Amount
+                      key={i}
+                      label={
+                        t('Quantidade de dados de dano', 'Number of damage dice') +
+                        (s.parts.length > 1 ? ' · ' + (i + 1) : '')
+                      }
+                      min={1}
+                      value={p.dice}
+                      set={(v) => part(i, { dice: v })}
+                    />
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => set({ parts: [...s.parts, { type: 'untyped' }] })}
+              >
+                {t('+ Outro tipo de dano', '+ Another damage type')}
+              </button>
+            </>
+          )}
+          {spell && (
+            <div className="gm-strike-line">
+              <Amount
+                label={t('Custo em Mana', 'Mana cost')}
+                hint={review?.mana}
+                value={s.mana}
+                set={(mana) => set({ mana })}
+              />
+              {hero?.combat?.classId === 'sorcerer' && (
+                <Amount label={t('Pagar em PV', 'Spend HP')} value={s.tap} set={(tap) => set({ tap })} />
+              )}
+            </div>
+          )}
+        </details>
+      )}
+      {s.targets.map((r) => {
+        const key = gmRecipientKey(r)
+        const row = review?.results.find((v) => gmRecipientKey(v.target) === key)
+        const patch = (change: Partial<StrikeTarget>) => target(key, change)
+        const test = row?.defense
+        const signed = (n: number) => (n > 0 ? '+' + n : String(n))
+        const diff = row?.hp != null && row.next != null ? row.next - row.hp : undefined
+        return (
+          <section key={key} className="gm-strike-row">
+            <div className="gm-strike-title">
+              <strong>{r.name}</strong>
+              <span>{row && !row.unresolved && (restore ? t('Cura', 'Healing') : feedback[row.result][side])}</span>
+              <button
+                type="button"
+                className="text-button"
+                aria-label={t('Remover ', 'Remove ') + r.name}
+                onClick={() => set({ targets: s.targets.filter((item) => item !== r) })}
+              >
+                ×
+              </button>
+            </div>
+            {missile && multiple && <Amount label={damageLabel} value={r.damage} set={(damage) => patch({ damage })} />}
+            {row?.token && outside(row.token) && (
+              <small className="warning">
+                {t('Fora do alcance ou linha bloqueada.', 'Outside range or line blocked.')}
+              </small>
+            )}
+            {(!row?.token || !review?.source) && (
+              <small>{t('Sem marcador para o efeito no mapa.', 'Missing marker for map effect.')}</small>
+            )}
+            {!player && s.action.save && (
+              <small>
+                {
+                  { reflex: t('Reflexo', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }[
+                    s.action.save
+                  ]
+                }
+                {test?.outcome &&
+                  ' · ' +
+                    (test.outcome === 'pass'
+                      ? t('Sucesso', 'Pass')
+                      : test.outcome === 'critical'
+                        ? t('Crítico', 'Critical')
+                        : t('Falha', 'Fail'))}
+              </small>
+            )}
+            {!player && !s.manual && !s.action.alwaysHits && !test?.hints.unable && (
+              <Check label={t('Defesa', 'Defense')} dc={test?.difficulty} report={r} set={patch} />
+            )}
+            {test?.rules.secondary && test.outcome === 'fail' && (
+              <label>
+                {t('Teste adicional', 'Second save')} · {test.rules.secondary}
+                <select
+                  value={r.secondary ?? ''}
+                  onChange={(e) => patch({ secondary: (e.target.value as Report['outcome']) || undefined })}
+                >
+                  <option value="">—</option>
+                  <option value="pass">{t('Sucesso', 'Pass')}</option>
+                  <option value="fail">{t('Falha', 'Fail')}</option>
+                  <option value="critical">{t('Crítico', 'Critical')}</option>
+                </select>
+              </label>
+            )}
+            {row && (!attack || !!s.outcome) && (
+              <>
+                {!!row.ward && (
+                  <small>
+                    {t('Proteção mágica', 'Magic Ward')} +{row.ward}
+                  </small>
+                )}
+                {row.hit && review?.deals && (!attack || !row.unresolved) && (
+                  <small>
+                    {row.details
+                      .map((d, i) =>
+                        [
+                          s.parts.length > 1 && d.type !== 'untyped' && impacts[d.type][side],
+                          d.raw ?? '?',
+                          d.immune && feedback.immune[side],
+                          d.absorbed && feedback.absorb[side],
+                          d.weak && feedback.weak[side] + ' +' + (s.parts[i].weak ?? '?'),
+                          !!d.bonus && signed(d.bonus),
+                          !!d.penalty && t('Medo −', 'Fear −') + d.penalty,
+                          !!d.reduction && t('Redução −', 'Reduction −') + d.reduction,
+                          d.half && t('Resistência ½', 'Resistance ½'),
+                        ]
+                          .filter((v) => v !== false)
+                          .join(' '),
+                      )
+                      .join(' + ')}
+                    {test?.halfDamage && t(' · Teste ½', ' · Save ½')}
+                    {!restore &&
+                      !row.details.every((d) => d.immune || d.absorbed) &&
+                      t(' · Armadura ', ' · Armor ') + signed(-row.shield)}
+                    {!!r.reduction && t(' · Redução −', ' · Reduction −') + r.reduction}
+                    {!row.unresolved && !restore && r.final === undefined && !row.gain && ' = ' + row.damage}
+                    {r.final !== undefined && t(' · Mestre ', ' · GM ') + r.final}
+                    {row.floor && r.final === undefined && t(' · Mín. 1 PV', ' · Min 1 HP')}
+                  </small>
+                )}
+                {row.condition && (
+                  <small>
+                    {statusRules[row.condition][lang].name}
+                    {row.countdown ? ' · Cd' + row.countdown : ''}
+                  </small>
+                )}
+                {row.immune && <small>{t('Imune ao estado', 'Immune to condition')}</small>}
+                {row.slow && <small>{t('Movimento −3 m', 'Speed −10 ft')}</small>}
+                {!!row.cleanup.length && (
+                  <small>
+                    {t('Remover e proteger · ', 'Clear and protect · ') +
+                      row.cleanup.map((c) => statusRules[c][lang].name).join(', ')}
+                  </small>
+                )}
+                {row.hp == null && review?.deals && (
+                  <small className="warning">{t('Defina os PV do alvo na mesa.', 'Set target HP on the table.')}</small>
+                )}
+              </>
+            )}
+            <div className="gm-strike-title">
+              {showDamage && (
+                <details>
+                  <summary>{t('Ajustar alvo', 'Adjust target')}</summary>
+                  <div className="gm-strike-line">
+                    {(!attack || multiple || r.damage !== undefined) && (
+                      <Amount
+                        label={t('Valor individual', 'Individual amount')}
+                        value={r.damage}
+                        hint={s.parts[0].raw}
+                        set={(damage) => patch({ damage })}
+                      />
+                    )}
+                    {!restore && (
+                      <>
+                        <Amount
+                          label={t('Armadura', 'Armor')}
+                          value={r.armor}
+                          hint={row?.shield}
+                          min={-999}
+                          set={(armor) => patch({ armor })}
+                        />
+                        <Amount
+                          label={t('Redução', 'Reduction')}
+                          value={r.reduction}
+                          set={(reduction) => patch({ reduction })}
+                        />
+                      </>
+                    )}
+                  </div>
+                  <div className="gm-strike-line">
+                    {!restore && (
+                      <label>
+                        {t('Defesa primária', 'Primary defense')}
+                        <select
+                          value={r.defense ?? ''}
+                          onChange={(e) => patch({ defense: (e.target.value as StrikeTarget['defense']) || undefined })}
+                        >
+                          <option value="">{t('Da ficha', 'From profile')}</option>
+                          {(['normal', 'half', 'weak', 'immune', 'absorb'] as const).map((v) => (
+                            <option key={v} value={v}>
+                              {v === 'normal' ? 'Normal' : feedback[v === 'half' ? 'resist' : v][side]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <Amount
+                      label={t('Valor final', 'Final amount')}
+                      value={r.final}
+                      set={(final) => patch({ final })}
+                    />
+                  </div>
+                  <div className="gm-strike-line">
+                    <label>
+                      {t('Estado', 'Condition')}
+                      <select
+                        value={r.condition ?? ''}
+                        onChange={(e) =>
+                          patch({ condition: (e.target.value as StrikeTarget['condition']) || undefined })
+                        }
+                      >
+                        <option value="">{t('Da ação', 'From action')}</option>
+                        <option value="none">{t('Nenhum', 'None')}</option>
+                        {Object.entries(statusRules).map(([id, status]) => (
+                          <option key={id} value={id}>
+                            {status[lang].name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Amount
+                      label={t('Rodadas', 'Rounds')}
+                      value={r.duration}
+                      min={1}
+                      set={(duration) => patch({ duration, countdown: undefined })}
+                    />
+                    <label>
+                      Cd
+                      <select
+                        value={r.countdown ?? ''}
+                        onChange={(e) =>
+                          patch({
+                            countdown: (+e.target.value as StrikeTarget['countdown']) || undefined,
+                            duration: undefined,
+                          })
+                        }
+                      >
+                        <option value="">—</option>
+                        {gmCountdownFaces.map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {row?.zombie && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!!r.sunlight}
+                        onChange={(e) => patch({ sunlight: e.target.checked })}
+                      />
+                      {t('Luz solar', 'Sunlight')}
+                    </label>
+                  )}
+                </details>
+              )}
+              <output>
+                {!row || row.unresolved
+                  ? attack
+                    ? null
+                    : t('Pendente', 'Pending')
+                  : diff != null && t('PV ', 'HP ') + row.hp + ' → ' + row.next + ' (' + signed(diff) + ')'}
+              </output>
+            </div>
+          </section>
+        )
+      })}
+      {spell && review && (
+        <small>
+          {info ? info[lang === 'en' ? 'original' : 'name'] : spell} · {review.mana} Mana · {hero?.mana ?? '—'} →{' '}
+          {(hero?.mana ?? 0) - review.cost}
+          {review.tap ? ' + ' + review.tap + t(' PV', ' HP') : ''}
+          {!!review.recovered && t(' · Cura do conjurador +', ' · Caster healing +') + review.recovered}
+          {!!review.refund && t(' · Reembolso ', ' · Refund ') + review.refund}
+          {result === 'fail' && t(' · Falha também consome recursos', ' · Failure also costs resources')}
+        </small>
+      )}
+      {spell &&
+        s.mode !== 'damage' &&
+        !restore &&
+        !['burn', 'freeze', 'frostburn', 'zap', 'missile', 'fear', 'apoplex', 'color', 'confuse'].includes(spell) && (
+          <small>
+            {t(
+              'Confira a descrição. Ajuste estados e efeitos especiais por alvo.',
+              'Check the description. Adjudicate conditions and special effects per target.',
+            )}
+          </small>
+        )}
+      {missile && s.targets.length > (dice?.count ?? 0) && (
+        <small className="warning">{t('Adicione um dado por projétil extra.', 'Add one die per extra missile.')}</small>
+      )}
+      {review?.limited && (
+        <label className="warning">
+          <input type="checkbox" checked={!!s.override} onChange={(e) => set({ override: e.target.checked })} />
+          {t('Autorizar exceção de limite, preparo ou recarga', 'Override limit, readiness or recharge')}
+        </label>
+      )}
+      {review?.insufficient && (
+        <small className="warning">{t('Recursos insuficientes', 'Insufficient resources')}</small>
+      )}
+      {!review && !blocked && (
+        <small className="warning">
+          {t('Confira os valores e as opções da ação.', 'Check values and action options.')}
+        </small>
+      )}
+      <div className="gm-strike-line gm-strike-buttons">
+        <button className="gm-button" type="button" onClick={cancel}>
+          {t('Cancelar', 'Cancel')}
+        </button>
+        <button className="gm-button" type="button" disabled={blocked || !review?.ready} onClick={confirm}>
+          {spell
+            ? t('Confirmar magia', 'Confirm spell')
+            : s.manual
+              ? t('Confirmar dano', 'Confirm damage')
+              : t('Confirmar ataque', 'Confirm attack')}
+          {multiple ? ' · ' + s.targets.length : ''}
+        </button>
+      </div>
+    </div>
+  )
+}

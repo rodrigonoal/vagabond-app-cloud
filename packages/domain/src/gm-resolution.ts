@@ -1,5 +1,6 @@
+import { resolveEnemyDeath } from './gm-remains'
 import { shieldmasterDefenseBonus } from './attack-dice'
-import { gmSpellDamageType } from './gm-hero-combat'
+import { gmAttackDamageType, gmSpellDamageType } from './gm-hero-combat'
 import { statusRules } from '@vagabond/rulebook/status'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import type { GmSave, GmTacticalAction } from './gm-action-range'
@@ -11,7 +12,7 @@ import type { GmDruidDamageType } from './gm-druid'
 import { gmLimits, patchGmEncounter, patchGmEnemy } from './gm-table'
 import type { gmDefenses, gmOutcomes } from './gm-table'
 import type { GmCondition, GmDruidForm, GmEffectTiming, GmEncounter, GmEnemy, GmHero, GmTable, GmToken } from './gm-table'
-import { quickDiceCountLimit, quickDiceFaces } from './quick-roll'
+import { quickDiceCountLimit, quickDiceFaces, rollQuickDice } from './quick-roll'
 import type { QuickDieConfig } from './quick-roll'
 
 type GmOutcome = typeof gmOutcomes[number]
@@ -37,8 +38,10 @@ export function gmActionConsequences(action?: GmTacticalAction) {
   const procedure = action?.procedure ?? ''
   const damage = /^(\d+)\s*\((\d*)d(\d+)(!)?(?:\s*([+-])\s*(\d+))?\)\s*/i.exec(procedure)
   const damageSuffix = damage ? procedure.slice(damage[0].length) : ''
-  const damageType = gmDruidDamageTypes.find((type) => new RegExp(`^${type}\\b`, 'i').test(damageSuffix))
+  const printedType = gmDruidDamageTypes.find((type) => new RegExp(`^${type}\\b`, 'i').test(damageSuffix))
   const dealsHp = !!damage && !/^(?:Fatigue|(?:extra )?Luck|Mana)\b/i.test(damageSuffix)
+  const damageType: GmDruidDamageType | undefined = printedType ?? (dealsHp && action
+    ? gmAttackDamageType(action.names) ?? (action.kind === 'cast' ? 'magic' : undefined) : undefined)
   const sides = quickDiceFaces.find((sides) => sides !== 20 && sides !== 66 && sides === Number(damage?.[3]))
   const count = Number(damage?.[2] || 1)
   const fixed = Number(damage?.[6] ?? 0) * (damage?.[5] === '-' ? -1 : 1)
@@ -66,7 +69,7 @@ export function gmResolutionRecipients(encounter: GmEncounter, heroes: readonly 
       type: 'hero' as const, id: hero.id, name: hero.name, participant: gmFormHero(hero, gmHeroForm(encounter, hero.id)), form: gmHeroForm(encounter, hero.id),
       token: encounter.tokens.find((token) => token.heroId === hero.id),
     })),
-    ...encounter.enemies.filter(({ id }) => id !== enemyId).map((enemy) => ({
+    ...encounter.enemies.filter(({ id, remains }) => id !== enemyId && !remains).map((enemy) => ({
       type: 'creature' as const, id: enemy.id, name: enemy.name, participant: enemy, token: encounter.tokens.find((token) => token.enemyId === enemy.id),
     })),
     ...encounter.tokens.filter((token) => token.kind !== 'object' && token.heroId === undefined && token.enemyId === undefined).map((token) => ({
@@ -139,7 +142,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
       : difficulty != null && score !== undefined ? score >= difficulty ? 'pass' : 'fail' : undefined)
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
   const due = !!outcome && (guard || outcome === 'fail' || half)
-  const damageType = draft.damageType ?? rules.damageType ?? gmSpellDamageType(draft.damageSpell)
+  const damageType = draft.damageType ?? gmSpellDamageType(draft.damageSpell) ?? rules.damageType
   const protection = hero && gmHeroDamageDefense(hero, target.form, damageType, !!draft.relicDamage)
   const damageDefense = protection?.defense
   const ancestryHalf = protection?.half ?? false
@@ -174,6 +177,7 @@ function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: 
 }
 
 export function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition) {
+  if (target.participant?.effects?.some(e=>e.immunities?.includes(condition))) return true
   if (target.type === 'hero') {
     const shape = gmDruidProfile(target.form)
     return !!shape?.immunities.includes(condition) || !!(target.participant as GmHero | undefined)?.combat?.immunities?.includes(condition)
@@ -214,12 +218,35 @@ export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonl
   }
   const base = target.type === 'hero' ? heroes.find(({ id }) => id === target.id) : undefined
   const receipt = { ...draft, round: encounter.time.round, confirmedOutcome, confirmedDamage, confirmedCondition }
-  const afterDamage = target.type === 'creature' ? patchGmEnemy(encounter, target.id, affected) : encounter
+  const afterDamage = target.type === 'creature' ? patchGmEnemy(encounter, target.id,
+    (victim) => resolveEnemyDeath(victim, affected(victim), preview.damageType)) : encounter
   return { hero: base && affected(base), receipt, encounter: patchGmEnemy(afterDamage, enemy.id, (current) => ({
     ...current, pendingResolution: undefined, lastResolution: receipt,
     recharges: draft.registerRecharge && rules.recharge !== undefined && !current.recharges?.some(({ action }) => action === draft.action)
       ? [...current.recharges ?? [], { action: draft.action, die: rules.recharge }] : current.recharges,
   })) }
+}
+
+// Roll only on a GM action. Preview, persistence and confirmation reuse the stored values.
+export function rollGmEnemyDamage(action: GmTacticalAction, extra = false, readFace?: (sides: number) => number) {
+  const die = gmActionConsequences(action).pool?.[0]
+  if (!die) return
+  const pool = extra ? { ...die, count: 1, damage: undefined } : die
+  const { groups } = rollQuickDice([pool], readFace)
+  const total = groups[0].dice.flat().reduce((sum, face) => sum + face, 0)
+  return Math.max(0, gmCombatValue(total + (extra ? 0 : (die.damage?.fixed ?? 0) + (action.attackBonus ?? 0))))
+}
+
+export function prepareGmEnemyDamage(draft: GmResolutionDraft, action: GmTacticalAction, actor: GmEnemy,
+  target: GmResolutionRecipient, previous?: GmResolutionDraft) {
+  const review = gmResolutionPreview(draft, action, actor, target)
+  if (!review.requiresDamageRoll || !review.rules.pool) return draft
+  // Leave an intentionally cleared field empty for manual entry.
+  const before = previous && gmResolutionPreview(previous, action, actor, target)
+  const rawDamage = draft.rawDamage ?? (!before?.requiresDamageRoll ? rollGmEnemyDamage(action) : undefined)
+  const weakRoll = draft.weakRoll ?? (review.damageDefense?.weak && !(before?.requiresDamageRoll && before.damageDefense?.weak)
+    ? rollGmEnemyDamage(action, true) : undefined)
+  return { ...draft, rawDamage, weakRoll }
 }
 
 export function newGmResolution(action: GmTacticalAction, key: string): GmResolutionDraft {
