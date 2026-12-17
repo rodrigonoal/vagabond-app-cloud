@@ -76,6 +76,12 @@ The initial river showed an abrupt lighting rectangle. Extending the actual opti
 
 The terrain contours include the existing continuous karst wall course, end returns, fracture edges and strata. Removed redundant basalt blocks and wear marks that appeared to float over the wall. Atmospheric shading now continues outside the grid even without local lights. The passive mineral accent uses the painted facet mask and the existing decorative light path. It respects explicit controls and adds no gameplay light. Compared with the unlit treatment the pale highlights help separate crystal from snow. Retained the original ridge and tarn silhouettes. Label scoring now considers vertical distance as well as horizontal displacement.
 
+## M10 maritime structures
+
+[Ship reference](legacy/sailingShip.jpg) · [Native](native/sailingShip.jpg) · [Fishing reference](legacy/fishing.jpg) · [Native](native/fishing.jpg). MAPS=sailingShip, seed 32, then SEED=49 and --fishing. The two generated vessels have different silhouettes, rigging, cargo and aft decks. Both appeared in the GM and player windows. TypeScript and 38 tests passed, including 100 generated hull registration checks.
+
+The shared hull solver now emits a sequence of fitted illustration strips. Native Pixi uses the strip slope, gate and projection to position hull faces, rails and two discontinuous rows of reflected ink. A dark deck silhouette grounds the vessel. The figurehead uses a skewed anchor over the tapered tip. The masts, stairs, cargo and helm remain editable plates. The first implementation treated hull markers as individual objects. Suppressing those faces when a continuous hull exists keeps the wooden seams and waterline together. The reflection remains still at rest. Rotated custom vessels still need a separate capture.
+
 ## Next
 
-M10 maritime composition, M11 whole catalog, M12–13 tactical and application parity, then the remaining comparison matrix.
+M11 full catalog and exception checks. M12–13 tactical and application parity, then the remaining comparison matrix.

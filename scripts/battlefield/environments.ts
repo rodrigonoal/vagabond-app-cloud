@@ -12,7 +12,7 @@ export function generate(environment:GmEnvironment,seed:number){
   const heroes=table.heroes=gmRepresentativeHeroes()
   heroes.forEach((hero,i)=>hero.name=['Bran','Fia','Nim'][i])
   const generated=generateGmTacticalDraft({seed,heroes,size:'medium',distance:'standard',mode:'full',
-    layout:{environment},manual:['archer','thug','wolf'].map(profileId=>({profileId,copies:1,variant:0}))},gmAreaCoverage)
+    layout:{environment,...(process.argv.includes('--fishing')?{variant:'fishing' as const}:{})},manual:['archer','thug','wolf'].map(profileId=>({profileId,copies:1,variant:0}))},gmAreaCoverage)
   if(!generated.board)return
   const board={...generated.board,id:1,name:environment,notes:''}
   if(process.argv.includes('--pit')){
@@ -71,7 +71,7 @@ try{
     const summary={name,seed,surface:board.surface,columns:board.columns,rows:board.rows,relief:board.relief?.length??0,scenery:[...new Set(board.tokens.map(t=>t.scenery).filter(Boolean))],...data,errors}
     catalog.push(summary)
     console.log(name,seed,board.surface,summary.scenery.join(','),data.actors,errors.length)
-    const picture=process.argv.includes('--pit')?'pit':name
+    const picture=process.argv.includes('--pit')?'pit':process.argv.includes('--fishing')?'fishing':name
     await player.screenshot({path:folder+'/'+picture+'.jpg',quality:94})
     if(full)await gm.screenshot({path:folder+'/'+picture+'-gm.jpg',quality:93})
     if(ford){

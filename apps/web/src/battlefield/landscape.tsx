@@ -1,4 +1,4 @@
-import { GmLandscape, landscape } from '../sheet/GmLandscape'
+import { GmLandscape, landscape, railStrips } from '../sheet/GmLandscape'
 import { weatherMarks } from '../sheet/GmWeathering'
 import { distantScenery } from '../sheet/GmSurroundings'
 import { extent, marginX, marginY } from '../sheet/gm-perimeter'
@@ -37,7 +37,7 @@ async function vectorMaterial(scene:BattlefieldScene,plan:NonNullable<ReturnType
   const scale=Math.min(56,3072/area.width,3072/(area.height*pitch))
   const ctx=paint(Math.round(area.width*scale),Math.round(area.height*pitch*scale))
   const board={surface,columns,rows,extended:!!surroundings}
-  const markup=renderToStaticMarkup(<GmLandscape board={board} layout={masonry} plan={plan} pitch={pitch} weather={false}/>)
+  const markup=renderToStaticMarkup(<GmLandscape board={board} layout={masonry} plan={plan} pitch={pitch} deckOnly weather={false}/>)
   const files=[...new Set(markup.match(/\/environment\/[\w-]+\.png/g))]
   const data=await Promise.all(files.map(embedded))
   const xml=markup.slice(markup.indexOf('<svg')).replace(/viewBox="[^"]+"/,
@@ -85,6 +85,17 @@ export function terrainLayers(scene:BattlefieldScene,plates:Plate[]){
   const key=JSON.stringify([board,pitch,layout.cutaway,[...layout.materials],[...layout.karst],layout.props.get('gangway'),!!plan.rail])
   const base={x:area.x,y:area.y*pitch,w:area.width,h:area.height*pitch,ay:0}
   plates.push({...base,key:'land',art:'land/'+key,z:-12,source:()=>vectorMaterial(scene,plan)})
+  if(plan.rail){
+    const vertical=plan.vertical
+    const strips=railStrips(plan.rail,layout.props.get('gangway')?.x)
+    strips.forEach(({x,y,height,slope,texture,offset,reflection},i)=>{
+      const skew=Math.atan(vertical?slope/pitch:slope*pitch)
+      const u=x-.025,v=y+offset-.025*slope+(reflection?height:0)
+      plates.push({key:'rail/'+i,art:texture,x:vertical?v:u,y:(vertical?rows-u:v)*pitch,
+        w:1.05*(vertical?pitch:1)/Math.cos(skew),h:height*(vertical?1:pitch)*(reflection?-1:1),
+        skew,angle:vertical?-90:0,ay:0,z:reflection?-8:texture==='gunwale'?-4.1:-4.2,alpha:reflection})
+    })
+  }
   for(const {key,id,x,y,w,alpha,n} of weatherMarks({layout,base:plan.base}).marks){
     if(layout.karst.has(Math.floor(x)+','+Math.floor(y)))continue
     plates.push({key:'wear/'+key,art:id,x,y:y*pitch,z:-9,w,h:w*.58*pitch,ax:.5,ay:.28/.58,alpha,flip:!(n&1)})

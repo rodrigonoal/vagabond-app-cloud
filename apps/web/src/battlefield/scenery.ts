@@ -1,3 +1,4 @@
+import { landscape } from '../sheet/GmLandscape'
 import { mineral } from './lighting'
 import { naturalCourses } from '../sheet/GmSceneryArt'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
@@ -162,22 +163,31 @@ function aperture(p:Plate,focus:BattlefieldScene['placement']['focus'],pitch:num
 
 export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
   const {placement:{bar,positioned,variants,focus},columns,rows,pitch,light}=scene
+  const rail=scene.placement.masonry.props.has('hull')&&landscape(scene.placement.masonry,scene)?.rail
   if(bar)plates.push({key:'rug',art:bar.x<columns/2?'rug-wine':'rug-teal',ax:.5,ay:.5,x:columns/2,y:rows*.54*pitch,
     z:-7,w:Math.min(columns*.28,5),h:Math.min(rows*.36,5)*pitch,alpha:.71,tint:0xede8e4})
   for(const token of positioned) {
     const {id,scenery,width=1,height=1}=token
     if(!scenery)continue
+    if(rail&&(scenery==='hull'||scenery==='gunwale'))continue
     if(scenery==='basalt'&&scene.placement.masonry.karst.has(token.x+','+token.y))continue
     const base=gmScenery[scenery],variant=variants.get(id)
     const art=variant?.name??scenery
     const w=variant?.width??(base.bed?Math.max(width+.25,base.width):base.width)
     const h=variant?.height??base.height
-    const x=token.x+width/2+(variant?.offset??0)
+    const prow=rail&&scenery==='prow'&&scene.placement.masonry.materials.get((token.x+width)+','+token.y)==='sea'
+    const x=token.x+width/2+(prow?.54:variant?.offset??0)
     const row=token.y-light.ground.base(token,token)
-    const y=scenery==='ledge'&&height>1?(row+1)*pitch-.1:(row+height*.91)*pitch
+    const y=prow?(row+height+1.29)*pitch:scenery==='ledge'&&height>1?(row+1)*pitch-.1:(row+height*.91)*pitch
     const key='prop'+id
     const z=sceneDepth(row,height,'object')
     const flip=variant?.mirrored??token.mirrored
+    if(base.layer==='face'||base.layer==='span'){
+      const side=base.layer==='span'
+      plates.push({key,art,x:token.x-width*.01,y:(row+height*(side?.19:-.25))*pitch,
+        ay:0,w:width*1.02,h:height*pitch*(side?.82:1.08),z:-4,flip})
+      continue
+    }
     const courses=naturalCourses(scenery,token.x,token.y,width,height,token.y-row,scene.surface==='grass')
     if(courses){
       courses.forEach(({plate,center,front,wide,rise,phase,grove},i)=>{
@@ -194,7 +204,8 @@ export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
       plates.push({key,art,x,y:(row+height/2)*pitch,w:span,h:span*h/w*(steps?1:pitch),ax:.5,ay:.5,z:-4,flip})
       continue
     }
-    const p:Plate={key,art,x,y,w,ax:base.anchor[0],ay:base.anchor[1],z,flip,tint:grade(light.shades.get(id))}
+    const slope=prow?-20*Math.PI/180:0
+    const p:Plate={key,art,x,y,w:w/Math.cos(slope),h:prow?h:undefined,skew:slope,ax:base.anchor[0],ay:base.anchor[1],z,flip,tint:grade(light.shades.get(id))}
     // The diorama uses a quieter secondary palette for seating and tables.
     // Normalize once at the original resolution before any pixel magnification.
     if(!['chest','cabinet','toolBench','retort','ledger','openTrunk','washstand'].includes(scenery) && !masks[art]){
@@ -212,7 +223,7 @@ export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
       }
     }
     aperture(p,focus,pitch,h,scenery==='oak'||scenery==='pine')
-    plates.push({key:key+'foot',art:'contact',source:contact,x,y,w:variant?w*.91:base.contact,h:.14,ax:.5,ay:.5,z:1,smooth:true})
+    if(!prow)plates.push({key:key+'foot',art:'contact',source:contact,x,y,w:variant?w*.91:base.contact,h:.14,ax:.5,ay:.5,z:1,smooth:true})
     illuminated(scene,plates,p,id)
     if(variant?.clutter)illuminated(scene,plates,{key:key+'detail',art:'lantern',x:token.x+width*.42,y:(row+height)*pitch-.855,w:.62,z:z+1},id)
   }
