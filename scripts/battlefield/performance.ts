@@ -1,0 +1,362 @@
+import { chromium, expect } from '@playwright/test'
+import { writeFile } from 'node:fs/promises'
+import { openDisplay, viewport } from './workload'
+
+type Draw = {
+  time: number
+  end: number
+  cpu: number
+  moving: boolean
+  effects: boolean
+  uploads: number
+  bytes: number
+}
+declare global {
+  interface Window {
+    trace: { draws: Draw[]; decodes: number[]; uploads: number; first: number; ready: number; tasks: number[][] }
+  }
+}
+
+// Test-only counters. No trace arrays or continuous measurement in the application.
+function instrument() {
+  const trace: Window['trace'] = (window.trace = { draws: [], decodes: [], uploads: 0, first: 0, ready: 0, tasks: [] })
+  new PerformanceObserver((list) => {
+    for (const t of list.getEntries()) trace.tasks.push([Math.round(t.startTime), Math.round(t.duration)])
+  }).observe({ type: 'longtask' })
+  const decode = HTMLImageElement.prototype.decode
+  HTMLImageElement.prototype.decode = async function () {
+    const start = performance.now()
+    try {
+      return await decode.call(this)
+    } finally {
+      trace.decodes.push(performance.now() - start)
+    }
+  }
+  for (const type of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    for (const name of ['texSubImage2D', 'texImage2D'] as const) {
+      const original = type.prototype[name]
+      Reflect.set(
+        type.prototype,
+        name,
+        new Proxy(original, {
+          apply(fn, self, args) {
+            if (self.canvas.dataset?.battlefield) trace.uploads++
+            return Reflect.apply(fn, self, args)
+          },
+        }),
+      )
+    }
+  }
+  let stage: HTMLCanvasElement | null
+  const wrap =
+    <A extends unknown[]>(fn: (...args: A) => void) =>
+    (...args: A) => {
+      if (!stage?.isConnected) stage = document.querySelector<HTMLCanvasElement>('canvas[data-battlefield]')
+      if (!stage) return fn(...args)
+      if (!trace.first) trace.first = performance.now()
+      const before = stage.dataset.draws
+      const start = performance.now()
+      fn(...args)
+      const end = performance.now()
+      const d = stage.dataset
+      if (before === d.draws) return
+      if (!trace.ready && d.battlefield === 'ready') trace.ready = end
+      trace.draws.push({
+        time: Number(document.timeline.currentTime),
+        end,
+        cpu: end - start,
+        moving: !!d.moving,
+        effects: !!d.effects,
+        uploads: trace.uploads,
+        bytes: Number(d.textureBytes),
+      })
+    }
+  const raf = requestAnimationFrame.bind(window)
+  window.requestAnimationFrame = (fn) => raf(wrap(fn))
+  const Resize = ResizeObserver
+  window.ResizeObserver = class extends Resize {
+    constructor(fn: ResizeObserverCallback) {
+      super(wrap(fn))
+    }
+  }
+}
+function quantiles(samples: number[]) {
+  samples.sort((a, b) => a - b)
+  const p = (n: number) => +(samples[Math.max(0, Math.ceil(samples.length * n) - 1)] ?? 0).toFixed(2)
+  return { n: samples.length, p50: p(0.5), p95: p(0.95), p99: p(0.99), max: p(1) }
+}
+function summarize(draws: Draw[]) {
+  const times = [...new Set(draws.map((d) => d.time))]
+  const gaps = times.slice(1).map((t, i) => t - times[i])
+  return {
+    fps: +((1000 * gaps.length) / (times.at(-1)! - times[0] || 1)).toFixed(1),
+    frameMs: quantiles(gaps),
+    cpuMs: quantiles(draws.map((d) => d.cpu)),
+  }
+}
+
+const results = []
+const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-precise-memory-info'] })
+try {
+  for (const mobile of [false, true])
+    for (const count of [6, 30, 60]) {
+      const label = (mobile ? 'phone' : 'desktop') + '-' + count
+      if (process.env.ONLY && !label.includes(process.env.ONLY)) continue
+      const page = await browser.newPage(viewport(mobile))
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      const cdp = await page.context().newCDPSession(page)
+      const heap = async () => {
+        await cdp.send('HeapProfiler.collectGarbage')
+        return (await cdp.send('Runtime.getHeapUsage')).usedSize
+      }
+      await page.addInitScript({ content: 'window.__name=fn=>fn' })
+      await page.addInitScript(instrument)
+      const { paths, ids } = await openDisplay(page, count)
+      await page.waitForTimeout(500)
+      const before = await heap()
+      const startup = await page.evaluate(() => {
+        const c = document.querySelector<HTMLCanvasElement>('canvas[data-battlefield]')!
+        const gl = c.getContext('webgl2') ?? c.getContext('webgl')!
+        const ext = gl.getExtension('WEBGL_debug_renderer_info')
+        const { first, ready, decodes, uploads } = window.trace
+        return {
+          gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+          resolution: [c.width, c.height],
+          first,
+          ready,
+          decodes,
+          uploads,
+          bytes: +c.dataset.textureBytes!,
+        }
+      })
+      if (!startup.ready)
+        console.log(
+          errors,
+          await page.evaluate(() => [
+            window.trace,
+            document.querySelector('canvas[data-battlefield]')?.getAttribute('data-draws'),
+          ]),
+        )
+      expect(startup.ready).toBeGreaterThan(0)
+      const data = await page.evaluate(
+        async ({ ids, paths }) => {
+          const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+          const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
+          const board = document.querySelector<HTMLElement>('.gm-public-map')!
+          const view = document.querySelector<HTMLElement>('.gm-public-viewport')!
+          const c = board.querySelector<HTMLCanvasElement>('canvas[data-battlefield]')!
+          const trace = window.trace
+          const collect = async (action: () => Promise<void>) => {
+            const start = trace.draws.length
+            const uploads = trace.uploads
+            await action()
+            await wait(100)
+            return { draws: trace.draws.slice(start), uploads: trace.uploads - uploads }
+          }
+          const drive = async (fn: (i: number) => void, ms = 2350) => {
+            const start = await frame()
+            for (let i = 0; i < 600; i++) {
+              const now = await frame()
+              if (now - start >= ms) break
+              fn(i)
+            }
+          }
+          const idle = await collect(async () => {
+            await wait(1500)
+          })
+          window.camera(2)
+          await wait(350)
+          const pan = await collect(() =>
+            drive((i) => {
+              view.scrollLeft = (view.scrollWidth - view.clientWidth) * (0.5 + 0.43 * Math.sin(i * 0.075))
+            }),
+          )
+          const zoom = await collect(async () => {
+            const initial = board.style.getPropertyValue('--gm-cell')
+            await drive(
+              (i) =>
+                board.style.setProperty('--gm-cell', parseFloat(initial) * (0.8 + 0.18 * Math.cos(i * 0.085)) + 'px'),
+              7000,
+            )
+            board.style.setProperty('--gm-cell', initial)
+          })
+          const follow = await collect(() =>
+            drive((i) => window.camera(1.55 + 0.45 * Math.cos(i * 0.1), 0.5 + 0.13 * Math.sin(i * 0.1))),
+          )
+          window.camera(1)
+          await wait(350)
+          const lights: number[] = [],
+            local: number[] = []
+          const update = async (test: () => boolean, send: () => void) => {
+            const begin = performance.now()
+            send()
+            while (!test()) {
+              await frame()
+              if (performance.now() - begin > 3500) throw Error('No matching frame')
+            }
+            return performance.now() - begin
+          }
+          const lighting = await collect(async () => {
+            for (const ambient of ['dark', 'lit', 'dim', 'dark', 'lit', 'dim'] as const) {
+              const s = window.testScene
+              const draws = c.dataset.draws
+              lights.push(
+                await update(
+                  () => c.dataset.ambient === ambient && c.dataset.draws !== draws,
+                  () => window.emitScene({ ...s, lighting: { ...s.lighting!, ambient } }),
+                ),
+              )
+            }
+          })
+          const movement = await collect(async () => {
+            // Nine consecutive validated, reversible, one-cell steps on each route.
+            for (let i = 0; i < 2; i++) {
+              const s = window.testScene
+              const travel = paths.map(({ id, path }) => ({
+                id,
+                path: Array.from({ length: 10 }, (_, j) => path[(i + j) % 2]),
+              }))
+              const tokens = s.tokens.map((t) => {
+                const route = travel.find((r) => r.id === t.id)
+                return route ? { ...t, ...route.path.at(-1) } : t
+              })
+              local.push(
+                await update(
+                  () => !!c.dataset.moving,
+                  () => window.emitScene({ ...s, tokens }, travel),
+                ),
+              )
+              while (c.dataset.moving) await frame()
+            }
+          })
+          const burst = async () => {
+            for (const damageType of ['fire', 'cold', 'shock', 'acid', 'magic', 'fire', 'shock', 'cold']) {
+              board.dispatchEvent(
+                new CustomEvent('battlefield-impact', {
+                  cancelable: true,
+                  detail: { attacker: ids[0], targets: ids.slice(1), damageType, result: 'damage' },
+                }),
+              )
+              await wait(440)
+            }
+            await wait(1950)
+          }
+          const combat = await collect(burst)
+          const settled = await collect(async () => {
+            await wait(1200)
+          })
+          return {
+            pan,
+            zoom,
+            follow,
+            lighting,
+            movement,
+            combat,
+            lights,
+            local,
+            idle: idle.draws.length,
+            settled: settled.draws.length,
+            bytes: +c.dataset.textureBytes!,
+            peak: Math.max(...trace.draws.map((d) => d.bytes)),
+            uploads: trace.uploads,
+          }
+        },
+        { ids, paths },
+      )
+      await page.evaluate(() => (window.trace.draws.length = 0))
+      const after = await heap()
+      const repeat = await page.evaluate(async (ids) => {
+        const board = document.querySelector<HTMLElement>('.gm-public-map')!
+        const start = window.trace.draws.length
+        const uploads = window.trace.uploads
+        const sends: number[] = []
+        for (let i = 0; i < 24; i++) {
+          sends.push(performance.now())
+          board.dispatchEvent(
+            new CustomEvent('battlefield-impact', {
+              cancelable: true,
+              detail: {
+                attacker: ids[0],
+                targets: ids.slice(1),
+                damageType: ['fire', 'cold', 'shock', 'acid', 'magic', 'fire', 'shock', 'cold'][i % 8],
+                result: 'damage',
+              },
+            }),
+          )
+          await new Promise((resolve) => setTimeout(resolve, 440))
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1950))
+        const draws = window.trace.draws.slice(start)
+        return {
+          draws,
+          uploads: window.trace.uploads - uploads,
+          delays: sends.map((t) => draws.find((d) => d.end >= t)?.end! - t),
+        }
+      }, ids)
+      const longTasks = await page.evaluate(() => {
+        window.trace.draws.length = 0
+        return window.trace.tasks
+      })
+      const warm = await heap()
+      const phases = Object.fromEntries(
+        (['pan', 'zoom', 'follow', 'lighting', 'movement', 'combat'] as const).map((name) => {
+          const { draws, uploads } = data[name]
+          return [name, { ...summarize(draws), uploads }]
+        }),
+      )
+      const spikes = (draws: Draw[]) =>
+        draws.flatMap((d, i) =>
+          i && d.time - draws[i - 1].time > 75
+            ? [
+                {
+                  at: Math.round(d.end),
+                  previousEnd: Math.round(draws[i - 1].end),
+                  gap: Math.round(d.time - draws[i - 1].time),
+                  previousActive: draws[i - 1].effects,
+                  active: d.effects,
+                },
+              ]
+            : [],
+        )
+      expect(errors).toEqual([])
+      expect(data.combat.draws.some((d) => d.effects)).toBe(true)
+      const { first, ready, decodes, ...metadata } = startup
+      const result = {
+        label,
+        browser: browser.version(),
+        ...metadata,
+        startupMs: Math.round(ready),
+        mountToDrawMs: Math.round(ready - first),
+        imageDecodeMs: quantiles(decodes),
+        phases,
+        ambientMs: quantiles(data.lights),
+        localTravelMs: quantiles(data.local),
+        idle: [data.idle, data.settled],
+        texturePeak: data.peak,
+        textureEnd: data.bytes,
+        totalUploads: data.uploads,
+        heap: { before, after, growth: after - before, warm, warmGrowth: warm - after },
+        sustained: { ...summarize(repeat.draws), uploads: repeat.uploads, nextDrawMs: quantiles(repeat.delays) },
+        longTasks,
+        zoomGaps: spikes(data.zoom.draws),
+        combatGaps: spikes(data.combat.draws),
+        sustainedGaps: spikes(repeat.draws),
+      }
+      console.log(
+        label,
+        metadata.gpu,
+        Object.entries(phases).map(([k, v]) => [k, v.fps, v.cpuMs.p95]),
+        result.idle,
+        result.heap.growth,
+        result.sustained.fps,
+        result.heap.warmGrowth,
+        result.combatGaps,
+      )
+      results.push(result)
+      await writeFile(process.env.REPORT ?? 'docs/pixi/performance.json', JSON.stringify(results, null, 2) + '\n')
+      await page.close()
+    }
+} finally {
+  await browser.close()
+}

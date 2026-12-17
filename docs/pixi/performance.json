@@ -1,0 +1,1514 @@
+[
+  {
+    "label": "desktop-6",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "resolution": [
+      1440,
+      960
+    ],
+    "uploads": 47,
+    "bytes": 2000964,
+    "startupMs": 1297,
+    "mountToDrawMs": 668,
+    "imageDecodeMs": {
+      "n": 34,
+      "p50": 90,
+      "p95": 116.6,
+      "p99": 268.8,
+      "max": 268.8
+    },
+    "phases": {
+      "pan": {
+        "fps": 59.6,
+        "frameMs": {
+          "n": 138,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 33.3
+        },
+        "cpuMs": {
+          "n": 139,
+          "p50": 0.2,
+          "p95": 0.4,
+          "p99": 0.4,
+          "max": 0.7
+        },
+        "uploads": 0
+      },
+      "zoom": {
+        "fps": 53.3,
+        "frameMs": {
+          "n": 373,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 133.3,
+          "max": 300
+        },
+        "cpuMs": {
+          "n": 374,
+          "p50": 0.3,
+          "p95": 0.6,
+          "p99": 0.8,
+          "max": 1
+        },
+        "uploads": 0
+      },
+      "follow": {
+        "fps": 55.7,
+        "frameMs": {
+          "n": 129,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 100,
+          "max": 100.1
+        },
+        "cpuMs": {
+          "n": 130,
+          "p50": 0.4,
+          "p95": 0.6,
+          "p99": 0.7,
+          "max": 1
+        },
+        "uploads": 0
+      },
+      "lighting": {
+        "fps": 16.7,
+        "frameMs": {
+          "n": 5,
+          "p50": 33.4,
+          "p95": 133.3,
+          "p99": 133.3,
+          "max": 133.3
+        },
+        "cpuMs": {
+          "n": 6,
+          "p50": 0.4,
+          "p95": 1,
+          "p99": 1,
+          "max": 1
+        },
+        "uploads": 16
+      },
+      "movement": {
+        "fps": 59.1,
+        "frameMs": {
+          "n": 132,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.2,
+          "max": 33.3
+        },
+        "cpuMs": {
+          "n": 133,
+          "p50": 0.7,
+          "p95": 1.2,
+          "p99": 1.7,
+          "max": 8.3
+        },
+        "uploads": 1
+      },
+      "combat": {
+        "fps": 55.3,
+        "frameMs": {
+          "n": 234,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 350
+        },
+        "cpuMs": {
+          "n": 235,
+          "p50": 0.3,
+          "p95": 0.6,
+          "p99": 1,
+          "max": 3.7
+        },
+        "uploads": 2
+      }
+    },
+    "ambientMs": {
+      "n": 6,
+      "p50": 32.8,
+      "p95": 133.2,
+      "p99": 133.2,
+      "max": 133.2
+    },
+    "localTravelMs": {
+      "n": 2,
+      "p50": 33.5,
+      "p95": 52.9,
+      "p99": 52.9,
+      "max": 52.9
+    },
+    "idle": [
+      0,
+      0
+    ],
+    "texturePeak": 5795908,
+    "textureEnd": 5795908,
+    "totalUploads": 66,
+    "heap": {
+      "before": 29072376,
+      "after": 31627784,
+      "growth": 2555408,
+      "warm": 31758736,
+      "warmGrowth": 130952
+    },
+    "sustained": {
+      "fps": 60,
+      "frameMs": {
+        "n": 685,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "cpuMs": {
+        "n": 686,
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.8,
+        "max": 1
+      },
+      "uploads": 0,
+      "nextDrawMs": {
+        "n": 24,
+        "p50": 15.5,
+        "p95": 17.5,
+        "p99": 17.9,
+        "max": 17.9
+      }
+    },
+    "longTasks": [
+      [
+        196,
+        353
+      ],
+      [
+        574,
+        53
+      ],
+      [
+        634,
+        75
+      ],
+      [
+        721,
+        167
+      ],
+      [
+        889,
+        114
+      ],
+      [
+        1006,
+        123
+      ],
+      [
+        16752,
+        131
+      ],
+      [
+        16885,
+        70
+      ]
+    ],
+    "zoomGaps": [
+      {
+        "at": 7414,
+        "previousEnd": 7100,
+        "gap": 300,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 8746,
+        "previousEnd": 8618,
+        "gap": 117,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 10088,
+        "previousEnd": 9952,
+        "gap": 133,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 11441,
+        "previousEnd": 11301,
+        "gap": 133,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 12841,
+        "previousEnd": 12652,
+        "gap": 183,
+        "previousActive": false,
+        "active": false
+      }
+    ],
+    "combatGaps": [
+      {
+        "at": 20545,
+        "previousEnd": 20181,
+        "gap": 350,
+        "previousActive": true,
+        "active": true
+      }
+    ],
+    "sustainedGaps": []
+  },
+  {
+    "label": "desktop-30",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "resolution": [
+      1440,
+      960
+    ],
+    "uploads": 48,
+    "bytes": 2012516,
+    "startupMs": 902,
+    "mountToDrawMs": 390,
+    "imageDecodeMs": {
+      "n": 34,
+      "p50": 19,
+      "p95": 49.4,
+      "p99": 129.5,
+      "max": 129.5
+    },
+    "phases": {
+      "pan": {
+        "fps": 59.6,
+        "frameMs": {
+          "n": 138,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.3
+        },
+        "cpuMs": {
+          "n": 139,
+          "p50": 0.2,
+          "p95": 0.3,
+          "p99": 0.5,
+          "max": 0.6
+        },
+        "uploads": 0
+      },
+      "zoom": {
+        "fps": 54.1,
+        "frameMs": {
+          "n": 379,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 100,
+          "max": 316.6
+        },
+        "cpuMs": {
+          "n": 380,
+          "p50": 0.3,
+          "p95": 0.6,
+          "p99": 0.8,
+          "max": 1.1
+        },
+        "uploads": 0
+      },
+      "follow": {
+        "fps": 54.4,
+        "frameMs": {
+          "n": 126,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 116.7,
+          "max": 133.3
+        },
+        "cpuMs": {
+          "n": 127,
+          "p50": 0.4,
+          "p95": 0.6,
+          "p99": 0.7,
+          "max": 0.7
+        },
+        "uploads": 0
+      },
+      "lighting": {
+        "fps": 18.7,
+        "frameMs": {
+          "n": 5,
+          "p50": 33.4,
+          "p95": 100,
+          "p99": 100,
+          "max": 100
+        },
+        "cpuMs": {
+          "n": 6,
+          "p50": 0.5,
+          "p95": 0.6,
+          "p99": 0.6,
+          "max": 0.6
+        },
+        "uploads": 16
+      },
+      "movement": {
+        "fps": 59.1,
+        "frameMs": {
+          "n": 132,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.3,
+          "max": 33.4
+        },
+        "cpuMs": {
+          "n": 133,
+          "p50": 0.7,
+          "p95": 1,
+          "p99": 1.1,
+          "max": 1.4
+        },
+        "uploads": 1
+      },
+      "combat": {
+        "fps": 53.8,
+        "frameMs": {
+          "n": 227,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 49.9,
+          "max": 366.6
+        },
+        "cpuMs": {
+          "n": 228,
+          "p50": 0.4,
+          "p95": 0.8,
+          "p99": 1.4,
+          "max": 3.9
+        },
+        "uploads": 2
+      }
+    },
+    "ambientMs": {
+      "n": 6,
+      "p50": 31.5,
+      "p95": 105.7,
+      "p99": 105.7,
+      "max": 105.7
+    },
+    "localTravelMs": {
+      "n": 2,
+      "p50": 33.8,
+      "p95": 48.2,
+      "p99": 48.2,
+      "max": 48.2
+    },
+    "idle": [
+      0,
+      0
+    ],
+    "texturePeak": 5807460,
+    "textureEnd": 5807460,
+    "totalUploads": 67,
+    "heap": {
+      "before": 29351848,
+      "after": 32253104,
+      "growth": 2901256,
+      "warm": 32427288,
+      "warmGrowth": 174184
+    },
+    "sustained": {
+      "fps": 58.1,
+      "frameMs": {
+        "n": 661,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 100
+      },
+      "cpuMs": {
+        "n": 662,
+        "p50": 0.3,
+        "p95": 0.6,
+        "p99": 0.9,
+        "max": 1.2
+      },
+      "uploads": 0,
+      "nextDrawMs": {
+        "n": 24,
+        "p50": 9,
+        "p95": 17.6,
+        "p99": 52.4,
+        "max": 52.4
+      }
+    },
+    "longTasks": [
+      [
+        172,
+        277
+      ],
+      [
+        554,
+        121
+      ],
+      [
+        717,
+        95
+      ],
+      [
+        16158,
+        103
+      ],
+      [
+        16263,
+        70
+      ]
+    ],
+    "zoomGaps": [
+      {
+        "at": 6839,
+        "previousEnd": 6512,
+        "gap": 317,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 8168,
+        "previousEnd": 8061,
+        "gap": 100,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 9475,
+        "previousEnd": 9361,
+        "gap": 100,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 10794,
+        "previousEnd": 10678,
+        "gap": 100,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 12151,
+        "previousEnd": 11994,
+        "gap": 150,
+        "previousActive": false,
+        "active": false
+      }
+    ],
+    "combatGaps": [
+      {
+        "at": 19924,
+        "previousEnd": 19556,
+        "gap": 367,
+        "previousActive": true,
+        "active": true
+      }
+    ],
+    "sustainedGaps": [
+      {
+        "at": 26580,
+        "previousEnd": 26472,
+        "gap": 100,
+        "previousActive": true,
+        "active": true
+      }
+    ]
+  },
+  {
+    "label": "desktop-60",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "resolution": [
+      1440,
+      960
+    ],
+    "uploads": 49,
+    "bytes": 2016836,
+    "startupMs": 882,
+    "mountToDrawMs": 379,
+    "imageDecodeMs": {
+      "n": 34,
+      "p50": 22.2,
+      "p95": 39.3,
+      "p99": 112.5,
+      "max": 112.5
+    },
+    "phases": {
+      "pan": {
+        "fps": 59.6,
+        "frameMs": {
+          "n": 138,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.3
+        },
+        "cpuMs": {
+          "n": 139,
+          "p50": 0.2,
+          "p95": 0.4,
+          "p99": 0.5,
+          "max": 0.5
+        },
+        "uploads": 0
+      },
+      "zoom": {
+        "fps": 56.4,
+        "frameMs": {
+          "n": 395,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 83.3,
+          "max": 99.9
+        },
+        "cpuMs": {
+          "n": 396,
+          "p50": 0.4,
+          "p95": 0.7,
+          "p99": 0.9,
+          "max": 1
+        },
+        "uploads": 0
+      },
+      "follow": {
+        "fps": 55.7,
+        "frameMs": {
+          "n": 129,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 66.7,
+          "max": 83.3
+        },
+        "cpuMs": {
+          "n": 130,
+          "p50": 0.4,
+          "p95": 0.6,
+          "p99": 0.8,
+          "max": 0.9
+        },
+        "uploads": 0
+      },
+      "lighting": {
+        "fps": 12,
+        "frameMs": {
+          "n": 5,
+          "p50": 83.3,
+          "p95": 166.7,
+          "p99": 166.7,
+          "max": 166.7
+        },
+        "cpuMs": {
+          "n": 6,
+          "p50": 0.5,
+          "p95": 1.1,
+          "p99": 1.1,
+          "max": 1.1
+        },
+        "uploads": 16
+      },
+      "movement": {
+        "fps": 58.2,
+        "frameMs": {
+          "n": 132,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.4,
+          "max": 66.7
+        },
+        "cpuMs": {
+          "n": 133,
+          "p50": 0.6,
+          "p95": 1.2,
+          "p99": 1.4,
+          "max": 1.6
+        },
+        "uploads": 1
+      },
+      "combat": {
+        "fps": 52.4,
+        "frameMs": {
+          "n": 222,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 66.7,
+          "max": 416.7
+        },
+        "cpuMs": {
+          "n": 223,
+          "p50": 0.4,
+          "p95": 0.9,
+          "p99": 1.4,
+          "max": 4.4
+        },
+        "uploads": 2
+      }
+    },
+    "ambientMs": {
+      "n": 6,
+      "p50": 44.8,
+      "p95": 181.8,
+      "p99": 181.8,
+      "max": 181.8
+    },
+    "localTravelMs": {
+      "n": 2,
+      "p50": 33.7,
+      "p95": 72.9,
+      "p99": 72.9,
+      "max": 72.9
+    },
+    "idle": [
+      0,
+      0
+    ],
+    "texturePeak": 5811780,
+    "textureEnd": 5811780,
+    "totalUploads": 68,
+    "heap": {
+      "before": 29713628,
+      "after": 33156488,
+      "growth": 3442860,
+      "warm": 33323432,
+      "warmGrowth": 166944
+    },
+    "sustained": {
+      "fps": 57.2,
+      "frameMs": {
+        "n": 653,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 49.9,
+        "max": 99.9
+      },
+      "cpuMs": {
+        "n": 654,
+        "p50": 0.4,
+        "p95": 0.9,
+        "p99": 1.4,
+        "max": 2
+      },
+      "uploads": 0,
+      "nextDrawMs": {
+        "n": 24,
+        "p50": 8,
+        "p95": 18.5,
+        "p99": 77.6,
+        "max": 77.6
+      }
+    },
+    "longTasks": [
+      [
+        169,
+        270
+      ],
+      [
+        541,
+        104
+      ],
+      [
+        677,
+        101
+      ],
+      [
+        16022,
+        179
+      ],
+      [
+        16204,
+        72
+      ],
+      [
+        16318,
+        71
+      ],
+      [
+        16586,
+        69
+      ]
+    ],
+    "zoomGaps": [
+      {
+        "at": 6468,
+        "previousEnd": 6364,
+        "gap": 100,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 9048,
+        "previousEnd": 8964,
+        "gap": 83,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 11653,
+        "previousEnd": 11567,
+        "gap": 83,
+        "previousActive": false,
+        "active": false
+      },
+      {
+        "at": 12980,
+        "previousEnd": 12898,
+        "gap": 83,
+        "previousActive": false,
+        "active": false
+      }
+    ],
+    "combatGaps": [
+      {
+        "at": 20029,
+        "previousEnd": 19607,
+        "gap": 417,
+        "previousActive": true,
+        "active": true
+      },
+      {
+        "at": 22906,
+        "previousEnd": 22823,
+        "gap": 83,
+        "previousActive": true,
+        "active": true
+      }
+    ],
+    "sustainedGaps": [
+      {
+        "at": 26631,
+        "previousEnd": 26538,
+        "gap": 83,
+        "previousActive": true,
+        "active": true
+      },
+      {
+        "at": 31973,
+        "previousEnd": 31890,
+        "gap": 83,
+        "previousActive": true,
+        "active": true
+      },
+      {
+        "at": 37175,
+        "previousEnd": 37072,
+        "gap": 100,
+        "previousActive": true,
+        "active": true
+      }
+    ]
+  },
+  {
+    "label": "phone-6",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "resolution": [
+      780,
+      1688
+    ],
+    "uploads": 47,
+    "bytes": 2000964,
+    "startupMs": 833,
+    "mountToDrawMs": 331,
+    "imageDecodeMs": {
+      "n": 34,
+      "p50": 18.8,
+      "p95": 35.6,
+      "p99": 104,
+      "max": 104
+    },
+    "phases": {
+      "pan": {
+        "fps": 58.3,
+        "frameMs": {
+          "n": 134,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.4,
+          "max": 50
+        },
+        "cpuMs": {
+          "n": 135,
+          "p50": 0.3,
+          "p95": 0.5,
+          "p99": 0.6,
+          "max": 0.9
+        },
+        "uploads": 0
+      },
+      "zoom": {
+        "fps": 58.7,
+        "frameMs": {
+          "n": 411,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 166.7
+        },
+        "cpuMs": {
+          "n": 412,
+          "p50": 0.6,
+          "p95": 1,
+          "p99": 1.2,
+          "max": 1.4
+        },
+        "uploads": 0
+      },
+      "follow": {
+        "fps": 60,
+        "frameMs": {
+          "n": 139,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8
+        },
+        "cpuMs": {
+          "n": 140,
+          "p50": 0.4,
+          "p95": 0.8,
+          "p99": 0.9,
+          "max": 1
+        },
+        "uploads": 0
+      },
+      "lighting": {
+        "fps": 16.7,
+        "frameMs": {
+          "n": 5,
+          "p50": 50,
+          "p95": 100,
+          "p99": 100,
+          "max": 100
+        },
+        "cpuMs": {
+          "n": 6,
+          "p50": 0.5,
+          "p95": 0.6,
+          "p99": 0.6,
+          "max": 0.6
+        },
+        "uploads": 16
+      },
+      "movement": {
+        "fps": 59.1,
+        "frameMs": {
+          "n": 132,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 33.3,
+          "max": 33.4
+        },
+        "cpuMs": {
+          "n": 133,
+          "p50": 0.6,
+          "p95": 0.8,
+          "p99": 1.2,
+          "max": 1.3
+        },
+        "uploads": 1
+      },
+      "combat": {
+        "fps": 58.1,
+        "frameMs": {
+          "n": 245,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 150
+        },
+        "cpuMs": {
+          "n": 246,
+          "p50": 0.3,
+          "p95": 0.6,
+          "p99": 0.8,
+          "max": 3.9
+        },
+        "uploads": 2
+      }
+    },
+    "ambientMs": {
+      "n": 6,
+      "p50": 38.5,
+      "p95": 89,
+      "p99": 89,
+      "max": 89
+    },
+    "localTravelMs": {
+      "n": 2,
+      "p50": 32.8,
+      "p95": 52.2,
+      "p99": 52.2,
+      "max": 52.2
+    },
+    "idle": [
+      0,
+      0
+    ],
+    "texturePeak": 5795908,
+    "textureEnd": 5795908,
+    "totalUploads": 66,
+    "heap": {
+      "before": 29149520,
+      "after": 31827328,
+      "growth": 2677808,
+      "warm": 31937612,
+      "warmGrowth": 110284
+    },
+    "sustained": {
+      "fps": 60,
+      "frameMs": {
+        "n": 684,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "cpuMs": {
+        "n": 685,
+        "p50": 0.3,
+        "p95": 0.5,
+        "p99": 0.7,
+        "max": 0.8
+      },
+      "uploads": 0,
+      "nextDrawMs": {
+        "n": 24,
+        "p50": 15,
+        "p95": 16.9,
+        "p99": 18.1,
+        "max": 18.1
+      }
+    },
+    "longTasks": [
+      [
+        176,
+        266
+      ],
+      [
+        547,
+        96
+      ],
+      [
+        671,
+        86
+      ],
+      [
+        16082,
+        87
+      ],
+      [
+        16171,
+        81
+      ]
+    ],
+    "zoomGaps": [
+      {
+        "at": 6339,
+        "previousEnd": 6170,
+        "gap": 167,
+        "previousActive": false,
+        "active": false
+      }
+    ],
+    "combatGaps": [
+      {
+        "at": 19663,
+        "previousEnd": 19500,
+        "gap": 150,
+        "previousActive": true,
+        "active": true
+      }
+    ],
+    "sustainedGaps": []
+  },
+  {
+    "label": "phone-30",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "resolution": [
+      780,
+      1688
+    ],
+    "uploads": 48,
+    "bytes": 2012516,
+    "startupMs": 865,
+    "mountToDrawMs": 357,
+    "imageDecodeMs": {
+      "n": 34,
+      "p50": 24,
+      "p95": 43.2,
+      "p99": 113.2,
+      "max": 113.2
+    },
+    "phases": {
+      "pan": {
+        "fps": 58.3,
+        "frameMs": {
+          "n": 134,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.4,
+          "max": 50.1
+        },
+        "cpuMs": {
+          "n": 135,
+          "p50": 0.2,
+          "p95": 0.4,
+          "p99": 0.6,
+          "max": 0.6
+        },
+        "uploads": 0
+      },
+      "zoom": {
+        "fps": 58.6,
+        "frameMs": {
+          "n": 410,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 166.7
+        },
+        "cpuMs": {
+          "n": 411,
+          "p50": 0.7,
+          "p95": 1,
+          "p99": 1.4,
+          "max": 1.5
+        },
+        "uploads": 0
+      },
+      "follow": {
+        "fps": 60,
+        "frameMs": {
+          "n": 139,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 16.8
+        },
+        "cpuMs": {
+          "n": 140,
+          "p50": 0.4,
+          "p95": 0.5,
+          "p99": 0.6,
+          "max": 0.7
+        },
+        "uploads": 0
+      },
+      "lighting": {
+        "fps": 20,
+        "frameMs": {
+          "n": 5,
+          "p50": 33.4,
+          "p95": 83.3,
+          "p99": 83.3,
+          "max": 83.3
+        },
+        "cpuMs": {
+          "n": 6,
+          "p50": 0.4,
+          "p95": 0.6,
+          "p99": 0.6,
+          "max": 0.6
+        },
+        "uploads": 16
+      },
+      "movement": {
+        "fps": 59.5,
+        "frameMs": {
+          "n": 132,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.4
+        },
+        "cpuMs": {
+          "n": 133,
+          "p50": 0.7,
+          "p95": 1,
+          "p99": 1.2,
+          "max": 1.3
+        },
+        "uploads": 1
+      },
+      "combat": {
+        "fps": 57.6,
+        "frameMs": {
+          "n": 244,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 166.6
+        },
+        "cpuMs": {
+          "n": 245,
+          "p50": 0.4,
+          "p95": 0.9,
+          "p99": 2,
+          "max": 4.1
+        },
+        "uploads": 2
+      }
+    },
+    "ambientMs": {
+      "n": 6,
+      "p50": 33.2,
+      "p95": 83.7,
+      "p99": 83.7,
+      "max": 83.7
+    },
+    "localTravelMs": {
+      "n": 2,
+      "p50": 33.8,
+      "p95": 42,
+      "p99": 42,
+      "max": 42
+    },
+    "idle": [
+      0,
+      0
+    ],
+    "texturePeak": 5807460,
+    "textureEnd": 5807460,
+    "totalUploads": 67,
+    "heap": {
+      "before": 29417488,
+      "after": 32486976,
+      "growth": 3069488,
+      "warm": 32657392,
+      "warmGrowth": 170416
+    },
+    "sustained": {
+      "fps": 60,
+      "frameMs": {
+        "n": 680,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "cpuMs": {
+        "n": 681,
+        "p50": 0.5,
+        "p95": 1,
+        "p99": 1.4,
+        "max": 1.8
+      },
+      "uploads": 0,
+      "nextDrawMs": {
+        "n": 24,
+        "p50": 11.7,
+        "p95": 17.8,
+        "p99": 17.9,
+        "max": 17.9
+      }
+    },
+    "longTasks": [
+      [
+        171,
+        270
+      ],
+      [
+        556,
+        103
+      ],
+      [
+        691,
+        90
+      ],
+      [
+        16005,
+        80
+      ],
+      [
+        16088,
+        68
+      ]
+    ],
+    "zoomGaps": [
+      {
+        "at": 6271,
+        "previousEnd": 6096,
+        "gap": 167,
+        "previousActive": false,
+        "active": false
+      }
+    ],
+    "combatGaps": [
+      {
+        "at": 19538,
+        "previousEnd": 19371,
+        "gap": 167,
+        "previousActive": true,
+        "active": true
+      }
+    ],
+    "sustainedGaps": []
+  },
+  {
+    "label": "phone-60",
+    "browser": "159.0.8154.6",
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "resolution": [
+      780,
+      1688
+    ],
+    "uploads": 49,
+    "bytes": 2016836,
+    "startupMs": 1484,
+    "mountToDrawMs": 676,
+    "imageDecodeMs": {
+      "n": 34,
+      "p50": 35.9,
+      "p95": 76.8,
+      "p99": 251.6,
+      "max": 251.6
+    },
+    "phases": {
+      "pan": {
+        "fps": 58.3,
+        "frameMs": {
+          "n": 135,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.4,
+          "max": 50
+        },
+        "cpuMs": {
+          "n": 136,
+          "p50": 0.3,
+          "p95": 0.6,
+          "p99": 0.8,
+          "max": 1.2
+        },
+        "uploads": 0
+      },
+      "zoom": {
+        "fps": 49.1,
+        "frameMs": {
+          "n": 344,
+          "p50": 16.7,
+          "p95": 33.4,
+          "p99": 33.4,
+          "max": 233.4
+        },
+        "cpuMs": {
+          "n": 345,
+          "p50": 1.2,
+          "p95": 1.9,
+          "p99": 2.6,
+          "max": 16.2
+        },
+        "uploads": 0
+      },
+      "follow": {
+        "fps": 47.1,
+        "frameMs": {
+          "n": 109,
+          "p50": 16.7,
+          "p95": 33.4,
+          "p99": 33.4,
+          "max": 116.6
+        },
+        "cpuMs": {
+          "n": 110,
+          "p50": 1,
+          "p95": 1.9,
+          "p99": 2.7,
+          "max": 34.9
+        },
+        "uploads": 0
+      },
+      "lighting": {
+        "fps": 17.6,
+        "frameMs": {
+          "n": 5,
+          "p50": 33.4,
+          "p95": 100,
+          "p99": 100,
+          "max": 100
+        },
+        "cpuMs": {
+          "n": 6,
+          "p50": 0.4,
+          "p95": 0.7,
+          "p99": 0.7,
+          "max": 0.7
+        },
+        "uploads": 16
+      },
+      "movement": {
+        "fps": 59.1,
+        "frameMs": {
+          "n": 132,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 33.4,
+          "max": 33.4
+        },
+        "cpuMs": {
+          "n": 133,
+          "p50": 0.8,
+          "p95": 1.3,
+          "p99": 1.8,
+          "max": 1.9
+        },
+        "uploads": 1
+      },
+      "combat": {
+        "fps": 57.4,
+        "frameMs": {
+          "n": 242,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 183.4
+        },
+        "cpuMs": {
+          "n": 243,
+          "p50": 0.5,
+          "p95": 1.1,
+          "p99": 1.5,
+          "max": 4.8
+        },
+        "uploads": 2
+      }
+    },
+    "ambientMs": {
+      "n": 6,
+      "p50": 31.8,
+      "p95": 103.8,
+      "p99": 103.8,
+      "max": 103.8
+    },
+    "localTravelMs": {
+      "n": 2,
+      "p50": 33.3,
+      "p95": 49.2,
+      "p99": 49.2,
+      "max": 49.2
+    },
+    "idle": [
+      0,
+      0
+    ],
+    "texturePeak": 5811780,
+    "textureEnd": 5811780,
+    "totalUploads": 68,
+    "heap": {
+      "before": 29797604,
+      "after": 33292112,
+      "growth": 3494508,
+      "warm": 33471844,
+      "warmGrowth": 179732
+    },
+    "sustained": {
+      "fps": 57.7,
+      "frameMs": {
+        "n": 657,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.3,
+        "max": 183.4
+      },
+      "cpuMs": {
+        "n": 658,
+        "p50": 0.5,
+        "p95": 1.3,
+        "p99": 2,
+        "max": 5.8
+      },
+      "uploads": 0,
+      "nextDrawMs": {
+        "n": 24,
+        "p50": 12.1,
+        "p95": 18.2,
+        "p99": 19.5,
+        "max": 19.5
+      }
+    },
+    "longTasks": [
+      [
+        293,
+        415
+      ],
+      [
+        739,
+        66
+      ],
+      [
+        905,
+        227
+      ],
+      [
+        1183,
+        144
+      ],
+      [
+        11055,
+        77
+      ],
+      [
+        14950,
+        64
+      ],
+      [
+        16838,
+        101
+      ],
+      [
+        16941,
+        89
+      ]
+    ],
+    "zoomGaps": [
+      {
+        "at": 7183,
+        "previousEnd": 6932,
+        "gap": 233,
+        "previousActive": false,
+        "active": false
+      }
+    ],
+    "combatGaps": [
+      {
+        "at": 20452,
+        "previousEnd": 20254,
+        "gap": 183,
+        "previousActive": true,
+        "active": true
+      }
+    ],
+    "sustainedGaps": [
+      {
+        "at": 32756,
+        "previousEnd": 32570,
+        "gap": 183,
+        "previousActive": true,
+        "active": true
+      },
+      {
+        "at": 36288,
+        "previousEnd": 36202,
+        "gap": 83,
+        "previousActive": true,
+        "active": true
+      },
+      {
+        "at": 37976,
+        "previousEnd": 37870,
+        "gap": 100,
+        "previousActive": true,
+        "active": true
+      }
+    ]
+  }
+]

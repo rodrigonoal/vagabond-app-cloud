@@ -137,6 +137,6 @@ A scroll and ResizeObserver notification sometimes submitted the same follow geo
 
 The final broad sweep passed 1,011 tests in 45 battlefield, League and GM files. The winter example archive had the same omitted cleave flag as Northern Route. The one-line regeneration matches the fixture and passed round-trip validation. All 79 integration checks, including dependency boundaries and TypeScript, passed. These counts overlap.
 
-## Next
+## Performance evidence
 
-Final isolated measurements and readiness findings.
+[Final measurements and reproduction](performance.md) · [Camera diagnostics](camera.json). All six workloads had zero idle draws. Desktop pan reached 59.6 FPS. Zoom reached 53.3, 54.1 and 56.4 FPS at 6, 30 and 60 actors. The first two fell short of 55 FPS. The separate camera diagnostic temporarily suppressed labels and other layers to measure their contribution. Those variants were excluded from the application. Physical mobile and remote network validation remain outstanding.

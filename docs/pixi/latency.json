@@ -1,0 +1,146 @@
+[
+  {
+    "delay": 0,
+    "inputToDesk": 166,
+    "inputToPlayer": 290,
+    "publishToPlayer": 158
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 160,
+    "inputToPlayer": 236,
+    "publishToPlayer": 104
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 138,
+    "inputToPlayer": 215,
+    "publishToPlayer": 86
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 122,
+    "inputToPlayer": 183,
+    "publishToPlayer": 84
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 168,
+    "inputToPlayer": 254,
+    "publishToPlayer": 104
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 100,
+    "inputToPlayer": 135,
+    "publishToPlayer": 57
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 138,
+    "inputToPlayer": 219,
+    "publishToPlayer": 99
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 104,
+    "inputToPlayer": 134,
+    "publishToPlayer": 53
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 140,
+    "inputToPlayer": 200,
+    "publishToPlayer": 78
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 98,
+    "inputToPlayer": 127,
+    "publishToPlayer": 49
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 131,
+    "inputToPlayer": 189,
+    "publishToPlayer": 75
+  },
+  {
+    "delay": 0,
+    "inputToDesk": 96,
+    "inputToPlayer": 126,
+    "publishToPlayer": 52
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 136,
+    "inputToPlayer": 275,
+    "publishToPlayer": 155
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 98,
+    "inputToPlayer": 203,
+    "publishToPlayer": 126
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 134,
+    "inputToPlayer": 256,
+    "publishToPlayer": 139
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 95,
+    "inputToPlayer": 184,
+    "publishToPlayer": 110
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 127,
+    "inputToPlayer": 260,
+    "publishToPlayer": 148
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 91,
+    "inputToPlayer": 181,
+    "publishToPlayer": 110
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 140,
+    "inputToPlayer": 271,
+    "publishToPlayer": 146
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 99,
+    "inputToPlayer": 196,
+    "publishToPlayer": 119
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 130,
+    "inputToPlayer": 256,
+    "publishToPlayer": 140
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 99,
+    "inputToPlayer": 191,
+    "publishToPlayer": 116
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 125,
+    "inputToPlayer": 262,
+    "publishToPlayer": 153
+  },
+  {
+    "delay": 80,
+    "inputToDesk": 99,
+    "inputToPlayer": 196,
+    "publishToPlayer": 119
+  }
+]
