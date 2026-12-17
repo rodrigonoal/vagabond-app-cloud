@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo · Vagabond Codex</title>
+<style>
+  body {margin:2rem auto; padding:0 12px; max-width:1100px; background:#192338; color:#f8eed9; font:16px/1.5 system-ui}
+  h1 {font:700 2rem Georgia,serif; margin:0}
+  nav {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+  button,select {font:inherit; border:1px solid #788998; border-radius:4px; background:#26364b; color:inherit; padding:.45rem .7rem; min-height:44px}
+  button[aria-pressed=true] {background:#ffe5a0;color:#242337}
+  img {display:block}
+  figure {margin:0; overflow:auto}
+  p {max-width:76ch}
+</style>
+<h1>Relevo da Mesa do Mestre</h1>
+<p>As capturas mantêm a escala do jogo. Em uma tela estreita, deslize a cena para conferir a outra extremidade.</p>
+<nav aria-label="Cena">
+  <select id="scene" aria-label="Cena">
+    <option value="0">Terraços e fosso</option>
+    <option value="10">Pátios e escavações</option>
+    <option value="11">Cais e pontes</option>
+  </select>
+</nav>
+<nav aria-label="Iluminação">
+  <button data-key="a">A · Inicial</button>
+  <button data-key="b">B · Contato e oclusão</button>
+  <button data-key="c">C · Projeção</button>
+  <button data-key="d" aria-pressed="true">D · Combinada</button>
+</nav>
+<figure tabindex="0"><img id="image" src="d-0.png" alt="Três níveis de terraço e passarela sobre o fosso com iluminação combinada"></figure>
+<p id="note" aria-live="polite"></p>
+<nav aria-label="Deslocamento vertical nos terraços">
+  <button data-key="before">Antes da revisão</button>
+  <button data-key="rise-25">25%</button>
+  <button data-key="rise-40">40%</button>
+  <button data-key="rise-55">55%</button>
+</nav>
+<script>
+  const scene=document.querySelector('#scene'), image=document.querySelector('#image')
+  const buttons=[...document.querySelectorAll('button')]
+  const notes={
+    a:'A ponte central parece um bloco contínuo. A face frontal projeta pouca sombra.',
+    b:'O contato prende os apoios ao chão, mas dá pouca indicação da altura dos pilares.',
+    c:'O alcance da sombra distingue os níveis. A base das paredes perde contraste.',
+    d:'A projeção acompanha a altura. Os apoios encostam na margem e a faixa sob a passagem permanece aberta.',
+    before:'Versão anterior à revisão das alturas, escadas e sombras.',
+    'rise-25':'O desnível de um único patamar quase desaparece.',
+    'rise-40':'Escolha final de altura. A figura sobre a plataforma mais alta permanece visível.',
+    'rise-55':'O topo da figura sobre o terraço superior ultrapassa o enquadramento.'
+  }
+  function show(key){
+    const trial=key.length>1
+    if(trial) scene.value='0'
+    buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.key===key)))
+    image.src=(trial?key:key+'-'+scene.value)+'.png'
+    image.alt=scene.selectedOptions[0].textContent+' · '+notes[key]
+    document.querySelector('#note').textContent=notes[key]
+  }
+  scene.onchange=()=>show('d')
+  buttons.forEach(button=>button.onclick=()=>show(button.dataset.key))
+  show('d')
+</script>
+</html>
