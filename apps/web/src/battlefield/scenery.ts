@@ -1,3 +1,4 @@
+import { mineral } from './lighting'
 import { naturalCourses } from '../sheet/GmSceneryArt'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { wallBays, wallSection } from '../sheet/GmMasonry'
@@ -18,7 +19,7 @@ function illuminated(scene:BattlefieldScene,plates:Plate[],p:Plate,id:number) {
   plates.push(p)
   const e=scene.light.emission.get(id)
   if(!e || !masks[p.art])return
-  const modes=['lantern','sconce'].includes(p.art)?[e.lamp]:e.panes
+  const modes=mineral(scene,id)?['magic' as const]:['lantern','sconce'].includes(p.art)?[e.lamp]:e.panes
   if(!modes.length)return
   plates.push({...p,key:p.key+'-light',art:'mask/'+p.art+'/'+modes.join('-')+e.soft,z:p.z+.001,tint:0xffffff,
     source:async()=>{
@@ -166,13 +167,14 @@ export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
   for(const token of positioned) {
     const {id,scenery,width=1,height=1}=token
     if(!scenery)continue
+    if(scenery==='basalt'&&scene.placement.masonry.karst.has(token.x+','+token.y))continue
     const base=gmScenery[scenery],variant=variants.get(id)
     const art=variant?.name??scenery
     const w=variant?.width??(base.bed?Math.max(width+.25,base.width):base.width)
     const h=variant?.height??base.height
     const x=token.x+width/2+(variant?.offset??0)
     const row=token.y-light.ground.base(token,token)
-    const y=(row+height*.91)*pitch
+    const y=scenery==='ledge'&&height>1?(row+1)*pitch-.1:(row+height*.91)*pitch
     const key='prop'+id
     const z=sceneDepth(row,height,'object')
     const flip=variant?.mirrored??token.mirrored

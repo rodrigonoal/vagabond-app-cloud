@@ -86,6 +86,7 @@ export function terrainLayers(scene:BattlefieldScene,plates:Plate[]){
   const base={x:area.x,y:area.y*pitch,w:area.width,h:area.height*pitch,ay:0}
   plates.push({...base,key:'land',art:'land/'+key,z:-12,source:()=>vectorMaterial(scene,plan)})
   for(const {key,id,x,y,w,alpha,n} of weatherMarks({layout,base:plan.base}).marks){
+    if(layout.karst.has(Math.floor(x)+','+Math.floor(y)))continue
     plates.push({key:'wear/'+key,art:id,x,y:y*pitch,z:-9,w,h:w*.58*pitch,ax:.5,ay:.28/.58,alpha,flip:!(n&1)})
   }
   if(kind){

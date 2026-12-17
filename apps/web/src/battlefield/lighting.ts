@@ -1,8 +1,18 @@
 import { marginX, marginY } from '../sheet/gm-perimeter'
+import { fixturePosition } from '../sheet/gm-light-model'
 import { grades, lightLayout, shadowLayout } from '../sheet/GmLighting'
 import { density, paintLightFilm, type Film } from '../sheet/gm-light-film'
 import { paint, type Plate } from './plates'
 import type { BattlefieldScene } from './scene'
+
+// An uncontrolled mineral can catch and scatter ambient light. Explicit
+// fixture controls and the public projection take precedence over this accent.
+export function mineral(scene:BattlefieldScene,id:number){
+  const actor=scene.light.actors.find(a=>a.id===id)
+  if(!actor||!scene.lighting||scene.lighting.level==='off'||actor.controlled||actor.windowLight===false)return
+  if(actor.scenery!=='amethyst'&&actor.scenery!=='crystal')return
+  return {id,...fixturePosition(actor),radius:1.84,color:actor.scenery==='crystal'?'#69ddfa':'#c999ff'}
+}
 
 export function lightPlates(scene:BattlefieldScene,plates:Plate[]) {
   const {light,lighting,surface,columns,rows,pitch,panes}=scene
@@ -35,9 +45,10 @@ export function lightPlates(scene:BattlefieldScene,plates:Plate[]) {
     if(['monolith','crystal','amethyst','stormShard','orrery','starOwl'].includes(host?.scenery??'') ||
       ['moon','torch-frigidflame','moonlit-blade'].includes(e.source.id))cold.add(i)
   })
+  const minerals=actors.flatMap(a=>a.scenery==='amethyst'||a.scenery==='crystal'?mineral(scene,a.id)??[]:[])
   const film:Film={field,ground,lighting,surface,columns,rows,actors,cold,offsets:light.offsets,lights:light.lights,
-    windows,decorations:blooms}
-  return {film,smooth,extended:!!scene.surroundings}
+    windows,decorations:[...blooms,...minerals]}
+  return {film,smooth:smooth||minerals.length>0,extended:!!scene.surroundings}
 }
 
 export function renderLight(film:Film,smooth:boolean,extended=false){
@@ -63,6 +74,13 @@ export function renderLight(film:Film,smooth:boolean,extended=false){
         local.putImageData(image,0,0)
         ctx.drawImage(local.canvas,0,0)
       } else {
+        if(extended&&lighting.ambient&&lighting.ambient!=='lit'){
+          ctx.fillStyle=lighting.ambient==='dark'?'#090d2a96':'#20244434'
+          ctx.beginPath()
+          ctx.rect(0,0,w,h)
+          ctx.rect(mx*density,my*density,columns*density,rows*density)
+          ctx.fill('evenodd')
+        }
         field.cells.forEach(({condition},i)=>{
           if(condition==='lit')return
           ctx.fillStyle=condition==='dark'?'#090d2a96':'#20244434'

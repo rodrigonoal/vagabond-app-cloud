@@ -70,6 +70,12 @@ The shared SVG terrain description becomes one runtime material at up to 56 pixe
 
 The initial river showed an abrupt lighting rectangle. Extending the actual optical film and sky wash to the same margins removed it. A caption offset during travel came from reading a moving HTML box against a stationary target. The labels now use projected world coordinates. Kept the quieter dense scenery palette after a higher saturation comparison.
 
+## M9 caves and elevation
+
+[Ice cave reference](legacy/iceCave.jpg) · [Native](native/iceCave.jpg) · [Rock chamber reference](legacy/cave.jpg) · [Native](native/cave.jpg) · [Edited pit reference](legacy/pit.jpg) · [Native](native/pit.jpg). Use MAPS=iceCave,cave and add --pit with iceCave to exercise the connected two-level depression. Seed 32 combines a raised terrace, ice, a tarn, snow accumulation, blue and violet crystals and an irregular perimeter. Both windows rendered. TypeScript and 32 focused tests passed.
+
+The terrain contours include the existing continuous karst wall course, end returns, fracture edges and strata. Removed redundant basalt blocks and wear marks that appeared to float over the wall. Atmospheric shading now continues outside the grid even without local lights. The passive mineral accent uses the painted facet mask and the existing decorative light path. It respects explicit controls and adds no gameplay light. Compared with the unlit treatment the pale highlights help separate crystal from snow. Retained the original ridge and tarn silhouettes. Label scoring now considers vertical distance as well as horizontal displacement.
+
 ## Next
 
-M9 geology and ice. M10–11 ship and catalog. M12–13 tactical and application parity, then the remaining comparison matrix.
+M10 maritime composition, M11 whole catalog, M12–13 tactical and application parity, then the remaining comparison matrix.

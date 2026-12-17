@@ -15,6 +15,12 @@ export function generate(environment:GmEnvironment,seed:number){
     layout:{environment},manual:['archer','thug','wolf'].map(profileId=>({profileId,copies:1,variant:0}))},gmAreaCoverage)
   if(!generated.board)return
   const board={...generated.board,id:1,name:environment,notes:''}
+  if(process.argv.includes('--pit')){
+    const cx=Math.floor(board.columns/2),cy=Math.floor(board.rows/2)
+    for(const [x,y] of [[cx-1,cy],[cx,cy],[cx+1,cy],[cx,cy+1],[cx+1,cy+1],[cx-1,cy-1]]){
+      if(!board.relief?.some(c=>c.x===x&&c.y===y))(board.relief??=[]).push({x,y,level:-2,rim:'blocked',walkable:false,material:'gap'})
+    }
+  }
   table.sessions[0].encounters=[board]
   table.sessions[0].nextEncounterId=2
   const stored=gmBackup(table)
@@ -65,8 +71,9 @@ try{
     const summary={name,seed,surface:board.surface,columns:board.columns,rows:board.rows,relief:board.relief?.length??0,scenery:[...new Set(board.tokens.map(t=>t.scenery).filter(Boolean))],...data,errors}
     catalog.push(summary)
     console.log(name,seed,board.surface,summary.scenery.join(','),data.actors,errors.length)
-    await player.screenshot({path:folder+'/'+name+'.jpg',quality:94})
-    if(full)await gm.screenshot({path:folder+'/'+name+'-gm.jpg',quality:93})
+    const picture=process.argv.includes('--pit')?'pit':name
+    await player.screenshot({path:folder+'/'+picture+'.jpg',quality:94})
+    if(full)await gm.screenshot({path:folder+'/'+picture+'-gm.jpg',quality:93})
     if(ford){
       const actor=board.tokens.find(t=>t.heroId===2)!
       const marker='.gm-grid > [data-token="'+actor.id+'"]'

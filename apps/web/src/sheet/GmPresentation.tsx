@@ -102,7 +102,7 @@ function positionPublicLabels(map: HTMLElement) {
     }))
     // Native boxes include transparent bleed. Prefer centered captions over
     // a sideways jump to avoid a few pixels of overlap with that margin.
-    const cost = (candidate: LabelBox) => (nativeBoxes ? (candidate.left-centered)**2*.2 : 0)
+    const cost = (candidate: LabelBox) => (nativeBoxes ? (candidate.left-centered)**2*.2 + (candidate.top-middle)**2*.08 : 0)
       + labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
       + markerBoxes.reduce((sum, box) => sum + (box.actor ? overlap(candidate, box) * 7 : 0), 0)
     const best = candidates.map(box => ({box, score:cost(box)}))
@@ -316,7 +316,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
-  const native = useBattlefield(!hex && !scene.background && ['wood','grass','dirt','sand','water'].includes(scene.surface??''))
+  const native = useBattlefield(!hex && !scene.background && ['wood','grass','dirt','sand','water','snow','stone','ice','frost'].includes(scene.surface??''))
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)

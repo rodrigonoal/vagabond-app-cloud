@@ -229,7 +229,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const supportsDiorama = !hex && (previewOnly ? !!previewProjection : sizedParticipants)
   const diorama = (previewProjection?.diorama ?? angled) && supportsDiorama
   const pitch = scenePitch(diorama)
-  const native = useBattlefield(diorama && !encounter.underlay && ['wood','grass','dirt','sand','water'].includes(encounter.surface??''))
+  const native = useBattlefield(diorama && !encounter.underlay && ['wood','grass','dirt','sand','water','snow','stone','ice','frost'].includes(encounter.surface??''))
   const ground=useGround(hex||encounter.underlay?undefined:encounter.relief,pitch)
   const [elevationOverlay,setElevationOverlay]=useState(false)
   const [jump,setJump]=useState(false)
