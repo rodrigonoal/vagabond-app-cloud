@@ -109,7 +109,7 @@ export class World {
       this.invalidate()
     }
     if(previous && previous.appearances===scene.appearances && previous.placement===scene.placement && previous.light===scene.light &&
-      previous.surroundings===scene.surroundings && previous.exterior===scene.exterior && previous.lighting===scene.lighting && previous.surface===scene.surface &&
+      previous.surroundings===scene.surroundings && previous.exterior===scene.exterior && previous.lighting===scene.lighting && previous.surface===scene.surface && previous.background===scene.background &&
       previous.columns===scene.columns && previous.rows===scene.rows){
       if(previous.lines?.opacity!==scene.lines?.opacity || previous.lines?.color!==scene.lines?.color ||
         !!previous.lines!==!!scene.lines)this.invalidate()
@@ -122,7 +122,13 @@ export class World {
     this.floorKey=key
     if(scene.guides.prop)this.textures.retain(scene.guides.prop)
     const plates:Plate[]=[]
-    this.ground.visible=!terrainLayers(scene,plates)
+    const image=scene.background
+    if(image){
+      const scale=image.scale/100
+      plates.push({key:'background',art:image.src,x:image.x,y:image.y*scene.pitch,w:image.width*scale,
+        h:image.height*scale*scene.pitch,z:-12,ay:0,smooth:true})
+    }
+    this.ground.visible=!image&&!terrainLayers(scene,plates)
     reliefPlates(scene,plates)
     structures(scene,plates)
     furnishings(scene,plates)

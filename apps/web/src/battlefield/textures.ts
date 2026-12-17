@@ -17,7 +17,7 @@ export class Textures {
     const decode=async()=>{
       if(make)return make()
       const image=new Image()
-      image.src='/environment/'+name+'.png'
+      image.src=name.startsWith('data:image/')?name:'/environment/'+name+'.png'
       await image.decode()
       return image
     }

@@ -2,7 +2,7 @@
 
 Work only on `migration/pixijs-hd2d`. Based on full-stack 99d5b319 and its illustrated diorama continuation through 00c7d37a. Git deployment for this branch is disabled. No production integration.
 
-Use Node 24 and `npm ci`, then `npm run dev -- --host 127.0.0.1 --port 5221`. Open [/mesa-local/gm?battlefield=pixi](http://127.0.0.1:5221/mesa-local/gm?battlefield=pixi) and select Diorama. Omit the query for legacy. The GM opens the matching player backend. Use `node --import tsx scripts/battlefield/review.ts` for the six legacy fixtures and append `--native` for the migration. Screenshots are evidence only. They are never loaded by the application.
+Use Node 24 and `npm ci`, then `npm run dev:pixi -- --host 127.0.0.1 --port 5221`. Open [/mesa-local/gm?battlefield=pixi](http://127.0.0.1:5221/mesa-local/gm?battlefield=pixi) and select Diorama. This mode defaults to Pixi for square dioramas. Use `?battlefield=legacy` for fallback. The standard dev and build commands retain legacy by default. The GM opens the matching player backend. Use `node --import tsx scripts/battlefield/review.ts` for the six legacy fixtures and append `--native` for the migration. Screenshots are evidence only. They are never loaded by the application.
 
 ## M1 camera and textures
 
@@ -102,6 +102,16 @@ Run scripts/battlefield/tactics.ts with and without --native. Both backends pass
 
 64 focused tests and TypeScript passed. All 30 earlier Playwright checks across diorama, public diorama, relief and environment passed on the legacy route. The native scripts exercise representative interactions. They do not exhaustively replay every combination of targeting, flanking, inspector and placement state.
 
+## M13 shared applications
+
+[Keyboard inspector](native/inspect.jpg) · [After WebGL recovery](native/restored.jpg) · [Imported background](native/underlay.jpg) · [League fallback](legacy/league.jpg) · [League native](native/league.jpg).
+
+Use npm run build:pixi, preview the result on 127.0.0.1 port 5232 and run node --import tsx scripts/battlefield/integration.ts. This build mode enables native rendering in GM Desk Diorama, player presentation and League Diorama, including after offline navigation. The normal application still supports the explicit query. Square underlays use the existing validated map image and scale. The public adapter consumes only the published image. The separate flat editor and hex boards retain their existing renderers.
+
+The browser installed the local table, then went offline. Both windows rendered the furnished tavern. A player reload reacquired a sanitized scene, arrow keys and Enter inspected the wall, and a keyboard move in the GM window reached the player. Simulated WebGL loss and restoration recovered the same board. Reloading a saved image-backed encounter rendered the imported floor. Denying WebGL produced the expected warning and a working legacy League board. At 390 × 900 the native League test changed ambient lighting, rolled an enemy attack resistance, applied it, reloaded mid-escape, confirmed the saved 20 and verified four Luck, one action spent and restored movement. The comparison led to a thinner, luminous rim for available movement cells. No failed requests or API calls after disconnect. These are local Chromium checks, including keyboard and accessible names. Screen readers, remote clients and physical devices were unavailable.
+
+22 quick and 79 integration checks, including type checking and the dependency boundary scan, passed. Offline service workers already follow lazy chunks and asset allowlists. No change to rules, storage or offline policy.
+
 ## Next
 
-M13 shared application validation. Then occupancy, zoom and performance comparisons.
+Visual and performance review at multiple zoom levels, occupancy and lighting conditions.

@@ -153,7 +153,8 @@ export class Tactical {
       const cells = plan[kind]
       if (!cells?.length) continue
       for (const p of cells) box(floor, p)
-      floor.fill({ color: tones[kind], alpha: kind === 'concealed' ? 0.66 : kind === 'movement' ? 0.18 : 0.24 })
+      floor.fill({ color: tones[kind], alpha: kind === 'concealed' ? 0.66 : kind === 'movement' ? 0.14 : 0.24 })
+      if (kind === 'movement') floor.stroke({ color: 0x97eac6, alpha: 0.32, width: unit * 0.65 })
     }
     for (const p of plan.highlights ?? []) {
       const color = tones[p.tone] ?? 0xffd582

@@ -4,7 +4,9 @@ import type { BattlefieldScene } from './scene'
 import type { World } from './world'
 
 export function wantsBattlefield() {
-  return typeof location !== 'undefined' && new URLSearchParams(location.search).get('battlefield') === 'pixi'
+  if(typeof location==='undefined')return false
+  const mode=new URLSearchParams(location.search).get('battlefield')
+  return mode ? mode==='pixi' : import.meta.env.MODE==='pixi'
 }
 
 export function Battlefield({scene,failed}:{scene:BattlefieldScene;failed:()=>void}) {

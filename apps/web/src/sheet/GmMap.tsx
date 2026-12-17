@@ -229,7 +229,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const supportsDiorama = !hex && (previewOnly ? !!previewProjection : sizedParticipants)
   const diorama = (previewProjection?.diorama ?? angled) && supportsDiorama
   const pitch = scenePitch(diorama)
-  const native = useBattlefield(diorama && !encounter.underlay)
+  const native = useBattlefield(diorama)
   const ground=useGround(hex||encounter.underlay?undefined:encounter.relief,pitch)
   const [elevationOverlay,setElevationOverlay]=useState(false)
   const [jump,setJump]=useState(false)
@@ -1365,7 +1365,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
-        {native?.({placement:layout,surroundings,exterior,appearances,contacts,panes,light,lighting:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
+        {native?.({placement:layout,surroundings,exterior,appearances,contacts,panes,light,background:encounter.underlay,lighting:encounter.underlay?undefined:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.underlay?undefined:encounter.surface,
           guides:{
             coverage:coverage?{columns:encounter.columns,conditions:light.field.cells.map(c=>c.condition)}:undefined,
             threats:flank.threats,concealed:concealedCells,movement:movementCells,range:rangeCells,blocked:blockedCells,cover:coverCells,
@@ -1387,7 +1387,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           },
           lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:(targeting||rangeCells?.length||movementCells?.length||placement||moving||tool!=='move'&&tool!=='pan')?Math.max(.56,gridStyle?.opacity??0):gridStyle?.opacity}})}
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
-        {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
+        {!native && encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
         {!native && surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
           surface={encounter.surface} pitch={pitch} lighting={lighting} tokens={exterior} kind={surroundings}/>}
         {!native && !encounter.underlay && floor(encounter.columns,encounter.rows,!!surroundings)}

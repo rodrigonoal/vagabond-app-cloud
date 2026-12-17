@@ -184,7 +184,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     if (typeof BroadcastChannel !== 'function') { setIssue('channel'); return }
     if (viewer.current && !viewer.current.closed) { viewer.current.focus(); return }
     // Keep the channel nonce out of server request paths and referrers.
-    const next = window.open(routePath('gm-apresentacao') + (wantsBattlefield() ? '?battlefield=pixi' : ''), `vagabond-player-view-${id}`)
+    const next = window.open(routePath('gm-apresentacao') + (wantsBattlefield() ? '?battlefield=pixi' : import.meta.env.MODE==='pixi'?'?battlefield=legacy':''), `vagabond-player-view-${id}`)
     if (!next) { setIssue('popup'); return }
     next.opener = null
     viewer.current = next
@@ -316,7 +316,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
-  const native = useBattlefield(!hex && !scene.background)
+  const native = useBattlefield(!hex)
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
@@ -402,7 +402,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
       }} style={{ outline:native?"none":undefined, ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
-        {native?.({placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
+        {native?.({placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
           guides:{threats,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
@@ -416,7 +416,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         <GmReliefFloor guidesOnly={!!native} surface={scene.background?undefined:scene.surface} ground={ground}/>
         <FlankLayer controlsOnly={!!native} threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
         {!native&&!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
-        {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
+        {!native && scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),
         }} />}

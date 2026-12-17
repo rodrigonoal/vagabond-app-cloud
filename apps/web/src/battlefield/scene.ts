@@ -21,6 +21,7 @@ export type BattlefieldScene = {
   columns:number
   rows:number
   pitch:number
+  background?:import('@vagabond/domain/gm-presentation').GmPublicScene['background']
   surface?:GmSurface
   surroundings?:import('../sheet/gm-diorama-backdrop').Surroundings
   exterior:Parameters<typeof import('../sheet/GmMasonry').masonryLayout>[0]
