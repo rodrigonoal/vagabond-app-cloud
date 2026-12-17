@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { AreaControls } from './GmCombatEffects'
 import type { AreaPlayback } from './gm-effect-field'
 import { handMagic } from '@vagabond/domain/weapon-magic'
@@ -1636,7 +1637,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       ].map(({ label, act, disabled }: { label: string; act: () => void; disabled?: boolean }) =>
         <MenuItem key={label} disabled={disabled} onClick={() => { setMarkerMenu(undefined); act() }}>{label}</MenuItem>)}
     </Menu>
-    {message && !resizing && <p className="warning" role="status">{message}</p>}
+    {message && !resizing && !editor && <Toast severity="warning" role="status" onDismiss={() => setMessage('')}>{message}</Toast>}
     {catalogOpen && <GmSceneryCatalog close={() => setCatalogOpen(false)} uploaded={!!encounter.underlay}
       place={(draft, label) => {
         changeTool('move')
@@ -1649,7 +1650,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       }} />}
     {editor && <PlayDialog title={editor.publicOnly ? t('Nome e visibilidade públicos', 'Public name and visibility')
       : editor.token ? t('Editar marcador', 'Edit marker') : t('Novo marcador', 'New marker')}
-      className="gm-refined-dialog" open onClose={() => setEditor(undefined)}
+      className="gm-refined-dialog" open onClose={() => { setEditor(undefined); setMessage('') }}
       footer={<button className="button" type="submit" form={formId} disabled={editor.pattern !== undefined && !patternLayout}>{t('Salvar', 'Save')}</button>}>
       <form className="gm-form" id={formId} onSubmit={saveMarker}>
         {!editor.publicOnly && <>
@@ -1791,7 +1792,6 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           }}>
             {t('Girar ocupação', 'Rotate footprint')}</button>}
         </>}
-        {message && <p className="warning" role="alert">{message}</p>}
         {editor.draft.kind === 'object' && !editor.draft.door && !hex && <ChoiceField className="field" label={t('Terreno tático', 'Tactical terrain')}>
           <Selection value={editor.draft.terrain ?? (editor.draft.symbol === 'wall' ? 'wall' : '')} onChange={(selectedValue) => {
             const value = selectedValue
@@ -1823,7 +1823,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           <summary>{t('Apresentação aos jogadores', 'Player display')}</summary>
           {publicationFields}
         </details>}
-        {message && <p className="warning" role="alert">{message}</p>}
+        {message && <Toast severity="error" onDismiss={() => setMessage('')}>{message}</Toast>}
       </form>
     </PlayDialog>}
     {resizing && <PlayDialog title={t('Tamanho da grade', 'Grid size')} className="gm-refined-dialog" open onClose={() => { setResizing(false); setMessage('') }}
@@ -1849,7 +1849,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {gridMode === 'hex' && <label className="field gm-grid-type">{t('Tamanho do hex (km)', 'Hex size (km)')}
           <input required type="number" name="hexKm" min=".1" step=".1" max={gmLimits.number} defaultValue={settings.hexKm} />
         </label>}
-        {message && <p className="warning" role="alert">{message}</p>}
+        {message && <Toast severity="error" onDismiss={() => setMessage('')}>{message}</Toast>}
       </form>
     </PlayDialog>}
   </section>

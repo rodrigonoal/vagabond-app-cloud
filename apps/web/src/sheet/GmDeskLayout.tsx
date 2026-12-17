@@ -83,7 +83,7 @@ export function GmDeskBoard({ participants, map, inspector, sessionTools, inspec
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
-    for (const header of document.querySelectorAll('.masthead, .gm-header, .gm-toolbar, .gm-notice, .gm-desk-controls')) observer.observe(header)
+    for (const header of document.querySelectorAll('.masthead, .gm-header, .gm-toolbar, .gm-desk-controls')) observer.observe(header)
     return () => observer.disconnect()
   }, [])
 

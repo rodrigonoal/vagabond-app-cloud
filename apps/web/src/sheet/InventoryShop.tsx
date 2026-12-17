@@ -1,6 +1,6 @@
+import { Toast } from './Toast'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import { Plus, Store } from 'lucide-react'
 import { metals } from '@vagabond/rulebook/gear'
@@ -97,9 +97,7 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
     setFeedback(null)
   }
   return <PlayDialog title={title ?? (receive ? t('Adicionar item', 'Add item') : t('Loja', 'Shop'))} open onClose={close} wide className="inventory-shop-dialog" footer={<>
-    <div className="inventory-shop-feedback" role="status" aria-atomic="true" data-tone={feedback?.tone}>
-      {feedback && <Alert severity={feedback.tone} role="none">{feedback.message}</Alert>}
-    </div>
+    {feedback && <Toast role="status" severity={feedback.tone} onDismiss={() => setFeedback(null)}>{feedback.message}</Toast>}
     <Button type="button" variant="contained" onClick={close}>{t('Concluir', 'Done')}</Button>
   </>}>
     <div className="inventory-shop-toolbar">

@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { resolveEnemyDeath, type DeathStyle } from '@vagabond/domain/gm-remains'
 import { GmWinterFacts } from './GmWinterFacts'
 import { winterById } from '@vagabond/rulebook/gm-titio'
@@ -443,7 +444,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
             <GmVariantSelect profile={profile} value={variant} onChange={setVariant} />
             <GmCreatureActions profileId={profile.id} />
             {profile.hp === null && <GmSummonerHpField />}
-            {profileError && <p className="warning" role="alert">{t('Não foi possível adicionar a criatura. Revise os valores informados.', 'Could not add the creature. Check the entered values.')}</p>}
+            {profileError && <Toast severity="error" onDismiss={() => setProfileError(false)}>{t('Não foi possível adicionar a criatura. Revise os valores informados.', 'Could not add the creature. Check the entered values.')}</Toast>}
             <label className="field">{t('Cópias', 'Copies')}<input name="copies" type="number" min="1" required
               max={gmLimits.enemies - encounter.enemies.length} defaultValue="1" /></label>
             <label className="gm-map-check"><input type="checkbox" name="ally" />{t('Adicionar como aliado ou invocação', 'Add as an ally or summon')}</label>

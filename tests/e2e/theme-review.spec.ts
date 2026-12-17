@@ -115,7 +115,7 @@ for (const mode of ['light', 'dark'] as const) test(`anuncia e mantém legível 
   const alert = dialog.getByRole('alert')
   await expect(alert).toContainText('Confira o usuário e a senha.')
   await expectContrast(alert)
-  await expectContrast(alert.locator('.MuiAlert-icon'))
+  await expectContrast(alert.locator('svg'))
   await expectContrast(submit)
   await expect(username).toHaveValue('demo-player')
   await expect(submit).toBeEnabled()

@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Minus, PencilLine, Plus } from 'lucide-react'
@@ -71,7 +72,7 @@ export function GmCounters({ counters = [], onChange, compact = false, title }: 
           <label className="field">{t('Limite opcional', 'Optional limit')}<input name="max" type="number" min="0"
             max={gmLimits.number} defaultValue={active?.max} /></label>
         </div>
-        {error && <p className="warning" role="alert">{t('Informe um nome e mantenha o valor dentro do limite.', 'Enter a name and keep the value within the limit.')}</p>}
+        {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('Informe um nome e mantenha o valor dentro do limite.', 'Enter a name and keep the value within the limit.')}</Toast>}
       </form>
     </PlayDialog>}
   </>

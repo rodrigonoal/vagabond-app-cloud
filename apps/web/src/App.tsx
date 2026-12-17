@@ -1,3 +1,4 @@
+import { Toast } from './sheet/Toast'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { itemCastingSource, storedCastingKind, updateEquipmentState } from '@vagabond/domain/relic-equipment'
@@ -12,7 +13,6 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import Snackbar from '@mui/material/Snackbar'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Cloud, FolderOpen, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
 import { SiteHeader } from './sheet/SiteHeader'
@@ -832,7 +832,6 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [filesOpen, setFilesOpen] = useState(false)
   const [sheetSaveSlot, setSheetSaveSlot] = useState<HTMLSpanElement | null>(null)
-  const [sheetSyncSlot, setSheetSyncSlot] = useState<HTMLDivElement | null>(null)
   const [playSaveRequest, setPlaySaveRequest] = useState(0)
   const gmWorkspace = useRef<GmWorkspaceHandle>(null)
   const openCampaign = useCallback((campaign: CampaignConnection) => {
@@ -1179,7 +1178,7 @@ export default function App() {
       </>} />
     {!localTable && <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
-      onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
+      onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
       portraitSheet={props} editingSheetPortrait={editing && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
@@ -1204,7 +1203,7 @@ export default function App() {
       <GmLibrary route={gmLibrary} />
     </Suspense>}
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot}
           compactSaveAndPlay={compactSheetHeader && mode === 'create' && backupReady && creationChanged()}
           filesButton={<Button type="button" className="sheet-files-trigger" variant="text" aria-haspopup="dialog" aria-label={filesLabel}
             onClick={() => setFilesOpen(true)} startIcon={<FolderOpen size={17} aria-hidden="true" />}>
@@ -1229,39 +1228,29 @@ export default function App() {
             'You can save a JSON backup now. Adjust the load to export PDF or Markdown.')
             : t('Conclua a ficha em Editar para exportar.', 'Complete the sheet in Edit to export it.')}
         </p>}
-        {importNotice && <Alert severity="success" role="status" onClose={() => setImportNotice(false)} sx={{ mb: 2 }}>
+        {importNotice && <Toast severity="success" onDismiss={() => setImportNotice(false)}>
           {t('Ficha importada e salva neste navegador.', 'Character imported and saved in this browser.')}
-        </Alert>}
-        {removed.length > 0 && <Snackbar key={editor.removalNoticeVersion} open autoHideDuration={5000}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-          onClose={(_, reason) => { if (reason !== 'clickaway') dispatch('dismiss-removal-notice') }}
-          sx={{ bottom: mode === 'play' ? 'calc(5rem + env(safe-area-inset-bottom))' : 'max(1rem, env(safe-area-inset-bottom))',
-            maxWidth: 'min(38rem, calc(100% - 2rem))', mx: 'auto' }}>
-          <Alert severity="info" role="status" sx={{ '@media (max-width: 24rem)': {
-            px: 1, py: .5, alignItems: 'center',
-            '& .MuiAlert-icon': { marginInlineEnd: '6px', py: 0 },
-            '& .MuiAlert-message': { py: '3px', lineHeight: 1.28 },
-            '& .MuiAlert-action': { p: 0, paddingInlineStart: .5, m: 0 },
-            '& .MuiAlert-action button': { minHeight: 44, minWidth: 44, px: '5px' },
-          } }} action={
-            <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
-          }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>
-        </Snackbar>}
-        {draftIssue && <Alert severity="warning" sx={{ mb: 2 }}>
+        </Toast>}
+        {removed.length > 0 && <Toast key={editor.removalNoticeVersion}
+          onDismiss={() => dispatch('dismiss-removal-notice')}
+          action={<Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>}>
+          {t('Escolhas retiradas após a alteração', 'Choices removed after the change') + ' · ' + removed.map((entry) => t(entry.pt, entry.en)).join(', ') + '.'}
+        </Toast>}
+        {draftIssue && <Toast severity="warning">
           {preserveDraft ? t('Há um rascunho incompatível ou ilegível neste navegador. Ele será preservado até você confirmar uma importação ou usar Resetar ficha.',
             'This browser has an incompatible or unreadable draft. It will be kept until you confirm an import or use Reset sheet.')
             : t('O armazenamento local está indisponível neste navegador.', 'Local storage is unavailable in this browser.')}
-        </Alert>}
-        {!saved && state !== initialDraft && !draftIssue && <p className="warning draft-warning" role="status">
+        </Toast>}
+        {!saved && state !== initialDraft && !draftIssue && <Toast severity="warning" role="status">
           {!cloudHero && draftRecord.conflict
             ? t('Outra janela alterou a ficha. Exporte suas mudanças antes de recarregar.', 'Another window changed the sheet. Export your changes before reloading.')
             : t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}
-        </p>}
-        {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{downloadError === 'pdf'
+        </Toast>}
+        {downloadError && <Toast severity="error" onDismiss={() => setDownloadError(undefined)}>{downloadError === 'pdf'
           ? t('Não foi possível gerar o PDF. Tente novamente.', 'Could not generate the PDF. Try again.')
           : downloadError === 'size' ? t('A cópia passa de 1 MB. Reduza as anotações ou remova registros dispensáveis.',
             'The backup exceeds 1 MB. Shorten notes or remove records you no longer need.')
-            : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
+            : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Toast>}
         {mode === 'create' ? <div className="editor-grid" data-editing={state.tracking ? 'established' : 'new'}
           data-current-area={(issueLinks.find(({ severity }) => severity === 'error') ?? issueLinks[0])?.area}>
           {narrowSheet && editorSummary}
@@ -1389,8 +1378,8 @@ export default function App() {
               'Keep editing and resolve the remaining issues in the Sheet Summary. Discarding changes returns you to the saved version.')}</div>
           </Alert>}
       </div>
-      {creationSaveError && <Alert severity="error">{t('Não foi possível salvar neste navegador. Tente novamente.',
-        'Could not save in this browser. Try again.')}</Alert>}
+      {creationSaveError && <Toast severity="error" onDismiss={() => setCreationSaveError(false)}>{t('Não foi possível salvar neste navegador. Tente novamente.',
+        'Could not save in this browser. Try again.')}</Toast>}
     </PlayDialog>
     {editing && <PlayDialog title={filesLabel} open={filesOpen} onClose={() => setFilesOpen(false)} className="sheet-files-dialog">
       <div className="sheet-files-actions">
@@ -1416,8 +1405,8 @@ export default function App() {
       <DialogContent>
         <p id="reset-draft-description">{t('A ficha salva será apagada deste navegador. Você voltará a uma ficha em branco.',
           'The saved sheet will be cleared from this browser. You will return to a blank sheet.')}</p>
-        {resetError && <Alert severity="error">{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
-          'Could not clear the sheet saved in this browser. Try again.')}</Alert>}
+        {resetError && <Toast severity="error" onDismiss={() => setResetError(false)}>{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
+          'Could not clear the sheet saved in this browser. Try again.')}</Toast>}
       </DialogContent>
       <DialogActions>
         <Button autoFocus onClick={() => setResetOpen(false)}>{t('Cancelar', 'Cancel')}</Button>

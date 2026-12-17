@@ -1,7 +1,7 @@
+import { Toast } from '../sheet/Toast'
 import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import Alert from '@mui/material/Alert'
 import { Archive, Download, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
 import type { Page } from '@vagabond/contracts/api'
 import type { CampaignImage } from '@vagabond/contracts/assets'
@@ -80,7 +80,7 @@ export default function CampaignLibrary({ account, active, onOpen, onLeave, canM
   }
 
   return <div className="cloud-library">
-    {error && <Alert severity="error">{t('Não foi possível carregar ou salvar a campanha. Tente novamente.', 'Could not load or save the campaign. Try again.')}</Alert>}
+    {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('Não foi possível carregar ou salvar a campanha. Tente novamente.', 'Could not load or save the campaign. Try again.')}</Toast>}
     {canManage && <><form className="cloud-library-actions" onSubmit={(event) => void create(event)}>
       <label className="field">{t('Nome da campanha', 'Campaign name')}
         <input value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={200} required />
@@ -161,7 +161,7 @@ function CampaignParticipants({ account, campaign, canManage }: { account: strin
   }
 
   return <section className="cloud-library cloud-campaign-participants">
-    {failed && <Alert severity="error">{t('A lista de participantes não pôde ser atualizada.', 'The participant list could not be updated.')}</Alert>}
+    {failed && <Toast severity="error" onDismiss={() => setFailed(false)}>{t('A lista de participantes não pôde ser atualizada.', 'The participant list could not be updated.')}</Toast>}
     <ul>{heroes.map((hero) => <li key={hero.id}>{hero.name} · {t('Nível', 'Level')} {hero.level}
       {(canManage && campaign.role !== 'player' || mine.some((item) => item.id === hero.id)) && <button type="button" className="button" disabled={pending}
         onClick={() => void update('/heroes/' + hero.id, 'DELETE')}>{t('Desvincular', 'Unlink')}</button>}
@@ -240,7 +240,7 @@ function CampaignImages({ account, campaign }: { account: string; campaign: stri
   }
   const mb = (size: number) => (size / 1e6).toFixed(2) + ' MB'
   return <section className="cloud-library cloud-campaign-participants">
-    {notice && <p role="status">{notice}</p>}
+    {notice && <Toast severity="error" onDismiss={() => setNotice('')}>{notice}</Toast>}
     {usage && <p>{t('Armazenamento da campanha', 'Campaign storage')} · {mb(usage.bytes)} / {mb(usage.limitBytes)}</p>}
     <ul className="cloud-hero-list">{usage?.items.map((item) => <li key={item.id}>
       <span>{item.filename} <small>{item.originalOf ? t('Original', 'Original') : t('Mapa', 'Map')} · {mb(item.bytes)}

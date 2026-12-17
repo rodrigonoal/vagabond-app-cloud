@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import { PawPrint } from 'lucide-react'
@@ -98,7 +99,7 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
           {t('Duração contínua ao Conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
         {!original && (force ? <p>{t('Força da natureza recupera os PV da fera até o seu máximo, uma vez por jornada.', 'Force of Nature restores the Beast’s HP up to your maximum, once per Shift.')}</p>
           : <p>{t('Conserva seus PV. Ao Conjurar sobre si, o druida pode realizar uma Ação da fera.', 'Keep your HP. When casting on yourself, you may take one Action of the Beast.')}</p>)}
-        {error && <p className="warning" role="alert">{t('Não foi possível aplicar a forma. Confira o espaço no mapa e os PV.', 'Could not apply the form. Check map space and HP.')}</p>}
+        {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('Não foi possível aplicar a forma. Confira o espaço no mapa e os PV.', 'Could not apply the form. Check map space and HP.')}</Toast>}
       </form>
     </PlayDialog>}
   </>

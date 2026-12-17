@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { routePath } from '../navigation'
 import { useId, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
@@ -234,7 +235,7 @@ export function PlayAlchemy({ state, sheet, change }: Omit<SheetProps, 'change'>
       setUseMana(false)
       setSelected('')
     }}><FlaskConical size={17} aria-hidden="true" />{title}</button>}>
-    {created && <p role="status">{t(`${created} adicionado ao inventário.`, `${created} added to inventory.`)}</p>}
+    {created && <Toast severity="success">{t(`${created} adicionado ao inventário.`, `${created} added to inventory.`)}</Toast>}
     <div className="text-blocks">{sheet.formulas.map((entry) => <details key={entry.id}>
       <summary><FormulaTitle entry={entry} /></summary><FormulaText entry={entry} potency={potencyBonus(sheet.heroClass?.id, sheet.level)} />
     </details>)}</div>
@@ -361,7 +362,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
         {showHidden ? <Eye size={18} aria-hidden="true" /> : <EyeOff size={18} aria-hidden="true" />}
       </button>}
     </span>}>
-    {canTransmute && transmuted && <p role="status">{t(`${transmuted} adicionado ao inventário.`, `${transmuted} added to inventory.`)}</p>}
+    {canTransmute && transmuted && <Toast severity="success">{t(`${transmuted} adicionado ao inventário.`, `${transmuted} added to inventory.`)}</Toast>}
     {shape && !change && <PlayBeastRules shape={shape} sheet={sheet} kind="abilities" />}
     <TextBlocks entries={showHidden ? rows.map((row) => ({ ...row, hidden: false })) : rows} />
     {change && <PlayVisibilityDialog title={manageLabel} open={managePerks} onClose={() => setManagePerks(false)}

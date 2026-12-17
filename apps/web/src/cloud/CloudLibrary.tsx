@@ -1,8 +1,8 @@
+import { Toast } from '../sheet/Toast'
 import { navigateTo, routePath } from '../navigation'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
@@ -47,7 +47,6 @@ type Props = {
   closeAccountDialog: () => void
   onSessionChange: (access: AccountAccess) => void
   sheetSaveSlot: HTMLSpanElement | null
-  sheetSyncSlot: HTMLDivElement | null
   playSaveRequest: number
   renderHero: (hero: HeroRecord) => ReactNode
   portraitSheet: import('../sheet/PeopleSheet').SheetProps
@@ -65,7 +64,7 @@ type Props = {
 }
 
 export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisible, campaign, onOpenCampaign, onLeaveCampaign,
-  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, sheetSyncSlot, playSaveRequest, renderHero, portraitSheet, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
+  onClose, accountDialog, closeAccountDialog, onSessionChange, sheetSaveSlot, playSaveRequest, renderHero, portraitSheet, editingSheetPortrait, onCloseSheetPortrait, onPortraitChange,
   localPortrait, active, state, saveReady, canCopyDraft, onOpenHero, onLeaveHero, onSaveHero }: Props) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -310,7 +309,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       const draftRevision = recovered && recovered.revision !== record.revision ? recovered.revision : undefined
       onOpenHero({ ...hero, draftRevision }, recovered?.state ?? record.estado, recovered?.editingBaseline)
       setNotice('')
-      setStatus(draftRevision !== undefined ? 'conflict' : 'saved')
+      setStatus(draftRevision !== undefined ? 'conflict' : undefined)
       navigateTo(routePath('ficha'))
     } catch {
       if (principal.current === owner) setStatus('error')
@@ -417,13 +416,19 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       onPortraitChange(hero.id, current.portraitVersion ?? null, account)
     } catch { /* The user can reopen the cloud sheet if the refresh fails. */ }
   }
-  const statusText = status === 'saving' ? t('Salvando na nuvem…', 'Saving to the cloud…')
-    : status === 'error' ? t('A operação na nuvem falhou. Confira a conexão e tente novamente.', 'The cloud operation failed. Check your connection and try again.')
+  const statusText = status === 'error' ? t('A operação na nuvem falhou. Confira a conexão e tente novamente.', 'The cloud operation failed. Check your connection and try again.')
     : recoveringDraft ? t('A ficha na nuvem mudou. Você está com o rascunho local aberto.', 'The cloud hero changed. You have the local draft open.')
     : status === 'conflict' ? t('A ficha mudou em outra sessão ou a operação foi recusada. Seu rascunho continua disponível.',
       'The hero changed in another session or the operation was refused. Your draft is still available.')
-    : changed ? t('Há alterações locais.', 'There are local changes.')
-    : active ? t('Ficha salva na nuvem.', 'Hero saved in the cloud.') : notice
+    : status === 'saved' && active && !changed ? t('Ficha salva na nuvem.', 'Hero saved in the cloud.') : ''
+  const feedback = <>
+    {notice && <Toast onDismiss={() => setNotice('')}>{notice}</Toast>}
+    {statusText && status !== 'saving' && <Toast key={active?.record.revision} role="status"
+      severity={status === 'error' ? 'error' : recoveringDraft || status === 'conflict' ? 'warning' : 'success'}
+      onDismiss={() => { if (status === 'saved') setStatus(undefined) }}>
+      {statusText}
+    </Toast>}
+  </>
 
   const accountActions = session && <div className="cloud-account-actions">
     <button className="cloud-quiet-button" type="button" aria-haspopup="menu" aria-expanded={!!accountMenu}
@@ -437,7 +442,7 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
     </Menu>
   </div>
   const connection = !config || config.enabled && session === undefined
-    ? status === 'error' ? <Alert severity="error">{statusText}</Alert> : <p role="status">{t('Conectando…', 'Connecting…')}</p>
+    ? status === 'error' ? null : <p role="status">{t('Conectando…', 'Connecting…')}</p>
     : !config.enabled ? <p>{t('A biblioteca na nuvem está indisponível neste ambiente. Sua ficha local continua disponível.',
       'The cloud library is unavailable in this environment. Your local sheet is still available.')}</p>
       : <AccountForms onLogin={(user) => { signedIn(user); closeAccountDialog() }} />
@@ -461,22 +466,21 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
           {leaving ? t('Saindo…', 'Signing out…') : t('Sair', 'Sign out')}
         </Button>
       </>}>
+      {accountDialog && feedback}
       {owner ? <>
         <p>{t('Quer sair da sua conta? Os rascunhos locais desta conta serão apagados.',
           'Do you want to sign out? Local drafts for this account will be cleared.')}</p>
-        {logoutError && <Alert severity="error">{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</Alert>}
-      </> : <>{notice && <p role="status">{notice}</p>}{connection}</>}
+        {logoutError && <Toast severity="error" onDismiss={() => setLogoutError(false)}>{t('Não foi possível sair. Tente novamente.', 'Could not sign out. Try again.')}</Toast>}
+      </> : connection}
     </PlayDialog>
     {sheetVisible && sheetSaveSlot && owner && createPortal(
       <button className="button sheet-save-button" type="button" aria-label={saveLabel} disabled={!canSaveInPlay}
         aria-busy={status === 'saving'} onClick={() => void save(!active)}>
         <SaveIcon size={17} aria-hidden="true" />{t('Salvar', 'Save')}
       </button>, sheetSaveSlot)}
-    {sheetVisible && sheetSyncSlot && owner && createPortal(
-      <span className="sheet-sync-message" data-error={status === 'error' || status === 'conflict' || undefined}
-        role="status">{statusText}</span>, sheetSyncSlot)}
+    {!accountDialog && !campaignsOpen && (sheetVisible || heroesVisible) && feedback}
     <PlayDialog title={t('Campanhas', 'Campaigns')} open={campaignsOpen} onClose={onClose} wide>
-      {notice && <p className="quiet" role="status">{notice}</p>}
+      {campaignsOpen && !accountDialog && feedback}
       {!session && connection}
       {accountActions}
       {owner && campaignsOpen && <Suspense fallback={<p role="status">{t('Carregando campanhas…', 'Loading campaigns…')}</p>}>
@@ -531,7 +535,6 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
             <CloudUpload size={16} aria-hidden="true" />{recoveringDraft ? t('Salvar como nova ficha', 'Save as a new hero') : saveLabel}
           </button>}
         </div>
-        {(status === 'error' || status === 'conflict' || recoveringDraft || notice) && <p className="quiet heroes-status" role="status">{notice || statusText}</p>}
         {active && <div className="heroes-draft-actions">
           {(recoveringDraft || status === 'conflict') && <button type="button" className="button" disabled={disabled}
             onClick={() => void openHero(active.record.id, true)}>

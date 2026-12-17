@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ImagePlus, Lock, PencilLine, Trash2 } from 'lucide-react'
 import { gmUnderlayLimits } from '@vagabond/domain/gm-table'
@@ -201,7 +202,7 @@ export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], m
         </button>}
       </div>
       {busy && <p role="status">{t('Preparando imagem…', 'Preparing image…')}</p>}
-      {error && <p className="warning" role="alert">{error}</p>}
+      {error && <Toast severity="error" onDismiss={() => setError('')}>{error}</Toast>}
       <details className="gm-map-library"><summary>{t('Biblioteca de mapas', 'Map library')}</summary>
         {mapLibrary.length === 0 ? <p className="quiet">{t('Os mapas aparecem aqui depois de aplicados a um encontro.',
           'Maps appear here after you apply them to an encounter.')}</p> : <>

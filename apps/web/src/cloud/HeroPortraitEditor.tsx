@@ -1,3 +1,4 @@
+import { Toast } from '../sheet/Toast'
 import { useEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import { FlipVertical2, ImageUp, PersonStanding, Redo2, Trash2, Undo2 } from 'lucide-react'
@@ -257,6 +258,6 @@ export default function HeroPortraitEditor({ hero, close, target, editor }: {
         {target.kind === 'local' && <p className="quiet">{t('A imagem será enviada ao salvar a ficha na nuvem.', 'The image will upload when you save the sheet to the cloud.')}</p>}
       </div>
     </div>}
-    {message && <p className="hero-portrait-error" role="alert">{message}</p>}
+    {message && <Toast severity="error" onDismiss={() => setMessage('')}>{message}</Toast>}
   </PlayDialog>
 }

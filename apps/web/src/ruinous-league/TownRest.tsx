@@ -1,3 +1,4 @@
+import { Toast } from '../sheet/Toast'
 import Button from '@mui/material/Button'
 import { useState } from 'react'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -99,6 +100,6 @@ export function TownRest({ party, close, save, camp = false }: {
     </ul>
     <p>{!camp && t(`Total do grupo: ${money(total, english)}. `, `Party total: ${money(total, english)}. `)}
       {t(`Término no dia ${end.day}, Jornada ${end.shift}.`, `Ends on Day ${end.day}, Shift ${end.shift}.`)}</p>
-    {saveError && <p className="warning" role="alert">{t('O Descanso não foi salvo.', 'The Rest was not saved.')}</p>}
+    {saveError && <Toast severity="error" onDismiss={() => setSaveError(false)}>{t('O Descanso não foi salvo.', 'The Rest was not saved.')}</Toast>}
   </PlayDialog>
 }

@@ -56,7 +56,6 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
   background: var(--paper);
   box-shadow: 0 .45rem 1.7rem var(--shadow);
 }
-.gm-workspace[data-compact] > :is(.gm-notice, .warning) { margin: 0; max-block-size: 15dvh; overflow: auto; }
 .gm-workspace[data-compact] .gm-desk {
   display: flex;
   flex: 1;

@@ -1,3 +1,4 @@
+import { Toast } from '../sheet/Toast'
 import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
 import { useEffect, useState } from 'react'
 import Button from '@mui/material/Button'
@@ -62,12 +63,12 @@ export function HeroSharingDialog({ account, hero, close }: { account: string; h
         <Button type="button" disabled={pending} aria-label={t('Revogar acesso de', 'Revoke access for') + ' @' + username}
           onClick={() => void change(id, false)}>{t('Revogar', 'Revoke')}</Button></li>)}</ul>
     </section>}
-    {status && <p role={status.endsWith('error') ? 'alert' : 'status'}>{{
+    {status && <Toast severity={status.endsWith('error') ? 'error' : 'success'}>{{
       'load-error': t('Não foi possível carregar as contas de mestre.', 'Could not load GM accounts.'),
       'save-error': t('Não foi possível atualizar o compartilhamento.', 'Could not update sharing.'),
       shared: t('Acesso à ficha concedido.', 'Sheet access granted.'),
       revoked: t('Acesso à ficha revogado. Cópias já adicionadas à Mesa foram preservadas.',
         'Sheet access revoked. Copies already added to the GM table were preserved.'),
-    }[status]}</p>}
+    }[status]}</Toast>}
   </PlayDialog>
 }

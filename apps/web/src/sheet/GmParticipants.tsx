@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { handMagic } from '@vagabond/domain/weapon-magic'
 import { legacyIdentity } from '@vagabond/domain/appearance'
 import { Sprite } from '../art/Sprite'
@@ -609,8 +610,8 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
         </details>
         {draft.cloudHeroId && <p className="quiet">{t('Este protagonista é uma cópia independente da ficha.', 'This hero is an independent copy of the sheet.')}</p>}
       </div>}
-      {adding && sharingFailed && <p role="alert" className="warning">{t('Algumas fichas na nuvem não puderam ser carregadas.', 'Some cloud sheets could not be loaded.')}</p>}
-      {error && <p role="alert" className="warning">{t('Escolha uma ficha válida com nome.', 'Choose a valid character with a name.')}</p>}
+      {adding && sharingFailed && <Toast severity="error">{t('Algumas fichas na nuvem não puderam ser carregadas.', 'Some cloud sheets could not be loaded.')}</Toast>}
+      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('Escolha uma ficha válida com nome.', 'Choose a valid character with a name.')}</Toast>}
       <form className="gm-form" id={formId} key={dialog.revision} onSubmit={submit}>
         <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={gmLimits.name} defaultValue={draft.name} /></label>
         <div className="gm-hero-fields"><GmAppearance entry={adding && dialog.revision === 0 ? undefined : draft} heroDefaults /></div>

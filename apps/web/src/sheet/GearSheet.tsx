@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { PlayTurn } from './TurnReference'
 import { ItemUse } from './ItemUse'
 import { alchemicalWeapon } from '@vagabond/domain/gear'
@@ -219,7 +220,7 @@ function CastingEquipment({ sheet, change, showStatus = false, focusPurchase }: 
         setBondError(!!result.error)
         if (!result.error) change(result.patch)
       }} />}
-    {ritual && bondError && <p className="warning" role="status">{t('Limite de 3 Relíquias vinculadas.', 'Limit of 3 Bound Relics.')}</p>}
+    {ritual && bondError && <Toast severity="warning" role="status" onDismiss={() => setBondError(false)}>{t('Limite de 3 Relíquias vinculadas.', 'Limit of 3 Bound Relics.')}</Toast>}
     {(showMessage || focusPurchase) && <div id="held-focus" className="casting-equipment-actions">
       {showMessage && <p role="status" className="quiet">
         {warning ? <HelperText text={warning} toggle>

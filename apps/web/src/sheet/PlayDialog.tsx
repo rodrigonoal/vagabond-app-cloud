@@ -11,6 +11,7 @@ import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { X } from 'lucide-react'
 import { useLanguage, useT } from './language'
 import { ClickOnlyHelp } from './HelperText'
+import { ToastRegion } from './Toast'
 
 export function PlayDialog({ title, open, onClose, wide, keepMounted, headingActions, footer, children, className, focusClose = true, describedBy, mechanic, critical, onEscape }: {
   title: string; open: boolean; onClose: () => void; wide?: boolean; keepMounted?: boolean; children: ReactNode; footer?: ReactNode; className?: string
@@ -38,9 +39,9 @@ export function PlayDialog({ title, open, onClose, wide, keepMounted, headingAct
         <X size={20} aria-hidden="true" />
       </button>
     </DialogTitle>
-    <ClickOnlyHelp enabled={false}>
+    <ToastRegion><ClickOnlyHelp enabled={false}>
       <DialogContent dividers>{children}</DialogContent>
       {footer && <DialogActions>{footer}</DialogActions>}
-    </ClickOnlyHelp>
+    </ClickOnlyHelp></ToastRegion>
   </Dialog>
 }

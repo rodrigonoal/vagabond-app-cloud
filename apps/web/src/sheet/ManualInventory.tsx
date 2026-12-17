@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { EquipmentInstanceDetails } from './EquipmentInstanceDetails'
 import type { ItemCastingSource } from '@vagabond/domain/relic-equipment'
 import { GeneralCraft } from './GeneralCraft'
@@ -147,7 +148,7 @@ export function ManualInventory({ state, sheet, change, desktop, castItem, captu
           {t('Carga acima do limite.', 'Carried gear exceeds capacity.')}
         </p>}
         {gear.rushBlockedByLoad && <p className="quiet">{t('O inventário cheio impede a Ação Correr.', 'A full inventory prevents the Rush Action.')}</p>}
-        {feedback && <p className="warning" role="alert">{errorText[feedback as keyof typeof errorText]}</p>}
+        {feedback && <Toast severity="error" onDismiss={() => setFeedback('')}>{errorText[feedback as keyof typeof errorText]}</Toast>}
         {change && <InventoryEquipRepairs state={state} sheet={sheet} change={change} />}
         <InventoryItemGroups gear={gear} hideEmpty>{(line) => {
           const { item, metal, materialValue, quantity, carried } = line
