@@ -582,7 +582,7 @@ function encounterState(value: unknown): value is GmEncounterState {
     entries.every((entry) => allowed.includes(entry)) && new Set(entries).size === entries.length
   const grips = tokens.flatMap(t => t.grapple ? [t.grapple.by] : [])
   if (new Set(grips).size !== grips.length || tokens.some(t => t.grapple && (
-    t.enemyId === undefined && t.heroId === undefined || !tokens.some(p => p.id === t.grapple?.by && p.heroId !== undefined && !p.grapple)))) return false
+    t.enemyId === undefined && t.heroId === undefined || !tokens.some(p => p.id === t.grapple?.by && (p.heroId !== undefined || !t.grapple?.wielded && p.enemyId !== undefined) && !p.grapple)))) return false
   return tokens.every((item) => item.x + (item.width ?? 1) <= columns && item.y + (item.height ?? 1) <= height) &&
     tokens.every((item) => item.heroId !== undefined ? item.kind === 'hero' : item.enemyId === undefined ||
       enemies.some((entry) => entry.id === item.enemyId && (entry.kind ?? 'enemy') === item.kind)) &&

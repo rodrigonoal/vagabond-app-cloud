@@ -303,7 +303,6 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     for (const token of encounter.tokens) if (links.has(token.id) && !token.heroId && !mapProfiles.get(token.id) && !npcPortraits?.has(token.id)) links.delete(token.id)
     return links
   }, [encounter, heroes, mapProfiles, npcPortraits])
-  const carries = useAttachments(grid, attachments)
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
@@ -315,6 +314,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     if (entity && 'archived' in entity) return [heroLabel(entity, heroes), form && t(form.profile.name, form.profile.original)].filter(Boolean).join(' · ')
     return entity?.name ?? token.name
   }
+  const { carries, gripping, facing: gripFacing, labels: gripLabels } = useAttachments(grid, attachments, encounter.tokens,
+    id => tokenName(markerById.get(id)!))
   const inspected = inspection?.id === undefined ? undefined : markerById.get(Number(inspection.id))
   const reference = active && active.kind !== 'object' ? active : lastParticipant === undefined ? undefined : markerById.get(lastParticipant)
   useEffect(() => { if (active && active.kind !== 'object') setLastParticipant(active.id) }, [active?.id, active?.kind])
@@ -1449,11 +1450,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const profile = mapProfiles.get(token.id)
           const npc = token.kind === 'npc' && npcPortraits?.get(token.id)
           const remains = remainsFor(token.enemyId === undefined ? undefined : enemiesById.get(token.enemyId))
-          const parent = attachments.get(token.id)?.parent
+          const link = attachments.get(token.id)
+          const parent = link?.pose === 'two-handed' ? link.parent : undefined
+          const relation = gripLabels.get(token.id)
           const carry = carries.get(token.id)
-          const looksEast = east.has(parent ?? token.id)
-          const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite portrait={npc} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
-            ? <Sprite carry={carry} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
+          const looksEast = gripFacing.get(token.id) ?? east.has(parent ?? token.id)
+          const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite portrait={npc} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
+            ? <Sprite carry={gripping.has(token.id) ? 'club' : carry} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
                 east={looksEast} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
           const { structure, prop, variant, drawing, anchor, depth, obscured, contact } = piece(token,point,!!sprite,active,light.emission, light.panels)
@@ -1489,11 +1492,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             token.spellIce && t(`${token.spellIce.hp} PV`, `${token.spellIce.hp} HP`),
             token.door && (token.door === 'open' ? t('Aberta', 'Open') : token.door === 'locked' ? t('Trancada', 'Locked') : t('Fechada', 'Closed')), conditions]
             .filter(Boolean).join(' · ')
-          const description = [facing && t(`Frente: ${gmFacingLabel(facing, english)}`, `Facing: ${gmFacingLabel(facing, english)}`),
+          const description = [relation, facing && t(`Frente: ${gmFacingLabel(facing, english)}`, `Facing: ${gmFacingLabel(facing, english)}`),
             footprint && t(`${footprint.count} quadrados ocupados`, `${footprint.count} occupied squares`)].filter(Boolean).join(' · ')
           const healthBar = health && <span className="gm-marker-health" data-estimate={approximate || undefined} aria-hidden="true" title={health.text}>
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
-          return <button type="button" key={token.id} className="gm-marker" data-token={token.id} data-held-by={parent} data-carry={carry}
+          return <button type="button" key={token.id} className="gm-marker" data-token={token.id} data-held-by={parent} data-grappled-by={link && !parent ? link.parent : undefined} data-grappling={gripping.has(token.id) || undefined} data-carry={carry}
             data-muted-floor={!hex && encounter.underlay && token.surface || undefined}
             data-caption-tight={tight || undefined} data-caption-side={sideCaption || undefined}
             data-caption-crowded={crowded && !sideCaption || undefined}
@@ -1517,7 +1520,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             data-caption-column={point.x === 0 ? 'first' : point.x + width === encounter.columns ? 'last' : undefined}
             aria-pressed={selectedIds.has(token.id)} aria-haspopup="menu" aria-keyshortcuts="Shift+F10"
             aria-label={accessibleName}
-            aria-describedby={helpId} title={label}
+            aria-describedby={helpId} title={relation || label}
             style={{ ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(token.id), '--scene-depth': depth, left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: row(center.y - (hex ? hexRowStep / 2 : .5)-ground.base(point,contact?.flight?{...token,movementMode:'fly'}:token)),
               '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight),
               ...groundStyle({ surface: paving }),
@@ -1602,7 +1605,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     </div>
     <PreviewNote entries={flank.threats} label={id=>tokenName(markerById.get(id)!)}/>
     {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} tokens={encounter.tokens} inspection={inspection} hex={hex} areas={areas}
-      ground={<>{inspected&&<FlankNote names={flank.base.get(inspected.id)?.map(tokenName)??[]} protected={!gmFlankVulnerable(heroesById.get(inspected.heroId??-1))}/>}{!hex&&!encounter.underlay&&<><LightInspector key={inspection.id} cell={light.field.at(inspection.point)} token={inspected} held={heroesById.get(inspected?.heroId??-1)?.combat?.heldLights} edit={previewOnly?undefined:edit}/><GroundInspector key={inspection.point.x+','+inspection.point.y} ground={ground} columns={encounter.columns} rows={encounter.rows} point={inspection.point} edit={previewOnly?undefined:edit} lighting={encounter.lighting}/></>}</>} onChange={setInspection}
+      ground={<>{inspected && gripLabels.has(inspected.id) && <strong>{gripLabels.get(inspected.id)}</strong>}{inspected&&<FlankNote names={flank.base.get(inspected.id)?.map(tokenName)??[]} protected={!gmFlankVulnerable(heroesById.get(inspected.heroId??-1))}/>}{!hex&&!encounter.underlay&&<><LightInspector key={inspection.id} cell={light.field.at(inspection.point)} token={inspected} held={heroesById.get(inspected?.heroId??-1)?.combat?.heldLights} edit={previewOnly?undefined:edit}/><GroundInspector key={inspection.point.x+','+inspection.point.y} ground={ground} columns={encounter.columns} rows={encounter.rows} point={inspection.point} edit={previewOnly?undefined:edit} lighting={encounter.lighting}/></>}</>} onChange={setInspection}
       discovery={!hex && (sizedParticipants || previewOnly) && <DiscoveryInspector key={[inspection.point.x,inspection.point.y,inspection.id].join('/')}
         board={encounter} point={inspection.point} host={typeof inspection.id==='number'?markerById.get(inspection.id):undefined}
         preview={previewOnly} edit={edit}/>}

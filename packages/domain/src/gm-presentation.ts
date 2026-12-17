@@ -195,7 +195,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
   for (const [id, attachment] of actorAttachments(encounter, heroes)) {
     const child = tokens.find(t => t.id === id)
     const parent = tokens.find(t => t.id === attachment.parent)
-    if (child?.sprite && parent?.sprite && 'portrait' in parent.sprite) child.attachment = attachment
+    if (child?.sprite && parent?.sprite && (attachment.pose !== 'two-handed' || 'portrait' in parent.sprite)) child.attachment = attachment
   }
   if (settings.conditions && !hex && !encounter.tacticalOff) {
     // Rebuild using disclosed participants only. Never publish a private
@@ -330,7 +330,7 @@ function validAttachments(tokens: PublicToken[]) {
     if (!token.attachment) continue
     const id = token.attachment.parent
     const carrier = tokens.find(t => t.id === id)
-    if (occupied.has(id) || !carrier?.sprite || !('portrait' in carrier.sprite) || carrier.attachment) return false
+    if (occupied.has(id) || !carrier?.sprite || token.attachment.pose === 'two-handed' && !('portrait' in carrier.sprite) || carrier.attachment) return false
     occupied.add(id)
   }
   return true
@@ -340,7 +340,7 @@ function validPublicTokens(tokens: unknown, partial = false): tokens is PublicTo
   return Array.isArray(tokens) && tokens.length <= gmLimits.tokens && tokens.every((token) => record(token) &&
       nonNegativeInteger(token.id) && point(token) && typeof token.label === 'boolean' &&
       (token.kind === 'hero' || token.kind === 'marker' || token.kind === 'object') &&
-      (token.attachment === undefined || record(token.attachment) && token.attachment.pose === 'two-handed' &&
+      (token.attachment === undefined || record(token.attachment) && (token.attachment.pose === 'two-handed' || token.attachment.pose === 'grapple' || token.attachment.pose === 'reach') &&
         nonNegativeInteger(token.attachment.parent) && token.attachment.parent !== token.id && !!token.sprite && token.kind !== 'object') &&
       (token.flank===undefined||record(token.flank)&&Array.isArray(token.flank.by)&&token.flank.by.length>=2&&token.flank.by.length<=(partial ? gmLimits.tokens : tokens.length)&&
         (token.flank.protected===undefined||token.flank.protected===true)&&new Set(token.flank.by).size===token.flank.by.length&&

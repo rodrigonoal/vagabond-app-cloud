@@ -309,7 +309,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
   const attachments = useMemo(() => new Map(scene.tokens.flatMap(t => t.attachment ? [[t.id, t.attachment] as const] : [])), [scene.tokens])
-  const carries = useAttachments(map, attachments)
+  const { carries, gripping, facing: gripFacing, labels: gripLabels } = useAttachments(map, attachments, scene.tokens,
+    id => scene.tokens.find(actor => actor.id === id)?.name || t('Marcador ', 'Marker ') + id)
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, piece, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
@@ -380,6 +381,14 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         data-diorama data-grid={hex?'hex':'square'} data-dense={cell<34}
         data-grid-hidden={true} data-show-relief-grid={visible||undefined} data-has-underlay={!!scene.background} onClick={(event) => {
         if (!inspectMode) return
+        const participant = (event.target as Element).closest<HTMLElement>('.gm-marker[data-grip]')
+        const actor = participant && scene.tokens.find(actor => actor.id === Number(participant.dataset.token))
+        if (actor) {
+          const point = { x: actor.x, y: actor.y }
+          setInspectionCursor(point)
+          setInspection({ point, id: actor.id })
+          return
+        }
         const rect = event.currentTarget.getBoundingClientRect()
         const point = gmCellAt(ground.inverse({ x: (event.clientX - rect.left) / cell, y: (event.clientY - rect.top) / (cell*pitch) }), hex)
         if (point.x < 0 || point.x >= columns || point.y < 0 || point.y >= rows) return
@@ -423,9 +432,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const semantic = gmMapSemantic(token)
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
-          const parent = token.attachment?.parent
-          const east = parent ? scene.tokens.find(t => t.id === parent)?.east : token.east
-          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={carries.get(id)} {...token.sprite} surface={light.surfaces.get(id)} facing={parent ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
+          const parent = token.attachment?.pose === 'two-handed' ? token.attachment.parent : undefined
+          const relation = gripLabels.get(id)
+          const east = parent ? scene.tokens.find(t => t.id === parent)?.east : gripFacing.get(id) ?? token.east
+          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={gripping.has(id) && 'portrait' in token.sprite ? 'club' : carries.get(id)} {...token.sprite} surface={light.surfaces.get(id)} facing={parent || gripFacing.has(id) ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
           const { structure, variant, drawing, anchor, depth, obscured, contact } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
@@ -448,11 +458,11 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             <span style={{ width: `${health.fraction * 100}%` }} /></span>
           const drawn = !!(sprite || drawing || paving)
           const Wrapper = drawn ? 'button' : 'div'
-          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
+          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, relation, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
-            data-token={id} data-held-by={parent} data-carry={carries.get(id)} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
+            data-token={id} data-held-by={parent} data-grappled-by={!parent ? token.attachment?.parent : undefined} data-grip={relation || undefined} title={relation} data-grappling={gripping.has(id) || undefined} data-carry={carries.get(id)} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
             data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-span-x={width} data-span-y={height} data-mask={token.footprint?.cells.map(p=>p.x+','+p.y).join(' ')}
@@ -498,7 +508,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
       const token = scene.tokens.find((item) => gmMapSemantic(item) === type)
       setInspection({ point: token ?? { x: 0, y: 0 }, id: token?.id })
     }} />
-    {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} ground={<>{inspectedFlank&&<FlankNote names={inspectedFlank.by.map(p=>p.name||t('Marcador ','Marker ')+p.id)} protected={inspectedFlank.target.flank?.protected}/>}{!hex&&!scene.background&&<><LightInspector cell={light.field.at(inspection.point)}/><GroundInspector ground={ground} columns={columns} rows={rows} point={inspection.point}/></>}</>} tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
+    {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} ground={<>{gripLabels.has(Number(inspection.id)) && <strong>{gripLabels.get(Number(inspection.id))}</strong>}{inspectedFlank&&<FlankNote names={inspectedFlank.by.map(p=>p.name||t('Marcador ','Marker ')+p.id)} protected={inspectedFlank.target.flank?.protected}/>}{!hex&&!scene.background&&<><LightInspector cell={light.field.at(inspection.point)}/><GroundInspector ground={ground} columns={columns} rows={rows} point={inspection.point}/></>}</>} tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
       discovery={<PublicFinds list={scene.discoveries} point={inspection.point}/>}
       onClose={() => { setInspectMode(false); setInspection(undefined) }} publicView />}
   </div></>

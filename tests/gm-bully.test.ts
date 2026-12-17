@@ -45,7 +45,7 @@ describe('Bully · Alpha 5 p. 67', () => {
     expect(board(readGmBackup(gmBackup(lifted))!).tokens).toEqual(after.tokens)
     expect(board(grip(lifted, 'release')).tokens).toEqual(encounter.tokens)
     table.heroes[0].combat!.perks = []
-    expect(pair()).toBeUndefined()
+    expect(pair()).toMatchObject({ canWield: false, favored: false })
   })
 
   it('applies one reported hit to two independent defenses, never double commits and keeps the grip', () => {

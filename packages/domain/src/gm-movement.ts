@@ -110,7 +110,7 @@ const swimmingOnly = (token: GmToken, movement: Movement) =>
 // land or an isolated pool for a creature whose land speed has been disabled.
 function dragCost(board: GmEncounterState, token: GmToken, heroes: readonly GmHero[]) {
   const pair = currentGrapple(board, heroes, token.id)
-  return pair && !pair.favored ? 2 : 1
+  return pair && !pair.smaller ? 2 : 1
 }
 
 export function gmMovementGuide(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[]) {

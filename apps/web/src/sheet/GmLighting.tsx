@@ -320,7 +320,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
   panes?: Parameters<typeof windowLights>[3]
   extended?: boolean
   data: SceneLight
-  attachments?: ReadonlyMap<number, unknown>
+  attachments?: ReadonlyMap<number, import('@vagabond/domain/gm-grapple').ActorAttachment>
   contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   lighting?: GmLighting
   overlay?: boolean
@@ -621,7 +621,7 @@ function CastShadows({
   contacts,
   attachments,
 }: {
-  attachments?: ReadonlyMap<number, unknown>
+  attachments?: ReadonlyMap<number, import('@vagabond/domain/gm-grapple').ActorAttachment>
   contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   data: SceneLight
   sun: boolean
@@ -638,7 +638,7 @@ function CastShadows({
   return (
     <g fill={'url(#' + paint + ')'} aria-hidden="true">
       {actors.map((a) => {
-        if (a.kind === 'light' || attachments?.has(a.id)) return null
+        if (a.kind === 'light' || attachments?.get(a.id)?.pose === 'two-handed') return null
         const prop = a.scenery && gmScenery[a.scenery]
         if (a.kind === 'object' && (!prop || !castsShadow(prop.layer))) return null
         if (!data.surfaces.has(a.id) && lamps.some((l) => l.id === a.id)) return null

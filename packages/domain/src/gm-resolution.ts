@@ -1,4 +1,4 @@
-import { damageHeld, wieldedBeing, reconcileGrapples } from './gm-grapple'
+import { damageHeld, grapplePair, wieldedBeing, reconcileGrapples } from './gm-grapple'
 import { resolveEnemyDeath } from './gm-remains'
 import { shieldmasterDefenseBonus } from './attack-dice'
 import { gmAttackDamageType, gmSpellDamageType } from './gm-hero-combat'
@@ -197,7 +197,17 @@ export function gmApplyResolution(table: GmTable, sessionId: number, encounterId
     const resolved = gmResolveEncounterStrike(encounter, table.heroes, enemyId, draft, action)
     intercepted = resolved?.intercepted
     updatedHero = resolved?.hero
-    return resolved?.encounter ?? encounter
+    if (!resolved) return encounter
+    // Only a confirmed physical hold links actors. Spells, webs and manually marked conditions stay independent.
+    if (resolved.receipt.confirmedCondition !== 'restrained' || action.kind !== 'melee'
+      || !/\b(?:restrained|grappled)\b/i.test(action.procedure ?? '') || /\b(?:web|net|ice|spell)\b/i.test(action.names[1])) return resolved.encounter
+    const attacker = encounter.tokens.find(t => t.enemyId === enemyId)
+    const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, enemyId), draft.target)?.token
+    const pair = attacker && target && grapplePair(encounter, table.heroes, attacker.id, target.id)
+    if (!pair || pair.held.grapple) return resolved.encounter
+    const impose = !pair.being.conditions.includes('restrained')
+    const grapple = { by: pair.carrier.id, ...(impose && { imposed: true as const }) }
+    return { ...resolved.encounter, tokens: resolved.encounter.tokens.map(t => t.id === pair.held.id ? { ...t, grapple } : t) }
   })
   if (next === table) return table
   const applied = updatedHero ? { ...next, heroes: next.heroes.map((hero) => hero.id === updatedHero!.id ? updatedHero! : hero) } : next

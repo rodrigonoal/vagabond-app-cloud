@@ -28,6 +28,16 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   await marker(1).click()
   await inspector.getByRole('button', { name: 'Registrar agarrão' }).click()
   await expect(marker(2)).not.toHaveAttribute('data-held-by')
+  for (const view of [page, publicPage]) {
+    await expect(marker(2, view)).toHaveAttribute('data-grappled-by','1')
+    await expect(marker(2, view)).toHaveCSS('transform', /matrix/)
+    await expect(marker(1, view)).toHaveAttribute('title', /Agarrando /)
+    await expect(marker(2, view)).toHaveAttribute('title', /Agarrado por /)
+    await expect(marker(2, view)).toHaveAttribute('data-x','4')
+  }
+  await marker(2).click()
+  await expect(inspector.getByRole('button', {name:'Escapou'})).toBeVisible()
+  await marker(1).click()
   await inspector.getByRole('button', { name: 'Empunhar' }).click()
   for (const view of [page, publicPage]) {
     const held = marker(2, view), carrier = marker(1, view)

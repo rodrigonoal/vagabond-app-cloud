@@ -16,24 +16,24 @@ export function GmGrapple({ board, heroes, token, report }: {
     const wielding = pair.held.grapple?.wielded
     const change = (mode: GrappleChange['mode']) => report({ by, target: pair.held.id, mode })
     return <div className="gm-strike-line">
-      <strong>{token.grapple ? pair.hero.name : pair.being.name}</strong>
+      <strong>{token.grapple ? t('Agarrado por ', 'Grappled by ') + pair.holder.name : t('Agarrando ', 'Grappling ') + pair.being.name}</strong>
       {!token.grapple && pair.canWield && <button className="gm-button" type="button" onClick={() => change(wielding ? 'grapple' : 'wield')}>
         {wielding ? t('Baixar', 'Lower') : t('Empunhar', 'Wield')}
       </button>}
-      <button className="gm-button" type="button" onClick={() => change('release')}>
+      <button className="gm-button" type="button" onClick={() => change(token.grapple ? 'escape' : 'release')}>
         {token.grapple ? t('Escapou', 'Escaped') : t('Soltar', 'Release')}
       </button>
     </div>
   }
-  if (!heroes.find(h => h.id === token.heroId)?.combat?.perks.includes('bully')) return null
+  const bully = heroes.find(h => h.id === token.heroId)?.combat?.perks.includes('bully')
   const choices = board.tokens.flatMap(other => {
     const choice = grapplePair(board, heroes, by, other.id)
     return choice ? [choice] : []
   })
   const selected = choices.find(c => c.held.id === picked) ?? choices[0]
   if (!selected) return null
-  return <div className="gm-strike-line">
-    <ChoiceField className="field" label={t('Agarrar ou empurrar', 'Grapple or shove')}>
+  const controls = <div className="gm-strike-line">
+    <ChoiceField className="field" label={bully ? t('Agarrar ou empurrar', 'Grapple or shove') : t('Alvo', 'Target')}>
       <Selection value={String(selected.held.id)} onChange={id => pick(Number(id))}>
         {choices.map(c => <ChoiceOption key={c.held.id} value={c.held.id}>{c.being.name}</ChoiceOption>)}
       </Selection>
@@ -45,4 +45,5 @@ export function GmGrapple({ board, heroes, token, report }: {
       {t('Registrar agarrão', 'Record grapple')}
     </button>
   </div>
+  return bully ? controls : <details><summary>{t('Agarrar', 'Grapple')}</summary>{controls}</details>
 }
