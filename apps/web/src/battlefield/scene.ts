@@ -1,3 +1,15 @@
+import type { PublicToken } from '@vagabond/domain/gm-presentation'
+import type { GmFacing } from '@vagabond/domain/gm-facing'
+
+export type Appearance={
+  sprite?:PublicToken['sprite']
+  remains?:PublicToken['remains']
+  east?:boolean
+  facing?:GmFacing
+}
+
+export type ActorBox={x:number;y:number;width:number;height:number}
+export const actorBounds=new WeakMap<HTMLElement,Map<number,ActorBox>>()
 import type { useSceneArt } from '../sheet/GmSceneArt'
 import type { useIllumination } from '../sheet/GmLighting'
 import type { GmLighting } from '@vagabond/domain/gm-relief'
@@ -9,6 +21,7 @@ export type BattlefieldScene = {
   rows:number
   pitch:number
   surface?:GmSurface
+  appearances:Map<number,Appearance>
   placement:ReturnType<typeof useSceneArt>['placement']
   contacts:ReturnType<typeof useSceneArt>['contacts']
   panes:ReturnType<typeof useSceneArt>['panes']

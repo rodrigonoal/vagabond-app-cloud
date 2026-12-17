@@ -14,7 +14,7 @@ import { furnishing } from '../../apps/web/src/sheet/gm-furnishing'
 
 const moves = [[1, 0, 'ArrowRight'], [-1, 0, 'ArrowLeft'], [0, 1, 'ArrowDown'], [0, -1, 'ArrowUp']] as const
 
-export function fixture(seed = 32, dense = false) {
+export function fixture(seed = 32, dense = false, west = false) {
   const table = initialGmTable()
   const heroes = gmRepresentativeHeroes()
   heroes.forEach((hero, index) => { hero.name = ['Bran', 'Fia', 'Nim'][index] })
@@ -103,6 +103,14 @@ export function fixture(seed = 32, dense = false) {
       board.enemies.push(enemy)
       board = placeParticipant(board, { type: 'creature', id: enemy.id }, point.x, point.y)
     }
+  }
+  if(west){
+    for(const token of board.tokens)if(token.kind==='hero')token.facing='west'
+    const fallen=board.enemies.find(e=>e.profileId==='thug')!
+    fallen.hp=0
+    fallen.remains='natural'
+    const flying=board.tokens.find(t=>t.enemyId===board.enemies.find(e=>e.profileId==='elemental-fire')?.id && t.kind==='enemy')
+    if(flying)flying.movementMode='fly'
   }
   table.sessions[0].encounters = [board]
   table.sessions[0].nextEncounterId = 2

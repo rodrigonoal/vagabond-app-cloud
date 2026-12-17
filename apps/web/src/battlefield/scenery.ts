@@ -6,7 +6,7 @@ import { sceneDepth } from '../sheet/gm-environment'
 import { paint, type Plate } from './plates'
 import type { BattlefieldScene } from './scene'
 
-function grade(shade?:string) {
+export function grade(shade?:string) {
   const scale=Number(shade?.match(/brightness\(([\d.]+)/)?.[1]??1)
   return Math.round(255*scale)*0x10101
 }
@@ -106,7 +106,7 @@ export function structures(scene:BattlefieldScene,plates:Plate[]) {
   }
 }
 
-function contact() {
+export function contact() {
   const ctx=paint(96,24)
   ctx.scale(4,1)
   const shade=ctx.createRadialGradient(12,12,0,12,12,12)

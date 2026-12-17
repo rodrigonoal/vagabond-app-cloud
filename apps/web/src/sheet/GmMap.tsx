@@ -1,3 +1,4 @@
+import type { Appearance } from '../battlefield/scene'
 import { useBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
 import { AreaControls } from './GmCombatEffects'
@@ -298,6 +299,22 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     [encounter.lighting, diorama, encounter.underlay, encounter.surface])
   const { actors, clearance, gutter, floor, piece, contacts, panes, bodies, placement:layout } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
   const light=useIllumination(encounter.columns,encounter.rows,visualTokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,previewById,east,mapProfiles,bodies)
+  const appearances=useMemo(()=>{
+    const map=new Map<number,Appearance>()
+    for(const token of visualTokens){
+      const hero=token.heroId===undefined?undefined:heroesById.get(token.heroId)
+      const creature=gmHeroForm(encounter,token.heroId)??(token.enemyId?enemiesById.get(token.enemyId):undefined)
+      const profile=mapProfiles.get(token.id)
+      const npc=token.kind==='npc'&&npcPortraits?.get(token.id)
+      const remains=remainsFor(token.enemyId===undefined?undefined:enemiesById.get(token.enemyId))
+      const sprite=remains?undefined:npc?{portrait:npc}:profile&&gmReferenceProfileById.has(profile)?
+        {id:profile,variant:creature?.variant}:hero||token.kind==='hero'?
+        {portrait:(hero&&heroSprites.get(hero.id))??legacyIdentity(''),imbuements:handMagic(hero?.combat),
+          litHands:light.slots.get(token.id),handLight:light.hands.get(token.id)}:undefined
+      if(sprite||remains)map.set(token.id,{sprite,remains,east:east.has(token.id),facing:hex?undefined:gmTokenFacing(token)})
+    }
+    return map
+  },[visualTokens,encounter,heroesById,enemiesById,mapProfiles,npcPortraits,heroSprites,light,east,hex])
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   const linked = ({ heroId, enemyId }: MarkerDraft) => heroId === undefined
     ? enemyId === undefined ? undefined : enemiesById.get(enemyId)
@@ -1338,7 +1355,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
-        {native?.({placement:layout,contacts,panes,light,lighting:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
+        {native?.({placement:layout,appearances,contacts,panes,light,lighting:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
           lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:gridStyle?.opacity}})}
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
@@ -1427,14 +1444,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const markerHeight = (token.height ?? 1) * (hex ? hexRowStep : 1)
           const semantic = gmMapSemantic(token)
           const hero = token.heroId === undefined ? undefined : heroesById.get(token.heroId)
-          const creature = form ?? (token.enemyId ? enemiesById.get(token.enemyId) : undefined)
-          const profile = mapProfiles.get(token.id)
-          const npc = token.kind === 'npc' && npcPortraits?.get(token.id)
-          const remains = remainsFor(token.enemyId === undefined ? undefined : enemiesById.get(token.enemyId))
-          const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite portrait={npc} east={east.has(token.id)} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={hex ? undefined : gmTokenFacing(token)} east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
-            ? <Sprite imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
-                east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
-            : null
+          const {sprite:art,remains,east:mirrored,facing:pose}=appearances.get(token.id)??{}
+          const sprite=remains?<GmRemains plate={remains}/>:art?<Sprite {...art} surface={light.surfaces.get(token.id)} east={mirrored} facing={pose}/>:null
           const { structure, prop, variant, drawing, anchor, depth, obscured, contact } = piece(token,point,!!sprite,active,light.emission, light.panels)
           const paving = !hex && !encounter.underlay ? token.surface : undefined
           const neighbors = sprite ? actors.filter(other => other.id !== token.id &&
@@ -1478,7 +1489,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             data-caption-crowded={crowded && !sideCaption || undefined}
             data-caption-above={liftCaption && !sideCaption || undefined} data-view-art={variant?.name}
             data-structure={structure?.type} data-prop={prop && token.scenery} data-paving={paving}
-            data-fallen={remains || undefined} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor || undefined} data-facing={facing} aria-description={description || undefined}
+            data-world-actor={native&&sprite?true:undefined} data-fallen={remains || undefined} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor || undefined} data-facing={facing} aria-description={description || undefined}
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
             data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
@@ -1550,8 +1561,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               {footprint
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={sprite ? undefined : facing} healthAtEdge={!!sprite}>{!approximate && healthBar}</GmFootprintBody>
                 : sprite || prop || token.surface && !hex || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
-              {sprite}
-              {contact && <GmContact contact={contact}/>}
+              {!native && sprite}
+              {!native && contact && <GmContact contact={contact}/>}
               {!native && drawing}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : previewProjection && tight && hero ? label.split(' ')[0] : label}</span>}
               {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}

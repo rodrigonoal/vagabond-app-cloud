@@ -22,6 +22,14 @@ The wooden diorama path uses retained Pixi plates for the floor, raised timber a
 
 Review caught the public outline crossing the walls, a tall southern cutaway, mirrored western leaf origin, bright seating, and missing cast and lamp softness. Corrected the projection and palette and retained the softer result. Plate sampling, contact gradients, window masks and wall-core texture still differ at pixel scale. Actor art and captions remain in the legacy actor layer at this checkpoint, so final foreground acceptance needs M3–4. A production-mode build and 50 targeted tests passed.
 
+## M3 actors
+
+Shared hero composition now returns ink bounds, traced attachment points and weapon and hand masks. Customized heroes, portraits and bestiary plates use per-view appearance caches, direct Pixi sprites, the existing projection and material lookup, and the original remains atlas. Both views keep semantic buttons, footprint cells, captions and health controls in React for now. Actor bounds position public labels. The test checks the actual native actor ID list for the omitted archer and rejects DOM actor canvases or scenery in the native grid.
+
+[East](native/32-player.png) · [West and remains](native/west-32-player.png) · [West reference](legacy/west-32-player.png) · [GM west](native/west-32-gm.png). For opposite-facing checks set SEEDS to 32 and append --west to each review command. In the first render the old footprint fill hid large creatures. Making the hit region transparent fixed this. The miniature review passed silhouette, scale and equipment in both facings. Nim uses the ink midpoint on a two-cell base. Bran and Fia keep their different heights with the same baseline. Retained sharp nearest sampling, adjusted the centaur contact, mask glow, knife glint and label spacing. No illustration edits.
+
+36 targeted tests and all 21 legacy Playwright cases across gm-diorama, gm-public-diorama and gm-relief passed. The native six-seed walkthrough checks both windows separately. Rare body plans, NPC variants, immersed creatures and defeated poses still need wider visual coverage.
+
 ## Next
 
-M3–4 cover actors and travel, M5–7 lighting, materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.
+M4 covers travel, M5–7 lighting, materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.

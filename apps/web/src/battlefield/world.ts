@@ -1,3 +1,5 @@
+import { Actors } from './actors'
+import { actorBounds } from './scene'
 import { Plates, type Plate } from './plates'
 import { reliefPlates } from './terrain'
 import { structures, furnishings } from './scenery'
@@ -11,6 +13,7 @@ export class World {
   private renderer = new WebGLRenderer()
   private root = new Container({isRenderGroup:true})
   private ground = new Container()
+  private actors = new Actors()
   private pieces = new Plates()
   private revision=0
   private grid = new Graphics()
@@ -52,7 +55,7 @@ export class World {
   sync(scene:BattlefieldScene) {
     const previous=this.scene
     this.scene=scene
-    if(previous && previous.placement===scene.placement && previous.light===scene.light &&
+    if(previous && previous.appearances===scene.appearances && previous.placement===scene.placement && previous.light===scene.light &&
       previous.lighting===scene.lighting && previous.surface===scene.surface &&
       previous.columns===scene.columns && previous.rows===scene.rows){
       if(previous.lines?.opacity!==scene.lines?.opacity || previous.lines?.color!==scene.lines?.color ||
@@ -69,7 +72,13 @@ export class World {
     structures(scene,plates)
     furnishings(scene,plates)
     lightPlates(scene,plates)
-    void Promise.all([pending,this.pieces.reconcile(plates,this.textures)]).then(()=>{
+    void Promise.all([pending,this.actors.arrange(scene,plates)]).then(async ([,boxes])=>{
+      if(!boxes || this.stopped || rev!==this.revision)return
+      await this.pieces.reconcile(plates,this.textures)
+      if(this.stopped || rev!==this.revision)return
+      actorBounds.set(this.board,boxes)
+      this.canvas.dataset.actorIds=[...boxes.keys()].sort((a,b)=>a-b).join(',')
+      this.board.dispatchEvent(new Event('battlefield-actors'))
       if(this.stopped || rev!==this.revision)return
       this.textures.sweep()
       this.canvas.dataset.battlefield='ready'
@@ -133,6 +142,7 @@ export class World {
   }
 
   destroy() {
+    actorBounds.delete(this.board)
     this.stopped=true
     cancelAnimationFrame(this.frame)
     this.viewport.removeEventListener('scroll',this.invalidate)

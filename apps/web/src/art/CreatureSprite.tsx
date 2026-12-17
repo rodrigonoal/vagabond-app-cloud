@@ -8,7 +8,7 @@ import { creature, creatureCanvas } from './creatures'
 import winter from './titio-fit.json'
 import registrations from './creature-fit.json'
 
-const fits: Record<string, ArtFit & { key?: string }> = { ...registrations, ...winter }
+export const fits: Record<string, ArtFit & { key?: string }> = { ...registrations, ...winter }
 
 export default function CreatureSprite({
   id,

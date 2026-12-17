@@ -1,3 +1,4 @@
+import { actorBounds } from '../battlefield/scene'
 import { useBattlefield, wantsBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
 import { acceptsImpact, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
@@ -50,6 +51,8 @@ const staleAfterMs = 10_000
 
 type LabelBox = { left: number; top: number; width: number; height: number }
 function positionPublicLabels(map: HTMLElement) {
+  const nativeBoxes=actorBounds.get(map)
+  const cell=parseFloat(map.style.getPropertyValue('--gm-cell'))
   const markerBoxes = [...map.querySelectorAll<HTMLElement>('.gm-public-marker')].map((marker) => {
     const label = marker.querySelector<HTMLElement>('.gm-public-marker-label')
     const actor = marker.dataset.kind !== 'object'
@@ -57,7 +60,9 @@ function positionPublicLabels(map: HTMLElement) {
     // A long vertical base can be much taller than its sideways sprite.
     // Keep the name and bar with the visible figure after a turn.
     const bounds = marker.getBoundingClientRect()
-    const box = canvas ? canvas.getBoundingClientRect() : bounds
+    const native=nativeBoxes?.get(Number(marker.dataset.token))
+    const rect=map.getBoundingClientRect()
+    const box=native?{left:rect.left+native.x*cell,top:rect.top+native.y*cell,width:native.width*cell,height:native.height*cell}:canvas ? canvas.getBoundingClientRect() : bounds
     return {
       originX: marker.offsetLeft, originY: marker.offsetTop,
       left: marker.offsetLeft + box.left - bounds.left, top: marker.offsetTop + box.top - bounds.top,
@@ -313,6 +318,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, piece, clearance, gutter, contacts, panes, bodies, placement:layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
+  const appearances=useMemo(()=>new Map(drawing.filter(t=>t.sprite||t.remains).map(({id,sprite,remains,east,facing})=>
+    [id,{sprite,remains,east,facing}])),[drawing])
   const threats=useMemo(()=>publicThreats(drawing),[drawing])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)
@@ -324,7 +331,9 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     const element = map.current
     if (!element) return
     positionPublicLabels(element)
-    const observer = new ResizeObserver(() => positionPublicLabels(element))
+    const refresh=()=>positionPublicLabels(element)
+    element.addEventListener('battlefield-actors',refresh)
+    const observer = new ResizeObserver(refresh)
     element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas').forEach(node=>observer.observe(node))
     const loaded = new MutationObserver(changes=>{
       // Only a marker's own canvas can change the label anchor. Transient
@@ -333,7 +342,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         if (node instanceof HTMLCanvasElement && node.closest('.gm-public-marker')) observer.observe(node)
     })
     loaded.observe(element,{childList:true,subtree:true})
-    return () => { observer.disconnect();loaded.disconnect() }
+    return () => { observer.disconnect();loaded.disconnect();element.removeEventListener('battlefield-actors',refresh) }
   }, [cell, scene.tokens, pitch])
   useEffect(() => {
     if (!viewport.current) return
@@ -388,7 +397,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
       }} style={{ outline:native?"none":undefined, ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
-        {native?.({placement:layout,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
+        {native?.({placement:layout,appearances,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
         {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: row(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5-ground.shift(inspection?.point??inspectionCursor)), height:row(1),
@@ -452,7 +461,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
             data-token={id} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
-            data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
+            data-view-art={variant?.name} data-world-actor={native&&sprite?true:undefined} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-span-x={width} data-span-y={height} data-mask={token.footprint?.cells.map(p=>p.x+','+p.y).join(' ')}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
@@ -468,8 +477,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}
                 </div>)}
-            {sprite}
-            {contact && <GmContact contact={contact}/>}
+            {!native && sprite}
+            {!native && contact && <GmContact contact={contact}/>}
             {(label && (name || !prop && !paving && !structure) || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints || sprite && healthIndicator) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}

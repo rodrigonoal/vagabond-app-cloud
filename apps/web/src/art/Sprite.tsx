@@ -62,51 +62,14 @@ export const Sprite = memo(function Sprite({
   )
 })
 
-function HeroSprite({
-  portrait,
-  imbuements,
-  sample,
-  east,
-  litHands,
-  handLight,
-  surface,
-}: {
-  surface?: HandSurface
-  litHands?: LitHands
-  handLight?: import('@vagabond/domain/gm-lights').HandLight
-  portrait: Portrait
-  imbuements?: Imbuements
-  sample?: Sample
-  east: boolean
-}) {
-  const [released,setReleased]=useState<Partial<Record<WeaponHand,import('@vagabond/domain/sprite').Prop>>>({})
-  const masks = useRef(new Map<number | string, HTMLCanvasElement>())
-  const size = nativeSize(portrait)
-  const ref = useRef<HTMLCanvasElement>(null)
-  useLayoutEffect(()=>{
-    const marker=ref.current?.closest('.gm-marker')
-    if(!marker)return
-    const hide=(event:Event)=>{
-      const {hand,prop,duration}=(event as CustomEvent<{hand:WeaponHand;prop:import('@vagabond/domain/sprite').Prop;duration:number}>).detail
-      setReleased(old=>({...old,[hand]:prop}))
-      window.setTimeout(()=>setReleased(old=>({...old,[hand]:undefined})),duration)
-    }
-    marker.addEventListener('gm-release',hide)
-    return ()=>marker.removeEventListener('gm-release',hide)
-  },[])
-  for(const hand of ['left','right'] as const)if(released[hand]&&released[hand]===portrait[hand]){
-    portrait={...portrait,[hand]:undefined,both:false}
-  }
-  const left =
-    !sample && imbuements?.left && canGlow(portrait.left) && !portrait.both ? imbuements.left : undefined
-  const right = !sample && imbuements?.right && canGlow(portrait.right) ? imbuements.right : undefined
-  useLayoutEffect(() => {
-    const ctx = ref.current?.getContext('2d')
-    if (!ctx) return
+export function composeHero(ctx:CanvasRenderingContext2D,
+  {portrait,east,litHands,handLight,surface,left,right}:{
+    portrait:Portrait;east:boolean;litHands?:LitHands;handLight?:import('@vagabond/domain/gm-lights').HandLight
+    surface?:HandSurface;left?:Imbuements['left'];right?:Imbuements['right']
+  },masks:Map<string|number,HTMLCanvasElement>,map:boolean){
+    const size=ctx.canvas.width
     ctx.canvas.dataset.mirrored = String(east)
-    if (sample) return drawSample(ctx, portrait, sample)
     const brush = { ...pixels(ctx), handLight, litHands }
-    const map = ctx.canvas.closest('.gm-marker')
     const staff = map && (portrait.left === 'staff' || portrait.right === 'staff')
     const trace =
       left || right || staff
@@ -148,8 +111,8 @@ function HeroSprite({
         const token = Number(ctx.canvas.closest<HTMLElement>('.gm-marker')?.dataset.token) || 0
         for (const hand of ['left', 'right'] as const) {
           const element = hand === 'left' ? left : right
-          const mask = masks.current.get(hand)?.getContext('2d')
-          const glint = masks.current.get(hand + '-glint')?.getContext('2d')
+          const mask = masks.get(hand)?.getContext('2d')
+          const glint = masks.get(hand + '-glint')?.getContext('2d')
           if (!element || !mask || !glint) continue
           const delay = -((token * 1.71 + (hand === 'left' ? 1.27 : 0)) % 3.8) + 's'
           mask.canvas.style.animationDelay = glint.canvas.style.animationDelay = delay
@@ -159,11 +122,57 @@ function HeroSprite({
       ctx.putImageData(image, 0, 0)
       if (surface)
         for (const { index } of surface.sources) {
-          const mask = masks.current.get(index)?.getContext('2d')
+          const mask = masks.get(index)?.getContext('2d')
           if (mask) paintMask(mask, image, surface.mask, index)
         }
     }
-    if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas, bounds)
+    return bounds
+}
+
+function HeroSprite({
+  portrait,
+  imbuements,
+  sample,
+  east,
+  litHands,
+  handLight,
+  surface,
+}: {
+  surface?: HandSurface
+  litHands?: LitHands
+  handLight?: import('@vagabond/domain/gm-lights').HandLight
+  portrait: Portrait
+  imbuements?: Imbuements
+  sample?: Sample
+  east: boolean
+}) {
+  const [released,setReleased]=useState<Partial<Record<WeaponHand,import('@vagabond/domain/sprite').Prop>>>({})
+  const masks = useRef(new Map<number | string, HTMLCanvasElement>())
+  const size = nativeSize(portrait)
+  const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(()=>{
+    const marker=ref.current?.closest('.gm-marker')
+    if(!marker)return
+    const hide=(event:Event)=>{
+      const {hand,prop,duration}=(event as CustomEvent<{hand:WeaponHand;prop:import('@vagabond/domain/sprite').Prop;duration:number}>).detail
+      setReleased(old=>({...old,[hand]:prop}))
+      window.setTimeout(()=>setReleased(old=>({...old,[hand]:undefined})),duration)
+    }
+    marker.addEventListener('gm-release',hide)
+    return ()=>marker.removeEventListener('gm-release',hide)
+  },[])
+  for(const hand of ['left','right'] as const)if(released[hand]&&released[hand]===portrait[hand]){
+    portrait={...portrait,[hand]:undefined,both:false}
+  }
+  const left =
+    !sample && imbuements?.left && canGlow(portrait.left) && !portrait.both ? imbuements.left : undefined
+  const right = !sample && imbuements?.right && canGlow(portrait.right) ? imbuements.right : undefined
+  useLayoutEffect(() => {
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx) return
+    if(sample)return drawSample(ctx,portrait,sample)
+    const bounds=composeHero(ctx,{portrait,east,litHands,handLight,surface,left,right},masks.current,!!ctx.canvas.closest('.gm-marker'))
+    if(ctx.canvas.closest('.gm-marker'))fitCharacter(ctx.canvas,bounds)
   }, [portrait, sample, east, litHands, handLight, size, surface, left, right])
   const weapon = (hand: WeaponHand, element: Imbuements[WeaponHand]) =>
     element &&
