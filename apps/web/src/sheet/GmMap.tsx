@@ -1,3 +1,5 @@
+import { useBattlefield } from '../battlefield/Battlefield'
+import { unproject } from '../battlefield/projection'
 import { AreaControls } from './GmCombatEffects'
 import type { AreaPlayback } from './gm-effect-field'
 import { handMagic } from '@vagabond/domain/weapon-magic'
@@ -226,6 +228,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const supportsDiorama = !hex && (previewOnly ? !!previewProjection : sizedParticipants)
   const diorama = (previewProjection?.diorama ?? angled) && supportsDiorama
   const pitch = scenePitch(diorama)
+  const native = useBattlefield(diorama && !encounter.underlay)
   const ground=useGround(hex||encounter.underlay?undefined:encounter.relief,pitch)
   const [elevationOverlay,setElevationOverlay]=useState(false)
   const [jump,setJump]=useState(false)
@@ -376,8 +379,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   // inverts the projection for drag, touch, ruler and spell targeting alike.
   const pointAt = (event: { clientX: number; clientY: number }) => {
     const bounds = grid.current!.getBoundingClientRect()
-    return ground.inverse({ x: (event.clientX - bounds.left) * size.width / bounds.width,
-      y: (event.clientY - bounds.top) * size.height / bounds.height })
+    return ground.inverse(unproject({left:bounds.left,top:bounds.top,cell:bounds.width/size.width,
+      pitch:bounds.height*size.width/(size.height*bounds.width)}, {x:event.clientX,y:event.clientY}))
   }
   const cellAt = (event: { clientX: number; clientY: number }) => gmCellAt(pointAt(event), hex)
   const choose = (id?: number) => {
@@ -1285,10 +1288,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       onScroll={reportCamera} onKeyDown={(event) => { if (tool === 'pan' && event.target === event.currentTarget) panByKey(event) }}
       onPointerDown={beginPan} onPointerMove={updatePan} onLostPointerCapture={finishPan}>
       <div className="gm-grid" ref={grid} onPointerLeave={()=>setHoverMove(undefined)} data-light-level={lighting?.level} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}
-        data-grid-hidden={gridStyle?.visible === false} data-diorama={diorama || undefined}
+        data-grid-hidden={!!native || gridStyle?.visible === false} data-diorama={diorama || undefined}
         data-guides={diorama && (targeting || rangeCells?.length || movementCells?.length || placement || moving || tool !== 'move' && tool !== 'pan') ? true : undefined}
         data-surface={!hex && !encounter.underlay ? encounter.surface : undefined}
-        style={{ ...groundStyle(encounter), '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
+        style={{ ...(!native && groundStyle(encounter)), '--gm-cell': `${cellSize}px`, '--gm-line-color': gridStyle?.color, '--gm-line-opacity': gridStyle?.opacity,
           '--gm-pitch': pitch, width: cells(size.width), height: row(size.height) } as CSSProperties}
         tabIndex={anchoredTool && tool !== 'pan' ? 0 : undefined} aria-label={t('Posicionar ferramenta na grade', 'Position tool on grid')}
         onKeyDown={(event) => {
@@ -1335,6 +1338,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
+        {native?.({columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
+          lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:gridStyle?.opacity}})}
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
         {surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}

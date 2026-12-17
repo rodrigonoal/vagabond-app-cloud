@@ -1,3 +1,5 @@
+import { useBattlefield, wantsBattlefield } from '../battlefield/Battlefield'
+import { unproject } from '../battlefield/projection'
 import { acceptsImpact, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
 import { GmRemains } from './GmRemains'
@@ -172,7 +174,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     if (typeof BroadcastChannel !== 'function') { setIssue('channel'); return }
     if (viewer.current && !viewer.current.closed) { viewer.current.focus(); return }
     // Keep the channel nonce out of server request paths and referrers.
-    const next = window.open(routePath('gm-apresentacao'), `vagabond-player-view-${id}`)
+    const next = window.open(routePath('gm-apresentacao') + (wantsBattlefield() ? '?battlefield=pixi' : ''), `vagabond-player-view-${id}`)
     if (!next) { setIssue('popup'); return }
     next.opener = null
     viewer.current = next
@@ -304,6 +306,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
+  const native = useBattlefield(!hex && !scene.background)
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
@@ -378,13 +381,14 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         data-grid-hidden={true} data-show-relief-grid={visible||undefined} data-has-underlay={!!scene.background} onClick={(event) => {
         if (!inspectMode) return
         const rect = event.currentTarget.getBoundingClientRect()
-        const point = gmCellAt(ground.inverse({ x: (event.clientX - rect.left) / cell, y: (event.clientY - rect.top) / (cell*pitch) }), hex)
+        const point = gmCellAt(ground.inverse(unproject({left:rect.left,top:rect.top,cell,pitch},{x:event.clientX,y:event.clientY})), hex)
         if (point.x < 0 || point.x >= columns || point.y < 0 || point.y >= rows) return
         setInspectionCursor(point)
         const found = mapItemsAt(scene.tokens, point, hex)
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
-      }} style={{ ...groundStyle({ surface: scene.surface }), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
+      }} style={{ ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
+        {native?.({columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
         {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: row(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5-ground.shift(inspection?.point??inspectionCursor)), height:row(1),
@@ -399,7 +403,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),
         }} />}
-        {visible && <div className="gm-public-grid" data-hex={hex} style={{ color:color??"#1d203b", opacity:opacity??.14 }} aria-hidden="true">
+        {!native && visible && <div className="gm-public-grid" data-hex={hex} style={{ color:color??"#1d203b", opacity:opacity??.14 }} aria-hidden="true">
           {hex && <GmHexLines columns={columns} rows={rows} />}
         </div>}
         <DiscoveryPins list={scene.discoveries} pitch={pitch} shift={ground.shift}/>
