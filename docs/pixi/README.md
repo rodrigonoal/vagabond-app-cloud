@@ -112,6 +112,19 @@ The browser installed the local table, then went offline. Both windows rendered 
 
 22 quick and 79 integration checks, including type checking and the dependency boundary scan, passed. Offline service workers already follow lazy chunks and asset allowlists. No change to rules, storage or offline policy.
 
+## Phase V scale and occupancy review
+
+Run node --import tsx scripts/battlefield/scales.ts against the Pixi preview. The paired sheets compare the same public projection, grid and camera on the two backends. Each screenshot follows a real camera update. There are 48 captures across 50%, 65%, 100% and 150%, with the three light conditions rotated through the rows. Full-size originals are written locally in test-results. These contacts are scaled for review.
+
+| View | Empty | 6 visible | 60 visible |
+| --- | --- | --- | --- |
+| 1440 × 960 | [Desktop](scales/desktop-0.jpg) | [Desktop](scales/desktop-6.jpg) | [Desktop](scales/desktop-60.jpg) |
+| 390 × 844, DPR 2 | [Emulation](scales/phone-0.jpg) | [Emulation](scales/phone-6.jpg) | [Emulation](scales/phone-60.jpg) |
+
+The [first phone pass](scales/phone-before.jpg) exposed extensive label collisions on both backends. The retained revision uses published numbers or initials for ordinary creatures on boards with 20 or more actors, and just their health bars below 38 CSS pixels per square. Hero details, conditions, effects, accessible names and inspected captions remain available. Full-name labels fit ordinary scenes. Very small crowds still require zoom or inspection to distinguish individuals. The 60-person stress case deliberately repeats the same bandit appearance. The unrevealed archer stays in the source encounter.
+
+Review priority followed the supplied weights. The 25% identity and 20% spatial checks favored the original artwork, fixed projection and aligned furnishings. The 15% readability check rejected full crowd captions. The 15% lighting review favored restrained falloff with sharp silhouettes. The 10% reuse check favored one renderer and one public projection. The remaining 15% is assessed by the performance run. These are qualitative decisions, with no synthetic aggregate score. Five public diorama browser regressions and type checking passed after the caption changes.
+
 ## Next
 
-Visual and performance review at multiple zoom levels, occupancy and lighting conditions.
+Phase VI native frame timing, resource behavior and follow latency.
