@@ -78,11 +78,14 @@ type GmCombatRule = { names: [string, string]; text: [string, string] }
 export type GmHeroCombat = {
   sprite?: Character['sprite']
   classId?: string
+  might?: number
+  studiedDice?: number
+  breathPrepared?: boolean
   castCheck?: GmCastCheck
   castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
   weaponMagic?: WeaponMagic[]
   released?: string[]
-  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; ranged?: boolean; damage: string;
+  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string;
     defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
@@ -117,6 +120,7 @@ export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
       piercing: mechanics.damage.armorIgnored, metal: notes.some(n => n.id === 'silver' || n.id === 'blessed-weapon') ? 'silver' : equipment?.line.metal?.id,
       relic: !!equipment?.line.item.relic || notes.some(n=>n.id==='weapon-bonus'), bonus: printedDamageRoll(damage)?.bonus,
       ...(properties.some(({ id, active }) => id === 'cleave' && active) && { cleave: true as const }),
+      ...(properties.some(({id,active}) => id === 'grapple' && active) && { grapple:true as const }),
       thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
       defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
@@ -165,7 +169,9 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
   }
   const focus = sheet.gear.castingEquipment?.focus?.item
   const magic = weaponMagic(sheet,tracking)
-  return { ...(magic.length&&{weaponMagic:magic}), castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
+  return { might: sheet.attributes.might, studiedDice: tracking?.counters?.study ?? 0,
+    ...(sheet.natural && {breathPrepared: !!tracking?.counters?.['dragon-breath']}),
+    ...(magic.length&&{weaponMagic:magic}), castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
     spellBonus: sheet.gear.relicSpellDamage, instrument: !!focus && isMusicalInstrument(focus),
     handsReady: sheet.gear.castingEquipment?.ready !== false, sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, ...(heldLights.length&&{heldLights}), modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,

@@ -1,0 +1,216 @@
+import { describe, it, expect } from 'vitest'
+import { classes, ancestries } from '@vagabond/rulebook/people'
+import { deriveCharacter } from '@vagabond/domain/character'
+import type { Decisions } from '@vagabond/domain/choices'
+import { gmHeroCombat } from '@vagabond/domain/gm-hero-combat'
+import {
+  classChoiceOptions,
+  classChoiceSources,
+  replaceClassChoice,
+  rewindClassChoices,
+} from '@vagabond/domain/class-choices'
+import { planSheetRecovery, readSheetTracking } from '@vagabond/domain/sheet-tracking'
+import { planStudy, studyEvents } from '@vagabond/domain/sheet-study'
+import { turnReference } from '@vagabond/domain/turn-reference'
+import { advancedPlayClass } from './fixtures/class-play'
+import { buyer } from './fixtures/purchases'
+
+function reference(state: Decisions, speed = 30) {
+  const sheet = deriveCharacter(state)
+  return turnReference(
+    {
+      combat: gmHeroCombat(sheet, state.tracking),
+      conditions: state.tracking?.conditions?.map((c) => c.id) ?? [],
+      level: sheet.level,
+      speed,
+    },
+    true,
+  )
+}
+describe('manual Play activities', () => {
+  it('limits Fiend Recall to Abyssal Magics and never treats it as a class grant', () => {
+    const state: Decisions = {
+      ...buyer,
+      ancestry: 'fiend',
+      resistance: '',
+      ancestryCastSkill: 'arcana',
+      trainings: { 0: 'arcana', 1: 'survival' },
+      spells: { ancestry: 'burn' },
+      perks: { initial: { id: 'esoteric-recall' } },
+    }
+    const sheet = deriveCharacter(state)
+    expect(classChoiceSources(state, sheet, 'study')).toHaveLength(0)
+    const source = classChoiceSources(state, sheet, 'recall')[0]
+    expect(
+      classChoiceOptions(state, sheet, 'recall', source)
+        .map((o) => o.entry.id)
+        .sort(),
+    ).toEqual(['frostburn', 'gas'])
+  })
+  it('applies each copy of Bookworm and distinguishes full HP, Vigilance and Luck grants', () => {
+    const state: Decisions = {
+      ...advancedPlayClass('wizard', 1),
+      base: { ...buyer.base, reason: 4 },
+      perks: { initial: { id: 'bookworm' } },
+    }
+    expect(planStudy(state, deriveCharacter(state), { method: 'study' })?.tracking?.counters?.study).toBe(3)
+    const vigilant = deriveCharacter({ ...buyer, perks: { initial: { id: 'vigilance' } } })
+    expect(planSheetRecovery(vigilant, { hp: vigilant.hp!, fatigue: 2 }, 'rest', { awake: true })?.fatigue).toBe(2)
+    expect(planSheetRecovery(vigilant, { hp: vigilant.hp!, fatigue: 2 }, 'rest', {})?.fatigue).toBe(1)
+    const rogue = deriveCharacter({ ...advancedPlayClass('rogue', 8), ancestry: 'halfling', resistance: '' })
+    expect(planSheetRecovery(rogue, { luck: 0, hp: 3 }, 'breather', {})?.luck).toBe(1)
+    expect(planSheetRecovery(rogue, { luck: 0, hp: 3 }, 'rest', {})?.luck).toBe(rogue.luck! + 3)
+    const jester = deriveCharacter({ ...advancedPlayClass('rogue', 4), heroClass: 'jester', jesterPath: 'virtuoso' })
+    expect(planSheetRecovery(jester, { luck: 0, hp: 3 }, 'breather', {})?.luck).toBe(1)
+    expect(planSheetRecovery(jester, { luck: 1, hp: 3 }, 'breather', {})?.luck).toBe(1)
+  })
+
+  it('builds a read-only reference, Study and recovery preview across the class and ancestry catalogs', () => {
+    for (const heroClass of classes)
+      for (const ancestry of ancestries) {
+        const state = {
+          ...buyer,
+          ancestry: ancestry.id,
+          heroClass: heroClass.id,
+          tracking: { hp: 1, counters: { study: 2 } },
+        }
+        const snapshot = JSON.stringify(state)
+        const sheet = deriveCharacter(state)
+        const ref = reference(state)
+        expect(ref.groups.action.some((r) => r.name === 'Attack')).toBe(true)
+        expect(ref.groups.skip.some((r) => r.name === 'Release breath')).toBe(!!sheet.natural)
+        expect(planStudy(state, sheet, { method: 'study' })?.tracking?.counters?.study).toBe(
+          3 + sheet.countPerk('bookworm'),
+        )
+        expect(planSheetRecovery(sheet, state.tracking, 'rest', {})?.counters?.study).toBe(2)
+        expect(JSON.stringify(state)).toBe(snapshot)
+      }
+  }, 20000)
+  it('uses the specific costs and ranks on each sheet', () => {
+    for (const [level, tier] of [
+      [2, 0],
+      [6, 1],
+      [10, 2],
+    ]) {
+      const skip = (id: Parameters<typeof advancedPlayClass>[0]) => reference(advancedPlayClass(id, level)).groups.skip
+      expect(skip('revelator')).toContainEqual(
+        expect.objectContaining({ name: 'Lay on Hands', value: '1 Mana · d' + (4 + tier * 2) + ' + ' + level }),
+      )
+      expect(skip('sorcerer')).toContainEqual(
+        expect.objectContaining({ name: 'Quickening', value: 'Cast Max ' + tier }),
+      )
+      expect(reference(advancedPlayClass('rogue', level)).groups.outside).toContainEqual(
+        expect.objectContaining({ name: 'Evasive', value: 10 + 5 * tier + ' ft' }),
+      )
+    }
+    expect(reference(buyer).groups.speed.find((r) => r.name === 'Jump · Action')?.value).toBe('15 ft')
+    expect(reference({ ...buyer, tracking: { conditions: [{ id: 'restrained', note: '' }] } }).groups.skip).toEqual([])
+    expect(reference({ ...buyer, tracking: { conditions: [{ id: 'unconscious', note: '' }] } }).groups.action).toEqual(
+      [],
+    )
+    expect(reference({ ...buyer, tracking: { fatigue: 3 } }).rushBlocked).toBe(true)
+    expect(
+      reference({ ...buyer, tracking: { conditions: [{ id: 'berserk', note: '' }] } }).groups.action.map((a) => a.name),
+    ).toEqual(['Attack', 'Jump', 'Rush'])
+  })
+  it('applies one Jester choice, keeps level six grants, and rewinds revisions', () => {
+    const state: Decisions = { ...advancedPlayClass('rogue', 4), heroClass: 'jester', jesterPath: 'virtuoso' }
+    const sheet = deriveCharacter(state)
+    const source = classChoiceSources(state, sheet, 'study')[0]
+    const replacement = {
+      method: 'study',
+      location: source.location,
+      before: source.current,
+      after: 'sneak-attack',
+    } as const
+    const next = replaceClassChoice(state, replacement)
+    expect(next.jesterPath).toBe('sneak-attack')
+    expect(rewindClassChoices(next, 3).jesterPath).toBe('virtuoso')
+    const high: Decisions = { ...advancedPlayClass('rogue', 10), heroClass: 'jester', jesterPath: 'virtuoso' }
+    high.progress!.advances![8].choices.jesterFinale = 'climax'
+    const choices = classChoiceSources(high, deriveCharacter(high), 'study')
+    expect(choices.map((c) => c.location.kind)).toEqual(['jester-finale'])
+    expect(
+      replaceClassChoice(high, {
+        ...replacement,
+        location: choices[0].location,
+        before: 'climax',
+        after: 'lethal-weapon',
+      }).progress?.advances?.[8].choices.jesterFinale,
+    ).toBe('lethal-weapon')
+  })
+  it('keeps Esoteric Recall independent, blocks active Focus, resets on declared Rest only', () => {
+    const state = {
+      ...advancedPlayClass('wizard', 1),
+      perks: { initial: { id: 'esoteric-recall' } },
+      tracking: { hp: 2, fatigue: 1, counters: { study: 2 } },
+    }
+    const request = {
+      method: 'recall',
+      acceptFatigue: false,
+      replacement: { method: 'recall', location: { kind: 'spell', slot: 'class-2' }, before: 'ward', after: 'freeze' },
+    } as const
+    const first = planStudy(state, deriveCharacter(state), request)
+    expect(first?.tracking).toMatchObject({ fatigue: 1, counters: { study: 2, 'esoteric-recall': 1 } })
+    const next = { ...state, ...first }
+    const again = { ...request, replacement: { ...request.replacement, before: 'freeze', after: 'ward' } }
+    expect(planStudy(next, deriveCharacter(next), again)).toBeUndefined()
+    expect(planStudy(next, deriveCharacter(next), { ...again, acceptFatigue: true })?.tracking?.fatigue).toBe(2)
+    expect(
+      planStudy(
+        { ...state, tracking: { ...state.tracking, concentration: ['ward'] } },
+        deriveCharacter(state),
+        request,
+      ),
+    ).toBeUndefined()
+    expect(planSheetRecovery(deriveCharacter(next), next.tracking, 'breather', {})?.counters?.['esoteric-recall']).toBe(
+      1,
+    )
+    expect(
+      planSheetRecovery(deriveCharacter(next), next.tracking, 'rest', {})?.counters?.['esoteric-recall'],
+    ).toBeUndefined()
+  })
+  it('retains durations, recovers Tap and only unlocks a potion when mana is regained', () => {
+    const sheet = deriveCharacter(advancedPlayClass('sorcerer', 6))
+    const tracking = readSheetTracking({
+      hp: 2,
+      fatigue: 2,
+      mana: 0,
+      manaPotionLocked: true,
+      castingHpSpent: 2,
+      temporarySpells: ['guide'],
+      counters: { study: 4, 'dragon-breath': 1, 'second-wind': 1 },
+    })
+    const next = planSheetRecovery(sheet, tracking, 'rest', {})
+    expect(next).toMatchObject({
+      hp: sheet.hp,
+      mana: sheet.mana,
+      fatigue: 2,
+      temporarySpells: ['guide'],
+      counters: tracking?.counters,
+    })
+    expect(next?.manaPotionLocked).toBeUndefined()
+    const reduced = { ...tracking, hp: sheet.hp! - 2, castingHpSpent: 2, fatigue: 2 }
+    expect(planSheetRecovery(sheet, reduced, 'rest', {})).toMatchObject({ hp: sheet.hp, fatigue: 2 })
+    expect(planSheetRecovery(sheet, { ...next, manaPotionLocked: true }, 'rest', {})).toMatchObject({
+      fatigue: 1,
+      manaPotionLocked: true,
+    })
+    for (const hp of [0, 1]) expect(planSheetRecovery(sheet, { hp, fatigue: hp ? 5 : 0 }, 'rest', {})).toBeUndefined()
+  })
+  it('supports optional Breather benefits and declared dice events without consuming stock', () => {
+    const state = { ...advancedPlayClass('alchemist', 10), perks: { initial: { id: 'endless-stamina' } } }
+    const sheet = deriveCharacter(state)
+    const after = planSheetRecovery(
+      sheet,
+      { hp: 1, fatigue: 3, conditions: [{ id: 'sickened', note: '' }] },
+      'breather',
+      { stamina: true, meal: 5, candle: true },
+    )
+    expect(after).toMatchObject({ hp: 1 + sheet.attributes.might! + 3, fatigue: 2, counters: { 'candle-restful': 1 } })
+    expect(studyEvents(sheet).map((event) => event.id)).toEqual(['favor', 'eureka', 'mix', 'prima-materia'])
+    expect(planStudy(state, sheet, { method: 'dice', id: 'mix' })).toBeUndefined()
+    const gain = planStudy(state, sheet, { method: 'dice', id: 'eureka' })
+    expect(planStudy({ ...state, ...gain }, sheet, { method: 'dice', id: 'mix' })?.tracking?.counters?.study).toBe(0)
+  })
+})

@@ -234,19 +234,20 @@ test('o Sopro do Dragão só rola depois de preparado e o preparo é gasto ao ro
   const attacks = page.locator('#combate')
   const breath = attacks.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Sopro do Dragão' }) })
   const roll = breath.getByRole('button', { name: 'Sopro do Dragão', exact: true })
-  const prepare = page.locator('#habilidades-jogo .section-heading').getByRole('button', { name: 'Preparar sopro' })
+  const prepare = breath.getByRole('button', { name: 'Preparar sopro' })
   await expect(breath).toHaveAttribute('data-locked', 'true')
   await expect(roll).toHaveCount(0)
+  await prepare.click()
+  await expect(roll).toBeVisible()
   await attacks.getByRole('button', { name: 'Gerenciar ataques' }).click()
   const visibility = page.getByRole('dialog', { name: 'Gerenciar Ataques' })
   await visibility.getByRole('button', { name: 'Ocultar Sopro do Dragão' }).click()
   await visibility.getByRole('button', { name: 'Fechar' }).click()
-  await expect(breath).toHaveCount(0)
-  await prepare.click()
+  await expect(breath).toBeVisible()
   await expect(breath).not.toHaveAttribute('data-locked')
   await roll.click()
   await page.getByRole('button', { name: 'Rolar dados' }).click()
-  await expect(prepare).toBeVisible()
+  await expect(prepare).toHaveCount(0)
   await expect(breath).toHaveCount(0)
 })
 
@@ -265,12 +266,12 @@ test('registra a Marca do Caçador e prepara o Sopro do Dragão sem alterar o da
   const actions = page.locator('#habilidades-jogo .section-heading')
   const markTarget = actions.getByRole('button', { name: 'Marcar alvo', exact: true })
   const markPanel = page.getByRole('region', { name: 'Marca do Caçador', exact: true })
-  const prepare = actions.getByRole('button', { name: 'Preparar sopro' })
-  const exhale = actions.getByRole('button', { name: 'Sopro Preparado' })
+  const prepare = breath.getByRole('button', { name: 'Preparar sopro' })
+  const exhale = breath.getByRole('button', { name: 'Sopro Preparado' })
   const inactiveBackground = await prepare.evaluate((button) => getComputedStyle(button).backgroundColor)
   await expect(breath.locator('.play-attack-checks')).toHaveText('Vontade 11')
   await expect(breath.getByText(/^Cone de/)).toBeVisible()
-  await expect(attacks.getByRole('button', { name: /^(Preparar sopro|Sopro Preparado)$/ })).toHaveCount(0)
+  await expect(actions.getByRole('button', { name: /^(Preparar sopro|Sopro Preparado)$/ })).toHaveCount(0)
   const daggerRow = attacks.getByRole('listitem').filter({
     has: page.getByRole('heading', { name: 'Adaga', exact: true }),
   })
@@ -344,7 +345,7 @@ test('registra a Marca do Caçador e prepara o Sopro do Dragão sem alterar o da
   await visibility.getByRole('button', { name: 'Ocultar Sopro do Dragão' }).click()
   await visibility.getByRole('button', { name: 'Fechar' }).click()
   await expect(breath).toHaveCount(0)
-  await expect(prepare).toBeVisible()
+  await expect(prepare).toHaveCount(0)
   await page.setViewportSize({ width: 320, height: 844 })
   await expect(markTarget).toBeVisible()
   await expect(markPanel).toBeVisible()
@@ -476,7 +477,7 @@ test('mantém as regras de cura sem botões ou modais automáticos em Jogar', as
   })
   await page.goto('/#ficha')
   const resources = page.locator('#recursos-jogo')
-  await expect(resources.locator('.section-heading .play-recovery-actions > button')).toHaveText(['Pausa', 'Descanso'])
+  await expect(resources.locator('.play-recovery-actions > button')).toHaveText(['Estudar', 'Descansar'])
   await expect(page.getByRole('button', { name: /Imposição de Mãos|Retomar o Fôlego|Nova Jornada/i })).toHaveCount(0)
   const traits = page.locator('#habilidades-jogo')
   for (const name of [/Imposição de Mãos/i, /Retomar o Fôlego/i]) {
@@ -487,8 +488,9 @@ test('mantém as regras de cura sem botões ou modais automáticos em Jogar', as
   await expect(page.getByRole('dialog', { name: /Imposição de Mãos|Retomar o Fôlego|Nova Jornada/i })).toHaveCount(0)
   await expect(resources.locator('#play-hp-value')).toContainText(/^4\b/)
   await expect(resources.locator('#play-mana-value')).toContainText(/^2\b/)
-  await resources.getByRole('button', { name: 'Pausa', exact: true }).click()
-  await page.getByRole('button', { name: 'Confirmar Pausa' }).click()
+  await resources.getByRole('button', { name: 'Descansar', exact: true }).click()
+  await page.getByRole('button', { name: 'Tomar fôlego' }).click()
+  await page.getByRole('button', { name: 'Confirmar fôlego' }).click()
   await expect(resources.locator('#play-hp-value')).not.toContainText(/^4\b/)
 })
 
@@ -505,7 +507,7 @@ test('oculta Sortudo quando o Descanso informa e aplica a Sorte adicional do Hob
   await consultPerks(page, false)
   await expect(sortudo).toHaveCount(0)
   const resources = page.locator('#recursos-jogo')
-  await resources.getByRole('button', { name: 'Descanso', exact: true }).click()
+  await resources.getByRole('button', { name: 'Descansar', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Descanso', exact: true })
   await expect(dialog).toContainText('Sortudo: você ganha 1 ponto adicional de Sorte ao Descansar. Sorte após o Descanso: 5.')
   await dialog.getByRole('button', { name: 'Confirmar Descanso' }).click()
@@ -705,7 +707,7 @@ test('Fadiga 5 zera PV e velocidade e não é removida por Descanso', async ({ p
   await expect(resources.locator('#play-hp-value')).toHaveText('0 / 0')
   await expect(speeds.locator('.speed-grid strong').first()).toHaveText('0 m')
   await expect(movementNotes).toHaveCount(0)
-  await resources.getByRole('button', { name: 'Descanso', exact: true }).click()
+  await resources.getByRole('button', { name: 'Descansar', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Confirmar Descanso' })).toBeDisabled()
   await page.reload()
   await expect(resources.locator('#play-hp-value')).toHaveText('0 / 0')
@@ -826,7 +828,7 @@ test('ativa e encerra Fúria no cabeçalho de Habilidades e atualiza os ataques'
   const header = traits.locator('.section-heading')
   const rage = header.getByRole('button', { name: 'Entrar em Fúria', exact: true })
   const endRage = header.getByRole('button', { name: 'Em Fúria', exact: true })
-  const breath = header.getByRole('button', { name: 'Preparar sopro', exact: true })
+  const breath = page.locator('#combate').getByRole('button', { name: 'Preparar sopro', exact: true })
   const eye = header.getByRole('button', { name: 'Gerenciar habilidades' })
   const conditions = page.locator('#estados-jogo')
   const attacks = page.locator('#combate')
@@ -843,10 +845,10 @@ test('ativa e encerra Fúria no cabeçalho de Habilidades e atualiza os ataques'
   const inactiveBackground = await rage.evaluate((button) => getComputedStyle(button).backgroundColor)
   await expect.poll(async () => {
     const [rageButton, breathButton, eyeButton] = await Promise.all([rage.boundingBox(), breath.boundingBox(), eye.boundingBox()])
-    return !!rageButton && !!breathButton && !!eyeButton && rageButton.x + rageButton.width <= breathButton.x &&
-      breathButton.x + breathButton.width <= eyeButton.x && eyeButton.x + eyeButton.width <= 320 &&
-      Math.abs(rageButton.y + rageButton.height / 2 - breathButton.y - breathButton.height / 2) < 1 &&
-      Math.abs(breathButton.y + breathButton.height / 2 - eyeButton.y - eyeButton.height / 2) < 1
+    return !!rageButton && !!breathButton && !!eyeButton && rageButton.x + rageButton.width <= eyeButton.x &&
+      breathButton.x + breathButton.width <= 320 && eyeButton.x + eyeButton.width <= 320 &&
+      breathButton.y !== rageButton.y &&
+      Math.abs(rageButton.y + rageButton.height / 2 - eyeButton.y - eyeButton.height / 2) < 1
   }).toBe(true)
   const rules = traits.locator('details').filter({ has: page.getByText('Fúria', { exact: true }) })
   await rules.locator('summary').click()
@@ -967,8 +969,8 @@ test('Inconsciente encerra Fúria e bloqueia Sopro sem alargar a falha automáti
   const traits = page.getByRole('region', { name: 'Habilidades', exact: true })
   const rage = traits.getByRole('button', { name: 'Entrar em Fúria' })
   const endRage = traits.getByRole('button', { name: 'Em Fúria', exact: true })
-  const prepare = traits.getByRole('button', { name: 'Preparar sopro' })
-  const exhale = traits.getByRole('button', { name: 'Sopro Preparado' })
+  const prepare = page.locator('#combate').getByRole('button', { name: 'Preparar sopro' })
+  const exhale = page.locator('#combate').getByRole('button', { name: 'Sopro Preparado' })
   const states = page.locator('#estados-jogo')
   const addStates = states.getByRole('button', { name: 'Adicionar estados' })
   const picker = page.getByRole('dialog')

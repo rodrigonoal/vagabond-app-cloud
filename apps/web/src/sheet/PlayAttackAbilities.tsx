@@ -112,7 +112,7 @@ export function PlayDragonBreathButton({ tracking, onChange, clear = false, disa
   if (clear) return prepared && <button type="button" className="text-button" onClick={() => record(false)}>
     {t('Limpar preparo', 'Clear preparation')}
   </button>
-  return <button type="button" className="play-calculator-button play-breath-button" data-active={prepared}
+  return <button type="button" className="play-calculator-button play-breath-button" aria-pressed={prepared} data-active={prepared}
     data-tone={element ? damageTypes[elements[element]].tone : undefined}
     title={prepared ? t('Exalar sopro', 'Exhale breath') : undefined}
     aria-description={prepared ? t('Ative para exalar o sopro.', 'Activate to exhale the breath.') : undefined}

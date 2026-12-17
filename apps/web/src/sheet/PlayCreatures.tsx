@@ -159,6 +159,10 @@ function CreatureCard({ entry, profile, kind, origin, skill, onChange, onRemove,
       {armor && <div><dt>{t('Armadura', 'Armor')}</dt><dd>{armor}</dd></div>}
       {skill && <div><dt>{t('Teste', 'Check')}</dt><dd>{skill}</dd></div>}
     </dl>
+    {(origin === 'companion' || origin === 'familiar' || origin === 'summon') && <p className="quiet">
+      {t('Comandar · use uma Ação ou abra mão do Movimento.', 'Command · use an Action or skip your Move.')}
+      {origin === 'companion' && t(' Sem comando, ataca seus inimigos por instinto.', ' Without a command, it instinctively attacks your enemies.')}
+    </p>}
     {actions && <div className="play-creature-actions">{actions}</div>}
     {attacks.length > 0 && <ul className="play-creature-attacks" aria-label={t('Ataques da criatura', 'Creature attacks')}>
       {attacks.map(({ name, damage, tags, detail }) => {

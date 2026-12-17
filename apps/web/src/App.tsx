@@ -489,7 +489,7 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
   const blocked = fatigueBlocked || !!effects?.movementBlocked
   const dazed = !blocked && effects?.active.has('dazed')
   const prone = !blocked && effects?.active.has('prone')
-  const fatigueNote = play && !blocked && !prone && fatiguePreventsRush(tracking?.fatigue, sheet.features.some(({ id }) => id === 'wrath'))
+  const fatigueNote = play && !blocked && !prone && fatiguePreventsRush(tracking?.fatigue, sheet.features.some(({ id }) => id === 'wrath') || sheet.countPerk('endless-stamina') > 0)
   const { speed: trackedSpeed, saves } = trackedStatistics(sheet, tracking)
   const speed = blocked ? 0 : trackedSpeed
   const crawl = blocked ? 0 : sheet.crawl

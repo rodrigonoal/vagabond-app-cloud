@@ -496,11 +496,26 @@ export function luckAfterRest(sheet: Pick<Character, 'luck' | 'ancestry' | 'hero
   return sheet.luck + extra + Number(sheet.ancestry?.id === 'halfling')
 }
 
-export function planSheetRecovery(sheet: Character, tracking: SheetTracking | undefined, action: 'breather' | 'rest') {
+// The League resolves a full Shift. The standalone sheet only applies explicitly declared benefits.
+export type ManualRecovery = { stamina?: boolean; awake?: boolean; meal?: number; candle?: boolean; moxie?: boolean }
+export function planSheetRecovery(sheet: Character, tracking: SheetTracking | undefined, action: 'breather' | 'rest', manual?: ManualRecovery): SheetTracking | undefined {
   const { hp, maxHp, luck, fatigue, mana, maxMana } = currentResources(sheet, tracking)
   if (fatigue >= 5) return
   if (action === 'rest') {
     const restored = currentResources(sheet, { ...tracking, castingHpSpent: undefined })
+    // Tap reduces the cap until this Rest. Reaching that reduced cap alone does not remove Fatigue.
+    const full = hp !== null && hp === restored.maxHp
+    if (manual) {
+      if (hp === 0 && !(sheet.heroClass?.id === 'barbarian' && sheet.level >= 10 &&
+        sheetConditionEffects(sheet, tracking).active.has('berserk'))) return
+      const awake = manual.awake && sheet.countPerk('vigilance')
+      const counters = { ...tracking?.counters }
+      delete counters['esoteric-recall']
+      return { ...tracking, counters, castingHpSpent: undefined,
+        ...(mana !== null && maxMana !== null && mana < maxMana && { manaPotionLocked: undefined }),
+        hp: restored.maxHp ?? undefined, mana: restored.maxMana ?? undefined, luck: luckAfterRest(sheet) ?? undefined,
+        fatigue: !awake && full ? Math.max(0, fatigue - 1) : fatigue }
+    }
     const afterShift = tracking?.temporarySpells?.length ? endTemporarySpells(tracking) : { ...tracking }
     const rested = localSpellIds.reduce((next, id) => next.localSpellEffects?.[id] ? endLocalSpell(next, id) : next, afterShift)
     return { ...rested, castingHpSpent: undefined, virtuoso: undefined, weaponOils: rested.weaponOils?.filter(({ oil }) => oil.startsWith('poison-')),
@@ -508,15 +523,24 @@ export function planSheetRecovery(sheet: Character, tracking: SheetTracking | un
       ...(rested.polymorphEffect?.duration === 'round' && { wildShape: undefined, polymorphEffect: undefined }),
       ...(rested.oilRitual && { oilRitual: { ...rested.oilRitual, coated: undefined } }),
       hp: restored.maxHp ?? undefined, mana: restored.maxMana ?? undefined,
-      luck: luckAfterRest(sheet) ?? undefined, fatigue: hp !== null && hp === restored.maxHp ? Math.max(0, fatigue - 1) : fatigue }
+      luck: luckAfterRest(sheet) ?? undefined, fatigue: full ? Math.max(0, fatigue - 1) : fatigue }
   }
   const might = sheet.attributes.might
-  if (!hp || maxHp === null || might === undefined
+  const atZero = manual && ((sheet.heroClass?.id === 'pugilist' && sheet.level >= 4 && manual.moxie)
+    || (sheet.heroClass?.id === 'barbarian' && sheet.level >= 10 && sheetConditionEffects(sheet, tracking).active.has('berserk')))
+  if (hp === null || (!hp && !atZero) || maxHp === null || might === undefined
     || sheetConditionEffects(sheet, tracking, activeDruidForm(sheet, tracking)).active.has('incapacitated')) return
   const heroClass = sheet.heroClass?.id
   const gainsLuck = heroClass === 'merchant' && sheet.level >= 2 || heroClass === 'rogue' && sheet.level >= 4
     || heroClass === 'jester' && sheet.level >= 4 && luck === 0
-  return { ...tracking, hp: Math.min(maxHp, hp + might), ...(gainsLuck && luck !== null && { luck: luck + 1 }) }
+  const roll = manual?.meal ?? 0
+  if (!Number.isInteger(roll) || roll < 0 || roll > 6) return
+  const sickened = roll && sheetConditionEffects(sheet, tracking, activeDruidForm(sheet, tracking)).active.has('sickened')
+  const bonus = Math.max(0, roll - (sickened ? 2 : 0))
+  return { ...tracking,
+    ...(manual?.stamina && sheet.countPerk('endless-stamina') > 0 && { fatigue: Math.max(0, fatigue - 1) }),
+    ...(manual?.candle && { counters: { ...tracking?.counters, 'candle-restful': 1 } }),
+    hp: Math.min(maxHp, hp + might + bonus), ...(gainsLuck && luck !== null && { luck: luck + 1 }) }
 }
 
 export function spendStudiedDie(tracking: SheetTracking | undefined): SheetTracking | undefined {

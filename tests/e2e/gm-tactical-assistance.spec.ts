@@ -45,6 +45,19 @@ async function openBats(page: Page, withHeroes = false, change?: (encounter: GmE
   await expect(page.locator('.gm-grid')).toBeVisible({timeout:15_000})
 }
 
+test('Meu turno consulta o herói selecionado sem alterar o encontro', async ({page})=>{
+  await openBats(page,true)
+  await page.locator('.gm-grid [data-token="10"]').click()
+  const before=await savedGmTable(page)
+  await page.locator('.gm-turn-bar').getByRole('button',{name:'Meu turno'}).click()
+  const turn=page.getByRole('dialog',{name:'Meu turno · Iara'})
+  await expect(turn).toContainText('12 m')
+  await expect(turn).toContainText('Espada · d6')
+  await expect(turn.locator('section h3')).toHaveCount(5)
+  await page.keyboard.press('Escape')
+  expect(await savedGmTable(page)).toEqual(before)
+})
+
 test('prévia de flanqueamento não altera a posição e acompanha a confirmação', async ({ page }) => {
   await openBats(page, true)
   const grid = page.locator('.gm-grid')

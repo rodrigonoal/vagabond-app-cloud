@@ -30,7 +30,6 @@ import type { SheetProps } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { PlayVisibilityDialog } from './PlayVisibilityDialog'
 import { usePlayPanelGrip } from './PlayDesktopGrid'
-import { PlayDragonBreathButton } from './PlayAttackAbilities'
 import { PlayRageButton } from './PlayRage'
 import { PlayBeastRules } from './PlayWildShape'
 import { SpellPicker } from './SpellPicker'
@@ -107,6 +106,15 @@ export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, h
   const pickerId = useId()
   const calculator = useRef<HTMLButtonElement>(null)
   const [study, setStudy] = useState<string>()
+  const [ending,setEnding]=useState(false)
+  const [original,setOriginal]=useState<SheetTracking>()
+  const submitted=useRef(false)
+  const openStudy=(end:boolean)=>{
+    submitted.current=false
+    setOriginal(tracking)
+    if(end)setEnding(true)
+    else setStudy('')
+  }
   const [remedy, setRemedy] = useState<string>()
   const supplemental = tracking?.lastSupplementalCast
   const supplementalSpell = supplemental && spellById.get(supplemental.extra)
@@ -115,7 +123,8 @@ export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, h
   const learn = () => {
     if (!study || !available({ id: study }) || !pageMaster || !spellById.has(study)) return
     const payment = spendStudiedDie(tracking)
-    if (!payment) return
+    if (!payment || submitted.current || original!==tracking) return
+    submitted.current=true
     onTrackingChange?.({ ...payment, temporarySpells: [...payment.temporarySpells ?? [], study] })
     setStudy(undefined)
   }
@@ -124,7 +133,7 @@ export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, h
       {imbueAction}
       {hexAction}
       {pageMaster && (tracking?.counters?.study ?? 0) > 0 && <button className="play-calculator-button" type="button"
-        aria-haspopup="dialog" onClick={() => setStudy('')}><BookOpen size={16} aria-hidden="true" />
+        aria-haspopup="dialog" onClick={() => openStudy(false)}><BookOpen size={16} aria-hidden="true" />
         {t('Estudar feitiço', 'Study a spell')}
       </button>}
       {calculatorBlocker && heldEquipment && <button type="button" className="icon-action" aria-haspopup="dialog"
@@ -158,12 +167,25 @@ export function PlayMagic({ sheet, castMax, openCalculator, calculatorBlocker, h
       {t('Armas servem como Focos de Conjuração.', 'Weapons can serve as Casting Trinkets.')}
     </p>}
     {pageMaster && !!tracking?.temporarySpells?.length && <button type="button" className="text-button"
-      onClick={() => onTrackingChange?.(endTemporarySpells(tracking))}>
+      onClick={() => openStudy(true)}>
       {t('Encerrar feitiços da Jornada', 'End Shift spells')}
     </button>}
-    {study !== undefined && <PlayDialog title={t('Mestre dos Grimórios', 'Page Master')} open onClose={() => setStudy(undefined)} footer={
-      <Button variant="contained" disabled={!study} onClick={learn}>{t('Gastar 1 Dado de Estudo', 'Spend 1 Studied Die')}</Button>
-    }>
+    {ending&&tracking&&<PlayDialog title={t('Encerrar feitiços da Jornada','End Shift spells')} open onClose={()=>setEnding(false)} footer={<>
+      <Button onClick={()=>setEnding(false)}>{t('Cancelar','Cancel')}</Button>
+      <Button variant="contained" disabled={original!==tracking} onClick={()=>{
+        if(submitted.current||original!==tracking)return
+        submitted.current=true
+        onTrackingChange?.(endTemporarySpells(tracking))
+        setEnding(false)
+      }}>{t('Confirmar','Confirm')}</Button>
+    </>}>
+      <p>{t('Remover os feitiços temporários e seus efeitos de Foco','Remove temporary spells and their Focus effects')} · {sheet.spells.filter(row=>row.temporary).map(({entry})=>displayName(language,entry)).join(', ')}</p>
+    </PlayDialog>}
+    {study !== undefined && <PlayDialog title={t('Mestre dos Grimórios', 'Page Master')} open onClose={() => setStudy(undefined)} footer={<>
+      <Button onClick={() => setStudy(undefined)}>{t('Cancelar','Cancel')}</Button>
+      <Button variant="contained" disabled={!study||original!==tracking} onClick={learn}>{t('Gastar 1 Dado de Estudo', 'Spend 1 Studied Die')}</Button>
+    </>}>
+      <p>{t('Dados de Estudo','Studied Dice')} · {tracking?.counters?.study} → {(tracking?.counters?.study??1)-1} · {t('Encerre manualmente ao fim da Jornada.','Clear manually at the end of the Shift.')}</p>
       <SpellPicker id={pickerId} label={t('Feitiço para esta Jornada', 'Spell for this Shift')} value={study}
         available={available} canRoll={() => false} onChange={setStudy} />
     </PlayDialog>}
@@ -256,7 +278,6 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
   const canRage = change && sheet.heroClass?.id === 'barbarian'
   const canGrab = change && !shape && sheet.countPerk('bully') > 0
   const grabbed = sheet.gear.organicMaul
-  const canBreathe = change && sheet.natural
   const canTransmute = change && sheet.features.some(({ id }) => id === 'gold-sink')
   const companionAction = registerCompanion && sheet.countPerk(creaturePerks.companion) > 0
   const english = language === 'en'
@@ -314,7 +335,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
   const hiddenCount = rows.filter(({ hidden }) => hidden).length
   const manageLabel = t('Gerenciar habilidades', 'Manage perks')
   return entries.length > 0 && <Section id="habilidades-jogo" title={t('Habilidades', 'Perks')}
-    lead={(canRage || canBreathe || canTransmute || change || hiddenCount > 0 || companionAction || action) && <span className="play-heading-actions">
+    lead={(canRage || canTransmute || change || hiddenCount > 0 || companionAction || action) && <span className="play-heading-actions">
       {canGrab && <button type="button" className="play-calculator-button play-grab-button" data-active={grabbed}
         disabled={incapacitated}
         title={grabbed ? undefined : t('Registre um Agarrão bem-sucedido contra um Ser do seu tamanho ou menor.',
@@ -325,8 +346,6 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
         <BicepsFlexed size={16} aria-hidden="true" />{grabbed ? t('Largar Inimigo', 'Release Enemy') : t('Agarrar Inimigo', 'Grab Enemy')}
       </button>}
       {canRage && <PlayRageButton state={state} sheet={sheet} change={change} disabled={incapacitated} />}
-      {canBreathe && <PlayDragonBreathButton tracking={state.tracking} disabled={incapacitated} element={sheet.draconicElement}
-        onChange={(tracking) => change({ tracking })} />}
       {canTransmute && <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => {
         setTransmuted('')
         setTransmuting(true)

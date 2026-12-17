@@ -75,9 +75,10 @@ for (const width of [1440, 390]) {
       await expect(equipment.getByRole('checkbox', { name: 'Equipar · Foco · Mão direita' })).toBeChecked()
       await equipment.getByRole('button', { name: 'Fechar' }).click()
 
-      await page.getByRole('button', { name: 'Pausa', exact: true }).click()
-      const breather = page.getByRole('dialog', { name: 'Pausa' })
-      await expect(breather).toContainText('Uma vez por Jornada')
+      await page.getByRole('button', { name: 'Descansar', exact: true }).click()
+      await page.getByRole('button', { name: 'Tomar fôlego' }).click()
+      const breather = page.getByRole('dialog', { name: 'Descanso' })
+      await expect(breather).toContainText('Uma vez a cada 6 horas')
       await expect(breather.getByRole('definition')).toHaveText('3 → 4')
       await page.screenshot({ path: testInfo.outputPath('recovery.png'), animations: 'disabled' })
       await breather.getByRole('button', { name: 'Fechar' }).click()

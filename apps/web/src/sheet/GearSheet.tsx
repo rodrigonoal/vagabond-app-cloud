@@ -1,3 +1,4 @@
+import { PlayTurn } from './TurnReference'
 import { ItemUse } from './ItemUse'
 import { alchemicalWeapon } from '@vagabond/domain/gear'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -266,7 +267,6 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const breathMarker = breathElement && { ...damageTypes[breathElement], label: `${t('Dano', 'Damage')}: ${t(breathElement, damageTypes[breathElement].name)}` }
   // In Play the breath can only be rolled once prepared; rolling it spends the preparation.
   const breathPrepared = Boolean(tracking?.counters?.['dragon-breath'])
-  const breathLocked = Boolean(play && onTrackingChange && !breathPrepared)
   const latestTracking = useRef(tracking)
   useEffect(() => { latestTracking.current = tracking }, [tracking])
   const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && (() => {
@@ -283,6 +283,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const { gear } = sheet
   const effects = play ? sheetConditionEffects(sheet, tracking, shape) : undefined
   const conditions = effects?.active
+  const breathLocked = Boolean(play && onTrackingChange && (!breathPrepared || conditions?.has('incapacitated')))
   const raging = play && sheet.heroClass?.id === 'barbarian' && conditions?.has('berserk') && !conditions.has('incapacitated')
   const markedTarget = play && sheet.features.some(({ id }) => id === 'hunters-mark')
     ? tracking?.details?.['hunters-mark'] : undefined
@@ -552,7 +553,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         </li>
       })}
       {naturalName && (visible('natural-breath') || breathPrepared) && <li className="play-breath-attack" data-locked={breathLocked || undefined}
-        aria-description={breathLocked ? t('Prepare o sopro em Habilidades para usá-lo.', 'Prepare the breath in Perks to use it.') : undefined}>
+        aria-description={breathLocked && !breathPrepared ? t('Prepare o sopro com uma Ação.', 'Prepare the breath with an Action.') : undefined}>
         <h3><span className="marked-title play-breath-title">
           {breathMarker && <RuleMarkers markers={[breathMarker]} full />}
           <RollTrigger roll={play && !breathLocked && rollLabel(naturalName)} onRoll={rollBreath}><span>{naturalName}</span></RollTrigger>
@@ -563,7 +564,9 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           onRoll={rollBreath}>{breathCheck}</RollTrigger></div>
         {onTrackingChange && expandAttack('natural-breath', naturalName)}
         <p className="play-attack-tags">{breathRange}
-          {breathLocked && <span className="play-breath-status">{t(' · Sopro por preparar', ' · Breath unprepared')}</span>}
+          {onTrackingChange && <> · {t('Draconato','Draken')} · {breathPrepared?t('Turno posterior da mesma Cena · Ação ou abrir mão do Movimento','Later Turn this Scene · Action or skip Move'):t('Ação','Action')}
+            <PlayDragonBreathButton tracking={tracking} onChange={onTrackingChange} element={sheet.draconicElement} disabled={conditions?.has('incapacitated')} />
+          </>}
         </p>
         {onTrackingChange && <div className="play-attack-details" id={detailsId('natural-breath')} hidden={!expanded.includes('natural-breath')}>
           <p>{t('Use uma Ação para preparar. Para exalar num turno posterior da mesma Cena, use sua Ação ou abra mão do Movimento.',
@@ -630,7 +633,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
     </div>}
   </>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')}
-    lead={shape ? displayName(language, shape) : ownLead} active={raging}>
+    lead={play ? <span className="play-heading-actions"><PlayTurn sheet={sheet} state={state} shape={shape}/>{shape ? displayName(language, shape) : ownLead}</span> : ownLead} active={raging}>
     {changeHands && onEquipmentChange && <PlayHandEquipment state={state} sheet={sheet} change={onEquipmentChange}
       close={() => setChangeHands(false)} />}
     {conditions?.has('incapacitated') ? <p className="quiet play-attack-tags">

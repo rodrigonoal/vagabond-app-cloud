@@ -419,14 +419,15 @@ const combat = (value: unknown) => record(value) &&
     optional(w.spell,v=>text(v,128))&&optional(w.recall,v=>v==='automatic'||v==='willed'))) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
-    (item.range === null || distance(item.range)) && [item.thrown, item.cone, item.cleave].every((flag) => optional(flag, (flag) => flag === true)) &&
+    (item.range === null || distance(item.range)) && [item.thrown, item.cone, item.cleave, item.grapple].every((flag) => optional(flag, (flag) => flag === true)) &&
     optional(item.weapon,k=>text(k,256)) && optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
     optional(item.metal, v => text(v, 120)) && optional(item.relic, bool) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
     optional(item.notes, bilingualNotes) && text(item.damage)) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
   optional(value.castMax, integer) && optional(value.spellBonus, signed) &&
-  optional(value.handsReady, bool) && optional(value.instrument, bool) &&
+  optional(value.might, integer) && optional(value.studiedDice, count => integer(count, 0, Number.MAX_SAFE_INTEGER)) &&
+  optional(value.breathPrepared, bool) && optional(value.handsReady, bool) && optional(value.instrument, bool) &&
   optional(value.heldLights, a=>Array.isArray(a)&&a.length<=6&&a.every(l=>record(l)&&isLightId(l.id)&&['left','right','gear'].some(s=>s===l.slot))) &&
   optional(value.loadout, (slots) => record(slots) && Object.entries(slots).every(([key, item]) =>
     ['left', 'right', 'armor', 'clothing', 'backpack'].includes(key) && optional(item, name => text(name, 256)))) &&

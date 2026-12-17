@@ -575,23 +575,48 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-breath-button[data-tone='shock'] { --play-action-tone: var(--markerShock); }
 .play-calculator-button:not([data-active='true'], :disabled) > svg { color: var(--play-action-tone, currentColor); }
 .play-magic-calculator:disabled,
-.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-focus-button, .play-mark-button, .play-grab-button):disabled {
+:is(.play-heading-actions,.play-breath-attack) :is(.play-rage-button, .play-breath-button, .play-focus-button, .play-mark-button, .play-grab-button):disabled {
   background: var(--recess); border-style: dashed; color: var(--muted); opacity: .65; cursor: not-allowed;
 }
-.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:not(:disabled) {
+:is(.play-heading-actions,.play-breath-attack) :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:not(:disabled) {
   background: var(--play-action-tone, var(--action));
   border-color: var(--play-action-tone, var(--action));
   color: var(--paper);
 }
-.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:hover:not(:disabled) {
+:is(.play-heading-actions,.play-breath-attack) :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:hover:not(:disabled) {
   background: color-mix(in srgb, var(--play-action-tone, var(--action)) 92%, var(--paper));
 }
 .play-heading-actions { display: flex; align-items: center; gap: .35rem; }
 .play-heading-actions { flex-wrap: wrap; justify-content: flex-end; }
-#recursos-jogo > .section-heading:has(.play-recovery-actions) { flex-wrap: wrap; }
-#recursos-jogo > .section-heading > span:has(.play-recovery-actions) { max-width: 100%; margin-inline-start: auto; }
-.play-recovery-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; }
+.play-recovery-actions, .activity-modes {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem;
+}
+.play-recovery-actions {
+  margin-block-start: .55rem; padding-block-start: .55rem; border-top: 1px solid var(--border);
+}
 .play-recovery-actions > button { justify-content: center; text-align: center; }
+.activity-modes { margin-bottom: .85rem; padding: .2rem; background: var(--recess); border-radius: .5rem; }
+.activity-modes button {
+  min-height: 2.75rem; background: transparent; color: var(--ink); font-weight: 650;
+  border: 1px solid transparent; border-radius: .35rem; padding: .3rem; overflow-wrap: anywhere;
+}
+.activity-modes button[aria-pressed=true] { border-color: var(--accent); background: var(--paper); color: var(--accent); }
+.play-activity .MuiDialogContent-root > label, .play-activity details label {
+  display: flex; gap: .6rem; align-items: center; min-height: 2.75rem;
+}
+.play-activity input[type=checkbox] { width: 1.15rem; height: 1.15rem; flex-shrink: 0; accent-color: var(--accent); }
+.play-activity select { padding: .45rem; color: var(--ink); background: var(--paper); }
+.play-activity .MuiDialogContent-root, .turn-reference .MuiDialogContent-root { overflow-wrap: anywhere; }
+.play-activity .field { margin-block: .75rem; min-width: 0; }
+.play-activity summary, .turn-reference summary { cursor: pointer; padding: .7rem 0; }
+.turn-reference h3 { font: 650 1.15rem var(--serif); margin: 1.1rem 0 .45rem; color: var(--accent); }
+.turn-reference section > small { display: block; color: var(--muted); margin-block: .4rem; }
+.turn-reference section details { border-top: 1px solid var(--border); }
+.turn-reference summary strong { color: var(--accent); margin-inline-start: .35rem; font-size: .9em; }
+.turn-reference details p { margin: 0 0 .8rem; white-space: pre-line; }
+.turn-reference-button { display: inline-flex; gap: .3rem; align-items: center; white-space: nowrap; }
+#combate > .section-heading:has(.turn-reference-button) { flex-wrap: wrap; }
+#combate > .section-heading > span:has(.turn-reference-button) { max-width: 100%; margin-inline-start: auto; }
 #magia-jogo .section-heading > span,
 #habilidades-jogo .section-heading > span:has(.play-rage-button) { max-width: none; }
 #habilidades-jogo .section-heading:has(.play-rage-button, .play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
@@ -811,14 +836,8 @@ button.play-attack-sneak { min-height: 1.5rem; padding-inline: .35rem; }
 :is(.play-attack-roll, button.play-attack-sneak):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: .2rem; }
 
 
-/* Dragon breath stays visible but inert until it is prepared in Perks. */
-.play-breath-attack[data-locked] { opacity: .5; }
-.play-breath-status { display: none; }
-.play-board[data-layout='mobile'] .play-breath-attack[data-locked] {
-  opacity: 1;
-  background: var(--recess);
-}
-.play-board[data-layout='mobile'] .play-breath-status { display: inline; }
+.play-breath-attack[data-locked] { background: var(--recess); }
+.play-breath-attack .play-breath-button { margin-inline-start: auto; }
 .play-guide-sections .MuiDialogContent-root > details { margin-block: .35rem; }
 .play-guide-sections .guide-text { gap: 0; padding-block: 0 .55rem; }
 .play-guide-sections .guide-text > .reference-source { margin: .45rem .5rem 0; }
