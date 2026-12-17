@@ -366,7 +366,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     }} onLostPointerCapture={() => { pan.current = undefined }}>
     <div className="gm-public-stage" data-diorama data-surroundings={surroundings}
       style={{paddingInline:20+cell*gutter,paddingTop:20+cell*clearance, paddingBottom:48+cell*.4}}>
-      <section ref={map} className="gm-public-map gm-grid" data-surface={scene.surface}
+      <section ref={map} className="gm-public-map gm-grid" data-light-level={scene.lighting?.level} data-surface={scene.surface}
         data-diorama data-grid={hex?'hex':'square'} data-dense={cell<34}
         data-grid-hidden={true} data-show-relief-grid={visible||undefined} data-has-underlay={!!scene.background} onClick={(event) => {
         if (!inspectMode) return

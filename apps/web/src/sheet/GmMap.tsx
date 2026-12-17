@@ -1270,7 +1270,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       aria-label={hex ? t('Grade de Jornada', 'Travel grid') : t('Grade de combate', 'Combat grid')} tabIndex={0}
       onScroll={reportCamera} onKeyDown={(event) => { if (tool === 'pan' && event.target === event.currentTarget) panByKey(event) }}
       onPointerDown={beginPan} onPointerMove={updatePan} onLostPointerCapture={finishPan}>
-      <div className="gm-grid" ref={grid} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}
+      <div className="gm-grid" ref={grid} data-light-level={lighting?.level} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}
         data-grid-hidden={gridStyle?.visible === false} data-diorama={diorama || undefined}
         data-guides={diorama && (targeting || rangeCells?.length || movementCells?.length || placement || moving || tool !== 'move' && tool !== 'pan') ? true : undefined}
         data-surface={!hex && !encounter.underlay ? encounter.surface : undefined}

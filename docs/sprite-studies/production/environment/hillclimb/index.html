@@ -14,12 +14,13 @@ video,img{width:100%;display:block;border-radius:6px}video{margin-top:.75rem;max
 </style>
 <small>VAGABOND CODEX &nbsp; / &nbsp; GM DESK</small>
 <h1>Diorama review</h1>
-<nav><a href="structure/compositions/index.html">Compare four layouts</a><a href="elevation/index.html">Inspect elevation</a><a href="#motion">Watch gameplay</a><a href="review.md">Scoring</a><a href="performance.md">Performance</a></nav>
+<nav><a href="../../combat/vfx/index.html">Illustrated combat</a><a href="structure/compositions/index.html">Compare four layouts</a><a href="elevation/index.html">Inspect elevation</a><a href="#motion">Watch gameplay</a><a href="review.md">Scoring</a><a href="performance.md">Performance</a></nav>
 <h2>Environment atlas</h2>
 <section><select id="album" aria-label="Comparison sheet"></select><a id="open" href="windows-0.jpg">Full resolution</a></section>
 <p id="guide"></p>
 <div id="art"><img id="image" alt="GM and player views of four encounters"></div>
 <h2 id="motion">Gameplay recordings</h2>
+<p>These recordings document the earlier environment pass. The <a href="../../combat/vfx/index.html">combat gallery</a> shows the current effects.</p>
 <section><select id="clip" aria-label="Scenario"></select><select id="trial" aria-label="Recording"></select></section>
 <p id="caption"></p>
 <video controls playsinline preload="metadata"></video>
@@ -39,6 +40,7 @@ for(const [file,title,hint] of [
 ['additions.png','Stone and cut faces','Rock field, overhangs and material faces.'],
 ['structure/compositions/structural-plates.png','Architecture','Installed masonry, shrine and deck paintings.'],
 ['living/hands.jpg','Equipment','Before, release and recovery state. Read down for torch, dual wielding, returning dagger and bow.'],
+['living/wave-comparison.jpg','Area effects · earlier trials','Original on the left, revised on the right. Fire, frost, acid, lightning and wall. The gold targeting guide stays visible after the first cast.'],
 ['living/fields.jpg','Spatial effects','Empty fire, frost cone, acid pulse, lightning line and wall, then immunity.']])albums.push([file,title,hint])
 for(let i=0;i<80;i+=8)albums.push(['compare-hill-before-'+i+'.jpg','Catalog · '+(i+1)+'–'+Math.min(75,i+8),'Read each pair from left to right, original and revised at seed 32.'])
 albums.push(['compare-hill-check-0.jpg','Additional material tests','Original and revised at seed 32.'])
@@ -53,7 +55,7 @@ const clips=[
 ['Dual wielding','The fire dagger leaves, frost stays. Reconnection, undo and ending one spell follow.','dual'],
 ['Return','A bound dagger reverses after contact.','return','return-a','return-c'],
 ['Bow','The bow stays equipped.','bow'],
-['Empty fire and occupied areas','Five shapes on a 23-participant board.','sphere','area-a','area-c'],
+['Empty fire and occupied areas','Five shapes on a 23-participant board.','sphere','area-a','area-c','square-wave'],
 ['GM controls','The same trial from the desk.','area-desk'],
 ['Aura, immunity and swimming','A pulse travels with the caster. Watch the fire elemental, then the harpy and eel.','pulse','swim-a','swim-c'],
 ['Hit responses','Nine damage types followed by six outcomes.','hit-b','hit-a','hit-c','../combat-before'],

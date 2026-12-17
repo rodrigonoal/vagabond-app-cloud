@@ -1,5 +1,7 @@
 # Living dioramas
 
+> The area and impact examples here document earlier trials. [Review the illustrated replacement](../../../combat/vfx/index.html) with the same combat and targeting rules.
+
 [Play the comparisons](../index.html#motion) · [Equipment sequence](hands.jpg) · [Area sequence](fields.jpg) · [GM controls](area-desk.webm) · [Player window](sphere.webm)
 
 ## Run an effect
@@ -8,7 +10,11 @@ On a square GM map, choose an area tool and place its origin. Give a cone or lin
 
 An active action with an area also has playback in its inspector. The range tool supplies the cell list. The presentation computes its own coverage with the disclosed geometry, so private cover cannot leave a revealing hole. A hidden caster cancels an attributed public effect. The message carries a scene revision and increasing sequence number. It contains no spellbook, inventory, rolled values or participant names. A fresh connection receives current state without replaying prior impacts.
 
-The field expands on one clipped canvas at up to 30 updates per second, then fades through browser animation. The maximum canvas dimension is 640 pixels. Each affected cell receives the projected height of its floor. Directional waves travel down the selected axis. A wall also has a connected crest. Target feedback is separate, so the immune elemental in [the paired action](pulse.webm) keeps its barred ring inside the fire. A moving source carries the brief aura along the committed route. Its footprint is sampled at cast time. The pulse does not retarget during the fade. Touch uses a compact hit and remote materializes at the target. Frost and acid leave a short static trace. No effect adds mechanical illumination or changes vision, movement or targeting.
+## Archived area trials
+
+[Compare the edges side by side](wave-comparison.jpg) or watch [the earlier cast](square-wave.webm) and [the new cast](sphere.webm). The optional gold guide shows targeting. The same list of affected squares still controls resolution.
+
+Each affected cell contributes a soft patch at the projected height of its floor. Neighbors merge into a single rolling wave. An omitted center on level ground receives no contribution from adjacent patches. Flame tips and sparks can drift over the edges, and chilled ground and acid break into fading streaks. These are visual cues only. The animation uses a canvas of at most 384 pixels on its longest side, with fewer samples at phone fit. It updates roughly 30 times per second through the crest and early decay, then the browser completes the fade. Directional waves travel down the selected axis. A wall also has a connected crest. Target feedback is separate, so the immune elemental in [the paired action](pulse.webm) keeps its barred ring inside the fire. A moving source carries the brief aura along the committed route. Its footprint is sampled at cast time. The pulse does not retarget during the fade. Touch uses a compact hit and remote materializes at the target. Frost and acid leave a short static trace. No effect adds mechanical illumination or changes vision, movement or targeting.
 
 ## Weapons
 
@@ -37,7 +43,7 @@ All 60 spell IDs are grouped by their printed damage base. These are rendering c
 
 ## Timing decisions
 
-The recordings run at their captured speed. A, B and C use 0.76, 1 and 1.26 times the proposed durations in separate runs. B is installed. No camera movement, attack poses or audio were added.
+The recordings run at their captured speed. A, B and C use 0.76, 1 and 1.26 times the proposed durations in separate runs. B is installed. The area and aura recordings for B show the revised edge treatment. A and C preserve the earlier timing trials. No camera movement, attack poses or audio were added.
 
 | Family | Short | Selected | Long | Decision |
 |---|---|---|---|---|
