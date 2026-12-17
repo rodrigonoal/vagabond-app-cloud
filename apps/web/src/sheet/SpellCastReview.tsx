@@ -19,7 +19,7 @@ import type { PolymorphEffect } from '@vagabond/domain/player-creatures'
 import { SpellPicker } from './SpellPicker'
 import { CreaturePicker } from './CreaturePicker'
 import { RaisedCreaturePicker } from './PlayCreatures'
-import { damageDicePool } from '@vagabond/domain/quick-roll'
+import { spellDamageDicePool } from '@vagabond/domain/quick-roll'
 import { QuickDiceRoller } from './QuickDiceRoller'
 
 export type CastReviewView = 'review' | 'form' | 'creatures' | 'extra'
@@ -104,8 +104,7 @@ export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, charge
     }}>{t('Confirmar resultado', 'Confirm result')}</Button>, footer)}
     {(dice !== 'skipped' || missileEffect && damageDice) && <div className="casting-review-roller">
       <QuickDiceRoller account={account} heroId={heroId}
-        embedded={{ initialPool: missileEffect && damageDice ? damageDicePool({ base: damageDice.sides, die: true,
-          count: damageDice.count, bonus: damageDice.bonus, explosionFrom: damageDice.explodesOnOne ? 1 : undefined }) : [{ sides: 20, count: 1 }],
+        embedded={{ initialPool: missileEffect && damageDice ? spellDamageDicePool(damageDice) : [{ sides: 20, count: 1 }],
           onRollState: (rolling) => {
           if (missileEffect) return
           setDice(rolling ? 'rolling' : 'rolled')

@@ -17,8 +17,10 @@ export function DiceResults({ result }: { result: QuickDiceResult; showCount?: b
     const edgeFace = edge?.faces[index]
     const die = <span className="quick-dice-chip" data-sides={sides} key={`${group}-${index}`}>
       <span className="quick-dice-result-die">
-        {sides === 66 ? chain.join('') : chain.map((face, link) => link === 0 ? face :
-          <span className="quick-dice-result-explosion" key={link}>{' → '}{face}</span>)}
+        {sides === 66 ? chain.join('') : chain.length === 1 ? chain[0] : <>
+          <span className="quick-dice-result-explosion">{chain.join(' + ')}</span>
+          {' = '}{chain.reduce((sum, face) => sum + face, 0)}
+        </>}
       </span>
       <small>{countdown ? 'Cd' : 'd'}{sides}</small>
     </span>

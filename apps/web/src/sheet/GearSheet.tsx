@@ -40,7 +40,7 @@ import { CardDeck, packIdentityMarker, usePackMarkers, weaponArchetype } from '.
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import { RollTrigger } from './RollTrigger'
 import { openQuickDice } from './QuickDiceRoller'
-import { attackDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
+import { attackDicePool, spellDamageDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { formatDistance } from '@vagabond/domain/distance'
 import { continualImbueFeature, PlayDragonBreathButton } from './PlayAttackAbilities'
@@ -333,9 +333,10 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const castDamageSides = spellDamageSides(sheet)
   const castDamage = `d${castDamageSides}${gear.relicSpellDamage ? ` + ${gear.relicSpellDamage}` : ''}`
   const castDice = (damage?: string) => {
-    if (!damage || !gear.relicSpellDamage) return attackDicePool(damage ?? '')
-    const pool = structuredAttackPool({ base: castDamageSides, die: true, bonus: gear.relicSpellDamage })
-    if (spellDamageExplodesOnOne(sheet)) pool[0].explosion = { from: 1, to: 1 }
+    const pool = damage ? spellDamageDicePool({ sides: castDamageSides, bonus: gear.relicSpellDamage, explodesOnOne: explosiveDamage }) : []
+    // The shortcut shows individual dice unless a relic adds a damage modifier.
+    if (pool.length && !gear.relicSpellDamage) delete pool[0].damage
+    pool.push({ sides: 20, count: 1 })
     return pool
   }
   const classDamage = sheet.spells.some(({ entry, casts }) => entry.damageBase && casts.some(({ id }) => id === classCastingSkill))

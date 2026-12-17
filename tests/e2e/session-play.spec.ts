@@ -1732,6 +1732,22 @@ test('mostra o dano explosivo também na Conjuração ancestral com outra períc
   await expect(casting.locator('.play-attack-tags')).toHaveText([
     'Dados de dano explodem no 1', 'Dados de dano explodem no 1',
   ])
+  const roller = page.getByRole('dialog', { name: 'Rolar dados', exact: true })
+  for (const target of [casting.first().getByRole('heading'), casting.last().locator('.play-attack-damage strong')]) {
+    await target.click()
+    await expect(roller.getByLabel('Dado explosivo d6', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(roller.getByRole('button', { name: 'Ajustar explosão d6: 1', exact: true })).toBeVisible()
+    await expect(roller.getByLabel('Dado explosivo d20', { exact: true })).toHaveAttribute('aria-pressed', 'false')
+    await roller.getByRole('button', { name: 'Aumentar quantidade de d6' }).click()
+    await page.evaluate(() => {
+      const draws = [0, 0, 0.92, 0, 0.46, 0.6]
+      Math.random = () => draws.shift() ?? 0.5
+    })
+    await roller.getByRole('button', { name: 'Rolar dados', exact: true }).click()
+    await expect(roller.locator('.quick-dice-result-die')).toHaveText(['13', '1 + 1 + 6 = 8', '1 + 3 = 4'])
+    await expect(roller.locator('.quick-dice-chip[data-total]')).toHaveCount(0)
+    await roller.getByRole('button', { name: 'Fechar rolador' }).click()
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 

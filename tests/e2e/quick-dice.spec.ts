@@ -18,7 +18,9 @@ test('consulta e filtra rolagens só por Ação explícita e expira resultados s
     return route.fulfill({ json: {
       asOf, next: null, players: [{ id: player, name: 'dona-da-ficha' }], heroes: [{ id: hero, name: 'Lyria' }],
       entries: [{ id: hero, userId: player, username: 'dona-da-ficha', heroId: hero, heroName: 'Lyria',
-        createdAt: '2026-12-06T18:00:02Z', result: { groups: [{ sides: 20, dice: [[7], [18]] }], capped: false } }],
+        createdAt: '2026-12-06T18:00:02Z', result: { groups: [
+          { sides: 20, dice: [[7], [18]] }, { sides: 6, dice: [[6, 6, 2], [6, 3]] }, { sides: 66, dice: [[4, 5]] },
+        ], capped: false } }],
     } })
   })
   await page.goto('/#gm')
@@ -33,14 +35,16 @@ test('consulta e filtra rolagens só por Ação explícita e expira resultados s
   expect(requests).toEqual([])
   await toggle.click()
   await expect(panel.getByRole('listitem')).toContainText('Lyria')
-  await expect(panel.locator('.quick-dice-result-die')).toHaveText(['7', '18'])
+  const faces = ['7', '18', '6 + 6 + 2 = 14', '6 + 3 = 9', '45']
+  await expect(panel.locator('.quick-dice-result-die')).toHaveText(faces)
+  await expect(panel.locator('.quick-dice-chip[data-total]')).toHaveCount(0)
   const filter = panel.getByRole('combobox', { name: 'Filtrar rolagens' })
   await selectChoice(filter, 'hero:' + hero)
   await expect.poll(() => requests).toEqual(['', 'hero=' + hero])
   await panel.getByRole('button', { name: 'Atualizar rolagens' }).click()
   await expect(panel.getByRole('status')).toContainText('Falha ao atualizar')
   await expectChoice(filter, 'hero:' + hero)
-  await expect(panel.locator('.quick-dice-result-die')).toHaveText(['7', '18'])
+  await expect(panel.locator('.quick-dice-result-die')).toHaveText(faces)
   await page.clock.fastForward(2500)
   await expect(panel.getByRole('listitem')).toHaveCount(0)
   await toggle.click()
@@ -140,8 +144,13 @@ test.describe('rolador no celular', () => {
     await expectChoice(start, '8')
     await selectChoice(start, '6')
     await expectChoice(end, '8')
+    await page.evaluate(() => {
+      const draws = [0.7, 0.94, 0.25, 0.5]
+      Math.random = () => draws.shift() ?? 0
+    })
     await panel.getByRole('button', { name: 'Rolar dados', exact: true }).tap()
-    await expect(panel.locator('.quick-dice-chip[data-sides="8"] .quick-dice-result-die')).not.toBeEmpty()
+    await expect(panel.locator('.quick-dice-result-die')).toHaveText(['11', '6 + 8 + 3 = 17'])
+    await expect(panel.locator('.quick-dice-chip[data-total]')).toHaveCount(0)
     await expect(panel).toBeInViewport({ ratio: 1 })
     await expect(launcher).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
