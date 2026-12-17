@@ -38,6 +38,14 @@ Pixi samples the existing accepted route clock for the figure, hand masks, conta
 
 Chromium verified a drag stayed private until release, both torch bearers moved out and back, the player animated and settled, one actor walked 11 legal steps to a table aperture, and the player followed zoom from 1388.81 to 1745 px board width. The final canvas origin matched the viewport to within two pixels. Playback was 18.72 s at 1440 × 960. 23 projection, route and presentation tests and eight legacy Playwright cases passed. Moving floor illumination still needs interpolation. Drag and label controls remain accessible HTML.
 
+## M5 environmental lighting
+
+[Light and door pairs](lights.jpg) · [Measurements](lighting.json) · [Moving torch bearers](native/travel.webm). Seed 32, --lights, first legacy then native, followed by `node scripts/battlefield/compare.mjs --lights`. The two columns show matching player views in daylight, penumbra, darkness, then with the entrance open and closed. All doors and light levels were changed from the GM controls.
+
+A native WebGL mesh blends premultiplied samples before applying the field to the floor. A single step reuses the previous and current cached fields. Longer trips use at most six interpolation intervals. This preserves static occlusion and elevation at the endpoints and avoids a new image upload per display frame. The existing optical field, ray visibility, colored sources, reflective material response and directional cast functions are shared. Tactical light coverage stays authoritative in the domain.
+
+The three levels and the door cycle produced four unique field builds and four simultaneous sources. Sampled resident texture size after the sequence was 1,927,268 bytes, excluding renderer targets, drivers and decoded CPU images. The mean RGB channel differences were 3.18–4.05. 32 focused tests, TypeScript, both window paths and another movement recording passed. Interpolated casts still use the destination orientation. Simultaneous trips use one clock for the field, so staggered starts can diverge from hand positions. Ice receivers remain for M9.
+
 ## Next
 
-M5–7 cover lighting, materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.
+M6–7 cover materials and combat, M8–11 the environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open. The final player mean channel deltas ranged from 3.48 to 4.00 on the 0–255 scale.

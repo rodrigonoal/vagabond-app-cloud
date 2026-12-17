@@ -1,0 +1,116 @@
+import { Mesh, MeshGeometry, Shader, Texture } from 'pixi.js'
+import { floorLightKey, type Film } from '../sheet/gm-light-film'
+import { sampleRoute, type Trip } from './motion'
+import type { Textures } from './textures'
+import { renderLight } from './lighting'
+
+// The sampled light film has independent, premultiplied RGBA. Cross-fade it
+// before blending over the painted floor to avoid double darkening.
+const vertex=`
+  in vec2 aPosition;
+  in vec2 aUV;
+  out vec2 vUV;
+  uniform mat3 uProjectionMatrix;
+  uniform mat3 uWorldTransformMatrix;
+  uniform mat3 uTransformMatrix;
+  void main(){
+    vUV=aUV;
+    vec3 position=uProjectionMatrix*uWorldTransformMatrix*uTransformMatrix*vec3(aPosition,1.);
+    gl_Position=vec4(position.xy,0.,1.);
+  }`
+const fragment=`
+  in vec2 vUV;
+  out vec4 finalColor;
+  uniform sampler2D uStart;
+  uniform sampler2D uEnd;
+  uniform float uWeight;
+  void main(){
+    finalColor=mix(texture(uStart,vUV),texture(uEnd,vUV),uWeight);
+  }`
+
+export function filmAt(film:Film,trips:Trip[],progress:number):Film {
+  const offsets=new Map(film.offsets)
+  const lights=film.lights?.map(lamp=>{
+    const route=trips.find(t=>t.id===lamp.id)
+    if(!route)return lamp
+    const sample=sampleRoute(route.samples,progress)
+    const point=offsets.get(lamp.index)
+    const dy=sample.y/film.ground.pitch
+    if(point)offsets.set(lamp.index,{x:point.x+sample.x,y:point.y+dy})
+    const end=route.samples.at(-1)!
+    // The projected Y includes relief. Recover the support row for ray tests.
+    const delta=sample.row-end.row
+    const y=lamp.y+delta
+    const x=lamp.x+sample.x
+    const level=film.ground.shift({x:Math.floor(x),y:Math.floor(y)})
+    const old=film.ground.shift({x:Math.floor(lamp.x),y:Math.floor(lamp.y)})
+    return {...lamp,x,y:y+level-old}
+  })
+  return {...film,lights,offsets}
+}
+
+export class LightField {
+  private shader=Shader.from({gl:{vertex,fragment},resources:{
+    uStart:Texture.EMPTY.source,uEnd:Texture.EMPTY.source,
+    mixControl:{uWeight:{value:0,type:'f32'}},
+  }})
+  private geometry=new MeshGeometry({positions:new Float32Array([0,0,1,0,1,1,0,1]),
+    uvs:new Float32Array([0,0,1,0,1,1,0,1]),indices:new Uint32Array([0,1,2,0,2,3])})
+  mesh=new Mesh({geometry:this.geometry,shader:this.shader})
+  private frames:Texture[]=[]
+  private timeline?:Animation
+  private generation=0
+  private last?:Texture
+  private lastKey=''
+  builds=0
+
+  constructor(){
+    this.mesh.zIndex=-2
+    this.mesh.visible=false
+  }
+
+  async sync(input:{film:Film;smooth:boolean}|undefined,travel:Trip[],textures:Textures) {
+    const generation=++this.generation
+    if(!input){this.mesh.visible=false;this.last=undefined;this.frames=[];return}
+    const {film,smooth}=input
+    const trips=travel.filter(t=>film.lights?.some(l=>l.id===t.id))
+    const count=trips.length&&smooth?Math.min(6,Math.max(...trips.map(t=>t.samples.length-1))):0
+    const endKey='film'+film.lighting.profile+floorLightKey(film)
+    const load=(key:string,state:Film)=>textures.image(key,()=>{
+      this.builds++
+      return renderLight(state,smooth)
+    },true).ready
+    const frames=await Promise.all(Array.from({length:count+1},(_,i)=>{
+      if(i===count)return load(endKey,film)
+      if(!i&&this.last&&!this.last.destroyed&&this.lastKey!==endKey){
+        return textures.retain(this.lastKey)??load(endKey,film)
+      }
+      const sample=filmAt(film,trips,i/count)
+      return load('film'+film.lighting.profile+floorLightKey(sample),sample)
+    }))
+    if(this.generation!==generation||this.mesh.destroyed)return
+    this.timeline=trips[0]?.animation
+    this.frames=frames
+    this.last=frames.at(-1)
+    this.lastKey=endKey
+    this.mesh.visible=true
+    this.mesh.scale.set(film.columns,film.rows*film.ground.pitch)
+    this.update()
+  }
+
+  update(){
+    if(!this.frames.length)return
+    const phase=this.timeline?.effect?.getComputedTiming().progress??1
+    const f=phase*(this.frames.length-1),index=Math.floor(f)
+    this.shader.resources.uStart=this.frames[index].source
+    this.shader.resources.uEnd=this.frames[Math.ceil(f)].source
+    this.shader.resources.mixControl.uniforms.uWeight=f-index
+    if(phase>=1)this.timeline=undefined
+  }
+  destroy(){
+    this.generation++
+    this.mesh.destroy()
+    this.geometry.destroy()
+    this.shader.destroy()
+  }
+}

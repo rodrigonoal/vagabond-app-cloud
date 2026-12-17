@@ -1,3 +1,4 @@
+import { LightField } from './light-field'
 import { Movement, type Trip } from './motion'
 import { Actors } from './actors'
 import { actorBounds } from './scene'
@@ -14,6 +15,7 @@ export class World {
   private renderer = new WebGLRenderer()
   private root = new Container({isRenderGroup:true})
   private ground = new Container()
+  private field=new LightField()
   private movement=new Movement()
   private dragOffset?:{id:number;x:number;y:number;end?:boolean}
   private drag=(event:Event)=>{
@@ -52,6 +54,7 @@ export class World {
     this.board=canvas.parentElement!
     this.viewport=canvas.closest<HTMLElement>('.gm-map-scroll,.gm-public-viewport')!
     this.root.addChild(this.ground,this.grid,this.pieces)
+    this.pieces.addChild(this.field.mesh)
   }
 
   async start() {
@@ -88,8 +91,8 @@ export class World {
     reliefPlates(scene,plates)
     structures(scene,plates)
     furnishings(scene,plates)
-    lightPlates(scene,plates)
-    void Promise.all([pending,this.actors.arrange(scene,plates)]).then(async ([,boxes])=>{
+    const lights=this.field.sync(lightPlates(scene,plates),this.movement.trips,this.textures)
+    void Promise.all([pending,this.actors.arrange(scene,plates),lights]).then(async ([,boxes])=>{
       if(!boxes || this.stopped || rev!==this.revision)return
       await this.pieces.reconcile(plates,this.textures)
       if(this.stopped || rev!==this.revision)return
@@ -99,6 +102,10 @@ export class World {
       if(this.stopped || rev!==this.revision)return
       this.textures.sweep()
       this.canvas.dataset.battlefield='ready'
+      this.canvas.dataset.ambient=scene.lighting?.ambient??'lit'
+      this.canvas.dataset.films=String(this.field.builds)
+      this.canvas.dataset.sources=String(scene.light.lights.length)
+      this.canvas.dataset.doors=[...scene.placement.masonry.pieces].filter(([,p])=>p.type!=='wall').map(([id,p])=>id+'='+p.type).join(',')
       this.canvas.dataset.uploads=String(this.textures.uploads)
       this.canvas.dataset.apertures=String(plates.filter(p=>p.art.startsWith('opening/')).length)
       this.invalidate()
@@ -160,6 +167,7 @@ export class World {
           if(end)this.dragOffset=undefined
         }
         this.pieces.travel(offsets,this.scene)
+        this.field.update()
         this.renderer.render(this.root)
         if(this.movement.moving){
           this.canvas.dataset.moving=[...offsets.keys()].join(',')
@@ -180,6 +188,7 @@ export class World {
     this.canvas.removeEventListener('webglcontextlost',this.loss)
     this.canvas.removeEventListener('webglcontextrestored',this.restore)
     this.resize.disconnect()
+    this.field.destroy()
     this.root.destroy({children:true})
     this.textures.destroy()
     this.renderer.destroy()

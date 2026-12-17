@@ -3,12 +3,12 @@ import { readFile,writeFile } from 'node:fs/promises'
 const browser=await chromium.launch()
 const page=await browser.newPage()
 const base='docs/pixi/'
+const lights=process.argv.includes('--lights')
 try{
   const differences={}
-  for(const view of ['gm','player']){
+  for(const view of lights?['lights']:['gm','player']){
     const pairs=[]
-    for(const seed of [7,19,32,49,81,106]){
-      const key=seed+'-'+view
+    for(const key of lights?['light-lit','light-dim','light-dark','door-open','door-closed']:[7,19,32,49,81,106].map(seed=>seed+'-'+view)){
       const pair=await Promise.all(['legacy','native'].map(async name=>
         'data:image/png;base64,'+(await readFile(base+name+'/'+key+'.png')).toString('base64')))
       differences[key]=await page.evaluate(async pair=>{
@@ -33,10 +33,10 @@ try{
       },pair)
       pairs.push(...pair)
     }
-    await page.setViewportSize({width:1152,height:2304})
+    await page.setViewportSize({width:1152,height:192*pairs.length})
     await page.setContent('<style>body{margin:0}img{width:576px;vertical-align:top}</style>'+pairs.map(src=>'<img src="'+src+'">').join(''))
     await page.screenshot({path:base+view+'.jpg',quality:92})
   }
   console.table(differences)
-  await writeFile(base+'comparison.json',JSON.stringify(differences,null,2)+'\n')
+  await writeFile(base+(lights?'lighting':'comparison')+'.json',JSON.stringify(differences,null,2)+'\n')
 }finally{await browser.close()}

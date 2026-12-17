@@ -1,5 +1,5 @@
 import { grades, lightLayout, shadowLayout } from '../sheet/GmLighting'
-import { density, floorLightKey, paintLightFilm, type Film } from '../sheet/gm-light-film'
+import { density, paintLightFilm, type Film } from '../sheet/gm-light-film'
 import { paint, type Plate } from './plates'
 import type { BattlefieldScene } from './scene'
 
@@ -36,9 +36,12 @@ export function lightPlates(scene:BattlefieldScene,plates:Plate[]) {
   })
   const film:Film={field,ground,lighting,surface,columns,rows,actors,cold,offsets:light.offsets,lights:light.lights,
     windows,decorations:blooms}
-  const w=columns*density,h=rows*density
-  plates.push({key:'light',art:'film'+lighting.profile+floorLightKey(film),x:0,y:0,ay:0,z:-2,w:columns,h:rows*pitch,smooth:true,
-    source:()=>{
+  return {film,smooth}
+}
+
+export function renderLight(film:Film,smooth:boolean){
+      const {lighting,field,columns,rows}=film
+      const w=columns*density,h=rows*density
       const ctx=paint(w,h)
       if(lighting.level!=='off'){
         const [warm,cool]=grades[lighting.profile]
@@ -65,5 +68,4 @@ export function lightPlates(scene:BattlefieldScene,plates:Plate[]) {
         })
       }
       return ctx.canvas
-    }})
 }

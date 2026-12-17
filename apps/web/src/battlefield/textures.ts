@@ -34,6 +34,12 @@ export class Textures {
     return entry
   }
 
+  retain(name:string) {
+    const entry=this.entries.get(name)
+    if(entry)entry.used=this.revision
+    return entry?.ready
+  }
+
   sweep() {
     for(const [name,entry] of this.entries)if(entry.used<this.revision-2 && entry.texture){
       this.bytes-=entry.texture.width*entry.texture.height*4

@@ -1,3 +1,4 @@
+import { selectChoice } from '../../tests/e2e/selection'
 import { chromium, expect } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { gmPresentationSettingsKey } from '@vagabond/domain/gm-presentation'
@@ -41,7 +42,36 @@ try {
       }
       await page.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))})
       await page.waitForTimeout(500)
-      await page.screenshot({path:out+'/'+(west?'west-':'')+seed+'-'+name+'.png'})
+      if(!process.argv.includes('--lights')&&!motion)await page.screenshot({path:out+'/'+(west?'west-':'')+seed+'-'+name+'.png'})
+    }
+    if(process.argv.includes('--lights')){
+      const canvas=player.locator('canvas[data-battlefield]')
+      const ambient=gm.getByLabel('Luz de fundo',{exact:true}).first()
+      const menu=gm.locator('summary').filter({hasText:/^Ambiente$/})
+      if(!await ambient.isVisible())await menu.click()
+      for(const value of ['dark','lit','dim']){
+        await ambient.selectOption(value)
+        if(native)await expect(canvas).toHaveAttribute('data-ambient',value)
+        else await expect(player.locator('.gm-atmosphere')).toHaveAttribute('data-ambient',value)
+        await player.waitForTimeout(320)
+        await player.screenshot({path:out+'/light-'+value+'.png'})
+      }
+      await menu.click()
+      const door=gm.locator('.gm-grid > [data-token="'+f.door.id+'"]')
+      for(const option of f.door.door==='open'?['closed','open']:['open','closed']){
+        await door.press('Shift+F10')
+        await gm.getByRole('menuitem',{name:'Editar marcador',exact:true}).click()
+        const dialog=gm.getByRole('dialog').last()
+        await selectChoice(dialog.getByRole('combobox',{name:'Porta'}),option)
+        await dialog.getByRole('button',{name:'Salvar',exact:true}).click()
+        if(native)await expect(canvas).toHaveAttribute('data-doors',new RegExp(f.door.id+'='+(option==='open'?'arch':'door')))
+        else await expect.poll(()=>player.locator('.gm-doorway').first().getAttribute('data-open')).toBe(option==='open'?'true':null)
+        await player.waitForTimeout(300)
+        await player.screenshot({path:out+'/door-'+option+'.png'})
+      }
+      console.log('light state',await canvas.count()?await canvas.evaluate(e=>({...((e as HTMLElement).dataset)})):null)
+      await context.close()
+      continue
     }
     if(native && motion){
       const actor=(page:typeof gm,id:number)=>page.locator('.gm-grid > [data-token="'+id+'"]')

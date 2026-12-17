@@ -32,5 +32,6 @@ export class Movement {
     }
     return offsets
   }
+  get trips(){return [...this.active.values()]}
   get moving(){return this.active.size>0}
 }
