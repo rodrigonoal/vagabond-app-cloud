@@ -26,7 +26,7 @@ import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
 import { sameFeatureValue } from '@vagabond/domain/feature-revision'
 import { initialProgress, recordProgress, resizeCreationProgress } from '@vagabond/domain/progress'
-import type { LevelChoices } from '@vagabond/domain/progress'
+import type { LevelChoices, SessionProgress } from '@vagabond/domain/progress'
 import { ancestryTrainingSkills, perkById, spellById } from '@vagabond/domain/abilities'
 import { arrays, statIds, stats } from '@vagabond/domain/choices'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -130,7 +130,7 @@ type Editor = {
   // Session-only. Saves contain just the active character's selected look.
   looks?: Record<string, Decisions['appearance']>
 }
-type Edit = { patch: Partial<Decisions> } | { xp: number } | { import: Decisions }
+type Edit = { patch: Partial<Decisions> } | { xp: number; session?: SessionProgress; apply?: boolean } | { import: Decisions }
   | { advance: { level: number; choices: LevelChoices } } | { creationLevel: number } | 'undo' | 'reset' | 'dismiss-removal-notice'
 
 const resourceKeys = new Set<keyof SheetTracking>(['hp', 'mana', 'luck', 'counters'])
@@ -158,7 +158,7 @@ function editCharacter(editor: Editor, action: Edit): Editor {
   if ('import' in action) return { state: restoreSheetConditions(action.import), removed: [] }
   if ('xp' in action) {
     const current = editor.state.progress ?? initialProgress
-    const progress = recordProgress(current, { type: 'xp', total: action.xp })
+    const progress = recordProgress(current, { type: 'xp', total: action.xp, session: action.session, apply: action.apply })
     return progress === current ? editor : { state: { ...editor.state, progress }, removed: [], looks: editor.looks }
   }
   if ('advance' in action) {
@@ -1230,7 +1230,7 @@ export default function App() {
           </div>}
           progressActions={editing && <PlayProgress state={state} sheet={sheet}
             onSetCreationLevel={mode === 'create' ? (creationLevel) => dispatch({ creationLevel }) : undefined}
-            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />} />
+            onXp={(xp, session, apply) => dispatch({ xp, session, apply })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />} />
         {mode === 'play' && !sheet.ready && <p className="quiet export-pending">
           {backupReady ? t('Você pode salvar uma cópia JSON agora. Ajuste a carga para exportar PDF ou Markdown.',
             'You can save a JSON backup now. Adjust the load to export PDF or Markdown.')

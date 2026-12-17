@@ -27,6 +27,7 @@ import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmHistoryEntry } from '@vagabond/domain/gm-history'
 import type { GmPresentationCamera, GmVisualView } from '@vagabond/domain/gm-presentation'
 import { gmImmobile, gmMovementGuide, gmParticipantMovement, gmTrackTurns } from '@vagabond/domain/gm-movement'
+import { expireGmBreath, gmBreath, prepareGmBreath } from '@vagabond/domain/gm-breath'
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -558,18 +559,21 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         })) }
       }) }) })
   }
-  const adjustTime = (unit: typeof gmRounds[number], delta: number) => editSession((item) => {
-    const value = Math.max(0, Math.min(gmLimits.number, item.time[unit] + delta))
-    if (value === item.time[unit]) return item
-    const board = currentGmEncounter(item)
-    const counting = unit === 'round' && board.trackTurns && !board.tacticalOff && board.grid?.mode !== 'hex'
-    const expire = unit === 'round' && delta > 0 && board.spellZones?.some(zone=>zone.duration==='round')
-    return { ...item, time: { ...item.time, [unit]: value },
-      encounters: counting || expire ? item.encounters.map(entry => entry !== board ? entry : {
-        ...(counting && delta > 0 ? gmTrackTurns(board, true, true) : board), time: { ...board.time, round: value },
-        ...(expire && { spellZones: board.spellZones?.filter(zone=>zone.duration!=='round') }),
-      }) : item.encounters }
-  }, true, t('Contador de tempo', 'Time counter'))
+  const adjustTime = (unit: typeof gmRounds[number], delta: number) => edit((table) => {
+    const next = patchGmSession(table, session.id, (item) => {
+      const value = Math.max(0, Math.min(gmLimits.number, item.time[unit] + delta))
+      if (value === item.time[unit]) return item
+      const board = currentGmEncounter(item)
+      const counting = unit === 'round' && board.trackTurns && !board.tacticalOff && board.grid?.mode !== 'hex'
+      const expire = unit === 'round' && delta > 0 && board.spellZones?.some(zone=>zone.duration==='round')
+      return { ...item, time: { ...item.time, [unit]: value },
+        encounters: counting || expire ? item.encounters.map(entry => entry !== board ? entry : {
+          ...(counting && delta > 0 ? gmTrackTurns(board, true, true) : board), time: { ...board.time, round: value },
+          ...(expire && { spellZones: board.spellZones?.filter(zone=>zone.duration!=='round') }),
+        }) : item.encounters }
+    })
+    return unit === 'scene' && next !== table ? expireGmBreath(next) : next
+  }, sessionScope, t('Contador de tempo', 'Time counter'))
   const trackTurn = !encounter.tacticalOff && encounter.grid?.mode !== 'hex' && (
     <button type="button" className="gm-button gm-track-turn" aria-pressed={!!encounter.trackTurns}
       title={t('Conta os trechos de cada participante. Pausar mantém o saldo.', 'Track each participant’s moves. Pausing keeps the balance.')}
@@ -1465,6 +1469,11 @@ function GmEncounterPanels({ board, reportGrapple, round, nextRound, encounter, 
       {!action && selectedHero && <div className="gm-strike-line">
         <button className="gm-button" type="button" onClick={()=>selectAction(actions.find(a=>a.kind==='melee'||a.kind==='ranged')!.id)}>
           {t('Atacar','Attack')}</button>
+        {gmBreath(selectedHero) && <button className="gm-button" type="button" disabled={selectedHero.conditions.includes('incapacitated')}
+          onClick={() => selectedHero.combat?.breathPrepared ? selectAction('draken-breath') :
+            changeHero(selectedHero.id, prepareGmBreath, t('Preparar sopro', 'Prepare breath'))}>
+          {selectedHero.combat?.breathPrepared ? t('Disparar sopro', 'Fire breath') : t('Preparar sopro', 'Prepare breath')}
+        </button>}
         {actions.some(a=>a.kind==='cast' && a.id.startsWith('spell-')) && <button className="gm-button" type="button"
           onClick={()=>selectAction(actions.find(a=>a.id.startsWith('spell-'))!.id)}>{t('Conjurar','Cast')}</button>}
         <button className="gm-button" type="button" onClick={()=>selectAction('direct')}>{t('Aplicar dano','Apply damage')}</button>

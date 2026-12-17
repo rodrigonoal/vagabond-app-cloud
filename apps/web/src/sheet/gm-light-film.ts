@@ -213,7 +213,7 @@ function materialResponse(name: string) {
   switch (name) {
     case 'snow':
     case 'frost':
-      return { gain: 1.04, neutral: 39, gloss: 0 }
+      return { gain: 1.10, neutral: 48, gloss: 0 }
     case 'water':
     case 'sea':
     case 'eddy':
@@ -447,7 +447,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
             open *
             (soft ? 0.68 : 1) *
             (pane
-              ? (pane.warm ? (day ? 0.11 : dark ? 0.31 : 0.22) : day ? 0.16 : 0.11) * smooth(r * 0.84, 0, d)
+              ? (pane.warm ? (day ? 0.14 : dark ? 0.36 : 0.27) : day ? 0.16 : 0.11) * smooth(r * (pane.warm ? 1 : 0.84), 0, d)
               : (day ? 0.14 : dark ? 0.35 : 0.25) * smooth(r, 0, d))
           const weight = a
           glow[i] += weight
@@ -507,8 +507,10 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
       gain = material.gain
       neutral = material.neutral
       if (material.gloss) {
-        const grain = Math.imul(v + Math.floor(u / 4) * 631, 1597334677) >>> 0
-        gain += material.gloss * smooth(0.055, 0.27, sum) * (grain % 11 < 3 ? 1 : 0.42)
+        // Short, staggered reflections, with no animated noise on static terrain.
+        const band = Math.imul(v, 1597334677) >>> 0
+        const grain = Math.imul(band ^ Math.floor((u + band % 5) / 5), 2246822519) >>> 0
+        gain += material.gloss * smooth(0.055, 0.27, sum) * (grain % 11 < 3 ? 1.45 : 0.31)
       }
     }
     const a = Math.min(soft ? 0.36 : 0.48, sum * gain)

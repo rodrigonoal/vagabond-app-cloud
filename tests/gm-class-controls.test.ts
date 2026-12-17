@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { expireGmBreath, prepareGmBreath } from '@vagabond/domain/gm-breath'
+import { gmHeroActions } from '@vagabond/domain/gm-action-range'
+import { planStrike, reviewStrike, startStrike } from '@vagabond/domain/gm-offense'
 import { gmSetHex, hexedTokens } from '@vagabond/domain/gm-visual-status'
 import { gmSyncRage } from '@vagabond/domain/gm-equipment'
 import { gmBackup, readGmBackup, removeGmEnemy, type GmCondition, type GmTable } from '@vagabond/domain/gm-table'
@@ -12,6 +15,33 @@ function change(table: GmTable, conditions: GmCondition[]) {
 }
 
 describe('GM class controls', () => {
+  it('prepares one cone, retains its element and spends it only on a confirmed strike', () => {
+    const { hero, table, encounter, creature } = battleFixture()
+    hero.combat!.attacks.push({ names:['Sopro','Breath Attack'], damage:'2d6!', cone:true,range:15 })
+    hero.saves = {fortitude:11,will:8,reflex:6}
+    hero.combat!.halfDamageType = 'shock'
+    const cones = () => gmHeroActions(table.heroes[0], 'remote').filter(a => a.range?.area === 'cone')
+    expect(cones()).toHaveLength(0)
+    const ready = table.heroes[0] = prepareGmBreath(hero)
+    expect(cones()).toHaveLength(1)
+    expect(cones()[0].range).toEqual({feet:15,area:'cone',size:15,centered:'actor'})
+    expect(readGmBackup(gmBackup(table))?.heroes[0].combat?.breathPrepared).toBe(true)
+    expect(expireGmBreath(table).heroes[0].combat?.breathPrepared).toBe(false)
+    const draft = startStrike({type:'hero', id:hero.id}, cones()[0], 'remote', ready)
+    expect(draft.parts[0].type).toBe('shock')
+    expect(planStrike(table,table.activeSession,encounter,draft)).toBeUndefined()
+    draft.outcome = 'pass'
+    draft.parts[0].raw = 5
+    draft.targets = [{type:'creature', id:creature.id, name:creature.name}]
+    expect(reviewStrike(encounter,table.heroes,draft)?.difficulty).toBe(8)
+    const next = planStrike(table,table.activeSession,encounter,draft)!.next
+    expect(next.heroes[0].combat?.breathPrepared).toBe(false)
+    expect(reviewStrike(encounter,next.heroes,draft)).toBeUndefined()
+    const manual = prepareGmBreath({...hero, ancestry:'Draken', combat:undefined})
+    expect(manual.combat?.breathPrepared).toBe(true)
+    expect(prepareGmBreath({...hero, ancestry:'Orc', combat:undefined}).combat).toBeUndefined()
+  })
+
   it.each([1,4,8])('applies Rage to a level %i dagger and restores the original damage', level => {
     const { hero, table } = battleFixture()
     hero.level = level

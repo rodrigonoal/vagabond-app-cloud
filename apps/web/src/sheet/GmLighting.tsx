@@ -38,7 +38,7 @@ import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmHero } from '@vagabond/domain/gm-table'
 import type { Ground } from './GmRelief'
-import type { Contact } from './gm-contact'
+import { materialField, shadowInks, shadowTone, type Contact } from './gm-contact'
 import { useT } from './language'
 
 // These are grade colors and opacities only. The coverage service below
@@ -57,7 +57,7 @@ const grades: Record<GmLighting['profile'], [string, string, string]> = {
   station: ['#ffe398', '#604c57', '#322541'],
 }
 const trees = new Set(['oak', 'pine', 'snow-pine', 'mangrove', 'canopy'])
-type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east' | 'mapRole' | 'remains'> & { heroId?: number }
+type Marker = LightCarrier & Pick<PublicToken, 'sprite' | 'east' | 'mapRole' | 'remains' | 'conditions' | 'frostburn'> & { heroId?: number }
 export function useIllumination(
   columns: number,
   rows: number,
@@ -98,23 +98,25 @@ export function useIllumination(
     // Keep visual spill separate from the inspector, sunlight and tactical coverage.
     const organic = new Set<GmLightSource>()
     const materials = new Map<number, string>()
+    const burning = new Set<number>()
     for (const a of actors) {
+      if (!a.remains && a.conditions?.includes('burning') && !a.conditions.includes('invisible')) burning.add(a.id)
       const profile = profiles?.get(a.id) ?? (a.sprite && 'id' in a.sprite ? a.sprite.id : undefined)
       if (!profile || a.remains || !creatureFinish(profile)) continue
       materials.set(a.id, profile)
     }
     const illuminated =
-      ground.pitch === 1 || !lighting || lighting.level === 'off' || !materials.size
+      ground.pitch === 1 || !lighting || lighting.level === 'off' || (!materials.size && !burning.size)
         ? actors
         : actors.map((a) => {
             const finish = creatureFinish(materials.get(a.id))
-            if (!finish?.radius) return a
+            if (!finish?.radius && !burning.has(a.id)) return a
             const source: GmLightSource = {
               id: 'fixture',
               appearance: 'none',
               on: true,
-              squares: finish.radius,
-              color: finish.kind === 'wisp' ? '#69dfff' : '#ff993b',
+              squares: finish?.radius ?? 2,
+              color: a.frostburn || finish?.kind === 'wisp' ? '#69dfff' : '#ff993b',
             }
             organic.add(source)
             return { ...a, lights: [...(a.lights ?? []), source] }
@@ -441,11 +443,13 @@ export const GmLightingLayer = memo(function GmLightingLayer({
               <feComposite in="lit" in2="SourceAlpha" operator="in" />
             </filter>
           ))}
-          <radialGradient id={id + 'cast'} fx=".16" fy=".5">
-            <stop stopColor={shadow} stopOpacity=".94" />
-            <stop offset=".44" stopColor={shadow} stopOpacity=".56" />
-            <stop offset="1" stopColor={shadow} stopOpacity="0" />
-          </radialGradient>
+          {Object.entries(shadowInks).map(([name, ink]) => (
+            <radialGradient key={name} id={id + 'cast-' + name} fx=".16" fy=".5">
+              <stop stopColor={'rgb(' + ink + ')'} stopOpacity=".94" />
+              <stop offset=".44" stopColor={'rgb(' + ink + ')'} stopOpacity=".56" />
+              <stop offset="1" stopColor={'rgb(' + ink + ')'} stopOpacity="0" />
+            </radialGradient>
+          ))}
           <linearGradient
             id={id + 'sky'}
             x2=".55"
@@ -543,7 +547,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
             data-source-glow={smooth ? e.carrier : undefined}
           />
         ))}
-        {atmosphere && <CastShadows attachments={attachments} sun={daylight && !shaded.size && ['desert','forest','snow','jungle','swamp','station'].includes(lighting.profile)} contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
+        {atmosphere && <CastShadows surface={surface} attachments={attachments} sun={daylight && !shaded.size && ['desert','forest','snow','jungle','swamp','station'].includes(lighting.profile)} contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
       </svg>
       {atmosphere && (
         <GmLightIcons soft={soft} attached={data.attached} actors={actors} field={field} ground={ground} />
@@ -613,6 +617,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
 // Cast from the contact point of each upright plate, away from the strongest
 // visible lamp. Only one shadow per object keeps overlapping lamps restrained.
 function CastShadows({
+  surface,
   sun,
   data,
   lamps,
@@ -624,19 +629,24 @@ function CastShadows({
   attachments?: ReadonlyMap<number, import('@vagabond/domain/gm-grapple').ActorAttachment>
   contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   data: SceneLight
+  surface?: GmSurface
   sun: boolean
   lamps: CastLamp[]
   paint: string
   soft: boolean
 }) {
   const { actors, columns, ground } = data
+  const terrain = useMemo(() => materialField(actors, surface, ground.at), [actors, surface, ground])
   if (!sun && !lamps.length) return null
   const walls = new Map<number,number>()
+  const decks = new Set<number>()
+  for (const a of actors) if (a.scenery && ['deck', 'bridge', 'gangway', 'wharf', 'footbridge', 'skiff'].includes(a.scenery))
+    for (const p of gmFootprintCells(a)) decks.add(p.y * columns + p.x)
   for(const a of actors) if(a.terrain==='wall' || a.symbol==='wall'){
     for(const p of gmFootprintCells(a))walls.set(p.y*columns+p.x,a.id)
   }
   return (
-    <g fill={'url(#' + paint + ')'} aria-hidden="true">
+    <g aria-hidden="true">
       {actors.map((a) => {
         if (a.kind === 'light' || attachments?.get(a.id)?.pose === 'two-handed') return null
         const prop = a.scenery && gmScenery[a.scenery]
@@ -653,7 +663,7 @@ function CastShadows({
         const level = Math.max(...body.map((p) => ground.at(p.x, p.y)?.level ?? 0))
         const tall = a.remains ? .24 : prop ? Math.max(0.35, Math.min(2.35, prop.height)) : Math.min(2, 1.21 * height)
         // Outdoor daylight comes from the same upper left as the painted highlights.
-        const source = sun ? {id:undefined, angle:32, length:Math.min(1.13,tall*.56), opacity:prop?.height ? .31 : .36} : castShadow(
+        const source = sun ? {id:undefined, angle:32, length:Math.min(1.13,tall*.56), opacity:prop?.height ? .24 : .32} : castShadow(
           lamps,
           body.map((p) => p.y * columns + p.x),
           x,
@@ -665,22 +675,42 @@ function CastShadows({
         // End a cast at the first unlit cell, wall or change of level.
         // Occluders themselves can receive a face highlight.
         const radians = source.angle * Math.PI / 180
+        const deck = body.some(p => decks.has(p.y * columns + p.x))
+        const receives = (u: number, v: number) => {
+          if (u < 0 || u >= columns || v < 0 || v >= data.rows) return false
+          const index = v * columns + u, wall = walls.get(index), plane = ground.at(u, v)
+          return (sun || lamp?.covered.has(index)) && (wall === undefined || wall === a.id) &&
+            (plane?.level ?? 0) === level && !(plane?.material === 'gap' && !plane.walkable) &&
+            deck === decks.has(index)
+        }
         let length = Math.min(source.length, 1.65)
         const lamp=lamps.find(l=>l.id===source.id)
         for(let d=.125;d<length;d+=.125){
           const u=Math.floor(x+Math.cos(radians)*d)
           const v=Math.floor(y+base+Math.sin(radians)*d)
-          const wall=walls.get(v*columns+u)
-          if(u<0 || u>=columns || v<0 || v>=data.rows || (!sun && !lamp?.covered.has(v*columns+u)) || (wall!==undefined && wall!==a.id) || (ground.at(u,v)?.level??0)!==level){
+          if (!receives(u, v)) {
             length=d
             break
           }
         }
         const radius = prop
           ? Math.min(1.2, Math.max(0.27, (support?.span ?? prop.contact) * 0.42))
-          : Math.min(1.05, 0.32 * width)
-        return (
+          : Math.min(.86, .27 * width) * (a.remains ? .65 : 1)
+        // The middle ray can clear a wall while one side of a broad body
+        // crosses it. Clip the complete cast to its local receiving plane.
+        const clip = paint + '-surface-' + a.id
+        const extent = Math.ceil(length + radius)
+        let path = '', clipped = false
+        for (let v = Math.floor(y + base) - extent; v <= Math.floor(y + base) + extent; v++)
+          for (let u = Math.floor(x) - extent; u <= Math.floor(x) + extent; u++) {
+            if (receives(u, v)) path += 'M' + u + ' ' + (v - base) + 'h1v1h-1z'
+            else clipped = true
+          }
+        if (!path) return null
+        const tone = shadowTone(terrain(Math.floor(x), Math.floor(y + base)))
+        const cast = (
           <g
+            fill={'url(#' + paint + '-' + tone + ')'}
             key={a.id}
             data-cast={sun ? undefined : a.id}
             data-daylight-cast={sun ? a.id : undefined}
@@ -688,7 +718,7 @@ function CastShadows({
             transform={
               'translate(' + x + ' ' + y + ') rotate(' + source.angle + ') scale(' + length + ' ' + radius + ')'
             }
-            opacity={contactStrength(data.materials.get(a.id)) * source.opacity * (soft ? 0.76 : 1) * (bodyContact?.flight ? .32 : bodyContact?.material==='water' ? .43 : 1)}
+            opacity={contactStrength(data.materials.get(a.id)) * source.opacity * (soft ? 0.76 : 1) * (bodyContact?.flight ? .32 : bodyContact?.material==='water' ? .43 : prop ? 1 : .72)}
           >
             {prop && trees.has(a.scenery!) ? (
               <path d="M-.06 -.24 L.35 -.29 Q.52 -1.1 .84 -.78 Q1.16 -.3 .91 .56 Q.63 1.14 .32 .29 L-.06 .24Z"/>
@@ -699,6 +729,12 @@ function CastShadows({
             )}
           </g>
         )
+        return clipped ? (
+          <g key={a.id} clipPath={'url(#' + clip + ')'}>
+            <defs><clipPath id={clip}><path d={path} /></clipPath></defs>
+            {cast}
+          </g>
+        ) : cast
       })}
     </g>
   )

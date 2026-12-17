@@ -102,29 +102,33 @@ function market(p: Plan) {
   for (let y = 0; y < h; y++) protect(aisle(y) - 1, y, 3)
   for (const x of [1, w - 5]) {
     place('townhouse', x, 0)
-    place('hibiscus', x + 1, 2)
-    if (full()) place('garden', x + 2, 2)
+    place('hibiscus', x, 2)
+    if (full()) place('garden', x + 3, 2)
   }
   for (const sign of [-1, 1]) {
     const offset = sign < 0 ? -5 : 2
     const outer = sign < 0 ? 1 : w - 4
     place('shelter', axis + offset, 1)
     flank(axis + offset, 3, sign < 0 ? 'fruitCart' : 'stall', 'sacks')
-    for (let y = cross + 2; y < h - 1; y += range(2, 3)) {
-      const x = aisle(y) + offset
+    // Stagger awnings so every counter can be seen over the next roof.
+    for (let y = cross + 2; y < h - 1; y += range(3, 4)) {
+      const x = aisle(y) + offset + (y === cross + 2 ? 0 : sign)
       place(shape() < 0.45 ? 'fruitCart' : 'stall', x, y, 'solid', sign > 0)
       if (full()) place('fishTub', x + 2, y)
+      protect(x, y + 1, 2)
       if (full()) place('puddle', x, y + 1)
       if (full()) place(y < h - 4 ? 'shelter' : 'cart', outer, y)
     }
     for (let i = 0; i < range(2, 4); i++) place('fence', outer + i, cross - 2)
     place('streetlamp', outer, cross + 2)
-    for (let y = 4; y < cross - 2; y += 3) {
+    // Face each seller towards an open rank. Put stock beside the awning,
+    // leaving a return route between the square and the outer carts.
+    for (let y = 5; y < cross - 4; y += 3) {
       place('fruitCart', outer, y)
       place('shelter', axis + offset, y)
-      if (full()) place('sacks', axis + offset + 1, y + 1)
+      if (full()) place('sacks', axis + offset + 2, y + 1)
     }
-    place('cart', outer + 1, cross - 3)
+    place('cart', outer + 1, Math.max(4, cross - 3))
     place('puddle', outer, cross - 1)
     if (full()) place('hibiscus', outer + 2, h - 2)
   }

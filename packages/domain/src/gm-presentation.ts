@@ -81,7 +81,7 @@ export type GmPublicScene = {
   discoveries?: GmPublicDiscovery[]
   overlays: PublicOverlay[]
   previewArea?: GmAreaGeometry
-  weather?: { snow?:boolean; fog?:boolean; sheltered?:GmPoint[] }
+  weather?: { snow?:boolean; rain?:boolean; fog?:boolean; sheltered?:GmPoint[] }
   spellZones?: { kind:'gas'|'water'; cells:GmPoint[] }[]
   actionArea?: GmPoint[]
   clocks: { id: string; name: string; segments: number; filled: number }[]
@@ -244,9 +244,9 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true ? [{
       ...publicAreaGeometry(overlay), id: overlay.id, color: overlay.color, opacity: overlay.opacity,
     }] : []) : [],
-    ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog) &&
-      {weather:{snow:!!encounter.weather.snow,fog:!!encounter.weather.fog,
-        ...(encounter.weather.snow && encounter.weather.publicShelter && encounter.weather.sheltered && {
+    ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog || encounter.weather?.rain) &&
+      {weather:{snow:!!encounter.weather.snow,fog:!!encounter.weather.fog,...(encounter.weather.rain && {rain:true}),
+        ...((encounter.weather.snow || encounter.weather.rain) && encounter.weather.publicShelter && encounter.weather.sheltered && {
           sheltered:encounter.weather.sheltered.map(({x,y})=>({x,y})),
         })}}),
     ...(!hex && settings.overlays && encounter.spellZones?.length && {
@@ -429,6 +429,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
     && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
     && (value.scene.previewArea === undefined || areaGeometry(value.scene.previewArea))
     && (value.scene.weather===undefined || record(value.scene.weather) && typeof value.scene.weather.snow==='boolean' && typeof value.scene.weather.fog==='boolean'
+      && (value.scene.weather.rain===undefined || typeof value.scene.weather.rain==='boolean')
       && (value.scene.weather.sheltered===undefined || Array.isArray(value.scene.weather.sheltered) && value.scene.weather.sheltered.every(point)))
     && (value.scene.spellZones === undefined || Array.isArray(value.scene.spellZones) && value.scene.spellZones.every(z=>
       record(z) && (z.kind==='gas'||z.kind==='water') && Array.isArray(z.cells) && z.cells.every(point)))

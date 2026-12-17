@@ -230,6 +230,9 @@ export function GmOffense({
           {review.release.recall==='automatic'?t(' · Retorna',' · Returns'):review.release.recall==='willed'?
             <label><input type="checkbox" checked={!!s.recall} onChange={e=>set({recall:e.target.checked})}/>{t('Chamar de volta','Recall')}</label>:
             t(' · Solta mesmo se errar',' · Released even on a miss')}</span>}
+        {s.action.id === 'draken-breath' && review?.difficulty != null && <span>
+          {review.difficulty === hero?.saves.fortitude ? t('Fortitude', 'Endure') : t('Vontade', 'Will')} <strong>{review.difficulty}</strong>
+        </span>}
         {!spell && review?.weapon && <span>{review.weapon.damage}</span>}
       </div>
       {spell && (

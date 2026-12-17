@@ -1,5 +1,6 @@
 import type { HeroClass } from '@vagabond/rulebook/people'
-import { skillIds, statIds } from './choices'
+import { sessionCriteria, type SessionCriterion } from '@vagabond/rulebook/session-xp'
+import { coin, skillIds, statIds } from './choices'
 import type { PerkDecision, Skill, Stat } from './choices'
 import { isFeatureRevision } from './feature-revision'
 import type { FeatureRevision } from './feature-revision'
@@ -26,7 +27,17 @@ export type LevelChoices = {
 }
 
 export type RecordedAdvance = { method: LevelingMethod | 'manual'; choices: LevelChoices; xpCost?: number }
+// Keep currency in copper. The last answer is derived so it can't get
+// out of sync when an inventory receipt crosses the threshold.
+export type SessionProgress = {
+  answers: Exclude<SessionCriterion, 'treasure'>[]
+  treasure: number
+}
+export const treasureGoal = 50 * coin.gold
+export const sessionXp = ({ answers, treasure }: SessionProgress) => answers.length + Number(treasure >= treasureGoal)
+
 export type ProgressState = {
+  session?: SessionProgress
   method?: LevelingMethod; xp: number; milestones: number; targetXp?: number
   advances?: RecordedAdvance[]; revisions?: FeatureRevision[]
 }
@@ -45,7 +56,7 @@ export function resizeCreationProgress(progress: ProgressState, level: number): 
 }
 
 type ProgressAction = { type: 'method'; method?: LevelingMethod }
-  | { type: 'xp'; total: number }
+  | { type: 'xp'; total: number; session?: SessionProgress; apply?: boolean }
   | { type: 'target'; total?: number }
   | { type: 'milestones'; total: number }
 
@@ -65,10 +76,17 @@ export function isLevelChoices(value: unknown): value is LevelChoices {
     && (jesterFinale === undefined || jesterFinales.some((choice) => choice === jesterFinale))
 }
 
+function validSession(value: unknown): value is SessionProgress {
+  return record(value) && natural(value.treasure) && Array.isArray(value.answers)
+    && value.answers.length < sessionCriteria.length && new Set(value.answers).size === value.answers.length
+    && value.answers.every(answer => answer !== 'treasure' && sessionCriteria.includes(answer))
+}
+
 export function isProgressState(value: unknown): value is ProgressState {
   if (!record(value)) return false
   const { method, xp, milestones, targetXp, advances, revisions } = value
   return (method === undefined || hasMethod(method)) && natural(xp) && natural(milestones) && milestones <= destinyMilestones
+    && (value.session === undefined || validSession(value.session))
     && (targetXp === undefined || positive(targetXp))
     && (advances === undefined || Array.isArray(advances)
       && advances.every((advance) => record(advance) && (hasMethod(advance.method) || advance.method === 'manual') && isLevelChoices(advance.choices)
@@ -123,7 +141,16 @@ export function recordProgress(state: ProgressState, action: ProgressAction): Pr
   if (action.type === 'target') return state.method === 'custom' && state.targetXp !== action.total
     && (action.total === undefined || positive(action.total)) ? { ...state, targetXp: action.total } : state
   if (!natural(action.total)) return state
-  if (action.type === 'xp') return action.total === state.xp ? state : { ...state, xp: action.total }
+  if (action.type === 'xp') {
+    if (!action.session) return action.total === state.xp ? state : { ...state, xp: action.total }
+    if (!validSession(action.session)) return state
+    const xp = action.total + (action.apply ? sessionXp(action.session) : 0)
+    if (!natural(xp)) return state
+    const next = { ...state, xp }
+    if (action.apply || (!action.session.answers.length && !action.session.treasure)) delete next.session
+    else next.session = action.session
+    return next
+  }
   return state.method === 'destiny' && action.total >= spentMilestones(state) && action.total <= destinyMilestones && action.total !== state.milestones
     ? { ...state, milestones: action.total } : state
 }

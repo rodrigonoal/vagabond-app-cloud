@@ -21682,7 +21682,7 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 3,
+                "x": 5,
                 "y": 4,
                 "mirrored": false,
                 "terrain": "wall",
@@ -21860,7 +21860,7 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 14,
+                "x": 12,
                 "y": 4,
                 "mirrored": false,
                 "terrain": "wall",
@@ -21966,30 +21966,12 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 4,
+                "x": 3,
                 "y": 3,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 22,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "firGifts",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 4,
-                "y": 4,
-                "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 23,
                 "publication": {
                   "visible": true
                 }
@@ -22002,9 +21984,27 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 12,
+                "x": 13,
                 "y": 3,
                 "mirrored": true,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 23,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "firGifts",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 3,
+                "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 24,
@@ -22020,8 +22020,8 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 13,
-                "y": 4,
+                "x": 12,
+                "y": 3,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -22089,7 +22089,7 @@
                 "width": 2,
                 "height": 1,
                 "x": 2,
-                "y": 11,
+                "y": 10,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
@@ -22106,12 +22106,30 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 3,
-                "y": 12,
+                "x": 1,
+                "y": 10,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 30,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "fishTub",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 31,
                 "publication": {
                   "visible": true
                 }
@@ -22125,46 +22143,11 @@
                 "width": 2,
                 "height": 1,
                 "x": 14,
-                "y": 11,
-                "mirrored": false,
-                "terrain": "wall",
-                "mapRole": "obstacle",
-                "id": 31,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "flour",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 1,
-                "height": 1,
-                "x": 5,
-                "y": 4,
+                "y": 10,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
                 "id": 32,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "scenery": "trolley",
-                "name": "",
-                "kind": "object",
-                "color": "ink",
-                "symbol": "box",
-                "width": 2,
-                "height": 1,
-                "x": 12,
-                "y": 5,
-                "mirrored": true,
-                "terrain": "difficult",
-                "id": 33,
                 "publication": {
                   "visible": true
                 }
@@ -22181,7 +22164,7 @@
                 "x": 8,
                 "y": 7,
                 "mirrored": false,
-                "id": 34,
+                "id": 33,
                 "publication": {
                   "visible": true
                 }
@@ -22196,9 +22179,9 @@
                 "height": 1,
                 "terrain": "difficult",
                 "x": 2,
-                "y": 10,
+                "y": 9,
                 "mirrored": false,
-                "id": 35,
+                "id": 34,
                 "publication": {
                   "visible": true
                 }
@@ -22211,10 +22194,46 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 12,
+                "x": 13,
                 "y": 2,
                 "mirrored": false,
+                "id": 35,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "cart",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 5,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
                 "id": 36,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 7,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 37,
                 "publication": {
                   "visible": true
                 }
@@ -22227,12 +22246,12 @@
                 "symbol": "box",
                 "width": 2,
                 "height": 1,
-                "x": 6,
-                "y": 11,
+                "x": 9,
+                "y": 10,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 37,
+                "id": 38,
                 "publication": {
                   "visible": true
                 }
@@ -22245,12 +22264,12 @@
                 "symbol": "box",
                 "width": 1,
                 "height": 1,
-                "x": 6,
-                "y": 12,
+                "x": 11,
+                "y": 10,
                 "mirrored": false,
                 "terrain": "wall",
                 "mapRole": "obstacle",
-                "id": 38,
+                "id": 39,
                 "publication": {
                   "visible": true
                 }
@@ -22265,7 +22284,7 @@
                 "y": 0,
                 "width": 3,
                 "height": 5,
-                "id": 39,
+                "id": 40,
                 "publication": {
                   "visible": true
                 }
@@ -22280,7 +22299,7 @@
                 "y": 5,
                 "width": 1,
                 "height": 4,
-                "id": 40,
+                "id": 41,
                 "publication": {
                   "visible": true
                 }
@@ -22295,7 +22314,7 @@
                 "y": 6,
                 "width": 10,
                 "height": 1,
-                "id": 41,
+                "id": 42,
                 "publication": {
                   "visible": true
                 }
@@ -22310,7 +22329,7 @@
                 "y": 6,
                 "width": 7,
                 "height": 3,
-                "id": 42,
+                "id": 43,
                 "publication": {
                   "visible": true
                 }
@@ -22325,7 +22344,7 @@
                 "y": 7,
                 "width": 8,
                 "height": 2,
-                "id": 43,
+                "id": 44,
                 "publication": {
                   "visible": true
                 }
@@ -22340,7 +22359,7 @@
                 "y": 8,
                 "width": 2,
                 "height": 1,
-                "id": 44,
+                "id": 45,
                 "publication": {
                   "visible": true
                 }
@@ -22354,8 +22373,38 @@
                 "x": 11,
                 "y": 9,
                 "width": 3,
-                "height": 5,
-                "id": 45,
+                "height": 1,
+                "id": 46,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 12,
+                "y": 10,
+                "width": 2,
+                "height": 4,
+                "id": 47,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 11,
+                "y": 11,
+                "width": 1,
+                "height": 3,
+                "id": 48,
                 "publication": {
                   "visible": true
                 }
@@ -22368,52 +22417,7 @@
                 "surface": "snow",
                 "x": 0,
                 "y": 2,
-                "width": 8,
-                "height": 1,
-                "id": 46,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "snow",
-                "x": 11,
-                "y": 2,
-                "width": 1,
-                "height": 4,
-                "id": 47,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "snow",
-                "x": 14,
-                "y": 2,
-                "width": 1,
-                "height": 2,
-                "id": 48,
-                "publication": {
-                  "visible": true
-                }
-              },
-              {
-                "kind": "object",
-                "name": "",
-                "symbol": "box",
-                "color": "blue",
-                "surface": "snow",
-                "x": 17,
-                "y": 2,
-                "width": 1,
+                "width": 5,
                 "height": 1,
                 "id": 49,
                 "publication": {
@@ -22426,10 +22430,10 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 3,
-                "y": 3,
-                "width": 1,
-                "height": 1,
+                "x": 6,
+                "y": 2,
+                "width": 2,
+                "height": 4,
                 "id": 50,
                 "publication": {
                   "visible": true
@@ -22441,10 +22445,10 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 6,
-                "y": 3,
+                "x": 11,
+                "y": 2,
                 "width": 2,
-                "height": 3,
+                "height": 1,
                 "id": 51,
                 "publication": {
                   "visible": true
@@ -22456,8 +22460,8 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 12,
-                "y": 4,
+                "x": 17,
+                "y": 2,
                 "width": 1,
                 "height": 1,
                 "id": 52,
@@ -22471,10 +22475,10 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 3,
-                "y": 5,
-                "width": 3,
-                "height": 1,
+                "x": 11,
+                "y": 3,
+                "width": 1,
+                "height": 3,
                 "id": 53,
                 "publication": {
                   "visible": true
@@ -22486,10 +22490,10 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 14,
-                "y": 5,
-                "width": 4,
-                "height": 1,
+                "x": 3,
+                "y": 4,
+                "width": 2,
+                "height": 2,
                 "id": 54,
                 "publication": {
                   "visible": true
@@ -22501,10 +22505,10 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 2,
-                "y": 9,
-                "width": 9,
-                "height": 1,
+                "x": 13,
+                "y": 4,
+                "width": 2,
+                "height": 2,
                 "id": 55,
                 "publication": {
                   "visible": true
@@ -22516,10 +22520,10 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 14,
-                "y": 9,
-                "width": 4,
-                "height": 2,
+                "x": 5,
+                "y": 5,
+                "width": 1,
+                "height": 1,
                 "id": 56,
                 "publication": {
                   "visible": true
@@ -22531,9 +22535,9 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 0,
-                "y": 10,
-                "width": 2,
+                "x": 12,
+                "y": 5,
+                "width": 1,
                 "height": 1,
                 "id": 57,
                 "publication": {
@@ -22546,9 +22550,9 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 4,
-                "y": 10,
-                "width": 7,
+                "x": 15,
+                "y": 5,
+                "width": 3,
                 "height": 1,
                 "id": 58,
                 "publication": {
@@ -22561,9 +22565,9 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 1,
-                "y": 11,
-                "width": 1,
+                "x": 4,
+                "y": 9,
+                "width": 7,
                 "height": 1,
                 "id": 59,
                 "publication": {
@@ -22576,10 +22580,10 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 4,
-                "y": 11,
-                "width": 2,
-                "height": 2,
+                "x": 14,
+                "y": 9,
+                "width": 4,
+                "height": 1,
                 "id": 60,
                 "publication": {
                   "visible": true
@@ -22591,9 +22595,9 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 8,
-                "y": 11,
-                "width": 3,
+                "x": 0,
+                "y": 10,
+                "width": 1,
                 "height": 1,
                 "id": 61,
                 "publication": {
@@ -22606,11 +22610,101 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 16,
-                "y": 11,
+                "x": 4,
+                "y": 10,
                 "width": 1,
-                "height": 1,
+                "height": 3,
                 "id": 62,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 8,
+                "y": 10,
+                "width": 1,
+                "height": 3,
+                "id": 63,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 16,
+                "y": 10,
+                "width": 2,
+                "height": 1,
+                "id": 64,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 2,
+                "y": 11,
+                "width": 2,
+                "height": 1,
+                "id": 65,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 5,
+                "y": 11,
+                "width": 3,
+                "height": 2,
+                "id": 66,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 9,
+                "y": 11,
+                "width": 2,
+                "height": 1,
+                "id": 67,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 14,
+                "y": 11,
+                "width": 3,
+                "height": 1,
+                "id": 68,
                 "publication": {
                   "visible": true
                 }
@@ -22625,7 +22719,7 @@
                 "y": 12,
                 "width": 1,
                 "height": 1,
-                "id": 63,
+                "id": 69,
                 "publication": {
                   "visible": true
                 }
@@ -22636,11 +22730,26 @@
                 "symbol": "box",
                 "color": "blue",
                 "surface": "snow",
-                "x": 7,
+                "x": 3,
                 "y": 12,
-                "width": 3,
+                "width": 1,
                 "height": 1,
-                "id": 64,
+                "id": 70,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "snow",
+                "x": 9,
+                "y": 12,
+                "width": 1,
+                "height": 1,
+                "id": 71,
                 "publication": {
                   "visible": true
                 }
@@ -22655,7 +22764,7 @@
                 "y": 12,
                 "width": 1,
                 "height": 1,
-                "id": 65,
+                "id": 72,
                 "publication": {
                   "visible": true
                 }

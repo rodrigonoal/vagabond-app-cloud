@@ -291,7 +291,7 @@
   touch-action: none; user-select: none; }
 .gm-marker > svg { width: min(1.05rem, calc(var(--gm-cell) * .36)); height: auto; }
 .gm-marker > b { font-size: min(1rem, calc(var(--gm-cell) * .42)); }
-.gm-grid[data-dense='true'] .gm-marker > span:not(.gm-indicators,.form-smoke) { display: none; }
+.gm-grid[data-dense='true'] .gm-marker > span:not(.gm-indicators,.form-smoke,.gm-deck,.gm-rails) { display: none; }
 .gm-marker[data-kind='hero'] { border-radius: 50%; }
 .gm-marker[data-kind='npc'] { border-radius: .8rem .8rem .22rem .22rem; }
 .gm-marker[data-kind='object'] { border-radius: .12rem; }

@@ -78,20 +78,20 @@
 .gm-grid[data-diorama] button.gm-marker[data-prop] > :is(.gm-prop-contact,.gm-prop-art) {
   top: 91%;
 }
-.gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact {
-  background: radial-gradient(ellipse closest-side, #251226bb, #24152971 54%, transparent);
+.gm-grid[data-diorama] :is(button.gm-marker[data-prop], .gm-public-marker) > .gm-prop-contact {
+  background: radial-gradient(ellipse closest-side, rgb(var(--support-color,39 30 58) / .45), rgb(var(--support-color,39 30 58) / .28) 54%, transparent);
   height: calc(var(--gm-cell) * .14);
   transform: translate(-50%, -50%);
 }
-.gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact[data-base=legs] {
+.gm-grid[data-diorama] :is(button.gm-marker[data-prop], .gm-public-marker) > .gm-prop-contact[data-base=legs] {
   background:
-    radial-gradient(ellipse 14% 48% at 14% 50%, #201225c9, transparent),
-    radial-gradient(ellipse 14% 48% at 86% 50%, #201225c9, transparent),
-    radial-gradient(ellipse closest-side,#24162b66,transparent);
+    radial-gradient(ellipse 14% 48% at 14% 50%, rgb(var(--support-color,39 30 58) / .42), transparent),
+    radial-gradient(ellipse 14% 48% at 86% 50%, rgb(var(--support-color,39 30 58) / .42), transparent),
+    radial-gradient(ellipse closest-side,rgb(var(--support-color,39 30 58) / .25),transparent);
 }
-.gm-grid[data-diorama] button.gm-marker[data-prop] > .gm-prop-contact[data-base=plinth] {
+.gm-grid[data-diorama] :is(button.gm-marker[data-prop], .gm-public-marker) > .gm-prop-contact[data-base=plinth] {
   height: calc(var(--gm-cell) * .095);
-  background: linear-gradient(transparent, #201225b3 45%, transparent);
+  background: linear-gradient(transparent, rgb(var(--support-color,39 30 58) / .36) 45%, transparent);
   border-radius: 28%;
 }
 .gm-grid[data-diorama][data-dense] button.gm-marker[data-prop] > .gm-prop-art {
@@ -407,10 +407,10 @@
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-anatomy]:has(> canvas.pixel-sprite)[data-caption]:not([data-caption-above]) > .gm-marker-caption {
   inset-block-start: calc(100% + 1px);
 }
-.gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind][data-obscured-actor] > :is(canvas.pixel-sprite,.gm-hand-emission) {
+.gm-grid[data-grid=square][data-dense]:not([data-diorama]) button.gm-marker[data-kind][data-obscured-actor] > :is(canvas.pixel-sprite,.gm-hand-emission) {
   z-index: 68;
 }
-.gm-workspace .gm-grid[data-grid=square][data-dense] button.gm-marker[data-kind]:is(:focus-visible,:hover,[aria-pressed=true]) > :is(canvas.pixel-sprite,.gm-hand-emission) {
+.gm-workspace .gm-grid[data-grid=square][data-dense]:not([data-diorama]) button.gm-marker[data-kind]:is(:focus-visible,:hover,[aria-pressed=true]) > :is(canvas.pixel-sprite,.gm-hand-emission) {
   z-index: 69;
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-anatomy][data-caption-above]:has(> canvas.pixel-sprite) > .gm-marker-caption {
@@ -432,10 +432,45 @@
   opacity: .53;
 }
 
+/* Preserve the cell and fit the upright artwork by its actual build. The
+   Ogre's single mechanical square also hosts a much slimmer Goblin. */
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:not([data-centered],[data-fallen],[data-held-by]) > canvas.pixel-sprite:is([data-profile=ogre],[data-profile=bear],[data-profile=wolf]) {
+  width: min(calc(var(--gm-marker-size-x) * var(--fit-width,1) * var(--body-factor)), calc(var(--gm-marker-size-y) * var(--fit-height,1) * var(--body-factor)));
+}
+canvas[data-profile=ogre] { --body-factor: 1.44; }
+canvas[data-profile=bear] { --body-factor: 1.28; }
+canvas[data-profile=wolf] { --body-factor: 1.14; }
+
+/* Place only the measured contact beneath the actor. The longer cast
+   follows the light source in GmLighting and moves independently. */
+.gm-grid[data-grid=square][data-diorama][data-dense] button.gm-marker[data-kind][data-support]:not([data-held-by]):has(> canvas.pixel-sprite)::before {
+  inset: var(--support-y) auto auto 0;
+  width: 100% !important;
+  height: var(--support-h);
+  transform: translateY(-50%);
+  translate: none;
+  opacity: var(--support-opacity);
+  border-radius: 0;
+  background: var(--support-ink);
+  clip-path: var(--support-clip);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-stand-aside]:not([data-held-by]) > :is(canvas.pixel-sprite,.gm-hand-emission,canvas.gm-rage) {
+  opacity: .24;
+}
+
 /* The scene margin is visual overflow. Its box stays exactly the size of
    the board so neither the scroll range nor fit-to-map includes the art. */
 :is(.gm-desk, .ruinous-league) .gm-map-scroll[data-diorama][data-surroundings],
-.gm-public-stage[data-diorama][data-surroundings] { background: #191822; }
+.gm-public-stage[data-diorama][data-surroundings] {
+  background: var(--gm-horizon, #565166);
+}
+[data-diorama][data-surroundings=snow] { --gm-horizon: #858da7; }
+[data-diorama][data-surroundings=forest] { --gm-horizon: #424e4c; }
+[data-diorama][data-surroundings=sea], [data-diorama][data-surroundings=shore] { --gm-horizon: #40576d; }
+[data-diorama][data-surroundings=cavern] { --gm-horizon: #222134; }
+[data-diorama][data-surroundings=desert] { --gm-horizon: #866c60; }
+[data-diorama][data-surroundings]:has(.gm-surroundings[data-light=dim]) { --gm-horizon: #38374d; }
+[data-diorama][data-surroundings]:has(.gm-surroundings[data-light=dark]) { --gm-horizon: #191822; }
 [data-surroundings] > .gm-grid[data-diorama][data-surface] {
   box-shadow: none;
   border-radius: 0;

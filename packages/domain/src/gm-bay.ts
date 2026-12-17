@@ -181,6 +181,7 @@ function district(p: Plan) {
   const { w, h, m, axis, place, range, shape, full, yard, region } = site(p)
   const lane = axis - 1
   const bend = shape() < 0.5 ? 2 : -2
+  const paths: {start:number; end:number}[] = []
   for (const [x, to] of [
     [0, lane - 1],
     [lane + 4, w],
@@ -189,7 +190,9 @@ function district(p: Plan) {
     const home = range(x + 1, to - 5)
     place('townhouse', home, 0, 'solid', x > 0)
     yard(x, 1, to - x, front, home)
-    place('garden', home + 2, 2)
+    paths.push({start:home+1,end:front+1})
+    // The pair of central paving stones leads all the way to the front door.
+    if (!place('garden', home - 1, 2)) place('garden', home + 3, 2)
     if (to - x >= 9) {
       const annex = home - x >= 4 ? x : to - 4
       place('townhouse', annex, 0)
@@ -211,7 +214,8 @@ function district(p: Plan) {
       if (full()) place('bush', i, m + 4)
     }
   }
-  region((x, y) => Math.abs(x - axis - (y > m ? bend : 0)) > 2 && Math.abs(y - m) > 1, 'grass', undefined)
+  region((x, y) => Math.abs(x - axis - (y > m ? bend : 0)) > 2 && Math.abs(y - m) > 1 &&
+    !paths.some(path=>x >= path.start && x < path.start + 2 && y<=path.end), 'grass', undefined)
 }
 
 export const bayRecipes = {

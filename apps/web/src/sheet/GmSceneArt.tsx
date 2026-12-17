@@ -10,7 +10,8 @@ import { coversFigure, sceneDepth } from './gm-environment'
 import { GmMaterialEdges, GmMasonry, masonryLayout, wallWindows } from './GmMasonry'
 import { GmSceneryArt } from './GmSceneryArt'
 import { furnishing } from './gm-furnishing'
-import { bodyContact, materialField } from './gm-contact'
+import { bodyContact, materialField, shadowTone, shadowInks } from './gm-contact'
+import { GmGrounding } from './GmGrounding'
 
 type Piece = Parameters<typeof masonryLayout>[0][number] &
   Pick<GmToken, 'mirrored' | 'facing' | 'movementMode'> & { remains?: string; sprite?: { id: string } | { portrait: unknown } }
@@ -200,13 +201,17 @@ export function useSceneArt(
           faded={faded}
         />
       ) : null
-      return { prop, structure, variant, drawing, anchor, depth, obscured, contact:sprite?bodies.get(id):undefined }
+      const ink = diorama && (sprite || prop) ? shadowInks[shadowTone(terrain(
+        point.x + Math.floor((width - 1) / 2), point.y + height - 1,
+      ))] : undefined
+      return { ink, prop, structure, variant, drawing, anchor, depth, obscured, contact:sprite?bodies.get(id):undefined }
     }
-    function floor(columns: number, rows: number, extended = false) {
+    function floor(columns: number, rows: number, extended = false, background = false) {
       return (
         <>
-          <GmMaterialEdges layout={masonry} board={{ columns, rows, surface, extended }} pitch={pitch} />
-          {bar && (
+          {diorama && !hex && <GmGrounding actors={actors} ground={ground} bodies={bodies} contacts={contacts} />}
+          {!background && <GmMaterialEdges layout={masonry} board={{ columns, rows, surface, extended }} pitch={pitch} />}
+          {!background && bar && (
             <img
               className="gm-tavern-rug"
               alt=""

@@ -92,7 +92,7 @@ export function mountedHeight(id?: string) {
   return id === 'elephant' ? 1.94 : id === 'mastodon' ? 2 : undefined
 }
 
-export function monsterAnatomy(id: string) {
+export function monsterAnatomy(id: string): Posture | 'mounted' | 'standard' {
   return registrations[id]?.posture ?? (mounted.has(id) ? 'mounted' : 'standard')
 }
 

@@ -15,6 +15,7 @@ import { printedDamageRoll } from './attack-dice'
 import type { GmTacticalAction } from './gm-action-range'
 import type { CombatEffect } from './gm-combat-effect'
 import { gmFormConditions, gmHeroForm } from './gm-druid'
+import { gmBreath } from './gm-breath'
 import { gmAttackDamageType, gmSpellDamageType } from './gm-hero-combat'
 import {
   gmActionConsequences,
@@ -108,11 +109,11 @@ export function gmOffenseTargets(encounter: GmEncounter, heroes: readonly GmHero
 export function startStrike(actor: GmLink, action: GmTacticalAction, delivery: DeliveryId, hero?: GmHero): Strike {
   const spell = spellOf(action)
   const rules = gmActionConsequences(action)
-  const attack = hero?.combat?.attacks[Number(attackIndex(action.id))]
+  const attack = action.id === 'draken-breath' ? gmBreath(hero) : hero?.combat?.attacks[Number(attackIndex(action.id))]
   const type = action.id.startsWith('bully-') ? 'blunt' :
     gmSpellDamageType(spell) ??
     rules.damageType ??
-    (attack?.names[1] === 'Breath Attack' ? hero?.combat?.halfDamageType : undefined) ??
+    (attack?.cone ? hero?.combat?.halfDamageType : undefined) ??
     (attack && gmAttackDamageType(attack.names)) ??
     'untyped'
   return {
@@ -262,7 +263,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const maul = action.id.startsWith('bully-') ? grip : undefined
   if (action.id.startsWith('bully-') && (!maul || action.id !== 'bully-' + maul.held.id || targets.length > 1 || parts[0].type !== 'blunt')) return
   if (grip && attackIndex(action.id) !== undefined) return
-  const weapon = maul ? bullyWeapon(maul.hero) : combat?.attacks[Number(attackIndex(action.id))]
+  const breath = action.id === 'draken-breath'
+  const weapon = breath ? gmBreath(hero) : maul ? bullyWeapon(maul.hero) : combat?.attacks[Number(attackIndex(action.id))]
+  if (breath ? !weapon || !combat?.breathPrepared || hero?.conditions.includes('incapacitated') : weapon?.cone) return
   if(action.weapon && action.weapon!==weapon?.weapon)return
   const cards = combat?.perks.includes('cardistry') && /card|deck|tarot|baralho/i.test((action.weapon ?? '') + action.names.join(' '))
   const release = hero && action.id.startsWith('throw-') && !cards ? heldThrow(hero,Number(attackIndex(action.id))) : undefined
@@ -723,6 +726,7 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
     if (actor.type !== 'hero' || actor.id !== hero.id) return next
     return {
       ...(release&&!returning?releaseWeapon(next,release):next),
+      ...(action.id === 'draken-breath' && next.combat && { combat: { ...next.combat, breathPrepared: false } }),
       ...(review.cost && { mana: hero.mana! - review.cost }),
       ...((review.recovered || (!row && review.tap)) && {
         hp: (row?.next ?? hero.hp! - review.tap) + review.recovered,

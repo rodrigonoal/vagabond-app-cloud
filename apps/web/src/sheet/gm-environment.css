@@ -243,3 +243,19 @@
 :is(.gm-grid,.gm-public-map):has(> .gm-landscape[data-hull]) > :is(.gm-marker,.gm-public-marker):is([data-prop=hull],[data-prop=gunwale]) > .gm-edge-face {
   display:none;
 }
+
+.gm-height-preview {
+  position: absolute;
+  transform: translate(-50%, -110%);
+  z-index: 9100;
+  pointer-events: none;
+  padding: .12rem .32rem;
+  background: #182038ec;
+  color: #fff6cf;
+  font-size: .79rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-weight: 700;
+  border-radius: .24rem;
+}
+.gm-grid[data-diorama="true"] .gm-light-falloff { opacity: .92; }

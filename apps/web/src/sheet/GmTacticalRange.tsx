@@ -55,7 +55,7 @@ export function GmTacticalRange({ board,actions, action, actor, targets, nameOf,
   const die = pool?.[0]
   const save = { reflex: t('Reflexo', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
   const facts = action && (range || showTest && action.save || average !== undefined) && <div className="gm-action-facts">
-    {range && <span>{t('Alcance', 'Range')} <strong>{range.feet === null ? t('Distante', 'Far') : formatGridDistance(range.feet, english)}</strong></span>}
+    {action.id === 'draken-breath' ? <span>{t('Cone de 6 metros · Ação ou pular o Movimento', '15 ft cone · Action or skip movement')}</span> : range && <span>{t('Alcance', 'Range')} <strong>{range.feet === null ? t('Distante', 'Far') : formatGridDistance(range.feet, english)}</strong></span>}
     {showTest && action.save && <span>{t('Teste', 'Save')} <strong>{save[action.save]}</strong></span>}
     {average !== undefined && <span>{t('Dano', 'Damage')} <strong>{average}
       {die && ` (${die.count > 1 ? die.count : ''}d${die.sides}${die.explosion ? '!' : ''}${action.attackBonus ? ` + ${action.attackBonus}` : ''})`}</strong></span>}

@@ -121,3 +121,30 @@ test('GM reverts from a flying wild shape with ordinary ground movement',async (
     else await expect(actor).toHaveAttribute('data-airborne','true')
   }
 })
+
+test('Draken can prepare, cancel and discharge a breath from the GM inspector', async ({page}) => {
+  const { table, hero } = battleFixture()
+  hero.ancestry = 'Draconato'
+  hero.combat!.halfDamageType = 'cold'
+  await page.setViewportSize({width:1550, height:1010})
+  await page.addInitScript(([k,v]) => {
+    if (!localStorage.getItem(k)) localStorage.setItem(k,v)
+  }, [gmStorageKey,gmBackup(table)])
+  await page.goto('/mesa-local/gm')
+  const inspector = page.getByRole('region',{name:'Participante selecionado'})
+  const button = (name:string) => inspector.getByRole('button',{name,exact:true})
+  const actor = page.locator('.gm-grid [data-token="1"]').first()
+  await actor.click()
+  await button('Preparar sopro').click()
+  await button('Disparar sopro').click()
+  await expect(inspector.getByText('Cone de 6 metros · Ação ou pular o Movimento')).toBeVisible()
+  const form = inspector.locator('.gm-strike')
+  await expect(form.getByText('2d6!',{exact:true})).toBeVisible()
+  await form.getByRole('button',{name:'Cancelar',exact:true}).click()
+  await button('Disparar sopro').click()
+  await form.getByLabel('Adicionar alvo').selectOption('creature-1')
+  await button('Acertou').click()
+  await form.getByLabel('Dano informado',{exact:true}).fill('5')
+  await button('Confirmar ataque').click()
+  await expect(button('Preparar sopro')).toBeVisible()
+})

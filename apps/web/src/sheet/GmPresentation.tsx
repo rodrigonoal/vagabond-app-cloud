@@ -411,7 +411,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         }} />}
         {surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
-        {!scene.background && floor(columns,rows,!!surroundings)}
+        {floor(columns,rows,!!surroundings,!!scene.background)}
         <GmReliefFloor surface={scene.background?undefined:scene.surface} ground={ground}/>
         <FlankLayer threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
         {!hex&&!scene.background&&<GmLightingLayer attachments={attachments} surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
@@ -431,7 +431,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           ground={ground} area={scene.previewArea} variant="public" color="amber" />}
         {scene.actionArea && <FieldMist kind="preview" cells={scene.actionArea} pitch={1} shift={ground.shift}/>}
         </div>
-        {!hex && <GmWeather weather={scene.weather} columns={columns} rows={rows} pitch={pitch}/>}
+        {!hex && <GmWeather weather={scene.weather} columns={columns} rows={rows}/>}
         {!hex && <GmSpellZones zones={scene.spellZones} pitch={pitch} shift={ground.shift} />}
         {scene.tokens.map((token) => {
           const { id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing,
@@ -444,7 +444,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const carry = carries.get(id)
           const east = parent ? scene.tokens.find(t => t.id === parent)?.east : gripFacing.get(id) ?? token.east
           const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={carry} rage={token.rage} {...token.sprite} surface={light.surfaces.get(id)} facing={parent || gripFacing.has(id) ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
-          const { structure, variant, drawing, anchor, depth, obscured, contact } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
+          const { structure, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
@@ -477,7 +477,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
-            style={{ ...groundStyle({surface: paving}), ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
+            style={{ ...groundStyle({surface: paving}), ...anchor?.style, ...contact?.style, '--support-color':ink, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
               '--gm-marker-size-x':mapCells(markerWidth), '--gm-marker-size-y':mapCells(markerHeight),
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
@@ -557,8 +557,8 @@ export default function GmPresentation({ id }: { id: string }) {
     </aside>}
     <div className="gm-public-controls" role="group" aria-label={t('Controles de apresentação', 'Presentation controls')}>
       {scene && !scene.camera && <>
-        <button type="button" aria-label={t('Diminuir zoom', 'Zoom out')} disabled={zoom <= 1}
-          onClick={() => setZoom((value) => Math.max(1, value - .25))}><Minus size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label={t('Diminuir zoom', 'Zoom out')} disabled={zoom <= .5}
+          onClick={() => setZoom((value) => Math.max(.5, value - .25))}><Minus size={18} aria-hidden="true" /></button>
         <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
         <button type="button" aria-label={t('Aumentar zoom', 'Zoom in')} disabled={zoom >= 3}
           onClick={() => setZoom((value) => Math.min(3, value + .25))}><Plus size={18} aria-hidden="true" /></button>

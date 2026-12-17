@@ -1,4 +1,5 @@
 import type { GmReliefCell, ReliefIndex } from '@vagabond/domain/gm-relief'
+import type { GmSurface } from '@vagabond/domain/gm-table'
 
 // One raster per static relief plan. Keep the plate scale independent of zoom.
 // Undercutting a rim must never change which square owns a pointer event.
@@ -25,7 +26,16 @@ const bed = {
   ice: 'ice',
 }
 export const cutFace = (cell: GmReliefCell) => lining[cell.material]
-export const cutFloor = (cell: GmReliefCell) => bed[cell.material]
+function ropeWalk(c: GmReliefCell, at: ReliefIndex) {
+  const joins = (dx: number, dy: number) => at(c.x + dx, c.y + dy)?.material === 'bridge'
+  return c.material === 'bridge' && !joins(-1, 0) && !joins(1, 0) && (joins(0, -1) || joins(0, 1))
+}
+export function cutFloor(cell: GmReliefCell, surface?: GmSurface, at?: ReliefIndex) {
+  if (at && ropeWalk(cell, at)) return 'footbridge'
+  if (cell.material === 'earth' && cell.level >= 0 && cell.trim !== 'dip' && surface !== 'dirt') return 'pasture'
+  if (cell.material === 'ice' && (surface === 'snow' || surface === 'frost') && cell.level >= 0) return 'snow'
+  return bed[cell.material]
+}
 
 function hash(x: number, y: number) {
   let n = Math.imul(x, 374761393) + Math.imul(y, 668265263)
@@ -52,9 +62,12 @@ export function fracture(c: GmReliefCell, at: ReliefIndex) {
   const board = material === 'timber' || material === 'bridge' || (material === 'stone' && c.level >= 0)
   const rim = (u: number, v: number) => {
     const n = breakAt(u, v, board)
-    return c.level < 0 ? Math.round(n * 0.55) : material === 'stone' ? (hash(u >> 3, v) % 9 === 0 ? 2 : 0) : n
+    // Chipped banks retain the broader irregularities of the surrounding
+    // material. Keep built edges square and the interior of a run seamless.
+    if (board) return material === 'stone' ? (hash(u >> 3, v) % 9 === 0 ? 2 : 0) : n >> 1
+    return c.level < 0 ? Math.min(4, n + (hash(u >> 2, v) % 3 === 0 ? 1 : 0)) : n
   }
-  const corners = board ? (material === 'stone' ? 8 : 2) : material === 'sand' ? 14 : 10
+  const corners = board ? (material === 'stone' ? 7 : 1) : material === 'sand' || c.level < 0 ? 18 : 10
   // Only convex corners lose material. Preserve a whole run across an
   // internal edge, even if its floor has a different material or depth.
   const west = !connected(-1, 0),
@@ -76,6 +89,137 @@ export function fracture(c: GmReliefCell, at: ReliefIndex) {
 function texel(p: ImageData, x: number, y: number) {
   return 4 * ((y % p.height) * p.width + (x % p.width))
 }
+
+// Keep the painted cap only at the crest. Sample lower courses from the
+// body of the illustration so a tall bank never repeats turf or snow inside.
+function faceSample(
+  face: ImageData,
+  material: GmReliefCell['material'],
+  surface: GmSurface | undefined,
+  x: number,
+  y: number,
+  height: number,
+  row: number,
+) {
+  const wood = material === 'timber' || material === 'bridge'
+  const stone = material === 'stone'
+  const soil = material === 'earth' && surface === 'dirt'
+  const ice = material === 'ice' && surface !== 'snow' && surface !== 'frost'
+  const start = soil ? 15 : ice ? 12 : 2
+  const end = face.height - 4
+  // Match the horizontal grain to the vertical sampling density. Stone
+  // courses have a fixed block size, even on adjacent unequal terraces.
+  const scale = stone ? 1.47 : wood ? 1.65 : 1.27
+  let u = Math.floor(x * scale) + (hash(row, 31) % 79)
+  let v = start + Math.floor(y * (stone ? 1.5 : Math.max(1.1, Math.min(1.95, (end - start) / height))))
+  if (v >= end) {
+    const body = wood || stone ? 2 : 16
+    if (!wood) u += 27 * (1 + Math.floor((v - end) / (end - body)))
+    v = body + ((v - end) % (end - body))
+  }
+  return texel(face, 5 + (u % (face.width - 10)), v)
+}
+
+// Daylight arrives over the north-west shoulder. Cast and contact weights
+// are independent, so overlapping foundations do not stack black borders.
+const contact = 0.32
+const cast = 0.22
+const highlight = 0.08
+function shadowInk(surface?: GmSurface) {
+  switch (surface) {
+    case 'grass':
+      return [26, 54, 38]
+    case 'wood':
+    case 'planks':
+      return [67, 34, 32]
+    case 'snow':
+    case 'frost':
+    case 'ice':
+      return [49, 61, 126]
+    case 'sand':
+    case 'dirt':
+      return [85, 46, 49]
+    default:
+      return [37, 31, 62]
+  }
+}
+
+function shade(dest: ImageData, offset: number, weight: number, ink: number[]) {
+  if (weight <= 0) return
+  const pixels = dest.data
+  const alpha = pixels[offset + 3]
+  if (alpha === 255) {
+    // When the receiver is a painted recess preserve the existing darkness.
+    for (let channel = 0; channel < 3; channel++) {
+      const current = pixels[offset + channel]
+      pixels[offset + channel] = current + weight * (Math.min(current * 0.36, ink[channel]) - current)
+    }
+  } else if (alpha < weight * 255) {
+    pixels[offset] = ink[0]
+    pixels[offset + 1] = ink[1]
+    pixels[offset + 2] = ink[2]
+    pixels[offset + 3] = 255 * weight
+  }
+}
+
+// Project the exposed south and east profiles, in the same 32° direction
+// as freestanding props. Compute directly at the backing plate resolution.
+function castShadow(
+  dest: ImageData,
+  c: GmReliefCell,
+  originX: number,
+  originY: number,
+  lift: number,
+  south: number,
+  east: number,
+  west: number,
+  suspended: boolean,
+  surface?: GmSurface,
+) {
+  const x = c.x * span - originX
+  const y = c.y * rise - originY
+  const ink = shadowInk(suspended ? 'stone' : surface)
+  const slope = 0.625
+  const weight = (distance: number, reach: number) => {
+    const soft = cast * Math.max(0, Math.min(1, (reach - distance + 1) / 4))
+    const local = contact * Math.max(0, 1 - distance / 4)
+    return soft + (1 - soft) * local
+  }
+  if (lift > east) {
+    const run = Math.ceil((lift - east) * 0.68)
+    const start = y - east
+    for (let i = 0; i < run; i++) {
+      const col = x + span + i
+      if (col >= dest.width) break
+      const drop = Math.floor(slope * i)
+      for (let j = 0; j < rise; j++) {
+        const row = start + j + drop
+        const local = suspended ? 0 : contact * Math.max(0, 1 - i / 4)
+        const strength = cast * Math.min(1, (run - i) / 5)
+        shade(dest, 4 * (row * dest.width + col), strength + (1 - strength) * local, ink)
+      }
+    }
+  }
+  if (lift > south) {
+    const run = Math.ceil((lift - south) * 0.68)
+    const drop = Math.ceil(run * slope)
+    const start = y + rise - south
+    // A suspended span casts its whole silhouette on the lower surface.
+    // The local contact is restricted to the abutments.
+    for (let j = suspended ? drop - rise : 0; j < drop; j++) {
+      // Use the exact inverse of the rounded east projection so neighbouring
+      // spans share one continuous shadow, including at a change of height.
+      const drift = Math.min(run, Math.ceil((j + 1) / slope))
+      const left = x + (suspended ? run : west >= lift ? 0 : drift)
+      const right = x + span + (suspended ? run : east >= lift ? 0 : drift)
+      const strength = suspended ? cast * Math.min(1, (drop - j) / 4) : weight(j, drop)
+      for (let col = left; col < right && col < dest.width; col++) {
+        shade(dest, 4 * ((start + j) * dest.width + col), strength, ink)
+      }
+    }
+  }
+}
+
 export function paintRise(
   dest: ImageData,
   c: GmReliefCell,
@@ -85,56 +229,77 @@ export function paintRise(
   face: ImageData,
   floor: ImageData,
   shift: (p: { x: number; y: number }) => number,
+  surface?: GmSurface,
 ) {
-  const { distance, front, left, right, back } = fracture(c, at)
+  const { distance, front, left, right } = fracture(c, at)
   const masonry = c.material === 'stone'
-  const timber = c.material === 'timber'
-  const courses = Math.max(1, c.level - Math.max(0, at(c.x, c.y + 1)?.level ?? 0))
+  const timber = c.material === 'timber' || c.material === 'bridge'
+  const bridge = c.material === 'bridge'
+  const ropes = ropeWalk(c, at)
+  const snow = c.material === 'ice' && (surface === 'snow' || surface === 'frost')
   const base = (c.y + 1) * rise
-  const top = base - rise - Math.round(shift(c) * rise)
-  const foot = base - Math.round(shift({ x: c.x, y: c.y + 1 }) * rise)
-  const rock = c.material === 'rock'
+  const lift = Math.round(shift(c) * rise)
+  const top = base - rise - lift
+  const south = Math.round(shift({ x: c.x, y: c.y + 1 }) * rise)
+  const suspended =
+    bridge &&
+    (ropes
+      ? at(c.x, c.y - 1)?.material === 'bridge' && at(c.x, c.y + 1)?.material === 'bridge'
+      : at(c.x - 1, c.y)?.material === 'bridge' && at(c.x + 1, c.y)?.material === 'bridge')
+  const foot = base - (suspended ? Math.max(south, lift - 8) : bridge ? Math.max(0, south) : south)
+  const west = Math.round(shift({ x: c.x - 1, y: c.y }) * rise) - lift
+  const east = Math.round(shift({ x: c.x + 1, y: c.y }) * rise) - lift
+  const north = Math.round(shift({ x: c.x, y: c.y - 1 }) * rise) - lift
+  const exposed = foot > top + rise
+  castShadow(dest, c, originX, originY, lift, south, east + lift, west + lift, suspended, surface)
   const block = c.x * span
   for (let i = 0; i < span; i++) {
     const x = block + i
-    const lip = top + rise - (foot > top + rise ? Math.max(0, front[i]) + (masonry ? 1 : 2) : 0)
-    const exposed = foot > top + rise
-    for (let v = top; v < foot + (exposed ? 6 : 0); v++) {
+    let end = rise - 1 - Math.max(0, front[i])
+    // A convex chipped corner ends before the nominal south edge. Register
+    // each column of the fascia against the last real pixel of its top.
+    if (exposed) while (end >= 0 && distance(i, end) < 0) end--
+    const lip = exposed ? top + end - (snow ? 1 : 0) : top + rise
+    const fascia = foot - lip
+    const corner = Math.min(i - left[rise - 1], span - 1 - i - right[rise - 1])
+    const shade = west > 0 ? Math.max(0, 1 - i / Math.min(13, west)) : 0
+    for (let v = top; v < foot; v++) {
       const idx = ((v - originY) * dest.width + x - originX) * 4
-      if (v >= foot) {
-        if (!dest.data[idx + 3]) dest.data.set([22, 16, 42, Math.round(96 * (1 - (v - foot) / 6) ** 2)], idx)
-        continue
-      }
       const side = v >= lip
       const j = Math.min(rise - 1, v - top)
       const d = distance(i, j)
-      if (d < 0 && (!side || ((i < 3 || i >= span - 3) && d < -3))) continue
+      if (side ? end < rise / 2 || corner < -1 : d < 0) continue
       const texture = side ? face : floor
-      const h = (v - lip) / Math.max(1, foot - lip)
-      const band = Math.floor(h * courses)
-      const phase = h * courses - band
+      const h = (v - lip) / Math.max(1, fascia)
       const src = side
-        ? texel(face, 7 + ((x + band * 23) % (face.width - 14)), Math.round(4 + (face.height - 7) * phase))
-        : texel(floor, Math.floor(x / 2), Math.floor((c.y * rise + j) * 0.86))
-      const inset = Math.min(i - left[j], span - i - 1 - right[j])
-      const bevel = masonry && (inset < 6 || j - back[i] < 4 || rise - 1 - j - front[i] < 4)
-      let gain = side ? 1.05 - 0.38 * h : d === 0 ? 0.53 : d === 1 ? 1.25 : 1
+        ? faceSample(face, c.material, surface, x, v - lip, fascia, c.y)
+        : ropes
+          ? texel(
+              floor,
+              Math.floor((i * floor.width) / span),
+              Math.floor(((c.y * rise + j) * floor.height) / (rise * 2)),
+            )
+          : texel(floor, Math.floor(x * 0.67), Math.floor((c.y * rise + j) * 1.1))
+      const seam = (west < 0 && i < 2) || (east < 0 && i >= span - 2)
+      let gain = 1
       if (side) {
-        if (v === foot - 1 || inset <= 0) gain *= 0.46
-        else if (v === lip) gain *= 1.24
-        else if (phase < 0.075) gain *= 0.53
-        else if (inset < 3) gain *= 0.69
-        if (timber && (x + 6) % 39 < 4) gain *= 0.6
-      } else if (bevel) {
-        const joint = inset < 6 ? (c.y * rise + j) % 13 === 0 : (x + 4) % 23 === 0
-        gain = joint || d >= 3 ? 0.64 : d < 1 ? 0.52 : d === 1 ? 1.38 : 1.04
+        gain = (snow ? 0.94 : 0.99) - 0.32 * h - contact * (suspended ? 0.72 : 0.2)
+        if (v === foot - 1 || corner === 0) gain *= 0.46
+        else if (v === lip) gain *= 1 + highlight
+        else if (corner < 3 || seam) gain *= 0.7
+      } else {
+        const rim = d <= 1 || seam || (north < 0 && j < 2)
+        if (rim) gain = d === 0 || (seam && (i === 0 || i === span - 1)) ? 0.55 : 1 + highlight
+        else if (masonry && d <= 3) gain = d === 3 ? 0.68 : 1.12
+        else if (timber && exposed && lip - v < 3) gain = lip - v === 1 ? 0.57 : 1.15
+        else if (snow && exposed && lip - v < 4) gain = 1.14
+        if (north > 0 && j < 6) gain *= 1 - contact * (1 - j / 6)
+        if (east > 0 && i > span - 5) gain *= 0.7 + (span - i) * 0.07
       }
+      gain *= 1 - contact * shade
       for (let z = 0; z < 3; z++) {
-        const colour = texture.data[src + 3] ? texture.data[src + z] : [46, 41, 68][z]
-        const tone = rock ? [113, 116, 151] : c.material === 'ice' ? [210, 233, 251] : [182, 164, 154]
-        const cap = masonry ? [159, 159, 176] : tone
-        dest.data[idx + z] =
-          (side ? colour : bevel ? colour * 0.24 + cap[z] * 0.76 : colour * 0.78 + cap[z] * 0.22) * gain
+        const colour = texture.data[src + 3] ? texture.data[src + z] : side && v < lip + 4 ? floor.data[z] : 32
+        dest.data[idx + z] = colour * gain
       }
       dest.data[idx + 3] = 255
     }
@@ -149,6 +314,7 @@ export function paintCut(
   face: ImageData,
   floor: ImageData,
   shift: (p: { x: number; y: number }) => number,
+  surface?: GmSurface,
 ) {
   const shape = fracture(c, at)
   const wood = c.material === 'timber' || c.material === 'bridge'
@@ -159,21 +325,19 @@ export function paintCut(
     (below?.trim === 'dip' ? -0.32 : Math.min(0, below?.level ?? 0)) - (shallow ? -0.32 : c.level),
   )
   const height = Math.round(rise * Math.max(0, (below ? Math.min(0, shift(below)) : 0) - shift(c)))
-  const cliff = face.width - 14
   const block = c.x * span
   const line = c.y * rise
   const dark = shallow ? 0.91 : c.walkable ? (c.level === -2 ? 0.48 : 0.72) : c.level === -2 ? 0.13 : 0.34
   const dst = dest.data
   for (let i = 0; i < span; i++) {
     const u = block + i
-    const px = 7 + (u % cliff)
     const cut = shape.north ? shape.back[i] : 0
     // Reserve a visible band of recessed floor even in a one-row trench.
     const available = rise - Math.max(0, shape.front[i]) - cut
     const depth =
       height > 0
         ? Math.min(
-            height + (shape.north ? breakAt(u, line + 7, wood) - 2 : 0),
+            height + (shape.north && !wood ? breakAt(u, line + 7, wood) - 2 : 0),
             Math.floor(available * (shape.south ? (c.walkable ? 0.59 : 0.68) : 0.83)),
           )
         : 0
@@ -188,27 +352,34 @@ export function paintCut(
       const near = rise - j - 1 - shape.front[i]
       const across = Math.min(i - shape.left[j], span - i - 1 - shape.right[j])
       const wall = k < depth && transition > 0 && k >= 0
-      const side = !wall && across < (shallow ? 3 : c.level === -2 ? 10 : 8) && near > 3
+      const side = !wall && across < (shallow ? 3 : c.level === -2 ? 10 : 6) && near > 3
       const texture = wall || edge || side ? face : floor
-      const ty = edge
-        ? 5
-        : wall
-          ? Math.max(4, Math.min(face.height - 3, Math.round((k / depth) * face.height)))
-          : side
-            ? 7 + d * 4
-            : v * 2
-      const src = texel(texture, side ? 7 + (v % cliff) : texture === face ? px : u, ty)
+      const src =
+        texture === face
+          ? faceSample(
+              face,
+              c.material,
+              surface,
+              side ? v : u,
+              edge ? 2 : wall ? k : across + 2,
+              Math.max(1, depth),
+              side ? c.x : c.y,
+            )
+          : texel(floor, Math.floor(u * 0.67), Math.floor((v - height) * 1.1 + floor.height))
       let gain = dark
-      if (wall) gain = (c.material === 'earth' ? 1.42 : 1.22) - ((shallow ? 0.47 : 0.71) * k) / depth
-      else if (side) gain = (i < 14 ? 0.88 : 1.07) - d * 0.054
+      if (wall) gain = 1.03 - ((shallow ? 0.43 : 0.84) * k) / depth
+      else if (side) gain = (i < 14 ? 0.78 : 0.99) - Math.max(0, across) * 0.064
       else {
         // Occlude the foot of the rear face and the inside of the near lip.
         if (transition && k - depth < 7) gain *= 0.54 + 0.06 * (k - depth)
-        if (d < 7) gain *= 0.48 + 0.074 * d
+        if (d < 9) gain *= 0.35 + 0.072 * d
+        if (near < 10) gain *= 0.32 + 0.068 * near
       }
+      if (wall || side) gain *= 1 - contact * Math.max(0, 1 - Math.min(k, across) / 5)
+      else if (!edge) gain *= 1 - contact * Math.max(0, 1 - Math.min(near, across) / 10)
       if (across < 3 && wall) gain *= 0.7
       if (!wall && near === 2 && !wood) gain = 0.43
-      if (edge) gain = d < 0 ? 0.73 : d === 0 ? 0.26 : near <= 2 ? 1.16 : 1.07
+      if (edge) gain = d < 0 ? 0.73 : d === 0 ? 0.3 : near <= 2 ? 1.16 : 1.07
       // Resolve transparent nicks in the edge over a deep violet recess.
       const opaque = texture.data[src + 3] !== 0
       for (let z = 0; z < 3; z++) {

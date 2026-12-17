@@ -7,10 +7,11 @@ import { englishPeopleText } from '@vagabond/rulebook/people-en'
 import { perkById } from '@vagabond/domain/abilities'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Character } from '@vagabond/domain/character'
-import { beingTypes, money } from '@vagabond/domain/choices'
+import { sessionCriteria, sessionXpQuestions } from '@vagabond/rulebook/session-xp'
+import { beingTypes, coin, money } from '@vagabond/domain/choices'
 import type { Decisions, PerkDecision } from '@vagabond/domain/choices'
-import { initialProgress, jesterFinales, supportedLevel } from '@vagabond/domain/progress'
-import type { LevelChoices, ProgressState } from '@vagabond/domain/progress'
+import { initialProgress, jesterFinales, sessionXp, supportedLevel, treasureGoal } from '@vagabond/domain/progress'
+import type { LevelChoices, ProgressState, SessionProgress } from '@vagabond/domain/progress'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { EditorSection, integerOptions, QuantityField, SelectField, TextBlocks } from './controls'
@@ -69,7 +70,7 @@ function CreateLevel({ state, progress, index, choices, change }: {
 }
 
 type ProgressProps = {
-  state: Decisions; sheet: Character; onXp: (xp: number) => void
+  state: Decisions; sheet: Character; onXp: (xp: number, session?: SessionProgress, apply?: boolean) => void
   onAdvance: (level: number, choices: LevelChoices) => void
   advanceGate?: { allowed: boolean; explanation: string }
   onSetCreationLevel?: (level: number) => void
@@ -93,7 +94,7 @@ export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate, onSet
       disabled={!!onSetCreationLevel} onClick={() => setDialog('xp')}>
       {xp} XP<PencilLine size={13} aria-hidden="true" />
     </button>
-    {dialog === 'xp' && <XpEditor xp={xp} close={close} save={onXp} />}
+    {dialog === 'xp' && <XpEditor xp={xp} session={state.progress?.session} close={close} save={onXp} />}
     {dialog === 'level' && (onSetCreationLevel ?
       <PlayDialog title={t('Editar nível', 'Edit level')} open onClose={close}>
         <ChoiceField className="field" label={t('Nível do personagem', 'Character level')}>
@@ -111,26 +112,65 @@ export function PlayProgress({ state, sheet, onXp, onAdvance, advanceGate, onSet
   </div>
 }
 
-function XpEditor({ xp, close, save }: { xp: number; close: () => void; save: (value: number) => void }) {
+function XpEditor({ xp, session, close, save }: {
+  xp: number; session?: SessionProgress; close: () => void; save: ProgressProps['onXp']
+}) {
   const t = useT()
   const [text, setText] = useState(String(xp))
+  const [answers, setAnswers] = useState(session?.answers ?? [])
+  const [amount, setAmount] = useState(String((session?.treasure ?? 0) / coin.gold))
   const value = Number(text)
-  const valid = text !== '' && Number.isSafeInteger(value) && value >= 0
-  return <PlayDialog title={t('Editar XP', 'Edit XP')} open onClose={close}>
-    <form className="play-resource-form" noValidate onSubmit={(event) => {
+  const [whole, fraction = ''] = amount.split(/[.,]/)
+  const treasure = Number(whole) * coin.gold + Number(fraction.padEnd(4, '0'))
+  const validGold = /^\d*(?:[.,]\d{0,4})?$/.test(amount) && /\d/.test(amount) && Number.isSafeInteger(treasure)
+  const validXp = text !== '' && Number.isSafeInteger(value) && value >= 0
+  const draft = { answers, treasure }
+  const earned = sessionXp(draft)
+  const final = value + earned
+  const changed = value !== xp || treasure !== (session?.treasure ?? 0) ||
+    answers.length !== (session?.answers.length ?? 0) || answers.some(id => !session?.answers.includes(id))
+  const submit = (apply: boolean) => {
+    if (!validXp || !validGold || (apply && !Number.isSafeInteger(final))) return
+    save(value, draft, apply)
+    close()
+  }
+  return <PlayDialog title={t('Editar XP', 'Edit XP')} open onClose={close} className="xp-dialog" footer={<>
+    <Button type="submit" form="play-xp-form" variant="outlined" disabled={!validXp || !validGold || !changed}>
+      {t('Salvar progresso', 'Save progress')}
+    </Button>
+    <Button type="button" variant="contained" disabled={!validXp || !validGold || !Number.isSafeInteger(final) || (!changed && !earned && !treasure)}
+      onClick={() => submit(true)}>{t('Aplicar XP', 'Apply XP')}</Button>
+  </>}>
+    <form id="play-xp-form" className="xp-form" noValidate onSubmit={event => {
       event.preventDefault()
-      if (valid && value !== xp) {
-        save(value)
-        close()
-      }
+      if (changed) submit(false)
     }}>
       <QuantityField label={t('XP atual', 'Current XP')} min={0} value={text} onChange={setText}
-        onStep={(next) => {
+        onStep={next => {
           if (!Number.isSafeInteger(next) || next < 0) return
           setText(String(next))
           if (next !== xp) save(next)
         }} />
-      <Button type="submit" variant="contained" disabled={!valid || value === xp}>{t('Salvar', 'Save')}</Button>
+      <fieldset>
+        <legend>{t('Experiência da sessão', 'Session experience')}</legend>
+        {sessionCriteria.map(id => id === 'treasure' ? <div key={id} className="xp-treasure">
+          <input type="checkbox" aria-label={t(...sessionXpQuestions.treasure)} checked={validGold && treasure >= treasureGoal}
+            onChange={event => setAmount(event.target.checked ? '50' : '0')} />
+          <label>
+            <input type="text" inputMode="decimal" aria-label={t('Tesouro em ouros', 'Treasure in gold')}
+              aria-invalid={!validGold} value={amount} onChange={event => setAmount(event.target.value)} />
+            {t('/ 50 ouros em tesouros saqueados', '/ 50 gold worth of treasure looted')}
+          </label>
+        </div> : <label key={id}>
+          <input type="checkbox" checked={answers.includes(id)}
+            onChange={event => setAnswers(event.target.checked ? [...answers, id] : answers.filter(answer => answer !== id))} />
+          {t(...sessionXpQuestions[id])}
+        </label>)}
+      </fieldset>
+      <dl aria-live="polite">
+        <dt>{t('XP da sessão', 'Session XP')}</dt><dd>{validGold ? '+' + earned : '—'}</dd>
+        <dt>{t('XP final', 'Final XP')}</dt><dd>{validGold && validXp && Number.isSafeInteger(final) ? final : '—'}</dd>
+      </dl>
     </form>
   </PlayDialog>
 }

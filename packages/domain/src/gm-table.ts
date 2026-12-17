@@ -217,7 +217,7 @@ export type GmEncounterState = {
   enemies: GmEnemy[]
   tokens: GmToken[]
   heroIds: number[]
-  weather?: { publicShelter?:boolean; snow?: boolean; fog?: boolean; sheltered?: GmOverlay['origin'][] }
+  weather?: { publicShelter?:boolean; snow?: boolean; rain?: boolean; fog?: boolean; sheltered?: GmOverlay['origin'][] }
   spellZones?: GmSpellZone[]
   druidForms?: GmDruidForm[]
   hexes?: { heroId: number; enemyId: number | null; spells: string[] }[]
@@ -604,7 +604,7 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.discoveries, (items) => rows(items, discoveryLimit, (item): item is GmDiscovery => validDiscovery(item, columns, height)))) return false
   if (!optional(value.overlays, (items) => rows(items, gmLimits.overlays, (item): item is GmOverlay => overlay(item, columns, height)))) return false
   const validCells = (cells: unknown) => boundedList(cells, columns * height, p => record(p) && integer(p.x,0,columns-1) && integer(p.y,0,height-1))
-  if (!optional(value.weather,w=>record(w) && optional(w.publicShelter,bool) && optional(w.snow,bool) && optional(w.fog,bool) && optional(w.sheltered,validCells))) return false
+  if (!optional(value.weather,w=>record(w) && optional(w.publicShelter,bool) && optional(w.snow,bool) && optional(w.rain,bool) && optional(w.fog,bool) && optional(w.sheltered,validCells))) return false
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
     record(zone) && id(zone.id) && id(zone.caster) && (zone.kind === 'gas' || zone.kind === 'water') &&
     ['round','hour','focus','permanent'].includes(String(zone.duration)) && validCells(zone.cells) && optional(zone.visibleCells, validCells)))) return false

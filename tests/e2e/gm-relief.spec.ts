@@ -443,7 +443,7 @@ test('a torch crosses the stair beside a large base at two zooms without exposin
     await expect(p.locator('.gm-grid .gm-relief-access')).toHaveCount(3)
     await expect(p.locator('[data-bloom="99"]')).toHaveCount(0)
     await expect.poll(() => lift(p, bearer.id, 8)).toBeCloseTo(0, 1)
-    await expect.poll(() => lift(p, dragon.id, dragon.y)).toBeCloseTo(0.86, 1)
+    await expect.poll(() => lift(p, dragon.id, dragon.y)).toBeCloseTo(.8 / .58, 1)
   }
   await marker(page, dragon.id).click()
   await expect(marker(page, dragon.id)).toHaveAttribute('aria-pressed', 'true')
@@ -453,10 +453,10 @@ test('a torch crosses the stair beside a large base at two zooms without exposin
   await expect.poll(() => coverage(page)).not.toBe(before)
   await expect.poll(() => coverage(pub)).toBe(await coverage(page))
   for (const p of [page, pub]) {
-    await expect.poll(() => lift(p, bearer.id, 7)).toBeCloseTo(0.54, 1)
+    await expect.poll(() => lift(p, bearer.id, 7)).toBeCloseTo(.4 / .58, 1)
     await button(p, 'Aumentar zoom').click()
-    await expect.poll(() => lift(p, bearer.id, 7)).toBeCloseTo(0.54, 1)
-    expect(await lift(p, dragon.id, dragon.y)).toBeCloseTo(0.86, 1)
+    await expect.poll(() => lift(p, bearer.id, 7)).toBeCloseTo(.4 / .58, 1)
+    expect(await lift(p, dragon.id, dragon.y)).toBeCloseTo(.8 / .58, 1)
   }
   await openEnvironment(page)
   await button(page, 'Elevação').click()
@@ -650,7 +650,7 @@ test('a GM light moves from a square to a carrier and can be recolored, extingui
   await token.press('ArrowDown')
   await expect.poll(pos).not.toBe(before)
   // The carrier advances one row and rises one projected level.
-  for (const p of [page, pub]) await expect.poll(async () => (await height(p)) - baseline).toBeCloseTo(1 - .54, 2)
+  for (const p of [page, pub]) await expect.poll(async () => (await height(p)) - baseline).toBeCloseTo(1 - .4 / .58, 2)
   const after = await pos()
   await token.click()
   await page.locator('.gm-map-orientation').getByRole('button', { name: 'Girar à direita' }).click()

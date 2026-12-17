@@ -17,7 +17,7 @@ export type Contact = {
   style: CSSProperties
 }
 const aquatic = /^(shark-|whale-|sea-serpent|electric-eel|octopus-|kraken|demon-ray)/
-const airborne = /^(harpy|will-o-wisp|ghost|specter|air-elemental|bat|giant-bat)$/
+const airborne = /^(harpy|will-o-wisp|ghost|specter|elemental-(lesser-|greater-)?air|bat|bat-giant|dethbat|firebat|flying-spellbook|wyvern|quetzalcoatlus|roc)$/
 const platforms = new Set([
   'bridge',
   'footbridge',
@@ -29,6 +29,23 @@ const platforms = new Set([
   'stoneSteps',
   'stage',
 ])
+// A single reflected hue for the short stain and the longer cast.
+export const shadowInks = {
+  frost: '54 55 107', meadow: '28 57 42', timber: '68 32 28',
+  river: '26 52 80', sand: '98 57 44', stone: '39 30 58',
+}
+
+export function shadowTone(surface?: string) {
+  switch (surface) {
+    case 'snow': case 'ice': case 'frost': return 'frost'
+    case 'grass': case 'earth': return 'meadow'
+    case 'timber': case 'wood': case 'bridge': case 'deck': case 'planks': return 'timber'
+    case 'water': case 'shallow': case 'sea': return 'river'
+    case 'sand': case 'dirt': case 'mud': return 'sand'
+    default: return 'stone'
+  }
+}
+
 export function materialField(tokens: Piece[], surface: GmSurface | undefined, at?: ReliefIndex) {
   const tiles = new Map<number, string>()
   const supports = new Map<number, string>()
@@ -122,7 +139,7 @@ export function bodyContact(
                 : 0.173
         : material === 'mud'
           ? 0.067
-          : 0.06
+          : 0.034
   const reflection = material === 'water' ? (creatureFinish(profile)?.radius ? (flight ? 0.12 : 0.235) : flight ? 0.075 : fish ? 0.064 : 0.155) : material === 'ice' ? 0.079 : 0
   return {
     material: material ?? 'air',

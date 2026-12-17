@@ -303,7 +303,7 @@ export function harbour({ density, columns: w, rows: h, shape, pick, place, regi
   region((x, y) => y < shore(x), 'frost', undefined)
 }
 
-export function street({ density, columns: w, rows: h, shape, detail, pick, place, row, region }: Plan) {
+export function street({ density, columns: w, rows: h, shape, detail, pick, place, row, region, protect }: Plan) {
   const west = shape() < 0.5
   const north = 6 + Math.floor(shape() * (w - 14))
   const south = Math.max(4, Math.min(w - 7, north + (west ? 1 : -1) * (2 + Math.floor(shape() * 3))))
@@ -321,7 +321,7 @@ export function street({ density, columns: w, rows: h, shape, detail, pick, plac
     const shopDepth = depth - Number(side === bend)
     if (shopDepth >= 4) place(side ? 'bakery' : 'lodge', x, 3, 'solid', !side, [3, shopDepth - 2])
     else row(['snow-wall'], x, shopDepth)
-    place('streetlamp', side ? w - 4 : 3, 4)
+    place('streetlamp', side ? w - 6 : 5, 4)
     const length = side ? w - south - 3 : south
     for (let i = 0; i + 2 <= length; i += 2) {
       place('snow-wall', side ? w - 2 - i : i, h - 1)
@@ -331,30 +331,44 @@ export function street({ density, columns: w, rows: h, shape, detail, pick, plac
     place('drift', side ? w - 3 : 1, h - 2, 'free')
     place('streetlamp', side ? south + 3 : south - 1, h - 2)
   }
-  const shop = west ? 4 : w - 6
-  const yard = west ? w - 6 : 4
+  // Lay out a serving side and a delivery side. Keep the two front cells
+  // open, with bags and barrels beside the counter instead of in the queue.
+  const shop = west ? 3 : w - 5
+  const yard = west ? w - 5 : 3
+  const stock = west ? shop + 2 : shop - 1
+  const gate = west ? yard - 1 : yard + 2
   place('snow-stall', shop, 3)
-  place('sacks', shop + Number(!west), 4)
   place('cart', yard, 3, 'solid', west)
-  place('barrel', yard + Number(west), 4)
-  place('well', bend ? north : north + 1, cross - 2)
+  protect(shop, 4, 2)
+  protect(yard, 4, 2)
+  place('sacks', stock, 3)
+  place('barrel', gate, 3)
+  const well = bend ? north : north + 1
+  place('well', well, cross - 2)
   place('drift', bend ? w - 3 : 0, 2, 'free')
   place('drift', west ? 0 : w - 2, cross + 2, 'free')
   const annex = west ? 2 : w - 4
-  place('snow-stall', annex, h - 3, 'solid', !west)
-  place(pick({ crate: 1, sacks: 2 }), annex + Number(west), h - 2)
-  place(!bend ? 'fountain' : 'bench', west ? w - 4 : 2, h - 3)
-  place('flour', shop + Number(west), 4)
-  place('fishTub', annex + Number(!west), h - 2)
-  place('trolley', yard, 5, 'difficult', west)
+  const back = Math.max(cross + 2, h - 4)
+  const bin = west ? annex - 1 : annex + 2
+  if (place('snow-stall', annex, back, 'solid', !west)) {
+    protect(annex, back + 1, 2)
+    place(pick({ crate: 1, sacks: 2 }), bin, back)
+    place('fishTub', bin, back + 1)
+  }
+  place(!bend ? 'fountain' : 'bench', west ? w - 4 : 2, back)
+  place('flour', stock, 2)
+  // On narrow plans a second wagon would cover the first from the camera.
+  if (cross > 7) place('trolley', yard, cross - 2, 'difficult', west)
   place('firewood', west ? w - 3 : 1, h - 2, 'free')
   place('slush', north, cross)
-  place('puddle', annex, h - 4)
+  place('puddle', annex, back - 1)
   if (detail() < density) place('drift', yard, 2, 'free')
-  for(let x=2;x<w-3;x+=4){
-    if(Math.abs(x-south-1)<3||detail()>density)continue
-    place(pick({'snow-stall':3,cart:1}),x,h-3)
-    place(pick({crate:1,barrel:2,creel:1}),x,h-2)
+  for (let x = 5; x < w - 6; x += 4) {
+    if (Math.abs(x - south - 1) < 3 || detail() > density) continue
+    if (place(pick({ 'snow-stall': 3, cart: 1 }), x, back)) {
+      protect(x, back + 1, 2)
+      place(pick({ crate: 1, barrel: 2, creel: 1 }), x + 2, back)
+    }
   }
   region(
     (x, y) =>

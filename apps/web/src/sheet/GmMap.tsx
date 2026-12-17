@@ -42,7 +42,7 @@ import { RotateCcw, RotateCw } from 'lucide-react'
 import { gmCreatureFootprint, gmFitFootprint, gmOrientFootprint, gmSetDruidForm, gmSizeFootprint } from '@vagabond/domain/gm-size'
 import type { GmSizedFootprint } from '@vagabond/domain/gm-size'
 import { deliveryIncrement } from '@vagabond/domain/spell-calculator'
-import { feetPerSquare, metersPerSquare, formatGridDistance } from '@vagabond/domain/distance'
+import { feetPerSquare, metersPerSquare, formatDistance, formatGridDistance } from '@vagabond/domain/distance'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
 import { HelperText } from './HelperText'
@@ -292,12 +292,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const mapProfiles = useMemo(() => new Map(encounter.tokens.map(token => [token.id,
     gmHeroForm(encounter,token.heroId)?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)])),[encounter,enemiesById])
   const visualTokens = useMemo(() => {
-    if (!encounter.enemies.some(enemy => enemy.remains)) return encounter.tokens
+    const burning = !previewOnly && (heroes.some(h => h.conditions.includes('burning')) || encounter.enemies.some(e => e.conditions.includes('burning')))
+    if (!burning && !encounter.enemies.some(enemy => enemy.remains)) return encounter.tokens
     return encounter.tokens.map(token => {
       const remains = remainsFor(token.enemyId === undefined ? undefined : enemiesById.get(token.enemyId))
-      return remains ? { ...token, remains } : token
+      if (remains) return { ...token, remains }
+      const actor = burning && (token.heroId != null ? heroesById.get(token.heroId) : enemiesById.get(token.enemyId ?? -1))
+      return actor && actor.conditions.includes('burning') && !actor.conditions.includes('invisible')
+        ? { ...token, conditions: actor.conditions, frostburn: actor.effects?.some(e => e.frostburn) || undefined } : token
     })
-  }, [encounter.tokens, encounter.enemies, enemiesById])
+  }, [encounter.tokens, encounter.enemies, enemiesById, heroesById, heroes, previewOnly])
   const [coverage,setCoverage]=useState(false)
   const lighting = useMemo(() => encounter.lighting ?? (diorama && !encounter.underlay ? defaultGmLighting(encounter.surface) : undefined),
     [encounter.lighting, diorama, encounter.underlay, encounter.surface])
@@ -955,6 +959,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const anchor = gmCenterAnchor(to, active, encounter)
     if (active.x !== anchor.x || active.y !== anchor.y) return [{ ...anchor, id: active.id }]
   }, [active, preview, flankDestination, movementCells, hoverMove, encounter])
+  const landing = active && ground.relief?.length ? proposed?.find(p => p.id === active.id) : undefined
+  const supportLevel = (point: Square, token: GmToken) =>
+    Math.max(...gmFootprintCells({ ...token, ...point }).map(({ x, y }) => ground.at(x, y)?.level ?? 0))
+  const climb = active && landing ? supportLevel(landing, active) - supportLevel(active, active) : 0
   const flank = useFlankPreview(encounter, heroes, proposed)
   const gridStyle = encounter.gridStyle
   const measureDestination = !hex && !placement && !moving && onMeasureDestination !== undefined
@@ -1374,7 +1382,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
         {surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
           surface={encounter.surface} pitch={pitch} lighting={lighting} tokens={exterior} kind={surroundings}/>}
-        {!encounter.underlay && floor(encounter.columns,encounter.rows,!!surroundings)}
+        {floor(encounter.columns,encounter.rows,!!surroundings,!!encounter.underlay)}
         <GmReliefFloor surface={encounter.underlay?undefined:encounter.surface} ground={ground} overlay={elevationOverlay}/>
         {pathPreview}
         <FlankLayer threats={flank.threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:selected}/>
@@ -1419,6 +1427,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!hex && highlights?.map(({ x, y, tone }) => x < encounter.columns && y < encounter.rows &&
           <span key={tone + '-' + x + '-' + y} className="gm-cell-highlight" data-tone={tone} aria-hidden="true"
             data-x={x} data-y={y} style={{ left: cells(x), top: cells(y-ground.shift({x,y})) }} />)}
+        {active && landing && climb !== 0 && <span className="gm-height-preview" style={{
+          left: cells(landing.x + (active.width ?? 1) / 2),
+          top: cells(landing.y - ground.base(landing, active)),
+        }}>{climb > 0 ? '↑' : '↓'} {formatDistance(Math.abs(climb) * feetPerSquare, english, true)}</span>}
         {anchoredTool && tool !== 'pan' && <span className="gm-grid-cursor" ref={cursorElement} aria-hidden="true" style={{
           left: cells(centerOf(cursor).x - .5), top: cells(centerOf(cursor).y - (hex ? hexRadius : .5)-ground.shift(cursor)),
           height: cells(hex ? 2 * hexRadius : 1),
@@ -1443,7 +1455,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {pendingObject?.draft.scenery && <img className="gm-placement-art" alt="" src={`/environment/${pendingObject.draft.scenery}.png`}
           style={{ left: cells(cursor.x + (pendingObject.draft.width ?? 1) / 2), top: row(cursor.y-ground.shift(cursor) + (pendingObject.draft.height ?? 1) - .1),
             width: cells(gmScenery[pendingObject.draft.scenery].width), transform: 'translate(-50%, -100%)' }} />}
-        {!hex && <GmWeather weather={encounter.weather} columns={encounter.columns} rows={encounter.rows} pitch={pitch}/>}
+        {!hex && <GmWeather weather={encounter.weather} columns={encounter.columns} rows={encounter.rows}/>}
         {!hex && <GmSpellZones zones={encounter.spellZones} pitch={pitch} shift={ground.shift} />}
         {encounter.tokens.map((token) => {
           const entry = linked(token)
@@ -1475,7 +1487,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             ? <Sprite carry={carry} rage={rage} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
                 east={looksEast} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
-          const { structure, prop, variant, drawing, anchor, depth, obscured, contact } = piece(token,point,!!sprite,active,light.emission, light.panels)
+          const { structure, prop, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token,point,!!sprite,active,light.emission, light.panels)
           const paving = !hex && !encounter.underlay ? token.surface : undefined
           const neighbors = sprite ? actors.filter(other => other.id !== token.id &&
             other.x < point.x + width && other.x + (other.width ?? 1) > point.x) : []
@@ -1537,7 +1549,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             aria-pressed={selectedIds.has(token.id)} aria-haspopup="menu" aria-keyshortcuts="Shift+F10"
             aria-label={accessibleName}
             aria-describedby={helpId} title={relation || label}
-            style={{ ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(token.id), '--scene-depth': depth, left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: row(center.y - (hex ? hexRowStep / 2 : .5)-ground.base(point,contact?.flight?{...token,movementMode:'fly'}:token)),
+            style={{ ...anchor?.style, ...contact?.style, '--support-color':ink, '--gm-shade':light.shades.get(token.id), '--scene-depth': depth, left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: row(center.y - (hex ? hexRowStep / 2 : .5)-ground.base(point,contact?.flight?{...token,movementMode:'fly'}:token)),
               '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight),
               ...groundStyle({ surface: paving }),
               backgroundPosition: paving && `${cells(-point.x)} ${row(-point.y)}`,

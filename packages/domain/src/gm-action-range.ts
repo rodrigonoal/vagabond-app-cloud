@@ -1,4 +1,5 @@
 import { winterArms, winterSequence } from './gm-winter'
+import { gmBreath } from './gm-breath'
 import { heldKey } from './weapon-magic'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmProfileActionsPt } from '@vagabond/rulebook/gm-reference-profile-pt'
@@ -37,14 +38,20 @@ function spellRange(delivery: DeliveryId): GmActionRange | undefined {
 export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, form?: GmDruidForm): GmTacticalAction[] {
   const shape = gmDruidProfile(form)
   const formActions = hero && shape ? gmDruidActions(hero, shape.profile.id) : []
+  const breath = hero?.combat?.breathPrepared && !hero.conditions.includes('incapacitated') && gmBreath(hero)
   const attacks = hero?.combat?.attacks ?? []
   return [
     ...formActions,
+    ...(breath ? [{
+      id: 'draken-breath', kind: 'other', names: breath.names,
+      range: { feet: 15, area: 'cone', size: 15, centered: 'actor' },
+    } satisfies GmTacticalAction] : []),
     ...attacks.flatMap(({ names, range, damage, thrown, cone, ranged, notes, weapon }, index): GmTacticalAction[] => {
+      if (cone) return []
       const left=weapon && heldKey(hero?.combat?.loadout?.left)===weapon
       const label=weapon&&attacks.filter(a=>a.names[1]===names[1]).length>1 ? left?[' · Esq.',' · Left']:[' · Dir.',' · Right']:['','']
-      const base: GmTacticalAction = { weapon, id: `weapon-${index}`, kind: cone ? 'other' : (ranged ?? range === null) ? 'ranged' : 'melee', names,
-        range: cone ? { feet: range, area: 'cone', size: range ?? undefined, centered: 'actor' } : { feet: range },
+      const base: GmTacticalAction = { weapon, id: `weapon-${index}`, kind: (ranged ?? range === null) ? 'ranged' : 'melee', names,
+        range: { feet: range },
         detail: [damage, damage], notes }
       return thrown ? [base, { ...base, id: `throw-${index}`, kind: 'ranged',
         names: [`${names[0]} (Arremesso)${label[0]}`, `${names[1]} (Throw)${label[1]}`], range: { feet: null },
