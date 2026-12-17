@@ -2,12 +2,22 @@
 
 [Baixar a mesa](titio-do-doce.json) · [Antes e depois dos 29 mapas](comparar.html) · [Bestiário ilustrado em PDF](../../../../bestiary/titio/bestiario.pdf) · [Miniaturas e fichas](../../../../bestiary/titio/README.md) · [Comparar cenários](../composition/index.html) · [Novos ambientes e revisão visual](production.md) · [Como criar ambientes](../expedition/pipeline.md)
 
-**Importe em uma mesa vazia e isolada.** O comando **Substituir mesa** troca todos os dados da mesa atual. Para testar, use um perfil separado do navegador sem sincronização com a campanha. O arquivo precisa da versão do Codex que contém este pacote de cenários.
+## Abrir na campanha atual
+
+1. Em **Mesa → Sessões → Titio do Doce**, escolha onde começar e confirme **Adicionar aventura**. A mesa recebe três sessões com 32 mapas editáveis. As fichas e as sessões anteriores permanecem disponíveis.
+2. Para encontrar Rixa, selecione **Enseada de Delfim · Variações de inverno → Marinheiro Salgado**. Para o desembarque, use **Titio do Doce · Ilha do Farol → 01 · Baía das Geleiras**.
+3. O grupo do encontro atual acompanha a aventura. Se o encontro estiver vazio, entram os protagonistas ativos da mesa. Onde há posições iniciais, até três protagonistas já aparecem na entrada. Posicione os demais pelo painel de participantes.
+4. Ative **Diorama** e use **Ajustar e centralizar mapa**. As vistas Tática e Diorama editam o mesmo mapa.
+
+No celular, abra **Mesa** e toque nas [reticências ao lado de Sessão](v4-celular.png).
+
+## Usar o arquivo portátil
+
+**Substituir mesa** troca todos os dados da mesa atual. Reserve a importação do JSON para uma mesa vazia ou uma cópia de teste.
 
 1. Abra **Mesa → Importar mesa**, selecione `titio-do-doce.json` e confirme **Substituir mesa** somente na mesa vazia.
 2. Escolha **Titio do Doce · Ilha do Farol** no seletor **Sessão** e abra a área em **Encontro**.
-3. Ative **Diorama** e use **Ajustar e centralizar mapa**. A vista inicial pode ser **Tática**. As duas vistas editam o mesmo mapa.
-4. Substitua Bran, Fia e Nim pelo grupo da campanha. Eles indicam posições de entrada. O menu de contexto de cada peça permite movê-la ou editar seu papel no mapa.
+3. Substitua Bran, Fia e Nim pelo grupo da campanha. Eles indicam posições de entrada. O menu de contexto de cada peça permite movê-la ou editar seu papel no mapa.
 
 | Baía das Geleiras | Farol Afundado |
 | --- | --- |
@@ -23,7 +33,9 @@ Na Marcenaria, passe entre as camas pelos brinquedos quebrados ou contorne a ban
 
 ## Guia de encontros
 
-Cada link abre a captura do mapa em jogo. As áreas seguem os nomes, perigos, saídas e distâncias indicados em `02-exploracao.md`, `03-profundezas.md` e `08-referencia-rapida.md`. As referências de `09-mapas.md` vêm de *Wet Dreams*, de acordo com os mapas de JP Coovert e Skullfungus. Use o mapa de conexões para navegar entre áreas. Os tabuleiros interpretam as plantas na grade de combate e ampliam algumas passagens para as miniaturas. Os limites de cada tela representam um recorte da área. Use as notas para as ligações entre elas.
+As áreas seguem a quarta edição de *Um Natal de Açúcar*. As referências de `09-mapas.md` vêm de *Wet Dreams*, com mapas de JP Coovert e Skullfungus. Os tabuleiros interpretam as plantas na grade de combate e ampliam algumas passagens para as miniaturas. Os limites de cada tela representam um recorte da área. Use as notas para as ligações entre elas.
+
+Em **Ferramentas da sessão → Relógios**, acompanhe os quatro relógios privados de seis segmentos. Avance um segmento por Cena de exploração enquanto o plano estiver em curso. A aventura deixa a ordem dos relógios a cargo do mestre.
 
 | Área | Preparação da mesa |
 | --- | --- |
@@ -35,22 +47,30 @@ Cada link abre a captura do mapa em jogo. As áreas seguem os nomes, perigos, sa
 | [06 · Marcenaria](map-1-7.png) | Cinco duendes, duas camas, cômoda e sino. |
 | [07 · Despensa de Natal](map-1-8.png) | Prateleiras e provisões. A porta ao sul volta à cabine. |
 | [08 · Descarte de Brinquedos](map-1-9.png) | Escoamento na grade sobre 16. |
-| [09 · Câmara Superior de Propulsão](map-1-10.png) | A grade liga visualmente 14 e 15. |
-| [10 · Fonte dos Desejos](map-1-11.png) | As quatro bengalas estão ocultas dos jogadores. Revele-as quando a armadilha disparar. |
-| [11 · Dormitório dos Duendes](map-1-12.png) | Cinco duendes junto aos beliches elevados. A água continua sob os móveis. |
-| [12 · Confeitaria Alquímica](map-1-13.png) | Bancadas, frascos e traje. O piso das áreas 10 a 13 tem 90 cm de água. |
-| [13 · Departamento de Brinquedos Bélicos](map-1-14.png) | Bode de palha e escombros no acesso noroeste. |
-| [14 · Grande Hangar](map-1-15.png) | Dois Homens de Ferro, uma Embrulhadora de 2 × 2 casas, três Bonecos de Neve e seis duendes. |
+| [09 · Câmara Superior de Propulsão](map-1-10.png) | A grade liga visualmente 14 e 15. A válvula oeste controla a bomba. |
+| [10 · Fonte dos Desejos](v4-fonte.png) | As quatro bengalas estão ocultas dos jogadores. Revele-as quando a armadilha disparar. |
+| [11 · Dormitório dos Duendes](v4-dormitorio.png) | Cinco duendes na plataforma seca. A água continua sob os beliches. |
+| [12 · Confeitaria Alquímica](v4-confeitaria.png) | Bancadas, frascos e traje. As passarelas elevadas atravessam o setor alagado. |
+| [13 · Departamento de Brinquedos Bélicos](v4-brinquedos.png) | Bode de palha e escombros no acesso noroeste. |
+| [14 · Grande Hangar](map-1-15.png) | Os dois Homens de Ferro começam ocupados. Uma Embrulhadora de 2 × 2 casas, três Bonecos de Neve e seis duendes completam a equipe. |
 | [15 · Casa das Caldeiras](map-1-16.png) | A manivela junto à saída sul representa o controle do vertedouro. |
-| [16 · Descida dos Malcriados](map-1-17.png) | Seis Sacos do Malcriado. Consulte o estado do vertedouro na aventura. |
+| [16 · Descida dos Malcriados](map-1-17.png) | Seis Sacos do Malcriado. O primeiro contém uma criança. Consulte o estado do vertedouro na aventura. |
 | [17 · Chegada](map-1-18.png) | Parede oeste fechada. Dez Quebra-Nozes, oito duendes e Titio na margem 17C. |
 | [17 · Abertura](map-1-19.png) | Parede aberta e Rodolpho no canal. Mantém a disposição inicial dos demais participantes. |
+
+## Bomba das oficinas
+
+As áreas 10–13 começam com 30 cm de água. O trecho molhado custa movimento extra a quem anda. As tábuas elevadas ficam secas. Uma Cena após mover a alavanca da área 9, use **Sessões → Bomba das oficinas** e confirme **Drenar áreas 10–13** ou **Restaurar água**. O comando atua nos pisos originais das quatro áreas e mantém posições, PV e efeitos. Preserve os nomes dessas áreas para que a mesa reconheça o conjunto. A armadilha da fonte ainda pode disparar com o piso seco. A alavanca de 15 continua responsável pelo vertedouro.
+
+Na janela dos jogadores, compare a [fonte alagada](v4-jogadores-fonte.png) e a [fonte drenada](v4-jogadores-fonte-seca.png).
 
 ## Condução da área 17
 
 Use a descrição detalhada da área 17, conforme a observação da referência rápida. A equipe fica junto à parede, a 18 casas da popa. Os presentes e a mesa de doces marcam 17A, a nordeste. A entrada ao norte, 17A e a parte coberta do navio oferecem abrigo. A área branca sinaliza a margem 17C. A neve em queda também alcança a piscina exposta.
 
-As duas vistas são encontros independentes. Para manter ferimentos, posições e efeitos, continue em **Chegada** e use **Abertura** como referência para editar a parede e inserir Rodolpho. Se trocar de encontro, transfira manualmente as mudanças em combate. O Mestre controla inundação, neve e habilidades conforme o texto da aventura.
+Em **Chegada**, se a pólvora explodir, use **Sessões → Abrir passagem da baía**. O comando substitui a parede oeste por água e mantém o combate em andamento. Se Rodolpho já estiver no mapa, conserva posição e ferimentos. Caso contrário, a mesa procura espaço para a base de 3 × 3 na água junto à abertura. Se a passagem estiver ocupada, posicione a criatura pelo painel de participantes. O comando pressupõe a planta e a parede originais. A opção **Abertura** no seletor de encontros é uma referência independente.
+
+A [nevasca na vista dos jogadores](v4-jogadores-salao.png) começa ativa, com abrigo na passagem de entrada, em 17A e dentro do navio. O mestre acompanha a inundação. O porão 17D submerge após uma rodada, 17C após quatro rodadas, 17B e 17A após um minuto e o salão inteiro após dez minutos.
 
 ## Miniaturas e fichas
 
@@ -60,7 +80,9 @@ As fichas não atribuem um nível de ameaça. Para usar esses monstros em outros
 
 ## Variações opcionais
 
-A segunda sessão, **Enseada de Delfim · Variações de inverno**, contém seis tabuleiros editáveis sem novos encontros narrativos. Escolha [mercado de Natal](map-2-1.png), [porto de pesca](map-2-2.png), [barco de pesca](map-2-3.png), [acampamento nevado](map-2-4.png), [cavernas glaciais](map-2-5.png) ou [Beijo da Donzela](map-2-6.png).
+A segunda sessão, **Enseada de Delfim · Variações de inverno**, contém nove tabuleiros. Escolha [mercado de Natal](map-2-1.png), [porto de pesca](map-2-2.png), [barco de pesca](map-2-3.png), [acampamento nevado](map-2-4.png), [cavernas glaciais](map-2-5.png), [Beijo da Donzela](map-2-6.png), [Marinheiro Salgado](map-2-7.png), [Igreja de Delfim](map-2-8.png) ou [Cais e travessia](map-2-9.png).
+
+O cais segue os três píeres da planta regional da p. 3. O mapa aproxima as duas margens e os acessos ao mercado para uso tático. A travessia até a ilha leva 30 minutos. As plantas internas das tavernas e da igreja são interpretações para jogo.
 
 ## Promessas Cumpridas
 

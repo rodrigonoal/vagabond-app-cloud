@@ -1,13 +1,27 @@
 # Grapple and Bully review
 
-The gallery uses the live GM table at gameplay zoom. Each two-row group repeats facing the other way. The rows pair Human with Goblin, Orc with Human, Dwarf with Goblin, Human with Human, Draken with Skeleton and Orc with Green Slime. The second row pairs Human with Wolf, Orc with Knight, Human with Cobra, Dwarf with Harpy, Halfling with Imp and Fiend with Bat.
+The approved pair is an Orc holding a Goblin. Both directions use the same poses across the character catalog. All captures use the live GM table. Captions and condition badges are hidden for comparison.
 
-## Wielding
+## Current poses
 
-[Scale trials](scale.png) and [grip trials](grip.png) compare the earlier compositions. The [final grip](club-default.png) keeps the diagonal at 70% with the rear arm hidden. The wolf uses 80% with its body brought back to the fist. The cobra turns sideways. The three winged captives move outwards at 65% to leave the faces visible. The same living sprite stays selectable throughout. Only the foreground hand crosses the carried sprite.
+Bully places the captive at the registered center of the greatshield, at 90% of the captive’s normal scale. Upright figures rotate 62° in mirrored directions. Long creature plates rotate 28° from horizontal. No hand is drawn across the captive.
 
-## Standing
+An ordinary adjacent grapple keeps the captive upright against the holder’s chest. The complete player figure is drawn behind the captive with empty hands. A previously equipped weapon or offhand shield could change the contact point or remain visible. Rendering the empty hands directly removes this dependency and avoids a second canvas over the pair. Bestiary attackers retain their anatomy. Distant grips keep their original spacing.
 
-[Proximity](standing.png) kept weapon silhouettes between the faces. [Opposing tilts](lean.png) softened the pixel edges and crowded the shorter figures. The [selected grip](hand.png) leaves both feet grounded and brings the free hand forward. Bestiary attackers keep their own anatomy. The 240 ms movement uses the painted bounds, with 18% overlap of the narrower silhouette. Distant grips retain the original spacing.
+| Captures | Grapple | Bully |
+| --- | --- | --- |
+| Masculine, heavy armor and two-handed axe | [Standing](grapple-masculine.png) | [Shield position](wield-masculine.png) |
+| Feminine, light armor and sword with shield | [Standing](grapple-feminine.png) | [Shield position](wield-feminine.png) |
+| Creature and player silhouettes | [Standing](grapple-mixed.png) | [Shield position](wield-mixed.png) |
 
-Run `npm run test:e2e -- gm-bully-gallery.spec.ts` against the development server for all comparisons. The tests temporarily change the grip in the browser for the alternate studies. The render uses the existing portrait compositor in `apps/web/src/art` and the creature plates selected by `CreatureSprite.tsx`. No newly generated illustrations or prompts were used.
+The two catalog sheets for each pose follow the order of `collections` in `packages/domain/src/appearance.ts`. The top three rows face west and the bottom three face east. Tall hats can obscure part of a short holder’s face at the approved overlap.
+
+## Verification
+
+Run `npm run test:e2e -- gm-grapple-catalog.spec.ts gm-bully-gallery.spec.ts gm-grapple-orc.spec.ts gm-bully.spec.ts gm-grapple.spec.ts`. The catalog also pairs each origin with another player portrait so that each serves as both holder and captive. The Orc comparison uses the approved 65% overlap in its middle column. The two-window tests cover movement, selection, damage and release.
+
+The source is the existing portrait compositor in `apps/web/src/art/Sprite.tsx`, its greatshield and bare hand registrations in `carry.ts`, and the bestiary sprites selected by `CreatureSprite.tsx`. The GM and public maps share `sheet/gm-attachments.ts`. No new illustrations or generation prompts were used.
+
+## Earlier studies
+
+The matching mixed gallery previously used a [smaller diagonal pose](club-default.png) and a [foreground hand](hand.png). Earlier experiments compared [scales](scale.png), [grips](grip.png), [proximity](standing.png) and [opposing tilts](lean.png).

@@ -4224,6 +4224,8 @@
         },
         "conditions": [],
         "combat": {
+          "might": 7,
+          "studiedDice": 0,
           "spellBonus": 0,
           "instrument": false,
           "handsReady": true,
@@ -4255,6 +4257,7 @@
               "range": 5,
               "difficulty": 6,
               "relic": false,
+              "cleave": true,
               "ranged": false,
               "damage": "d10",
               "crit": 19,
@@ -4384,6 +4387,8 @@
         },
         "conditions": [],
         "combat": {
+          "might": 3,
+          "studiedDice": 0,
           "castMax": 3,
           "spellBonus": 0,
           "instrument": false,
@@ -4471,6 +4476,7 @@
               "range": 5,
               "difficulty": 12,
               "relic": false,
+              "grapple": true,
               "ranged": false,
               "damage": "1",
               "crit": 20,
@@ -4598,6 +4604,8 @@
         },
         "conditions": [],
         "combat": {
+          "might": 4,
+          "studiedDice": 0,
           "spellBonus": 0,
           "instrument": false,
           "handsReady": true,
