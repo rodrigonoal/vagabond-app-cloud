@@ -1,3 +1,4 @@
+import { bullyWeapon, wieldedBeing, reconcileGrapples } from './gm-grapple'
 import { gmAttackFlank, gmFlankers, gmFlankVulnerable } from './gm-size'
 import { gmIsAttack } from './gm-resolution'
 import { heldThrow, releaseWeapon } from './gm-equipment'
@@ -90,7 +91,7 @@ export function startStrike(actor: GmLink, action: GmTacticalAction, delivery: D
   const spell = spellOf(action)
   const rules = gmActionConsequences(action)
   const attack = hero?.combat?.attacks[Number(attackIndex(action.id))]
-  const type =
+  const type = action.id.startsWith('bully-') ? 'blunt' :
     gmSpellDamageType(spell) ??
     rules.damageType ??
     (attack?.names[1] === 'Breath Attack' ? hero?.combat?.halfDamageType : undefined) ??
@@ -238,7 +239,11 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const combat = hero?.combat
   const spell = spellOf(action)
   const checks = combat?.spellCasting?.find((entry) => entry.id === spell)?.checks
-  const weapon = combat?.attacks[Number(attackIndex(action.id))]
+  const grip = source && player ? wieldedBeing(encounter, heroes, source.id) : undefined
+  const maul = action.id.startsWith('bully-') ? grip : undefined
+  if (action.id.startsWith('bully-') && (!maul || action.id !== 'bully-' + maul.held.id || targets.length > 1 || parts[0].type !== 'blunt')) return
+  if (grip && attackIndex(action.id) !== undefined) return
+  const weapon = maul ? bullyWeapon(maul.hero) : combat?.attacks[Number(attackIndex(action.id))]
   if(action.weapon && action.weapon!==weapon?.weapon)return
   const release = hero && action.id.startsWith('throw-') ? heldThrow(hero,Number(attackIndex(action.id))) : undefined
   if(action.weapon && action.id.startsWith('throw-')&&!release)return
@@ -279,12 +284,19 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const recipients = gmOffenseTargets(encounter, heroes, actor)
   const conditions = hero ? gmFormConditions(hero.conditions, gmHeroForm(encounter, hero.id)) : caster.conditions
   const seen = new Set<string>()
-  const rows = targets.map((target) => {
+  // A single reported hit. Both bodies resolve their own armor, weaknesses and death rules.
+  const collateral: StrikeTarget | undefined = maul && targets.length && check && check !== 'fail' ? {
+    ...(maul.held.heroId !== undefined ? { type: 'hero', id: maul.held.heroId } : { type: 'creature', id: maul.held.enemyId! }),
+    name: maul.being.name, damage: targets[0].damage,
+  } : undefined
+  const victims = collateral ? [...targets, collateral] : targets
+  const rows = victims.map((target) => {
     const recipient = gmMatchingRecipient(recipients, target)
     const entity = recipient?.participant
     const key = target.type + '-' + target.id
     if (
       !recipient ||
+      (maul && target !== collateral && (recipient.token === maul.carrier || recipient.token === maul.held)) ||
       !entity ||
       seen.has(key) ||
       !validReport(target) ||
@@ -326,7 +338,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     const hit = !!outcome && (player ? outcome !== 'fail' : outcome === 'fail' || !!defense?.halfDamage)
     const hp =
       entity.hp == null ? null : Math.max(0, entity.hp - (hero?.id === target.id && target.type === 'hero' ? tap : 0))
-    const flankers = attack && recipient.token ? gmAttackFlank(encounter, heroes, source, recipient.token) : []
+    const flankers = target !== collateral && attack && recipient.token ? gmAttackFlank(encounter, heroes, source, recipient.token) : []
     const vulnerable = !!flankers.length && gmFlankVulnerable(target.type === 'hero' ? (entity as GmHero) : undefined)
     let extra = flankers.length ? 2 : 0
     const primary = parts[0]
@@ -589,11 +601,12 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const ready =
     (!missile || targets.length <= (cast?.damageDice?.count ?? 0)) &&
     targets.length > 0 &&
-    targets.length === results.length &&
+    victims.length === results.length &&
     !insufficient &&
     (!limited || strike.override) &&
     results.every((r) => !r.unresolved)
   return {
+    collateral: collateral && results.find(row => row.target === collateral),
     ready: !!ready,
     recovered,
     caster,
@@ -671,7 +684,7 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
       }),
     }
   })
-  const next = patchGmEncounter({ ...table, heroes }, sessionId, board.id, (encounter) => ({
+  const changed = patchGmEncounter({ ...table, heroes }, sessionId, board.id, (encounter) => ({
     ...encounter,
     enemies: encounter.enemies.map((enemy) => {
       const row = review.results.find((r) => r.target.type === 'creature' && r.target.id === enemy.id)
@@ -697,5 +710,6 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
       }
     }),
   }))
+  const next = reconcileGrapples(changed)
   return { effects, next, apply: (current: GmTable) => (current === table ? next : current) }
 }

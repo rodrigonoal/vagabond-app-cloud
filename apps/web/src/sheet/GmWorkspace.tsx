@@ -1,3 +1,5 @@
+import { GmGrapple } from './GmGrapple'
+import { bullyAction, changeGrapple, reconcileGrapples, wieldedBeing, type GrappleChange } from '@vagabond/domain/gm-grapple'
 import { Toast } from './Toast'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { effectField, hazardField, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
@@ -103,7 +105,7 @@ function reducer(state: State, action: Action): State {
     history: [...state.history.slice(-59), action.redo], future: state.future.filter((entry) => entry !== action.redo) }
   if ('import' in action) return { table: action.import, history: [], future: [], preserveInvalid: false }
   if ('kind' in action) return { table: action.loaded ?? initialGmTable(), history: [], future: [], preserveInvalid: !action.loaded }
-  const table = action.change(state.table)
+  const table = reconcileGrapples(action.change(state.table))
   if (table === state.table) return state
   const history = action.history
   if (!history) return { ...state, table, history: action.clear ? [] : state.history, future: action.clear ? [] : state.future }
@@ -227,10 +229,11 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     if (actor && source && target?.token) {
       const review = gmResolutionPreview({...draft,flankingBonus:gmIsAttack(action)&&!!gmFlankers(encounter,target.token,table.heroes).length}, action, actor, target)
       if (gmIsAttack(action) || review.rules.dealsHp || review.damage) {
+        const guarded = draft.bullyGuard !== undefined && review.outcome !== 'fail' && draft.reduction > 0
         pendingImpact.current = { committed, effects: stageArea([{
           attacker: source.id, targets: [target.token.id], damageType: review.damageType ?? 'untyped',
-          result: confirmedImpact(draft, review),
-        }],cue) }
+          result: guarded ? 'resist' : confirmedImpact(draft, review),
+        }, ...(guarded && draft.rawDamage ? [{ attacker: source.id, targets: [draft.bullyGuard!], damageType: review.damageType ?? 'untyped' as const, result: 'damage' as const }] : [])],cue) }
       }
     }
     edit(current => current === table ? committed : gmApplyResolution(current, session.id, encounter.id, enemyId, draft, action),
@@ -718,6 +721,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           return true
         }}
         audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined}
+        reportGrapple={change => edit(current => changeGrapple(current, session.id, encounter.id, change), encounterScope, t('Agarrar', 'Grapple'))}
         confirmResolution={confirmStrike} commitOffense={(strike,cue) => {
           const plan = planStrike(table, session.id, encounter, strike)
           if (!plan) return
@@ -903,7 +907,7 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
   </div>
 }
 
-function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
+function GmEncounterPanels({ reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
   listShared, account, audience, playEffect, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm }: {
   round: number; nextRound: () => void
@@ -917,6 +921,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   audience?:import('@vagabond/domain/gm-presentation').GmPublicScene
   playEffect?:(effect:StagedEffect)=>void
   commitOffense: (strike: Strike,cue?:Cue) => void
+  reportGrapple: (change: GrappleChange) => void
   confirmResolution: (enemy: number, draft: GmResolutionDraft, action: GmTacticalAction, cue?:Cue) => void
   onMoveHero: (id: number, neighborId: number) => void; sessionTools: ReactNode; listShared?: CampaignConnection['sharedHeroes']; onCameraChange?: (camera: GmPresentationCamera) => void
   onViewChange?: (view: GmVisualView) => void
@@ -976,11 +981,14 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   const findCard = (link: GmLink) => roster.current?.querySelector<HTMLElement>(`[data-participant="${link.type}-${link.id}"]`)
   const inspectorOpen = showInspector && !!(selectedHero || selectedCreature || selectedToken)
   const participant = selected && `${selected.type}-${selected.id}`
-  const actions = useMemo<GmTacticalAction[]>(() => selectedHero ? [...gmHeroActions(selectedHero, delivery, form),
+  const wielded = selectedToken && wieldedBeing(encounter, heroes, selectedToken.id)?.held
+  const actions = useMemo<GmTacticalAction[]>(() => selectedHero ? [
+    ...(wielded ? [bullyAction(selectedHero, wielded)] : []),
+    ...gmHeroActions(selectedHero, delivery, form).filter(a => !wielded || !/^(throw|weapon)-/.test(a.id)),
     { id: 'hero-manual', names: ['Ataque informado', 'Reported attack'], kind: 'melee' },
     { id: 'direct', names: ['Aplicar dano', 'Apply damage'], kind: 'other' },
   ] : gmCreatureActions(selectedCreature),
-    [selectedHero, selectedCreature, delivery, form])
+    [selectedHero, selectedCreature, delivery, form, wielded])
   const pendingAction = selectedCreature?.pendingResolution?.action
   const actionId = pendingAction ?? (actionChoice?.participant === participant ? actionChoice?.id : undefined)
   const baseAction = actions.find(({ id }) => id === actionId)
@@ -1106,7 +1114,8 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   }, true, t('Ação realizada', 'Action taken'))
   const pendingEnemies = encounter.enemies.filter((enemy) => enemy.kind !== 'npc' && enemy.hp > 0 && !gmImmobile(enemy.conditions)
     && !encounter.acted?.enemyIds.includes(enemy.id)).length
-  const recipients = strike ? gmOffenseTargets(encounter, heroes, strike.actor) : selectedCreature ? gmResolutionRecipients(encounter, heroes, selectedCreature.id) : []
+  const recipients = strike ? gmOffenseTargets(encounter, heroes, strike.actor)
+    .filter(r => !strike.action.id.startsWith('bully-') || (r.token !== selectedToken && r.token !== wielded)) : selectedCreature ? gmResolutionRecipients(encounter, heroes, selectedCreature.id) : []
   const currentTarget = strike ? strike.targets[0] : selectedCreature?.pendingResolution?.target
   const resolvedTargetToken = recipients.find(({ id, type }) => currentTarget?.id === id && currentTarget.type === type)?.token
   const targetMarker = resolvedTargetToken?.id
@@ -1114,7 +1123,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
     if (strike && target && target.type !== 'marker') {
       const { id, name, type } = target
       const rest = strike.targets.filter(t => t.id !== id || t.type !== type)
-      setStrike({ ...strike, targets: rest.length === strike.targets.length ? [...rest, {id,name,type}] : rest })
+      setStrike({ ...strike, targets: rest.length === strike.targets.length ? [...(strike.action.id.startsWith('bully-') ? [] : rest), {id,name,type}] : rest })
       setTargeting(false)
       setShowInspector(true)
       return
@@ -1326,7 +1335,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
       stopStrike()
     }} />
     : selectedCreature?.kind !== 'npc' && selectedCreature && <>
-    <GmTacticalResolution key={`resolution-${selectedCreature.id}`} targetRef={resolutionTarget}
+    <GmTacticalResolution grip={resolvedTargetToken && wieldedBeing(encounter, heroes, resolvedTargetToken.id)} key={`resolution-${selectedCreature.id}`} targetRef={resolutionTarget}
       enemy={selectedCreature} actions={actions} recipients={recipients} picking={targeting} chooseTarget={chooseTarget}
       lineBlocked={!!resolvedTargetToken && actionField?.blockedTargets.includes(resolvedTargetToken)}
       outsideRange={!!(actionField && resolvedTargetToken && !actionField.blockedTargets.includes(resolvedTargetToken) && !rangeTargets.some(({ id }) => id === resolvedTargetToken.id))}
@@ -1360,6 +1369,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
     </>)
   const tacticalPreview = <div className="gm-inspector-tactics">
     {tacticalOverview}
+    {selectedToken && <GmGrapple key={selectedToken.id} board={encounter} heroes={heroes} token={selectedToken} report={change => { stopStrike(); reportGrapple(change) }} />}
     {(recommendation || actionRange || resolution) && <section className="gm-action-workflow" aria-label={t('Ação e resolução', 'Action and resolution')}>
       {recommendation}
       {!action && selectedHero && <div className="gm-strike-line">

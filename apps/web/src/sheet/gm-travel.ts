@@ -219,6 +219,8 @@ export function useTravel(
           options,
         ),
       ]
+      for (const child of node.querySelectorAll('[data-held-by="' + t.id + '"]'))
+        animations.push(child.animate(translations, options))
       for (const aura of node.querySelectorAll<HTMLElement>('[data-aura="' + t.id + '"]')) {
         // Attach a live pulse to the carrier's legal path, including bends.
         const first = translations[0]

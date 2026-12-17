@@ -788,7 +788,7 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
         h = Math.round(back.length * arm)
       // In a side-on hold the extended wing passes behind the tunic.
       // Its knuckles still close over the prop in the foreground pass.
-      const extended = folded && p.both && forward && x <= cx - 12
+      const extended = folded && !b.carry && p.both && forward && x <= cx - 12
       if (wingPass === 'primaries') {
         const prop=forward?p.right:p.both?p.right:p.left
         const base = prop === 'shield' || prop === 'lantern' || prop === 'torch' ? 0 : p.both ? 2 : 6
@@ -805,7 +805,7 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
         return () => {}
       }
       if (!extended) {
-        b.layer?.('sleeve')
+        b.layer?.(b.carry && forward ? 'grip' : 'sleeve')
         draw(back, left, top, w, h, 0, 0, 0, mirrored)
       }
       return () => draw(fingers, left, top, w, h, 0, 0, 0, mirrored)
@@ -831,7 +831,8 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       if (item !== 'shield') close()
       return
     }
-    const pair = p.both && p.right
+    // Reuse the sockets, bent arms and outfit-specific hands of a braced weapon.
+    const pair = b.carry === 'front' ? 'crossbow' : b.carry ?? (p.both && p.right)
     const hold = pair && braces[pair]
     if (hold) {
       const [slot, [u, v], [secondX, secondY], arms, reach, level] = hold
@@ -841,16 +842,23 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
         h = Math.round(tile.length * size)
       const archery = pair === 'bow'
       const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace) + dx, 2, 94 - w)
-      const y = clamp(shoulder + (level - v) * size + lift + dy, pose.face.chin + 4 - v * size, 91 - h)
+      // Lift the entire two-hand hold together so a broad load clears the feet.
+      const raise = b.carry === 'front' ? 7 : b.carry ? 6 : 0
+      const y = clamp(shoulder + (level - v) * size + lift + dy - raise,
+        pose.face.chin + (b.carry ? 1 : 4) - v * size, 91 - h)
       const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
       const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
-      const closeFar = hand(rear, z, false),
+      // A carried actor hides the entire rear arm. Both sockets still register the load.
+      const closeFar = b.carry ? undefined : hand(rear, z, false),
         closeNear = hand(front, a, true)
       if (wingPass === 'primaries') return
-      b.layer?.('equipment')
-      draw(tile, x, y, w, h, 0, 0, 0, false, undefined, b.weapon && { item: pair, right: true, braced: true })
+      if (b.carry) b.layer?.('grip')
+      else {
+        b.layer?.('equipment')
+        draw(tile, x, y, w, h, 0, 0, 0, false, undefined, b.weapon && { item: pair, right: true, braced: true })
+      }
       b.grips?.([a, z])
-      closeFar()
+      closeFar?.()
       closeNear()
       return
     }

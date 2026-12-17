@@ -1,3 +1,4 @@
+import { bullyWeapon, type wieldedBeing } from '@vagabond/domain/gm-grapple'
 import { FlankNote } from './GmFlanks'
 import { Dices } from 'lucide-react'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
@@ -18,7 +19,8 @@ import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalResolution({ enemy, actions, recipients, update, confirm, markActed, acted, flanked, actorFlanked, targetRef, picking, pickTarget, chooseTarget, outsideRange, lineBlocked }: {
+export function GmTacticalResolution({ grip, enemy, actions, recipients, update, confirm, markActed, acted, flanked, actorFlanked, targetRef, picking, pickTarget, chooseTarget, outsideRange, lineBlocked }: {
+  grip?: ReturnType<typeof wieldedBeing>
   enemy: GmEnemy; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
   update: (apply: (draft?: GmResolutionDraft) => GmResolutionDraft | undefined) => void
   confirm: (draft: GmResolutionDraft, action: GmTacticalAction) => void; markActed: () => void; acted: boolean
@@ -45,7 +47,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const ancestry = target?.form ? undefined : hero?.combat
   const typeMatters = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
     || !!ancestry?.damageImmunities?.length || !!ancestry?.damageReduction || !!ancestry?.halfDamageType
-  const recordDamage = !!review?.requiresDamageRoll
+  const recordDamage = !!review?.requiresDamageRoll || !!draft?.bullyGuard
   const overrides = !!draft && (draft.defense !== 'save' || draft.modifier !== 0 || draft.difficulty !== undefined
     || draft.guardCrit !== undefined || draft.usedLuck || draft.armor !== undefined || draft.reduction !== 0
     || draft.damage !== undefined || draft.damageType !== undefined || draft.damageSpell !== undefined
@@ -54,10 +56,12 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
   const poolLabel = rules.pool?.map(({ count, sides, explosion, damage }) => count + 'd' + sides + (explosion ? '!' : '')
     + (damage?.fixed ? (damage.fixed > 0 ? ' + ' : ' − ') + Math.abs(damage.fixed) : '')).join(' + ')
   const dice = poolLabel && poolLabel + (pendingAction?.attackBonus ? ' + ' + pendingAction.attackBonus : '')
-  const ready = !!(pendingAction && review?.outcome && review.damage !== undefined && !review.needsSecondary)
+  const maul = grip && pendingAction?.save === 'reflex' && !pendingAction.alwaysHits ? bullyWeapon(grip.hero) : undefined
+  const intercept = draft?.bullyGuard !== undefined && draft.reduction > 0 && review?.outcome && review.outcome !== 'fail'
+  const ready = (draft?.bullyGuard === undefined || (maul && draft.bullyGuard === grip?.held.id && (!intercept || draft.rawDamage !== undefined))) && !!(pendingAction && review?.outcome && review.damage !== undefined && !review.needsSecondary)
   const manualProcedure = draft?.defense === 'manual' || draft?.defense === 'save' &&
     !pendingAction?.save && !pendingAction?.alwaysHits && draft.difficulty === undefined
-  const guards = target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
+  const guards = grip ? (maul ? [maul] : []) : target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
   const hints = gmResistanceHints(enemy, target, pendingAction, draft?.defense === 'save' ? pendingAction?.save : undefined)
   const secondaryHints = rules.secondary && gmResistanceHints(enemy, target, pendingAction, rules.secondary)
   const patch = (change: Partial<GmResolutionDraft>) => update((current) => current && ({ ...current, ...change }))
@@ -133,6 +137,14 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
             </small>}
             {secondaryHints && secondaryHints.saveNotes.map((note) => <small key={note[1]}><MechanicalText text={note[lang]} /></small>)}
           </>}
+          {maul && grip && draft && <div className="gm-strike-line">
+            <button type="button" className="gm-button" aria-pressed={draft.bullyGuard === grip.held.id}
+              onClick={() => patch(draft.bullyGuard ? { defense: 'save', bullyGuard: undefined, difficulty: undefined, reduction: 0 }
+                : { defense: 'guard', bullyGuard: grip.held.id, difficulty: maul.defense, guardCrit: undefined, reduction: 0 })}>
+              {t('Defender com', 'Guard with')} {grip.being.name} · d4
+            </button>
+            {draft.bullyGuard && numberField(t('Redução informada', 'Reported reduction'), 'reduction')}
+          </div>}
           {recordDamage && <div className="gm-resolution-damage">
             {numberField(t('Dano bruto informado', 'Reported raw damage'), 'rawDamage',
               { short: t('Dano', 'Damage') + (dice ? ' · ' + dice : '') })}
@@ -160,14 +172,15 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
           <div className="gm-resolution-options">
           <ChoiceField className="field" label={t('Defesa declarada', 'Reported defense')}>
             <Selection value={draft.defense} onChange={(selectedValue) => patch({ defense: gmDefenses.find((value) => value === selectedValue) ?? 'save',
-              difficulty: undefined, guardCrit: undefined })}>
+              difficulty: selectedValue === 'guard' ? maul?.defense : undefined, guardCrit: undefined,
+              bullyGuard: selectedValue === 'guard' && maul ? grip?.held.id : undefined, reduction: 0 })}>
               {gmDefenses.map((defense) => <ChoiceOption key={defense} value={defense}>{defenseNames[defense]}</ChoiceOption>)}
             </Selection>
           </ChoiceField>
           {draft.defense === 'guard' && guards && guards.length > 0 && <ChoiceField className="field" label={t('Arma de defesa', 'Defense weapon')}>
-            <Selection value="" onChange={(selectedValue) => {
+            <Selection value={draft.bullyGuard ? "0" : ""} onChange={(selectedValue) => {
               const weapon = selectedValue === '' ? undefined : guards[Number(selectedValue)]
-              patch({ difficulty: weapon?.defense, guardCrit: weapon?.crit })
+              patch({ difficulty: weapon?.defense, guardCrit: weapon?.crit, bullyGuard: weapon && grip?.held.id })
             }}>
               <ChoiceOption value="">{t('Use a dificuldade declarada', 'Use the reported difficulty')}</ChoiceOption>
               {guards.map((guard, index) => <ChoiceOption key={index} value={index}>{guard.names[lang]} · {guard.defense} · {guard.damage}</ChoiceOption>)}
@@ -217,7 +230,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
 
             <div className="gm-fields">
               {numberField(t('Armadura de referência', 'Armor to use'), 'armor', { placeholder: String(target.participant?.armor ?? 0) })}
-              {numberField(t('Redução adicional', 'Additional reduction'), 'reduction')}
+              {!draft.bullyGuard && numberField(t('Redução adicional', 'Additional reduction'), 'reduction')}
             </div>
             {numberField(t('Ajuste de dano final', 'Final damage override'), 'damage', { placeholder: String(review?.damage ?? '—') })}
             <ChoiceField className="field" label={t('Estado confirmado', 'Confirmed condition')}>
@@ -246,6 +259,7 @@ export function GmTacticalResolution({ enemy, actions, recipients, update, confi
                   ' · ' + t('Bruto', 'Raw') + ' ' + draft.rawDamage + ' · ' + t('Armadura', 'Armor') + ' ' +
                     (review.damageDefense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0)}
                 {review.damage!==undefined && target.participant?.hp!=null && ' · '+t('PV ','HP ')+target.participant.hp+' → '+Math.max(0,target.participant.hp-review.damage)}</small>
+              {intercept && grip && <small>{grip.being.name} · −{draft.rawDamage ?? "?"} {t("PV", "HP")}</small>}
               <output className="gm-resolution-receipt" aria-live="polite">
                 {outcomeNames[review.outcome]} · {review.damage ?? '—'} {t('de dano final', 'final damage')}
                 {review.condition && ' · ' + statusRules[review.condition][locale].name}

@@ -1,0 +1,84 @@
+import { test, expect, type Page } from '@playwright/test'
+import { gmStorageKey, gmBackup } from '@vagabond/domain/gm-table'
+import { bullyTable } from '../fixtures/gm-bully'
+import { selectChoice } from './selection'
+
+test('Bully keeps the two actors selectable and in sync in both views', async ({ page, context }, info) => {
+  test.setTimeout(65000)
+  page.setDefaultTimeout(15000)
+  await page.setViewportSize({ width: 1550, height: 1010 })
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [gmStorageKey, gmBackup(bullyTable())])
+  await page.goto('/mesa-local/gm')
+  const marker = (id: number, view: Page = page) => view.locator('.gm-grid .gm-marker[data-token="' + id + '"]')
+  const inspector = page.getByRole('region', { name: 'Participante selecionado' })
+  await page.getByRole('button', { name: 'Diorama', exact: true }).first().click()
+  const [publicPage] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('button', { name: 'Exibir aos jogadores' }).click(),
+  ])
+  await marker(1, publicPage).waitFor()
+  for (const view of [page, publicPage]) await view.evaluate(() => {
+    new MutationObserver(changes => {
+      for (const change of changes) for (const el of change.addedNodes) {
+        if (el instanceof HTMLElement && el.matches('.gm-impact'))
+          document.body.dataset.events = (document.body.dataset.events ?? '') + [el.dataset.target, el.dataset.hit, el.dataset.result].join('/') + ' '
+      }
+    }).observe(document.body,{childList:true,subtree:true})
+  })
+  await marker(1).click()
+  await inspector.getByRole('button', { name: 'Registrar agarrão' }).click()
+  await expect(marker(2)).not.toHaveAttribute('data-held-by')
+  await inspector.getByRole('button', { name: 'Empunhar' }).click()
+  for (const view of [page, publicPage]) {
+    const held = marker(2, view), carrier = marker(1, view)
+    await expect(held).toHaveAttribute('data-held-by', '1')
+    await expect(carrier).toHaveAttribute('data-carry', 'club')
+    await expect(held.locator('.pixel-sprite')).toHaveCount(1)
+    await expect.poll(() => held.evaluate(el => (el as HTMLElement).style.getPropertyValue('--hold-left'))).not.toBe('')
+    await expect(held).toHaveAttribute('data-x', '4')
+    const upper = (await held.boundingBox())!, lower = (await carrier.boundingBox())!
+    expect(Math.abs(upper.x - lower.x)).toBeLessThan(lower.width * 1.15)
+    expect(upper.y).toBeLessThan(lower.y)
+    await expect(held.locator('.gm-carry-grip')).toHaveCount(1)
+    await view.screenshot({path: info.outputPath(view === page ? 'gm.png' : 'player.png')})
+  }
+  await marker(2).click()
+  await expect(inspector.getByRole('button', {name:'Escapou'})).toBeVisible()
+  await marker(1).click()
+  await marker(1).press('ArrowDown')
+  for (const view of [page, publicPage]) {
+    for (const id of [1, 2]) await expect(marker(id, view)).toHaveAttribute('data-y','4')
+  }
+  await selectChoice(inspector.getByLabel('Ação para consultar'), 'bully-2')
+  const form = inspector.locator('.gm-strike')
+  await form.getByRole('button', {name:'No mapa'}).click()
+  await marker(3).click()
+  await form.getByRole('button', { name: 'Acertou', exact: true }).click()
+  await form.getByLabel('Dano informado', { exact:true }).fill('4')
+  await expect(form.locator('output').filter({ hasText: 'Goblin' })).toContainText('9 → 7')
+  await form.getByRole('button', {name:/Confirmar ataque/}).click()
+  await expect(marker(2)).toHaveAttribute('data-held-by', '1')
+  for (const view of [page, publicPage]) {
+    await expect(view.locator('body')).toHaveAttribute('data-events', /3\/blunt\/damage/)
+    await expect(view.locator('body')).toHaveAttribute('data-events', /2\/blunt\/damage/)
+  }
+  await marker(3).click()
+  await inspector.getByRole('button', {name:'Adaga',exact:true}).click()
+  await inspector.getByRole('button', {name:'Visar no mapa'}).click()
+  await marker(1).click()
+  await inspector.getByRole('button', {name:/Defender com Goblin/}).click()
+  await inspector.getByRole('button', {name:'Êxito',exact:true}).click()
+  await inspector.getByLabel('Dano bruto informado', {exact:true}).fill('4')
+  await inspector.getByLabel('Redução informada', {exact:true}).fill('3')
+  await inspector.getByRole('button', {name:'Confirmar consequências'}).click()
+  for (const view of [page, publicPage]) {
+    await expect(view.locator('body')).toHaveAttribute('data-events', /1\/\w+\/resist/)
+    await expect(view.locator('body')).toHaveAttribute('data-events', /2\/\w+\/damage.*2\/\w+\/damage/)
+  }
+  await marker(1).click()
+  await inspector.getByRole('button', {name:'Soltar',exact:true}).click()
+  for (const view of [page, publicPage]) {
+    await expect(marker(2, view)).not.toHaveAttribute('data-held-by')
+    await expect(marker(1, view)).not.toHaveAttribute('data-carry')
+  }
+})

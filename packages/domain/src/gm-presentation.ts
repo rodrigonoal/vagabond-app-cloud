@@ -1,3 +1,4 @@
+import { actorAttachments, type ActorAttachment } from './gm-grapple'
 import {gmBattleFlanks,gmFlankVulnerable} from './gm-size'
 import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
 import { handMagic, type HandMagic } from './weapon-magic'
@@ -38,6 +39,7 @@ export const initialGmPresentationSettings: GmPresentationSettings = {
 import {activeLights,litHands,type LitHands,handLight,type HandLight} from './gm-lights'
 import {validSources,type GmLightSource} from './light-items'
 export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
+  attachment?: ActorAttachment
   kind: 'hero' | 'object' | 'marker'
   movementMode?: 'fly' | 'glide' | 'swim' | 'walk'
   door?: 'open'
@@ -189,6 +191,12 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       ...(!remains && health && { health }),
     }]
   })
+  // Only link two already disclosed actors. A hidden captive must not change the wielder's pose.
+  for (const [id, attachment] of actorAttachments(encounter, heroes)) {
+    const child = tokens.find(t => t.id === id)
+    const parent = tokens.find(t => t.id === attachment.parent)
+    if (child?.sprite && parent?.sprite && 'portrait' in parent.sprite) child.attachment = attachment
+  }
   if (settings.conditions && !hex && !encounter.tacticalOff) {
     // Rebuild using disclosed participants only. Never publish a private
     // flanker, its direction, or the fact that an undisclosed pair exists.
@@ -292,7 +300,8 @@ export function applyPresentationUpdate(previous: GmPublicScene | undefined, see
     changes.delete(token.id)
     return sameValue(token.sprite, replacement.sprite) && token.sprite ? { ...replacement, sprite: token.sprite } : replacement
   }) : previous.tokens
-  if (changes.size) return
+  if (changes.size || !validAttachments(tokens) || update.scene.tokens.some(t => t.flank?.by.some(id =>
+    !tokens.some(other => other.id === id && other.kind !== 'object' && !other.remains)))) return
   return { ...previous, tokens, camera: update.scene.camera }
 }
 
@@ -313,13 +322,29 @@ export function isPresentationRequest(value: unknown): value is PresentationRequ
 }
 
 import {validRelief,validLighting} from './gm-relief'
-function validPublicTokens(tokens: unknown) {
+// References can point to unchanged tokens omitted from an incremental update.
+// Check the complete relationship after merging, before exposing a new frame.
+function validAttachments(tokens: PublicToken[]) {
+  const occupied = new Set<number>()
+  for (const token of tokens) {
+    if (!token.attachment) continue
+    const id = token.attachment.parent
+    const carrier = tokens.find(t => t.id === id)
+    if (occupied.has(id) || !carrier?.sprite || !('portrait' in carrier.sprite) || carrier.attachment) return false
+    occupied.add(id)
+  }
+  return true
+}
+
+function validPublicTokens(tokens: unknown, partial = false): tokens is PublicToken[] {
   return Array.isArray(tokens) && tokens.length <= gmLimits.tokens && tokens.every((token) => record(token) &&
       nonNegativeInteger(token.id) && point(token) && typeof token.label === 'boolean' &&
       (token.kind === 'hero' || token.kind === 'marker' || token.kind === 'object') &&
-      (token.flank===undefined||record(token.flank)&&Array.isArray(token.flank.by)&&token.flank.by.length>=2&&token.flank.by.length<=tokens.length&&
+      (token.attachment === undefined || record(token.attachment) && token.attachment.pose === 'two-handed' &&
+        nonNegativeInteger(token.attachment.parent) && token.attachment.parent !== token.id && !!token.sprite && token.kind !== 'object') &&
+      (token.flank===undefined||record(token.flank)&&Array.isArray(token.flank.by)&&token.flank.by.length>=2&&token.flank.by.length<=(partial ? gmLimits.tokens : tokens.length)&&
         (token.flank.protected===undefined||token.flank.protected===true)&&new Set(token.flank.by).size===token.flank.by.length&&
-        token.flank.by.every((id:unknown)=>nonNegativeInteger(id)&&id!==token.id&&tokens.some(t=>record(t)&&t.id===id&&t.kind!=='object'&&!t.remains))) &&
+        token.flank.by.every((id:unknown)=>nonNegativeInteger(id)&&id!==token.id&&(partial||tokens.some(t=>record(t)&&t.id===id&&t.kind!=='object'&&!t.remains)))) &&
       (token.movementMode===undefined||token.sprite!==undefined&&['fly','glide','swim','walk'].some(mode=>mode===token.movementMode)) &&
       (token.remains === undefined || token.kind === 'marker' && remainsPlates.some(p => p === token.remains)
         && token.sprite === undefined && token.health === undefined && token.facing === undefined) &&
@@ -354,7 +379,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   if (value.type === 'alive' || value.type === 'closed') return true
   if (!record(value.scene) || !validCamera(value.scene.camera)) return false
   if (value.type === 'patch') return nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision
-    && validPublicTokens(value.scene.tokens)
+    && validPublicTokens(value.scene.tokens, true)
   return value.type === 'scene' && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
@@ -363,7 +388,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
     && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))
     && (value.scene.relief===undefined||validRelief(value.scene.relief,value.scene.grid.columns,value.scene.grid.rows))
     && (value.scene.surface === undefined || gmSurfaces.includes(value.scene.surface as NonNullable<GmEncounter['surface']>))
-    && validPublicTokens(value.scene.tokens)
+    && validPublicTokens(value.scene.tokens) && validAttachments(value.scene.tokens)
     && (value.scene.discoveries === undefined || Array.isArray(value.scene.discoveries) && value.scene.discoveries.every(d =>
       record(d) && point(d) && nonNegativeInteger(d.width) && nonNegativeInteger(d.height) && typeof d.title === 'string'
       && (d.kind === 'item' || d.kind === 'treasure' || d.kind === 'trap')))

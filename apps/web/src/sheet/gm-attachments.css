@@ -1,0 +1,49 @@
+/* Each role is still a native selectable marker. Only the image registration changes. */
+.gm-grid .gm-marker[data-carry] > canvas.pixel-sprite,
+.gm-grid .gm-marker[data-held-by] > canvas.gm-carry-grip {
+  position: absolute;
+  width: calc(1.13 * var(--gm-cell)) !important;
+  height: auto !important;
+  max-width: none !important;
+  top: 91% !important;
+  left: 50% !important;
+  transform: translate(-50%, var(--ground-offset, -96.6667%)) !important;
+  image-rendering: pixelated;
+}
+.gm-grid .gm-marker[data-carry]::before { width: 82% !important; }
+.gm-grid .gm-marker[data-held-by] {
+  --carry-scale: .7;
+  left: calc(var(--hold-left) + var(--gm-cell) * (.2 + var(--hold-dx))) !important;
+  top: calc(var(--hold-top) + var(--gm-cell) * (.91 * var(--gm-pitch, 1) - .3 + var(--hold-dy))) !important;
+  width: calc(.6 * var(--gm-cell)) !important;
+  height: calc(.6 * var(--gm-cell)) !important;
+  z-index: calc(var(--hold-depth, 10) + 1) !important;
+  overflow: visible;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+.gm-grid .gm-marker[data-held-by]::before { display: none !important; }
+.gm-grid .gm-marker[data-held-by] > :is(canvas.pixel-sprite, .gm-hand-emission) {
+  image-rendering: pixelated;
+  width: calc(var(--hold-width) * var(--gm-cell) * var(--carry-scale)) !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform-origin: 0 0 !important;
+  transform: rotate(var(--hold-angle)) translate(var(--ink-x), var(--ink-y)) !important;
+  translate: none !important;
+  clip-path: none !important;
+}
+.gm-grid .gm-marker[data-held-by] > canvas.gm-carry-grip {
+  top: calc(50% - var(--gm-cell) * var(--hold-dy)) !important;
+  left: calc(50% - var(--gm-cell) * var(--hold-dx)) !important;
+  pointer-events: none;
+  z-index: 69;
+}
+.gm-grid .gm-marker[data-held-by] > .gm-marker-caption {
+  inset: auto auto calc(50% + .68 * var(--gm-cell)) 50% !important;
+  transform: translateX(-50%) !important;
+}

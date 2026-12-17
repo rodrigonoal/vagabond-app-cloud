@@ -38,10 +38,10 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
       return [outfit, { socket: pair.socket, wrists: pair.wrists, cells }] as const
     }),
   )
-  function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number) {
+  function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number, carrying = false) {
     const suit = outfits.get(outfit === 'skyScout' || outfit === 'skyDancer' ? 'sky' : outfit)
     if (!suit) throw new Error('Missing Harpy pose for ' + outfit)
-    const down = planted(p)
+    const down = carrying || planted(p)
     const i = Number(feminine) + (down ? 2 : 0)
     const body = suit.cells[i]
     // The original eight glide heads were illustrated in flight. All

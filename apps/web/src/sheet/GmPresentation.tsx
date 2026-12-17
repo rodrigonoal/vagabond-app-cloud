@@ -1,3 +1,4 @@
+import { useAttachments } from './gm-attachments'
 import { acceptsImpact, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
 import { GmRemains } from './GmRemains'
@@ -307,6 +308,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
+  const attachments = useMemo(() => new Map(scene.tokens.flatMap(t => t.attachment ? [[t.id, t.attachment] as const] : [])), [scene.tokens])
+  const carries = useAttachments(map, attachments)
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, piece, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
@@ -394,7 +397,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         {!scene.background && floor(columns,rows,!!surroundings)}
         <GmReliefFloor surface={scene.background?undefined:scene.surface} ground={ground}/>
         <FlankLayer threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
-        {!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
+        {!hex&&!scene.background&&<GmLightingLayer attachments={attachments} surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),
@@ -420,7 +423,9 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const semantic = gmMapSemantic(token)
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
-          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite {...token.sprite} surface={light.surfaces.get(id)} facing={hex?undefined:facing} east={token.east}/>
+          const parent = token.attachment?.parent
+          const east = parent ? scene.tokens.find(t => t.id === parent)?.east : token.east
+          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={carries.get(id)} {...token.sprite} surface={light.surfaces.get(id)} facing={parent ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
           const { structure, variant, drawing, anchor, depth, obscured, contact } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
@@ -447,7 +452,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
-            data-token={id} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
+            data-token={id} data-held-by={parent} data-carry={carries.get(id)} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
             data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-span-x={width} data-span-y={height} data-mask={token.footprint?.cells.map(p=>p.x+','+p.y).join(' ')}
@@ -465,7 +470,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
                   {healthIndicator}
                 </div>)}
             {sprite}
-            {contact && <GmContact contact={contact}/>}
+            {!parent && contact && <GmContact contact={contact}/>}
             {(label && (name || !prop && !paving && !structure) || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints || sprite && healthIndicator) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}

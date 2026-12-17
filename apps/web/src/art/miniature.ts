@@ -291,7 +291,7 @@ const tails = new Map(
   ]),
 )
 
-export const nativeSize = (p: Portrait) => p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
+export const nativeSize = (p: Portrait, carrying = false) => !carrying && p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
@@ -452,6 +452,8 @@ function features(
 export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean | 'outfit' = false) {
   const headOnly = sample === true
   const { id, feminine, options, additions } = catalog(p)
+  // Both wrists are occupied while carrying an actor. Leave the saved gear intact.
+  if (b.carry) p = { ...p, both: true, left: undefined, right: undefined }
   // A large item reserves both hands in the loadout. Keep the relaxed
   // off arm painted on the body while carrying it beside the torso.
   const loadout = p
@@ -513,7 +515,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const beardRow = id === 'dwarf' ? beards.indexOf(a.beard) : 0
   const index = beardRow > 0 ? 2 + beardRow * 2 + addedCut
     : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
-  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair)) : undefined
+  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair), !!b.carry) : undefined
   const style = avian?.fit ?? (addedCut >= 0 ? more?.heads[index] : undefined)
   const suit = addedSuit ? more?.suits[Number(feminine)] : travel?.suit
   const outfitTile = addedSuit ? more!.tiles[feminine ? 5 : 4] : travel?.tile
@@ -703,7 +705,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   if (!headOnly && avian) {
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
-    if (sample !== 'outfit' && (p.left || p.right))
+    if (sample !== 'outfit' && (p.left || p.right || b.carry))
       carry(birdPaint, loadout, pose, b, a.outfit, id, stances[id], 'primaries')
     avian.draw(pose, birdPaint, sample === 'outfit')
     if (sample === 'outfit') return

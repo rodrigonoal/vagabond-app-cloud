@@ -813,6 +813,7 @@ export function GmOffense({
           {t('Confira os valores e as opções da ação.', 'Check values and action options.')}
         </small>
       )}
+      {review?.collateral && <output className="gm-resolution-receipt">{review.collateral.target.name} · {t("PV", "HP")} {review.collateral.hp} → {review.collateral.next}</output>}
       <div className="gm-strike-line gm-strike-buttons">
         <button className="gm-button" type="button" onClick={cancel}>
           {t('Cancelar', 'Cancel')}

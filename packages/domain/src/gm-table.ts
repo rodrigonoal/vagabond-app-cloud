@@ -123,6 +123,7 @@ export type GmMovementLog = {
 import {validSources,isLightId} from './light-items'
 import type {GmLightSource} from './light-items'
 export type GmToken = {
+  grapple?: { by: number; wielded?: true; imposed?: true }
   windowLight?: boolean
   lights?: GmLightSource[]
   id: number
@@ -404,6 +405,7 @@ const resolution = (value: unknown, receipt: boolean) => record(value) && text(v
   integer(value.reduction) && text(value.special, gmLimits.description) &&
   optional(value.target, (item) => record(item) && contains(['hero', 'creature', 'marker'], item.type) && id(item.id) && text(item.name)) &&
   [value.outcome, value.secondary].every((item) => optional(item, (outcome) => contains(gmOutcomes, outcome))) &&
+  optional(value.bullyGuard, id) &&
   optional(value.roll, (item) => integer(item, 1, 20)) && optional(value.difficulty, signed) && optional(value.guardCrit, (item) => integer(item, 1, 20)) &&
   [value.rawDamage, value.armor, value.damage, value.weakRoll].every((item) => optional(item, integer)) &&
   optional(value.damageType, (item) => contains(gmDruidDamageTypes, item)) && optional(value.damageSpell, (item) => text(item)) && optional(value.relicDamage, bool) &&
@@ -417,6 +419,7 @@ const combat = (value: unknown) => record(value) &&
   optional(value.released, rows=>boundedList(rows,200,k=>text(k,256))) &&
   optional(value.weaponMagic, rows=>boundedList(rows,200,w=>record(w)&&text(w.weapon,256)&&
     optional(w.spell,v=>text(v,128))&&optional(w.recall,v=>v==='automatic'||v==='willed'))) &&
+  optional(value.brawl, signed) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
     (item.range === null || distance(item.range)) && [item.thrown, item.cone, item.cleave, item.grapple].every((flag) => optional(flag, (flag) => flag === true)) &&
@@ -504,6 +507,7 @@ const movement = (value: unknown) => record(value) && record(value.origin) &&
   contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
+  optional(value.grapple, g => record(g) && id(g.by) && g.by !== value.id && optional(g.wielded, flag => flag === true) && optional(g.imposed, flag => flag === true)) &&
   optional(value.enemyId, id) && optional(value.heroId, id) && !(value.enemyId !== undefined && value.heroId !== undefined) &&
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y) &&
@@ -576,6 +580,9 @@ function encounterState(value: unknown): value is GmEncounterState {
   const heroIds = value.heroIds ?? []
   const linkedIds = (entries: unknown, allowed: unknown) => Array.isArray(entries) && Array.isArray(allowed) &&
     entries.every((entry) => allowed.includes(entry)) && new Set(entries).size === entries.length
+  const grips = tokens.flatMap(t => t.grapple ? [t.grapple.by] : [])
+  if (new Set(grips).size !== grips.length || tokens.some(t => t.grapple && (
+    t.enemyId === undefined && t.heroId === undefined || !tokens.some(p => p.id === t.grapple?.by && p.heroId !== undefined && !p.grapple)))) return false
   return tokens.every((item) => item.x + (item.width ?? 1) <= columns && item.y + (item.height ?? 1) <= height) &&
     tokens.every((item) => item.heroId !== undefined ? item.kind === 'hero' : item.enemyId === undefined ||
       enemies.some((entry) => entry.id === item.enemyId && (entry.kind ?? 'enemy') === item.kind)) &&

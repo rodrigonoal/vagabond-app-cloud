@@ -309,6 +309,7 @@ type SceneLight = ReturnType<typeof useIllumination>
 export const GmLightingLayer = memo(function GmLightingLayer({
   data,
   contacts,
+  attachments,
   lighting,
   overlay,
   extended,
@@ -319,6 +320,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
   panes?: Parameters<typeof windowLights>[3]
   extended?: boolean
   data: SceneLight
+  attachments?: ReadonlyMap<number, unknown>
   contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   lighting?: GmLighting
   overlay?: boolean
@@ -541,7 +543,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
             data-source-glow={smooth ? e.carrier : undefined}
           />
         ))}
-        {atmosphere && <CastShadows sun={daylight && !shaded.size && ['desert','forest','snow','jungle','swamp','station'].includes(lighting.profile)} contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
+        {atmosphere && <CastShadows attachments={attachments} sun={daylight && !shaded.size && ['desert','forest','snow','jungle','swamp','station'].includes(lighting.profile)} contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
       </svg>
       {atmosphere && (
         <GmLightIcons soft={soft} attached={data.attached} actors={actors} field={field} ground={ground} />
@@ -617,7 +619,9 @@ function CastShadows({
   paint,
   soft,
   contacts,
+  attachments,
 }: {
+  attachments?: ReadonlyMap<number, unknown>
   contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   data: SceneLight
   sun: boolean
@@ -634,7 +638,7 @@ function CastShadows({
   return (
     <g fill={'url(#' + paint + ')'} aria-hidden="true">
       {actors.map((a) => {
-        if (a.kind === 'light') return null
+        if (a.kind === 'light' || attachments?.has(a.id)) return null
         const prop = a.scenery && gmScenery[a.scenery]
         if (a.kind === 'object' && (!prop || !castsShadow(prop.layer))) return null
         if (!data.surfaces.has(a.id) && lamps.some((l) => l.id === a.id)) return null

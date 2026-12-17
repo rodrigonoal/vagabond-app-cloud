@@ -1,3 +1,4 @@
+import { damageHeld, wieldedBeing, reconcileGrapples } from './gm-grapple'
 import { resolveEnemyDeath } from './gm-remains'
 import { shieldmasterDefenseBonus } from './attack-dice'
 import { gmAttackDamageType, gmSpellDamageType } from './gm-hero-combat'
@@ -19,7 +20,7 @@ type GmOutcome = typeof gmOutcomes[number]
 type GmResolutionTarget = { type: 'hero' | 'creature' | 'marker'; id: number; name: string }
 export type GmResolutionDraft = {
   key: string; action: string; target?: GmResolutionTarget; defense: typeof gmDefenses[number]
-  outcome?: GmOutcome; roll?: number; difficulty?: number; modifier: number; usedLuck?: boolean; guardCrit?: number
+  outcome?: GmOutcome; roll?: number; difficulty?: number; modifier: number; usedLuck?: boolean; guardCrit?: number; bullyGuard?: number
   secondary?: GmOutcome; rawDamage?: number; armor?: number; reduction: number; damage?: number
   damageType?: GmDruidDamageType; damageSpell?: string; relicDamage?: boolean; weakRoll?: number
   condition?: GmCondition | 'none'; special: string; registerRecharge?: boolean; flankingBonus?: boolean
@@ -189,14 +190,18 @@ export function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCo
 }
 
 export function gmApplyResolution(table: GmTable, sessionId: number, encounterId: number, enemyId: number, draft: GmResolutionDraft, action: GmTacticalAction) {
+  let intercepted: { held: GmToken; damage: number } | undefined
   let updatedHero: GmHero | undefined
   const next = patchGmEncounter(table, sessionId, encounterId, (encounter) => {
     if (encounter.enemies.find(({ id }) => id === enemyId)?.pendingResolution !== draft) return encounter
     const resolved = gmResolveEncounterStrike(encounter, table.heroes, enemyId, draft, action)
+    intercepted = resolved?.intercepted
     updatedHero = resolved?.hero
     return resolved?.encounter ?? encounter
   })
-  return updatedHero ? { ...next, heroes: next.heroes.map((hero) => hero.id === updatedHero!.id ? updatedHero! : hero) } : next
+  if (next === table) return table
+  const applied = updatedHero ? { ...next, heroes: next.heroes.map((hero) => hero.id === updatedHero!.id ? updatedHero! : hero) } : next
+  return reconcileGrapples(intercepted ? damageHeld(applied, sessionId, encounterId, intercepted.held, intercepted.damage) : applied)
 }
 
 export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonly GmHero[], enemyId: number,
@@ -211,6 +216,15 @@ export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonl
   const preview = gmResolutionPreview(draft, action, enemy, target)
   if (!preview.outcome || preview.damage === undefined || preview.needsSecondary) return
   const { outcome: confirmedOutcome, damage: confirmedDamage, condition: confirmedCondition, rules } = preview
+  let intercepted: { held: GmToken; damage: number } | undefined
+  if (draft.bullyGuard !== undefined) {
+    const grip = target.token && wieldedBeing(encounter, heroes, target.token.id)
+    if (!grip || grip.held.id !== draft.bullyGuard || draft.defense !== 'guard' || action.save !== 'reflex' || action.alwaysHits) return
+    if (confirmedOutcome !== 'fail' && draft.reduction > 0) {
+      if (draft.rawDamage === undefined) return
+      intercepted = { held: grip.held, damage: draft.rawDamage }
+    }
+  }
   const affected = <T extends GmHero | GmEnemy>(entity: T): T => {
     const withEffect = confirmedCondition && confirmedCondition === rules.condition && rules.duration
       ? gmAddTimedCondition(entity, confirmedCondition, rules.duration, rules.timing) : entity
@@ -223,7 +237,7 @@ export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonl
   const receipt = { ...draft, round: encounter.time.round, confirmedOutcome, confirmedDamage, confirmedCondition }
   const afterDamage = target.type === 'creature' ? patchGmEnemy(encounter, target.id,
     (victim) => resolveEnemyDeath(victim, affected(victim), preview.damageType)) : encounter
-  return { hero: base && affected(base), receipt, encounter: patchGmEnemy(afterDamage, enemy.id, (current) => ({
+  return { intercepted, hero: base && affected(base), receipt, encounter: patchGmEnemy(afterDamage, enemy.id, (current) => ({
     ...current, pendingResolution: undefined, lastResolution: receipt,
     recharges: draft.registerRecharge && rules.recharge !== undefined && !current.recharges?.some(({ action }) => action === draft.action)
       ? [...current.recharges ?? [], { action: draft.action, die: rules.recharge }] : current.recharges,

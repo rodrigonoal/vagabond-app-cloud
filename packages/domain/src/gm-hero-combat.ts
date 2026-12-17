@@ -76,6 +76,7 @@ type GmCastCheck = { names: [string, string]; difficulty: number }
 type GmCombatRule = { names: [string, string]; text: [string, string] }
 
 export type GmHeroCombat = {
+  brawl?: number
   sprite?: Character['sprite']
   classId?: string
   might?: number
@@ -174,6 +175,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     ...(magic.length&&{weaponMagic:magic}), castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
     spellBonus: sheet.gear.relicSpellDamage, instrument: !!focus && isMusicalInstrument(focus),
     handsReady: sheet.gear.castingEquipment?.ready !== false, sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, ...(heldLights.length&&{heldLights}), modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+    ...(sheet.countPerk('bully') && { brawl: sheet.skillList.find(s => s.id === 'brawl')?.difficulty ?? undefined }),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
     ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),
