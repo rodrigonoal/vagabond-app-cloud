@@ -156,7 +156,7 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
   .gm-workspace[data-compact] .gm-inspector-heading { padding-block-end: 0; }
   .gm-workspace[data-compact] .gm-inspector-body .gm-enemy-detail { padding-top: 0; gap: .1rem; }
   .gm-workspace[data-compact] .gm-inspector-body .gm-inspector-identity { padding: 0; }
-  .gm-workspace[data-compact] .gm-inspector-identity > .pixel-sprite { width: 2rem; }
+  .gm-workspace[data-compact] .gm-inspector-identity .pixel-sprite { width: 2rem; }
 }
 @media (max-height: 32rem) {
   .gm-workspace[data-compact] .gm-inspector-body .gm-inspector-identity { position: static; }

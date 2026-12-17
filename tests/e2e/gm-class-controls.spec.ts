@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
+import { normalizeAppearance } from '@vagabond/domain/appearance'
 import { battleFixture } from '../fixtures/gm-battle'
 import { selectChoice } from './selection'
 
@@ -36,6 +37,65 @@ test('GM can start and end Rage and assign and clear Hex from the tactical inspe
   await button('Amaldiçoar · Goblin').click()
   await button('Encerrar Maldição').click()
   await expect(actor(2).locator('.gm-hex')).toHaveCount(0)
+})
+
+test('Rage stays visible on a copper Draken with GM labels off and respects private conditions',async({page,context})=>{
+  const {table,hero,encounter}=battleFixture()
+  hero.level=1
+  hero.combat!.classId='barbarian'
+  hero.combat!.attacks=[{names:['Lança','Spear'],damage:'d6',range:5,difficulty:11,crit:20}]
+  hero.combat!.sprite={ancestry:'draken',left:'spear',right:'spear',
+    appearance:normalizeAppearance({ancestry:'draken'},{hair:'crest',hornShape:'ram',hornColor:'azure',dye:'ginger',skin:'copper',outfit:'vest',fabric:'azure'})}
+  encounter.tokens[0].publication={visible:true,showConditions:false}
+  await page.setViewportSize({width:1550,height:1010})
+  await page.addInitScript(([k,v])=>{
+    if(!localStorage.getItem(k))localStorage.setItem(k,v)
+    localStorage.setItem('vagabond-gm-map-labels',JSON.stringify({conditions:false}))
+  },[gmStorageKey,gmBackup(table)])
+  await page.goto('/mesa-local/gm')
+  const button=(name:string)=>page.getByRole('button',{name,exact:true}).first()
+  await button('Diorama').click()
+  const actor=page.locator('.gm-grid [data-token="1"]').first()
+  await actor.click()
+  const sprite=actor.locator('.pixel-sprite')
+  const width=async()=>sprite.evaluate(el=>el.getBoundingClientRect().width)
+  const resting=await width()
+  const [player]=await Promise.all([context.waitForEvent('page'),button('Exibir aos jogadores').click()])
+  await button('Entrar em Fúria').click()
+  const aura=actor.locator('.gm-rage')
+  await expect(aura).toBeVisible()
+  expect(await width()/resting).toBeCloseTo(1.05)
+  expect(await aura.evaluate((canvas:HTMLCanvasElement)=>{
+    const data=canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
+    return data.some((value,i)=>i%4===0 && value===255 && data[i+1]>200 && data[i+3]===255)
+  })).toBe(true)
+  await expect(page.locator('.gm-inspector-identity .gm-rage')).toBeVisible()
+  await expect(page.locator('[data-participant="hero-1"] .gm-rage')).toBeVisible()
+  await expect(player.locator('.gm-public-map [data-token="1"] .pixel-sprite')).toBeVisible()
+  await expect(player.locator('.gm-public-map .gm-rage')).toHaveCount(0)
+  const inspector=page.getByRole('region',{name:'Participante selecionado'})
+  await selectChoice(inspector.getByLabel('Ação para consultar'),'weapon-0')
+  const form=inspector.locator('.gm-strike')
+  await form.getByLabel('Adicionar alvo').selectOption('creature-1')
+  await button('Acertou').click()
+  await form.getByLabel('Dano informado',{exact:true}).fill('4')
+  const observe=()=>new Promise<string[]>(resolve=>{
+    const seen=new Set<string>()
+    const observer=new MutationObserver(records=>{
+      for(const row of records)for(const el of row.addedNodes)
+        if(el instanceof HTMLElement && el.matches('.gm-gesture-arm,.gm-gesture-rim,.gm-impact'))seen.add(el.classList[0])
+    })
+    observer.observe(document.body,{subtree:true,childList:true})
+    setTimeout(()=>{observer.disconnect();resolve([...seen])},2200)
+  })
+  const [gm,publicView]=await Promise.all([page.evaluate(observe),player.evaluate(observe),button('Confirmar ataque').click()])
+  expect(gm).toEqual(expect.arrayContaining(['gm-gesture-arm','gm-gesture-rim','gm-impact']))
+  expect(publicView).toEqual(expect.arrayContaining(['gm-gesture-arm','gm-impact']))
+  expect(publicView).not.toContain('gm-gesture-rim')
+  await button('Tática').click()
+  await expect(aura).toBeVisible()
+  await button('Encerrar Fúria').click()
+  await expect(page.locator('.gm-rage')).toHaveCount(0)
 })
 
 test('GM reverts from a flying wild shape with ordinary ground movement',async ({page})=>{

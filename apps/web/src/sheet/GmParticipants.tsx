@@ -6,7 +6,7 @@ import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { gmBarbarian, gmRageBlocked } from '@vagabond/domain/gm-visual-status'
+import { barbarianRage, gmBarbarian, gmRageBlocked } from '@vagabond/domain/gm-visual-status'
 import { Angry, Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { Page } from '@vagabond/contracts/api'
@@ -59,6 +59,12 @@ export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escud
 } as const satisfies Record<GmHero['symbol'], readonly [string, string]>
 export const heroLabel = (hero: GmHero, roster: readonly GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
+
+function HeroAvatar({ hero }: { hero: GmHero }) {
+  const rage = barbarianRage(hero, hero.conditions)
+  const sprite = <Sprite rage={rage} imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />
+  return rage ? <span className="gm-rage-portrait">{sprite}</span> : sprite
+}
 
 export function GmAvatar({ name, color, symbol }: { name: string; color: GmHero['color']; symbol: GmHero['symbol'] }) {
   const Icon = markerIcons[symbol]
@@ -423,7 +429,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     </button>
     return <div key={hero.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} /> : <Sprite imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />}
+        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} /> : <HeroAvatar hero={hero} />}
           name={heroLabel(hero, heroes)} subtitle={identity} status={<>
             <GmPresence placed={placed} onSelect={tactical ? () => place({ type: 'hero', id: hero.id }) : undefined} />
             {tactical && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}
@@ -545,7 +551,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
         <div className="gm-roster-card-heading">
           <button className="gm-enemy-title" type="button" aria-label={label} onClick={() => select(hero.id)}
             aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
-            {integrated ? form ? <Sprite id={form.profileId} /> : <Sprite imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />
+            {integrated ? form ? <Sprite id={form.profileId} /> : <HeroAvatar hero={hero} />
               : <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />}
             <span>{label}
               {integrated && <GmRosterStatus hp={hero.hp} maxHp={hero.maxHp} conditions={gmFormConditions(hero.conditions, form)}

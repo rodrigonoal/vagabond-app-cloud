@@ -1469,7 +1469,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const carry = carries.get(token.id)
           const states = entry && !remains ? gmFormConditions(entry.conditions, form) : []
           const showStates = (mapLabels.conditions || previewOnly) && !remains && !(previewOnly && (token.publication?.visible === false || concealedCells?.some(p => p.x === token.x && p.y === token.y))) && (!states.includes('invisible') || !!hero && !previewOnly)
-          const rage = showStates && !form && barbarianRage(hero, states)
+          const rage = !form && (!previewOnly || showStates) && barbarianRage(hero, states)
           const looksEast = gripFacing.get(token.id) ?? east.has(parent ?? token.id)
           const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite carry={carry} portrait={npc} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
             ? <Sprite carry={carry} rage={rage} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
