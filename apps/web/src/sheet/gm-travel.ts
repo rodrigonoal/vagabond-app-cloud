@@ -253,10 +253,10 @@ export function useTravel(
         )
       // Only disturb a crossed surface. Spawn a bounded handful of marks
       // in grid space so each wake stays behind as the marker travels.
-      if (ground.pitch !== 1)
+      if (ground.pitch !== 1 && !marker.hasAttribute('data-world-actor'))
         for (const step of samples
           .slice(0, -1)
-          .filter((s) => (s.depth > 0 || s.material === 'grass') && !(s.material==='water'&&marker.hasAttribute('data-world-actor')))
+          .filter((s) => s.depth > 0 || s.material === 'grass')
           .slice(0, 12)) {
           const mark = document.createElement('span')
           mark.className = 'gm-disturbance'

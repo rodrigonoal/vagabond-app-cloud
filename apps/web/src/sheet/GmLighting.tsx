@@ -587,9 +587,9 @@ export const GmLightingLayer = memo(function GmLightingLayer({
           viewBox={'0 0 ' + columns + ' ' + rows}
           preserveAspectRatio="none"
         >
-          <path fill="#ffc354" d={lit} opacity=".36" />
+          {!guidesOnly&&<><path fill="#ffc354" d={lit} opacity=".36" />
           <path fill="#a2c6fc" d={dim} opacity=".36" />
-          <path fill="#120f34" d={dark} opacity=".29" />
+          <path fill="#120f34" d={dark} opacity=".29" /></>}
           {data.field.cells.map((c, i) => {
             const x = i % columns,
               y = Math.floor(i / columns)

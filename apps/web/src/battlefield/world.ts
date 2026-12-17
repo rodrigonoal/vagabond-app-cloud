@@ -1,3 +1,4 @@
+import { Tactical } from './tactical'
 import { Wakes } from './immersion'
 import { Effects } from './effects'
 import { LightField } from './light-field'
@@ -36,6 +37,15 @@ export class World {
   private actors = new Actors()
   private pieces = new Plates()
   private revision=0
+  private tactical=new Tactical()
+  private hover=''
+  private focus=()=>{
+    const hover=Array.from(this.board.querySelectorAll<HTMLElement>('[data-threatening]'),m=>m.dataset.token).join(',')
+    if(this.hover===hover)return
+    this.hover=hover
+    this.invalidate()
+  }
+  private guideKey=''
   private grid = new Graphics()
   private textures = new Textures()
   private board:HTMLElement
@@ -64,13 +74,15 @@ export class World {
     this.effects=new Effects(this.board,this.pieces,this.actors,this.invalidate)
     this.root.addChild(this.ground,this.pieces)
     this.grid.zIndex=-3
-    this.pieces.addChild(this.grid)
+    this.pieces.addChild(this.grid,this.tactical.ghost,this.tactical.floor,this.tactical.over)
     this.pieces.addChild(this.field.mesh)
   }
 
   async start() {
     await this.renderer.init({canvas:this.canvas,backgroundAlpha:0,autoDensity:true,antialias:false,
       resolution:Math.min(devicePixelRatio,2),width:1,height:1})
+    this.board.addEventListener('battlefield-flank',this.focus)
+    this.focus()
     this.board.addEventListener('battlefield-impact',this.effects.handle)
     this.board.addEventListener('battlefield-drag',this.drag)
     this.board.addEventListener('battlefield-travel',this.travel)
@@ -87,6 +99,15 @@ export class World {
   sync(scene:BattlefieldScene) {
     const previous=this.scene
     this.scene=scene
+    const guideKey=JSON.stringify(scene.guides)
+    if(this.guideKey!==guideKey){
+      this.guideKey=guideKey
+      this.tactical.placement(scene.guides,scene.light.ground,this.textures,this.invalidate)
+      this.canvas.dataset.areas=scene.guides.areas.map(a=>a.tool).join(',')
+      this.canvas.dataset.reach=String(scene.guides.movement?.length??0)
+      this.canvas.dataset.targets=String(scene.guides.targets?.length??0)
+      this.invalidate()
+    }
     if(previous && previous.appearances===scene.appearances && previous.placement===scene.placement && previous.light===scene.light &&
       previous.surroundings===scene.surroundings && previous.exterior===scene.exterior && previous.lighting===scene.lighting && previous.surface===scene.surface &&
       previous.columns===scene.columns && previous.rows===scene.rows){
@@ -99,6 +120,7 @@ export class World {
     const base=scene.surface ? this.textures.image(scene.surface).ready : undefined
     const pending=key!==this.floorKey ? this.floor(scene,key,base) : undefined
     this.floorKey=key
+    if(scene.guides.prop)this.textures.retain(scene.guides.prop)
     const plates:Plate[]=[]
     this.ground.visible=!terrainLayers(scene,plates)
     reliefPlates(scene,plates)
@@ -184,6 +206,7 @@ export class World {
         if(this.wakes.update(this.scene))this.invalidate()
         this.field.update()
         const effects=this.effects.update()
+        this.tactical.update(this.scene.guides,this.scene.light.ground,cell,this.effects.paused,this.hover)
         if(effects){this.invalidate();this.canvas.dataset.effects='true'}
         else if(this.canvas.dataset.effects)delete this.canvas.dataset.effects
         this.renderer.render(this.root)
@@ -200,6 +223,7 @@ export class World {
     actorBounds.delete(this.board)
     this.stopped=true
     cancelAnimationFrame(this.frame)
+    this.board.removeEventListener('battlefield-flank',this.focus)
     this.board.removeEventListener('battlefield-drag',this.drag)
     this.board.removeEventListener('battlefield-travel',this.travel)
     this.viewport.removeEventListener('scroll',this.invalidate)

@@ -1,3 +1,4 @@
+import { edits } from './edits'
 import { selectChoice } from '../../tests/e2e/selection'
 import { chromium, expect } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
@@ -6,6 +7,7 @@ import { gmStorageKey } from '@vagabond/domain/gm-table'
 import { fixture } from './fixture'
 
 const url = process.env.URL ?? 'http://127.0.0.1:5221'
+const editing=process.argv.includes('--edits')
 const combat=process.argv.includes('--combat')
 const motion=process.argv.includes('--travel')
 const native = process.argv.includes('--native')
@@ -44,9 +46,10 @@ try {
       }
       await page.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))})
       await page.waitForTimeout(500)
-      if(!process.argv.includes('--lights')&&!combat&&!motion)await page.screenshot({path:out+'/'+(materials?'materials-':west?'west-':'')+seed+'-'+name+'.png'})
+      if(!process.argv.includes('--lights')&&!combat&&!motion&&!editing)await page.screenshot({path:out+'/'+(materials?'materials-':west?'west-':'')+seed+'-'+name+'.png'})
     }
-    if(combat){
+    if(editing)await edits(gm,player,f,out)
+    else if(combat){
       await gm.locator('summary[aria-label="Visibilidade da apresentação"]').click()
       const picker=gm.locator('.gm-impact-picker')
       await picker.locator('summary').click()
@@ -192,7 +195,7 @@ try {
       await video?.saveAs(out+'/travel.webm')
       continue
     }
-    if(native && !materials && seed===32 && !west){
+    if(native && !editing && !materials && seed===32 && !west){
       const canvas=gm.locator('canvas[data-battlefield]')
       const before=await canvas.getAttribute('data-draws')
       await gm.waitForTimeout(1000)

@@ -1023,6 +1023,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </div>
     : content
   const orientation = !hex && active && active.kind !== 'object' ? active : undefined
+  let nativeRoute:import('../battlefield/tactical').Guides['path']
   const pathPreview = (() => {
     const d=drag.current
     if(!preview||!d||hex||jump||encounter.tacticalOff||d.tokens.length!==1)return
@@ -1032,8 +1033,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       .filter(p=>gmMarkerFits(encounter,{...token,...p}))
     const route=gmTravelRoute(encounter,token,heroes,turns,end)
     const valid=!!route&&!gmReliefMove(encounter,token,end,heroes,turns).overBudget
-    const points=(route??[token,...turns,end]).map(p=>
-      [p.x+(token.width??1)/2,p.y+(token.height??1)/2-ground.base(p,token)].join(',')).join(' ')
+    const path=(route??[token,...turns,end]).map(p=>({
+      x:p.x+(token.width??1)/2,y:p.y+(token.height??1)/2-ground.base(p,token)}))
+    if(native){nativeRoute={points:path,valid};return}
+    const points=path.map(p=>[p.x,p.y].join(',')).join(' ')
     return <svg aria-hidden="true" data-drag-route={valid?'legal':'blocked'}
       viewBox={'0 0 '+encounter.columns+' '+encounter.rows} preserveAspectRatio="none"
       style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none',zIndex:4}}>
@@ -1363,7 +1366,26 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           selectSquare(cellAt(event))
         }}>
         {native?.({placement:layout,surroundings,exterior,appearances,contacts,panes,light,lighting:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
-          lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:gridStyle?.opacity}})}
+          guides:{
+            coverage:coverage?{columns:encounter.columns,conditions:light.field.cells.map(c=>c.condition)}:undefined,
+            threats:flank.threats,concealed:concealedCells,movement:movementCells,range:rangeCells,blocked:blockedCells,cover:coverCells,
+            highlights, path:nativeRoute,
+            inspect:inspection?(inspected??inspection.point):lightTool?destination:undefined,
+            cursor:anchoredTool&&tool!=='pan'?cursor:undefined,
+            prop:pendingObject?.draft.scenery,
+            placing:pendingObject?{...cursor,width:pendingObject.draft.width,height:pendingObject.draft.height}:
+              placementPreview&&placingAt?{...placementPreview,...placingAt}:undefined,
+            selection:rectangle?{x:rectangle.left,y:rectangle.top,width:rectangle.right-rectangle.left,height:rectangle.bottom-rectangle.top}:undefined,
+            start:startPoint&&(tool==='ruler'||!completeArea||tool==='aura'||tool==='cone'||tool==='line')?startPoint:undefined,
+            ruler:tool==='ruler'?endPoint:undefined,
+            areas:[...areas,...(threatAreas??[]).map(a=>({...a,color:'red' as const,opacity:.65})),
+              ...(castingArea?[{...castingArea,color:'purple' as const}]:[]),...(completeArea?[completeArea]:[])],
+            targets:layout.positioned.flatMap(token=>{
+              const state=targetMarker===token.id||targetMarkers?.has(token.id)?'aim':selectedIds.has(token.id)?'selected':rangeTargets?.has(token.id)?'range':undefined
+              return state?[{id:token.id,state,cells:gmFootprintCells(token)}]:[]
+            })
+          },
+          lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:(targeting||rangeCells?.length||movementCells?.length||placement||moving||tool!=='move'&&tool!=='pan')?Math.max(.56,gridStyle?.opacity??0):gridStyle?.opacity}})}
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
         {!native && surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
@@ -1371,9 +1393,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!native && !encounter.underlay && floor(encounter.columns,encounter.rows,!!surroundings)}
         <GmReliefFloor guidesOnly={!!native} surface={encounter.underlay?undefined:encounter.surface} ground={ground} overlay={elevationOverlay}/>
         {pathPreview}
-        <FlankLayer threats={flank.threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:selected}/>
+        <FlankLayer controlsOnly={!!native} threats={flank.threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:selected}/>
         {!hex&&!encounter.underlay&&(!native||coverage)&&<GmLightingLayer guidesOnly={!!native} surface={encounter.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={lighting} overlay={coverage}/>}
-        {plane(<>
+        {!native&&plane(<>
         {!hex && !!concealedCells?.length && <svg className="gm-map-concealed" aria-hidden="true"
           viewBox={`0 0 ${encounter.columns} ${encounter.rows}`} preserveAspectRatio="none">
           <path d={concealedCells.map(({ x, y }) => `M${x} ${y}h1v1h-1z`).join('')} />
@@ -1389,7 +1411,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           }} />
         })()}
         </>, 'tools')}
-        {plane(<>
+        {!native&&plane(<>
         {!hex && movementCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="movement"
           data-x={x} data-y={y} key={`${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y-ground.shift({x,y})) }} />)}
         {!hex && rangeCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="range"
@@ -1399,7 +1421,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!hex && coverCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="cover"
           data-x={x} data-y={y} key={`cover-${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y-ground.shift({x,y})) }} />)}
         </>, 'reach')}
-        {plane(<>
+        {!native&&plane(<>
         {pendingObject && <span className="gm-tactical-cell" data-tactical="placement" aria-hidden="true"
           style={{ left: cells(cursor.x), top: cells(cursor.y-ground.shift(cursor)), width: cells(pendingObject.draft.width ?? 1), height: cells(pendingObject.draft.height ?? 1) }} />}
         {placementPreview && placingAt && (placementPreview.footprint
@@ -1434,7 +1456,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {completeArea && <GmMapArea
           ground={ground} area={completeArea} variant="preview" />}
         </>, 'tools')}
-        {pendingObject?.draft.scenery && <img className="gm-placement-art" alt="" src={`/environment/${pendingObject.draft.scenery}.png`}
+        {native&&anchoredTool&&tool!=='pan'&&<span ref={cursorElement} aria-hidden="true"
+          style={{position:'absolute',pointerEvents:'none',left:cells(cursor.x),top:row(cursor.y-ground.shift(cursor)),width:cells(1),height:row(1)}}/>}
+        {!native && pendingObject?.draft.scenery && <img className="gm-placement-art" alt="" src={`/environment/${pendingObject.draft.scenery}.png`}
           style={{ left: cells(cursor.x + (pendingObject.draft.width ?? 1) / 2), top: row(cursor.y-ground.shift(cursor) + (pendingObject.draft.height ?? 1) - .1),
             width: cells(gmScenery[pendingObject.draft.scenery].width), transform: 'translate(-50%, -100%)' }} />}
         {encounter.tokens.map((token) => {

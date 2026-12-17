@@ -92,6 +92,16 @@ All six sheets were reviewed. Seven Shrine had the highest mean difference, most
 
 42 focused tests and TypeScript passed. The perspective audit verified 283 plates and seven parallel surfaces. The SVG serializer adds a lazy 205 kB uncompressed chunk. Source images are cached only for bundled terrain paths. The broader sweep passed 484 of 485 checks. The sole mismatch was a stale northern-route example missing the greatsword cleave flag. Regenerating it changed one line. The four-board archive round trip then passed. No rules, live saves or storage formats changed.
 
+## M12 tactical play and editing
+
+[Reach](native/reach.jpg) · [Legacy cone](legacy/guide-cone.jpg) · [Raised native cone](native/guide-cone.jpg) · [Wall playback](native/wave-wall.jpg) · [Placement shadow](native/placing.jpg) · [Barrel after movement](native/moved.jpg) · [Original equipment](native/equipment-before.png) · [Armor change](native/equipment-after.png).
+
+Tactical drawing consumes the existing movement, target, threat, coverage, inspection, selection, placement and area data. Selection corners and area perimeters stay visible in front of large actors. A matching template temporarily yields to an illustrated wave. Earlier versions put the cone behind large bodies and used low contrast on reach cells. The final pass raises the cone, boosts the grid while targeting, aligns repeating paving textures, highlights flankers on focus and moves grass and soft-ground disturbances into the same short-lived pool as wakes. React retains accessible controls, labels, warnings and inspectors.
+
+Run scripts/battlefield/tactics.ts with and without --native. Both backends passed actor selection, temporary reach, public sphere visibility, four templates, five playbacks and archive equality. On native run SEEDS=32 with review.ts --native --edits for participant duplication and removal, barrel placement, move and removal, and changing the hero's equipment. The public actor list excluded the hidden archer and the edited save survived a GM reload. The six edit actions took 653, 286, 309, 214, 529 and 269 ms respectively in one development run including browser automation, input and synchronization. Use the independent measurements below for rendering cost.
+
+64 focused tests and TypeScript passed. All 30 earlier Playwright checks across diorama, public diorama, relief and environment passed on the legacy route. The native scripts exercise representative interactions. They do not exhaustively replay every combination of targeting, flanking, inspector and placement state.
+
 ## Next
 
-M12 tactical rendering and M13 shared application validation. Then occupancy, zoom and performance comparisons.
+M13 shared application validation. Then occupancy, zoom and performance comparisons.

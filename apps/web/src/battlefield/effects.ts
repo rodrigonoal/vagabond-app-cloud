@@ -18,6 +18,7 @@ type Kind=CombatEffect['damageType']
 // Pooled native sprites share the immutable cel sheet. All positions, including
 // the spell sockets, are in projected cells. Effects never change the encounter.
 export class Effects {
+  paused=''
   private sheet?:Texture
   private loading?:Promise<void>
   private glow?:Texture
@@ -145,13 +146,15 @@ export class Effects {
           Object.assign(first,{x:origin.cast.x+dx/2,y:origin.cast.y+dy/2,angle:Math.atan2(dy,dx),length:Math.hypot(dx,dy)})
         }
       }
+      const guide=[field.shape==='wall'?'line':field.shape,field.origin.x,field.origin.y].join(',')
+      this.paused=guide
       queue(duration,attacker?[attacker]:[],age=>{
         for(const c of layout.plan)if(age>=c.start&&c.primary)pulse(c,(age-c.start)/life,3*c.size)
         waveFrame(field,type,layout,{u:1,origin},age,1,(row,index,x,y,w,h=w,angle,mirror,alpha)=>{
           const z=type==='shock'?Math.max(5+2*(y+layout.top)/scene.pitch,origin?.z??0):2.5
           this.stamp(this.cel(row,index),x+layout.left,y+layout.top,z,w,h,angle,mirror,alpha)
         })
-      })
+      },()=>{if(this.paused===guide)this.paused=''})
     }
     for(const id of contacts){
       const target=this.pose(id,type)

@@ -402,8 +402,11 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
       }} style={{ outline:native?"none":undefined, ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
-        {native?.({placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
-        {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
+        {native?.({placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
+          guides:{threats,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
+            areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
+            highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
+        {!native&&inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: row(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5-ground.shift(inspection?.point??inspectionCursor)), height:row(1),
         }} />}
@@ -411,7 +414,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
         {!native && !scene.background && floor(columns,rows,!!surroundings)}
         <GmReliefFloor guidesOnly={!!native} surface={scene.background?undefined:scene.surface} ground={ground}/>
-        <FlankLayer threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
+        <FlankLayer controlsOnly={!!native} threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
         {!native&&!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
@@ -421,7 +424,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           {hex && <GmHexLines columns={columns} rows={rows} />}
         </div>}
         <DiscoveryPins list={scene.discoveries} pitch={pitch} shift={ground.shift}/>
-        <div className="gm-public-plane" style={{height:mapCells(size.height),transform:`scaleY(${pitch})`}}>
+        {!native&&<div className="gm-public-plane" style={{height:mapCells(size.height),transform:`scaleY(${pitch})`}}>
         {scene.overlays.map((overlay) => <GmMapArea
           ground={ground} key={overlay.id} area={overlay}
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
@@ -431,7 +434,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           {scene.actionArea.map(({ x, y }) => <span key={`${x},${y}`} data-x={x} data-y={y}
             style={{ left: mapCells(x), top: mapCells(y-ground.shift({x,y})) }} />)}
         </div>}
-        </div>
+        </div>}
         {scene.tokens.map((token) => {
           const { id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing,
             label, name, conditions, effects, health } = token

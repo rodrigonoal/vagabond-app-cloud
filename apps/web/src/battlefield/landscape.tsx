@@ -1,3 +1,5 @@
+import { washes } from '../sheet/gm-environment'
+import { pixels } from '../sheet/GmCutaway'
 import { materialBorders } from '../sheet/GmMasonry'
 import { GmLandscape, landscape, railStrips } from '../sheet/GmLandscape'
 import { weatherMarks } from '../sheet/GmWeathering'
@@ -81,7 +83,16 @@ export function terrainLayers(scene:BattlefieldScene,plates:Plate[]){
   if(!plan||!surface){
     for(const [key,art] of layout.materials){
       const [x,y]=key.split(',').map(Number)
-      plates.push({key:'paving/'+key,art,x,y:y*pitch,z:-10,w:1.003,h:pitch+.003,ay:0})
+      // Preserve the global tile phase when painting disconnected patches
+      // on boards without organic contour geometry.
+      plates.push({key:'paving/'+key,art:['tile',art,x%4,y%4].join('/'),x,y:y*pitch,z:-10,w:1.003,h:pitch+.003,ay:0,
+        source:async()=>{
+          const data=await pixels(art),ctx=paint(Math.ceil(data.width/4),Math.ceil(data.height/4))
+          ctx.putImageData(data,-Math.floor(x%4*data.width/4),-Math.floor(y%4*data.height/4))
+          ctx.fillStyle=washes[art]
+          ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height)
+          return ctx.canvas
+        }})
     }
     return false
   }

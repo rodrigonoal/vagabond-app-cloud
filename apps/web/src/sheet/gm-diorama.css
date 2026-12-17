@@ -582,7 +582,7 @@
 .gm-grid[data-diorama] button.gm-marker[data-world-actor]::before,
 .gm-grid[data-diorama] button.gm-marker[data-world-actor][data-facing]::after { content:none; }
 .gm-grid[data-diorama] button.gm-marker[data-world-actor] .gm-footprint-cell { opacity:0; }
-.gm-grid[data-diorama] button.gm-marker[data-world-actor]:is(:focus-visible,[aria-pressed=true],[data-chosen-target]) {
+.gm-grid[data-diorama] button.gm-marker[data-world-actor]:focus-visible {
   outline: 2px solid #ffedac;
 }
 .gm-workspace .gm-grid[data-diorama] button.gm-marker[data-world-actor] > .gm-marker-caption {

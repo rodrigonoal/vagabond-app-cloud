@@ -30,5 +30,6 @@ export type BattlefieldScene = {
   panes:ReturnType<typeof useSceneArt>['panes']
   light:ReturnType<typeof useIllumination>
   lighting?:GmLighting
+  guides:import('./tactical').Guides
   lines?:{color?:string; opacity?:number}
 }
