@@ -34,9 +34,9 @@ const StartingPortrait = memo(function StartingPortrait() {
   return <canvas aria-hidden="true" ref={canvas} width={start?.width} height={start?.height} data-miniature className="pixel-sprite" />
 })
 
-export function SheetSprite({ portrait }: { portrait: Portrait }) {
-  if (start && JSON.stringify(portrait) === JSON.stringify(start.portrait)) return <StartingPortrait />
+export function SheetSprite({ portrait, imbuements }: { portrait: Portrait; imbuements?: import('@vagabond/domain/weapon-magic').HandMagic }) {
+  if (!imbuements && start && JSON.stringify(portrait) === JSON.stringify(start.portrait)) return <StartingPortrait />
   return <Suspense fallback={<span aria-hidden="true" className="pixel-sprite" style={{ aspectRatio: '96 / ' + portraitHeight }} />}>
-    <Sprite portrait={portrait} />
+    <Sprite imbuements={imbuements} portrait={portrait} />
   </Suspense>
 }

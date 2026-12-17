@@ -19,9 +19,11 @@ describe('orthographic terrain and light receivers', () => {
       expect(Math.floor(ground.inverse(top).y)).toBe(4)
       expect(ground.base(cell, { kind: 'hero' })).toBe(ground.shift(cell))
     }
-    expect(ground.shift(relief[1])).toBeCloseTo(2 * ground.shift(relief[0]))
+    expect(ground.shift(relief[0])).toBeCloseTo(.54)
+    expect(ground.shift(relief[1])).toBeCloseTo(.86)
     expect(ground.shift(relief[2])).toBeGreaterThan(ground.shift(relief[1]))
-    expect(ground.shift(relief[3])).toBeCloseTo(-ground.shift(relief[1]))
+    expect(ground.shift(relief[3])).toBeCloseTo(-.69)
+    expect(ground.base(relief[3],{kind:'enemy',movementMode:'fly'})).toBe(0)
     expect(Math.floor(ground.inverse({ x: 2.5, y: 4.9 }).y)).toBe(4)
     expect(Math.floor(ground.inverse({ x: 4.5, y: 4.2 }).y)).toBe(4)
     expect(ground.base(relief[0], { kind: 'hero', width: 2 })).toBe(ground.shift(relief[1]))

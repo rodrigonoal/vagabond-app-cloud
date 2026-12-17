@@ -6,11 +6,12 @@ import { isMusicalInstrument, deriveGear, itemById, itemKey, metalById, noWornCl
 import { emptyHands, equipInHand, handChoices, handIds, handLoadout } from './gear-actions'
 import { gmCombatGear, type GmHeroCombat } from './gm-hero-combat'
 import type { GmHero } from './gm-table'
+import { handMagic, heldKey } from './weapon-magic'
 import { characterSprite, heldProp } from './sprite'
 
 type Inventory = NonNullable<GmHeroCombat['equipment']>
 type Slots = NonNullable<GmHeroCombat['loadout']>
-export type GmKit = { items: Inventory; slots: Slots }
+export type GmKit = { items: Inventory; slots: Slots; expired?:string[] }
 
 // Old table copies know the bilingual names but predate stable inventory keys.
 function stockKey(row: Inventory[number]) {
@@ -93,12 +94,44 @@ export function gmHeroKit(hero: GmHero): GmKit {
   return kit
 }
 
+// Only an attack linked to this actual copy can empty a hand. Older
+// snapshots sometimes omit the copy. Accept an unambiguous match only.
+export function heldThrow(hero:GmHero,index:number) {
+  const combat=hero.combat
+  const attack=combat?.attacks[index]
+  if(!combat?.sprite||!attack?.thrown)return
+  const kit=gmHeroKit(hero)
+  const candidates=handIds.filter(hand=>{
+    const slot=kit.slots[hand]
+    if(!slot?.startsWith('weapon:')||hand==='left'&&slot===kit.slots.right)return false
+    if(attack.weapon)return heldKey(slot)===attack.weapon
+    return kit.items.some(row=>row.key && slot.startsWith('weapon:'+row.key+'|') && row.names[1].split(' · ')[0]===attack.names[1])
+  })
+  if(candidates.length!==1)return
+  const hand=candidates[0], prop=combat.sprite[hand],weapon=heldKey(kit.slots[hand])!
+  if(!prop||prop==='bow'||prop==='crossbow'||prop==='gun'||prop==='torch'||prop==='lantern')return
+  const recall=combat.weaponMagic?.find(m=>m.weapon===weapon)?.recall
+  const element=handMagic(combat)?.[hand]
+  return {kit,hand,weapon,recall,prop,element}
+}
+
+export function releaseWeapon(hero:GmHero,release:NonNullable<ReturnType<typeof heldThrow>>) {
+  const {kit,hand,weapon}=release
+  const slots={...kit.slots,[hand]:undefined}
+  if(kit.slots.left===kit.slots.right)slots.left=slots.right=undefined
+  const next=gmEquipHero(hero,{...kit,slots})
+  if(!next.combat||next===hero)return hero
+  // Ownership remains with the hero. An explicit recovery in Equip clears
+  // the released flag, even if a different copy was held in the meantime.
+  return {...next,combat:{...next.combat,released:[...new Set([...(next.combat.released??[]),weapon])]}}
+}
+
 export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
   const before = gmHeroKit(hero)
   const refreshHands = handIds.some((hand) => before.slots[hand] !== kit.slots[hand])
   const refreshArmor = before.slots.armor !== kit.slots.armor
   if (
-    !refreshHands &&
+    !kit.expired?.length && !refreshHands &&
     !refreshArmor &&
     before.slots.clothing === kit.slots.clothing &&
     before.slots.backpack === kit.slots.backpack &&
@@ -109,7 +142,10 @@ export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
   const old = gmGearView(hero, before)
   const { gear, sprite, hands } = gmGearView(hero, kit)
   const combat = hero.combat
-  const { attacks, heldLights } = gmCombatGear(gear)
+  const { attacks, heldLights } = gmCombatGear(gear,true)
+  const owned = (key:string)=>kit.items.some(row=>row.key && key.startsWith(row.key+'-') && Number(key.slice(row.key.length+1))<=row.quantity)
+  const released = combat?.released?.filter(key=>owned(key)&&!handIds.some(h=>heldKey(hands[h]?.id)===key))
+  const weaponMagic = combat?.weaponMagic?.filter(m=>owned(m.weapon)).map(m=>kit.expired?.includes(m.weapon)?{...m,spell:undefined}:m)
   const armorChange = gear.armorRating - old.gear.armorRating
   const penalty = gear.armorPenalty - old.gear.armorPenalty
   if (combat?.sprite && !refreshHands) {
@@ -119,12 +155,11 @@ export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
   }
   if (combat?.sprite && !refreshArmor) sprite.armor = combat.sprite.armor
   // Retain original sheet-specific bonuses and custom attacks for unchanged items.
-  const updated = attacks.map(
-    (a) =>
-      combat?.attacks.find(
-        (prior) => prior.names[1] === a.names[1] && prior.damage === a.damage && prior.range === a.range,
-      ) ?? { ...a, difficulty: undefined },
-  )
+  const updated = attacks.map(a=>{
+    const same = combat?.attacks.find(p=>p.weapon ? p.weapon===a.weapon :
+      p.names[1]===a.names[1] && p.damage===a.damage && p.range===a.range)
+    return same ? {...same,weapon:a.weapon} : {...a,difficulty:undefined}
+  })
   const extra =
     combat?.attacks.filter(
       (a) =>
@@ -147,6 +182,7 @@ export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
       ...combat,
       sprite,
       equipment: kit.items,
+      released, weaponMagic,
       loadout: refreshHands ? { ...kit.slots, left: hands.left?.id, right: hands.right?.id } : kit.slots,
       ...(refreshHands && {
         spellBonus:gear.relicSpellDamage,

@@ -1,5 +1,7 @@
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
-import { useMemo, useState } from 'react'
+import { showImpact } from '../sheet/GmCombatEffects'
+import { takeLeagueInk } from './combat-ink'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { Swords } from 'lucide-react'
@@ -501,6 +503,10 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
     if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
   }
   const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
+  useEffect(()=>{
+    for(const outcome of [battle.lastAttack,battle.lastCast])
+      for(const effect of takeLeagueInk(outcome))showImpact(effect,'.gm-grid:not(.gm-public-map)')
+  },[battle.lastAttack,battle.lastCast])
   const mustDouse = heroes.some(({ effects }) => leagueBurns(effects).length)
   let leaveLabel = mustDouse ? t('Abafar chamas e voltar ao exterior', 'Douse flames and return to the exterior')
     : t('Voltar ao exterior', 'Return to the exterior')

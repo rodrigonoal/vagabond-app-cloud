@@ -50,7 +50,7 @@ function setting({ environment: id, variant }: GmLayoutControls): Plan {
       return {
         profile: 'cavern',
         material: id === 'iceCave' ? 'ice' : 'rock',
-        anchors: ['amethyst', 'crystal', 'stalagmite'],
+        anchors: ['amethyst', 'crystal', 'stalagmite','dripstone','spires'],
         natural: true,
       }
     case 'snowStreet':
@@ -74,7 +74,7 @@ function setting({ environment: id, variant }: GmLayoutControls): Plan {
     case 'flooded':
       return {
         profile: id === 'swamp' ? 'swamp' : 'forest',
-        material: 'earth',
+        material: id === 'swamp' ? 'earth' : 'sand',
         anchors: ['mangrove', 'reeds'],
         natural: true,
         low: true,
@@ -82,11 +82,13 @@ function setting({ environment: id, variant }: GmLayoutControls): Plan {
       }
     case 'rocky':
     case 'mountainPass':
-    case 'stormRoad':
-    case 'ruins':
     case 'continentalRuins':
     case 'ruinedKeep':
       return { profile: 'dungeon', material: 'rock', anchors: ['boulder', 'rubble', 'ivyArch'], natural: true }
+    case 'ruins':
+      return { profile: 'dungeon', material: 'stone', anchors: ['statue','snappedPillar','pillar'], natural: true }
+    case 'stormRoad':
+      return { profile: 'dungeon', material: 'earth', anchors: ['oak','windfall','boulder'], natural:true }
     case 'woods':
     case 'woodlandCamp':
     case 'forest':
@@ -215,8 +217,15 @@ export function connectedLevels(board: GmEncounter, cells: GmRelief, ignoreClimb
 function bridge(board: GmEncounter, rand: () => number): GmRelief {
   const wet = new Set(board.tokens.filter((t) => t.terrain === 'water').flatMap(footprint))
   const solid = new Set(board.tokens.filter((t) => wall(t) || t.scenery || t.door).flatMap(footprint))
+  // Two short landings in a meander can belong to the same bank. Choose
+  // the transverse axis before comparing lengths and approach clearances.
+  const bankX = Array.from({length:board.columns},(_,x)=>x)
+  const bankY = Array.from({length:board.rows},(_,y)=>y)
+  const northSouth=bankX.some(x=>wet.has(key(x,0)))&&bankX.some(x=>wet.has(key(x,board.rows-1)))
+  const eastWest=bankY.some(y=>wet.has(key(0,y)))&&bankY.some(y=>wet.has(key(board.columns-1,y)))
   const sites: { score: number; cells: GmRelief }[] = []
   for (const vertical of [false, true]) {
+    if(northSouth!==eastWest && vertical!==eastWest)continue
     const w = vertical ? board.rows : board.columns,
       h = vertical ? board.columns : board.rows
     for (let j = 1; j < h - 1; j++) {
@@ -311,6 +320,7 @@ function platform(board: GmEncounter, plan: Plan, rand: () => number, seedHollow
           }
           if (!solid.has(k)) free++
           if (preferred.has(k) && j < height - 1) anchors++
+          if (plan.profile==='cavern' && material==='rock' && !hollow && !j && solid.has(k-64)) anchors++
           const south = hollow ? j === 0 : j === height - 1
           const outlet = k + (hollow ? -64 : 64)
           if (
@@ -363,6 +373,36 @@ function platform(board: GmEncounter, plan: Plan, rand: () => number, seedHollow
   }
   return []
 }
+// Build the landing around its actual support, before general site search.
+// The exposed front has a clear stair, including after a terrain reroll.
+function landmarkRise(board:GmEncounter,id:GmLayoutControls['environment']): GmRelief {
+  const ship=id==='sailingShip'
+  const marker=ship?'stern':id==='ruinedKeep'?'ivyArch':id==='seerShrine'||id==='seerTemple'?'starOwl':
+    id==='sevenShrine'||id==='sevenTemple'||id==='continentalRuins'?'sevenRing':undefined
+  if(!marker)return []
+  const anchor=board.tokens.find(t=>t.scenery===marker)
+  if(!anchor)return []
+  const cx=anchor.x+1, cy=anchor.y
+  const rim=ship?'blocked':'climb'
+  const avoid=new Set(board.tokens.filter(t=>t.terrain==='water'||t.door).flatMap(footprint))
+  const walls=new Set(board.tokens.filter(wall).flatMap(footprint))
+  const rise:GmRelief=[]
+  const back=id==='ruinedKeep'?0:1
+  const right=ship?2:3
+  const bottom=ship?3:2
+  for(let j=-back;j<=bottom;j++)for(let i=ship?-1:-3;i<=right;i++){
+    const x=cx+i,y=cy+j
+    if(x<0||y<0||x>=board.columns||y>=board.rows||avoid.has(key(x,y)))continue
+    if(!ship&&Math.abs(i)===3&&(j===bottom||j===-back))continue
+    const access=j===bottom&&(ship?i===2||i===1:i===0||i===-1)
+    if(access&&[y,y+1].some(v=>walls.has(key(x,v))||avoid.has(key(x,v))))return []
+    rise.push({x,y,level:1,material:ship?'timber':'stone',walkable:true,rim,
+      ...(access?{edges:{south:'stairs' as const}}:{})})
+  }
+  if(!rise.some(c=>c.edges))return []
+  return rise
+}
+
 export function generateTerrain(board: GmEncounter, layout: GmLayoutControls, seed: number) {
   const plan = setting(layout)
   delete board.relief
@@ -392,7 +432,7 @@ export function generateTerrain(board: GmEncounter, layout: GmLayoutControls, se
     return
   const hollow = layout.terrainType !== 'climb' && seed % 5 === 1
   const crossing = layout.environment === 'crossing' && layout.terrainType !== 'climb'
-  let cells = crossing ? bridge(board, rand) : []
+  let cells = crossing ? bridge(board, rand) : layout.terrainType==='climb'?[]:landmarkRise(board,id)
   if (!cells.length) cells = platform(board, plan, rand, hollow)
   if (!cells.length) cells = platform(board, plan, rand, hollow, true)
   if (!cells.length) return

@@ -414,10 +414,13 @@ const resolution = (value: unknown, receipt: boolean) => record(value) && text(v
 export const isGmResolutionDraft = (value: unknown): value is GmResolutionDraft => resolution(value, false)
 export const isGmResolutionReceipt = (value: unknown): value is GmResolutionReceipt => resolution(value, true)
 const combat = (value: unknown) => record(value) &&
+  optional(value.released, rows=>boundedList(rows,200,k=>text(k,256))) &&
+  optional(value.weaponMagic, rows=>boundedList(rows,200,w=>record(w)&&text(w.weapon,256)&&
+    optional(w.spell,v=>text(v,128))&&optional(w.recall,v=>v==='automatic'||v==='willed'))) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
     (item.range === null || distance(item.range)) && [item.thrown, item.cone].every((flag) => optional(flag, (flag) => flag === true)) &&
-    optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
+    optional(item.weapon,k=>text(k,256)) && optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
     optional(item.metal, v => text(v, 120)) && optional(item.relic, bool) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
     optional(item.notes, bilingualNotes) && text(item.damage)) &&

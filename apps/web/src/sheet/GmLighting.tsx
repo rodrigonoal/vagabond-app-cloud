@@ -36,6 +36,7 @@ import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmHero } from '@vagabond/domain/gm-table'
 import type { Ground } from './GmRelief'
+import type { Contact } from './gm-contact'
 import { useT } from './language'
 
 // These are grade colors and opacities only. The coverage service below
@@ -65,6 +66,7 @@ export function useIllumination(
   moving?: Map<number, GmPoint>,
   east?: ReadonlySet<number>,
   profiles?: ReadonlyMap<number, string | undefined>,
+  bodies?: ReadonlyMap<number, Contact | undefined>,
 ) {
   const ambient = lighting?.ambient ?? 'lit'
   const filterId = useId().replace(/:/g, '')
@@ -142,7 +144,7 @@ export function useIllumination(
         // Use the same foot or centred ink registration as the visible
         // canvas. Only the optical point is projected up the relief.
         const x = actor.x + (anchor?.x ?? width / 2) + (point.x - ink.x) * scale
-        const rise = (ink.y - point.y) * scale
+        const rise = (ink.y - point.y) * scale - (bodies?.get(actor.id)?.depth ?? 0)
         const y = actor.y + (anchor?.y ?? height * 0.91) - rise / ground.pitch - ground.base(actor, actor)
         offsets.set(i, { x, y })
         // Cast from the real hand side even when the pawn is facing north
@@ -243,12 +245,13 @@ export function useIllumination(
       slots,
       offsets,
       attached,
+      bodies,
       surfaces,
       columns,
       rows,
       ground,
     }
-  }, [columns, rows, tokens, ground, ambient, lighting, heroes, moving, east, profiles, filterId])
+  }, [columns, rows, tokens, ground, ambient, lighting, heroes, moving, east, profiles, filterId, bodies])
 }
 type SceneLight = ReturnType<typeof useIllumination>
 
@@ -337,8 +340,8 @@ export const GmLightingLayer = memo(function GmLightingLayer({
     atmosphere && muted
       ? data.lights.map((lamp, i) => ({
           ...lamp,
-          x: data.offsets.get(i)?.x ?? lamp.x,
-          y: (data.offsets.get(i)?.y ?? lamp.y) + (data.offsets.has(i) ? ground.shift(field.emitters[i].origin) : 0),
+          // Cast on the receiving plane. The projected wick above the
+          // hand belongs to the bloom, not to the horizontal ray.
           level: ground.at(Math.floor(lamp.x), Math.floor(lamp.y))?.level ?? 0,
           covered: new Set(field.emitters[i].cells.filter((k) => !daylight || shaded.has(k))),
         }))
@@ -427,11 +430,11 @@ export const GmLightingLayer = memo(function GmLightingLayer({
                   <rect
                     key={a.id}
                     x={a.x - 0.04}
-                    y={y + 0.06}
+                    y={y + h - .18}
                     width={w + 0.08}
-                    height={h + 0.06}
+                    height={.51}
                     fill={shadow}
-                    opacity=".27"
+                    opacity=".24"
                     rx=".08"
                   />
                 )
@@ -486,7 +489,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
             data-source-glow={smooth ? e.carrier : undefined}
           />
         ))}
-        {atmosphere && <CastShadows contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
+        {atmosphere && <CastShadows sun={daylight && !shaded.size && ['desert','forest','snow','jungle','swamp','station'].includes(lighting.profile)} contacts={contacts} data={data} lamps={lamps} paint={id + 'cast'} soft={soft} />}
       </svg>
       {atmosphere && (
         <GmLightIcons soft={soft} attached={data.attached} actors={actors} field={field} ground={ground} />
@@ -549,6 +552,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
 // Cast from the contact point of each upright plate, away from the strongest
 // visible lamp. Only one shadow per object keeps overlapping lamps restrained.
 function CastShadows({
+  sun,
   data,
   lamps,
   paint,
@@ -557,12 +561,17 @@ function CastShadows({
 }: {
   contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   data: SceneLight
+  sun: boolean
   lamps: CastLamp[]
   paint: string
   soft: boolean
 }) {
   const { actors, columns, ground } = data
-  if (!lamps.length) return null
+  if (!sun && !lamps.length) return null
+  const walls = new Map<number,number>()
+  for(const a of actors) if(a.terrain==='wall' || a.symbol==='wall'){
+    for(const p of gmFootprintCells(a))walls.set(p.y*columns+p.x,a.id)
+  }
   return (
     <g fill={'url(#' + paint + ')'} aria-hidden="true">
       {actors.map((a) => {
@@ -574,12 +583,14 @@ function CastShadows({
           height = a.height ?? 1
         const body = gmFootprintCells(a)
         const support = contacts.get(a.id)
+        const bodyContact = data.bodies?.get(a.id)
         const x = body.reduce((n, p) => n + p.x + 0.5, 0) / body.length + (support?.dx ?? 0)
         const base = ground.base(a, a)
-        const y = a.y - base + (a.remains ? height * .64 : support?.y ?? height * 0.91)
+        const y = a.y - base + (a.remains ? height * .64 : support?.y ?? height * 0.91) - (bodyContact?.lip ?? 0)/ground.pitch
         const level = Math.max(...body.map((p) => ground.at(p.x, p.y)?.level ?? 0))
         const tall = a.remains ? .24 : prop ? Math.max(0.35, Math.min(2.35, prop.height)) : Math.min(2, 1.21 * height)
-        const source = castShadow(
+        // Outdoor daylight comes from the same upper left as the painted highlights.
+        const source = sun ? {id:undefined, angle:32, length:Math.min(1.13,tall*.56), opacity:prop?.height ? .31 : .36} : castShadow(
           lamps,
           body.map((p) => p.y * columns + p.x),
           x,
@@ -588,21 +599,41 @@ function CastShadows({
           tall,
         )
         if (!source) return null
-        const { length } = source
+        // End a cast at the first unlit cell, wall or change of level.
+        // Occluders themselves can receive a face highlight.
+        const radians = source.angle * Math.PI / 180
+        let length = Math.min(source.length, 1.65)
+        const lamp=lamps.find(l=>l.id===source.id)
+        for(let d=.125;d<length;d+=.125){
+          const u=Math.floor(x+Math.cos(radians)*d)
+          const v=Math.floor(y+base+Math.sin(radians)*d)
+          const wall=walls.get(v*columns+u)
+          if(u<0 || u>=columns || v<0 || v>=data.rows || (!sun && !lamp?.covered.has(v*columns+u)) || (wall!==undefined && wall!==a.id) || (ground.at(u,v)?.level??0)!==level){
+            length=d
+            break
+          }
+        }
         const radius = prop
           ? Math.min(1.2, Math.max(0.27, (support?.span ?? prop.contact) * 0.42))
           : Math.min(1.05, 0.32 * width)
         return (
           <g
             key={a.id}
-            data-cast={a.id}
+            data-cast={sun ? undefined : a.id}
+            data-daylight-cast={sun ? a.id : undefined}
             data-from={source.id}
             transform={
               'translate(' + x + ' ' + y + ') rotate(' + source.angle + ') scale(' + length + ' ' + radius + ')'
             }
-            opacity={source.opacity * (soft ? 0.76 : 1)}
+            opacity={source.opacity * (soft ? 0.76 : 1) * (bodyContact?.flight ? .32 : bodyContact?.material==='water' ? .43 : 1)}
           >
-            <ellipse cx=".44" cy="0" rx=".56" ry=".96" />
+            {prop && trees.has(a.scenery!) ? (
+              <path d="M-.06 -.24 L.35 -.29 Q.52 -1.1 .84 -.78 Q1.16 -.3 .91 .56 Q.63 1.14 .32 .29 L-.06 .24Z"/>
+            ) : prop ? (
+              <path d="M-.04 -.81 L.74 -.94 Q1.08 -.82 1 .51 L.81 .95 L-.04 .81Z"/>
+            ) : (
+              <path d="M-.06 -.69 L.32 -.8 Q.57 -1 .78 -.53 Q1.06 -.44 1 .19 Q.95 .54 .72 .56 L.43 .88 L-.06 .66Z"/>
+            )}
           </g>
         )
       })}

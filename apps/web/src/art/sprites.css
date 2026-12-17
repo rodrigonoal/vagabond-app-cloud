@@ -25,6 +25,30 @@
   top: 98%;
   transform: translate(-50%, var(--ground-offset));
 }
+/* The composed weapon remains tinted in every view. Only the diorama
+   has a separate, unshaded plane aligned to the held-light sockets. */
+.gm-weapon-light { display: none; }
+.gm-grid[data-diorama] .gm-marker > .gm-weapon-light {
+  display: block;
+  opacity: calc(.78 * var(--gm-imbue-strength, 1));
+}
+.gm-grid[data-diorama] .gm-marker > [data-weapon-glint] { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .gm-grid[data-diorama] .gm-marker > [data-imbued-hand] {
+    animation: gm-weapon-pulse var(--gm-imbue-cycle, 3.8s) ease-in-out infinite;
+  }
+  .gm-grid[data-diorama] .gm-marker > [data-weapon-glint] {
+    animation: gm-weapon-glint calc(var(--gm-imbue-cycle, 3.8s) * 1.7) ease-in-out infinite;
+  }
+}
+@keyframes gm-weapon-pulse {
+  0%, 100% { opacity: calc(.59 * var(--gm-imbue-strength, 1)); }
+  50% { opacity: calc(.94 * var(--gm-imbue-strength, 1)); }
+}
+@keyframes gm-weapon-glint {
+  0%, 18%, 27%, 100% { opacity: 0; }
+  22% { opacity: calc(.88 * var(--gm-imbue-strength, 1)); }
+}
 /* Keep the button and every occupied cell as the interaction surface. */
 .gm-grid[data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite) {
   --marker-inset: 0px;

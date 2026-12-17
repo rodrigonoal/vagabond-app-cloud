@@ -7,6 +7,8 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmRelief, GmReliefCell } from '@vagabond/domain/gm-relief'
 import { reliefDirections, reliefVectors, reliefEdge, reliefIndex } from '@vagabond/domain/gm-relief'
 import { groundStyle } from './gm-environment'
+import { GmCutaway, paintedRelief } from './GmCutaway'
+import { cutFace } from './gm-cutaway'
 import './gm-relief.css'
 
 const surfaces = {
@@ -19,50 +21,44 @@ const surfaces = {
   sand: 'sand',
   gap: 'stone',
 } as const
-const fronts = {
-  timber: 'planks',
-  bridge: 'deck',
-  earth: 'boulder',
-  rock: 'crag',
-  ice: 'ice-shelf',
-  stone: 'rampart',
-  sand: 'butte',
-  gap: 'crag',
-}
 export const metresLabel = (level: number) => (level > 0 ? '+' : '') + level * metersPerSquare + ' m'
 const drawHeight = (cell?: GmReliefCell) =>
   cell?.level || (cell?.trim === 'rise' ? 0.55 : cell?.trim === 'dip' ? -0.55 : 0)
 const unit = (n: number) => 'calc(var(--gm-cell) * ' + n + ')'
 
+// Draw in projected rows. Compress tall banks and deep cuts so that a
+// single-cell trench still exposes its floor. Movement always uses level.
+const lifts = [-0.69, -0.42, 0, 0.54, 0.86, 1.18]
 export function projectGround(relief: GmRelief | undefined, pitch: number) {
     const at = reliefIndex(relief)
-    // One level is two metres. Keep the highest terrace within the next
-    // projected row so the back edge remains reachable at any zoom.
+
+
     const shift = (p: GmPoint) => {
       if (!relief?.length || pitch === 1) return 0
       const cell = at(p.x, p.y)
-      if (cell?.trim) return cell.trim === 'rise' ? 0.085 : -0.085
-      return Math.min(0.96, (cell?.level ?? 0) * 0.36)
+      if (cell?.trim) return cell.trim === 'rise' ? 0.2 : -0.17
+      return lifts[(cell?.level ?? 0)+2] ?? 0
     }
     function inverse(p: GmPoint) {
       if (!relief?.length || pitch === 1) return p
       const x = Math.floor(p.x),
         row = Math.floor(p.y)
       // Resolve the frontmost top, then the visible face under it.
-      for (const y of [row + 1, row, row - 1]) {
+      for (const y of [row+2, row + 1, row, row - 1, row-2]) {
         const local = p.y - y + shift({ x, y })
         if (local >= 0 && local < 1) return { x: p.x, y: y + local }
       }
       // Exposed vertical faces belong to the crest. At the rear of a pit,
       // select its interior instead of an unrelated square at grade.
-      for (const y of [row + 1, row]) {
+      for (const y of [row+2, row + 1, row, row-1]) {
         const top = y - shift({ x, y: y - 1 })
         const foot = y - shift({ x, y })
         if (p.y >= top && p.y < foot) return { x: p.x, y: at(x, y - 1) ? y - 0.01 : y + 0.01 }
       }
       return p
     }
-    function base(p: GmPoint, t: GmFootprintLayout & { surface?: string; kind?: string }) {
+    function base(p: GmPoint, t: GmFootprintLayout & { surface?: string; kind?: string; movementMode?: string }) {
+      const air = t.movementMode==='fly'||t.movementMode==='glide'
       if (!relief?.length || t.surface) return 0
       const width = t.width ?? 1,
         height = t.height ?? 1
@@ -70,7 +66,7 @@ export function projectGround(relief: GmRelief | undefined, pitch: number) {
       // square. Keep its silhouette rigid. Scenery still rests on its sill.
       if (t.kind && t.kind !== 'object' && (width > 1 || height > 1)) {
         const cells = gmFootprintCells({ ...t, ...p })
-        if (cells.length) return Math.max(...cells.map(shift))
+        if (cells.length) return Math.max(air?0:-Infinity,...cells.map(shift))
       }
       let x = Math.floor((width - 1) / 2),
         y = height - 1
@@ -81,7 +77,8 @@ export function projectGround(relief: GmRelief | undefined, pitch: number) {
         x = support.x
         y = support.y
       }
-      return shift({ x: p.x + x, y: p.y + y })
+      const z=shift({ x: p.x + x, y: p.y + y })
+      return air ? Math.max(0,z) : z
     }
     return { at, shift, base, inverse, relief, pitch }
 }
@@ -115,12 +112,13 @@ function labels({ relief, at }: Ground) {
   return badges
 }
 
-export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { ground: Ground; overlay?: boolean }) {
+export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surface }: { ground: Ground; overlay?: boolean; surface?: import('@vagabond/domain/gm-table').GmSurface }) {
   const { at, shift, pitch, relief } = ground
   if (!relief?.length) return null
   return (
     <>
       <div className="gm-relief" aria-hidden="true">
+        {pitch !== 1 && <GmCutaway surface={surface} cells={relief} at={at} shift={shift} />}
         {relief.map((c) => {
           const { x, y, level, material } = c
           const south = at(x, y + 1)
@@ -141,6 +139,7 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
               data-natural={natural || undefined}
               data-trim={c.trim}
               data-low={low || undefined}
+              data-cut={pitch !== 1 && paintedRelief(c) || undefined}
               data-sealed={!c.walkable || undefined}
               data-n={edge(0, -1) || undefined}
               data-w={edge(-1, 0) || undefined}
@@ -154,7 +153,7 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                   height: visible < 1 ? unit(visible * pitch) : undefined,
                   backgroundPosition: unit(-x) + ' ' + unit(-y * pitch),
                   '--phase': unit(-x + y * 0.68),
-                  '--face': 'url("/environment/' + fronts[material] + '.png")',
+                  '--face': 'url("/environment/' + cutFace(c) + '.png")',
                 } as CSSProperties
               }
             >
@@ -205,10 +204,10 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay }: { 
                       : 'stoneSteps'
                     : natural
                       ? cell.material === 'rock'
-                        ? 'setts'
+                        ? 'bedrock'
                         : cell.material === 'ice'
-                          ? 'scree'
-                          : 'dirt'
+                          ? 'ice'
+                          : cell.material === 'sand' ? 'sand' : 'dirt'
                       : 'gangway'
               const interior = !side && !near && Math.min(a, b) < 0
               const span = side ? 0.92 : (delta + (near ? 0.72 : 0.28)) * pitch

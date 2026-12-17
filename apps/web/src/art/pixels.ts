@@ -67,7 +67,9 @@ export function pixels(
   return { box, stamp, finish, rise, inset }
 }
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
+export type WeaponPlate = { item: import('@vagabond/domain/sprite').Prop; right: boolean; braced?: boolean }
 export type Brush = ReturnType<typeof pixels> & {
+  weapon?: (plate: WeaponPlate, x: number, y: number, tx: number, ty: number, pigment: number) => void
   handLight?: import('@vagabond/domain/gm-lights').HandLight
   pose?: (value: import('./registration').Pose) => void
   litHands?: import('@vagabond/domain/gm-lights').LitHands

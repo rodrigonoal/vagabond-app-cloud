@@ -241,8 +241,22 @@ function remapItemEffects(tracking: SheetTracking, key: string, quantity: number
     return copy > 0 && copy <= quantity ? { ...target, copy } : undefined
   }
   const effects = tracking.localSpellEffects
+  const details={...tracking.details}
+  const weapon=details['imbued-weapon']
+  if(weapon?.startsWith(key+'-') && /^[1-9]\d*$/.test(weapon.slice(key.length+1))){
+    const copy=remapCopy(+weapon.slice(key.length+1))
+    if(copy>0&&copy<=quantity)details['imbued-weapon']=key+'-'+copy
+    else for(const field of ['imbued-weapon','imbued-spell','league-imbue-steps'])delete details[field]
+  }
   return {
     ...tracking,
+    ...(tracking.details&&{details}),
+    ...(tracking.concentrationImbueTargets&&{
+      concentrationImbueTargets:Object.fromEntries(Object.entries(tracking.concentrationImbueTargets).flatMap(([spell,target])=>{
+        const next=target&&'item' in target?remap(target):target
+        return next?[[spell,next]]:[]
+      })),
+    }),
     equipmentState: tracking.equipmentState?.flatMap((record) => remap(record) ?? []),
     boundRelics: tracking.boundRelics?.flatMap((record) => remap(record) ?? []),
     weaponOils: tracking.weaponOils?.flatMap((oil) => remap(oil) ?? []),

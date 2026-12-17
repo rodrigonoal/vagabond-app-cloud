@@ -250,6 +250,26 @@
   background: center/100% 100% no-repeat;
   filter: drop-shadow(0 2px 1px #17112598);
 }
+.gm-cutaway {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+/* Retain the CSS fallback until every strip is available offline. */
+.gm-relief:has(.gm-cutaway):not(:has(.gm-cutaway:not([data-painted='true']))) .gm-relief-top[data-cut] {
+  background: none !important;
+  box-shadow: none;
+  &::before, & > :not(.gm-relief-lines) { display:none; }
+}
+.gm-relief-top:not([data-low]) .gm-relief-front {
+  --cap: calc(var(--gm-cell) * 0.058);
+  --course: 2.45;
+  background:
+    linear-gradient(transparent 25%, #24163444 64%, #1b142c92),
+    var(--face) var(--phase) top / calc(var(--course) * var(--gm-cell)) 110%,
+    linear-gradient(transparent 12%, #30233e 18%);
+  box-shadow: inset 0 -1px #20162b;
+}
 .gm-relief-access[data-access='ladder'] {
   background-size: 154% calc(var(--gm-cell) * .62);
   background-repeat: repeat-y;
@@ -260,7 +280,10 @@
     0 0 0 1px #351d29;
 }
 .gm-relief-access[data-path] {
-  clip-path: polygon(10% 0, 90% 0, 100% 92%, 96% 100%, 4% 100%, 0 92%);
+  clip-path: polygon(12% 0, 86% 0, 92% 20%, 87% 35%, 97% 48%, 93% 73%, 100% 100%, 0 100%, 8% 67%, 4% 38%, 15% 23%);
+  mask-image: linear-gradient(transparent, black 17% 81%, transparent), linear-gradient(90deg, transparent, black 28% 73%, transparent);
+  mask-composite: intersect;
+  filter: brightness(.9);
   box-shadow:
     inset 0 3px 4px #ffe4a484,
     inset 0 -3px 4px #512f4a61;

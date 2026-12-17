@@ -178,6 +178,9 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
     }
     const width = footprint?.width ?? 1
     const height = footprint?.height ?? 1
+    // Let long figures stand a square in from the near rail. A narrow
+    // deck can still use its last row when the crew needs the space.
+    const longOnDeck = request.layout.environment === 'sailingShip' && !aquatic && height > 1
     const desired = coordinates(depth, lateral)
     const pawns = tokens.filter((token) => token.kind !== 'object')
     const teammates = pawns.filter((token) => token.kind === (isHero ? 'hero' : 'enemy'))
@@ -202,7 +205,11 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
           pawns.some(t => t.x === x && Math.abs(t.y-y) <= 2))
         const obscured = screens.some(s=>s.base>y+height && s.top<y+height+.95 && s.left<x+width-.1 && s.right>x+.1)
         const isolated=sees && teammates.length && !teammates.some(other=>sees(candidate,other))
+        // Check the corners too, as the curved rail rises at the stern.
+        const onRail = longOnDeck && (y + height === board.rows ||
+          water.some(t => gmFootprintsOverlap(t, { x: x - 1, y: y + height, width: width + 2, height: 1 })))
         const score = (isolated?(isHero?14:4):0) + (recipe && (y+height===board.rows || y===0) ? 5 : 0) + (obscured ? 16 : 0) + (cramped ? 2.8 : 0) + Math.abs(toward - depth) * 1.65 + Math.abs(across - lateral) +
+          (onRail ? 12 : 0) +
           crowding * (formation === 'cluster' ? .35 : 1.1) +
           (isHero || formation === 'entry' ? entryDistance * .27 : 0) +
           (formation === 'defense' && walls.some((wall) =>
@@ -371,7 +378,10 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       return kept
     })
     if (geometry.length > gmLimits.tokens - actors.length) continue
-    const board = { ...base, ...(!source && { surface: recipe?.ground ?? (tavern||habitat==='interior'?'wood':habitat==='underground'?'stone':habitat==='aquatic'?'sand':'grass') as GmEncounter['surface'] }), columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
+    const surface = recipe?.ground ?? (tavern||habitat==='interior'?'wood':
+      habitat==='underground'||request.layout.environment==='partialFlood'?'stone':
+      request.layout.environment==='flooded'?'sea':habitat==='aquatic'?'sand':'grass')
+    const board = { ...base, ...(!source && { surface: surface as GmEncounter['surface'] }), columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
     if(!source || regenerate==='terrain')generateTerrain(board,request.layout,bits(request.seed,regenerate==='terrain'?revision:0,7))
     if(source?.lighting && regenerate==='terrain')
       board.lighting={...source.lighting,...(request.layout.ambient&&{ambient:request.layout.ambient})}
@@ -420,7 +430,11 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       rounds: 2, compareTerrain: false, openingOnly: true,
     }))
     tested++
-    const accepted = !metrics || isMobilityReady(metrics, request.distance)
+    // A long base can be trapped between deck cargo and a bulkhead even
+    // when its size class is below the general large-creature check.
+    const stranded = !source && request.layout.environment === 'sailingShip' &&
+      metrics?.actors.some(actor => (actor.speed ?? 0) > 0 && !actor.reachable.length)
+    const accepted = !stranded && (!metrics || isMobilityReady(metrics, request.distance))
     const score = candidate.score + (metrics ? movementQuality(metrics) : 0)
     if (!best || Number(accepted) > Number(best.accepted) || accepted === best.accepted && score > best.score) {
       best = { ...candidate, metrics, accepted, score }

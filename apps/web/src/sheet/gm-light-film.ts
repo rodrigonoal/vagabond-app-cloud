@@ -276,7 +276,14 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     )
       for (const p of gmFootprintCells(a)) materials[p.y * columns + p.x] = a.scenery
   }
-  const response = materials.map(materialResponse)
+  const response = materials.map((name,i) => {
+    const base=materialResponse(name)
+    if (!['stone','rock','cobblestone'].includes(name)) return base
+    // Broken highlights on exposed masonry immediately touching water.
+    const wet = [i-columns,i+columns,i%columns ? i-1 : -1,(i+1)%columns ? i+1 : -1]
+      .some(k=>!walls.has(k) && height[k]===height[i] && ['water','sea','puddle','slush'].includes(materials[k]))
+    return wet && !walls.has(i) ? {...base, gloss:.125} : base
+  })
   const obstacles = height.slice()
   for (const i of walls) obstacles[i] = Infinity
   const yAt = floorSamples(film)

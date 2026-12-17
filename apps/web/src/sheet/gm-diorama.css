@@ -548,3 +548,26 @@
 .gm-source-tool select,.gm-source-tool input {font:inherit;max-width:14rem;}
 .gm-source-tool input[type=number]{width:5rem}
 .gm-source-tool > small{flex-basis:100%}
+
+/* Bare difficult ground reads as scree on the illustrated map. Retain the
+   tactical stipple during targeting and the full outline on inspection. */
+.gm-grid[data-diorama]:is([data-surface=stone],[data-surface=cobblestone],[data-surface=grass],[data-surface=dirt]):not([data-guides]) [data-kind=object][data-semantic=difficult]:not([data-paving],[data-prop],[data-map-inspected],[aria-pressed=true]) {
+  --wear: url(/environment/stoneChips.png);
+  --fragments: url(/environment/crackedSetts.png);
+  background:
+    var(--wear) 94% 19% / min(46%, 1.8 * var(--gm-cell)) auto no-repeat,
+    var(--wear) 11% 74% / min(60%, 2.4 * var(--gm-cell)) auto no-repeat,
+    var(--fragments) 77% 89% / min(31%, 1.2 * var(--gm-cell)) auto no-repeat,
+    var(--fragments) 34% 6% / min(21%, 1.1 * var(--gm-cell)) auto no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+.gm-grid[data-diorama]:is([data-surface=grass],[data-surface=dirt]):not([data-guides]) [data-kind=object][data-semantic=difficult]:not([data-paving],[data-prop],[data-map-inspected],[aria-pressed=true]) {
+  --wear: url(/environment/trampled.png);
+  --fragments: url(/environment/ivyBed.png);
+}
+.gm-grid[data-diorama]:is([data-surface=stone],[data-surface=cobblestone],[data-surface=grass],[data-surface=dirt]):not([data-guides]) [data-kind=object][data-semantic=difficult]:not([data-paving],[data-prop],[data-map-inspected],[aria-pressed=true]) > .gm-public-marker-icon {
+  background: transparent;
+  border-color: transparent;
+}

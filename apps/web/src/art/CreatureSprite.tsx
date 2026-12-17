@@ -1,7 +1,7 @@
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { monsterPlate } from './monster-render'
 import { useLayoutEffect, useRef } from 'react'
-import { fitCharacter, fitMiniature, type ArtFit } from './map-fit'
+import { fitCharacter, fitMiniature, keepDepartingInk, type ArtFit } from './map-fit'
 import { pixels, portraitHeight } from './pixels'
 import { creature, creatureCanvas } from './creatures'
 import winter from './titio-fit.json'
@@ -21,6 +21,10 @@ export default function CreatureSprite({
   variant?: number
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const ink = ref.current
+    if (ink) return () => keepDepartingInk(ink)
+  }, [])
   useLayoutEffect(() => {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')

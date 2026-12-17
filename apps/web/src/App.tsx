@@ -91,6 +91,7 @@ import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } fr
 import { characterRecord, initialDraft, loadDraft, writeDraft } from './sheet/draft'
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
 import { About } from './sheet/About'
+import { sheetHandMagic } from '@vagabond/domain/weapon-magic'
 import { SheetSprite } from './art/SheetSprite'
 import { HeroPortrait } from './cloud/HeroPortrait'
 import { readLocalPortrait, writeLocalPortrait } from './cloud/portrait-draft'
@@ -1212,7 +1213,7 @@ export default function App() {
           </Button>}
           portrait={<div className="character-portrait-display">
             {hasPortrait ? <HeroPortrait hero={portraitHero} source={localSource} /> :
-              <SheetSprite portrait={sheet.sprite} />}
+              <SheetSprite imbuements={sheetHandMagic(sheet,rulesInput)} portrait={sheet.sprite} />}
             <HelperText text={portraitLabel}>
               <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
                 onClick={() => setPortraitEditorId(portraitHero.id)}>

@@ -1,3 +1,4 @@
+import { heldKey } from './weapon-magic'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmProfileActionsPt } from '@vagabond/rulebook/gm-reference-profile-pt'
 import { creatureActions } from '@vagabond/rulebook/creature-actions'
@@ -17,7 +18,7 @@ import type { GmDruidForm, GmEnemy, GmHero, GmOverlay, GmToken } from './gm-tabl
 export type GmSave = 'fortitude' | 'reflex' | 'will'
 type AreaTool = GmOverlay['tool']
 export type GmActionRange = { feet: number | null; area?: AreaTool; size?: number; deliverySteps?: number; widthSteps?: number; centered?: 'actor' | 'chosen'; self?: boolean }
-export type GmTacticalAction = { id: string; names: [string, string]; range?: GmActionRange; kind: 'melee' | 'ranged' | 'cast' | 'combo' | 'other';
+export type GmTacticalAction = { weapon?:string; id: string; names: [string, string]; range?: GmActionRange; kind: 'melee' | 'ranged' | 'cast' | 'combo' | 'other';
   detail?: [string, string]; notes?: [string, string][]; header?: string; procedure?: string; save?: GmSave; recharge?: string
   attackBonus?: number; alwaysHits?: boolean }
 const gmManualAction: GmTacticalAction = { id: 'manual', names: ['Ação livre', 'Manual action'], kind: 'other' }
@@ -39,12 +40,14 @@ export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, fo
   const attacks = hero?.combat?.attacks ?? []
   return [
     ...formActions,
-    ...attacks.flatMap(({ names, range, damage, thrown, cone, ranged, notes }, index): GmTacticalAction[] => {
-      const base: GmTacticalAction = { id: `weapon-${index}`, kind: cone ? 'other' : (ranged ?? range === null) ? 'ranged' : 'melee', names,
+    ...attacks.flatMap(({ names, range, damage, thrown, cone, ranged, notes, weapon }, index): GmTacticalAction[] => {
+      const left=weapon && heldKey(hero?.combat?.loadout?.left)===weapon
+      const label=weapon&&attacks.filter(a=>a.names[1]===names[1]).length>1 ? left?[' · Esq.',' · Left']:[' · Dir.',' · Right']:['','']
+      const base: GmTacticalAction = { weapon, id: `weapon-${index}`, kind: cone ? 'other' : (ranged ?? range === null) ? 'ranged' : 'melee', names,
         range: cone ? { feet: range, area: 'cone', size: range ?? undefined, centered: 'actor' } : { feet: range },
         detail: [damage, damage], notes }
       return thrown ? [base, { ...base, id: `throw-${index}`, kind: 'ranged',
-        names: [`${names[0]} (Arremesso)`, `${names[1]} (Throw)`], range: { feet: null },
+        names: [`${names[0]} (Arremesso)${label[0]}`, `${names[1]} (Throw)${label[1]}`], range: { feet: null },
         notes: [[weaponProperties.thrown.description, weaponPropertiesEn.thrown.description], ...notes ?? []] }] : [base]
     }),
     ...(hero?.combat?.spells ?? []).flatMap((id): GmTacticalAction[] => {

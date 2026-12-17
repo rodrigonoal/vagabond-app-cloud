@@ -1,5 +1,6 @@
 import type { Plan, Recipe } from './gm-environment-builder'
 import { location, site } from './gm-architecture'
+import { celestialCourt, copse } from './gm-courts'
 
 // Material, plan and furnishings are artistic proposals. See the builder's Laurewind notes.
 const themes = {
@@ -44,12 +45,13 @@ function sacred(p: Plan, type: Tradition | 'generic', small: boolean) {
     for (let i = -width; i < width; i++) {
       if (wild && range(0, 3) === 0) continue
       if (type === 'seer' && i % 2 === 0) continue
-      place(wild ? 'broken' : type === 'hearth' ? 'fence' : type === 'one' ? 'rampart' : 'pillar', a + i, back - 1)
+      const rear = type==='seven' ? (i<0?'breachWall':'footing') : wild ? 'broken' : type === 'hearth' ? 'fence' : type === 'one' ? 'rampart' : 'pillar'
+      place(rear,a+i,back-1,'solid',i<0)
     }
     for (const x of [a - width, a + width - 1]) {
       const depth = range(3, small ? 5 : 8)
-      for (let y = back; y < back + depth; y += 2) place(wild ? 'boulder' : type === 'hearth' ? 'bush' : 'broken', x, y)
-      place(wild ? 'broken' : 'pillar', x, end)
+      for (let y = back; y < back + depth; y += 2) place(type==='seven'?'snappedPillar':wild ? 'boulder' : type === 'hearth' ? 'bush' : 'broken', x, y)
+      place(type==='seven'?'fallenPillar':wild ? 'broken' : 'pillar', x, end)
     }
     protect(a - 1, end - 1, 2, h - end + 1)
     if (!wild) {
@@ -80,12 +82,16 @@ function sacred(p: Plan, type: Tradition | 'generic', small: boolean) {
           place('reeds', near + 1, y)
           if (full()) place('boulder', far, y + 1)
         }
+      } else if(type==='seven'){
+        copse(p,near+1,top+2,-dir,3)
+        place(dir<0?'breachTower':'towerRuin',near,h-4)
+        if(full())place('windfall',near+1,h-2,'difficult')
       } else {
         const tall = type === 'lost' ? 'ridge' : type === 'seer' ? 'pine' : 'oak'
         for (let y = top; y < h - 3; y += range(3, 6)) {
           place(tall, near, y)
           if (full()) place(type === 'seer' ? 'boulder' : 'bush', near + 2, y + 2)
-          if (full()) place(type === 'seven' ? 'broken' : type === 'lost' ? 'stump' : 'pine', far, y)
+          if (full()) place(type === 'lost' ? 'stump' : 'pine', far, y)
         }
         if (type === 'seer') place('lectern', near + 1, h - 3)
         if (type === 'stray') place('trailCairn', near + 1, h - 2)
@@ -219,7 +225,7 @@ function sacred(p: Plan, type: Tradition | 'generic', small: boolean) {
     case 'seer': {
       const center = small ? back + 3 : m
       place(fixture, a, back + 2)
-      place('starSeal', a - 1, center, 'free')
+      place('compassDial', a - 2, center-2, 'free')
       for (const sign of [-1, 1]) {
         if (!small) {
           const x = sign === 1 ? w - 4 : 1
@@ -229,8 +235,8 @@ function sacred(p: Plan, type: Tradition | 'generic', small: boolean) {
           place('lectern', x + 1, h - 4)
         }
         for (const v of [-1, 1]) {
-          place('pillar', a + sign * (width - 1), center + v * 2)
-          if (!small) place('pillar', a + sign * 2, center + v * 4)
+          place('bluePillar', a + sign * (width - 1), center + v * 2)
+          if (!small) place('starPost', a + sign * 2, center + v * 4)
         }
       }
       region(
@@ -259,18 +265,20 @@ function sacred(p: Plan, type: Tradition | 'generic', small: boolean) {
     case 'seven': {
       place(fixture, a + 1, back + 1)
       const count = type === 'seven' ? 7 : range(3, 5)
+      if(type==='seven')place('brokenDial',a-2,m-2,'free')
       const split = range(1, 3)
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2
         const x = a + Math.round(Math.sin(angle) * width)
         const y = m + Math.round(Math.cos(angle) * 3)
-        place(i === split || (worn && full()) ? 'rubble' : 'broken', x, y)
+        place(i === split || (worn && full()) ? 'rubble' : type==='seven'?'snappedPillar':'broken', x, y)
         if (full()) place('bush', x - 1, y, 'difficult')
       }
       if (!small) place(type === 'lost' ? 'windfall' : 'colossus', west ? 2 : w - 5, m)
       region(
         (x, y) =>
-          type === 'seven' ? Math.hypot(x - a, y - m) < width : Math.abs(x - a - Math.round(Math.sin(y) * 2)) <= 1,
+          type === 'seven' ? Math.hypot(x-a,y-m)<width + .53*Math.cos(x+y) || Math.abs(x-a)<2+Math.cos(y)*.6 :
+            Math.abs(x - a - Math.round(Math.sin(y) * 2)) <= 1,
         'stone',
         undefined,
       )
@@ -309,7 +317,7 @@ function sanctuary(type: Tradition, scale: 'temple' | 'shrine'): Recipe {
       type === 'stray' || (small && !wild) ? 'grass' : ground,
       small || wild ? 'outdoor' : 'interior',
       [monument, fixture],
-      (p) => sacred(p, type, small),
+      (p) => small && (type==='seer'||type==='seven') ? celestialCourt(p,type==='seven',p.condition!=='damaged') : sacred(p, type, small),
       small ? [18, 16] : [22, 17],
     ),
     profile: 'Laurewind',

@@ -228,4 +228,27 @@
 }
 .gm-public-map[data-diorama] .gm-public-marker-label { font-size:clamp(.65rem,calc(var(--gm-cell)*.21),1rem); }
 .gm-public-map .gm-public-marker-label > strong { display:block; }
+.gm-public-map[data-dense="true"] .gm-public-marker-label {
+  padding: .08em .25em;
+  font-size: clamp(9px,calc(var(--gm-cell)*.31),11px);
+  line-height: 1.06;
+}
+.gm-public-map[data-dense="true"] .gm-public-marker-label .gm-public-health {
+  width: clamp(13px,var(--gm-cell),30px);
+  height: 2px;
+}
+.gm-public-map[data-diorama] [data-kind=object]:is([data-semantic=difficult],[data-semantic=water],[data-semantic=climb],[data-semantic=magical]) > .gm-public-marker-icon {
+  inset: 0;
+  background: var(--semantic-pattern,none) color-mix(in srgb,var(--semantic-ink) 18%, transparent);
+  background-size: var(--semantic-size,auto);
+  border: 1px dotted color-mix(in srgb,var(--semantic-ink) 80%,transparent);
+  color: #fff7db;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 1px #211a35);
+}
+.gm-public-map[data-diorama] [data-kind=object] .gm-public-marker-icon > svg {
+  max-width: var(--gm-cell);
+  max-height: var(--gm-row);
+}
 .gm-public-map.gm-grid > .gm-map-inspection-cell { z-index:81; }

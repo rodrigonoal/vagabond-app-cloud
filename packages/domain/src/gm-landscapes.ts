@@ -162,7 +162,8 @@ export function cavern({ density, columns: w, rows: h, shape, detail, pick, plac
 }
 
 // The tactical beam varies independently of the continuous painted rail.
-export function vessel({ density, columns: w, rows: h, shape, detail, pick, place, region }: Plan, fishing = false) {
+export function vessel({ density, columns: w, rows: h, shape, detail, pick, place, region, condition }: Plan, fishing = false) {
+  const trader = condition!=='abandoned'
   const cy = Math.floor(h / 2)
   const reach = Math.min(fishing ? 4 : 6, cy - 3) - Number(shape() < 0.35)
   const taper = Math.floor(w * (0.26 + shape() * 0.15))
@@ -187,8 +188,8 @@ export function vessel({ density, columns: w, rows: h, shape, detail, pick, plac
   const gate = aft ? mast - 1 : fore
   const upper = cy - reach
   if (!fishing) {
-    place('stern', 2, cy - 2)
-    place('stairs', 4, cy - 1, 'free')
+    place('stern', 1, cy - 2)
+    place('stairs', 4, cy, 'free')
     place('mainmast', mast, upper + 2)
   }
   place('helm', fishing ? 3 : 2, cy)
@@ -196,10 +197,20 @@ export function vessel({ density, columns: w, rows: h, shape, detail, pick, plac
   place('prow', w - 3, cy)
   place('gangway', gate, cy + beam(gate) - 1, 'free')
   place('hatch', mast + 1, cy + Number(aft), 'free')
-  place('cargo', aft ? fore - 1 : 5, cy + reach - 1)
+  const hold = aft ? fore - 1 : 5
+  place('cargo', hold, cy + reach - 1)
+  if(!fishing){
+    place('casks',hold+2,cy+reach-2)
+    place('coil',hold+1,cy+reach-2,'free')
+    if(trader){
+      place('yardarm', mast+3, upper+1)
+      place('cargo',hold+2,cy+reach-1)
+    }
+    if(condition==='occupied')place('sacks',hold,cy+reach-2)
+  }
   place(fishing ? 'catch' : 'barrel', w - 5, cy - 1)
   place(fishing ? 'creel' : pick({ chest: 1, crate: 2 }), w - 5, cy + 1)
-  place(fishing ? 'catch' : 'barrel', 3, cy + 2)
+  if(fishing)place('catch', 3, cy + 2)
   if (fishing) {
     place('creel', 4, cy - 1)
     place('ropeway', 5, upper + 1)
@@ -211,12 +222,12 @@ export function vessel({ density, columns: w, rows: h, shape, detail, pick, plac
   place('reel', 5, cy - 1)
   place('coil', 5, cy, 'free')
   place('puddle', w - 7, cy + 1)
-  place(fishing ? 'fishTub' : 'barrel', 4, cy + 2)
+  if(fishing)place('fishTub',4,cy+2)
   place('coil', w - 4, cy, 'free', true)
   if (fishing) place('fishTub', w - 6, cy - 1)
   else {
-    place('ledger', 4, upper + 1, 'free')
-    place('trolley', aft ? 5 : fore - 1, cy + reach - 1, 'solid', aft)
+    place('ropeway', 3, cy-1, 'free')
+    place('barrel',hold+2,cy+reach-1)
   }
   // The boarding plank ends at the tender, outside the gunwale.
   const berth=cy+beam(gate)+1

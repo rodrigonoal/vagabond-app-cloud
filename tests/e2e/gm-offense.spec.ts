@@ -6,6 +6,7 @@ import { enableGmAccount } from './account-navigation'
 import { selectChoice } from './selection'
 import { savedGmTable } from './gm-workspace-navigation'
 
+if (process.env.GM_RECORD) test.use({ video:'on' })
 async function observe(view: Page) {
   await view.locator('.gm-grid').first().waitFor()
   await view.evaluate(() => {
@@ -13,6 +14,8 @@ async function observe(view: Page) {
     new MutationObserver((list) => {
       for (const entry of list)
         for (const el of entry.addedNodes) {
+          if (el instanceof HTMLCanvasElement && el.matches('.gm-impact-hold'))
+            document.body.dataset.held = el.closest<HTMLElement>('[data-token]')?.dataset.token
           if (!(el instanceof HTMLElement) || !el.matches('.gm-impact')) continue
           log.push([el.dataset.target, el.dataset.hit, el.dataset.result].join('/'))
           document.body.dataset.events = log.join(' ')
@@ -118,6 +121,12 @@ for (const cloud of [false, true])
       await page.screenshot({ path: info.outputPath('automatic-death.png') })
       const body = publicPage.locator('[data-token="2"] canvas[data-remains]')
       await expect(body).toBeVisible()
+      if (process.env.GM_RECORD) {
+        for (const p of [page, publicPage]) {
+          await expect(p.locator('body')).toHaveAttribute('data-held','2',{timeout:1500})
+          await expect(p.locator('.gm-impact-hold')).toHaveCount(0)
+        }
+      }
       await publicPage.screenshot({ path: info.outputPath('death.png') })
       if (cloud) await expect.poll(() => writes.some((w) => w.includes('"remains":"natural"'))).toBe(true)
       await undo()

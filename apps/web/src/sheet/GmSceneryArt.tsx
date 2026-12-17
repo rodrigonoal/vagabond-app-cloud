@@ -19,36 +19,54 @@ type Props = {
   layout: ReturnType<typeof masonryLayout>
 }
 
+// Place a soft aperture over the overlapping head and shoulders.
+// Coordinates belong to the upright plate, after projection of its foot.
+function cutout(focus: Props['focus'], cx:number, foot:number, w:number, h:number, pitch:number, mirrored?:boolean, canopy=false) {
+  const holes:string[]=[]
+  for(const p of focus){
+    const dx=p.x+.5-cx, dy=(foot-p.y-.91)*pitch
+    if(Math.abs(dx)>w/2+.24 || dy<0 || dy>h+.12)continue
+    const x=50+(mirrored?-1:1)*100*dx/w, y=100*(1-(dy+.33)/h)
+    holes.push('radial-gradient(ellipse '+(70/w)+'% '+(81/h)+'% at '+x+'% '+y+'%, #0003 32%, #0009 67%, black)')
+    // With overlapping crowns, a second shallow opening reveals the
+    // patch of ground around the boots while retaining the trunk below.
+    if(canopy) holes.push('radial-gradient(ellipse '+(92/w)+'% '+(45/h)+'% at '+x+'% '+(100*(1-dy/h))+'%, transparent 44%, #0006 75%, black)')
+  }
+  return holes.length ? {maskImage:holes.join(','),maskComposite:'intersect'} : undefined
+}
+
 export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, variant, focus, lift, woodland, pitch }: Props) {
   const { x, y, width = 1, height = 1 } = point
   const key = (dx: number, dy: number) => (x + dx) + ',' + (y + dy)
+  // The cutaway joins the exposed edges of every visible wall marker.
+  if (id==='basalt' && layout.karst.has(key(0,0))) return null
   // Natural cut edges occupy a whole run, with only the exposed face upright.
-  if((id==='boulder'||id==='broken')&&(width>1||height>1)){
+  if((id==='boulder'||id==='broken'||id==='talus'||id==='oak'||id==='pine')&&(width>1||height>1)){
     // Stagger the existing plates over the rock bed. A vertical return
     // needs exposed stone up its length, not only at the south end.
-    const courses = id === 'broken' ? 1 : Math.ceil(height / (width === 1 ? 1.25 : 2))
+    const grove = id==='oak'||id==='pine'
+    const courses = Math.ceil(height / (width === 1 ? 1.25 : 2))
     const count = Math.ceil(width / 2)
-    return <span aria-hidden="true" className="gm-rock-bed" data-shallow={height<=2||undefined}>
+    return <span aria-hidden="true" className="gm-rock-bed" style={{background:'none'}}>
       {Array.from({ length: courses * count }, (_,i) => {
         const col = i % count, row = Math.floor(i / count)
         const phase = (x*23 + 31*y + width*13 + row*5 + col*7 + i*i*3) % 17
-        const rear = row===0&&y===0
-        const plate = id === 'broken' ? id : woodland ? (phase%3?'boulder':'bush') : rear && phase < 8 ? 'ridge' :
-          width===1 ? (phase%3?'stalagmite':'boulder') :
-          phase%7<3?'boulder':phase%7===4?'stalagmite':'crag'
+        const plate = grove ? i===0 ? id : phase%4===0 ? 'bush' : phase%2 ? 'oak':'pine'
+          : id==='broken' ? 'broken' : id==='talus' ? width===1 ? 'spires' : 'talus'
+          : width===1 ? 'boulder' : woodland || phase%3===0 ? 'mossSlab':'talus'
         // Abut consecutive spans at the same uneven seam. Low rock on
         // the near bank exposes the playable floor behind it.
         const seam=(k:number)=> k===0||k===count?k:k+.10*Math.sin(x*5+y+row+k*9)
         const center = (seam(col)+seam(col+1))/2 * width/count
-        const span = (seam(col+1)-seam(col))*width/count
-        const wide = Math.min(plate==='ridge'?2.04:plate==='stalagmite'?1.68:woodland?1.82:2.86,span*1.23)
+        const art=gmScenery[plate]
+        const crown = grove && y<1 && row===0
+        const wide = art.width*(crown ? .84 : .94+.01*(phase%14))
         const base = (row+1)*height/courses
-        const rise = Math.min(rear?2.08:1.75,wide*(plate==='crag'?.47:plate==='boulder'?.72:plate==='bush'?.76:.98))
+        const rise = wide*art.height/art.width
         const front = y+base-lift
-        const obscures = focus.some(p=>p.x+1>x+center-wide/2&&p.x<x+center+wide/2&&p.y+1<front&&p.y+1>front-rise/pitch-.15)
         return <img key={i} alt="" draggable={false} src={'/environment/'+plate+'.png'}
-          style={{width:cells(wide), left: cells(center-wide/2),height:cells(rise),opacity:obscures?.27:1,
-            filter:plate==='crag'||plate==='stalagmite'?'brightness(.79) saturate(.72)':undefined,
+          style={{width:cells(wide), left: cells(center-wide/2),height:cells(rise),
+            ...cutout(focus,x+center,front,wide,rise,pitch,!!(phase%2),grove),
             bottom: 100*(height-base)/height+'%', transform: phase%2?'scaleX(-1)':undefined}}/>
       })}
     </span>
@@ -100,25 +118,28 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
   }
   if (prop.layer === 'floor') return <>{bed}<img alt="" className="gm-ground-detail" draggable={false}
     src={`/environment/${id}.png`} style={{ width: cells(id==='grate'?Math.min(width,height):Math.min(width,prop.width)), transform: `translate(-50%, -50%) scaleY(var(--gm-pitch, 1)) scaleX(${mirrored ? -1 : 1})` }} /></>
-  const left = variant?.offset ? `calc(50% + ${cells(variant.offset)})` : undefined
+  const prow = id==='prow' && layout.props.has('hull') && layout.materials.get(key(width,0))==='sea'
+  const left = prow ? `calc(50% + ${cells(.54)})` : variant?.offset ? `calc(50% + ${cells(variant.offset)})` : undefined
   const flip = variant?.mirrored ?? mirrored
   const legs = ['table','bench','chair','toolBench','ledger','plushSeat','stall'].includes(id)
   const trunk = ['oak','pine','snow-pine','mangrove','streetlamp','pierLamp'].includes(id)
   const plinth = ['counter','bookshelf','cabinet','fireplace','altar','pillar','statue','crate','bed','stage'].includes(id)
   const contact = trunk ? prop.contact*.6 : variant ? variant.width*.91 : prop.contact
-  const sill = id==='ledge'&&height>1 ? 'calc(100% / '+height+' - var(--gm-cell) * .1)' : undefined
+  const sill = prow ? `calc(100% + ${cells(1.29*pitch)})` : id==='ledge'&&height>1 ? 'calc(100% / '+height+' - var(--gm-cell) * .1)' : undefined
   const artStyle = {
     left, top:sill, width: cells(variant?.width ?? (prop.bed ? Math.max(width+.25,prop.width) : prop.width)),
-    opacity: faded ? .3 : undefined,
-    transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) scaleX(${flip ? -1 : 1})`,
+    ...(faded && pitch!==1
+      ? cutout(focus,x+width/2+(variant?.offset??0),y+height*.91-lift,variant?.width??prop.width,variant?.height??prop.height,pitch,flip,id==='oak'||id==='pine')
+      : {opacity:faded?.3:undefined}),
+    transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) ${prow ? 'skewY(-20deg)' : ''} scaleX(${flip ? -1 : 1})`,
   }
   return <>
     {bed}
     {variant?.clutter && <><img className="gm-bar-detail" alt="" draggable={false} src="/environment/lantern.png"
       style={{ opacity: faded ? .3 : undefined }} />
       <GmEmission name="lantern" style={{opacity:faded?.3:undefined}} emission={emission}/></>}
-    <span className="gm-prop-contact" aria-hidden="true" data-base={legs?'legs':plinth?'plinth':undefined}
-      style={{ left, top:sill, width:cells(contact), opacity:faded?.24:undefined }} />
+    {!prow && <span className="gm-prop-contact" aria-hidden="true" data-base={legs?'legs':plinth?'plinth':undefined}
+      style={{ left, top:sill, width:cells(contact), opacity:faded&&pitch===1?.24:undefined }} />}
     <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${variant?.name ?? id}.png`}
       style={artStyle} />
     <GmEmission name={id} emission={emission} style={artStyle}/>

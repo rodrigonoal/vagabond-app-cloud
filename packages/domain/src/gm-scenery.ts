@@ -33,6 +33,8 @@ function prop(source: string, category: Category, name: [string, string], native
 const glacier = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string, extra?: SceneryDetails) =>
   prop('glacier','winter',name,native,width,width*.92,footprint,[.5,1],{tags:'cave ice '+tags,season:'winter',...extra})
 const outcrop = {bed:'stone',connects:'north south west east'} as const
+const karst = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string, extra?: SceneryDetails) =>
+  prop('karst','wilderness',name,native,width,Math.min(width*.92,footprint[0]),footprint,[.5,1],{tags:'cave pedra rocha rock '+tags,...extra})
 const ship = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string, extra?: SceneryDetails) =>
   prop('clipper','coast',name,native,width,Math.min(width*.92,footprint[0]),footprint,[.5,1],{tags:'ship '+tags,...extra})
 const harbor = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string, extra?: SceneryDetails) =>
@@ -45,7 +47,41 @@ const keepsake = (category: Category, name: [string,string], native: Pair, width
 const quarters = (category: Category, name: [string,string], native: Pair, width: number, cells: number, tags: string, extra?: SceneryDetails) =>
   prop('quarters',category,name,native,width,width*.9,[cells,1],[.5,1],{tags,...extra})
 const wetPatch = {layer:'floor',terrain:'difficult'} as const
+const ashlar = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string) =>
+  prop('oldstone','ruins',name,native,width,width*.92,footprint,[.5,1],{tags:'ruína ruínas keep fortification '+tags,bed:'stone'})
+const court = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string, extra?:SceneryDetails) =>
+  prop('observatory','ruins',name,native,width,width*.9,footprint,[.5,1],{tags:'santuário temple shrine '+tags,bed:'stone',...extra})
+const rig = (name: [string,string], native: Pair, width: number, footprint: Pair, tags: string) =>
+  prop('observatory','coast',name,native,width,Math.min(width*.92,footprint[0]),footprint,[.5,1],{tags:'navio ship '+tags})
+
 export const gmScenery = {
+  watchtower: ashlar(['Torre de vigia','Watchtower'],[139,155],3.24,[3,2],'tower battlements'),
+  breachTower: ashlar(['Torre fendida','Breached tower'],[138,155],3.24,[3,2],'damaged tower'),
+  towerRuin: ashlar(['Torre desabada','Collapsed tower'],[148,76],3.12,[3,2],'collapsed tower'),
+  curtainWall: ashlar(['Cortina de muralha','Curtain wall'],[152,80],3.16,[3,1],'rampart wall'),
+  breachWall: ashlar(['Muralha rompida','Breached wall'],[152,84],3.16,[3,1],'wall breach'),
+  footing: ashlar(['Alicerce antigo','Old foundation'],[136,41],3.09,[3,1],'rubble wall'),
+  snappedPillar: ashlar(['Coluna partida','Snapped column'],[49,98],.83,[1,1],'pillar ivy shrine'),
+  fallenPillar: ashlar(['Coluna caída','Fallen column'],[127,57],2.42,[2,1],'pillar shrine'),
+  bluePillar: ashlar(['Coluna de mármore','Marble column'],[46,110],.79,[1,1],'pillar shrine'),
+  starApse: court(['Abside estelar','Star apse'],[162,156],3.45,[3,1],'altar alcove arch'),
+  courtSteps: court(['Escada do adro','Courtyard steps'],[150,62],3.04,[3,2],'stairway',{layer:'floor'}),
+  starPost: court(['Marco celeste','Celestial marker'],[49,117],.83,[1,1],'pillar'),
+  compassDial: court(['Rosa dos ventos','Compass rose'],[163,163],4,[4,4],'inlay mosaic',{layer:'floor'}),
+  brokenDial: court(['Medalhão arruinado','Ruined medallion'],[177,178],4,[4,4],'ruins mosaic',{layer:'floor'}),
+  moonDial: court(['Lua de pedra','Moon dial'],[107,108],2,[2,2],'inlay mosaic',{layer:'floor'}),
+  yardarm: rig(['Verga e vela recolhida','Yardarm and furled sail'],[152,156],3.24,[1,1],'rigging mast'),
+  cabin: rig(['Cabine de popa','Stern cabin'],[156,108],3.21,[3,1],'cabin deck'),
+  casks: rig(['Tonéis amarrados','Lashed casks'],[104,94],1.94,[2,1],'barrels cargo storage'),
+  basalt: karst(['Basalto','Basalt wall'],[148,104],2.65,[3,2],'parede cliff',outcrop),
+  overhang: karst(['Abóbada de pedra','Cavern overhang'],[148,104],2.65,[3,2],'estalactites stalactites',outcrop),
+  lode: karst(['Veio mineral','Mineral seam'],[148,104],2.65,[3,2],'mina mine cliff',outcrop),
+  rockLip: karst(['Borda rochosa','Rock shelf'],[142,40],2.53,[2,1],'low ledge',outcrop),
+  fault: karst(['Falha','Fault line'],[59,120],.92,[1,3],'edge',{connects:'north south'}),
+  spires: karst(['Agulhas de pedra','Stone spires'],[78,68],1.27,[1,1],'estalagmite stalagmite'),
+  mossSlab: karst(['Laje musgosa','Mossy slab'],[118,65],2.11,[2,1],'shore moss boulder'),
+  dripstone: karst(['Coluna calcária','Dripstone column'],[88,110],1.49,[1,1],'pillar'),
+  talus: karst(['Pedregulho','Rockfall'],[106,53],1.84,[2,1],'rubble'),
   riverOne: prop('confluence','ruins',['Dragão da confluência','Confluence dragon'],[97,115],2,1.8,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
   goldHare: prop('confluence','ruins',['Coelho dourado','Golden rabbit'],[71,100],1.65,1.48,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),
   starOwl: prop('confluence','ruins',['Coruja estelar','Star-eyed owl'],[91,94],1.65,1.48,[2,1],[.5,1],{tags:'Laurewind temple shrine'}),

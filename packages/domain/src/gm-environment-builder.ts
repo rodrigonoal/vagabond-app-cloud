@@ -130,12 +130,12 @@ export function composeEnvironment(recipe: Recipe, columns: number, rows: number
 // Preserve complete walls, doors, water and landmarks. Connect dry pockets by
 // removing only the shortest run of optional dressing between two components.
 export function connectFloor({tokens,tiles,columns:w,rows:h}:Pick<Plan,'tokens'|'tiles'|'columns'|'rows'>,
-  required:readonly GmSceneryId[]){
+  required:readonly GmSceneryId[], optional:(t:GmToken)=>boolean=t=>!!t.scenery){
   const neighbours=(i:number)=>[i-w,i+w,i%w?i-1:-1,i%w<w-1?i+1:-1]
   const dry=(i:number)=>i>=0 && i<w*h && tiles[i].terrain!=='wall' && tiles[i].terrain!=='water'
   const owners=new Map<number,GmToken>()
   const landmarks=new Set(required.map(id=>tokens.find(t=>t.scenery===id)))
-  for(const t of tokens)if(t.terrain==='wall'&&t.scenery&&!landmarks.has(t))
+  for(const t of tokens)if(t.terrain==='wall'&&optional(t)&&!landmarks.has(t))
     for(const {x,y} of gmFootprintCells(t))owners.set(y*w+x,t)
   while(true){
     const labels=new Int32Array(w*h)

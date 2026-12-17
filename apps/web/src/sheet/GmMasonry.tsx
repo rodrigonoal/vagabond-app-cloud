@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { GmEmission } from './GmEmission'
 import type { Emission } from './gm-emission'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
@@ -15,11 +15,13 @@ import { sceneDepth } from './gm-environment'
 type MasonryToken = Pick<GmToken, 'id' | 'scenery' | 'surface' | 'spellIce' | 'terrain' | 'symbol' | 'mapRole'
   | 'doorway' | 'x' | 'y' | 'width' | 'height' | 'footprint'> & { kind: string }
 
-export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>, stoneHall = false) {
+export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoint>, stoneHall = false, joinKarst = true) {
   const rails = new Map<string, 'fence' | 'palisade'>()
+  const contacts: (GmPoint & { scenery: NonNullable<MasonryToken['scenery']>; width: number; height: number })[] = []
   const props=new Map<NonNullable<MasonryToken['scenery']>,GmPoint>()
   let cutaway=false
   const materials = new Map<string,GmSurface>()
+  const karst = new Set<string>()
   const decks = new Map<string, number>()
   const openings = new Set<string>()
   const owners = new Map<string,number>()
@@ -29,9 +31,15 @@ export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoi
     const position = moving?.get(token.id) ?? token
     const key = position.x + ',' + position.y
     if(token.scenery==='ledge'&&(token.height??1)>1)cutaway=true
-    if(token.scenery)props.set(token.scenery,position)
+    if (token.scenery) {
+      props.set(token.scenery,position)
+      contacts.push({ scenery:token.scenery,x:position.x,y:position.y,width:token.width??1,height:token.height??1 })
+    }
     const material = token.surface ?? (token.scenery && gmScenery[token.scenery].bed)
-    if (material) for (const {x,y} of gmFootprintCells({...token,...position})) materials.set(x+','+y,material)
+    if (material) for (const {x,y} of gmFootprintCells({...token,...position})) {
+      materials.set(x+','+y,material)
+      if(joinKarst&&token.scenery==='basalt'&&token.terrain==='wall')karst.add(x+','+y)
+    }
     if (token.scenery === 'fence' || token.scenery === 'palisade') rails.set(key, token.scenery)
     if (token.scenery === 'bridge' || token.scenery === 'footbridge' || token.scenery === 'deck') {
       for (const cell of gmFootprintCells({ ...token, ...position })) decks.set(cell.x + ',' + cell.y, token.id)
@@ -49,7 +57,7 @@ export function masonryLayout(tokens: MasonryToken[], moving?: Map<number, GmPoi
     }
   }
   const masonry = stoneHall||props.has('cellBars')||props.has('pennant')||props.has('statue')||props.has('riverOne')||props.has('starOwl')||props.has('fiveLintel')
-  return { pieces, owners, occupied, openings, rails, decks, materials, props, cutaway, masonry, stoneHall }
+  return { contacts, pieces, owners, occupied, openings, rails, decks, materials, props, cutaway:cutaway||karst.size>0, karst, masonry, stoneHall }
 }
 
 // Join a pair of materials along their exposed runs, including after a drag.
@@ -58,14 +66,14 @@ const seams = [
   { land:'wood', water:'sea', side:'oak-side', back:'gunwale' },
   { land:'planks', water:'sea', side:'oak-side', back:'wharf' },
 ] as const
-export function GmMaterialEdges({layout,board,pitch=1}:{
+export const GmMaterialEdges = memo(function GmMaterialEdges({layout,board,pitch=1}:{
   layout:ReturnType<typeof masonryLayout>
   board:{columns:number;rows:number;surface?:GmSurface;extended?:boolean}
   pitch?:number
 }) {
   const plan=landscape(layout,board)
   if(plan?.rail)return <GmLandscape plan={plan} board={board} layout={layout}/>
-  const ground=plan&&<GmLandscape plan={plan} board={board} layout={layout}/>
+  const ground=plan&&<GmLandscape plan={plan} board={board} layout={layout} pitch={pitch}/>
   const seam = seams.find(s=>s.land===board.surface)
   if (!seam || !layout.materials.size) return ground ?? null
   const wet = (x:number,y:number) => layout.materials.get(x+','+y)===seam.water
@@ -86,7 +94,30 @@ export function GmMaterialEdges({layout,board,pitch=1}:{
       style={{left:cells(start-.04),top:cells((y-.82)*pitch),width:cells(x-start+.08),height:cells(.96*pitch)}} />)
   }
   return <>{ground}<div className="gm-material-edges" aria-hidden="true">{images}</div></>
-}
+}, (before,after) => {
+  const {layout:a,board:b}=before
+  const {layout:c,board:d}=after
+  if(before.pitch!==after.pitch || b.columns!==d.columns || b.rows!==d.rows ||
+    b.surface!==d.surface || b.extended!==d.extended || a.cutaway!==c.cutaway ||
+    a.materials.size!==c.materials.size || a.props.size!==c.props.size || a.karst.size!==c.karst.size)return false
+  if(a.contacts.length!==c.contacts.length || a.contacts.some((v,i)=>{
+    const u=c.contacts[i]
+    return v.scenery!==u.scenery||v.x!==u.x||v.y!==u.y||v.width!==u.width||v.height!==u.height
+  }))return false
+  for(const set of ['occupied','openings'] as const)if(a[set].size!==c[set].size||[...a[set]].some(k=>!c[set].has(k)))return false
+  // The paint order follows insertion order, including overlapping materials.
+  const next=c.materials.entries()
+  for(const [key,value] of a.materials) {
+    const entry=next.next().value
+    if(!entry || key!==entry[0] || value!==entry[1])return false
+  }
+  for(const key of a.karst)if(!c.karst.has(key))return false
+  for(const [key,p] of a.props){
+    const other=c.props.get(key)
+    if(!other || other.x!==p.x || other.y!==p.y)return false
+  }
+  return true
+})
 
 // The painter and the light film share exactly the same panel positions,
 // including inset walls, joined markers and the bay occupied by the sign.
@@ -196,7 +227,8 @@ export function GmMasonry({ panels, emission, layout, id, point, pitch = 1, focu
     // Fill the top of solid wings with their continuous material.
     // Only the last exposed course needs a sill or end posts.
     if (deep(0)) return <span key={x+','+y} className="gm-wall-core" aria-hidden="true"
-      style={{...style,...panel(col,row),backgroundImage:'url("/environment/'+(layout.masonry?'bedrock':'wood')+'.png")',
+      style={{...style,...panel(col,row),backgroundImage:'url("/environment/'+(layout.masonry?'cap':'wood')+'.png")',
+        ...(layout.masonry&&{backgroundColor:'#cad1dd',backgroundSize:cells(1)+' '+cells(pitch)}),
         backgroundPosition:cells(-col)+' '+cells(-row*pitch)}}/>
     const first = !side && (!exposed(-1)||deep(-1))
     if (!first && !startRail && !corner) return null

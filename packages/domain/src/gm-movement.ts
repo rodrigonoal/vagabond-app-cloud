@@ -127,7 +127,7 @@ export function gmMovementCells(board: GmEncounterState, token: GmToken, movemen
 
 // All hypothetical starts for one actor and movement mode see the same
 // terrain and blockers. The cache dies with the analysis of this actor.
-export function gmMovementSearch(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
+function movementGeometry(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
   heroes: readonly GmHero[]) {
   const terrain = terrainMarkers(board)
   const size = gmTokenSize(token, board.enemies, heroes)
@@ -151,6 +151,27 @@ export function gmMovementSearch(board: GmEncounterState, token: GmToken, moveme
     return { difficult, occupied: wall || !!relief && !relief.canLand(point) || beings.some((other) => overlaps(other, token, point)),
       blocked: wall && movement.movementMode !== 'phase' || barriers.some((other) => overlaps(other, token, point)) }
   }
+  return { width, height, inspect, relief }
+}
+
+// Verify the actual committed legs for presentation without changing
+// the GM's recorded cost, destination, or right to reposition a marker.
+export function gmTravelRoute(board:GmEncounterState, token:GmToken, heroes:readonly GmHero[],
+  via:readonly GmPoint[], end:GmPoint) {
+  if(board.grid?.mode==='hex'||token.kind==='object'||via.length>256||
+    (token.movement&&token.movement.displacement!=='tactical'))return
+  const movement=gmParticipantMovement(token,heroes.find(h=>h.id===token.heroId),
+    board.enemies.find(e=>e.id===token.enemyId),gmHeroForm(board,token.heroId))
+  const {inspect, relief}=movementGeometry(board,token,movement,heroes)
+  if(inspect(end).occupied)return
+  const path=gmTraceMovement(token,via,end,inspect,undefined,relief?.step)
+  if(!Number.isFinite(path.cost)||!path.distance)return
+  return [token,...via,end].map(({x,y})=>({x,y})).filter((p,i,all)=>!i||p.x!==all[i-1].x||p.y!==all[i-1].y)
+}
+
+export function gmMovementSearch(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
+  heroes: readonly GmHero[]) {
+  const {width,height,inspect,relief}=movementGeometry(board,token,movement,heroes)
   const cache = movementCache()
   return (from: GmPoint, allowance: number, route?: GmRouteRequest) => {
     const budget = allowance / (movement.prone ? 2 : 1)

@@ -28,15 +28,15 @@ function buildLeagueRoom(shapeFace: number, exits: number, seed: number) {
   const dimensions = gmLayoutDimensions(control, 12, 8, 7, seed)
   for (let attempt = 0; attempt < 4; attempt++) {
     const geometry = buildGmGeometry(dimensions, dimensions.shape, control, seed,
-      Math.floor(detail() * 0x1_0000_0000), Math.floor(detail() * 0x1_0000_0000), 1)
+      Math.floor(detail() * 0x1_0000_0000), Math.floor(detail() * 0x1_0000_0000), 1, 'rolled')
     const dry = geometry.tiles.map((tile) => tile.terrain === 'water' ? { terrain: 'wall' as const } : tile)
     const layout = judgeGmEnvironment(dimensions, dry, control.environment)
     if (layout.connected && layout.obstacles) return { ...dimensions, tokens: geometry.tokens }
   }
   const clear = { ...control, obstacles: 'none' as const, terrainDensity: 'none' as const }
-  const geometry = buildGmGeometry(dimensions, dimensions.shape, clear, seed, seed, seed, 1)
+  const geometry = buildGmGeometry(dimensions, dimensions.shape, clear, seed, seed, seed, 1, 'rolled')
   if (judgeGmEnvironment(dimensions, geometry.tiles, control.environment).connected) return { ...dimensions, tokens: geometry.tokens }
-  const fallback = buildGmGeometry(dimensions, 'rectangle', clear, seed, seed, seed, 1)
+  const fallback = buildGmGeometry(dimensions, 'rectangle', clear, seed, seed, seed, 1, 'rolled')
   return { ...dimensions, tokens: fallback.tokens }
 }
 

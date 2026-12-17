@@ -1,5 +1,6 @@
 import type { Plan } from './gm-environment-builder'
 import { location, site } from './gm-architecture'
+import { fortress } from './gm-courts'
 
 function dungeon(p: Plan) {
   const { w, h, m, axis, range, hall, vertical, horizontal, place, flank, full, shape, protect, ground } = site(p)
@@ -187,7 +188,7 @@ function cemetery(p: Plan) {
   region((x, y) => Math.abs(y - path) < 2 || (x >= lane && x < lane + 3), 'cobblestone', undefined)
 }
 
-export function remains(p: Plan, type: 'keep' | 'arcane' | 'continental') {
+export function remains(p: Plan, type: 'arcane' | 'continental') {
   const { w, h, axis, m, range, place, detail, worn, full, shape, columns, region, door, protect } = site(p)
   const crack = range(3, 6)
   const side = shape() < 0.5
@@ -196,13 +197,14 @@ export function remains(p: Plan, type: 'keep' | 'arcane' | 'continental') {
   const front = range(h - 5, h - 2)
   const gate = axis + (type === 'continental' ? (side ? -3 : 1) : -1)
   door(gate, front, 2)
-  for (const x of [gate - 1, gate + 2]) place('broken', x, front)
+  place('breachWall',gate-3,front)
+  place('footing',gate+2,front,'solid',true)
   protect(gate, front - 2, 2, 4)
   for (const x of [1, w - 2]) {
-    for (let y = 1; y < front; y++) if ((y + crack) % 7 > 1 && detail() > (worn ? 0.45 : 0.2)) place('broken', x, y)
+    for (let y = 2; y < front; y+=range(2,4)) if ((y + crack) % 7 > 1) place('snappedPillar', x, y)
     const limit = x === 1 ? gate - 2 : w - gate - 4
-    for (let i = 1; i <= limit; i++)
-      if (i < offset || !worn) place(i === 1 ? 'pillar' : 'broken', x === 1 ? x + i : x - i, front)
+    for (let i = 1; i <= limit-2; i+=3)
+      if (i < offset || !worn) place(i === 1 ? 'towerRuin' : 'footing', x === 1 ? x + i : x - i-2, front-Number(i===1))
   }
   if (type === 'arcane') {
     place('monolith', axis - 1, 1)
@@ -210,26 +212,22 @@ export function remains(p: Plan, type: 'keep' | 'arcane' | 'continental') {
       place('monolith', x, range(1, 3))
       place('crystal', x, 6)
     }
-    for (const dir of [-1, 1]) for (let i = 0; i < 4; i++) place('pillar', axis + dir * (5 - i), m + i)
+    for (const dir of [-1, 1]) for (let i = 0; i < 4; i+=2) place(i?'snappedPillar':'starPost', axis + dir * (5 - i), m + i)
+    place('brokenDial',axis-2,m-2,'free')
     region((x, y) => Math.abs(Math.hypot((x - axis) * 0.85, y - m) - 4) < 1.15, 'stone', undefined)
-  } else if (type === 'continental') {
+  } else {
     place('colossus', altar, 1)
     place('sevenRing', axis - 1, 1)
-    place('altar', axis - 1, 4)
+    place('altar',axis-1,2)
+    place('courtSteps', axis - 1, 4,'free')
     columns(5, front - 1, offset, 3)
     place('ivyArch', side ? w - 5 : 2, 3)
     place('monolith', side ? w - 6 : 3, m)
-  } else {
-    place('ivyArch', axis - 1, 1)
-    place('statue', altar, 2)
-    for (let i = 2; i < w - 2; i += 2) if (i < axis - 2 || i > axis + 1) place('rampart', i, 1)
-    columns(4, front - 1, offset, range(3, 4))
-    if (!worn) place('sarcophagus', altar, m)
   }
   for (const x of [2, w - 4]) {
-    for (let y = 4; y < h - 1; y += 2) {
+    for (let y = 4; y < h - 1; y += range(2,4)) {
       if (full()) place(detail() < 0.6 ? 'rubble' : 'bush', x, y, 'difficult')
-      if (full()) place('broken', x + 1, y)
+      if (full()) place('fallenPillar', x + 1, y)
     }
     if (type === 'continental') place('oak', x, 0)
   }
@@ -244,7 +242,7 @@ export function remains(p: Plan, type: 'keep' | 'arcane' | 'continental') {
 export const settlementRecipes = {
   dungeon: location(['Masmorra', 'Dungeon'], 'stone', 'underground', ['cellBars', 'sarcophagus'], dungeon, [22, 16]),
   ruinedKeep: location(['Fortaleza em ruínas', 'Ruined keep'], 'grass', 'outdoor', ['ivyArch', 'statue'], (p) =>
-    remains(p, 'keep'),
+    fortress(p, p.condition!=='occupied'),
   ),
   village: location(['Aldeia', 'Village'], 'grass', 'outdoor', ['cottage', 'well'], village, [22, 17]),
   cemetery: location(['Cemitério', 'Cemetery'], 'grass', 'outdoor', ['crypt', 'ironFence', 'statue'], cemetery),

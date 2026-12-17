@@ -10,9 +10,10 @@ import { coversFigure, sceneDepth } from './gm-environment'
 import { GmMaterialEdges, GmMasonry, masonryLayout, wallWindows } from './GmMasonry'
 import { GmSceneryArt } from './GmSceneryArt'
 import { furnishing } from './gm-furnishing'
+import { bodyContact, materialField } from './gm-contact'
 
 type Piece = Parameters<typeof masonryLayout>[0][number] &
-  Pick<GmToken, 'mirrored' | 'facing'> & { remains?: string; sprite?: { id: string } | { portrait: unknown } }
+  Pick<GmToken, 'mirrored' | 'facing' | 'movementMode'> & { remains?: string; sprite?: { id: string } | { portrait: unknown } }
 export const scenePitch = (diorama: boolean) => (diorama ? 0.58 : 1)
 
 // In floor units, before pitch and zoom. This also handles legacy rectangles
@@ -64,7 +65,7 @@ export function useSceneArt(
 ) {
   return useMemo(() => {
     const pitch = scenePitch(diorama)
-    const masonry = masonryLayout(hex ? [] : tokens, moving, stoneWalls)
+    const masonry = masonryLayout(hex ? [] : tokens, moving, stoneWalls, !!surface)
     const positioned = tokens.map((t) => ({ ...t, ...moving?.get(t.id) }))
     const fallen = new Set(positioned.filter(t => t.remains).map(t => t.id))
     const profileOf = (t: Piece) => fallen.has(t.id) ? undefined : (t.sprite && 'id' in t.sprite ? t.sprite.id : profiles?.get(t.id))
@@ -96,6 +97,8 @@ export function useSceneArt(
       })
     }
     const actors = diorama ? positioned.filter((t) => t.kind !== 'object') : []
+    const terrain=materialField(positioned,surface,ground?.at)
+    const bodies=new Map(actors.map(a=>[a.id,hex||a.remains?undefined:bodyContact(a,profileOf(a),terrain,ground)]))
     const focus = actors.flatMap((t) => {
       const shift = ground?.base(t, t) ?? 0
       return gmFootprintCells(t).map((p) => ({ ...p, y: p.y - shift }))
@@ -197,7 +200,7 @@ export function useSceneArt(
           faded={faded}
         />
       ) : null
-      return { prop, structure, variant, drawing, anchor, depth, obscured }
+      return { prop, structure, variant, drawing, anchor, depth, obscured, contact:sprite?bodies.get(id):undefined }
     }
     function floor(columns: number, rows: number, extended = false) {
       return (
@@ -219,6 +222,6 @@ export function useSceneArt(
       for (const t of furniture)
         if (variants.get(t.id)?.clutter)
           panes.push({ id: t.id, x: t.x + (t.width ?? 1) * 0.65, y: t.y + (t.height ?? 1) - 0.35, fixture: 'lantern' })
-    return { actors, clearance, gutter, piece, floor, contacts, panes }
+    return { actors, clearance, gutter, piece, floor, contacts, panes, bodies }
   }, [tokens, hex, diorama, surface, moving, profiles, columns, ground, stoneWalls])
 }

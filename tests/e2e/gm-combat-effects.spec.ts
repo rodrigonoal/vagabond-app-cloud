@@ -4,6 +4,8 @@ import { presentationFixture } from '../fixtures/gm-presentation'
 import { selectChoice } from './selection'
 import { enableGmAccount } from './account-navigation'
 
+if (process.env.GM_RECORD) test.use({ video:'on' })
+
 test('keeps confirmed remains and sends only transient public impacts', async ({ context, page }, info) => {
   test.setTimeout(100000)
   await enableGmAccount(context)
@@ -60,6 +62,8 @@ test('keeps confirmed remains and sends only transient public impacts', async ({
   await picker.getByRole('checkbox',{name:/wolf4/}).check()
   await picker.getByRole('checkbox',{name:/skeleton5/}).check()
   const send = picker.getByRole('button',{name:'Exibir efeito'})
+  const tempo=Number(process.env.GM_TEMPO)||1
+  if(process.env.GM_TEMPO)await player.evaluate(value => document.documentElement.style.setProperty('--gm-tempo',String(value)),tempo)
   const result = picker.getByLabel('Resultado')
   await player.evaluate(() => {
     const log: string[] = []
@@ -74,8 +78,10 @@ test('keeps confirmed remains and sends only transient public impacts', async ({
   })
   if (process.env.COMBAT_REVIEW) await player.addStyleTag({ content:
     '.gm-impact,.gm-impact::before,.gm-impact::after {animation-play-state:paused!important;animation-delay:-104ms!important}' })
-  for (const [index,type] of ['slash','blunt','pierce','fire','acid','shock','cold','poison','magic'].entries()) {
-    const outcome = ['damage','miss','resist','weak','immune','absorb'][index%6]
+  const hits=['slash','blunt','pierce','fire','acid','shock','cold','poison','magic']
+  const outcomes=['damage','miss','resist','weak','immune','absorb']
+  for (const [index,type] of (process.env.GM_RECORD?[...hits,...outcomes.map(()=>'magic')]:hits).entries()) {
+    const outcome = process.env.GM_RECORD ? (index<hits.length?'damage':outcomes[index-hits.length]) : outcomes[index%6]
     await picker.getByLabel('Tipo de dano').selectOption(type)
     await result.selectOption(outcome)
     const capture = process.env.COMBAT_REVIEW && player.waitForSelector('.gm-impact[data-hit='+type+']')
@@ -87,6 +93,7 @@ test('keeps confirmed remains and sends only transient public impacts', async ({
       })
     await send.click()
     if (capture) await capture
+    if(process.env.GM_RECORD)await player.waitForTimeout(1040*tempo)
     await expect(player.locator('body')).toHaveAttribute('data-events', new RegExp(type+'/'+outcome+'/12 '+type+'/'+outcome+'/13'))
   }
   await expect(map.locator('.gm-impact')).toHaveCount(0)

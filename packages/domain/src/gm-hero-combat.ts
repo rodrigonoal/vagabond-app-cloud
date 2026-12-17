@@ -7,7 +7,7 @@ import { spellById } from './abilities'
 import type { Character } from './character'
 import { isMusicalInstrument, itemById, preferredAttackSkill } from './gear'
 import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
-import type { DamageBase } from '@vagabond/rulebook/magic'
+
 import type { GmDruidDamageType } from './gm-druid'
 import type { GmCondition, GmMovementMode } from './gm-table'
 import { currentResources } from './sheet-tracking'
@@ -19,14 +19,8 @@ import type { DraconicElement } from '@vagabond/rulebook/draconic'
 import { situationalSaveReminders } from './save-reminders'
 import { holyDiverSaves } from './class-modifiers'
 
-const gmDamageType: Record<DamageBase, GmDruidDamageType> = {
-  Ácido: 'acid', Choque: 'shock', Contusão: 'blunt', Fogo: 'fire', Frio: 'cold', Magia: 'magic', Veneno: 'poison',
-}
-
-export function gmSpellDamageType(spellId: string | undefined) {
-  const damage = spellId && spellById.get(spellId)?.damageBase
-  return damage ? gmDamageType[damage] : undefined
-}
+import { gmDamageType, weaponMagic, type WeaponMagic } from './weapon-magic'
+export { gmSpellDamageType } from './weapon-magic'
 
 // Snapshots include both display names, even on desks saved before damage type suggestions.
 // These are editable defaults. An explicit type from the action or spell takes precedence.
@@ -86,7 +80,9 @@ export type GmHeroCombat = {
   classId?: string
   castCheck?: GmCastCheck
   castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
-  attacks: { names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
+  weaponMagic?: WeaponMagic[]
+  released?: string[]
+  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cone?: true; ranged?: boolean; damage: string;
     defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
@@ -117,7 +113,7 @@ export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
   const attacks: GmHeroCombat['attacks'] = gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes, mechanics }) => {
     const equipment = gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
     const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
-    return { names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
+    return { ...(includeKeys && equipment && {weapon:id}), names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
       piercing: mechanics.damage.armorIgnored, metal: notes.some(n => n.id === 'silver' || n.id === 'blessed-weapon') ? 'silver' : equipment?.line.metal?.id,
       relic: !!equipment?.line.item.relic || notes.some(n=>n.id==='weapon-bonus'), bonus: printedDamageRoll(damage)?.bonus, thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
@@ -166,7 +162,8 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     saveNotes.push([`${entry.name} · ${text[0]}`, `${entry.original} · ${text[1]}`])
   }
   const focus = sheet.gear.castingEquipment?.focus?.item
-  return { castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
+  const magic = weaponMagic(sheet,tracking)
+  return { ...(magic.length&&{weaponMagic:magic}), castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
     spellBonus: sheet.gear.relicSpellDamage, instrument: !!focus && isMusicalInstrument(focus),
     handsReady: sheet.gear.castingEquipment?.ready !== false, sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, ...(heldLights.length&&{heldLights}), modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,

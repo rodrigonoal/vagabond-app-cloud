@@ -730,8 +730,11 @@ function sleeve(tile: Tile, fabric: number[]) {
   return { back, fingers }
 }
 const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(n, max)))
-export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>, angled: Tile[]) {
-  const upright = [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...birds.lights]
+export function uprightEquipment(plates: Tile[], extras: Tile[], gestures: Tile[], lights: Tile[]) {
+  return [...plates, ...extras, gestures[25], gestures[27], ...gestures.slice(28, 36), ...lights]
+}
+export const singleSlot = (item: Prop) => singles[item]?.[0]
+export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typeof harpyWardrobe>, angled: Tile[]) {
   const lightTiles = exposeLights(birds.lights)
   const angledLights = exposeLights([angled[0]])
   const pinions = gestures.length
@@ -823,7 +826,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       const close = hand(index, point, true)
       if (wingPass === 'primaries') return
       b.layer?.('equipment')
-      draw(tile, x, y, w, h, 0, 0, 0)
+      draw(tile, x, y, w, h, 0, 0, 0, false, undefined, b.weapon && { item, right: true })
       b.grips?.([point])
       if (item !== 'shield') close()
       return
@@ -845,7 +848,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
         closeNear = hand(front, a, true)
       if (wingPass === 'primaries') return
       b.layer?.('equipment')
-      draw(tile, x, y, w, h, 0, 0, 0)
+      draw(tile, x, y, w, h, 0, 0, 0, false, undefined, b.weapon && { item: pair, right: true, braced: true })
       b.grips?.([a, z])
       closeFar()
       closeNear()
@@ -928,7 +931,7 @@ export function wardrobe(plates: Tile[], extras: Tile[], gestures: Tile[], birds
       b.layer?.('equipment')
       const paint = light && lightPaint ? lightPaint : draw
       const luminous = source !== undefined && b.luminous ? { source, mask: lights.mask[plate] } : undefined
-      paint(tile, x, y, w, h, 0, 0, 0, reverse, undefined, luminous)
+      paint(tile, x, y, w, h, 0, 0, 0, reverse, undefined, luminous ?? (!light && b.weapon ? { item, right } : undefined))
       if (source !== undefined) {
         const [cx, cy] = lightPixel[outward ? 'angled' : item === 'torch' ? 'torch' : 'lantern']
         const uLight = cx / tile[0].length

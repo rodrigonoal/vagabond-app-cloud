@@ -2,18 +2,27 @@ import type { LitHands } from '@vagabond/domain/gm-lights'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { emissionFilter, lightSurface, paintMask, type HandSurface } from './light-surface'
 import { nativeSize } from './miniature'
-import { lazy, Suspense, memo, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, memo, useLayoutEffect, useRef, useState } from 'react'
 import type { Portrait } from '@vagabond/domain/sprite'
 import { fitCharacter } from './map-fit'
 import { drawSample, type Sample } from './sample-fit'
 import { pixels, portraitHeight } from './pixels'
 import { adventurer } from './adventurer'
+import {
+  canGlow,
+  paintWeapon,
+  traceWeapons,
+  weaponGlow,
+  type Imbuements,
+  type WeaponHand,
+} from './weapon-light'
 import './sprites.css'
 
 const CreatureSprite = lazy(() => import('./CreatureSprite'))
 
 export const Sprite = memo(function Sprite({
   portrait,
+  imbuements,
   handLight,
   surface,
   litHands,
@@ -27,6 +36,7 @@ export const Sprite = memo(function Sprite({
   handLight?: import('@vagabond/domain/gm-lights').HandLight
   litHands?: LitHands
   portrait?: Portrait
+  imbuements?: Imbuements
   id?: string
   facing?: GmFacing
   variant?: number
@@ -36,6 +46,7 @@ export const Sprite = memo(function Sprite({
   if (portrait)
     return (
       <HeroSprite
+        imbuements={imbuements}
         surface={surface}
         litHands={litHands}
         handLight={handLight}
@@ -53,6 +64,7 @@ export const Sprite = memo(function Sprite({
 
 function HeroSprite({
   portrait,
+  imbuements,
   sample,
   east,
   litHands,
@@ -63,30 +75,88 @@ function HeroSprite({
   litHands?: LitHands
   handLight?: import('@vagabond/domain/gm-lights').HandLight
   portrait: Portrait
+  imbuements?: Imbuements
   sample?: Sample
   east: boolean
 }) {
-  const masks = useRef(new Map<number, HTMLCanvasElement>())
+  const [released,setReleased]=useState<Partial<Record<WeaponHand,import('@vagabond/domain/sprite').Prop>>>({})
+  const masks = useRef(new Map<number | string, HTMLCanvasElement>())
   const size = nativeSize(portrait)
   const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(()=>{
+    const marker=ref.current?.closest('.gm-marker')
+    if(!marker)return
+    const hide=(event:Event)=>{
+      const {hand,prop,duration}=(event as CustomEvent<{hand:WeaponHand;prop:import('@vagabond/domain/sprite').Prop;duration:number}>).detail
+      setReleased(old=>({...old,[hand]:prop}))
+      window.setTimeout(()=>setReleased(old=>({...old,[hand]:undefined})),duration)
+    }
+    marker.addEventListener('gm-release',hide)
+    return ()=>marker.removeEventListener('gm-release',hide)
+  },[])
+  for(const hand of ['left','right'] as const)if(released[hand]&&released[hand]===portrait[hand]){
+    portrait={...portrait,[hand]:undefined,both:false}
+  }
+  const left =
+    !sample && imbuements?.left && canGlow(portrait.left) && !portrait.both ? imbuements.left : undefined
+  const right = !sample && imbuements?.right && canGlow(portrait.right) ? imbuements.right : undefined
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
+    ctx.canvas.dataset.mirrored = String(east)
     if (sample) return drawSample(ctx, portrait, sample)
-    const brush = pixels(ctx)
-    adventurer({ ...brush, handLight, litHands }, portrait)
+    const brush = { ...pixels(ctx), handLight, litHands }
+    const trace = left || right ? traceWeapons(brush, size, east, { left, right }) : undefined
+    adventurer(trace?.brush ?? brush, portrait)
     const bounds = brush.finish(east)
-    if (surface) {
+    if (surface || trace) {
       const image = ctx.getImageData(0, 0, size, portraitHeight)
-      lightSurface(image, surface)
-      ctx.putImageData(image, 0, 0)
-      for (const { index } of surface.sources) {
-        const mask = masks.current.get(index)?.getContext('2d')
-        if (mask) paintMask(mask, image, surface.mask, index)
+      if (surface) lightSurface(image, surface)
+      if (trace) {
+        const token = Number(ctx.canvas.closest<HTMLElement>('.gm-marker')?.dataset.token) || 0
+        for (const hand of ['left', 'right'] as const) {
+          const element = hand === 'left' ? left : right
+          const mask = masks.current.get(hand)?.getContext('2d')
+          const glint = masks.current.get(hand + '-glint')?.getContext('2d')
+          if (!element || !mask || !glint) continue
+          const delay = -((token * 1.71 + (hand === 'left' ? 1.27 : 0)) % 3.8) + 's'
+          mask.canvas.style.animationDelay = glint.canvas.style.animationDelay = delay
+          paintWeapon(trace, image, hand, element, mask, glint)
+        }
       }
+      ctx.putImageData(image, 0, 0)
+      if (surface)
+        for (const { index } of surface.sources) {
+          const mask = masks.current.get(index)?.getContext('2d')
+          if (mask) paintMask(mask, image, surface.mask, index)
+        }
     }
     if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas, bounds)
-  }, [portrait, sample, east, litHands, handLight, size, surface])
+  }, [portrait, sample, east, litHands, handLight, size, surface, left, right])
+  const weapon = (hand: WeaponHand, element: Imbuements[WeaponHand]) =>
+    element &&
+    [false, true].map((spark) => {
+      const key = hand + (spark ? '-glint' : '')
+      return (
+        <canvas
+          key={key}
+          aria-hidden="true"
+          width={size}
+          height={portraitHeight}
+          ref={(node) => {
+            if (node) masks.current.set(key, node)
+            else masks.current.delete(key)
+          }}
+          className="gm-hand-emission gm-weapon-light"
+          data-imbued-hand={spark ? undefined : hand}
+          data-weapon-glint={spark ? hand : undefined}
+          data-element={element}
+          style={{
+            filter: emissionFilter(!!surface?.soft, weaponGlow(element) + (spark ? 'e6' : 'bd'), spark),
+          }}
+        />
+      )
+    })
   return (
     <>
       <canvas
@@ -98,6 +168,8 @@ function HeroSprite({
         data-flight={(!sample && size > 96) || undefined}
         className="pixel-sprite"
       />
+      {weapon('left', left)}
+      {weapon('right', right)}
       {surface?.sources.map(({ index, lantern, cold }) => (
         <canvas
           key={index}

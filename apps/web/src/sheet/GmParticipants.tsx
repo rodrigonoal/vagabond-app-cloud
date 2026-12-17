@@ -1,3 +1,4 @@
+import { handMagic } from '@vagabond/domain/weapon-magic'
 import { legacyIdentity } from '@vagabond/domain/appearance'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
@@ -418,7 +419,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     </button>
     return <div key={hero.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} /> : <Sprite portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />}
+        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} /> : <Sprite imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />}
           name={heroLabel(hero, heroes)} subtitle={identity} status={<>
             <GmPresence placed={placed} onSelect={tactical ? () => place({ type: 'hero', id: hero.id }) : undefined} />
             {tactical && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}
@@ -535,7 +536,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
         <div className="gm-roster-card-heading">
           <button className="gm-enemy-title" type="button" aria-label={label} onClick={() => select(hero.id)}
             aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
-            {integrated ? form ? <Sprite id={form.profileId} /> : <Sprite portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />
+            {integrated ? form ? <Sprite id={form.profileId} /> : <Sprite imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />
               : <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />}
             <span>{label}
               {integrated && <GmRosterStatus hp={hero.hp} maxHp={hero.maxHp} conditions={gmFormConditions(hero.conditions, form)}

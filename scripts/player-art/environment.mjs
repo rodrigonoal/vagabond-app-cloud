@@ -91,6 +91,12 @@ function objects(sheet, columns, entries) {
     // green material in the original illustration before edge averaging.
     material(i, _x, _y, r, g, b) {
       if (r < 48 && g < 46 && b < 74) return keys[0]
+      if ((sheet==='oldstone'||sheet==='observatory') && b>=r && b>g && b-r<51 && b-g<50)
+        return keys[b<80 ? 1 : b<106 ? 2 : b<141 ? 21 : b<177 ? 22 : b<204 ? 23 : 24]
+      // Separate the warm crest from the slate ramp before nearest-colour
+      // matching. The lavender midtone otherwise breaks into magenta specks.
+      if ((sheet === 'karst' || (sheet === 'underprints' && [1,4,5].includes(i)) || (sheet === 'fractures' && (i === 0 || i === 5))) && b > g && b + 39 >= r)
+        return keys[b < 72 ? 1 : b < 98 ? 2 : b < 137 ? 21 : b < 170 ? 22 : 23]
       // Keep the violet stone shadows in the same blue-grey ramp as the original keep.
       if ((sheet === 'lanternhouse' || sheet === 'brineworks' || sheet === 'returns') && b > r && b > g && b < 227 && r > g && b-r < 64)
         return keys[b < 79 ? 1 : b < 103 ? 2 : b < 139 ? 21 : b < 184 ? 22 : 23]
@@ -279,6 +285,31 @@ objects('clipper',3,[
   ['mainmast',188], ['foremast',156], ['helm',70],
   ['hatch',72], ['stairs',74], ['gunwale',90],
   ['hull',96], ['prow',115], ['stern',128],
+])
+surfaces('fieldwork', ['oldSetts','pasture','heartwood','clay'], 2)
+objects('underprints', 3, [
+  ['oldRoots', 76], ['crackedSetts', 74], ['ivyBed', 74],
+  ['trampled', 68], ['stoneChips', 64], ['cinders', 72],
+  ['snowSkirt', 71], ['wornBoards', 84], ['seepage', 74],
+])
+objects('fractures', 2, [
+  ['cutRock', 128], ['cutSand', 128], ['cutEarth', 128],
+  ['cutTimber', 128], ['cutIce', 128], ['cutStone', 128],
+])
+objects('oldstone',3,[
+  ['watchtower',155], ['breachTower',155], ['towerRuin',148],
+  ['curtainWall',152], ['breachWall',152], ['footing',136],
+  ['snappedPillar',98], ['fallenPillar',127], ['bluePillar',110],
+])
+objects('observatory',3,[
+  ['starApse',162], ['courtSteps',150], ['starPost',117],
+  ['compassDial',163], ['brokenDial',178], ['moonDial',108],
+  ['yardarm',156], ['cabin',156], ['casks',104],
+])
+objects('karst',3,[
+  ['basalt',148], ['overhang',148], ['lode',148],
+  ['rockLip',142], ['fault',120], ['spires',78],
+  ['mossSlab',118], ['dripstone',110], ['talus',106],
 ])
 objects('glacier',3,[
   ['glacier',122], ['grotto',120], ['serac',118],

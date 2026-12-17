@@ -1,6 +1,6 @@
 import { deriveCharacter } from '@vagabond/domain/character'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
-import { gmHeroCombat } from '@vagabond/domain/gm-hero-combat'
+import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { gmHeroAppearance } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
 import { currentResources, reconcileSheetConditions, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
@@ -45,7 +45,8 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
   const tracking = choices.tracking
   const { hp, maxHp, mana, maxMana } = currentResources(sheet, tracking)
   const { armor, speed, saves } = trackedStatistics(sheet, tracking)
-  const combat = gmHeroCombat(sheet, tracking)
+  const { combat } = gmSharedSheetContext(sheet, tracking, choices)
+  if(suppressMagic)delete combat.weaponMagic
   const protection = effects.flatMap(({ name, immunities }) => suppressMagic && (name === 'cure' || name === 'hymn') ? [] : immunities ?? [])
   const immunities = [...new Set([...combat.immunities ?? [], ...protection, ...(suppressMagic ? [] : focus)])]
   const conditions = sheetConditionEffects(sheet, tracking).active

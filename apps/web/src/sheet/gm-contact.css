@@ -1,0 +1,121 @@
+.gm-disturbance {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  translate: -50% -50%;
+  width: calc(var(--gm-cell) * 0.67);
+  height: calc(var(--gm-cell) * 0.19);
+  background:
+    radial-gradient(ellipse 17% 36% at 27% 32%, #46517499, transparent),
+    radial-gradient(ellipse 19% 34% at 72% 66%, #465174aa, transparent);
+}
+.gm-disturbance[data-material='grass'] {
+  background: #91b847;
+  clip-path: polygon(0 10%, 38% 89%, 40% 4%, 58% 72%, 100% 11%, 73% 100%, 24% 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gm-grid[data-diorama] .gm-marker[data-airborne] > :is(canvas.pixel-sprite, .gm-hand-emission) {
+    animation: gm-hover var(--gm-hover, 3.35s) ease-in-out infinite;
+    animation-delay: var(--gm-phase, 0s);
+  }
+  @keyframes gm-hover {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 calc(var(--gm-cell) * -0.045);
+    }
+  }
+}
+.gm-disturbance[data-material='water'] {
+  border-radius: 50%;
+  border-block: 1px solid #c9fcff;
+  box-shadow: inset 0 1px #244b7061;
+  background: none;
+}
+.gm-grid[data-diorama] .gm-marker[data-receiver] > :is(canvas.pixel-sprite, .gm-hand-emission) {
+  translate: 0 var(--gm-sink);
+}
+.gm-grid[data-diorama] .gm-marker[data-immersed] > :is(canvas.pixel-sprite, .gm-hand-emission) {
+  clip-path: inset(0 0 calc(var(--ink-margin, 3%) + var(--gm-sink)) 0);
+}
+/* Compact swimmers have a half-height projected cell. Register the bottom
+   of the cropped ink at its waterline, even in the last row of a pool. */
+.gm-grid[data-grid='square'][data-diorama][data-dense]
+  button.gm-marker[data-receiver='water'][data-immersed]:not([data-centered])
+  > canvas.pixel-sprite[data-waterline] {
+  top: 91%;
+  transform: translate(var(--fit-x, -50%), calc(-100% + var(--ink-margin, 0%)));
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-receiver='water']:has(> canvas.pixel-sprite)::before {
+  opacity: 0.16;
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-airborne]:has(> canvas.pixel-sprite)::before {
+  opacity: 0.28;
+  width: 52%;
+  height: calc(var(--gm-cell) * 0.17);
+}
+.gm-grid[data-diorama] .gm-marker[data-receiver='hollow'] > :is(canvas.pixel-sprite, .gm-hand-emission) {
+  clip-path: inset(0 0 calc(var(--ink-margin, 3%) + var(--gm-lip)) 0);
+}
+.gm-grid[data-diorama][data-dense] button.gm-marker[data-receiver='hollow']:has(> canvas.pixel-sprite)::before {
+  translate: 0 calc(-1 * var(--gm-lip));
+  opacity: 0.35;
+}
+.gm-contact {
+  position: absolute;
+  z-index: var(--scene-depth);
+  pointer-events: none;
+  left: var(--gm-anchor-x, 50%);
+  top: calc(var(--gm-anchor-y, 91%) + var(--contact-offset, 0px));
+  transform: translate(-50%, -50%);
+  width: min(94%, calc(var(--gm-cell) * 1.56));
+  height: calc(var(--gm-cell) * 0.16);
+}
+.gm-contact canvas {
+  position: absolute;
+  width: 100%;
+  height: calc(var(--gm-cell) * 0.21);
+  left: 0;
+  top: 50%;
+  opacity: var(--gm-reflect);
+  image-rendering: pixelated;
+}
+.gm-marker[data-immersed] .gm-contact::after {
+  content: '';
+  position: absolute;
+  inset: 12% 9% 10%;
+  background: #e2effd;
+  clip-path: polygon(0 58%, 13% 35%, 22% 43%, 30% 18%, 41% 38%, 66% 33%, 73% 10%, 83% 24%, 100% 65%, 62% 79%, 21% 71%);
+}
+.gm-marker[data-receiver='mud'] .gm-contact::after {
+  background: #916b58;
+}
+.gm-marker[data-receiver='water'][data-immersed] .gm-contact::after {
+  inset: -10% 3% -8%;
+  background:
+    radial-gradient(ellipse closest-side, #3e849547 49%, #bcecea 54% 66%, transparent 69%),
+    radial-gradient(ellipse closest-side, transparent 79%, #acf0ed99 82% 89%, transparent 94%);
+  clip-path: polygon(
+    0 0,
+    18% 0,
+    18% 36%,
+    80% 36%,
+    80% 0,
+    100% 0,
+    100% 100%,
+    65% 100%,
+    65% 84%,
+    42% 84%,
+    42% 100%,
+    0 100%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gm-grid[data-diorama] .gm-marker > :is(canvas.pixel-sprite, .gm-hand-emission) {
+    transition:
+      translate 0.12s ease-out,
+      clip-path 0.12s ease-out;
+  }
+}

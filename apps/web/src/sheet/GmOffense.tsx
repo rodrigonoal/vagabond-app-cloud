@@ -221,6 +221,10 @@ export function GmOffense({
             Mana {hero?.mana ?? '—'} → {(hero?.mana ?? 0) - review.cost}
           </strong>
         )}
+        {review?.release && <span>{review.release.hand==='left'?t('Mão esquerda','Left hand'):t('Mão direita','Right hand')}
+          {review.release.recall==='automatic'?t(' · Retorna',' · Returns'):review.release.recall==='willed'?
+            <label><input type="checkbox" checked={!!s.recall} onChange={e=>set({recall:e.target.checked})}/>{t('Chamar de volta','Recall')}</label>:
+            t(' · Solta mesmo se errar',' · Released even on a miss')}</span>}
         {!spell && review?.weapon && <span>{review.weapon.damage}</span>}
       </div>
       {spell && (

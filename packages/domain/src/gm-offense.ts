@@ -1,3 +1,4 @@
+import { heldThrow, releaseWeapon } from './gm-equipment'
 import { resolveEnemyDeath } from './gm-remains'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { spellById } from './abilities'
@@ -50,6 +51,7 @@ export type StrikeTarget = GmLink &
   }
 export type StrikePart = { type: DamageKind; raw?: number; weak?: number; dice?: number }
 export type Strike = Report & {
+  recall?: boolean
   actor: GmLink
   action: GmTacticalAction
   targets: StrikeTarget[]
@@ -235,6 +237,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const spell = spellOf(action)
   const checks = combat?.spellCasting?.find((entry) => entry.id === spell)?.checks
   const weapon = combat?.attacks[Number(attackIndex(action.id))]
+  if(action.weapon && action.weapon!==weapon?.weapon)return
+  const release = hero && action.id.startsWith('throw-') ? heldThrow(hero,Number(attackIndex(action.id))) : undefined
+  if(action.weapon && action.id.startsWith('throw-')&&!release)return
   const magic = !!spell || action.kind === 'cast'
   const restore = isRestoration(spell)
   const effect = !!spell && strike.mode !== 'damage'
@@ -594,7 +599,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     deals,
     restore,
     rules,
-    weapon,
+    weapon, release,
     checks,
     spell,
     source,
@@ -641,12 +646,15 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
     if (previous) previous.targets.push(row.token.id)
     else effects.push({ attacker: review.source.id, targets: [row.token.id], damageType: row.type, result: row.result })
   }
+  const {release}=review
+  const returning=release?.recall==='automatic'||release?.recall==='willed'&&!!strike.recall
+  if(release&&effects.length)effects[0].flight={prop:release.prop,hand:release.hand,element:release.element,returning}
   const heroes = table.heroes.map((hero) => {
     const row = review.results.find((r) => r.target.type === 'hero' && r.target.id === hero.id)
     const next = row ? row.update(hero) : hero
     if (actor.type !== 'hero' || actor.id !== hero.id) return next
     return {
-      ...next,
+      ...(release&&!returning?releaseWeapon(next,release):next),
       ...(review.cost && { mana: hero.mana! - review.cost }),
       ...((review.recovered || (!row && review.tap)) && {
         hp: (row?.next ?? hero.hp! - review.tap) + review.recovered,

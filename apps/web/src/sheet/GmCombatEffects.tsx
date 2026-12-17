@@ -1,3 +1,4 @@
+import { spread, throwPlate, tempo, residue } from './gm-living'
 import { useState } from 'react'
 import { impactResults, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import type { PublicToken } from '@vagabond/domain/gm-presentation'
@@ -15,6 +16,27 @@ export const feedback = {
   weak: ['Fraqueza','Weakness'], immune: ['Imunidade','Immunity'], absorb: ['Absorção','Absorption'],
   contact: ['Sem dano confirmado','No confirmed damage'],
 } as const
+
+export function AreaControls({area,send,resolve,hidden,toggle}:{
+  area:import('@vagabond/domain/gm-table').GmAreaGeometry
+  send:(event:import('./gm-effect-field').AreaPlayback)=>void
+  resolve?:(event:import('./gm-effect-field').AreaPlayback)=>void
+  hidden:boolean;toggle:()=>void
+}) {
+  const t=useT()
+  const [type,choose]=useState<keyof typeof impacts>('fire')
+  const [wall,connect]=useState(false)
+  const event={area,type,wall:wall&&area.tool==='line'}
+  return <div className="gm-field-controls">
+    <select aria-label={t('Efeito visual','Visual effect')} value={type} onChange={e=>choose(e.target.value as keyof typeof impacts)}>
+      {Object.entries(impacts).map(([id,n])=><option key={id} value={id}>{t(n[0],n[1])}</option>)}
+    </select>
+    {area.tool==='line'&&<label><input type="checkbox" checked={wall} onChange={e=>connect(e.target.checked)}/>{t('Muralha','Wall')}</label>}
+    <button className="gm-button" type="button" onClick={toggle}>{hidden?t('Exibir área','Show area'):t('Ocultar área','Hide area')}</button>
+    <button className="gm-button" type="button" onClick={()=>send(event)}>{t('Reproduzir efeito','Play effect')}</button>
+    {resolve&&<button className="gm-button" type="button" onClick={()=>resolve(event)}>{t('Resolver efeito','Resolve effect')}</button>}
+  </div>
+}
 
 export function ManualImpact({ tokens, send }: { tokens: PublicToken[]; send: (event: CombatEffect) => void }) {
   const [open, setOpen] = useState(false)
@@ -59,18 +81,34 @@ function ImpactFields({ tokens, send }: { tokens: PublicToken[]; send: (event: C
   </>
 }
 
+const rhythm = {
+  slash: 460, blunt: 520, pierce: 410, fire: 810, acid: 870, shock: 660,
+  cold: 805, poison: 770, magic: 740, untyped: 485,
+} satisfies Record<CombatEffect['damageType'], number>
+
+export function impactDuration({damageType,result}: Pick<CombatEffect,'damageType'|'result'>) {
+  if(result==='absorb')return 915
+  if(result==='immune'||result==='resist')return 655
+  if(result==='miss')return 385
+  return rhythm[damageType]+(result==='weak'?85:0)
+}
+
 // Use the actual positioned sprite, including pitch, camera, support and elevation.
 // Batch geometry reads before writing. No animation state goes through the map.
 export function showImpact(event: CombatEffect, selector = '.gm-public-map') {
   const grid = document.querySelector<HTMLElement>(selector)
   if (!grid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if(event.field)spread(grid,event.field,event.damageType,event.attacker)
+  if(!event.targets.length)return
+  const factor=tempo(grid)
   const bounds = grid.getBoundingClientRect()
   const measure = (id: number) => {
     const marker = grid.querySelector<HTMLElement>('[data-token="' + id + '"]')
     if (!marker) return
-    const box = (marker.querySelector('.pixel-sprite') ?? marker).getBoundingClientRect()
-    return { x: box.left + box.width/2 - bounds.left, y: box.top + box.height/2 - bounds.top,
-      size: Math.max(16, Math.min(72, Math.max(box.width, box.height)*.58)) }
+    const pose = marker.querySelector<HTMLCanvasElement>('canvas.pixel-sprite:not([data-remains])')
+    const box = (pose ?? marker.querySelector('canvas[data-remains]') ?? marker).getBoundingClientRect()
+    return { marker, x: box.left + box.width/2 - bounds.left, y: box.top + box.height/2 - bounds.top,
+      size: Math.max(18, Math.min(88, Math.max(box.width, box.height)*.70)),material:marker.dataset.receiver }
   }
   const origin = measure(event.attacker)
   if (!origin) return
@@ -85,7 +123,15 @@ export function showImpact(event: CombatEffect, selector = '.gm-public-map') {
     element.dataset.result = event.result
     element.dataset.hit = event.damageType
     element.dataset.target = String(id)
-    element.dataset.ends = String(performance.now() + 370)
+    const duration=impactDuration(event)*factor
+    const delay=event.flight&&id===event.targets[0]?throwPlate(grid,event.flight,origin,target,event.result==='miss')
+      : event.delivery==='wave'?290*factor:event.delivery==='remote'?155*factor:0
+    if(event.result!=='miss')residue(grid,target,event.damageType,delay,event.delivery==='remote')
+    if(event.delivery)element.dataset.delivery=event.delivery
+    if(delay)element.style.setProperty('--arrival',delay+'ms')
+    element.style.setProperty('--duration',duration+'ms')
+    element.dataset.ends = String(performance.now() + delay + duration*.68)
+    if(target.material)element.dataset.medium=target.material
     element.dataset.attacker = String(event.attacker)
     element.style.left = x + 'px'
     element.style.top = y + 'px'
@@ -96,7 +142,7 @@ export function showImpact(event: CombatEffect, selector = '.gm-public-map') {
     element.style.setProperty('--incoming', angle + 'rad')
     element.style.setProperty('--direction', index === 0 || index === 2 ? angle + 'rad' : '0rad')
     layer.append(element)
-    window.setTimeout(() => element.remove(), 510)
+    window.setTimeout(() => element.remove(), duration+delay+38)
   }
   const updated = new Set(event.targets)
   grid.querySelectorAll<HTMLElement>('.gm-impact').forEach(previous => {

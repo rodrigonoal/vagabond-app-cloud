@@ -1,3 +1,4 @@
+import { handMagic, heldKey } from '@vagabond/domain/weapon-magic'
 import { useState } from 'react'
 import { itemById, isMusicalInstrument } from '@vagabond/domain/gear'
 import { handChoices, handIds } from '@vagabond/domain/gear-actions'
@@ -40,6 +41,7 @@ export function GmEquipment({
   const [kit, setKit] = useState(() => gmHeroKit(hero))
   const [add, setAdd] = useState('')
   const { gear, hands, sprite } = gmGearView(hero, kit)
+  const magic=hero.combat?.weaponMagic?.filter(m=>!kit.expired?.includes(m.weapon))
   const name = (key: string) => kit.items.find((row) => row.key === key)?.names[english ? 1 : 0] ?? key
   const include = () => {
     const item = itemById.get(add)
@@ -79,7 +81,7 @@ export function GmEquipment({
       }
     >
       <div className="gm-kit-intro">
-        <Sprite portrait={sprite} />
+        <Sprite imbuements={handMagic({weaponMagic:magic,loadout:kit.slots})} portrait={sprite} />
         <div>
           <strong>{hero.name}</strong>
           <p>
@@ -90,6 +92,11 @@ export function GmEquipment({
           </p>
         </div>
       </div>
+      {hero.combat?.weaponMagic?.filter(m=>m.spell).map(({weapon,spell})=><label key={weapon}>
+        <input type="checkbox" checked={!!kit.expired?.includes(weapon)} onChange={e=>setKit({...kit,expired:e.target.checked
+          ? [...kit.expired??[],weapon] : kit.expired?.filter(k=>k!==weapon)})}/>
+        {t('Encerrar imbuimento','End imbuement')} · {name(weapon.slice(0,weapon.lastIndexOf('-')))} #{weapon.split('-').at(-1)} · {spell}
+      </label>)}
       <div className="gm-kit-fields">
         {handIds.map((hand) => {
           const current = hands[hand]
@@ -112,6 +119,7 @@ export function GmEquipment({
                 {choices.map((c) => (
                   <option key={c.id} value={c.id}>
                     {name(c.line.key)}
+                    {hero.combat?.released?.includes(heldKey(c.id)!)?t(' · recuperar',' · recover'):''}
                     {c.kind === 'weapon' && c.line.carried > 1 ? ' #' + c.copy : ''}
                     {c.kind === 'focus'
                       ? t(' · foco', ' · focus')

@@ -1,4 +1,6 @@
-import { confirmedImpact, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
+import { effectField, hazardField, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
+import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
@@ -208,13 +210,13 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     previewArea: mapPreview?.scope === encounterScope ? mapPreview.area : undefined })
   // Only a local confirmation can enqueue an effect. Import, undo, cloud
   // hydration and re-opening a display never inspect past receipts.
-  const pendingImpact = useRef<{ committed: GmTable; effects: CombatEffect[] }>(undefined)
+  const pendingImpact = useRef<{ committed: GmTable; effects: StagedEffect[] }>(undefined)
   useEffect(() => {
     const pending = pendingImpact.current
     pendingImpact.current = undefined
     if (pending?.committed === table) pending.effects.forEach(presentation.send)
   }, [table, presentation.send])
-  const confirmStrike = (enemyId: number, draft: GmResolutionDraft, action: GmTacticalAction) => {
+  const confirmStrike = (enemyId: number, draft: GmResolutionDraft, action: GmTacticalAction, cue?:Cue) => {
     const committed = gmApplyResolution(table, session.id, encounter.id, enemyId, draft, action)
     if (committed === table) return
     const actor = encounter.enemies.find(enemy => enemy.id === enemyId)
@@ -223,10 +225,10 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     if (actor && source && target?.token) {
       const review = gmResolutionPreview(draft, action, actor, target)
       if (gmIsAttack(action) || review.rules.dealsHp || review.damage) {
-        pendingImpact.current = { committed, effects: [{
+        pendingImpact.current = { committed, effects: stageArea([{
           attacker: source.id, targets: [target.token.id], damageType: review.damageType ?? 'untyped',
           result: confirmedImpact(draft, review),
-        }] }
+        }],cue) }
       }
     }
     edit(current => current === table ? committed : gmApplyResolution(current, session.id, encounter.id, enemyId, draft, action),
@@ -712,10 +714,13 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
           return true
         }}
-        confirmResolution={confirmStrike} commitOffense={strike => {
+        audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined}
+        confirmResolution={confirmStrike} commitOffense={(strike,cue) => {
           const plan = planStrike(table, session.id, encounter, strike)
           if (!plan) return
-          pendingImpact.current = { committed: plan.next, effects: plan.effects }
+          const delivery=strike.delivery
+          if(strike.action.kind==='cast'&&(delivery==='touch'||delivery==='remote'))for(const e of plan.effects)e.delivery=delivery
+          pendingImpact.current = { committed: plan.next, effects: stageArea(plan.effects,cue,strike.parts[0]?.type) }
           edit(plan.apply, encounterScope, t('Resolução de Ação', 'Action resolution'))
         }}
         onViewChange={presentation.reportView} onCameraChange={presentation.reportCamera} shareActionArea={shareActionArea} shareMapPreview={shareMapPreview}
@@ -897,7 +902,7 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 
 function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
-  listShared, account, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm }: {
+  listShared, account, audience, playEffect, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm }: {
   round: number; nextRound: () => void
   emptyAction: ReactNode
   encounter: ReturnType<typeof currentGmEncounter>; heroes: GmHero[]; edit: EncounterEdit
@@ -906,8 +911,10 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   mapLibrary?: GmMapAsset[]; mapAssetInUse: (id: string) => boolean; renameMapAsset: (id: string, name: string) => void; deleteMapAsset: (id: string) => Promise<boolean>
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
   deleteHero: (id: number) => void; onMorale: () => void
-  commitOffense: (strike: Strike) => void
-  confirmResolution: (enemy: number, draft: GmResolutionDraft, action: GmTacticalAction) => void
+  audience?:import('@vagabond/domain/gm-presentation').GmPublicScene
+  playEffect?:(effect:StagedEffect)=>void
+  commitOffense: (strike: Strike,cue?:Cue) => void
+  confirmResolution: (enemy: number, draft: GmResolutionDraft, action: GmTacticalAction, cue?:Cue) => void
   onMoveHero: (id: number, neighborId: number) => void; sessionTools: ReactNode; listShared?: CampaignConnection['sharedHeroes']; onCameraChange?: (camera: GmPresentationCamera) => void
   onViewChange?: (view: GmVisualView) => void
   shareActionArea: (cells?: readonly GmPoint[]) => void
@@ -933,6 +940,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   const [showInspector, setShowInspector] = useState(false)
   const [inspectorView, setInspectorView] = useState<GmInspectorView>('tactical')
   const [targeting, setTargeting] = useState(false)
+  const hazard=useRef<AreaPlayback>(undefined)
   const mapSection = useRef<HTMLDivElement>(null)
   const mapControls = useRef<GmMapHandle>(null)
   const roster = useRef<HTMLDivElement>(null)
@@ -1012,7 +1020,10 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
     return () => shareActionArea()
   }, [shareActionArea, sharedCells])
   const rangeTargets = actionField?.targets ?? []
+  const cueForAction = () => areaCells && selectedToken && range ?
+    effectField(encounter,audience,selectedToken,range,aimPoint,action?.id==='spell-instant-wall',areaCells) : undefined
   const selectAction = (id: string) => {
+    hazard.current=undefined
     setRangeHidden(undefined)
     setMeasurement(undefined)
     setActionChoice(participant && id ? { participant, id } : undefined)
@@ -1225,6 +1236,23 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
           : assistance && inspectorOpen && measuring ? (point) => setMeasurement({ token: measurement.token,
             point: point && selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point }) : undefined}
         mapLibrary={mapLibrary} mapAssetInUse={mapAssetInUse} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
+        playArea={playEffect && (request=>{
+          const cue=hazardField(encounter,audience,request)
+          if(cue)playEffect({attacker:0,targets:[],damageType:request.type,result:'contact',...cue})
+        })}
+        resolveArea={assistance&&selectedHero&&selected?.type==='hero' ? request=>{
+          const cue=hazardField(encounter,audience,request)
+          const direct=actions.find(a=>a.id==='direct')
+          if(!cue||!direct)return
+          const cells=new Set(cue.field.cells.map(p=>p.x+','+p.y))
+          const targets=gmOffenseTargets(encounter,heroes,selected).flatMap(({token,type,id,name})=>
+            token&&gmFootprintCells(token).some(p=>cells.has(p.x+','+p.y))?[{type,id,name}]:[])
+          selectAction('direct')
+          chooseFromMap(selected)
+          setInspectorView('tactical')
+          hazard.current=request
+          setDraftStrike({...startStrike(selected,direct,'remote',selectedHero),manual:true,targets,parts:[{type:request.type}]})
+        }:undefined}
         onViewChange={onViewChange} onCameraChange={onCameraChange} onAreaPreview={shareMapPreview} onInspect={(token) => {
           if (token) inspectMarker(token)
           else setShowInspector(false)
@@ -1290,7 +1318,11 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
     pick={() => {
       setMeasurement(undefined); setTargeting(!targeting)
       if (!targeting && window.matchMedia(gmCompactQuery).matches) focusMap()
-    }} picking={targeting} choose={chooseTarget} cancel={stopStrike} confirm={() => { commitOffense({...strike,action}); stopStrike() }} />
+    }} picking={targeting} choose={chooseTarget} cancel={stopStrike} confirm={() => {
+      const cue = strike.manual && hazard.current ? hazardField(encounter, audience, hazard.current) : cueForAction()
+      commitOffense({...strike,action},cue)
+      stopStrike()
+    }} />
     : selectedCreature?.kind !== 'npc' && selectedCreature && <>
     <GmTacticalResolution key={`resolution-${selectedCreature.id}`} targetRef={resolutionTarget}
       enemy={selectedCreature} actions={actions} recipients={recipients} picking={targeting} chooseTarget={chooseTarget}
@@ -1311,7 +1343,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
           enemy.pendingResolution?.key === selectedCreature.pendingResolution?.key ? { ...enemy, pendingResolution } : enemy))
       }}
       confirm={(draft, action) => {
-        confirmResolution(selectedCreature.id, draft, action)
+        confirmResolution(selectedCreature.id, draft, action,cueForAction())
         setActionChoice(undefined); setAreaAim(undefined); setTargeting(false)
       }}
       markActed={() => markEnemyActed(selectedCreature.id)} acted={!!encounter.acted?.enemyIds.includes(selectedCreature.id)} />
@@ -1335,7 +1367,12 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
           onClick={()=>selectAction(actions.find(a=>a.id.startsWith('spell-'))!.id)}>{t('Conjurar','Cast')}</button>}
         <button className="gm-button" type="button" onClick={()=>selectAction('direct')}>{t('Aplicar dano','Apply damage')}</button>
       </div>}
-      {actionRange}{resolution}
+      {actionRange}
+      {areaCells&&playEffect&&selectedToken&&<button type="button" className="gm-button" onClick={()=>{
+        const cue=cueForAction()
+        if(cue)playEffect({attacker:selectedToken.id,targets:[],result:'contact',damageType:strike?.parts[0]?.type??'magic',...cue})
+      }}>{t('Reproduzir efeito','Play effect')}</button>}
+      {resolution}
       {selectedCreature?.profileId && actions.every(({ id }) => id === 'manual') &&
         <GmCreatureActions profileId={selectedCreature.profileId} />}
     </section>}

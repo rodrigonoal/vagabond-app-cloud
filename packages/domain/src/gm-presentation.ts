@@ -1,4 +1,6 @@
 import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
+import { handMagic, type HandMagic } from './weapon-magic'
+import { gmDruidDamageTypes } from './gm-druid'
 import type { Portrait } from './sprite'
 import { legacyIdentity } from './appearance'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -36,9 +38,10 @@ import {activeLights,litHands,type LitHands,handLight,type HandLight} from './gm
 import {validSources,type GmLightSource} from './light-items'
 export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   kind: 'hero' | 'object' | 'marker'
+  movementMode?: 'fly' | 'glide' | 'swim' | 'walk'
   door?: 'open'
   remains?: RemainsPlate
-  sprite?: { portrait: Portrait; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number }
+  sprite?: { portrait: Portrait; imbuements?: HandMagic; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number }
   east?: boolean
   label: boolean
   name?: string
@@ -139,7 +142,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const remains = remainsFor(creature)
     const sprite = remains ? undefined : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
       ? { id: profile.profileId, variant:profile.variant }
-      : hero || token.kind === 'hero' ? {portrait:portraitFor(hero), ...(hands && { litHands: hands })} : undefined
+      : hero || token.kind === 'hero' ? {portrait:portraitFor(hero), imbuements:handMagic(hero?.combat), ...(hands && { litHands: hands })} : undefined
     const points = !!hero && settings.heroHealth
     const health = gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
@@ -158,6 +161,9 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       ...(token.footprint && {footprint:{archetype:token.footprint.archetype,count:token.footprint.count,
         cells:token.footprint.cells.map(({x,y})=>({x,y}))}}),
       ...(remains ? { remains } : kind !== 'object' && { facing:gmTokenFacing(token) }),
+      ...(sprite && settings.background && !encounter.underlay && !hex &&
+        (token.movementMode==='fly'||token.movementMode==='glide'||token.movementMode==='swim'||token.movementMode==='walk') &&
+        {movementMode:token.movementMode}),
       ...(sprite && {sprite:glow?{...sprite,handLight:glow}:sprite, east:gmTokenFacing(token) === 'east' ||
         (gmTokenFacing(token) !== 'west' && !!view?.east.has(token.id))}),
       color: hero?.color ?? (kind === 'object' ? token.color : 'ink'),
@@ -296,6 +302,7 @@ function validPublicTokens(tokens: unknown) {
   return Array.isArray(tokens) && tokens.length <= gmLimits.tokens && tokens.every((token) => record(token) &&
       nonNegativeInteger(token.id) && point(token) && typeof token.label === 'boolean' &&
       (token.kind === 'hero' || token.kind === 'marker' || token.kind === 'object') &&
+      (token.movementMode===undefined||token.sprite!==undefined&&['fly','glide','swim','walk'].some(mode=>mode===token.movementMode)) &&
       (token.remains === undefined || token.kind === 'marker' && remainsPlates.some(p => p === token.remains)
         && token.sprite === undefined && token.health === undefined && token.facing === undefined) &&
       (token.windowLight===undefined||token.kind==='object'&&typeof token.windowLight==='boolean') &&
@@ -305,6 +312,8 @@ function validPublicTokens(tokens: unknown) {
       (token.sprite === undefined || record(token.sprite) &&
         (typeof token.sprite.id === 'string' && gmReferenceProfileById.has(token.sprite.id) ||
         record(token.sprite.portrait) && typeof token.sprite.portrait.ancestry === 'string' &&
+        (token.sprite.imbuements===undefined || record(token.sprite.imbuements) && Object.entries(token.sprite.imbuements)
+          .every(([k,v])=>['left','right'].includes(k)&&gmDruidDamageTypes.some(type=>type===v))) &&
         (token.sprite.handLight===undefined||record(token.sprite.handLight)&&Object.entries(token.sprite.handLight).every(([k,v])=>['left','right'].includes(k)&&(v==='warm'||v==='cold'||v==='off'))))) &&
       (token.door===undefined || token.kind==='object' && token.door==='open') &&
       (!record(token.sprite) || token.sprite.litHands === undefined ||

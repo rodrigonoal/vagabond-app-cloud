@@ -1,6 +1,8 @@
 import { useId } from 'react'
 import { continueContour, extent } from './gm-perimeter'
 import { washes } from './gm-environment'
+import { GmWeathering } from './GmWeathering'
+import { GmKarst } from './GmKarst'
 import type { GmSurface } from '@vagabond/domain/gm-table'
 import type { masonryLayout } from './GmMasonry'
 
@@ -16,6 +18,7 @@ export function outline(
   inside: (x: number, y: number) => boolean,
   soft = false,
   extension?: 'straight' | 'organic',
+  broken = false,
 ) {
   const edges = new Map<number, number[]>()
   function edge(a: number, b: number) {
@@ -53,10 +56,16 @@ export function outline(
         if (!x || !y || x === w || y === h) continue
         const [a, b] = corners[(i + 2) % points.length]
         const [c, d] = corners[(i - 2 + points.length) % points.length]
-        points[i] = [(a + 2 * x + c) / 4, (b + 2 * y + d) / 4]
+        // Keep the centre of each bank cell on its actual support.
+        const weight = broken ? 0.095 : 0.25
+        points[i] = [x + weight * (a + c - 2*x), y + weight * (b + d - 2*y)]
       }
     }
     if (extension) points = continueContour(points, w, h, extension === 'straight')
+    if (broken) {
+      d += erodedRing(points)
+      continue
+    }
     const mid = (i: number) => {
       const [x, y] = points[i],
         [u, v] = points[(i + 1) % points.length]
@@ -69,6 +78,27 @@ export function outline(
     d += 'Z'
   }
   return d
+}
+
+// Sample each exposed bend on a small, world-locked pixel lattice. Stepped
+// edges share the same path for wet sand, shallows and broken glints.
+function erodedRing(points: Point[]) {
+  let d=''
+  const n=points.length
+  for(let i=0;i<n;i++) {
+    const [x,y]=points[i], [a,b]=points[(i+n-1)%n], [u,v]=points[(i+1)%n]
+    const count=Math.max(2,Math.min(14,Math.ceil(Math.hypot(u-a,v-b)*3)))
+    for(let j=0;j<count;j++){
+      const t=j/count
+      const h=(1-t)**2*.5, k=t*t*.5
+      const px=x+(a-x)*h+(u-x)*k, py=y+(b-y)*h+(v-y)*k
+      const grain=(Math.imul(Math.round(px*23),73856093)^Math.imul(Math.round(py*19),19349663))>>>0
+      const rx=Math.round(px*32+(grain%3-1))/32
+      const ry=Math.round(py*20+((grain>>>6)%3-1))/20
+      d+=d?'H'+rx+'V'+ry:'M'+rx+','+ry
+    }
+  }
+  return d+'Z'
 }
 
 // Sample a common rail at each deck column. A hole, a second island
@@ -92,7 +122,9 @@ function hull(w: number, h: number, wet: (x: number, y: number) => boolean) {
     [0, 1].map((side) => {
       const at = (j: number) => slices[Math.max(0, Math.min(j, slices.length - 1))][side]
       const avg = (at(i - 2) + 3 * at(i - 1) + 3 * at(i) + at(i + 1)) / 8
-      return i === slices.length ? at(i - 1) + (side ? -0.72 : 0.72) : avg
+      // Join both rails at the keel, below the carving's throat.
+      if (i===slices.length) return (slices[i-1][0]+slices[i-1][1])/2+(side?.19:-.19)
+      return avg
     }),
   )
   return { start, ends }
@@ -109,12 +141,13 @@ function Bulwarks({ rail: { start, ends }, wood, gate }: { rail: Rails; wood: st
       {ends.slice(1).map(([top, bottom], i) => {
         const [a, b] = ends[i],
           x = start + i
-        const strip = (y: number, slope: number, texture: string, height: number, offset: number) => (
+        const strip = (y: number, slope: number, texture: string, height: number, offset: number, reflection?: number) => (
           <image
             href={'/environment/' + texture + '.png'}
-            transform={'matrix(1 ' + slope + ' 0 1 ' + x + ' ' + y + ')'}
+            opacity={reflection}
+            transform={'matrix(1 ' + slope + ' 0 ' + (reflection ? -1 : 1) + ' ' + x + ' ' + y + ')'}
             x={-0.025}
-            y={offset}
+            y={reflection ? -height-offset : offset}
             width={1.05}
             height={height}
             preserveAspectRatio="none"
@@ -122,8 +155,10 @@ function Bulwarks({ rail: { start, ends }, wood, gate }: { rail: Rails; wood: st
         )
         return (
           <g key={i}>
+            {strip(b, bottom - b, 'hull', .54, 1.4, .21)}
+            {i%4!==2 && strip(b, bottom - b, 'hull', .2, 2.03 + .09*(i%3), .09)}
             {strip(a, top - a, 'gunwale', 0.93, -0.82)}
-            {strip(b, bottom - b, 'hull', 1.04, -0.15)}
+            {strip(b, bottom - b, 'hull', 1.55, -0.15)}
             {x !== gate && strip(b, bottom - b, 'gunwale', 0.64, -0.63)}
           </g>
         )
@@ -198,6 +233,19 @@ export function TerrainPatterns({
   plain?: boolean
 }) {
   return [...new Set(materials)].map((s) => {
+    const field = s === 'wood' || s === 'planks' ? 'heartwood' : s === 'grass' ? 'pasture' :
+      s === 'stone' && !cutaway || s === 'cobblestone' ? 'oldSetts' : s === 'sand' || s === 'dirt' ? 'clay' : undefined
+    if(field) {
+      // The large patches cross tile boundaries. Keep a second, finer scale
+      // in earth and sand, with the original hue visible through the wear.
+      const size = field==='pasture'?7.75:field==='heartwood'?4.4:field==='clay'?6.4:4.15
+      const strength = s==='sand'?.23:field==='heartwood'?.52:field==='oldSetts'?.72:.68
+      return <pattern key={s} id={prefix+'-'+s} width={size} height={size} patternUnits="userSpaceOnUse">
+        <rect width={size} height={size} fill={colours[s]}/>
+        <image href={'/environment/'+s+'.png'} width={size} height={size} opacity={s==='sand'?.87:.5}/>
+        <image href={'/environment/'+field+'.png'} width={size} height={size} opacity={strength}/>
+      </pattern>
+    }
     if (plain)
       return (
         <pattern key={s} id={prefix + '-' + s} width="4" height="4" patternUnits="userSpaceOnUse">
@@ -235,49 +283,55 @@ export function GmLandscape({
   layout,
   board,
   plan,
+  pitch = 1,
 }: {
   layout: Layout
   board: Board
   plan: NonNullable<ReturnType<typeof landscape>>
+  pitch?: number
 }) {
   const { columns: w, rows: h } = board
   const cutaway = layout.cutaway && plan.layers.includes('stone')
+  const bare = layout.karst.size > 0
   const prefix = useId().replace(/:/g, '')
   const paint = (s: GmSurface) => 'url(#' + prefix + '-' + s + ')'
   const { base, layers, rail } = plan
   const area = board.extended ? extent(w, h) : { width: w, height: h }
   const at = (x: number, y: number) => layout.materials.get(x + ',' + y)
+  const rockAt = (x:number,y:number) => bare ? layout.karst.has(x+','+y) : at(x,y)==='stone'
   // Carry the cut edge around the vertical returns at chamber mouths.
   const returns = []
   if (cutaway)
     for (let x = 1; x < w; x++) {
       for (let y = 0; y < h;) {
-        const rock = at(x, y) === 'stone'
-        if (rock === (at(x - 1, y) === 'stone')) {
+        const rock = rockAt(x,y)
+        if (rock === rockAt(x-1,y)) {
           y++
           continue
         }
-        const start = y
-        while (y < h && (at(x, y) === 'stone') === rock && (at(x - 1, y) === 'stone') !== rock) y++
-        const length = y - start
-        if (length < 2) continue
+        let start = y
+        while (y < h && rockAt(x,y) === rock && rockAt(x-1,y) !== rock) y++
+        const tunnel = bare && board.extended
+        if (tunnel && start === 0) start -= 8
+        const length = y - start + (tunnel && y === h ? 8 : 0)
+        if (length < 2 && !bare) continue
         // Keep the narrow portrait illustration upright at the board pitch.
-        const count = Math.max(1, Math.round(length / 4.5))
-        const span = Math.max(4.3, (length / count) * 1.14)
+        const count = Math.max(1, Math.round(length / (bare?2.7:4.5)))
+        const span = Math.max(bare ? 2 : 4.3, (length / count) * 1.24)
         for (let i = 0; i < count; i++) {
           const centre = start + ((i + 0.5) * length) / count
-          const row =
+          const row = bare ? centre :
             start + length / 2 < h / 2
               ? Math.min(centre, y + 0.08 - span / 2)
               : Math.max(centre, start - 0.15 + span / 2)
           returns.push(
             <image
               key={x + ',' + row}
-              href="/environment/iceEdge.png"
+              href={bare?'/environment/fault.png':'/environment/iceEdge.png'}
               transform={'translate(' + x + ' ' + row + ') scale(' + (rock ? 1 : -1) + ' 1)'}
-              x={-0.22}
+              x={bare?-.46:-.22}
               y={-span * 0.5}
-              width={span * 0.22}
+              width={bare ? .93 : span * 0.22}
               height={span}
               preserveAspectRatio="none"
             />,
@@ -304,6 +358,7 @@ export function GmLandscape({
       </defs>
       <g clipPath={board.extended ? 'url(#' + prefix + '-bounds)' : undefined}>
         <rect {...area} fill={cutaway && base === 'stone' ? '#777997' : paint(base)} />
+        {bare && <rect {...area} fill={paint('stone')} opacity={.24}/>}
         {!board.extended &&
           layers.includes('sea') &&
           Array.from({ length: w }, (_, x) => layout.materials.get(x + ',' + (h - 1))).every((m) => m === 'sea') && (
@@ -326,6 +381,9 @@ export function GmLandscape({
           </g>
         ) : (
           layers.map((s) => {
+            const beach = s==='water' && ['sand','grass','dirt'].includes(base)
+            const track = s==='dirt' && ['grass','snow','sand'].includes(base)
+            const worn = (s==='cobblestone'||s==='stone') && (base==='grass'||base==='dirt'||base==='sand')
             const edge =
               s === 'sea' || s === 'water'
                 ? '#bce1dc'
@@ -340,6 +398,7 @@ export function GmLandscape({
               w,
               h,
               (x, y) => {
+                if (s==='stone'&&bare) return rockAt(x,y)
                 if (at(x, y)) return at(x, y) === s
                 if (
                   s === 'cobblestone' &&
@@ -356,26 +415,44 @@ export function GmLandscape({
                   return (at(x - 1, y) === s && at(x + 1, y) === s) || (at(x, y - 1) === s && at(x, y + 1) === s)
                 return s === 'frost' && base === 'planks' && y < (layout.props.get('gangway')?.y ?? 0) + 1
               },
-              s === 'dirt' || s === 'water',
+              worn || s === 'dirt' || s === 'water',
               board.extended
                 ? layers.includes('cobblestone') ||
                   (layers.includes('planks') && !layers.includes('sea') && !layers.includes('water'))
                   ? 'straight'
                   : 'organic'
                 : undefined,
+              beach || track || worn,
             )
             return (
               <g key={s} opacity={s === 'ice' ? 0.32 : 1}>
-                {edge && !plan.plain && (
+                {worn && <path d={d} fill="none" stroke="#655340" strokeWidth=".42" opacity=".39" strokeLinejoin="round"/>}
+                {beach && <path d={d} fill="none" stroke={base==='sand'?'#9d724d':'#395649'}
+                  strokeWidth=".52" strokeLinejoin="round" opacity=".34" />}
+                {edge && !worn && !plan.plain && !beach && (
                   <path d={d} fill="none" stroke={edge} strokeWidth={s === 'dirt' ? 0.48 : 0.23} opacity={0.75} />
                 )}
                 <path d={d} fill={paint(s)} fillRule="evenodd" />
+                {beach && <>
+                  <clipPath id={prefix+'-shallows'}><path d={d} clipRule="evenodd"/></clipPath>
+                  <g clipPath={'url(#'+prefix+'-shallows)'} fill="none">
+                    <path d={d} stroke="#235473" strokeWidth="5" opacity=".13" />
+                    <path d={d} stroke="#8fd3be" strokeWidth="1.75" opacity=".38" />
+                    <path d={d} stroke="#c5e0bb" strokeWidth=".53" opacity=".48" />
+                    <path d={d} stroke="#e5f6df" strokeWidth=".15" opacity=".83" strokeDasharray=".31 .8 .19 .16 .46 1.15"/>
+                  </g>
+                </>}
+                {worn && <path d={d} fill="none" stroke={paint(base)} strokeWidth=".3" strokeDasharray=".09 .32 .18 .6 .26 .06" opacity=".72"/>}
+                {track && <path d={d} fill="none" stroke={base==='snow'?'#f4fcff':'#acb66a'}
+                  strokeDasharray=".34 .19 .23 .72 .12 .16" strokeWidth=".16" opacity=".55"/>}
               </g>
             )
           })
         )}
       </g>
+      <GmWeathering layout={layout} base={base}/>
       {returns}
+      {bare && <GmKarst rock={layout.karst} w={w} h={h} pitch={pitch} extended={board.extended}/>}
     </svg>
   )
 }

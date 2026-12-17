@@ -1,6 +1,6 @@
 import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
 import { harpyWardrobe, planted } from './harpy'
-import { sideCarry, stances, wardrobe } from './carry'
+import { sideCarry, singleSlot, stances, uprightEquipment, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
 import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, outerLocks, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
@@ -15,8 +15,8 @@ import {
   palette,
   tailPalette,
 } from '@vagabond/domain/appearance'
-import type { Portrait } from '@vagabond/domain/sprite'
-import { flightWidth, type Brush } from './pixels'
+import type { Portrait, Prop } from '@vagabond/domain/sprite'
+import { flightWidth, type Brush, type WeaponPlate } from './pixels'
 import elf from './atlas/elf.txt?raw'
 import dwarf from './atlas/dwarf.txt?raw'
 import goblin from './atlas/goblin.txt?raw'
@@ -307,7 +307,7 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
     v = 0.5,
     flip = false,
     mask?: (x: number, y: number) => boolean,
-    light?: { source: number; mask: Tile },
+    light?: { source: number; mask: Tile } | WeaponPlate,
   ) => {
     const cos = Math.cos(angle),
       sin = Math.sin(angle)
@@ -332,14 +332,18 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
         if (colors[value] && !skip?.(i, j, value)) {
           brush.index?.(value)
           brush.box(i, j, 1, 1, colors[value])
-          if (light?.mask[ty][tx]) brush.luminous?.(light.source, i, j)
+          if (light && 'item' in light) brush.weapon?.(light, i, j, tx, ty, value)
+          else if (light?.mask[ty][tx]) brush.luminous?.(light.source, i, j)
         }
       }
     }
   }
 }
 const birds = harpyWardrobe(plate)
-const carry = wardrobe(props, kit, plate(gestures), birds, plate(angledTorch))
+const arms = plate(gestures)
+const upright = uprightEquipment(props, kit, arms, birds.lights)
+export const weaponPlate = (item: Prop) => upright[singleSlot(item)]
+const carry = wardrobe(upright, arms, birds, plate(angledTorch))
 export type Paint = ReturnType<typeof painter>
 type Hand = Pose['near']
 

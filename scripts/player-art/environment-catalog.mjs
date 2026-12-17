@@ -8,7 +8,7 @@ import { root } from './archive.mjs'
 const dir = join(root,'apps/web/public/environment')
 const manifest = JSON.parse(readFileSync(join(dir,'manifest.json')))
 const sets = {
-  ground: 'surfaces meadow masonry northgrounds bedrock',
+  ground: 'surfaces meadow masonry northgrounds bedrock fractures underprints fieldwork',
   tavern: 'taproom sills inn',
 }
 const groups = {
@@ -42,6 +42,11 @@ const groups = {
   'factory workshop tower': 'grate boiler bunks winch tether',
   'woodland campsite': 'grass tent fire oak pine stump log boulder bush crate barrel sacks',
   'winter cave glacier': 'glacier grotto serac crystal stalagmite amethyst ledge scree tarn bedrock iceEdge',
+  'cave karst': 'basalt overhang lode rockLip fault spires dripstone talus',
+  'shore woodland': 'mossSlab',
+  'keep ruins wall': 'watchtower breachTower towerRuin curtainWall breachWall footing',
+  'ruins temple shrine': 'snappedPillar fallenPillar bluePillar starApse courtSteps starPost compassDial brokenDial moonDial',
+  'ship dock': 'yardarm cabin casks',
   'ship vessel': 'mainmast foremast helm hatch stairs gunwale hull prow stern fallenSail',
   'dock fishing winter': 'catch bollard wharf ropeway floes ice-shelf',
   'dock ship cargo': 'gangway cargo skiff',
@@ -54,7 +59,7 @@ const groups = {
   'tavern inn home': 'table chair bed bench counter bookshelf cabinet fireplace wood',
 }
 const variants = [
-  ['rampart','lancet','portal'],['boulder','snowRock'],
+  ['rampart','lancet','portal'],['boulder','snowRock','mossSlab'],['basalt','overhang','lode'],
   ['stall','snow-stall'],['pine','snow-pine'],['cobblestone','frost'],
   ['chair','seat-side','seat-back'],['table','table-end','feast','feast-end'],['counter','bar-end','counter-back'],
   ['bench','bench-end'],['bed','bed-end'],['tent','tent-back','tent-side'],
@@ -75,6 +80,7 @@ const directional = {
   'oak-post':'junction', wall:'front', cap:'top', arch:'open', door:'closed',
 }
 const axes = {
+  'east west': 'cutRock cutSand cutEarth cutTimber cutIce cutStone',
   'west east':'bridge fence oak-window oak-sill oak-bay counter feast',
   'north south':'footbridge palisade oak-side bar-end feast-end door-side',
   'north east south west':'cap wall arch door oak-door deck oak-post',
@@ -107,7 +113,7 @@ for(const [source,{plates}] of Object.entries(manifest)) for(const [id,p] of Obj
     environments:[...new Set(environments.split(' '))],season:prop?.season??(['frost','snow','ice'].includes(id)?'winter':'any'),
     variants:alternate,seasonal,directions:prop?.direction??directional[id]??(prop?'original mirror':'fixed'),
     anchor:ground||seam?[.5,.5]:parent?.anchor??[.5,1],native,visual:prop?[prop.width,prop.height]:ground?'tile':'host',
-    layer:prop?.layer??(ground?'floor':prop?'upright':'host'),bed:prop?.bed,
+    layer:source==='fractures'?'face':prop?.layer??(ground?'floor':prop?'upright':'host'),bed:prop?.bed,
     footprint,collision,occlusion,
     connections:connections?connections.split(' '):[]})
 }

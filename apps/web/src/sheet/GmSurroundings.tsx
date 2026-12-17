@@ -193,10 +193,13 @@ function clusters({ columns: w, rows: h, surface, tokens, kind, lighting, pitch 
 export function distantScenery(props: Props) {
   if (props.kind !== 'cavern') return clusters(props)
   const { columns: w, rows: h, surface, kind, tokens, pitch } = props
+  // The continuous geological wall crosses the frame on its own. Isolated
+  // pillars on top of the cutaway read as a second playable floor.
+  if(tokens.some(t=>t.scenery==='basalt'&&t.terrain==='wall'))return []
   const species: GmSceneryId[] =
     surface === 'ice' || surface === 'snow'
       ? ['glacier', 'snowRock', 'grotto', 'serac', 'ledge']
-      : ['boulder', 'stalagmite', 'ledge', 'scree']
+      : ['spires', 'dripstone', 'talus', 'rockLip']
   const plates: Plate[] = []
   if (!species.length) return plates
   const fixtures = tokens.filter((t) => t.kind === 'object' && !!t.scenery)
@@ -235,7 +238,7 @@ export function distantScenery(props: Props) {
   for (let i = 0; i < 96 * count && plates.length < count; i++) {
     const id = species[Math.floor(random() * species.length)]
     const art = gmScenery[id]
-    const scale = (id === 'boulder' ? 1.32 : 0.77) + random() * 0.29
+    const scale = 0.82 + random() * 0.23
     const width = art.width * scale,
       height = (art.height * scale) / pitch
     // Mix clearings and small groups, with an independent offset and species
@@ -374,4 +377,12 @@ export const GmSurroundings = memo(function GmSurroundings(props: Props) {
       </svg>
     </>
   )
+}, (a,b) => {
+  if(a.columns!==b.columns || a.rows!==b.rows || a.surface!==b.surface || a.kind!==b.kind || a.pitch!==b.pitch ||
+    a.lighting!==b.lighting || a.tokens.length!==b.tokens.length)return false
+  // Walking figures don't change geography. Keep the static apron mounted.
+  return a.tokens.every((t,i)=>{
+    const next=b.tokens[i]
+    return t===next || (t.kind!=='object' && next.kind!=='object' && !t.scenery && !next.scenery && !t.surface && !next.surface)
+  })
 })

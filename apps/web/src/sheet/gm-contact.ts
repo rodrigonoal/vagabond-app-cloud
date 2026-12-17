@@ -1,0 +1,137 @@
+import type { GmSurface, GmToken } from '@vagabond/domain/gm-table'
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
+import type { ReliefIndex } from '@vagabond/domain/gm-relief'
+import type { CSSProperties } from 'react'
+
+type Piece = { id?: number } & Pick<
+  GmToken,
+  'x' | 'y' | 'width' | 'height' | 'footprint' | 'movementMode' | 'surface' | 'terrain' | 'scenery' | 'spellIce'
+> & { kind: string }
+export type Contact = {
+  material: string
+  lip?: number
+  depth: number
+  flight: boolean
+  reflection: number
+  style: CSSProperties
+}
+const aquatic = /^(shark-|whale-|sea-serpent|electric-eel|octopus-|kraken|demon-ray)/
+const airborne = /^(harpy|will-o-wisp|ghost|specter|air-elemental|bat|giant-bat)$/
+const platforms = new Set([
+  'bridge',
+  'footbridge',
+  'deck',
+  'gangway',
+  'wharf',
+  'skiff',
+  'stairs',
+  'stoneSteps',
+  'stage',
+])
+export function materialField(tokens: Piece[], surface: GmSurface | undefined, at?: ReliefIndex) {
+  const tiles = new Map<number, string>()
+  const supports = new Map<number, string>()
+  for (const t of tokens) {
+    if (t.kind !== 'object') continue
+    const id = t.scenery
+    const top = t.spellIce
+      ? 'ice'
+      : id && platforms.has(id)
+        ? 'deck'
+        : id === 'slush' || id === 'puddle'
+          ? 'shallow'
+          : id === 'tarn'
+            ? 'ice'
+            : id === 'ruts'
+              ? 'mud'
+              : undefined
+    const soil = t.surface ?? (t.terrain === 'water' ? 'water' : undefined)
+    if (!top && !soil) continue
+    for (const p of gmFootprintCells(t)) {
+      const key = p.x + p.y * 64
+      if (top) supports.set(key, top)
+      if (soil) tiles.set(key, soil)
+    }
+  }
+  return (x: number, y: number) => {
+    const key = x + y * 64
+    const top = supports.get(key)
+    const relief = at?.(x, y)
+    return top ?? relief?.material ?? tiles.get(key) ?? surface
+  }
+}
+
+export function bodyContact(
+  t: Piece,
+  profile: string | undefined,
+  materialAt: ReturnType<typeof materialField>,
+  ground?: Pick<import('./GmRelief').Ground, 'base' | 'pitch' | 'shift'>,
+): Contact | undefined {
+  const parts = gmFootprintCells(t)
+  const floors = parts.map((p) => materialAt(p.x, p.y))
+  const wet = floors.every((f) => f === 'water' || f === 'sea' || f === 'shallow')
+  const flight =
+    t.movementMode === 'fly' || t.movementMode === 'glide' || (!t.movementMode && airborne.test(profile ?? ''))
+  const fish = aquatic.test(profile ?? '')
+  const material = wet
+    ? 'water'
+    : floors.every((f) => f === 'snow')
+      ? 'snow'
+      : floors.every((f) => f === 'mud')
+        ? 'mud'
+        : floors.every((f) => f === 'ice')
+          ? 'ice'
+          : undefined
+  if (!flight && ground && ground.pitch !== 1) {
+    // At the front of a hollow the near lip hides the soles. Keep the
+    // normal registration in its interior and across a straddling base.
+    const level = ground.base(t, t)
+    if (level <= 0) {
+      const front = Math.max(...parts.map((p) => p.y))
+      const next = Math.min(...parts.filter((p) => p.y === front).map((p) => ground.shift({ x: p.x, y: front + 1 })))
+      // Behind a high ledge leave the head and shoulders identifiable.
+      const lip = Math.min(0.42, (next - level) * ground.pitch)
+      if (lip > 0)
+        return {
+          material: 'hollow',
+          depth: 0,
+          flight: false,
+          reflection: 0,
+          lip,
+          style: { '--gm-lip': 'calc(var(--gm-cell) * ' + lip + ')' } as CSSProperties,
+        }
+    }
+  }
+  if (!material && !flight) return
+  // Distances are in cell widths, so a large grounded monster loses a
+  // smaller fraction of its height. An aquatic plate already straddles the surface.
+  const large = parts.length > 1
+  const depth =
+    flight || !material || material === 'ice'
+      ? 0
+      : material === 'water'
+        ? fish
+          ? 0.1
+          : floors.includes('shallow')
+            ? 0.092
+            : t.movementMode === 'swim'
+              ? 0.32
+              : large
+                ? 0.143
+                : 0.173
+        : material === 'mud'
+          ? 0.067
+          : 0.06
+  const reflection = material === 'water' ? (flight ? 0.075 : fish ? 0.064 : 0.155) : material === 'ice' ? 0.079 : 0
+  return {
+    material: material ?? 'air',
+    flight,
+    depth,
+    reflection,
+    style: {
+      '--gm-phase': -(((t.id ?? 0) * 0.71) % 3.35) + 's',
+      '--gm-sink': 'calc(var(--gm-cell) * ' + depth + ')',
+      '--gm-reflect': reflection,
+    } as CSSProperties,
+  }
+}

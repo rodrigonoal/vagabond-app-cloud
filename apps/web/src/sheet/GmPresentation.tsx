@@ -1,4 +1,4 @@
-import { acceptsImpact, projectImpact, type CombatEffect, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
+import { acceptsImpact, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
 import { GmRemains } from './GmRemains'
 import { routePath } from '../navigation'
@@ -30,6 +30,8 @@ import { Sprite } from '../art/Sprite'
 import {GroundInspector} from './GmGroundControls'
 import {GmLightingLayer,useIllumination} from './GmLighting'
 import {LightInspector} from './GmGroundControls'
+import { GmContact } from './GmContact'
+import { projectTravel, receiveTravel, useTravel } from './gm-travel'
 import { GmReliefFloor,useGround } from './GmRelief'
 import { GmSurroundings } from './GmSurroundings'
 import { dioramaBackdrop } from './gm-diorama-backdrop'
@@ -66,6 +68,8 @@ function positionPublicLabels(map: HTMLElement) {
     Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
     Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top))
   const edge = (value: number, limit: number, length: number) => Math.max(0, Math.min(value, limit - length))
+  // Place character names first, then fit terrain captions around them.
+  markerBoxes.sort((a,b) => Number(b.actor)-Number(a.actor))
   for (const marker of markerBoxes) {
     const label = marker.label
     if (!label) continue
@@ -78,13 +82,18 @@ function positionPublicLabels(map: HTMLElement) {
       [centered, marker.top - height - gap],
       [marker.left + marker.width + gap, middle],
       [marker.left - width - gap, middle],
+      [marker.left + marker.width, marker.top - height],
+      [marker.left - width, marker.top - height],
+      [marker.left + marker.width, marker.top + marker.height],
+      [marker.left - width, marker.top + marker.height],
       [centered, marker.top + marker.height - height - gap],
     ].map(([left, top]) => ({
       left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height,
     }))
     const cost = (candidate: LabelBox) => labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
-      + markerBoxes.reduce((sum, box) => sum + (box.actor ? overlap(candidate, box) : 0), 0)
-    const best = candidates.reduce((choice, candidate) => cost(candidate) < cost(choice) ? candidate : choice)
+      + markerBoxes.reduce((sum, box) => sum + (box.actor ? overlap(candidate, box) * 7 : 0), 0)
+    const best = candidates.map(box => ({box, score:cost(box)}))
+      .reduce((a,b) => b.score < a.score ? b : a).box
     label.style.left = `${best.left - marker.originX}px`
     label.style.top = `${best.top - marker.originY}px`
     if (!label.dataset.positioned) label.dataset.positioned = 'true'
@@ -112,12 +121,14 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const camera = useRef<GmPresentationCamera>(undefined)
   const scene = useMemo(() => open ? projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea }, settings, language) : undefined,
     [encounter, heroes, clocks, actionArea, previewArea, language, open, settings, view])
-  const publish = useCallback((scene: GmPublicScene, cameraOnly = false) => {
+  const publish = useCallback((scene: GmPublicScene, cameraOnly = false, moves?:GmPresentationSource['encounter']['tokens']) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
     const next = { type: 'scene', revision: ++revision.current, scene } satisfies PresentationFrame
     latest.current = next
-    channel.current.postMessage(presentationUpdate(previous, next))
+    const travel=moves&&projectTravel(moves,previous?.scene,scene)
+    const update=presentationUpdate(previous,next)
+    channel.current.postMessage(travel?.length ? {...update,travel}:update)
   }, [])
   const reportCamera = useCallback((next: GmPresentationCamera) => {
     const before = camera.current
@@ -153,8 +164,8 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   }, [open, id])
 
   useEffect(() => {
-    if (scene) publish(canFollow && settings.followCamera ? { ...scene, camera: camera.current } : scene)
-  }, [scene, canFollow, settings.followCamera, publish])
+    if (scene) publish(canFollow && settings.followCamera ? { ...scene, camera: camera.current } : scene,false,encounter.tokens)
+  }, [scene, canFollow, settings.followCamera, publish,encounter.tokens])
 
   const present = () => {
     if (typeof BroadcastChannel !== 'function') { setIssue('channel'); return }
@@ -177,12 +188,13 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     } catch { setIssue('preferences') }
   }
   const sequence = useRef(0)
-  const send = (effect: CombatEffect) => {
+  const send = (effect: import('./gm-effect-field').StagedEffect) => {
     const frame = latest.current
     if (!settings.combatEffects) return
     showImpact(effect, '.gm-grid:not(.gm-public-map)')
     if (!frame || !channel.current) return
-    const impact = projectImpact(effect, frame.scene)
+    if(effect.field&&!effect.audience)return
+    const impact = projectImpact(effect.field?{...effect,field:effect.audience}:effect, frame.scene)
     if (impact) channel.current.postMessage({ ...impact, type: 'impact', revision: frame.revision,
       sequence: ++sequence.current } satisfies CombatMessage)
   }
@@ -254,6 +266,7 @@ function usePublicScene(id: string) {
       if ((data.type === 'scene' || data.type === 'patch') && data.revision > seen) {
         const scene = applyPresentationUpdate(displayed, seen, data)
         if (!scene) { ask(); return }
+        if('travel' in data)receiveTravel(data.travel,displayed,scene)
         displayed = scene
         seen = data.revision
         setFrame(previous => ({
@@ -292,8 +305,9 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
-  const light=useIllumination(columns,rows,drawing,ground,scene.lighting)
-  const { floor, piece, clearance, gutter, contacts, panes } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
+  useTravel(map,scene.tokens,ground,scene.surface)
+  const { floor, piece, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
+  const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
   const multiplier = followed?.zoom ?? zoom
@@ -371,7 +385,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         {surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
         {!scene.background && floor(columns,rows,!!surroundings)}
-        <GmReliefFloor ground={ground}/>
+        <GmReliefFloor surface={scene.background?undefined:scene.surface} ground={ground}/>
         {!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
@@ -399,7 +413,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
           const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite {...token.sprite} surface={light.surfaces.get(id)} facing={hex?undefined:facing} east={token.east}/>
-          const { structure, variant, drawing, anchor, depth, obscured } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
+          const { structure, variant, drawing, anchor, depth, obscured, contact } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
@@ -426,22 +440,23 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
             data-token={id} data-x={x} data-y={y} data-facing={direction?facing:undefined}
-            data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
+            data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
-            style={{ ...groundStyle({surface: paving}), ...anchor?.style, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
+            style={{ ...groundStyle({surface: paving}), ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
               '--gm-marker-size-x':mapCells(markerWidth), '--gm-marker-size-y':mapCells(markerHeight),
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
-              top: row(point.y - (hex ? hexRowStep / 2 : .5)-ground.base(token,token)), width: mapCells(markerWidth), height: row(markerHeight) } as CSSProperties}>
+              top: row(point.y - (hex ? hexRowStep / 2 : .5)-ground.base(token,contact?.flight?{...token,movementMode:'fly'}:token)), width: mapCells(markerWidth), height: row(markerHeight) } as CSSProperties}>
             {drawing || (paving || sprite && !silhouette ? null : silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={sprite ? undefined : facing}>{!sprite && healthIndicator}</GmFootprintBody>
               : <div className="gm-public-marker-icon">
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}
                 </div>)}
             {sprite}
+            {contact && <GmContact contact={contact}/>}
             {(label && (name || !prop && !paving && !structure) || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints || sprite && healthIndicator) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}

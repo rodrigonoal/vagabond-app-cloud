@@ -468,6 +468,14 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     const power = propertiesFor(line, copy).find((power) => power.id === id)
     return power ? power.manual ? power.base : power.effective : 0
   }
+  // Resolve Loyalty per copy, including a bound Athame or temporary
+  // enchantment. Named relics allow voluntary recall.
+  const returningWeapons = boundRelics.flatMap(({item,copy})=>{
+    const line=lines.get(item)
+    return line?.item.weapon && powerValue(line,'loyalty',copy,true)>0
+      ? [{weapon:instanceKey(line,copy),recall:namedRelicById.has(line.item.id)?'willed' as const:'automatic' as const}] : []
+  })
+  if(ritualDagger?.bound) returningWeapons.push({weapon:instanceKey(ritualDagger.line,ritualDagger.copy),recall:'automatic'})
   const equippedInstances = [...equippedRelics].flatMap((key) => {
     const copy = Number(key.slice(key.lastIndexOf('-') + 1))
     const line = lines.get(key.slice(0, key.lastIndexOf('-')))
@@ -605,7 +613,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     capacity, capacityBase, slotBonus, capacityParts: { packMuleSlots, classSlots, ancestrySlots, backpackSlots, carryingBonus }, armorParts,
     occupied: unknownOccupancy ? null : total, wornArmor, wornArmorCopy, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
+    returningWeapons, relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
     attacks: attacks.map(updateAttack), throwableAttacks: throwableAttacks.map(updateAttack),
     heldFocus, heldInstrument, instrumentOptions, heldLights,lightOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
   }

@@ -1166,6 +1166,272 @@
       }
     }
   },
+  "fieldwork": {
+    "source": "ba4f05713bd8a1d55d7b7730464f6beff1b45d40f896afb9063e6868292dd7bb",
+    "prompt": "6b66e473059b4ffc95bf645aaf04a6e251b70967cf43a50af7addbb95d1545a3",
+    "plates": {
+      "oldSetts": {
+        "width": 96,
+        "height": 96,
+        "sha": "81e60c2f51d911727ae4193f501f769e37fb0b7e0e629a833af36aadfb213fe1"
+      },
+      "pasture": {
+        "width": 96,
+        "height": 96,
+        "sha": "a0315d24a7088c04bff6222576d36819aeb4041f5b5624bfb5744ee082edc493"
+      },
+      "heartwood": {
+        "width": 96,
+        "height": 96,
+        "sha": "2942c0f0a5fab6741430e4878fdfb40072e9adec4db45722e8840fcc0e8378e3"
+      },
+      "clay": {
+        "width": 96,
+        "height": 96,
+        "sha": "d7e9d6a7e4fbf84b5ff8b3d9341aa9f1d45ed190bb727de53ec85f6721334a29"
+      }
+    }
+  },
+  "underprints": {
+    "source": "c2c7cde2b19de9f38a37d3124a6abcb13e86fa29ea37fcf5f4299208a6cb54cc",
+    "prompt": "cbb2759666d140794844e2f65c50a63222f81072a58d3d8c80e613e3772f4eed",
+    "plates": {
+      "oldRoots": {
+        "width": 76,
+        "height": 34,
+        "sha": "6b9c2cc27113c34db3eba4c470b45f418894ad2f4aefa5561e7c29a363e6349b"
+      },
+      "crackedSetts": {
+        "width": 74,
+        "height": 34,
+        "sha": "d81928a6ffd5f267230fd3fd5084d5a0e89acb550ef57f701ee36634c22e6671"
+      },
+      "ivyBed": {
+        "width": 74,
+        "height": 33,
+        "sha": "e0f1e3130a5be2b9345bf82d79fd76881cacbe0561deeacb1d40df7e8a28c29b"
+      },
+      "trampled": {
+        "width": 68,
+        "height": 31,
+        "sha": "6426e51c7b02e4d34bcea1797b30f2c0d138f048746cd996b7d94c3537152253"
+      },
+      "stoneChips": {
+        "width": 64,
+        "height": 26,
+        "sha": "7c0fead450ffdc1a1bdb1edd741c1a8490a8c72a7020fe81d60bcfc95e3e560b"
+      },
+      "cinders": {
+        "width": 72,
+        "height": 31,
+        "sha": "188d232f178e8250364f29a61f96c1ec001d0224b50618dd420eec1470c3876e"
+      },
+      "snowSkirt": {
+        "width": 71,
+        "height": 29,
+        "sha": "468d09704ec47cd275bc37c779b08a881015ff1fad41b3a62a8f25b7dacf1558"
+      },
+      "wornBoards": {
+        "width": 84,
+        "height": 34,
+        "sha": "fdd16e1ea592d0a78e9bdb3d50c1e874a8d07868eac64559037e23a116c6e413"
+      },
+      "seepage": {
+        "width": 74,
+        "height": 30,
+        "sha": "52cf68eb18e6952ef5405a1492bc897f64ecabeb8f6d9272626d7106f0238714"
+      }
+    }
+  },
+  "fractures": {
+    "source": "d4a6301aa69da97147c93327760a627f083b6f69b69c0f08cd436945c03d7b3a",
+    "prompt": "2d71cabac03f0cb2987b410f029349fa7b3b9f4f39c7116515524d2307a7c0bf",
+    "plates": {
+      "cutRock": {
+        "width": 128,
+        "height": 41,
+        "sha": "2105699ec073b34339b4161362a616c6a550e9d81b907ede5d24b5c369210317"
+      },
+      "cutSand": {
+        "width": 128,
+        "height": 42,
+        "sha": "3ef19bb4273123ed511e7e3cfdf714999808754019ebebac996b5a186f4ca955"
+      },
+      "cutEarth": {
+        "width": 128,
+        "height": 44,
+        "sha": "e1139d6e6e390fb7aee6fb326cfe30734003e5390af85e7af5c6498918a472cb"
+      },
+      "cutTimber": {
+        "width": 128,
+        "height": 43,
+        "sha": "f022b6fb9ffe83f02d3a687a104d6a4c5ef034b86e4f9b484376085c188f4de9"
+      },
+      "cutIce": {
+        "width": 128,
+        "height": 43,
+        "sha": "44ebaa19be8c92691d6f94b71ab91a927e25835deb8df4e6f88b626051f0aed5"
+      },
+      "cutStone": {
+        "width": 128,
+        "height": 40,
+        "sha": "7e84519ddf81d5a037d2aa0656d89acea0acea34f22cbadbd5a63c88d2ada2ba"
+      }
+    }
+  },
+  "oldstone": {
+    "source": "a51e5344c3b0c44872557c1ebc8458cf98d4a9444195d750697876320b8cbc09",
+    "prompt": "44c7efc6406421d293f95f85a3bcdbf49e80f263bad1e1968462dfdfc72d28ec",
+    "plates": {
+      "watchtower": {
+        "width": 139,
+        "height": 155,
+        "sha": "547c34e596ea9547b4b549edd7d321fe8ea69576ad3c7ca01dd1d5f563ae0af8"
+      },
+      "breachTower": {
+        "width": 138,
+        "height": 155,
+        "sha": "051fe0dba33613655cedf044a3039b727f531dc98d68d01a9f4c1ced252fb104"
+      },
+      "towerRuin": {
+        "width": 148,
+        "height": 76,
+        "sha": "197db2a6cef61a212067e366796f33e75cddd653edbc15e2a319ba340ac3483e"
+      },
+      "curtainWall": {
+        "width": 152,
+        "height": 80,
+        "sha": "b0425aa34c005b3019c1f1c5d5d25e94e4012e670575bff85f667032feb3369b"
+      },
+      "breachWall": {
+        "width": 152,
+        "height": 84,
+        "sha": "a3ab1b7ee8a66c4f5708f1e5504d7a4d1f216f2014aef7168d4a59669c288801"
+      },
+      "footing": {
+        "width": 136,
+        "height": 41,
+        "sha": "ef32d74d39a60a5e3de27c52c3d2691f0fb24abd52c904f1f87f80e33ea243d7"
+      },
+      "snappedPillar": {
+        "width": 49,
+        "height": 98,
+        "sha": "7b3ca58a6055f76fdac8dd2e0f907933a625e87da6d416a8d67d14b57beec2cf"
+      },
+      "fallenPillar": {
+        "width": 127,
+        "height": 57,
+        "sha": "3d09eec69517c9c978b58113ba36c72700f7fec5d3a46a10c77a2992728c089a"
+      },
+      "bluePillar": {
+        "width": 46,
+        "height": 110,
+        "sha": "f186af0a5a1badb222796be82aa328002ef259a173986598e43e4265fff9ac7f"
+      }
+    }
+  },
+  "observatory": {
+    "source": "d555db3c88d9002995b1eeb669268ab7c279bd4d8a138d0986dfd645aca6801c",
+    "prompt": "97ee1e829e9e64815fa4c9b1380dd1b8adb940957ab1f3e9523f943040217b4f",
+    "plates": {
+      "starApse": {
+        "width": 162,
+        "height": 156,
+        "sha": "4bd6f08b477a82e2563fdf0f5a5597cd47ce77e657bd8aab02b832201cfa6425"
+      },
+      "courtSteps": {
+        "width": 150,
+        "height": 62,
+        "sha": "eac549bd06a5de372e9ad58850c38fe037e04ad5206380b25a8c19e775b138bb"
+      },
+      "starPost": {
+        "width": 49,
+        "height": 117,
+        "sha": "9f276a2ceef8607a9b78423b2b09c0cec6dc7b30cf8434d1d6280da691cdda0d"
+      },
+      "compassDial": {
+        "width": 163,
+        "height": 163,
+        "sha": "6eeea1a26a7db8c3d778a52775f5d2f6142079634717197451caad300767c242"
+      },
+      "brokenDial": {
+        "width": 177,
+        "height": 178,
+        "sha": "ed932e45ab2a198e4bf7d573a1a000f5fe70b534de18dcc105479e06da8520b9"
+      },
+      "moonDial": {
+        "width": 107,
+        "height": 108,
+        "sha": "87722583fdf103059665af8da1fed9dc4292fb8f70757523b195e9830db9afc5"
+      },
+      "yardarm": {
+        "width": 152,
+        "height": 156,
+        "sha": "3519f12d7814a80ba263d41c85aa962139113eaae7cc900166d0ed45ba0ca699"
+      },
+      "cabin": {
+        "width": 156,
+        "height": 108,
+        "sha": "0240d7efb4fbe2afe028e12ba14e5bc8f1242a3607a79d4a04b0ff49bd0c83b2"
+      },
+      "casks": {
+        "width": 104,
+        "height": 94,
+        "sha": "c10cebd697cfb2419b8c75b9c41a4222918d877df1f45b12d754b2cf8ea11caa"
+      }
+    }
+  },
+  "karst": {
+    "source": "c42c62f27fe4dc9772143fea1597e221f65cd749f3afb6bbf045faf0a897d0fd",
+    "prompt": "f830b584140a0ad0e1e258e1e11690774d2939e8ba51e4fb053c9312ab240389",
+    "plates": {
+      "basalt": {
+        "width": 148,
+        "height": 104,
+        "sha": "366286c1adf3934aeb9ea4e10f198a82d1c3aaf76900b9020409a66cb66a7965"
+      },
+      "overhang": {
+        "width": 148,
+        "height": 104,
+        "sha": "e561f44103129ad0511ef582a930ae4d9119b7847a095275b71cab07cdc00990"
+      },
+      "lode": {
+        "width": 148,
+        "height": 104,
+        "sha": "d4c9e53564cdbbb8f8ed8ed1ec693293633438abcb3082555d00197726276323"
+      },
+      "rockLip": {
+        "width": 142,
+        "height": 40,
+        "sha": "fb554f699083903e63d8ef3a35b47962e687b11cef3bb3fe4dff99c44c9d52d9"
+      },
+      "fault": {
+        "width": 59,
+        "height": 120,
+        "sha": "f94046dc488da28f69659e7e4da04d4d145c1bd1ea7253f61b5c9cf76ef1773f"
+      },
+      "spires": {
+        "width": 78,
+        "height": 68,
+        "sha": "0a5186ab6ef64e2047d7a89a6189049c31833d3b3eddd8706d8b2754e33e115e"
+      },
+      "mossSlab": {
+        "width": 118,
+        "height": 65,
+        "sha": "0cdc84f3cc868c18b0ea264ccdb71550d68cd8a14c798f3a2ec748283ae9ee6d"
+      },
+      "dripstone": {
+        "width": 88,
+        "height": 110,
+        "sha": "4272cd82b0f8f36f1927b7a18355075016a3ef10f5d3d7e7d3f345dbb5154a82"
+      },
+      "talus": {
+        "width": 106,
+        "height": 53,
+        "sha": "247e634a840589f99e24354b52dabe6f548ed0e6e66ebe37d1f4faed0788c8fd"
+      }
+    }
+  },
   "glacier": {
     "source": "4d09e7d2312eb0518796aec5cec6ae8aaed786dadfef0a77b4efe4ce6634062f",
     "prompt": "e383f685dae2ecfa6097ba2b7f4c064cbb4a161fb3c3f37b2a69020cd11f9f0f",

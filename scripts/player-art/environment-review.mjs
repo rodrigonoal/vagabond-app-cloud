@@ -2,16 +2,23 @@
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { gzipSync, gunzipSync } from 'node:zlib'
 import { resolve } from 'node:path'
 
+import { heightStudy } from './environment-height.mjs'
 import { inspectPair } from './environment-parity.mjs'
 
 const details=!!process.env.GM_DETAILS
-const paired=details || !!process.env.GM_PAIRED
+const hill = !!process.env.GM_HILL
+const fixedZoom=Number(process.env.GM_FIXED_ZOOM)
+const matrix=!!process.env.GM_MATRIX || fixedZoom>0
+const narrow=process.env.GM_MATRIX==='phone'
+const paired=matrix || details || !!process.env.GM_PAIRED
 const out = resolve('test-results-art', process.env.STUDY || 'offline')
 mkdirSync(out, { recursive: true })
-const host = await preview({ root: resolve('apps/web'), preview: { host: '127.0.0.1', port: 0 } })
+const source = resolve(process.env.REVIEW_ROOT || '.')
+const host = await preview({ root: resolve(source,'apps/web'), preview: { host: '127.0.0.1', port: 0 } })
 const url = host.resolvedUrls.local[0]
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
@@ -29,9 +36,17 @@ try {
   await context.setOffline(true)
   await page.reload()
   await page.waitForSelector('.gm-workspace')
+  const factor=Number(process.env.GM_HEIGHT)
   const bundle = await build({
+    plugins: [1,1.5,2].includes(factor)?[{name:'height-study', setup(api){
+      api.onLoad({filter:/GmRelief\.tsx$/},async({path})=>{
+        const {readFileSync}=await import('node:fs')
+        const lifts=[-.72,-.36,0,.36,.72,.96].map(v=>v*factor)
+        return {contents:readFileSync(path,'utf8').replace(/const lifts = .*\n/,'const lifts = '+JSON.stringify(lifts)+'\n'),loader:'tsx'}
+      })
+    }}]:[],
     stdin: {
-      resolveDir: process.cwd(),
+      resolveDir: source,
       loader: 'tsx',
       contents: `
     import {createRoot} from 'react-dom/client'
@@ -50,9 +65,12 @@ try {
     import {gmMovementCells,gmParticipantMovement,gmSquareVisibility} from './packages/domain/src/gm-movement'
     import {gmFootprintsOverlap} from './packages/domain/src/gm-grid'
     import {metersPerSquare} from './packages/domain/src/distance'
-    const heroes=party(), nothing=()=>{}
-    Object.assign(window,{gmEnvironments:[...gmEnvironments,'snow','fishing','jungle'],study,view})
+    let heroes
+    const nothing=()=>{}
+    const studies = {heights:'field',trenches:'field',shoreCut:'bank',collapse:'field',terraces:'field',shoals:'flooded',torchlight:'dungeon'}
+    Object.assign(window,{gmEnvironments:[...gmEnvironments,'snow','fishing','jungle',...(${hill}?Object.keys(studies):[])],study,view})
     let board,root,pub
+    window.setGrid=visible=>{board={...board,gridStyle:{visible}}}
     window.publish=zoom=>{
       if(!pub){
         const pane=document.body.appendChild(document.createElement('aside'))
@@ -62,16 +80,18 @@ try {
       const scene=projectGmScene({encounter:board,heroes},initialGmPresentationSettings,'pt')
       flushSync(()=>pub.render(<SheetTheme mode="light"><PublicMap scene={scene} zoom={zoom} centerRequest={board.id}/></SheetTheme>))
     }
-    function study({name,seed,size,coherence,scale}){
+    function study({name,seed,size,coherence,scale,replay}){
+      heroes=party()
       const variant=name==='snow'||name==='fishing'?name:undefined
-      const environment=name==='jungle'?'clearing':variant==='snow'?'woodlandCamp':variant?'sailingShip':name
+      const environment=studies[name]??(name==='jungle'?'clearing':variant==='snow'?'woodlandCamp':variant?'sailingShip':name)
       const layout={environment,variant}
       const args={layout,heroes,seed,size,distance:'standard'}
-      const creatures=['bandit','archer',seed===106?'dragon-young':'thug']
-      const draft=generateGmTacticalDraft({...args,mode:'full',manual:creatures.map(profileId=>({profileId,copies:1}))},gmAreaCoverage)
+      const creatures=(name==='heights'||name==='trenches')?['harpy','archer','thug']:name==='shoals'?['harpy','electric-eel','dragon-young']:['bandit','archer',seed===106?'dragon-young':'thug']
+      const draft=replay ? {board:replay,status:'ready'} : generateGmTacticalDraft({...args,mode:'full',manual:creatures.map(profileId=>({profileId,copies:1}))},gmAreaCoverage)
       const bare=generateGmTacticalDraft({...args,mode:'geometry'},gmAreaCoverage)
       if(!draft.board||bare.status!=='ready')throw Error(name+' '+seed+' '+draft.status+' '+bare.status)
       const table=initialGmTable()
+      if(${!!process.env.GM_RECORD_SCENES})window.snapshot=JSON.stringify({...draft.board,discoveries:undefined})
       table.heroes=heroes
       table.sessions[0].encounters[0]=draft.board
       // Review-only edits use the ordinary save/load path. Keep the
@@ -88,12 +108,40 @@ try {
           else {
             const {x,y}=party[0]
             b.relief=[]
-            for(let u=Math.max(0,x-1);u<=Math.min(b.columns-1,x+1);u++)
-            for(let v=Math.max(0,y-1);v<=y;v++)
+            for(let u=Math.max(0,x-1);u<=Math.min(b.columns-1,x+(party[0].width??1));u++)
+            for(let v=Math.max(0,y-1);v<=y+(party[0].height??1)-1;v++)
               if(!b.tokens.some(t=>t.terrain==='wall'&&gmFootprintsOverlap(t,{x:u,y:v})))
                 b.relief.push({x:u,y:v,level,material:'stone',walkable:true,rim:'climb',...(u===x&&v===y&&{edges:{south:'stairs'}})})
           }
           for(const [i,t] of party.slice(0,seed===49?1:2).entries())t.lights=[{id:i?'torch-frigidflame':'torch-basic',on:true}]
+        }
+      }
+      if(name==='heights'||name==='trenches')(${heightStudy.toString()})(draft.board,heroes,name==='trenches')
+      if(name==='torchlight'){
+        draft.board.lighting.ambient='dark'
+        draft.board.tokens.filter(t=>t.kind==='hero').slice(0,2).forEach((t,i)=>{
+          t.lights=[{id:i?'torch-frigidflame':'torch-basic',on:true}]
+        })
+      }
+      if(['collapse','terraces','shoreCut'].includes(name)){
+        const b=draft.board, beach=name==='shoreCut', raised=name==='terraces'
+        b.tokens=b.tokens.filter(t=>t.kind!=='object'||(beach&&t.surface))
+        b.relief=[]
+        const put=(x,y,material,level,access)=>{
+          b.relief.push({x,y,material,level,walkable:material!=='gap',rim:'climb',...(access&&{edges:{south:access}})})
+        }
+        if(beach) {
+          for(const [x,y] of [[8,3],[9,3],[8,4],[9,4],[10,4],[9,5],[10,5],[9,6],[9,7]])put(x,y,'sand',-2)
+        } else {
+          for(const [i,material] of ['rock','sand','earth','timber','ice','stone'].entries()){
+            const x=3+(i%3)*3, y=i<3?2:6
+            for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])put(x+u,y+v,material,raised?1+i%2:-1-i%2,
+              raised&&u===0&&v===1?['ramp','ladder','stairs'][i%3]:undefined)
+          }
+          if(!raised) {
+            put(4,4,'gap',-2)
+            for(let x=6;x<11;x++)put(x,9,'gap',-2)
+          }
         }
       }
       // A disposable copy of the furnished benchmark, with both bed axes
@@ -160,7 +208,7 @@ try {
     },
     jsx: 'automatic',
     bundle: true,
-    loader: { '.css': 'empty' },
+    loader: { '.css': 'empty', '.png': 'dataurl' },
     write: false,
     platform: 'browser',
     minify: true,
@@ -180,11 +228,15 @@ try {
   const report = []
   const coherence = paired || !!process.env.GM_COHERENCE
   if(paired){
-    await page.setViewportSize({width:1800,height:520})
+    await page.setViewportSize(narrow?{width:780,height:690}:{width:1800,height:520})
     await page.addStyleTag({content:`
     body > aside.gm-presentation,body > aside .gm-public-viewport{display:block!important;position:fixed!important;inset:0 auto auto 900px!important;width:900px!important;height:520px!important;padding:0;z-index:501}
     `})
   }
+  if(narrow)await page.addStyleTag({content:`
+    body > main.gm-workspace,body > main .gm-map-scroll,body > aside.gm-presentation,body > aside .gm-public-viewport{width:390px!important;height:690px!important}
+    body > aside.gm-presentation,body > aside .gm-public-viewport{left:390px!important}
+  `})
   for (const name of names) {
     for (const [index, seed] of (details ? [name==='sweetWorkshop'?5:32] : coherence ? [32, 49, 106] : [32, 7, 19, 49, 81, 106, 13, 42, 64, 97])
       .slice(0, Number(process.argv[3] || 10))
@@ -194,13 +246,17 @@ try {
           ? 'large'
           : 'medium'
         : ['medium', 'small', 'medium', 'large', 'medium', 'medium', 'small', 'large', 'medium', 'veryLarge'][index]
+      const replay = process.env.GM_REPLAY_SCENES && JSON.parse(gunzipSync(readFileSync(
+        resolve(process.env.GM_REPLAY_SCENES,name+'-'+seed+'.json.gz'))).toString())
       const entry = await page
-        .evaluate((args) => window.study(args), { name, seed, size, coherence, scale:!!process.env.GM_SCALE })
+        .evaluate((args) => window.study(args), { name, seed, size, coherence, scale:!!process.env.GM_SCALE, replay })
         .catch((error) => {
           console.error(error.message)
           process.exitCode = 1
         })
       if (!entry) continue
+      if(process.env.GM_RECORD_SCENES)
+        writeFileSync(out+'/'+name+'-'+seed+'.json.gz',gzipSync(await page.evaluate(()=>window.snapshot)))
       report.push(entry)
       for (const populated of coherence ? [true] : [true, false]) {
         await page.evaluate(
@@ -245,6 +301,7 @@ try {
         if (populated) {
           await page.waitForFunction(
             () =>
+              !document.querySelector('body > main span.pixel-sprite, body > main .gm-cutaway:not([data-painted="true"])') &&
               document.querySelectorAll('body > main canvas[data-miniature]').length >= 3 &&
               [...document.querySelectorAll('body > main canvas.pixel-sprite')].every((c) => {
                 const ctx = c.getContext('2d')
@@ -252,9 +309,22 @@ try {
               }),
           )
           entry.lights = await page.locator('body > main [data-emitter]').count()
-          if (coherence && entry.lights !== index + entry.fires) throw Error('Review lights missing for ' + name)
+          if (coherence && entry.lights !== (name==='torchlight'?2:['heights','trenches'].includes(name)?1:index) + entry.fires) throw Error('Review lights missing for ' + name)
         }
         if(paired){
+          if(matrix) {
+            for(const zoom of fixedZoom ? [fixedZoom] : process.env.GM_HEIGHT?[.5,.65,1]:[.5,.65,1,1.75]) for(const show of process.env.GM_HEIGHT?[false,true]:[zoom===.65||zoom===1]) {
+
+              await page.evaluate(visible=>{
+                window.setGrid(visible)
+                window.view(true)
+              },show)
+              const key=zoom*100+(show?'-grid':'-bare')
+              entry[key]=await page.evaluate(inspectPair,{name,seed,zoom,lights:entry.lights})
+              await page.screenshot({path:out+'/'+name+'-'+seed+'-'+key+'.jpg',quality:90})
+            }
+            continue
+          }
           for(const wide of [false,true]){
             entry[wide?'wide':'fit']=await page.evaluate(inspectPair,{name,seed,wide,lights:entry.lights}).catch(error=>{
               console.error(error.message.split('\n')[0])

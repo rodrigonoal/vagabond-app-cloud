@@ -2,6 +2,35 @@ import { headroom, portraitHeight } from './pixels'
 
 type Ink = { left: number; top: number; right: number; bottom: number }
 
+// A confirmed death can commit before the corresponding visual event.
+// Share only the unmounted pose with the next layout effect on this marker.
+const departing = new WeakMap<HTMLElement, { ink: HTMLCanvasElement; box: DOMRect; origin: DOMRect }>()
+export function keepDepartingInk(ink: HTMLCanvasElement) {
+  const marker = ink.closest<HTMLElement>('.gm-marker')
+  if (!marker || !ink.width || !ink.height || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const pose = { ink, box: ink.getBoundingClientRect(), origin: marker.getBoundingClientRect() }
+  departing.set(marker, pose)
+  queueMicrotask(() => { if (departing.get(marker) === pose) departing.delete(marker) })
+}
+
+export function holdDepartingInk(marker: HTMLElement) {
+  const pose = departing.get(marker)
+  if (!pose) return
+  const { ink, box, origin } = pose
+  const hold = document.createElement('canvas')
+  hold.className = 'pixel-sprite gm-impact-hold'
+  hold.width = ink.width
+  hold.height = ink.height
+  hold.setAttribute('aria-hidden', 'true')
+  hold.getContext('2d')?.drawImage(ink, 0, 0)
+  Object.assign(hold.style, {
+    position:'absolute', left:box.left-origin.left+'px', top:box.top-origin.top+'px',
+    width:box.width+'px', height:box.height+'px', transform:'none', translate:'none', pointerEvents:'none',
+  })
+  marker.prepend(hold)
+  return hold
+}
+
 // Register visible pixels on the map only. A long base is centered on its
 // occupied cells regardless of transparent padding or horizontal mirroring.
 function registerInk(canvas: HTMLCanvasElement, bounds: Ink) {
@@ -9,6 +38,8 @@ function registerInk(canvas: HTMLCanvasElement, bounds: Ink) {
   if (!marker) return
   const { left, right, top, bottom } = bounds
   const style = marker.style
+  style.setProperty('--ink-margin', (100 * (canvas.height - bottom)) / canvas.height + '%')
+  canvas.dispatchEvent(new Event('gm-ink', { bubbles: true }))
   style.setProperty('--ink-aspect', String(canvas.width / (bottom - top)))
   style.setProperty('--ink-x', (-50 * (left + right)) / canvas.width + '%')
   style.setProperty('--ink-y', (-50 * (top + bottom)) / canvas.height + '%')
