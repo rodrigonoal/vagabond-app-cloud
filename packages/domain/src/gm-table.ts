@@ -10,6 +10,7 @@ import { sessionCriteria } from '@vagabond/rulebook/session-xp'
 import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { ancestryAppearances } from './ancestry-appearance'
 import { itemById } from './gear'
+import { heldProp } from './sprite'
 import type { GmHeroCombat } from './gm-hero-combat'
 import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
 import { gmFacings, gmMoveTo } from './gm-facing'
@@ -695,6 +696,26 @@ export function readGmBackup(content: string, storedImages?: ReadonlyMap<string,
   return decodeGmArchive(parseGmArchive(content), storedImages)
 }
 
+// Older desks cached the fallback sword, book or dagger on the sprite.
+// Only repair identified slots, without restoring an empty or released hand.
+function refreshHeldArt(hero: GmHero): GmHero {
+  const combat = hero.combat
+  if (!combat?.sprite || !combat.loadout) return hero
+  const sprite = combat.sprite
+  let next = sprite
+  for (const hand of ['left', 'right'] as const) {
+    const saved = sprite[hand]
+    if (saved !== 'sword' && saved !== 'focus' && saved !== 'knife') continue
+    const slot = combat.loadout[hand]
+    const match = slot?.match(/^(weapon|focus):([^|@:#]+)/)
+    const item = match && itemById.get(match[2])
+    if (!item) continue
+    const prop = heldProp(item, match[1] === 'focus' ? 'focus' : 'weapon')
+    if (prop === 'cards' || prop === 'wand' || prop === 'bottle') next = { ...next, [hand]: prop }
+  }
+  return next === sprite ? hero : { ...hero, combat: { ...combat, sprite: next } }
+}
+
 export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<string, string>): GmTable | undefined {
   try {
     if (!record(value) || value.format !== 'vagabond-gm-table' || ![1, 2, 3].includes(value.version as number) || !record(value.table)) return
@@ -738,7 +759,7 @@ export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<strin
       const images = new Set(mapLibrary?.map(({ id }) => id))
       const validImage = (item: GmEncounterState) => !item.underlay?.assetId || images.has(item.underlay.assetId)
       if (sessions.some((session) => session.encounters.some((item) => !validImage(item) || item.prepared && !validImage(item.prepared)))) return
-      return { activeSession, heroes, clocks, notes, ...(mapLibrary && { mapLibrary }), ...(favorites && { favorites }), sessions: sessions.map((session) => {
+      return { activeSession, heroes: heroes.map(refreshHeldArt), clocks, notes, ...(mapLibrary && { mapLibrary }), ...(favorites && { favorites }), sessions: sessions.map((session) => {
         const time = { ...currentGmEncounter(session).time, ...session.time }
         return { ...session, time, nextEncounterId: session.nextEncounterId ?? Math.max(...session.encounters.map(({ id }) => id)) + 1,
           encounters: session.encounters.map((item) => ({

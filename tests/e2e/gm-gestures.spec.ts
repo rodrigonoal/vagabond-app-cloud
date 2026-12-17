@@ -30,7 +30,7 @@ const moves: [Loadout, Partial<CombatEffect>][] = [
   [{right:'gun'}, {gesture:'bullet'}],
   [{right:'staff'}, {gesture:'cast',damageType:'magic'}],
   [{right:'knife'}, {gesture:'throw',flight:{prop:'knife',hand:'right',returning:false}}],
-  [{right:'focus'}, {gesture:'card'}],
+  [{right:'cards',left:'knife'}, {gesture:'card'}],
   [{}, {gesture:'fist'}],
   [{left:'focus'}, {gesture:'cast',damageType:'fire'}],
 ]
@@ -68,6 +68,19 @@ test('discrete player gestures use existing silhouettes and recover at gameplay 
     if (!index) await grid.screenshot({path:info.outputPath('rest.png')})
     await page.waitForTimeout(100)
     const original = await grid.locator('canvas.pixel-sprite').evaluateAll(nodes=>nodes.map(el=>(el as HTMLCanvasElement).toDataURL()))
+    // A screenshot can take longer than a projectile's entire flight. Capture
+    // the actual nodes while they are on the board, including the brief flash.
+    const flights = await grid.evaluateHandle(board => {
+      const props = new Set<string>()
+      const observer = new MutationObserver(changes => {
+        for (const change of changes) for (const node of change.addedNodes) {
+          if (node instanceof HTMLElement && node.matches('.gm-projectile[data-prop]'))
+            props.add(node.dataset.prop!)
+        }
+      })
+      observer.observe(board, {childList:true, subtree:true})
+      return {observer, props}
+    })
     for (const [i,[,move]] of moves.entries()) {
       await send(page,{ type:'impact', revision, sequence:index*moves.length+i+1, attacker:i+1,
         targets:[99], result:'damage', damageType:'slash', ...move })
@@ -75,11 +88,13 @@ test('discrete player gestures use existing silhouettes and recover at gameplay 
     await expect(grid.locator('.gm-gesture-arm')).toHaveCount(moves.length,{timeout:2000})
     await expect(grid.locator('.gm-gesture-body')).toHaveCount(moves.length)
     await grid.screenshot({path:info.outputPath(ancestry+'-action.png')})
-    if (!index) {
-      for (const prop of ['arrow','bolt','bullet','flash','knife','card','missile'])
-        expect(await grid.locator('.gm-projectile[data-prop="'+prop+'"]').count()).toBeGreaterThan(0)
-    }
     await expect(grid.locator('[data-gesture]')).toHaveCount(0)
+    const seen = await flights.evaluate(({observer, props}) => {
+      observer.disconnect()
+      return [...props]
+    })
+    await flights.dispose()
+    expect(seen).toEqual(expect.arrayContaining(['arrow','bolt','bullet','flash','knife','card','missile']))
     expect(await grid.locator('canvas.pixel-sprite').evaluateAll(nodes=>nodes.map(el=>(el as HTMLCanvasElement).toDataURL()))).toEqual(original)
     await expect(grid.locator('.gm-projectile,.gm-impact')).toHaveCount(0,{timeout:9000})
   }

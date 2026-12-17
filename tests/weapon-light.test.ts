@@ -87,6 +87,7 @@ const single: Prop[] = [
   'sling',
   'whip',
   'bottle',
+  'cards',
 ]
 const braced: Prop[] = ['sword', 'axe', 'hammer', 'spear', 'club', 'staff', 'bow', 'crossbow', 'gun', 'sling']
 

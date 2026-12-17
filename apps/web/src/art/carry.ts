@@ -647,6 +647,8 @@ export const sideCarry = (p: Portrait, id: Origin) =>
   !!(p.both && p.right && resting[p.right] && stances[id].beside.includes(p.right))
 
 const singles: Record<Prop, Single> = {
+  wand: [35, 18, .66, .72, 12, 13],
+  cards: [34, 24, .5, .82, 12, 13],
   torch: [30, 17, .48, .77, 0, 4],
   lantern: [31, 19, .5, .08, 12, 13],
   sword: [22, 28, 0.69, 0.77, 0, 4],
@@ -779,6 +781,14 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
     const arm = folded ? 1 : stance.arm
     const shoulder = near.sy
     const set = folded ? pinions : stance.sleeve ?? 0
+    // The wrist and shoulder belong to the same drawing. Leave the rounded
+    // shoulder cap inside the coat, even on a narrow torso with a wide pose.
+    const fitted = !b.bestiary && !b.shieldSlot && !b.grapple
+    const shoulderReach = (forward: boolean) => {
+      const arm = portraits[id]
+      const wristX = arm.sockets[forward ? 0 : 1][0]
+      return (forward ? arm.plates.indexOf('\n') - 1 - wristX : wristX) - 4
+    }
     const points = sockets.get(set)!
     const fabrics = fabricSets.get(set)!
     const fabric = folded && outfit==='laurewind' ? flight : folded && !outfit.endsWith('-armor') && outfit !== 'robe' ? cloth : material(outfit, id)
@@ -791,8 +801,8 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       let [u, v] = points[index]
       let poseArm = fabrics.get(clothKey)![index]
       let scale = arm
-      // Books, carried creatures and lights use their own registered holds.
-      if (!b.bestiary && !b.shieldSlot && !b.grapple && prop !== 'focus' && prop !== 'torch' && prop !== 'lantern') {
+      // Books and carried creatures use their own registered holds.
+      if (fitted && prop !== 'focus') {
         const source = portraits[id]
         const down = y >= shoulder + lift + 6
         const column = (down ? 2 : 0) + Number(!forward && (!p.both || x >= far.sx))
@@ -857,7 +867,7 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       const [index, reach, raise] = stance.rest
       const dx = Math.round(w * u)
       const dy = Math.round(h * v)
-      const aim = near.x - reach
+      const aim = fitted && item === 'shield' ? Math.max(near.x - reach, near.sx - shoulderReach(true)) : near.x - reach
       const x = clamp(aim - dx, 1, 95 - w)
       const book = item === 'focus' && !b.bestiary
       const anchor = clamp(near.y - raise - (item === 'staff' || item === 'focus' ? 6 : item === 'shield' ? 3 : 0) - dy, -20, 92 - h)
@@ -881,7 +891,8 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       const w = Math.round(tile[0].length * size),
         h = Math.round(tile.length * size)
       const archery = pair === 'bow'
-      const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace) + dx, 2, 94 - w)
+      const minX = fitted && archery ? Math.max(2, near.sx - shoulderReach(true) - Math.round(u * size)) : 2
+      const x = clamp(cx + (reach - u) * size + (archery ? stance.draw : stance.brace) + dx, minX, 94 - w)
       const y = clamp(shoulder + (level - v) * size + lift + dy, pose.face.chin + 4 - v * size, 91 - h)
       const a: Point = [x + Math.round(u * size), y + Math.round(v * size)]
       const z: Point = [x + Math.round(secondX * size), y + Math.round(secondY * size)]
@@ -917,6 +928,15 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
     }
     function single(item: Prop, right: boolean) {
       b.onHand?.(right)
+      // Some cloaks conceal the resting wrist. At contact reveal only the
+      // matching illustrated bent arm, exactly as for a low weapon grip.
+      if (item === 'fist' && b.punch === (right ? 'right' : 'left')) {
+        const wrist = right ? near : far
+        const socket: Point = [wrist.x, wrist.y]
+        hand(right ? 12 : 13, socket, right)()
+        if (wingPass !== 'primaries') b.grips?.([socket])
+        return
+      }
       if (b.grapple && b.bareHand === (right ? 'right' : 'left')) {
         // Use the fitted, bent forearm and its own closed fist, without a prop.
         const wrist = right ? near : far
@@ -931,7 +951,8 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       const source = light ? b.litHands?.[right ? 'right' : 'left'] : undefined
       // The short arm and projecting muzzle need a separate painted
       // view. The flame stays upright above the sloping handle.
-      const outward = stance.angledTorch && right && item === 'torch'
+      const lowTorch = stance.angledTorch && right && item === 'torch'
+      const outward = lowTorch || (fitted && item === 'torch')
       const tone = b.handLight?.[right ? 'right' : 'left']
       const lights = outward ? angledLights : lightTiles
       const plate = item === 'torch' ? 0 : 1
@@ -947,9 +968,9 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       // illustrated extended sleeve to its own shoulder on this base.
       const extendedLight = light && stance.lightReach
       const lamp = folded && light
-      const index = outward ? 9 : extendedLight ? 8 : lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
+      const index = lowTorch ? 9 : extendedLight ? 8 : lamp ? (right ? 8 : 6) : reach ? 8 : (ready ? stance.ready : heavy ? stance.heavy : [a, z])[right ? 0 : 1]
       const distance =
-        item === 'knife' || item === 'focus'
+        item === 'knife' || item === 'focus' || item === 'cards'
           ? -2
           : item === 'shield'
             ? -1
@@ -963,11 +984,16 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       const reverse = ['crossbow', 'gun', 'whip', 'bow'].includes(item)
         ? right
         : (slot >= 20 || item === 'fist') && !right
-      const dx = Math.round((outward ? .76 : reverse ? 1 - u : u) * w),
+      const grip = outward ? .76 : u
+      const dx = Math.round((reverse ? 1 - grip : grip) * w),
         dy = Math.round((outward ? .81 : v) * h)
-      const target = extendedLight
-        ? wrist.sx + side * (outward ? 16 : extendedLight[right ? 0 : 1])
+      const aim = extendedLight
+        ? wrist.sx + side * (lowTorch ? 16 : extendedLight[right ? 0 : 1])
         : wrist.x + (reach ? reach[0] : 0) + side * (distance + (right ? stance.lead : stance.guard) + (lamp ? (right ? 16 : 9) : 0))
+      const atReach = extendedLight || item === 'spear' || item === 'staff'
+      const target = fitted && atReach
+        ? wrist.sx + side * Math.min(side * (aim - wrist.sx), shoulderReach(right))
+        : aim
       // The short Laurewind cuff otherwise meets the spear arm at one pixel.
       const inset = !right && p.right && item === 'spear' && id === 'flame-kindled' &&
         p.gender === 'feminine' && outfit === 'laurewind' ? 2 : 0
@@ -977,7 +1003,7 @@ export function wardrobe(upright: Tile[], gestures: Tile[], birds:ReturnType<typ
       const clearance = !b.bestiary && !b.grapple && !light && item !== 'focus'
         ? pose.face.chin + 5 - dy : -20
       const anchor = clamp(
-        shoulder + lift + (outward ? 13 : extendedLight ? stance.lightDrop ?? 0 : reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
+        shoulder + lift + (lowTorch ? 13 : extendedLight ? stance.lightDrop ?? 0 : reach ? reach[1] : drop * arm) + (!right && p.right && !extendedLight ? 3 : 0) - dy,
         clearance,
         (item === 'lantern' ? stance.lampBottom ?? 92 : 92) - h,
       )

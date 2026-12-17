@@ -1,8 +1,9 @@
 import type { GearItem } from '@vagabond/rulebook/gear'
+import { deckItem } from './card-draw'
 import { namedRelicBase } from './relic-equipment'
 import { handLoadout } from './gear-actions'
 import type { Decisions } from './choices'
-import type { deriveGear } from './gear'
+import { alchemicalWeapon, type deriveGear } from './gear'
 import type { Identity } from './appearance'
 
 const groups = {
@@ -23,18 +24,22 @@ const groups = {
   whip: 'chain-whip leather-whip',
   sling: 'sling',
   bottle: 'glass-bottle',
+  wand: 'wand-of-apprentices wand-of-fireballs wand-of-missiles wand-of-dowsing wonder-wand',
 }
-export type Prop = keyof typeof groups | 'focus' | 'instrument'
+export type Prop = keyof typeof groups | 'focus' | 'instrument' | 'cards'
 const props = new Map(
   Object.entries(groups).flatMap(([key, ids]) => ids.split(' ').map((id) => [id, key as Prop] as const))
 )
 // Equipment identity survives translation and custom display names.
 export function heldProp(item: GearItem, kind: 'weapon' | 'instrument' | 'focus' | 'light', hands = 1): Prop {
-  const prop = props.get(namedRelicBase(item.id) ?? item.id)
+  const id = namedRelicBase(item.id) ?? item.id
+  if (item.deck || deckItem(id)) return 'cards'
+  const prop = props.get(item.id) ?? props.get(id)
   if (prop) return prop
   // Smaller handheld flames and sunrods share the upright grip.
   if (kind === 'light') return 'torch'
   if (kind !== 'weapon') return kind
+  if (alchemicalWeapon(item)) return 'bottle'
   const w = item.weapon
   if (w?.ammo === 'bolts') return 'crossbow'
   if (w?.ammo === 'arrows') return 'bow'

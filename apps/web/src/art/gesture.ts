@@ -9,6 +9,7 @@ type Source = Pick<Brush, 'handLight' | 'litHands'> & { portrait: Portrait; east
 export type GestureLayers = {
   base: HTMLCanvasElement
   arm: HTMLCanvasElement
+  motion?: HTMLCanvasElement
   released: HTMLCanvasElement
   shoulder: Point
   grip: Point
@@ -83,7 +84,7 @@ export function gestureLayers(canvas: HTMLCanvasElement, hand: WeaponHand, bare 
   const owner = new Uint8Array(canvas.width * canvas.height)
   let pose!: Pose
   let layer: Layer = 'body'
-  let active = false, pigment = -1, painted = false
+  let active = false, pigment = -1, concealed = false
   let wristMask: ((x: number, y: number, pigment: number) => boolean) | undefined
   let sockets: number[][] = []
   const { rise, inset } = base.brush
@@ -107,7 +108,6 @@ export function gestureLayers(canvas: HTMLCanvasElement, hand: WeaponHand, bare 
         : active && (layer === 'sleeve' || layer === 'equipment')
       if (selected) {
         arm.brush.box(x, y, w, h, color)
-        painted = true
       }
       // Keep the sleeve's upper seam anchored when the fist advances.
       if (!selected || (empty && y < (hand === 'right' ? pose.near : pose.far).y - 4))
@@ -116,6 +116,13 @@ export function gestureLayers(canvas: HTMLCanvasElement, hand: WeaponHand, bare 
       const col = x + inset
       if (col >= 0 && col < canvas.width)
         owner[(y + rise) * canvas.width + (east ? canvas.width - 1 - col : col)] = selected ? 2 : 1
+    },
+    concealedWeapon(x, y, color) {
+      if (!active || empty) return
+      // The face stays on the base. Keep the whole blade on the moving
+      // plate so a hidden tip reappears when the blade swings clear.
+      arm.brush.box(x, y, 1, 1, color)
+      concealed = true
     },
     weapon(_, x, y, u, v, pigment) {
       if (!active) return
@@ -134,21 +141,38 @@ export function gestureLayers(canvas: HTMLCanvasElement, hand: WeaponHand, bare 
       }
     },
   }, model)
-  // Some cloaks deliberately hide the far hand. Let the visible hand act
-  // when free, without breaking the garment to reveal a second fist.
-  if (empty && !painted && hand === 'left' && (!portrait.right || portrait.right === 'fist'))
-    return gestureLayers(canvas, 'right', true)
   const wrist = hand === 'right' ? pose.near : pose.far
   if (empty) sockets = [[wrist.x, wrist.y]]
   if (!sockets.length) return
   base.brush.finish(east)
-  arm.brush.finish(east)
+  const bounds = arm.brush.finish(east)
   if (!empty) released.brush.finish(east)
+  let motion: HTMLCanvasElement | undefined
+  if (empty && !bounds.right) {
+    // A concealed fist must not borrow the other hand (it may be busy).
+    const punch = plane(canvas)
+    miniature({
+      ...punch.brush, punch: hand,
+      layer(value) { layer = value },
+      onHand(right) { active = right === (hand === 'right') },
+      box(x, y, w, h, color) {
+        if (active && layer === 'sleeve') punch.brush.box(x, y, w, h, color)
+      },
+    }, { ...model, [hand]: 'fist' })
+    punch.brush.finish(east)
+    motion = punch.canvas
+  } else if (concealed) {
+    const full = plane(canvas)
+    full.ctx.drawImage(arm.canvas, 0, 0)
+    motion = full.canvas
+  }
   if (!restore && (!empty || !portrait[hand] || portrait[hand] === 'fist')) matchIdle(canvas, base.ctx, arm.ctx, owner)
+  // Restore lighting and enchantments on the portion visible at rest.
+  if (concealed) motion?.getContext('2d')!.drawImage(arm.canvas, 0, 0)
   const [grip, support] = sockets.map(([x, y]) => point(x, y))
   const shoulder = support ? point(pose.neck[0], wrist.sy) : point(wrist.sx, wrist.sy)
   const result = {
-    base: base.canvas, arm: arm.canvas, released: released.canvas,
+    base: base.canvas, arm: arm.canvas, motion, released: released.canvas,
     shoulder, grip, support, tip: count ? point(sumX / count, sumY / count) : grip,
     mouth: point(pose.face.mouthX, pose.face.mouthY),
     item, both, east,

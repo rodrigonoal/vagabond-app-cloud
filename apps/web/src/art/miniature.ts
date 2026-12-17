@@ -38,6 +38,7 @@ import airkindled from './atlas/air-kindled.txt?raw'
 import frostkindled from './atlas/frost-kindled.txt?raw'
 import sparkkindled from './atlas/spark-kindled.txt?raw'
 import human from './atlas/human.txt?raw'
+import cards from './atlas/cards.txt?raw'
 import weapons from './atlas/props.txt?raw'
 import { accessory, contrastingSkin } from './markings'
 import tokens from './atlas/tokens.txt?raw'
@@ -329,7 +330,9 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
         const ty = Math.floor(b * tile.length)
         const tx = Math.floor((flip ? 1 - a : a) * tile[ty].length)
         const value = tile[ty][tx]
-        if (colors[value] && !skip?.(i, j, value)) {
+        if (colors[value] && skip?.(i, j, value)) {
+          if (light && 'item' in light) brush.concealedWeapon?.(i, j, colors[value])
+        } else if (colors[value]) {
           brush.index?.(value)
           brush.box(i, j, 1, 1, colors[value])
           if (light && 'item' in light) brush.weapon?.(light, i, j, tx, ty, value)
@@ -341,7 +344,7 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
 }
 const birds = harpyWardrobe(plate)
 const arms = plate(gestures)
-const upright = uprightEquipment(props, kit, arms, birds.lights)
+const upright = [...uprightEquipment(props, kit, arms, birds.lights), ...plate(cards)]
 export const weaponPlate = (item: Prop) => upright[singleSlot(item)]
 const carry = wardrobe(upright, arms, birds, plate(angledTorch), plate)
 export type Paint = ReturnType<typeof painter>
@@ -470,7 +473,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   }
   // The Brawl slot reserves equipment mechanically. Its artwork is the
   // hand already painted into the garment, including gloves and cuffs.
-  if (!b.bestiary && !b.grapple && (p.left === 'fist' || p.right === 'fist'))
+  if (!b.bestiary && !b.grapple && !b.punch && (p.left === 'fist' || p.right === 'fist'))
     p = { ...p, left: p.left === 'fist' ? undefined : p.left,
       right: p.right === 'fist' ? undefined : p.right, both: p.right === 'fist' ? false : p.both }
   const headOnly = sample === true
@@ -708,7 +711,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
       // flight feathers on the body while moving the existing glove.
       if (avian) return Math.abs(i - at.x) <= 5 && Math.abs(j - at.y - (avian.lift ? 0 : 3)) <= 5 &&
         (value === 0 || (value >= 55 && value <= 57))
-      return Math.abs(i - at.x) <= 12 && hideHand(i, j, value, wrist)
+      // The stone knuckles extend past the standard cuff. Their own
+      // equipment mask includes the full outer contour on both sides.
+      return (id === 'golem' || Math.abs(i - at.x) <= 12) && hideHand(i, j, value, wrist)
     })
   }
   // Lay long locks behind the shoulders. Keep the fringe, jaw and ears

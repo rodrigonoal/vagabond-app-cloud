@@ -38,11 +38,12 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
   let hand = event.flight?.hand ?? event.hand ?? 'right'
   if (guard || magic) {
     const left = gestureLayers(sprite, 'left')
-    const focus = (item?: string) => !!item && ['focus', 'staff', 'instrument'].includes(item)
+    const focus = (item?: string) => !!item && ['focus', 'staff', 'instrument', 'cards', 'wand'].includes(item)
     hand = guard ? (left?.item === 'shield' ? 'left' : 'right')
       : focus(left?.item) || (left?.item === 'fist' && !focus(gestureLayers(sprite, 'right')?.item)) ? 'left' : 'right'
   }
-  const source = gestureLayers(sprite, hand, kind === 'fist' || kind === 'card', event.flight?.prop)
+  // Throw one card while the rest of the deck stays in the attacking hand.
+  const source = gestureLayers(sprite, hand, kind === 'fist', event.flight?.prop)
   if (kind === 'breath') {
     if (source) pose.cast = anchor(source.mouth)
     return 0
@@ -69,10 +70,20 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
   const action: Turn = guard && hand === 'right' && source && !source.both ? [0, 6, -4]
     : magic && source?.item === 'fist' ? [0, 0, -3] : actions[kind]
   if (source) {
-    const tip = kind === 'throw' || kind === 'card' || magic && source.item !== 'staff' && source.item !== 'focus' ? source.grip : source.tip
+    const magicTip = ['staff', 'focus', 'cards', 'wand'].includes(source.item)
+    const tip = kind === 'throw' || magic && !magicTip ? source.grip : source.tip
     pose.cast = anchor(matrix(action).transformPoint(tip))
   }
   const aura = marker.querySelector<HTMLCanvasElement>('.gm-rage')
+  // The original emission masks are hidden with the resting sprite.
+  // Keep the stationary light in place and move only the attacking weapon.
+  const lights = held ? [] : Array.from(marker.querySelectorAll<HTMLCanvasElement>(
+    'canvas.gm-hand-emission:is([data-emission], [data-imbued-hand])',
+  )).flatMap(ink => {
+    const style = getComputedStyle(ink)
+    if (style.display === 'none') return []
+    return [{ ink, moving: ink.dataset.imbuedHand === hand, opacity: style.opacity, filter: style.filter }]
+  })
   const rect = marker.getBoundingClientRect()
   const heldRect = held && held.getBoundingClientRect()
   function layer(ink: HTMLCanvasElement, name: string) {
@@ -106,9 +117,16 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
           rim.style.filter = 'none'
         }
       }
-      if (parts.at(-1)?.classList.contains('gm-gesture-arm')) parts.pop()?.remove()
-      const arm = layer(empty ? source.released : source.arm, 'arm')
+      while (parts.at(-1)?.matches('.gm-gesture-arm, .gm-gesture-light')) parts.pop()?.remove()
+      const arm = layer(empty ? source.released : source.motion ?? source.arm, 'arm')
       arm.style.transform = m.toString()
+      for (const { ink, moving, opacity, filter } of lights) {
+        if (moving && empty) continue
+        const glow = layer(ink, 'light')
+        glow.removeAttribute('data-imbued-hand')
+        glow.removeAttribute('data-emission')
+        Object.assign(glow.style, { filter, opacity, transform: moving ? arm.style.transform : 'none' })
+      }
     }
   }
   if (kind === 'two' || kind === 'bully' || kind === 'throw') step(raise)

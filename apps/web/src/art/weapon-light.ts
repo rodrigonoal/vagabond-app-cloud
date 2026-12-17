@@ -46,6 +46,9 @@ export function weaponPixel({ item, braced }: WeaponPlate, x: number, y: number,
       return braced ? x < 15 && (steel || (v >= 13 && v <= 16)) : x >= 53 && (steel || v === 35)
     case 'shield':
       return x > 7 && x < 26 && y > 9 && y < 31 && v >= 13 && v <= 16
+    case 'cards':
+      // Only the gold star on the forward card receives the weapon effect.
+      return v === 15 && x > 26 && x < 49 && y > 10 && y < 41
     case 'bottle':
       return y > 22 && (gem || v === 39 || v === 40)
     case 'fist':
@@ -74,7 +77,7 @@ function tint(element: GmDruidDamageType, original: number) {
 const palette = fixed.map((hex) => Number.parseInt(hex.slice(1), 16))
 export const weaponGlow = (element: GmDruidDamageType) => '#' + hues[element][0].toString(16).padStart(6, '0')
 export const canGlow = (item?: Prop) =>
-  item && item !== 'fist' && item !== 'torch' && item !== 'lantern' && item !== 'instrument' && item !== 'focus'
+  item && item !== 'fist' && item !== 'torch' && item !== 'lantern' && item !== 'instrument' && item !== 'focus' && item !== 'wand'
 
 // A projectile uses the very same isolated illustration as a one-handed
 // carry. Include the grip behind the fingers and the usual one-pixel contour.

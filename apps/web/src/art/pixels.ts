@@ -70,6 +70,8 @@ export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' |
 export type WeaponPlate = { item: import('@vagabond/domain/sprite').Prop; right: boolean; braced?: boolean }
 export type Brush = ReturnType<typeof pixels> & {
   weapon?: (plate: WeaponPlate, x: number, y: number, tx: number, ty: number, pigment: number) => void
+  concealedWeapon?: (x: number, y: number, color: string) => void
+  punch?: 'left' | 'right'
   handLight?: import('@vagabond/domain/gm-lights').HandLight
   shieldSlot?: (x: number, y: number, width: number, height: number) => void
   onHand?: (right: boolean) => void
