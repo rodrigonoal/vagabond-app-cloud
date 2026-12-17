@@ -12,12 +12,12 @@ const built = await build({
     export { pairs } from './scripts/player-art/arm-matrix'
     export { raster } from './scripts/player-art/arm-contact'
     export { collections, catalog } from '@vagabond/domain/appearance'
-    export { portraitHeight, flightWidth } from './apps/web/src/art/pixels'
+    export { portraitHeight, equipmentWidth } from './apps/web/src/art/pixels'
   ` },
   loader: { '.txt': 'text', '.png': 'dataurl' },
   platform: 'node', bundle: true, write: false, format: 'esm',
 })
-const { pairs, raster, collections, catalog, portraitHeight: height, flightWidth: width } =
+const { pairs, raster, collections, catalog, portraitHeight: height, equipmentWidth: width } =
   await import('data:text/javascript;base64,' + Buffer.from(built.outputFiles[0].text).toString('base64'))
 const slots = [...pairs.keys()].sort()
 const cols = 21

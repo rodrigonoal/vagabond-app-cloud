@@ -20,7 +20,7 @@ const crop = (p,east,detail) => {
     handLight: {left:'warm',right:'cold'},
     litHands: {left:1,right:2},
   })
-  const width=detail?88:api.flightWidth
+  const width=detail?88:api.equipmentWidth
   const height=detail?50:api.portraitHeight
   const tile=new Uint32Array(width*height)
   for(let y=0;y<height;y++) {
@@ -49,7 +49,7 @@ for(const ancestry of ['spark-kindled',...Object.keys(api.collections).filter(id
     for(let i=0;i<cases.length;i+=10)items.push(cases.slice(i,i+10).map((gear,j)=>crop({...base,...gear},gender==='masculine',focus)))
   }
   sheet(ancestry,rows,scale,88)
-  sheet(ancestry+'-gear',items,scale,focus?88:api.flightWidth)
+  sheet(ancestry+'-gear',items,scale,focus?88:api.equipmentWidth)
   catalog[ancestry] = outfits
   console.log(ancestry,outfits.length)
 }

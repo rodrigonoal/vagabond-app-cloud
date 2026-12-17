@@ -11,7 +11,7 @@ import {
   type Color,
 } from '@vagabond/domain/appearance'
 import { buyer } from '../../tests/fixtures/purchases'
-import { portraitHeight } from '../../apps/web/src/art/pixels'
+import { portraitHeight, equipmentWidth } from '../../apps/web/src/art/pixels'
 import { light, probe, raster } from './arm-contact'
 
 // Every entry is tested through the same inventory and grip rules as the
@@ -69,7 +69,7 @@ function brawlSheet(PNG: any, save: Save, ancestry: string) {
       appearance: normalizeAppearance(base, { ...catalog(base).defaults, outfit }),
     }))
   })
-  const width = ancestry === 'harpy' ? 120 : 96
+  const width = equipmentWidth
   const sheet = () =>
     new PNG({ width: width * natural.length, height: portraitHeight * cases.length, fill: true })
   const charts = { west: sheet(), east: sheet() }

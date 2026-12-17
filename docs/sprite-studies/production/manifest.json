@@ -3,6 +3,22 @@
   "source": "source/manifest.json",
   "audit": "source-comparison.html",
   "reference": "../v2/assets/C-art.png",
+  "wideEquipment": {
+    "baseline": "62dadd84",
+    "poses": "review/wide-comparison/index.html",
+    "gestures": "review/wide-gestures/index.html",
+    "wardrobe": "review/wide-equipment/README.md",
+    "audit": "review/wide-equipment/matrix.csv"
+  },
+  "harpyFlight": {
+    "baseline": "62dadd84",
+    "review": "review/harpy-flight/README.md",
+    "renderer": "scripts/player-art/harpy-flight.mjs",
+    "audit": "review/harpy-flight/audit.csv",
+    "poses": ["ground", "air"],
+    "loadouts": 447,
+    "seedsPerBase": 256
+  },
   "weaponArms": {
     "review": "review/arms/README.md",
     "packer": "scripts/player-art/arms.mjs",
