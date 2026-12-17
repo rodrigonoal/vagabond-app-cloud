@@ -14,6 +14,14 @@ Compare [grama](comparison.png), [madeira](wood-lit.png), [neve](snow-lit.png), 
 
 O tamanho visual aumenta 5% ao redor da base. A ocupação das casas e a iluminação continuam iguais. O brilho dos olhos usa os pixels visíveis da íris. O botão de ataque compara os dados e os bônus com a mesma ficha sem Fúria. Os testes cobrem a adaga nos níveis 1, 4 e 8, o dano desarmado e a volta ao estado normal.
 
+### Draconato com duas lanças
+
+[Repouso](draken-rest.png) · [Fúria anterior](draken-rage-before.png) · [Fúria atual](draken-rage-after.png)
+
+Na mesa do mestre, desligar os indicadores de estados ocultava também o efeito da Fúria. Em `GmMap.tsx`, o efeito agora independe dos rótulos locais. A apresentação continua respeitando as permissões de cada personagem. O inspetor e a lista de protagonistas acompanham a miniatura.
+
+As capturas usam a mesma escala no Diorama, com pele cobre, cabelo laranja e chifres curvos. A máscara de íris de `miniature.ts` já cobria os olhos. O ajuste em `rage.ts` reforça o contorno vermelho e clareia o centro da íris. A ilustração original permanece intacta. O teste em `gm-class-controls.spec.ts` confirma o gesto de ataque nas duas telas com o estado mantido privado.
+
 ## Gestos
 
 [Humano em repouso](rest.png) · [Humano em ação](human-action.png) · [Orc](orc-action.png) · [Harpia](harpy-action.png)
