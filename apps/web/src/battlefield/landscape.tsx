@@ -1,0 +1,103 @@
+import { GmLandscape, landscape } from '../sheet/GmLandscape'
+import { weatherMarks } from '../sheet/GmWeathering'
+import { distantScenery } from '../sheet/GmSurroundings'
+import { extent, marginX, marginY } from '../sheet/gm-perimeter'
+import type { BattlefieldScene } from './scene'
+import { paint, type Plate } from './plates'
+
+const sources=new Map<string,Promise<string>>()
+// SVG images loaded through Image.decode cannot request external resources.
+// Only the bundled illustrations in the authored vector patterns are inlined.
+function embedded(path:string){
+  let pending=sources.get(path)
+  if(!pending){
+    pending=fetch(path).then(async response=>{
+      if(!response.ok)throw Error('Missing ground illustration '+path)
+      const blob=await response.blob()
+      return new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(String(reader.result))
+        reader.onerror=()=>reject(reader.error)
+        reader.readAsDataURL(blob)
+      })
+    })
+    pending.catch(()=>sources.delete(path))
+    sources.set(path,pending)
+  }
+  return pending
+}
+
+// A vector material, never a mounted board. The layout supplies only terrain
+// contours, shore gradients, erosion, hull and cut edges. Every movable
+// plate, wear mark, light, grid, actor and effect remains independently keyed.
+async function vectorMaterial(scene:BattlefieldScene,plan:NonNullable<ReturnType<typeof landscape>>){
+  const {renderToStaticMarkup}=await import('react-dom/server')
+  const {columns,rows,pitch,surface,surroundings,placement:{masonry}}=scene
+  const area=surroundings?extent(columns,rows):{x:0,y:0,width:columns,height:rows}
+  const scale=Math.min(56,3072/area.width,3072/(area.height*pitch))
+  const ctx=paint(Math.round(area.width*scale),Math.round(area.height*pitch*scale))
+  const board={surface,columns,rows,extended:!!surroundings}
+  const markup=renderToStaticMarkup(<GmLandscape board={board} layout={masonry} plan={plan} pitch={pitch} weather={false}/>)
+  const files=[...new Set(markup.match(/\/environment\/[\w-]+\.png/g))]
+  const data=await Promise.all(files.map(embedded))
+  const xml=markup.slice(markup.indexOf('<svg')).replace(/viewBox="[^"]+"/,
+    'xmlns="http://www.w3.org/2000/svg" width="'+ctx.canvas.width+'" height="'+ctx.canvas.height+'" viewBox="'+
+    [area.x,area.y,area.width,area.height].join(' ')+'"')
+    .replace(/\/environment\/[\w-]+\.png/g,path=>data[files.indexOf(path)])
+  const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}))
+  try{
+    const img=new Image()
+    img.src=url
+    await img.decode()
+    ctx.drawImage(img,0,0)
+    return ctx.canvas
+  }finally{URL.revokeObjectURL(url)}
+}
+
+function fade(w:number,h:number,outdoor:boolean){
+  const ctx=paint(w*6,h*6)
+  for(const [horizontal,size,margin] of [[true,w,marginX],[false,h,marginY]] as const){
+    const gradient=ctx.createLinearGradient(0,0,horizontal?ctx.canvas.width:0,horizontal?0:ctx.canvas.height)
+    for(let i=0;i<=12;i++){
+      const t=i/12,offset=(1-t*.85)*margin/size
+      const color='rgba(25,24,34,'+(t*t*(3-2*t))**(outdoor?1.38:1)+')'
+      gradient.addColorStop(offset,color)
+      gradient.addColorStop(1-offset,color)
+    }
+    ctx.fillStyle=gradient
+    ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height)
+  }
+  return ctx.canvas
+}
+
+export function terrainLayers(scene:BattlefieldScene,plates:Plate[]){
+  const {columns,rows,pitch,surface,surroundings:kind,placement:{masonry:layout}}=scene
+  const board={surface,columns,rows,extended:!!kind}
+  const plan=landscape(layout,board)
+  if(!plan||!surface){
+    for(const [key,art] of layout.materials){
+      const [x,y]=key.split(',').map(Number)
+      plates.push({key:'paving/'+key,art,x,y:y*pitch,z:-10,w:1.003,h:pitch+.003,ay:0})
+    }
+    return false
+  }
+  const area=kind?extent(columns,rows):{x:0,y:0,width:columns,height:rows}
+  const key=JSON.stringify([board,pitch,layout.cutaway,[...layout.materials],[...layout.karst],layout.props.get('gangway'),!!plan.rail])
+  const base={x:area.x,y:area.y*pitch,w:area.width,h:area.height*pitch,ay:0}
+  plates.push({...base,key:'land',art:'land/'+key,z:-12,source:()=>vectorMaterial(scene,plan)})
+  for(const {key,id,x,y,w,alpha,n} of weatherMarks({layout,base:plan.base}).marks){
+    plates.push({key:'wear/'+key,art:id,x,y:y*pitch,z:-9,w,h:w*.58*pitch,ax:.5,ay:.28/.58,alpha,flip:!(n&1)})
+  }
+  if(kind){
+    const outside=distantScenery({columns,rows,pitch,surface,kind,tokens:scene.exterior,lighting:scene.lighting})
+    for(const [i,p] of outside.entries()){
+      const {x,y,width:w,height:h}=p
+      const distance=Math.hypot(Math.max(0,-x-w/2,x+w/2-columns),pitch*Math.max(0,-y-h/2,y+h/2-rows))
+      plates.push({key:'apron/'+i,art:p.id,x,y:y*pitch,z:-8,w,h:h*pitch,ay:0,
+        alpha:kind==='cavern'?1:1-.26*Math.min(1,distance/5)})
+    }
+    plates.push({...base,key:'fade',art:['fade',columns,rows,kind].join('/'),z:2,smooth:true,
+      source:()=>fade(area.width,area.height,kind!=='cavern')})
+  }
+  return true
+}

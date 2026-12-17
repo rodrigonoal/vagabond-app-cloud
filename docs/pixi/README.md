@@ -62,6 +62,14 @@ Both backends use the same pigment correction, cel timing, strike placement, wav
 
 16 focused tests, TypeScript, nine existing browser tests and the two-window replay passed. The manual picker excluded the private marker. Native playback created no legacy impact nodes. Native public health changes, throw synchronization through real damage resolution and line turns around multiple targets need further gameplay coverage.
 
+## M8 natural terrain and contact
+
+[Forest reference](legacy/forest.jpg) · [Native](native/forest.jpg) · [Crossing reference](legacy/crossing.jpg) · [Native](native/crossing.jpg) · [Bridge](native/bridge.jpg) · [Water](native/water.jpg) · [Playback](native/ford.webm). Set MAPS=forest,crossing for scripts/battlefield/environments.ts. Use MAPS=crossing and --native --ford for the 11 keyboard moves, including a bridge crossing, wading and returning to the deck. Both windows use the generated board and real controls. Assertions check public positions and immersion. 46 focused tests and type checking passed.
+
+The shared SVG terrain description becomes one runtime material at up to 56 pixels per cell and 3072 pixels per side. The lazy SVG serializer is a bundle cost. No DOM scene is mounted to make this texture. Contours use only material cells, cutaways, gangway and hull. The registry retains the terrain on actor changes. Detail wear, scenery, layered groves, contact and casts have separate keys. A material edit rerasterizes the contour layer as a whole. Relief uses smaller chunks. Immersion modifies texture coordinates, reflections sample the composed appearance once and a short wake stays where the actor stepped.
+
+The initial river showed an abrupt lighting rectangle. Extending the actual optical film and sky wash to the same margins removed it. A caption offset during travel came from reading a moving HTML box against a stationary target. The labels now use projected world coordinates. Kept the quieter dense scenery palette after a higher saturation comparison.
+
 ## Next
 
-M8 natural surfaces and immersion. M9–11 geology, sailing ship and catalog. M12–13 tactical and application parity, then the remaining comparison matrix.
+M9 geology and ice. M10–11 ship and catalog. M12–13 tactical and application parity, then the remaining comparison matrix.

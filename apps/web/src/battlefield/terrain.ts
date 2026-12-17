@@ -8,7 +8,7 @@ import { paint, type Plate } from './plates'
 export function reliefPlates({light:{ground},pitch,surface}:BattlefieldScene,plates:Plate[]) {
   const {relief,at,shift}=ground
   if(!relief?.length)return
-  for(const [id,cells] of reliefChunks(relief,surface)){
+  for(const [id,cells] of reliefChunks(relief,surface,true)){
     const xs=cells.map(c=>c.x),ys=cells.map(c=>c.y)
     const x=Math.min(...xs),y=Math.min(...ys)-2
     const w=Math.max(...xs)+1-x,h=Math.max(...ys)+3-y

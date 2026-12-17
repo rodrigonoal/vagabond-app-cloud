@@ -1,3 +1,4 @@
+import { marginX, marginY } from '../sheet/gm-perimeter'
 import { grades, lightLayout, shadowLayout } from '../sheet/GmLighting'
 import { density, paintLightFilm, type Film } from '../sheet/gm-light-film'
 import { paint, type Plate } from './plates'
@@ -36,16 +37,17 @@ export function lightPlates(scene:BattlefieldScene,plates:Plate[]) {
   })
   const film:Film={field,ground,lighting,surface,columns,rows,actors,cold,offsets:light.offsets,lights:light.lights,
     windows,decorations:blooms}
-  return {film,smooth}
+  return {film,smooth,extended:!!scene.surroundings}
 }
 
-export function renderLight(film:Film,smooth:boolean){
+export function renderLight(film:Film,smooth:boolean,extended=false){
       const {lighting,field,columns,rows}=film
-      const w=columns*density,h=rows*density
+      const mx=extended?marginX:0,my=extended?marginY:0
+      const w=(columns+mx*2)*density,h=(rows+my*2)*density
       const ctx=paint(w,h)
       if(lighting.level!=='off'){
         const [warm,cool]=grades[lighting.profile]
-        const sky=ctx.createLinearGradient(0,0,w*.55,h)
+        const sky=ctx.createLinearGradient(mx*density,my*density,(mx+columns*.55)*density,(my+rows)*density)
         sky.addColorStop(0,warm+'8f')
         sky.addColorStop(.66,cool+'7a')
         sky.addColorStop(1,cool+'d1')
@@ -57,14 +59,14 @@ export function renderLight(film:Film,smooth:boolean){
       if(smooth){
         const local=paint(w,h)
         const image=local.createImageData(w,h)
-        paintLightFilm(film,image.data)
+        paintLightFilm(film,image.data,mx,my)
         local.putImageData(image,0,0)
         ctx.drawImage(local.canvas,0,0)
       } else {
         field.cells.forEach(({condition},i)=>{
           if(condition==='lit')return
           ctx.fillStyle=condition==='dark'?'#090d2a96':'#20244434'
-          ctx.fillRect(i%columns*density,Math.floor(i/columns)*density,density,density)
+          ctx.fillRect((mx+i%columns)*density,(my+Math.floor(i/columns))*density,density,density)
         })
       }
       return ctx.canvas

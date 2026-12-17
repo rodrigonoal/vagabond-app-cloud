@@ -229,7 +229,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const supportsDiorama = !hex && (previewOnly ? !!previewProjection : sizedParticipants)
   const diorama = (previewProjection?.diorama ?? angled) && supportsDiorama
   const pitch = scenePitch(diorama)
-  const native = useBattlefield(diorama && !encounter.underlay && encounter.surface==='wood')
+  const native = useBattlefield(diorama && !encounter.underlay && ['wood','grass','dirt','sand','water'].includes(encounter.surface??''))
   const ground=useGround(hex||encounter.underlay?undefined:encounter.relief,pitch)
   const [elevationOverlay,setElevationOverlay]=useState(false)
   const [jump,setJump]=useState(false)
@@ -1362,11 +1362,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
-        {native?.({placement:layout,appearances,contacts,panes,light,lighting:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
+        {native?.({placement:layout,surroundings,exterior,appearances,contacts,panes,light,lighting:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.surface,
           lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:gridStyle?.opacity}})}
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
-        {surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
+        {!native && surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
           surface={encounter.surface} pitch={pitch} lighting={lighting} tokens={exterior} kind={surroundings}/>}
         {!native && !encounter.underlay && floor(encounter.columns,encounter.rows,!!surroundings)}
         <GmReliefFloor guidesOnly={!!native} surface={encounter.underlay?undefined:encounter.surface} ground={ground} overlay={elevationOverlay}/>
@@ -1517,7 +1517,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             aria-describedby={helpId} title={label}
             style={{ ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(token.id), '--scene-depth': depth, left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: row(center.y - (hex ? hexRowStep / 2 : .5)-ground.base(point,contact?.flight?{...token,movementMode:'fly'}:token)),
               '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight),
-              ...groundStyle({ surface: paving }),
+              ...(!native&&groundStyle({surface:paving})),
               backgroundPosition: paving && `${cells(-point.x)} ${row(-point.y)}`,
             } as CSSProperties}
             onPointerDown={(event) => {

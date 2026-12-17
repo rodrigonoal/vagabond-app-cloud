@@ -1,3 +1,4 @@
+import { Waterlines } from './immersion'
 import type { Motion } from './motion'
 import type { BattlefieldScene } from './scene'
 import { Sprite, Texture, Container } from 'pixi.js'
@@ -7,7 +8,7 @@ export type Plate = {
   key:string; art:string; x:number; y:number; z:number; w:number; h?:number
   ax?:number; ay?:number; flip?:boolean; alpha?:number; tint?:number
   skew?:number; angle?:number; source?:()=>Promise<HTMLCanvasElement>|HTMLCanvasElement
-  smooth?:boolean
+  smooth?:boolean;bottom?:number;cut?:number
 }
 
 export function paint(width:number,height:number) {
@@ -19,6 +20,7 @@ export function paint(width:number,height:number) {
 
 export class Plates extends Container {
   private sprites=new Map<string, {art:string;sprite:Sprite;plate:Plate}>()
+  waterlines=new Waterlines()
   private fading=new Set<Sprite>()
 
   actor(id:number){return this.sprites.get('actor'+id)?.sprite}
@@ -33,9 +35,10 @@ export class Plates extends Container {
       const mirror=m.progress<1 && m.direction!==0 && (m.direction>0)!==!!look?.east && !scene.placement.poses.get(id)?.long
       for(const {sprite,plate:p} of this.sprites.values()){
         const actor=p.key==='actor'+id||p.key.startsWith('actor'+id+'/')
-        if(!actor&&p.key!=='sole'+id&&p.key!=='cast'+id)continue
+        if(!actor&&p.key!=='reflection'+id&&p.key!=='line'+id&&p.key!=='sole'+id&&p.key!=='cast'+id)continue
         sprite.position.set(p.x+m.x,p.y+m.y+(actor?m.depth:0))
         if(actor){
+          this.waterlines.crop(sprite,p,Math.max(0,(p.cut??0)+m.depth+m.lip))
           sprite.zIndex=p.z+2*m.y/scene.pitch
           sprite.scale.x=Math.abs(sprite.scale.x)*(mirror?-1:1)
           sprite.anchor.x=mirror?1-(p.ax??0):p.ax??0
@@ -84,6 +87,7 @@ export class Plates extends Container {
         sprite.angle=p.angle??0
         sprite.alpha=p.alpha??1
         sprite.tint=p.tint??0xffffff
+        this.waterlines.crop(sprite,p,p.cut??0,texture)
       }
       const entry=textures.image(p.art,p.source,p.smooth)
       if(current?.art===p.art && sprite.texture!==Texture.EMPTY && sprite.texture===entry.texture)update(sprite.texture)
@@ -91,6 +95,7 @@ export class Plates extends Container {
     }
     for(const [key,item] of this.sprites)if(!keep.has(key)){
       this.sprites.delete(key)
+      this.waterlines.release(item.sprite)
       item.sprite.destroy()
     }
     await Promise.all(loading)

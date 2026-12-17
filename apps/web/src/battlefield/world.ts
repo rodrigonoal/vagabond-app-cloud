@@ -1,9 +1,11 @@
+import { Wakes } from './immersion'
 import { Effects } from './effects'
 import { LightField } from './light-field'
 import { Movement, type Trip } from './motion'
 import { Actors } from './actors'
 import { actorBounds } from './scene'
 import { Plates, type Plate } from './plates'
+import { terrainLayers } from './landscape'
 import { reliefPlates } from './terrain'
 import { structures, furnishings } from './scenery'
 import { lightPlates } from './lighting'
@@ -18,6 +20,7 @@ export class World {
   private ground = new Container()
   private field=new LightField()
   private effects:Effects
+  private wakes=new Wakes()
   private movement=new Movement()
   private dragOffset?:{id:number;x:number;y:number;end?:boolean}
   private drag=(event:Event)=>{
@@ -25,7 +28,10 @@ export class World {
     this.invalidate()
   }
   private travel=(event:Event)=>{
-    this.movement.add((event as CustomEvent<Trip>).detail)
+    const trip=(event as CustomEvent<Trip>).detail
+    this.movement.add(trip)
+    if(this.scene)this.wakes.add(trip,this.scene,this.pieces)
+    this.invalidate()
   }
   private actors = new Actors()
   private pieces = new Plates()
@@ -56,7 +62,9 @@ export class World {
     this.board=canvas.parentElement!
     this.viewport=canvas.closest<HTMLElement>('.gm-map-scroll,.gm-public-viewport')!
     this.effects=new Effects(this.board,this.pieces,this.actors,this.invalidate)
-    this.root.addChild(this.ground,this.grid,this.pieces)
+    this.root.addChild(this.ground,this.pieces)
+    this.grid.zIndex=-3
+    this.pieces.addChild(this.grid)
     this.pieces.addChild(this.field.mesh)
   }
 
@@ -80,7 +88,7 @@ export class World {
     const previous=this.scene
     this.scene=scene
     if(previous && previous.appearances===scene.appearances && previous.placement===scene.placement && previous.light===scene.light &&
-      previous.lighting===scene.lighting && previous.surface===scene.surface &&
+      previous.surroundings===scene.surroundings && previous.exterior===scene.exterior && previous.lighting===scene.lighting && previous.surface===scene.surface &&
       previous.columns===scene.columns && previous.rows===scene.rows){
       if(previous.lines?.opacity!==scene.lines?.opacity || previous.lines?.color!==scene.lines?.color ||
         !!previous.lines!==!!scene.lines)this.invalidate()
@@ -92,6 +100,7 @@ export class World {
     const pending=key!==this.floorKey ? this.floor(scene,key,base) : undefined
     this.floorKey=key
     const plates:Plate[]=[]
+    this.ground.visible=!terrainLayers(scene,plates)
     reliefPlates(scene,plates)
     structures(scene,plates)
     furnishings(scene,plates)
@@ -168,10 +177,11 @@ export class World {
         const offsets=this.movement.sample()
         if(this.dragOffset){
           const {id,x,y,end}=this.dragOffset
-          offsets.set(id,{x,y,row:0,depth:0,direction:0,progress:end?1:0})
+          offsets.set(id,{x,y,row:0,lip:0,depth:0,direction:0,progress:end?1:0})
           if(end)this.dragOffset=undefined
         }
         this.pieces.travel(offsets,this.scene)
+        if(this.wakes.update(this.scene))this.invalidate()
         this.field.update()
         const effects=this.effects.update()
         if(effects){this.invalidate();this.canvas.dataset.effects='true'}
@@ -197,6 +207,8 @@ export class World {
     this.canvas.removeEventListener('webglcontextrestored',this.restore)
     this.resize.disconnect()
     this.board.removeEventListener('battlefield-impact',this.effects.handle)
+    this.wakes.destroy()
+    this.pieces.waterlines.destroy()
     this.effects.destroy()
     this.field.destroy()
     this.root.destroy({children:true})

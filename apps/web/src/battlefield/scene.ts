@@ -22,6 +22,8 @@ export type BattlefieldScene = {
   rows:number
   pitch:number
   surface?:GmSurface
+  surroundings?:import('../sheet/gm-diorama-backdrop').Surroundings
+  exterior:Parameters<typeof import('../sheet/GmMasonry').masonryLayout>[0]
   appearances:Map<number,Appearance>
   placement:ReturnType<typeof useSceneArt>['placement']
   contacts:ReturnType<typeof useSceneArt>['contacts']

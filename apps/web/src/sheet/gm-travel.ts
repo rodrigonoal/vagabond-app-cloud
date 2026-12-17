@@ -256,7 +256,7 @@ export function useTravel(
       if (ground.pitch !== 1)
         for (const step of samples
           .slice(0, -1)
-          .filter((s) => s.depth > 0 || s.material === 'grass')
+          .filter((s) => (s.depth > 0 || s.material === 'grass') && !(s.material==='water'&&marker.hasAttribute('data-world-actor')))
           .slice(0, 12)) {
           const mark = document.createElement('span')
           mark.className = 'gm-disturbance'

@@ -283,10 +283,12 @@ export function GmLandscape({
   layout,
   board,
   plan,
+  weather=true,
   pitch = 1,
 }: {
   layout: Layout
   board: Board
+  weather?:boolean
   plan: NonNullable<ReturnType<typeof landscape>>
   pitch?: number
 }) {
@@ -450,7 +452,7 @@ export function GmLandscape({
           })
         )}
       </g>
-      <GmWeathering layout={layout} base={base}/>
+      {weather&&<GmWeathering layout={layout} base={base}/>}
       {returns}
       {bare && <GmKarst rock={layout.karst} w={w} h={h} pitch={pitch} extended={board.extended}/>}
     </svg>

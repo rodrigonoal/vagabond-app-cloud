@@ -1,3 +1,4 @@
+import { naturalCourses } from '../sheet/GmSceneryArt'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { wallBays, wallSection } from '../sheet/GmMasonry'
 import { masks, maskPixels } from '../sheet/gm-emission'
@@ -118,6 +119,46 @@ export function contact() {
   return ctx.canvas
 }
 
+function aperture(p:Plate,focus:BattlefieldScene['placement']['focus'],pitch:number,h:number,canopy:boolean){
+    const {w,x,y,flip}=p, art=p.art.replace('furniture/','')
+    const holes=focus.map(a=>[a.x+.5-x,y-(a.y+.91)*pitch])
+      .filter(([dx,dy])=>Math.abs(dx)<w/2+.24&&dy>0&&dy<=h+.12)
+    if(holes.length){
+      const ordinary=p.source
+      p.art='opening/'+art+'/'+flip+JSON.stringify(holes)
+      p.source=async()=>{
+        const img=await pixels(art),ctx=paint(img.width,img.height)
+        if(ordinary)ctx.drawImage(await ordinary(),0,0)
+        else ctx.putImageData(img,0,0)
+        ctx.globalCompositeOperation='destination-in'
+        ctx.scale(img.width/w,img.height/h)
+        for(const [dx,dy] of holes){
+          const cx=w/2+(flip?-dx:dx),cy=h-dy-.33
+          const fade=ctx.createRadialGradient(cx,cy,0,cx,cy,.78)
+          fade.addColorStop(.32,'#0003')
+          fade.addColorStop(.67,'#0009')
+          fade.addColorStop(1,'#000')
+          ctx.fillStyle=fade
+          ctx.fillRect(0,0,w,h)
+          if(canopy){
+            ctx.save()
+            ctx.translate(cx,cy+.33)
+            ctx.scale(.92,.45)
+            const opening=ctx.createRadialGradient(0,0,0,0,0,1)
+            opening.addColorStop(.44,'#0000')
+            opening.addColorStop(.75,'#0006')
+            opening.addColorStop(1,'#000')
+            ctx.fillStyle=opening
+            ctx.fillRect(-w*2,-h*3,w*4,h*6)
+            ctx.restore()
+          }
+        }
+        return ctx.canvas
+      }
+    }
+
+}
+
 export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
   const {placement:{bar,positioned,variants,focus},columns,rows,pitch,light}=scene
   if(bar)plates.push({key:'rug',art:bar.x<columns/2?'rug-wine':'rug-teal',ax:.5,ay:.5,x:columns/2,y:rows*.54*pitch,
@@ -135,6 +176,16 @@ export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
     const key='prop'+id
     const z=sceneDepth(row,height,'object')
     const flip=variant?.mirrored??token.mirrored
+    const courses=naturalCourses(scenery,token.x,token.y,width,height,token.y-row,scene.surface==='grass')
+    if(courses){
+      courses.forEach(({plate,center,front,wide,rise,phase,grove},i)=>{
+        const part:Plate={key:key+'/'+i,art:plate,x:token.x+center,y:front*pitch,ax:.5,w:wide,h:rise,
+          z:sceneDepth(front,0,'object'),flip:!!(phase%2),tint:grade(light.shades.get(id))}
+        aperture(part,focus,pitch,rise,grove)
+        plates.push(part)
+      })
+      continue
+    }
     if(base.layer==='floor'||scenery==='stairs'||scenery==='stoneSteps'){
       const steps=scenery==='stairs'||scenery==='stoneSteps'
       const span=Math.min(width,steps?(height*pitch+.1)*w/h:w)
@@ -158,29 +209,7 @@ export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
         return ctx.canvas
       }
     }
-    const holes=focus.map(a=>[a.x+.5-x,y-(a.y+.91)*pitch])
-      .filter(([dx,dy])=>Math.abs(dx)<w/2+.24&&dy>0&&dy<=h+.12)
-    if(holes.length){
-      const ordinary=p.source
-      p.art='opening/'+art+'/'+flip+JSON.stringify(holes)
-      p.source=async()=>{
-        const img=await pixels(art),ctx=paint(img.width,img.height)
-        if(ordinary)ctx.drawImage(await ordinary(),0,0)
-        else ctx.putImageData(img,0,0)
-        ctx.globalCompositeOperation='destination-in'
-        ctx.scale(img.width/w,img.height/h)
-        for(const [dx,dy] of holes){
-          const cx=w/2+(flip?-dx:dx),cy=h-dy-.33
-          const fade=ctx.createRadialGradient(cx,cy,0,cx,cy,.78)
-          fade.addColorStop(.32,'#0003')
-          fade.addColorStop(.67,'#0009')
-          fade.addColorStop(1,'#000')
-          ctx.fillStyle=fade
-          ctx.fillRect(0,0,w,h)
-        }
-        return ctx.canvas
-      }
-    }
+    aperture(p,focus,pitch,h,scenery==='oak'||scenery==='pine')
     plates.push({key:key+'foot',art:'contact',source:contact,x,y,w:variant?w*.91:base.contact,h:.14,ax:.5,ay:.5,z:1,smooth:true})
     illuminated(scene,plates,p,id)
     if(variant?.clutter)illuminated(scene,plates,{key:key+'detail',art:'lantern',x:token.x+width*.42,y:(row+height)*pitch-.855,w:.62,z:z+1},id)

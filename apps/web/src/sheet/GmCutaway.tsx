@@ -85,10 +85,10 @@ function Cut({ cells, at, shift }: Part) {
 export function paintedRelief(c: GmReliefCell) {
   return c.level < 0 || c.trim === 'dip' || ((c.level > 0 || c.trim === 'rise') && c.material !== 'bridge')
 }
-export function reliefChunks(cells:Part["cells"],surface:Part["surface"]) {
+export function reliefChunks(cells:Part["cells"],surface:Part["surface"],bridges=false) {
   const chunks = new Map<number, GmReliefCell[]>()
   for (const c of cells)
-    if (paintedRelief(c)) {
+    if (paintedRelief(c) || (bridges && c.material==='bridge')) {
       const id = Math.floor(c.y / 12) * 64 + Math.floor(c.x / 12)
       if (!chunks.has(id)) chunks.set(id, [])
       // A sealed gap has no floor material of its own. Break through the host surface.

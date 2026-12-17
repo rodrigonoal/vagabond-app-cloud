@@ -65,7 +65,8 @@ function positionPublicLabels(map: HTMLElement) {
     const box=native?{left:rect.left+native.x*cell,top:rect.top+native.y*cell,width:native.width*cell,height:native.height*cell}:canvas ? canvas.getBoundingClientRect() : bounds
     return {
       originX: marker.offsetLeft, originY: marker.offsetTop,
-      left: marker.offsetLeft + box.left - bounds.left, top: marker.offsetTop + box.top - bounds.top,
+      left: native?native.x*cell:marker.offsetLeft + box.left - bounds.left,
+      top: native?native.y*cell:marker.offsetTop + box.top - bounds.top,
       width: box.width, height: box.height,
       actor, label, labelWidth: label?.offsetWidth ?? 0, labelHeight: label?.offsetHeight ?? 0,
     }
@@ -315,7 +316,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
-  const native = useBattlefield(!hex && !scene.background && scene.surface==='wood')
+  const native = useBattlefield(!hex && !scene.background && ['wood','grass','dirt','sand','water'].includes(scene.surface??''))
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
@@ -401,12 +402,12 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
       }} style={{ outline:native?"none":undefined, ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
-        {native?.({placement:layout,appearances,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
+        {native?.({placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined})}
         {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: row(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5-ground.shift(inspection?.point??inspectionCursor)), height:row(1),
         }} />}
-        {surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
+        {!native && surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
         {!native && !scene.background && floor(columns,rows,!!surroundings)}
         <GmReliefFloor guidesOnly={!!native} surface={scene.background?undefined:scene.surface} ground={ground}/>
@@ -471,7 +472,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
-            style={{ ...groundStyle({surface: paving}), ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
+            style={{ ...(!native&&groundStyle({surface:paving})), ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
               '--gm-marker-size-x':mapCells(markerWidth), '--gm-marker-size-y':mapCells(markerHeight),
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),

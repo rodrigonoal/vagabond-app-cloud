@@ -10,7 +10,7 @@ export function sampleRoute(samples:Trip['samples'], progress:number) {
   const mix=(a:number,b:number)=>a+(b-a)*p
   return {
     x:mix(from.x,to.x),y:mix(from.y,to.y),depth:mix(from.depth,to.depth)-end.depth,
-    row:mix(from.row,to.row),direction:Math.sign(to.x-from.x),progress,
+    lip:mix(from.lip,to.lip)-end.lip,row:mix(from.row,to.row),direction:Math.sign(to.x-from.x),progress,
   }
 }
 export type Motion=ReturnType<typeof sampleRoute>

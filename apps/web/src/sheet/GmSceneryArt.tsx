@@ -35,11 +35,7 @@ function cutout(focus: Props['focus'], cx:number, foot:number, w:number, h:numbe
   return holes.length ? {maskImage:holes.join(','),maskComposite:'intersect'} : undefined
 }
 
-export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, variant, focus, lift, woodland, pitch }: Props) {
-  const { x, y, width = 1, height = 1 } = point
-  const key = (dx: number, dy: number) => (x + dx) + ',' + (y + dy)
-  // The cutaway joins the exposed edges of every visible wall marker.
-  if (id==='basalt' && layout.karst.has(key(0,0))) return null
+export function naturalCourses(id:GmSceneryId,x:number,y:number,width:number,height:number,lift:number,woodland:boolean){
   // Natural cut edges occupy a whole run, with only the exposed face upright.
   if((id==='boulder'||id==='broken'||id==='talus'||id==='oak'||id==='pine')&&(width>1||height>1)){
     // Stagger the existing plates over the rock bed. A vertical return
@@ -47,8 +43,7 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
     const grove = id==='oak'||id==='pine'
     const courses = Math.ceil(height / (width === 1 ? 1.25 : 2))
     const count = Math.ceil(width / 2)
-    return <span aria-hidden="true" className="gm-rock-bed" style={{background:'none'}}>
-      {Array.from({ length: courses * count }, (_,i) => {
+    return Array.from({ length: courses * count }, (_,i) => {
         const col = i % count, row = Math.floor(i / count)
         const phase = (x*23 + 31*y + width*13 + row*5 + col*7 + i*i*3) % 17
         const plate = grove ? i===0 ? id : phase%4===0 ? 'bush' : phase%2 ? 'oak':'pine'
@@ -64,13 +59,25 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
         const base = (row+1)*height/courses
         const rise = wide*art.height/art.width
         const front = y+base-lift
-        return <img key={i} alt="" draggable={false} src={'/environment/'+plate+'.png'}
+        return {plate:plate as GmSceneryId,center,wide,rise,front,phase,grove,base}
+      })
+  }
+}
+
+export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, variant, focus, lift, woodland, pitch }: Props) {
+  const { x, y, width = 1, height = 1 } = point
+  const key = (dx: number, dy: number) => (x + dx) + ',' + (y + dy)
+  // The cutaway joins the exposed edges of every visible wall marker.
+  if (id==='basalt' && layout.karst.has(key(0,0))) return null
+  const courses=naturalCourses(id,x,y,width,height,lift,woodland)
+  if(courses)return <span aria-hidden="true" className="gm-rock-bed" style={{background:'none'}}>
+    {courses.map(({plate,center,wide,rise,front,phase,grove,base},i)=>
+      <img key={i} alt="" draggable={false} src={'/environment/'+plate+'.png'}
           style={{width:cells(wide), left: cells(center-wide/2),height:cells(rise),
             ...cutout(focus,x+center,front,wide,rise,pitch,!!(phase%2),grove),
             bottom: 100*(height-base)/height+'%', transform: phase%2?'scaleX(-1)':undefined}}/>
-      })}
-    </span>
-  }
+    )}
+  </span>
   if (id==='tracks'||id==='engine'){
     const rail=<span className="gm-deck" aria-hidden="true" style={{
       backgroundImage:'url("/environment/tracks.png")',backgroundSize:cells(3)+' 100%',backgroundRepeat:'repeat-x',

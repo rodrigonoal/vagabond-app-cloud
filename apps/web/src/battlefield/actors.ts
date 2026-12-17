@@ -1,3 +1,4 @@
+import { contactPlates } from './immersion'
 import { remainsPlates } from '@vagabond/domain/gm-remains'
 import { composeHero } from '../art/Sprite'
 import { monsterPlate, mountedHeight } from '../art/monster-render'
@@ -137,6 +138,7 @@ export class Actors {
       boxes.set(id,box)
       tips.set(id,(castingTips.get(canvas)??[]).map(p=>({...p,x:box.x+p.x*w/canvas.width,y:box.y+p.y*w/canvas.width})))
       const actor:Plate={key:'actor'+id,art:'actor/'+key,x,y,ax,ay,z,w,h,source:()=>canvas,
+        bottom:bottom/canvas.height,cut:(body?.depth??0)+(body?.lip??0),
         alpha:remains?remains==='wisp'?.68:.9:1,tint:grade(light.shades.get(id))}
       const base=anchor&&!pose?y+h*(bottom-top)/(2*canvas.height):y
       const output:Plate[]=[{key:'sole'+id,art:'contact',source:contact,smooth:true,x,y:base-(body?.depth??0),
@@ -147,6 +149,7 @@ export class Actors {
         output.push({...actor,key:actor.key+'/'+name,art:actor.art+'/'+name,z:z+.01,tint:0xffffff,alpha:glint?.32:1,
           source:()=>mask})
       }
+      contactPlates(output,actor,body,id,base-(body?.depth??0),bottom,canvas)
       return output
     }))
     if(generation!==this.generation)return
