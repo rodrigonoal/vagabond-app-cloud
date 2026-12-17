@@ -29,7 +29,8 @@ test('a vertical enemy grab preserves the hero’s cell, follows a step and rele
     await view.locator('.gm-grid').screenshot({path:info.outputPath(view===page?'gm.png':'players.png'),animations:'disabled'})
     const a = (await hero(view).boundingBox())!, b = (await enemy(view).boundingBox())!
     expect(Math.abs(a.y - b.y)).toBeLessThan(b.height * .6)
-    expect(Math.abs(a.x - b.x)).toBeGreaterThan(b.width * .42)
+    expect(Math.abs(a.x - b.x)).toBeGreaterThan(b.width * .1)
+    expect(Math.abs(a.x - b.x)).toBeLessThan(b.width * .45)
   }
   expect((await enemy().boundingBox())!.x).toBeCloseTo(start.x,0)
   await hero().click()

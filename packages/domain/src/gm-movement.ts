@@ -50,7 +50,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   return { speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
     treadsLightly: perks.includes('treads-lightly'),
     passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush,
-    rushBlocked: unable || prone || fatigueBlocksRush || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad,
+    rushBlocked: unable || prone || fatigueBlocksRush || !!hero?.combat?.rushBlockedByLoad,
     standCost: perks.includes('cat-like-reflexes') ? 5 : 10,
   }
 }
@@ -69,9 +69,11 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
   return { wall, difficult }
 }
 
-type TerrainBoard = Pick<GmEncounterState, 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
+type TerrainBoard = Pick<GmEncounterState, 'spellZones' | 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
 function terrainMarkers(board:TerrainBoard){
  const markers=board.tokens.filter(t=>t.kind==='object'&&(t.terrain||t.symbol==='wall'))
+ for(const zone of board.spellZones ?? []) if(zone.kind==='water') for(const {x,y} of zone.cells)
+   markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain:'water',x,y})
  if(board.underlay||!board.relief?.some(c=>c.material==='bridge'))return markers
  const decks=new Set(board.relief.filter(c=>c.material==='bridge').map(c=>c.y*board.columns+c.x))
  return markers.flatMap((t):GmToken[]=>t.terrain!=='water'?[t]:gmFootprintCells(t)

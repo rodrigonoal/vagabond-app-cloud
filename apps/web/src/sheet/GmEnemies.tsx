@@ -1,3 +1,4 @@
+import { gmProtectedArmor } from '@vagabond/domain/gm-resolution'
 import { Toast } from './Toast'
 import { resolveEnemyDeath, type DeathStyle } from '@vagabond/domain/gm-remains'
 import { GmWinterFacts } from './GmWinterFacts'
@@ -43,7 +44,7 @@ function GmEnemyFacts({ enemy, onMorale }: { enemy: GmEnemy; onMorale: () => voi
   const creature = enemy.profileId ? gmEncounterCreatureById.get(enemy.profileId) : undefined
   return <dl className="gm-enemy-stats">
     {creature?.hd != null && <div><dt>{t('DV', 'HD')}</dt><dd>{creature.hd}</dd></div>}
-    <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor ?? '—'}</dd></div>
+    <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor == null && !gmProtectedArmor(enemy) ? '—' : gmProtectedArmor(enemy)}</dd></div>
     <div><dt><button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button></dt><dd>{enemy.morale ?? '—'}</dd></div>
   </dl>
 }
@@ -304,7 +305,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
               <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span><GmEnemyHealth enemy={enemy} edit={edit} /></div>
             </div>
             <GmInspectorFacts items={[
-              [t('Armadura', 'Armor'), enemy.armor ?? '—'],
+              [t('Armadura', 'Armor'), enemy.armor == null && !gmProtectedArmor(enemy) ? '—' : gmProtectedArmor(enemy)],
               [t('DV', 'HD'), creature?.hd ?? '—'],
               [<button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button>, enemy.morale ?? '—'],
             ]} />

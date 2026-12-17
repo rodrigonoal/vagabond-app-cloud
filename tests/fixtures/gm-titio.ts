@@ -30,8 +30,19 @@ function patch(p:Plan,surface:GmSurface,x:number,y:number,width:number,height:nu
   if(!floor.ground(surface,x,y,width,height,terrain)) throw Error('Invalid floor patch')
   p.tokens.push({...floor.tokens[0],id:p.tokens.length+1})
 }
-function flooded(plan:Plan) {
-  patch(plan,'water',0,0,plan.columns,plan.rows,'water')
+// Keep dry boards out of the water footprints. A separate floor plan lets the
+// shallow water run under furniture without making the raised walkway difficult.
+function workshops(plan:Plan,walkways:number[][]) {
+  const floor=planEnvironment(plan.columns,plan.rows,32,39,3)
+  for(const [x,y,width,height] of walkways) {
+    if(!floor.ground('planks',x,y,width,height)) throw Error('Invalid walkway')
+  }
+  floor.region(()=>true,'water','water')
+  for(const tile of floor.tokens) plan.tokens.push({...tile,id:plan.tokens.length+1})
+}
+function exposedPool(x:number,y:number) {
+  const cabin=x>=21&&x<29&&y>=12&&y<=16&&(x<=26||y>=13&&y<=15)
+  return y>=(x<19?8:10)&&!cabin
 }
 function shipWater({region,columns:w,rows:h}:Plan,beam:number) {
   const center=Math.floor(w/2)
@@ -53,14 +64,17 @@ export function winterTable() {
   const table=initialGmTable()
   let session=table.sessions[0]
   session.name='Titio do Doce · Ilha do Farol'
-  session.notes='Áreas 1–17. Use 04B para a lanterna e a segunda versão de 17 como referência após a abertura. Fichas de 2024 em Bestiário. Consulte a sessão Promessas Cumpridas para os conveses A–D. Os mapas são independentes.'
+  session.notes='Áreas 1–17. Use 04B para a lanterna. Em Sessões, acione a Bomba das oficinas uma Cena após mudar a alavanca da área 9. Na chegada à área 17, use Abrir passagem da baía após a explosão. A segunda versão de 17 é uma referência independente. Consulte Promessas Cumpridas para os conveses A–D.'
+  session.clocks=Array.from({length:4},(_,i)=>({id:i+1,name:'Plano do Titio · '+(i+1),segments:6,filled:0,
+    description:'Marque um segmento por Cena de exploração. Pare se o grupo impedir o plano do Titio.',
+    consequence:'',public:false}))
   table.heroes=party()
   function scene(title:string,columns:number,rows:number,surface:GmSurface,heroes:Point[],
     notes:string,draw:(scene:Scene)=>void) {
     const plan=planEnvironment(columns,rows,32,39,3)
     const roster:{actor:keyof typeof cast,at:Point}[]=[]
     draw({...plan,foes:(actor,...spots)=>spots.forEach(at=>roster.push({actor,at}))})
-    const id=session.nextEncounterId-1
+    const id=session.encounters.length===1&&!session.encounters[0].name?1:session.nextEncounterId
     let board:GmEncounter={...newEncounter(id,title),columns,rows,surface,notes,
       tokens:plan.tokens.map(t=>({...t,publication:{visible:true}})),heroIds:table.heroes.map(h=>h.id)}
     heroes.forEach(([x,y],i)=>{
@@ -74,6 +88,7 @@ export function winterTable() {
       if(speeds.swim&&!speeds.walk)speeds.walk=0
       board=addProfileEnemies(board,profile.id,profile.name,1)
       const enemy=board.enemies.at(-1)!
+      if(actor==='iron'||(actor==='bag'&&board.enemies.length===1)) enemy.winter={occupied:true}
       enemy.notes=profile.entry.kind+' · '+profile.entry.speed+' · '+profile.entry.zone+'\n'+
         [...profile.entry.traits.map(([key,value])=>key+': '+value),...profile.translation].join('\n')
       board=placeParticipant(board,{type:'creature',id:enemy.id},x,y)
@@ -83,10 +98,11 @@ export function winterTable() {
         ...(actor==='shock'&&{publication:{visible:false}})})
     }
     session.encounters[id-1]=board
-    session.nextEncounterId++
+    session.nextEncounterId=id+1
+    return board
   }
 
-  scene('01 · Baía das Geleiras',22,17,'snow',[[2,5],[5,5],[2,8]],
+  const bay=scene('01 · Baía das Geleiras',22,17,'snow',[[2,5],[5,5],[2,8]],
     'Ao sul, sumidouro. Ao norte, Casa dos Sinos pela costa ou farol por terra. Rodolpho só nada. A água é terreno difícil.',p=>{
       const geometry=composeEnvironment(environmentRecipes.frozenCoast,22,17,32,39,3)
       p.tokens.push(...geometry.tokens)
@@ -104,6 +120,7 @@ export function winterTable() {
       p.tokens.push({...skiff.tokens[0],id:p.tokens.length+1})
       p.foes('stag',[13,11])
     })
+  bay.weather={fog:true}
   scene('02 · Sumidouro Glacial',20,14,'sea',[[2,4],[3,5],[2,6]],
     'O redemoinho leva ao Descarte de Brinquedos (8). O vertedouro é controlado na Casa das Caldeiras (15).',p=>{
       p.place('eddy',9,5,'free')
@@ -253,7 +270,7 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('drift',16,9,'free')
     })
   scene('09 · Câmara Superior de Propulsão',16,12,'stone',south(8,10),
-    'Ao sul, descarte (8). A oeste, fonte (10). Acima, hangar (14), abaixo, caldeiras (15). Barulho alerta o dormitório (11).',p=>{
+    'Ao sul, descarte (8). A oeste, fonte (10). Acima, hangar (14), abaixo, caldeiras (15). Barulho alerta o dormitório (11). A válvula na parede oeste controla a bomba das oficinas. Em DRENAR, as áreas 10–13 secam após uma Cena. Em NORMAL, recuperam os 30 cm de água após uma Cena. Use Sessões → Bomba das oficinas ao fim da Cena. O vertedouro, o redemoinho e o salão têm controles independentes.',p=>{
       hall(p,'lancet')
       p.place('grate',4,2,'free',false,[8,8])
       for(const x of [2,12]) {
@@ -273,7 +290,7 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.region((x,y)=>x<7&&y>=5&&y<=6,'water','water')
     })
   scene('10 · Fonte dos Desejos',18,13,'water',west(15,6),
-    'Água de 90 cm. Leste para 9, noroeste para 13, sudoeste para 11. Revele as quatro bengalas apenas quando o peso da tigela diminuir. Barulho alerta 11.',p=>{
+    'Leste para 9, noroeste para 13, sudoeste para 11. Revele as quatro bengalas quando o peso da tigela diminuir. O compartimento guarda água mesmo com o piso seco. As bengalas ficam sujeitas à limitação Aquático fora dele. Barulho alerta 11.',p=>{
       hall(p,'lancet')
       p.place('fountain',6,3)
       p.place('fountain',6,10)
@@ -296,10 +313,10 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('candySack',11,9)
       p.place('firGifts',4,10)
       p.foes('shock',[5,4],[8,4],[4,9],[9,9])
-      flooded(p)
+      workshops(p,[[2,5,12,1],[6,6,2,3],[2,8,4,1]])
     })
   scene('11 · Dormitório dos Duendes',18,13,'water',west(15,6),
-    'Cinco duendes dormem nos beliches elevados. Os marcadores junto a cada leito indicam sua posição. Água de 90 cm sob os beliches. Norte para 13, leste para 10, oeste para 12.',p=>{
+    'Cinco duendes dormem nos beliches elevados. Os marcadores junto a cada leito indicam sua posição sobre a plataforma seca. Norte para 13, leste para 10, oeste para 12.',p=>{
       hall(p)
       for(const [x,y] of [[2,3],[7,3],[12,3],[4,9],[10,9]]) {
         p.place('bunks',x,y)
@@ -323,10 +340,10 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('letters',12,9)
       p.place('coatStand',13,9)
       p.place('screen',13,11)
-      flooded(p)
+      workshops(p,[[2,4,13,2],[5,6,1,4],[10,6,1,3],[3,10,10,1]])
     })
   scene('12 · Confeitaria Alquímica',18,13,'water',west(14,7),
-    'Água de 90 cm. A leste fica o dormitório (11). Barulho alerta os duendes. Consulte a bancada e o traje na área 12. Se sair Geleia de Natal, adicione a ficha pelo Bestiário.',p=>{
+    'A leste fica o dormitório (11). Barulho alerta os duendes. Consulte a bancada e o traje na área 12. Se sair Geleia de Natal, adicione a ficha pelo Bestiário.',p=>{
       hall(p,'lancet')
       p.place('pantry',1,3)
       p.place('garland',5,2,'free')
@@ -352,10 +369,10 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('kettle',9,10)
       p.place('candySack',12,10)
       p.place('firGifts',4,10)
-      flooded(p)
+      workshops(p,[[3,7,12,1],[6,6,2,1],[9,8,3,2]])
     })
   scene('13 · Departamento de Brinquedos Bélicos',18,13,'water',south(9,11),
-    'Água de 90 cm. Noroeste para o hangar (14), leste para 10 e sul para 11. Escombros aos pés da escada. Consulte o perigo do bode na área 13.',p=>{
+    'Noroeste para o hangar (14), leste para 10 e sul para 11. Escombros aos pés da escada. Consulte o perigo do bode na área 13.',p=>{
       hall(p,'lancet')
       p.place('yuleGoat',2,2)
       p.place('stoneSteps',2,3,'free')
@@ -377,10 +394,10 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
         p.place('statue',x,4)
         p.place('creel',x,8)
       }
-      flooded(p)
+      workshops(p,[[4,6,14,1],[4,3,2,3],[9,7,2,3]])
     })
   scene('14 · Grande Hangar',25,18,'stone',west(2,11),
-    'A rocha está suspensa a 6 m. As escadas de mão levam à cabine (5). A grade fica sobre 9. A oeste, 13. A leste, 15.',p=>{
+    'A rocha está suspensa a 6 m. As escadas de mão levam à cabine (5). A grade fica sobre 9. A oeste, 13. A leste, 15. Os dois Homens de Ferro aprisionam um aprendiz cada. Pistas para o mestre incluem vozes abafadas e uma mensagem a giz no peito.',p=>{
       brokenIce(p)
       const {place,foes}=p
       place('lighthouse',10,3)
@@ -453,7 +470,7 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('coil',12,10,'free')
     })
   scene('16 · Descida dos Malcriados',20,15,'stone',south(10,4),
-    'Ao norte, caldeiras (15). Grade sob o descarte (8). A rampa desce até o salão (17). Se o vertedouro foi fechado, os sacos permanecem nas sombras.',p=>{
+    'Ao norte, caldeiras (15). Grade sob o descarte (8). A rampa desce até o salão (17). Se o vertedouro foi fechado, os sacos permanecem nas sombras. O primeiro saco contém uma criança. Sua voz é audível de perto.',p=>{
       brokenIce(p)
       p.place('grate',7,4,'free',false,[6,6])
       for(const [x,y] of [[5,2],[3,4],[3,7],[4,10],[6,12],[13,11],[15,9],[15,5],[13,2]])p.place('stoneSteps',x,y,'free',x>10)
@@ -476,8 +493,8 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
 
 for(const open of [false,true]) {
     const title=open?'17 · Salão da Grande Festa · abertura':'17 · Salão da Grande Festa · chegada'
-    scene(title,30,19,'planks',[[10,3],[11,4],[12,3]],
-      (open?'Abertura a oeste. Rodolpho pode entrar pela água. Esta cópia não transfere o estado do combate. ':'A parede oeste separa a piscina da baía. Rodolpho ainda está fora. ')+
+    const feast=scene(title,30,19,'planks',[[10,3],[11,4],[12,3]],
+      (open?'Abertura a oeste. Rodolpho pode entrar pela água. Esta cópia não transfere o estado do combate. ':'Os Quebra-Nozes acendem a pólvora na primeira rodada. Se explodir no fim da rodada seguinte, use Sessões → Abrir passagem da baía para continuar o combate aqui. ')+
       '17A a nordeste, com as crianças junto aos presentes. A sessão Promessas Cumpridas detalha cada convés com a proa ao norte. Esta vista geral comprime o navio e gira a proa para leste. Passagem de entrada ao norte. 17C na margem junto ao navio. A neve cai sobre a piscina e 17C. Abrigo em 17A, na entrada e no interior coberto do navio. '+
       'Após a abertura, 17D submerge em 1 rodada, 17C em 4 rodadas, 17B e 17A em 1 minuto e todo o salão em 10 minutos. Consulte a área 17 para conduzir a cena.',p=>{
         const {place,foes}=p
@@ -529,15 +546,97 @@ for(const open of [false,true]) {
         place('coil',25,14,'free')
         patch(p,'stone',0,0,19,8)
         patch(p,'snow',19,6,11,4)
-        const water=(x:number,y:number)=>y>=(x<19?8:10)&&!(x>=21&&x<29&&y>=12&&y<=16&&(x<=26||y>=13&&y<=15))
-        p.region(water,'sea','water',(x,y)=>y>=16?'hull':x>=19?'ice-shelf':'strand')
+        p.region(exposedPool,'sea','water',(x,y)=>y>=16?'hull':x>=19?'ice-shelf':'strand')
         foes('nut',[3,2],[5,2],[3,4],[5,4],[3,6],[5,6],[4,3],[6,3],[4,5],[6,5])
         foes('elf',[7,3],[8,5],[7,7],[9,7],[11,7],[13,7],[15,7],[17,5])
         foes('host',[20,8])
         if(open) foes('stag',[1,10])
       })
+    const sheltered=[]
+    for(let y=0;y<feast.rows;y++) for(let x=0;x<feast.columns;x++) {
+      if(!exposedPool(x,y)&&!(x>=19&&y>=6&&y<10)) sheltered.push({x,y})
+    }
+    // Both public overviews show the entrance, party and covered ship.
+    feast.weather={snow:true,sheltered,publicShelter:true}
   }
-  table.sessions.push(winterVariations())
+  session=winterVariations()
+  table.sessions.push(session)
+  scene('Marinheiro Salgado',19,15,'wood',[[1,7],[2,8],[1,9]],
+    'Taverna dos pescadores de Rixa. As docas ficam a oeste. A mesa junto ao biombo serve para conversas reservadas. No Beijo da Donzela, Henrique Bonitão teme pela própria vida.',p=>{
+      const bar=furnishTavern(19,15,28,44,'west',3,'normal')
+      p.tokens.push(...bar.tokens)
+      // The service end of the bar faces the quay entrance. Leave a broad
+      // approach between the fish counter and the tables by the south wall.
+      p.place('fishTub',4,1)
+      p.place('catch',5,1)
+      p.place('creel',1,3)
+      p.place('coil',2,3,'free')
+      p.place('ropeway',3,3)
+      p.place('pierLamp',1,6)
+      p.place('puddle',2,6)
+      p.place('coatStand',1,5)
+      p.place('barrel',11,1)
+      p.place('firewood',6,1)
+      p.place('ledger',12,4)
+      p.place('flour',14,4)
+      p.place('screen',16,9)
+      p.place('letters',16,8)
+      p.place('openTrunk',17,10)
+      p.place('creel',1,13)
+      p.place('trolley',2,13)
+      p.place('reel',3,13)
+    })
+  scene('Igreja de Delfim',22,17,'stone',south(10,15),
+    'O sino de prata desapareceu no naufrágio. A igreja oferece 30 ouros por sua recuperação. Na ilha, procure na Marcenaria (6).',p=>{
+      p.tokens.push(...composeEnvironment(environmentRecipes.temple,22,17,13,39,3).tokens)
+    })
+  const port=scene('Enseada de Delfim · Cais e travessia',28,21,'snow',south(18,18),
+    'As três docas ficam a noroeste. O Marinheiro Salgado fica junto aos armazéns, o Beijo da Donzela a leste da praça. O rio corre ao sul. Viagem de barco até a ilha do farol em 30 minutos. Use Barco de pesca para a travessia e Baía das Geleiras para o desembarque.',p=>{
+      const {place,ground}=p
+      // The three fingers of the quay face west, with a river entering
+      // between the southern streets. Two bridges keep both banks accessible.
+      for(const y of [4,7,10]) {
+        ground('planks',4,y,8,1)
+        place('pierLamp',3,y)
+        place('bollard',3,y+1)
+        place('wharf',4,y+1,'free')
+        place('wharf',6,y+1,'free')
+        place('wharf',8,y+1,'free')
+        place('wharf',10,y+1,'free')
+      }
+      place('skiff',0,5,'free')
+      place('skiff',4,12,'free')
+      place('floes',1,1,'free')
+      place('floes',7,1,'free')
+      place('ice-shelf',14,2,'free')
+      place('warehouse',12,4)
+      place('lodge',16,4)
+      place('bakery',20,4)
+      place('lodge',24,6)
+      place('catch',12,7)
+      place('fishTub',13,7)
+      place('cargo',12,8)
+      place('trolley',12,10)
+      place('streetlamp',14,10)
+      place('streetlamp',21,10)
+      place('well',17,10)
+      place('snow-stall',20,8)
+      place('snow-stall',15,8)
+      place('snow-stall',20,13)
+      place('warehouse',24,11)
+      place('lodge',22,15)
+      place('bakery',14,15)
+      for(const [x,y] of [[13,3],[23,4],[25,9],[26,15],[24,18],[15,18],[7,15],[3,17],[5,18]]) place('snow-pine',x,y)
+      for(const [x,y] of [[15,6],[24,13],[25,19],[12,17],[6,16]]) place('drift',x,y,'free')
+      for(const y of [13,17]) {
+        place('bridge',8,y,'free')
+        place('bridge',10,y,'free')
+      }
+      p.region((x,y)=>x>=8&&x<11&&y>=12,'water','water')
+      p.region((x,y)=>y<3||x<11&&y<12||x<8&&y<14,'sea','water')
+      p.region((x,y)=>x===18&&y>5||y===12&&x>=11||y===9&&x>=11&&x<=24,'cobblestone',undefined)
+    })
+  port.weather={fog:true}
   // Detailed plans follow the print orientation (west breach, bow north).
   // They are independent zoom-ins. Carry the actors actually present across.
   session=newSession(3,'Promessas Cumpridas · 17A–D')
@@ -662,7 +761,7 @@ for(const open of [false,true]) {
 function winterVariations() {
   const session=newSession(2,'Enseada de Delfim · Variações de inverno')
   session.encounters=[]
-  session.notes='Cenários opcionais sem encontros adicionais. Adicione os participantes da mesa.'
+  session.notes='Docas, mercado, duas tavernas, igreja e travessia. Para falar com Rixa, abra o Marinheiro Salgado. Para encontrar Henrique, abra Beijo da Donzela. Use a Baía das Geleiras na sessão Ilha do Farol para o desembarque.'
   function add(name:string,surface:GmSurface,columns:number,rows:number,tokens:GmToken[]) {
     const id=session.encounters.length+1
     const board={...newEncounter(id,name),surface,columns,rows,tokens}

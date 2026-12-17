@@ -9,22 +9,8 @@ const pairs = [
   ['human','snake-cobra'], ['dwarf','harpy'], ['halfling','imp'], ['fiend','bat'],
 ] as const
 
-for (const pose of ['club', 'front', 'standing', 'hand']) test('static '+pose+' silhouettes at gameplay zoom, both facings', async ({page},info) => {
-  if (pose === 'front') {
-    test.skip(process.env.VAGABOND_TEST_PREVIEW === '1', 'Alternate grip study uses the Vite source module')
-    await page.route(/gm-attachments\.ts(\?|$)/, async route => {
-      const response = await route.fetch()
-      await route.fulfill({ response, body: (await response.text()).replace(/const defaultCarry = ["']club["']/, 'const defaultCarry = "front"') })
-    })
-  }
-  const standing = pose === 'standing' || pose === 'hand'
-  if (pose === 'standing') {
-    test.skip(process.env.VAGABOND_TEST_PREVIEW === '1', 'Uses the Vite source module for a grip comparison')
-    await page.route(/gm-attachments\.ts(\?|$)/, async route => {
-      const response = await route.fetch()
-      await route.fulfill({ response, body: (await response.text()).replace('const standingGrip = true', 'const standingGrip = false') })
-    })
-  }
+for (const pose of ['front', 'hand']) test('static '+pose+' silhouettes at gameplay zoom, both facings', async ({page},info) => {
+  const standing = pose === 'hand'
   let table = bullyTable()
   const b = board(table)
   const [hero] = table.heroes, [enemy] = b.enemies
@@ -66,23 +52,14 @@ for (const pose of ['club', 'front', 'standing', 'hand']) test('static '+pose+' 
     await expect(grid.locator('[data-grappling]')).toHaveCount(pose === 'hand' ? 24 : 0)
     await grid.evaluate(async el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.id==='gm-grapple').map(a=>a.finished)))
     await grid.screenshot({path:info.outputPath(pose + '.png')})
-    if (pose === 'standing') {
-      await page.addStyleTag({content:'.gm-marker canvas.pixel-sprite {transform-origin:center bottom; rotate:-5deg} .gm-marker canvas.pixel-sprite[data-mirrored=true] {rotate:5deg}'})
-      await grid.screenshot({path:info.outputPath('lean.png')})
-    }
     return
   }
   await expect(grid.locator('[data-held-by][style*="--hold-left"]')).toHaveCount(24)
   await expect(grid.locator('[data-carry='+pose+'] canvas[data-mirrored=true]')).toHaveCount(12)
   await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(48)
   await page.addStyleTag({content:'.gm-grid .gm-marker-caption, .gm-grid .gm-map-conditions {visibility:hidden!important}'})
-  await expect(grid.locator('.gm-carry-grip')).toHaveCount(24)
+  await expect(grid.locator('.gm-carry-grip')).toHaveCount(0)
   await expect(grid.locator('canvas[data-prone]')).toHaveCount(0)
   await expect(grid.locator('[data-remains]')).toHaveCount(0)
   await grid.screenshot({path:info.outputPath(pose + '-default.png')})
-  for (const percent of pose === 'club' ? [100, 80, 70, 60] : [70]) {
-    const scale = await page.addStyleTag({ content: '.gm-grid .gm-marker[data-held-by] {--carry-scale:' + percent/100 + '}' })
-    await grid.screenshot({path:info.outputPath(pose + percent + '.png')})
-    await scale.evaluate(el => el.remove())
-  }
 })

@@ -1,6 +1,12 @@
+import { winterTargetAllowed } from './gm-resolution'
+import { winterArms, winterProtection, severArm } from './gm-winter'
 import { bullyWeapon, wieldedBeing, reconcileGrapples } from './gm-grapple'
 import { gmAttackFlank, gmFlankers, gmFlankVulnerable } from './gm-size'
-import { gmIsAttack } from './gm-resolution'
+import type { GmPoint } from './gm-grid'
+import { spellBodies } from './gm-spell-forms'
+import { spellGround, syncSpellZones } from './gm-spell-zones'
+import { spellVisuals } from './gm-combat-effect'
+import { gmIsAttack, gmProtectedArmor } from './gm-resolution'
 import { heldThrow, releaseWeapon } from './gm-equipment'
 import { resolveEnemyDeath } from './gm-remains'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -45,6 +51,8 @@ export type StrikeTarget = GmLink &
     armor?: number
     reduction?: number
     final?: number
+    arm?: number
+    wardPenalty?: number
     sunlight?: boolean
     condition?: GmCondition | 'none'
     duration?: number
@@ -54,6 +62,14 @@ export type StrikeTarget = GmLink &
   }
 export type StrikePart = { type: DamageKind; raw?: number; weak?: number; dice?: number }
 export type Strike = Report & {
+  aim?: GmPoint
+  area?: GmPoint[]
+  publicArea?: GmPoint[]
+  water?: 'fill' | 'drain' | 'push'
+  objectId?: number
+  concentrate?: boolean
+  beast?: string
+  explosive?: boolean
   recall?: boolean
   actor: GmLink
   action: GmTacticalAction
@@ -80,7 +96,9 @@ export type Strike = Report & {
 export const isRestoration = (id?: string) => id === 'cure' || id === 'hymn'
 export const attackIndex = (id: string) => /^(?:throw|weapon)-(\d+)$/.exec(id)?.[1]
 export const spellOf = (action: GmTacticalAction) => (action.id.startsWith('spell-') ? action.id.slice(6) : undefined)
-export function gmOffenseTargets(encounter: GmEncounter, heroes: readonly GmHero[], actor: GmLink) {
+export function gmOffenseTargets(encounter: GmEncounter, heroes: readonly GmHero[], actor: GmLink, action?: GmTacticalAction) {
+  if (action?.id === 'spell-raise') return encounter.enemies.flatMap(enemy => enemy.hp===0 && enemy.profileId && !enemy.undead
+    ? [{ type:'creature' as const,id:enemy.id,name:enemy.name,participant:enemy,token:linkedToken(encounter,{type:'creature',id:enemy.id}) } as GmResolutionRecipient & { type:'creature' }] : [])
   return gmResolutionRecipients(encounter, heroes, actor.type === 'creature' ? actor.id : -1).filter(
     (r): r is GmResolutionRecipient & { type: GmLink['type'] } =>
       r.type !== 'marker' && !(r.participant && 'remains' in r.participant && r.participant.remains),
@@ -103,7 +121,8 @@ export function startStrike(actor: GmLink, action: GmTacticalAction, delivery: D
     delivery,
     targets: [],
     parts: [{ type }],
-    mode: spell && gmSpellDamageType(spell) ? 'damage' : 'effect',
+    ...(spell && actor.type === 'hero' && { outcome: 'pass' as const }),
+    mode: spell && gmSpellDamageType(spell) && spell !== 'gas' ? 'damage' : 'effect',
     piercing: attack?.piercing,
     metal: attack?.metal,
     relic: attack?.relic || !!action.attackBonus,
@@ -188,8 +207,8 @@ function protection(recipient: GmResolutionRecipient, part: StrikePart, strike: 
         )
       })
   return {
-    immune: matches(profile?.stats.Immune),
-    weak: matches(profile?.stats.Weak),
+    immune: !!enemy.raisedBy && type === 'poison' || matches(profile?.stats.Immune),
+    weak: !!enemy.raisedBy && strike.metal==='silver' || matches(profile?.stats.Weak),
     half: enemy.profileId === 'snallygaster' && type === 'poison',
     absorb: !!enemy.profileId && absorb[enemy.profileId] === type && !!type,
     reduction: 0,
@@ -245,8 +264,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   if (grip && attackIndex(action.id) !== undefined) return
   const weapon = maul ? bullyWeapon(maul.hero) : combat?.attacks[Number(attackIndex(action.id))]
   if(action.weapon && action.weapon!==weapon?.weapon)return
-  const release = hero && action.id.startsWith('throw-') ? heldThrow(hero,Number(attackIndex(action.id))) : undefined
-  if(action.weapon && action.id.startsWith('throw-')&&!release)return
+  const cards = combat?.perks.includes('cardistry') && /card|deck|tarot|baralho/i.test((action.weapon ?? '') + action.names.join(' '))
+  const release = hero && action.id.startsWith('throw-') && !cards ? heldThrow(hero,Number(attackIndex(action.id))) : undefined
+  if(action.weapon && action.id.startsWith('throw-') && !cards && !release)return
   const magic = !!spell || action.kind === 'cast'
   const restore = isRestoration(spell)
   const effect = !!spell && strike.mode !== 'damage'
@@ -263,7 +283,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       : action.id.startsWith('beast-')
         ? combat?.castCheck?.difficulty
         : weapon?.difficulty)
-  const check = restore || missile || strike.manual ? 'pass' : reported(strike, difficulty, weapon?.crit)
+  const check = restore || missile || strike.manual ? 'pass' : reported(spell && strike.roll !== undefined ? {...strike,outcome:undefined} : strike, difficulty, weapon?.crit)
   const consumes = mana > 0 || tap > 0
   const insufficient = consumes && (!hero || mana > (hero.mana ?? 0) || tap > (hero.hp ?? 0))
   const daily = /([0-9]+)\/Day/i.exec(action.header ?? '')
@@ -281,7 +301,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const attack = !strike.manual && !restore && (!!weapon || gmIsAttack(action))
   const hindered =
     attack && !weapon?.cleave && source && gmFlankVulnerable(hero) && gmFlankers(encounter, source, heroes).length > 0
-  const recipients = gmOffenseTargets(encounter, heroes, actor)
+  const recipients = gmOffenseTargets(encounter, heroes, actor, action)
   const conditions = hero ? gmFormConditions(hero.conditions, gmHeroForm(encounter, hero.id)) : caster.conditions
   const seen = new Set<string>()
   // A single reported hit. Both bodies resolve their own armor, weaknesses and death rules.
@@ -299,7 +319,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       (maul && target !== collateral && (recipient.token === maul.carrier || recipient.token === maul.held)) ||
       !entity ||
       seen.has(key) ||
-      !validReport(target) ||
+      !validReport(target) || !numberOK(target.wardPenalty) || (target.wardPenalty??0)>4 ||
       !numberOK(target.armor, -gmLimits.number) ||
       ![target.damage, target.reduction, target.final].every((v) => numberOK(v)) ||
       !numberOK(target.duration, 1)
@@ -309,7 +329,11 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     const monster = target.type === 'creature' ? (entity as GmEnemy) : undefined
     const profile = gmReferenceProfileById.get(monster?.profileId ?? '')
     const text = profile?.actions.join(' ') ?? ''
-    const ward = magic ? Number(/Magic Ward [IVX]+:.*?difficulty by (\d+)/i.exec(text)?.[1] ?? 0) : 0
+    const magicWard = magic && (monster?.profileId==='titio-homem-de-ferro' || monster?.profileId==='titio-doce')
+    if (target.arm && (!monster || !winterArms(monster).includes(target.arm))) return
+    const armTarget = monster && target.arm && winterArms(monster).includes(target.arm) ? target.arm : undefined
+    const armPenalty = armTarget ? (monster?.profileId==='titio-boneco'?1:3) : 0
+    const ward = magicWard ? target.wardPenalty??0 : magic ? Number(/Magic Ward [IVX]+:.*?difficulty by (\d+)/i.exec(text)?.[1] ?? 0) : 0
     const defense =
       enemy &&
       gmResolutionPreview(
@@ -327,9 +351,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
         recipient,
       )
     const outcome = player
-      ? strike.outcome || restore || !ward || difficulty == null || missile
+      ? strike.outcome && strike.roll === undefined || restore || !(ward+armPenalty) || difficulty == null || missile || check==='critical'
         ? check
-        : (strike.roll ?? 0) + (strike.modifier ?? 0) < difficulty + ward && strike.roll !== undefined
+        : (strike.roll ?? 0) + (strike.modifier ?? 0) < difficulty + ward + armPenalty && strike.roll !== undefined
           ? 'fail'
           : check
       : strike.manual
@@ -342,7 +366,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     const vulnerable = !!flankers.length && gmFlankVulnerable(target.type === 'hero' ? (entity as GmHero) : undefined)
     let extra = flankers.length ? 2 : 0
     const primary = parts[0]
-    const armor = target.armor ?? entity.armor ?? 0
+    const armor = target.armor ?? gmProtectedArmor(entity)
     const details = parts.map((p, i) => {
       const auto = protection(recipient, p, strike)
       const mode = restore ? 'normal' : i === 0 ? target.defense : undefined
@@ -418,17 +442,19 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       )
     const before = total(damaging)
     const damage = hit && deals ? Math.max(0, before - (target.reduction ?? 0)) : 0
-    const zombie = /\bZombie: It can't be reduced below 1 HP/i.test(text)
+    const zombie = monster?.profileId === 'zombie-boomer' || /\bZombie: It can't be reduced below 1 HP/i.test(text)
+    const winterFloor = winterProtection(encounter,monster) || (monster?.profileId==='titio-quebra-nozes' && !weak && !target.sunlight && !monster.winter?.sunlight && !(player&&outcome==='critical'))
     const floor =
-      monster?.profileId === 'angel' ||
+      winterFloor || monster?.profileId === 'angel' ||
       (!weak && (monster?.profileId === 'troll' || (zombie && !target.sunlight && !(player && outcome === 'critical'))))
     const healing = restore || (gain > 0 && !damage)
     const change = hit ? (target.final !== undefined ? (healing ? target.final : -target.final) : gain - damage) : 0
-    const next =
+    const cureDisease = monster?.profileId==='titio-geleia' && spell==='cure' && hit
+    const next = cureDisease ? 0 :
       hp == null
         ? null
         : Math.max(
-            floor && hp > 0 && target.final === undefined ? 1 : 0,
+            floor && hp > 0 && (winterFloor || target.final === undefined) ? 1 : 0,
             Math.min(entity.maxHp ?? gmLimits.number, hp + change),
           )
     // For mixed hits, ignore trailing components that added no damage after protection.
@@ -441,7 +467,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
         }
       }
     }
-    const critical = player && outcome === 'critical' && strike.criticalEffect
+    const critical = player && outcome === 'critical' && strike.criticalEffect !== false
     const specialStatus = enemy && /and (Burning|Dazed) \(Cd4, or Cd6 if failed as a 1\)/.exec(action.procedure ?? '')
     const standard: GmCondition | undefined = specialStatus
       ? specialStatus[1] === 'Burning'
@@ -466,7 +492,8 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
                     : defense?.condition
     const chosen = target.condition === 'none' ? undefined : (target.condition ?? standard)
     const immune = chosen && gmRecipientImmune(recipient, chosen)
-    const applied = hit && (!blocked || target.final !== undefined) && !details[0].absorbed
+    const applied = hit && (!blocked || target.final !== undefined) && !details[0].absorbed &&
+      (!['zap','frostburn'].includes(spell ?? '') || !details[0].immune)
     const condition =
       applied && !immune && (!defense?.halfDamage || outcome === 'fail' || target.condition) ? chosen : undefined
     const cleanup: GmCondition[] =
@@ -489,13 +516,16 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
             ? critical
               ? 6
               : 4
-            : rules.duration
+            : defense?.rules.duration ?? rules.duration
         : undefined)
     if (condition && (countdown || target.duration || effect)) {
       timed.push({
         id: 1,
         name: '',
         condition,
+        ...(enemy?.profileId==='zombie-boomer' && condition==='sickened' && countdown &&
+          { name:'Enjoado · dano', sicknessDamage:{interval:1 as const,untilRoll:1} }),
+        ...(spell==='frostburn' && condition==='burning' && {frostburn:true as const}),
         endsCondition:
           !entity.conditions.includes(condition) ||
           !!entity.effects?.some((e) => e.condition === condition && e.endsCondition),
@@ -503,6 +533,10 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
         ...(countdown ? { die: countdown } : { remaining: target.duration ?? 1 }),
       })
     }
+    if (applied && effect && spell === 'leech' && hp!=null && next!=null && hp>next)
+      timed.push({ id: 1, name: 'Envelhecimento · 1d6 + '+(hp-next)+' anos', timing: 'shift', remaining: 1 })
+    if (applied && effect && spell === 'ward' && hero)
+      timed.push({ id: 1, name: 'Escudo Arcano · +1', timing: 'round', remaining: 1, wardCaster: hero.id })
     if (slow || cleanup.length)
       timed.push({
         id: 1,
@@ -524,6 +558,8 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
         const active = result.effects ?? []
         result = { ...result, effects: [...active, { ...fx, id: nextGmId(active) }] }
       }
+      if (armTarget && hp!=null && next!=null && hp-next >= (monster?.profileId==='titio-boneco'?2:6) && 'attacks' in result)
+        return {...severArm(result,armTarget),hp:next} as T
       return { ...result, hp: next, ...('remains' in result && next && { remains: undefined }) }
     }
     const special = damaging.some((d) => d.reduction || d.half) || defense?.halfDamage || !!target.reduction
@@ -547,13 +583,15 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
                   ? 'damage'
                   : 'contact'
     const unresolved =
+      !!(magicWard && player && strike.roll!==undefined && !target.wardPenalty && !missile && !restore) ||
+      !!(enemy && !winterTargetAllowed(encounter,enemy,action,recipient)) ||
       !outcome ||
       details.some((d) => d.missing) ||
       (defense?.needsSecondary && !target.condition) ||
       (entity.effects?.length ?? 0) + timed.length > gmLimits.counters ||
       (deals && hit && hp == null)
     return {
-      target, flankers, vulnerable, hindered,
+      target, flankers, vulnerable, hindered, magicWard, armPenalty,
       hp,
       next,
       damage,
@@ -598,16 +636,21 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       ? Math.floor(mana / 2)
       : 0
   const cost = mana - refund
+  const bodySpell = spell === 'raise' || spell === 'polymorph'
+  const bodies = bodySpell && hero && spellBodies(encounter,heroes,hero,{...strike,targets: strike.targets.filter(t=>results.some(r=>r.target===t && r.hit))})
+  const groundSpell = effect && (spell === 'gas' || spell === 'aqua')
+  const ground = groundSpell && spellGround(encounter, heroes, {...strike,outcome:check})
   const ready =
+    (!bodySpell || check==='fail' || !!bodies) && (!groundSpell || !!ground && !!check) &&
     (!missile || targets.length <= (cast?.damageDice?.count ?? 0)) &&
-    targets.length > 0 &&
+    (targets.length > 0 || groundSpell && !deals) &&
     victims.length === results.length &&
     !insufficient &&
     (!limited || strike.override) &&
     results.every((r) => !r.unresolved)
   return {
     collateral: collateral && results.find(row => row.target === collateral),
-    ready: !!ready,
+    bodies: check && check !== 'fail' ? bodies : undefined, ready: !!ready, ground: check && check !== 'fail' ? ground : undefined,
     recovered,
     caster,
     check,
@@ -669,6 +712,8 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
     if (previous) previous.targets.push(row.token.id)
     else effects.push({ attacker: review.source.id, targets: [row.token.id], damageType: row.type, result: row.result })
   }
+  const visual = spellVisuals.find(id=>id===review.spell)
+  if (visual) for (const effect of effects) effect.visual = visual
   const {release}=review
   const returning=release?.recall==='automatic'||release?.recall==='willed'&&!!strike.recall
   if(release&&effects.length)effects[0].flight={prop:release.prop,hand:release.hand,element:release.element,returning}
@@ -685,11 +730,13 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
     }
   })
   const changed = patchGmEncounter({ ...table, heroes }, sessionId, board.id, (encounter) => ({
-    ...encounter,
+    ...(review.ground || encounter),
     enemies: encounter.enemies.map((enemy) => {
       const row = review.results.find((r) => r.target.type === 'creature' && r.target.id === enemy.id)
       if (actor.type !== 'creature' || actor.id !== enemy.id)
         return row ? resolveEnemyDeath(enemy, row.update(enemy), row.type) : enemy
+      if (enemy.profileId === 'zombie-boomer' && action.id === 'creature-0')
+        return resolveEnemyDeath(enemy, {...enemy,hp:0,pendingResolution:undefined})
       const { recharge } = review.rules
       const daily = /(\d+)\/Day/i.exec(action.header ?? '')
       const spent = enemy.dailyUses?.find((u) => u.action === action.id)?.spent ?? 0
@@ -710,6 +757,8 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
       }
     }),
   }))
-  const next = reconcileGrapples(changed)
+  const bodies = review.bodies
+  const transformed = bodies ? patchGmEncounter(changed,sessionId,board.id,()=>bodies) : changed
+  const next = syncSpellZones(reconcileGrapples(transformed))
   return { effects, next, apply: (current: GmTable) => (current === table ? next : current) }
 }

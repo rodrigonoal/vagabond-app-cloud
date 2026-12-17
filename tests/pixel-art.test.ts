@@ -52,12 +52,17 @@ test('all identities have compatible defaults, including legacy and changed iden
     for (const gender of ['masculine', 'feminine'] as const) {
       const identity = { ancestry, gender }
       const { options, defaults } = catalog(identity)
-      for (const [field, values] of Object.entries(options))
+      for (const [field, values] of Object.entries(options)) {
+        if (field === 'trimColor' && ancestry === 'goblin' && gender === 'masculine') {
+          expect(defaults).not.toHaveProperty('trimColor')
+          continue
+        }
         expect(values, ancestry + ' ' + field).toContain(
           field === 'wingColor' ? defaults.wingColor ?? defaults.dye :
             field === 'secondaryColor' ? defaults.secondaryColor ?? options.secondaryColor[0] :
             defaults[field as keyof typeof defaults]
         )
+      }
       expect(normalizeAppearance(identity)).toEqual(defaults)
     }
   }
@@ -79,15 +84,19 @@ test('curated looks apply on first use and reset, preserving explicit saved opti
   const customized = { hair: 'tied', eyes: 'black', hornShape: 'swept', hornColor: 'ice', trimColor: 'jade' }
   expect(normalizeAppearance(identity, customized)).toEqual({ ...first, ...customized })
   expect(normalizeAppearance(identity)).toEqual(first)
-  expect(normalizeAppearance({ ancestry: 'draken', gender: 'feminine' })).toMatchObject({
-    hair: 'ringlets', outfit: 'overcoat', hornColor: 'coal', dye: 'ginger',
+  const draken = { ancestry: 'draken', gender: 'feminine' as const }
+  expect(normalizeAppearance(draken, { outfit: 'overcoat', hornColor: 'coal' })).toMatchObject({
+    hornColor: 'coal', tailStyle: 'spined',
+  })
+  expect(normalizeAppearance(draken)).toMatchObject({
+    hair: 'ringlets', outfit: 'overcoat', hornColor: 'ivory', dye: 'ginger', tailStyle: 'tailless',
   })
 })
 
 test.each([
-  ['goblin', 'masculine', 'hood', 'vest', 'moss', 'umber', 'sun', 'plum', 'copper'],
+  ['goblin', 'masculine', 'cowl', 'vest', 'moss', 'coal', 'sun', 'indigo', undefined, { detail: 'rings' }],
   ['goblin', 'feminine', 'tied', 'mantle', 'jade', 'sun', 'sun', 'copper', 'copper'],
-  ['orc', 'masculine', 'crest', 'vest', 'stone', 'copper', 'crimson', 'copper', 'gold'],
+  ['orc', 'masculine', 'mane', 'waistcoat', 'moss', 'copper', 'umber', 'walnut', 'coal'],
   ['orc', 'feminine', 'crop', 'scarf', 'moss', 'coal', 'sun', 'rust', 'indigo'],
   ['centaur', 'masculine', 'tied', 'mantle', 'sand', 'coal', 'teal', 'teal', 'stone', { beard: 'full' }],
   ['centaur', 'feminine', 'tied', 'robe', 'sand', 'pearl', 'azure', 'pine', 'gold'],
@@ -100,6 +109,9 @@ test.each([
   ['draken', 'masculine', 'sweep', 'coat', 'ebony', 'coal', 'black', 'coal', 'gold', {
     hornShape: 'forked', hornColor: 'ice', tailStyle: 'spined', tailColor: 'ice', spineColor: 'ice',
   }],
+  ['draken', 'feminine', 'ringlets', 'overcoat', 'sand', 'ginger', 'umber', 'crimson', 'copper', {
+    detail: 'rings', hornShape: 'curved', hornColor: 'ivory', tailStyle: 'tailless', tailColor: 'element', spineColor: 'ivory',
+  }],
   ['elf', 'masculine', 'crop', 'light-armor', 'honey', 'jade', 'teal', 'pine', 'pearl', { detail: 'jewel' }],
   ['golem', 'masculine', 'mask', 'light-armor', 'bronze', 'copper', 'azure', 'pine', 'coal', { detail: 'jewel' }],
   ['golem', 'feminine', 'crown', 'heavy-armor', 'stone', 'copper', 'plum', 'indigo', 'gold'],
@@ -111,8 +123,8 @@ test.each([
   ['lepus', 'masculine', 'tuft', 'light-armor', 'pearl', 'pearl', 'rose', 'walnut', 'crimson'],
   ['lepus', 'feminine', 'tips', 'light-armor', 'coal', 'pearl', 'teal', 'pine', 'gold'],
   ['spark-kindled', 'masculine', 'crest', 'vest', 'sand', 'plum', 'azure', 'indigo', 'pearl', { lightningColor: 'gold' }],
-  ['spark-kindled', 'feminine', 'crest', 'light-armor', 'umber', 'midnight', 'sun', 'indigo', 'gold', {
-    detail: 'sparks', lightningColor: 'gold',
+  ['spark-kindled', 'feminine', 'streak', 'light-armor', 'honey', 'coal', 'sun', 'walnut', 'gold', {
+    detail: 'eyepatch', lightningColor: 'gold',
   }],
   ['air-kindled', 'feminine', 'tied', 'mantle', 'bronze', 'ice', 'umber', 'indigo', 'pearl'],
   ['acid-kindled', 'masculine', 'foam', 'scarf', 'lime', 'jade', 'sun', 'walnut', 'lime'],
@@ -122,7 +134,7 @@ test.each([
   ancestry, gender, hair, outfit, skin, dye, eyes, fabric, trimColor, features = {}
 ) => {
   const identity = { ancestry, gender }
-  const chosen = { hair, outfit, skin, dye, eyes, fabric, trimColor, beard: 'none', detail: 'plain', ...features }
+  const chosen = { hair, outfit, skin, dye, eyes, fabric, ...(trimColor && { trimColor }), beard: 'none', detail: 'plain', ...features }
   expect(normalizeAppearance(identity)).toEqual(chosen)
   const npc = catalog(identity, 'bestiary').defaults
   expect(npc).not.toEqual(chosen)

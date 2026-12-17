@@ -1,7 +1,8 @@
+import { gmProfileSize } from '@vagabond/domain/gm-size'
 import { finishCreature } from './creature-materials'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { monsterPlate } from './monster-render'
-import { useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { fitCharacter, fitMiniature, keepDepartingInk, sourcePlate, type ArtFit } from './map-fit'
 import { pixels, portraitHeight } from './pixels'
 import { creature, creatureCanvas } from './creatures'
@@ -10,7 +11,7 @@ import registrations from './creature-fit.json'
 
 const fits: Record<string, ArtFit & { key?: string }> = { ...registrations, ...winter }
 
-export default function CreatureSprite({
+function CreatureSprite({
   id,
   east,
   facing,
@@ -30,18 +31,23 @@ export default function CreatureSprite({
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const fit = fits[id + '/' + variant] ?? fits[id] ?? { scale: 0.95 }
+    const map = canvas.closest('.gm-marker')
+    const registration = fits[id + '/' + variant] ?? fits[id] ?? { scale: 0.95 }
+    // Small and Medium both occupy one cell. Scale only the painted bounds,
+    // keeping the same selection area, movement footprint and portrait.
+    const small = map && gmProfileSize({ profileId: id, variant }) === 'small'
+    const fit = small ? { ...registration, scale: registration.scale * .62 } : registration
     function resize(width: number, height: number) {
       if (!canvas) return
       canvas.width = width
       canvas.height = height
       canvas.toggleAttribute('data-wide', width > height * 1.35)
     }
-    const map = canvas.closest('.gm-marker')
     let cleanup: (() => void) | undefined
     function finish(mirror: boolean) {
-      if (!map || !ctx) return
+      if (!ctx) return
       ctx.canvas.dataset.profile = id
+      if (!map) return
       ctx.canvas.dataset.mirrored = String(mirror)
       cleanup?.()
       cleanup = finishCreature(ctx, id)
@@ -56,7 +62,7 @@ export default function CreatureSprite({
       finish(east)
       canvas.dataset.art = fit.key ? 'fallback' : 'indexed'
       canvas.toggleAttribute('data-flight', height === portraitHeight && width > 96)
-      if (map && height === portraitHeight) fitCharacter(canvas, bounds)
+      if (map && !small && height === portraitHeight) fitCharacter(canvas, bounds)
       else if (map) fitMiniature(canvas, bounds, east, fit)
     }
     if (!fit.key) {
@@ -94,3 +100,5 @@ export default function CreatureSprite({
   }, [id, east, variant, facing])
   return <canvas aria-hidden="true" ref={ref} data-miniature className="pixel-sprite" />
 }
+
+export default memo(CreatureSprite)

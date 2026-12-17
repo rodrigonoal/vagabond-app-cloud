@@ -1,0 +1,104 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { GmCondition } from '@vagabond/domain/gm-table'
+import { statusRules } from '@vagabond/rulebook/status'
+import { visibleInk } from '../art/map-fit'
+import { StatusPixel } from './StatusPixel'
+import './battle-indicators.css'
+
+type Props = { conditions: readonly GmCondition[]; hexed?: boolean; language: 'pt' | 'en' }
+
+export function BattleIndicators({ conditions, hexed, language }: Props) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const tip = useRef<HTMLDivElement>(null)
+  const [open, show] = useState(false)
+  const [fading, fade] = useState(false)
+  const previous = useRef(hexed)
+  const active = conditions.length > 0
+  useLayoutEffect(() => {
+    const exit = previous.current && !hexed && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    previous.current = hexed
+    if (!exit) return
+    fade(true)
+    const timer = setTimeout(() => fade(false), 180)
+    return () => { clearTimeout(timer); fade(false) }
+  }, [hexed])
+
+  useLayoutEffect(() => {
+    const row = ref.current
+    const marker = row?.parentElement
+    if (!row || !marker) return
+    const position = () => {
+      const sprite = marker.querySelector<HTMLCanvasElement>('canvas.pixel-sprite')
+      const box = marker.getBoundingClientRect()
+      const rect = sprite?.getBoundingClientRect() ?? box
+      const ink = sprite && visibleInk.get(sprite)
+      const unit = sprite ? rect.height / sprite.height : 1
+      const top = rect.top + (ink?.top ?? 0) * unit
+      const height = ink ? (ink.bottom - ink.top) * unit : rect.height
+      const center = ink ? rect.left + (ink.left + ink.right) * unit / 2 : rect.left + rect.width / 2
+      row.style.left = center - box.x - marker.clientLeft + 'px'
+      let y = top - 3
+      for (const label of marker.querySelectorAll('.gm-public-marker-label,.gm-marker-caption,.gm-marker-health')) {
+        const r = label.getBoundingClientRect()
+        if (r.height && r.bottom > y - 18 && r.top < y) y = r.top - 2
+      }
+      row.style.top = y - box.top - marker.clientTop + 'px'
+      row.style.setProperty('--skull', Math.round(Math.max(12, Math.min(26, height * .23))) + 'px')
+      row.style.setProperty('--head-side', Math.round(Math.min(height * .32, box.width * .42)) + 'px')
+    }
+    const observer = new ResizeObserver(position)
+    observer.observe(marker)
+    const ready = () => {
+      const sprite = marker.querySelector('canvas.pixel-sprite')
+      if (sprite) observer.observe(sprite)
+      position()
+    }
+    ready()
+    marker.addEventListener('gm-ink', ready)
+    const frame = requestAnimationFrame(position)
+    return () => {
+      observer.disconnect()
+      marker.removeEventListener('gm-ink', ready)
+      cancelAnimationFrame(frame)
+    }
+  }, [active, hexed, fading])
+
+  useLayoutEffect(() => {
+    if (!open || !ref.current || !tip.current) return
+    const r = ref.current.getBoundingClientRect(), panel = tip.current, p = panel.getBoundingClientRect()
+    panel.style.left = Math.max(6, Math.min(innerWidth - p.width - 6, r.left + (r.width - p.width) / 2)) + 'px'
+    panel.style.top = Math.max(6, r.bottom + p.height < innerHeight ? r.bottom : r.top - p.height) + 'px'
+    const outside = (e: Event) => {
+      if (!panel.contains(e.target as Node) && !ref.current?.contains(e.target as Node)) show(false)
+    }
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') show(false) }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open, conditions])
+  if (!active && !hexed && !fading) return null
+  return <span className="gm-indicators" ref={ref}>
+    {active && <span className="gm-map-conditions" role="button" tabIndex={0} aria-expanded={open}
+      aria-label={conditions.map(id => statusRules[id][language].name).join(', ')}
+      onPointerEnter={e => { if (e.pointerType === 'mouse') show(true) }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse' && !(e.relatedTarget instanceof Node && tip.current?.contains(e.relatedTarget))) show(false) }}
+      onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}
+      onClick={e => { e.stopPropagation(); show(true) }}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); show(!open) } }}>
+      {conditions.slice(0, 3).map(id => <StatusPixel key={id} id={id} />)}
+      {conditions.length > 3 && <span>+{conditions.length - 3}</span>}
+    </span>}
+    {(hexed || fading) && <span className="gm-hex" data-fading={!hexed || undefined}><StatusPixel id="hex" /></span>}
+    {active && open && createPortal(<div className="gm-condition-tip" role="tooltip" ref={tip}
+      onPointerLeave={e => { if (e.pointerType === 'mouse') show(false) }}
+      onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+      {conditions.map(id => <div key={id}><StatusPixel id={id} /><div>
+        <strong>{statusRules[id][language].name}</strong> {statusRules[id][language].text}
+      </div></div>)}
+    </div>, document.body)}
+  </span>
+}

@@ -1,0 +1,71 @@
+import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { eligibleCreature } from '@vagabond/rulebook/creature-profiles'
+import { gmDruidProfile } from './gm-druid'
+import { gmCenterAnchor } from './gm-path'
+import { gmCreatureFootprint, gmProfileSize, gmSetDruidForm } from './gm-size'
+import type { GmDruidMarker, GmEncounter, GmEnemy, GmHero, GmToken } from './gm-table'
+import { gmInitialMovement, linkedToken } from './gm-table'
+import type { Strike } from './gm-offense'
+
+const shape = ({width,height,footprint,size,shape,facing,movementMode}:GmDruidMarker) =>
+  ({width,height,footprint,size,shape,facing,movementMode})
+
+function replace(board:GmEncounter, enemy:GmEnemy, marker?:GmDruidMarker):GmEncounter | undefined {
+  const token = board.tokens.find(t=>t.enemyId===enemy.id)
+  const footprint = board.grid?.mode==='hex' ? undefined : gmCreatureFootprint(enemy)
+  const next = shape(marker ?? {...footprint, movementMode:gmInitialMovement(enemy),size:gmProfileSize(enemy)})
+  const width = next.width ?? 1, height = next.height ?? 1
+  if (token && (width>board.columns || height>board.rows)) return
+  const moved:GmToken|undefined = token && { ...token,...next,kind:enemy.kind ?? 'enemy',
+    ...gmCenterAnchor({x:token.x+((token.width??1)-1)/2,y:token.y+((token.height??1)-1)/2},{width,height},board),
+    ...(enemy.raisedBy && { side:'party' as const, color:'green' as const, symbol:'person' as const }) }
+  return {...board, enemies:board.enemies.map(e=>e.id===enemy.id?enemy:e),
+    tokens:board.tokens.map(t=>t===token && moved ? moved : t)}
+}
+
+export function endEnemyForm(board:GmEncounter,id:number) {
+  const enemy = board.enemies.find(e=>e.id===id)
+  if (!enemy?.morphed) return board
+  const {profileId,variant,armor,goblinRole,split,attacks,marker}=enemy.morphed
+  return replace(board,{...enemy,profileId,variant,armor,goblinRole,split,attacks,morphed:undefined},marker) ?? board
+}
+
+export function spellBodies(board:GmEncounter, heroes:readonly GmHero[], caster:GmHero, strike:Strike) {
+  const raise = strike.action.id==='spell-raise'
+  const limit = (caster.level ?? 1)+(strike.effectSteps ?? 0)
+  const beast = gmDruidProfile({profileId:strike.beast ?? '',variant:0})
+  if (!raise && (!beast || beast.profile.hd>limit)) return
+  if (raise && strike.explosive && !caster.combat?.perks.includes('infesting-burst')) return
+  let sum = 0
+  let next:GmEncounter|undefined = board
+  for (const target of strike.targets) {
+    const marker = linkedToken(next,target)
+    if (target.type==='hero') {
+      const hero = heroes.find(h=>h.id===target.id)
+      if (!hero || raise || (hero.level??1)>limit || !beast) return
+      const changed = gmSetDruidForm(next,hero,{profileId:beast.profile.id,variant:0},limit)
+      if (changed===next) return
+      next=changed
+      continue
+    }
+    const enemy:GmEnemy|undefined = next.enemies.find(e=>e.id===target.id)
+    const body = gmCreatureById.get(enemy?.profileId ?? '')
+    if (!enemy || !body || body.hd>limit) return
+    if (raise) {
+      sum += body.hd
+      if (sum>limit || enemy.hp!==0 || enemy.undead || !eligibleCreature(body,'raise',limit)) return
+      const revived = { ...enemy, kind:'npc' as const, color:'green' as const, symbol:'person' as const,
+        raisedBy:caster.id, undead:true as const, hp:enemy.maxHp, remains:undefined, conditions:[], effects:undefined,
+        pendingResolution:undefined, morphed:undefined }
+      next = replace(next,strike.explosive ? {...revived, profileId:'zombie-boomer',variant:0,goblinRole:undefined,split:undefined,
+        hp:13,maxHp:13,armor:0,morale:12, attacks:'',name:'Zumbi explosivo · '+enemy.id } : revived)
+    } else if (beast) {
+      const {profileId,variant,armor,goblinRole,split,attacks}=enemy
+      const morphed=enemy.morphed ?? {profileId,variant,armor,goblinRole,split,attacks,marker:marker&&shape(marker)}
+      next = replace(next,{...enemy,morphed,profileId:beast.profile.id,variant:0,armor:beast.profile.armor,
+        goblinRole:undefined,split:undefined,attacks:''})
+    }
+    if (!next) return
+  }
+  return next
+}

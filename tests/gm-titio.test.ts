@@ -16,6 +16,9 @@ import { judgeGmEnvironment } from '@vagabond/domain/gm-encounter-layout'
 import { composeEnvironment } from '@vagabond/domain/gm-environment-builder'
 import { environmentRecipes } from '@vagabond/domain/gm-environment-recipes'
 import { winterTable } from './fixtures/gm-titio'
+import { addWinterAdventure, openWinterBay, setWorkshopWater, workshopWater } from '../apps/web/src/sheet/gm-winter-adventure'
+import { winterProtection } from '@vagabond/domain/gm-winter'
+import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
 
 const raw=readFileSync('docs/sprite-studies/production/environment/titio/titio-do-doce.json','utf8')
 const table=readGmBackup(raw)!
@@ -26,7 +29,7 @@ test('the portable GM archive matches the authored layouts, with no external map
   expect(JSON.parse(raw)).toEqual(JSON.parse(gmBackup(winterTable())))
   expect(readGmBackup(gmBackup(table))).toEqual(table)
   expect(boards.map(b=>b.enemies.length)).toEqual([1,0,4,0,0,7,5,0,0,0,4,5,0,0,12,0,6,19,20])
-  expect(extras.encounters).toHaveLength(6)
+  expect(extras.encounters).toHaveLength(9)
   expect(table.sessions[2].encounters.map(b=>b.name.slice(0,3))).toEqual(['17A','17B','17C','17D'])
   for(const board of table.sessions.flatMap(s=>s.encounters)){
     expect(isGmEncounter(board),board.name).toBe(true)
@@ -36,7 +39,7 @@ test('the portable GM archive matches the authored layouts, with no external map
 })
 
 test('characters have clear deployments and real movement on all populated layouts',()=>{
-  for(const b of [...boards,...table.sessions[2].encounters]){
+  for(const b of [...boards,...extras.encounters.slice(6),...table.sessions[2].encounters]){
     const walls=b.tokens.filter(t=>t.terrain==='wall')
     const actors=b.tokens.filter(t=>t.kind!=='object')
     expect(actors.length).toBe(3+b.enemies.length)
@@ -83,7 +86,7 @@ test('the west wall seals the pool until the opening, with no initial Rodolpho i
 })
 
 test('Rodolpho can traverse the water across marker seams without taking a single square on land',()=>{
-  for(const b of [boards[0],boards.at(-1)!]){
+  for(const b of [boards[0],boards.at(-1)!,openWinterBay(boards.at(-2)!)]){
     const monster=b.tokens.find(t=>t.name==='Rodolpho')!
     expect(gmFootprintCells(monster)).toHaveLength(9)
     const movement=rules(b,monster)
@@ -182,7 +185,7 @@ test('wet patches slow walkers without blocking movement or becoming swimming la
   expect(seen).toEqual(new Set(['puddle','slush']))
 })
 
-test('furnishings leave every non-wall cell connected on the 29 boards', () => {
+test('furnishings leave every non-wall cell connected on all 32 boards', () => {
   for (const board of table.sessions.flatMap(session => session.encounters)) {
     const blocked = new Set(board.tokens.filter(t=>t.terrain==='wall')
       .flatMap(token => gmFootprintCells(token).map(({ x,y }) => y*board.columns+x)))
@@ -190,4 +193,66 @@ test('furnishings leave every non-wall cell connected on the 29 boards', () => {
       blocked.has(i) ? {terrain:'wall' as const} : {})
     expect(judgeGmEnvironment(board,tiles,'lightRoom').connected,board.name).toBe(true)
   }
+})
+
+test('the pump only drains the four workshop floors and preserves ongoing combat and the elevated bunks', () => {
+  expect(workshopWater(adventure)).toBe(true)
+  const dry=setWorkshopWater(adventure,false)
+  expect(workshopWater(dry)).toBe(false)
+  for(const b of dry.encounters) {
+    const original=boards[b.id-1]
+    if(b.id<11||b.id>14) expect(b).toEqual(original)
+    else {
+      expect(b.enemies).toEqual(original.enemies)
+      expect(b.tokens.some(t=>t.terrain==='water')).toBe(false)
+      expect(b.tokens.filter(t=>t.surface==='planks')).toEqual(original.tokens.filter(t=>t.surface==='planks'))
+      expect(b.tokens.filter(t=>t.kind!=='object')).toEqual(original.tokens.filter(t=>t.kind!=='object'))
+    }
+  }
+  for(const elf of boards[11].tokens.filter(t=>t.enemyId)) expect(wet(boards[11].tokens,elf.x,elf.y)).toBe(false)
+  const saved=readGmBackup(gmBackup({...table,sessions:[dry]}))!.sessions[0]
+  expect(setWorkshopWater(saved,true)).toEqual(adventure)
+})
+
+test('occupied winter constructs, private clocks, and shelter persist in both versions of the final hall', () => {
+  expect(adventure.clocks).toHaveLength(4)
+  expect(adventure.clocks.every(c=>c.segments===6&&!c.public)).toBe(true)
+  expect(boards[14].enemies.filter(e=>e.winter?.occupied).map(e=>e.profileId)).toEqual(['titio-homem-de-ferro','titio-homem-de-ferro'])
+  expect(boards[16].enemies.filter(e=>e.winter?.occupied)).toHaveLength(1)
+  for(const b of boards.slice(-2)) {
+    expect(b.weather?.publicShelter).toBe(true)
+    const show=(encounter:GmEncounter)=>projectGmScene({encounter,heroes:table.heroes},initialGmPresentationSettings,'pt')
+    expect(show(b).weather?.sheltered).toEqual(b.weather?.sheltered)
+    expect(show({...b,weather:{...b.weather,publicShelter:false}}).weather?.sheltered).toBeUndefined()
+    const host=b.enemies.find(e=>e.profileId==='titio-doce')!
+    expect(winterProtection(b,host)).toBe(true)
+    for(const [x,y,shelter] of [[10,3,true],[24,4,true],[23,14,true],[12,14,false],[20,8,false]] as const) {
+      const tokens=b.tokens.map(t=>t.enemyId===host.id?{...t,x,y}:t)
+      expect(winterProtection({...b,tokens},host)).toBe(!shelter)
+    }
+  }
+})
+
+test('adding a campaign retains active player identities, session data and existing maps', () => {
+  const group={...table,heroes:table.heroes.map((h,i)=>({...h,name:'Alias '+i,archived:i===1}))}
+  const merged=addWinterAdventure(group,table,2,7)
+  expect(merged.sessions.slice(0,3)).toEqual(group.sessions)
+  expect(merged.heroes).toEqual(group.heroes)
+  const start=merged.sessions.find(s=>s.id===merged.activeSession)!
+  expect(start.activeEncounter).toBe(7)
+  expect(start.encounters[6].tokens.filter(t=>t.heroId).map(t=>t.name)).toEqual(['Alias 0','Alias 2'])
+  expect(readGmBackup(gmBackup(merged))).toEqual(merged)
+})
+
+test('opening the bay preserves wounds and positions and never duplicates Rodolpho', () => {
+  const hall=boards.at(-2)!
+  const damaged={...hall,enemies:hall.enemies.map(enemy=>({...enemy,hp:1}))}
+  const opened=openWinterBay(damaged)
+  expect(opened.enemies.slice(0,-1)).toEqual(damaged.enemies)
+  expect(opened.tokens.filter(t=>t.enemyId&&t.enemyId!==opened.enemies.at(-1)!.id)).toEqual(hall.tokens.filter(t=>t.enemyId))
+  expect(opened.tokens.at(-1)).toMatchObject({name:'Rodolpho',width:3,height:3,movementMode:'swim'})
+  expect(openWinterBay(opened)).toBe(opened)
+  const summoned=addProfileEnemies(damaged,'titio-rodolpho','Rodolpho',1)
+  expect(openWinterBay(summoned).enemies).toEqual(summoned.enemies)
+  expect(readGmBackup(gmBackup({...table,sessions:[{...adventure,activeEncounter:opened.id,encounters:[opened]}]}))).toBeDefined()
 })

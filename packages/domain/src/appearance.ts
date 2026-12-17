@@ -445,13 +445,13 @@ export function tailPalette(element?: string): Color {
 function look(
   hair: Appearance['hair'], outfit: Appearance['outfit'], skin: Color, dye: Color, eyes: Color,
   fabric: Color,
-  features: Partial<Pick<Appearance, 'beard' | 'detail' | 'hornColor' | 'hornShape' | 'tailColor' | 'spineColor'>> = {}
+  features: Partial<Pick<Appearance, 'beard' | 'detail' | 'hornColor' | 'hornShape' | 'tailStyle' | 'tailColor' | 'spineColor'>> = {}
 ): Partial<Appearance> {
   return { hair, outfit, skin, dye, eyes, fabric, beard: 'none', detail: 'plain', ...features }
 }
 const initialLooks: Record<Origin, [Partial<Appearance>, Partial<Appearance>]> = {
   'orc': [
-    look('crest', 'vest', 'stone', 'copper', 'crimson', 'copper'),
+    look('mane', 'waistcoat', 'moss', 'copper', 'umber', 'walnut'),
     look('crop', 'scarf', 'moss', 'coal', 'sun', 'rust'),
   ],
   'centaur': [
@@ -474,7 +474,7 @@ const initialLooks: Record<Origin, [Partial<Appearance>, Partial<Appearance>]> =
     look('sweep', 'coat', 'ebony', 'coal', 'black', 'coal', {
       hornShape: 'forked', hornColor: 'ice', tailColor: 'ice', spineColor: 'ice',
     }),
-    look('ringlets', 'overcoat', 'honey', 'ginger', 'umber', 'rust', { hornColor: 'coal' }),
+    look('ringlets', 'overcoat', 'sand', 'ginger', 'umber', 'crimson', { detail: 'rings', tailStyle: 'tailless' }),
   ],
   'kobold': [
     {}, // The masculine player already uses the base look.
@@ -485,7 +485,7 @@ const initialLooks: Record<Origin, [Partial<Appearance>, Partial<Appearance>]> =
     look('tied', 'court', 'pearl', 'indigo', 'moss', 'pine'),
   ],
   'goblin': [
-    look('hood', 'vest', 'moss', 'umber', 'sun', 'plum'),
+    look('cowl', 'vest', 'moss', 'coal', 'sun', 'indigo', { detail: 'rings' }),
     look('tied', 'mantle', 'jade', 'sun', 'sun', 'copper'),
   ],
   'golem': [
@@ -534,19 +534,19 @@ const initialLooks: Record<Origin, [Partial<Appearance>, Partial<Appearance>]> =
   ],
   'spark-kindled': [
     look('crest', 'vest', 'sand', 'plum', 'azure', 'indigo'),
-    look('crest', 'light-armor', 'umber', 'midnight', 'sun', 'indigo', { detail: 'sparks' }),
+    look('streak', 'light-armor', 'honey', 'coal', 'sun', 'walnut', { detail: 'eyepatch' }),
   ],
 }
 
 // Garment accents for the two starting looks, masculine then feminine.
-const initialTrim: Record<Origin, [Color, Color]> = {
+const initialTrim: Record<Origin, [Color | undefined, Color]> = {
   elf: ['pearl', 'rose'],
   dwarf: ['crimson', 'ice'],
-  goblin: ['copper', 'copper'],
+  goblin: [undefined, 'copper'], // Original leather straps on the masculine vest.
   halfling: ['pearl', 'rose'],
-  orc: ['gold', 'indigo'],
+  orc: ['coal', 'indigo'],
   fiend: ['crimson', 'ice'],
-  draken: ['gold', 'gold'],
+  draken: ['gold', 'copper'],
   kobold: ['crimson', 'indigo'],
   grimalkin: ['jade', 'pearl'],
   lepus: ['crimson', 'gold'],
@@ -603,8 +603,9 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
     outfit: [...collection.clothes, ...armorStyles, ...(extraClothes ? [extraClothes] : []), ...(additions ? [additions[2]] : []), 'laurewind' as const],
     fabric: ['teal', 'indigo', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'],
   } as const
+  const trimColor = initialTrim[id][Number(feminine)]
   const defaults: Appearance = {
-    ...(preset === 'player' && { trimColor: initialTrim[id][Number(feminine)] }),
+    ...(preset === 'player' && trimColor && { trimColor }),
     ...(id === 'spark-kindled' && { lightningColor: 'gold' }),
     ...(id === 'draken' && { hornShape: 'curved', hornColor: 'ivory', tailStyle: 'spined', tailColor: 'element', spineColor: 'ivory' }),
     ...(id === 'fiend' && preset === 'player' && { hornShape: 'ram', hornColor: 'slate' }),
@@ -646,6 +647,7 @@ export function normalizeAppearance(
       if (id === 'fiend') defaults.hornShape = 'ram'
       if (id === 'draken') {
         defaults.hornShape = 'curved'
+        defaults.tailStyle = 'spined'
         defaults.tailColor = 'element'
         defaults.spineColor = 'ivory'
       }

@@ -56,6 +56,31 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
   background: var(--paper);
   box-shadow: 0 .45rem 1.7rem var(--shadow);
 }
+/* Keep the open session menu inside the scrolling tools panel. */
+@supports selector(details::details-content) {
+  .gm-workspace[data-compact] .gm-toolbar:has(.gm-session-control:first-child details[open]) {
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr) max-content;
+  }
+  .gm-workspace[data-compact] .gm-toolbar:has(.gm-session-control:first-child details[open]) :is(.gm-session-control, .gm-toolbar-menu) {
+    display: contents;
+  }
+  .gm-workspace[data-compact] .gm-toolbar:has(.gm-session-control:first-child details[open]) details:not([open])::details-content {
+    display: none;
+  }
+  .gm-workspace[data-compact] .gm-session-control:first-child .gm-toolbar-menu[open]::details-content {
+    grid-column: 1 / -1;
+    order: 1;
+    min-width: 0;
+  }
+  .gm-workspace[data-compact] .gm-session-control:first-child .gm-toolbar-menu[open] > div {
+    position: static;
+    min-width: 0;
+  }
+  .gm-workspace[data-compact] .gm-toolbar:has(.gm-session-control:first-child details[open]) .gm-round-controls {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+}
 .gm-workspace[data-compact] .gm-desk {
   display: flex;
   flex: 1;

@@ -291,7 +291,7 @@
   touch-action: none; user-select: none; }
 .gm-marker > svg { width: min(1.05rem, calc(var(--gm-cell) * .36)); height: auto; }
 .gm-marker > b { font-size: min(1rem, calc(var(--gm-cell) * .42)); }
-.gm-grid[data-dense='true'] .gm-marker > span { display: none; }
+.gm-grid[data-dense='true'] .gm-marker > span:not(.gm-indicators,.form-smoke) { display: none; }
 .gm-marker[data-kind='hero'] { border-radius: 50%; }
 .gm-marker[data-kind='npc'] { border-radius: .8rem .8rem .22rem .22rem; }
 .gm-marker[data-kind='object'] { border-radius: .12rem; }
@@ -378,4 +378,24 @@
   .masthead[data-gm] .header-actions { flex-wrap: wrap; }
   .gm-map-scroll { block-size: max(14rem, 55dvh); }
   .gm-clock-segments button { width: 2rem; height: 2rem; }
+}
+
+.gm-hex-targets { display: grid; gap: .4rem; margin-block: .75rem; }
+.gm-hex-targets .gm-button { min-height: 44px; }
+.gm-desk .gm-button.gm-rage-toggle[aria-pressed=true] { color: white; background: #ad2139; border-color: #ad2139; }
+
+.gm-winter,.gm-fast-attacks{display:flex;flex-wrap:wrap;gap:.32rem;align-items:center}
+.gm-winter>strong,.gm-winter>details,.gm-winter>small{flex-basis:100%}
+.gm-winter .gm-button[aria-pressed=true]{background:var(--ink,#324b60);color:white}
+.gm-fast-attacks:empty{display:none}
+.gm-action-workflow button:enabled:active,.gm-winter button:enabled:active{filter:brightness(.86);translate:0 1px}
+.gm-action-workflow{overflow-anchor:none}
+@media(pointer:coarse){.gm-fast-attacks button,.gm-winter button,.gm-action-workflow .gm-button{min-height:44px;min-width:44px}}
+
+/* Keep the chosen target and confirmation in the first screen on short laptops. */
+@media(min-width:1000px) and (max-height:850px) {
+  .gm-inspector-tactics:has(.gm-resolution-target) > .gm-action-workflow { order:-1; }
+  .gm-action-workflow:has(.gm-resolution-target) > .gm-action-range { order:1; }
+  .gm-inspector-tactics:has(.gm-resolution-target) .gm-resolution-flow { gap:.18rem; }
+  .gm-inspector-body:has(.gm-resolution-target) { scroll-padding-block-end:0; }
 }

@@ -66,7 +66,7 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
         if (!original && !choice) return
         const fields = new FormData(event.currentTarget)
         const applied = original ? update()
-          : update({ profileId, variant, upcast: force ? 0 : upcast, ownActions: fields.has('own-actions'), continual: fields.has('continual') }, force)
+          : update({ profileId, variant, upcast: force ? 0 : upcast, continual: fields.has('continual') }, force)
         if (applied) setDialog(false)
         else setError(true)
       }}>
@@ -93,8 +93,6 @@ export function GmDruidPanel({ hero, form, canUseForce, update }: {
             {variants.map(({ size }, index) => <ChoiceOption key={size} value={index}>{beastSize(size, english)}</ChoiceOption>)}
           </Selection>
         </ChoiceField>}
-        {!original && <label><input type="checkbox" name="own-actions" defaultChecked={form?.ownActions} />
-          {t('Manter as Ações e os feitiços compatíveis com a forma', 'Keep Actions and spells compatible with the form')}</label>}
         {!original && features.beastMode && !force && <label><input type="checkbox" name="continual" defaultChecked={form?.continual} />
           {t('Duração contínua ao Conjurar só sobre si', 'Continual duration when casting on yourself alone')}</label>}
         {!original && (force ? <p>{t('Força da natureza recupera os PV da fera até o seu máximo, uma vez por jornada.', 'Force of Nature restores the Beast’s HP up to your maximum, once per Shift.')}</p>

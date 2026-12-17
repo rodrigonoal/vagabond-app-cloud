@@ -42,14 +42,14 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   for (const view of [page, publicPage]) {
     const held = marker(2, view), carrier = marker(1, view)
     await expect(held).toHaveAttribute('data-held-by', '1')
-    await expect(carrier).toHaveAttribute('data-carry', 'club')
+    await expect(carrier).toHaveAttribute('data-carry', 'front')
     await expect(held.locator('.pixel-sprite')).toHaveCount(1)
     await expect.poll(() => held.evaluate(el => (el as HTMLElement).style.getPropertyValue('--hold-left'))).not.toBe('')
     await expect(held).toHaveAttribute('data-x', '4')
     const upper = (await held.boundingBox())!, lower = (await carrier.boundingBox())!
     expect(Math.abs(upper.x - lower.x)).toBeLessThan(lower.width * 1.15)
-    expect(upper.y).toBeLessThan(lower.y)
-    await expect(held.locator('.gm-carry-grip')).toHaveCount(1)
+    expect(Math.abs(upper.y - lower.y)).toBeLessThan(lower.height)
+    await expect(held.locator('.gm-carry-grip')).toHaveCount(0)
     await view.screenshot({path: info.outputPath(view === page ? 'gm.png' : 'player.png')})
   }
   await marker(2).click()
@@ -66,11 +66,18 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   await form.getByRole('button', { name: 'Acertou', exact: true }).click()
   await form.getByLabel('Dano informado', { exact:true }).fill('4')
   await expect(form.locator('output').filter({ hasText: 'Goblin' })).toContainText('9 → 7')
+  for (const view of [page, publicPage]) await view.evaluate(() => document.documentElement.style.setProperty('--gm-tempo','4'))
   await form.getByRole('button', {name:/Confirmar ataque/}).click()
   await expect(marker(2)).toHaveAttribute('data-held-by', '1')
   for (const view of [page, publicPage]) {
+    await expect(marker(1,view)).toHaveAttribute('data-gesture','bully')
+    await expect(marker(2,view)).toHaveCSS('transform', /matrix/)
     await expect(view.locator('body')).toHaveAttribute('data-events', /3\/blunt\/damage/)
     await expect(view.locator('body')).toHaveAttribute('data-events', /2\/blunt\/damage/)
+  }
+  for (const view of [page, publicPage]) {
+    await expect(marker(2,view)).toHaveCSS('transform','none')
+    await view.evaluate(() => document.documentElement.style.removeProperty('--gm-tempo'))
   }
   await marker(3).click()
   await inspector.getByRole('button', {name:'Adaga',exact:true}).click()

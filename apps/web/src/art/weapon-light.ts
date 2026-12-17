@@ -74,7 +74,7 @@ function tint(element: GmDruidDamageType, original: number) {
 const palette = fixed.map((hex) => Number.parseInt(hex.slice(1), 16))
 export const weaponGlow = (element: GmDruidDamageType) => '#' + hues[element][0].toString(16).padStart(6, '0')
 export const canGlow = (item?: Prop) =>
-  item && item !== 'torch' && item !== 'lantern' && item !== 'instrument' && item !== 'focus'
+  item && item !== 'fist' && item !== 'torch' && item !== 'lantern' && item !== 'instrument' && item !== 'focus'
 
 // A projectile uses the very same isolated illustration as a one-handed
 // carry. Include the grip behind the fingers and the usual one-pixel contour.

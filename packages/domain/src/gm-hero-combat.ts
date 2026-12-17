@@ -79,6 +79,7 @@ export type GmHeroCombat = {
   brawl?: number
   sprite?: Character['sprite']
   classId?: string
+  hexTarget?: string
   might?: number
   studiedDice?: number
   breathPrepared?: boolean
@@ -86,7 +87,7 @@ export type GmHeroCombat = {
   castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
   weaponMagic?: WeaponMagic[]
   released?: string[]
-  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string;
+  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string; restingDamage?: string;
     defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
@@ -171,6 +172,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
   const focus = sheet.gear.castingEquipment?.focus?.item
   const magic = weaponMagic(sheet,tracking)
   return { might: sheet.attributes.might, studiedDice: tracking?.counters?.study ?? 0,
+    ...(sheet.heroClass?.id === 'witch' && tracking?.hex?.effects.length && { hexTarget: tracking.hex.target }),
     ...(sheet.natural && {breathPrepared: !!tracking?.counters?.['dragon-breath']}),
     ...(magic.length&&{weaponMagic:magic}), castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
     spellBonus: sheet.gear.relicSpellDamage, instrument: !!focus && isMusicalInstrument(focus),

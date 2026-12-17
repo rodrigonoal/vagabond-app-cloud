@@ -1,3 +1,25 @@
+.gm-grid .gm-marker:has(> .gm-rage) > :is(canvas.pixel-sprite,.gm-hand-emission) {
+  scale:1.05;
+  transform-origin:0 0;
+}
+.character-portrait-display:has(> .gm-rage) > :is(canvas.pixel-sprite,.gm-rage) {
+  scale:1.05;
+  transform-origin:50% 96%;
+}
+.character-portrait-display > .gm-rage {
+  position:absolute;
+  pointer-events:none;
+  top:0;
+  left:0;
+  width:100%;
+  height:auto;
+}
+.character-portrait-display > .gm-rage[data-flight] { width:125%; max-width:none; left:-12.5%; }
+.character-portrait-display > canvas[data-profile] { aspect-ratio:96 / 120; object-fit:contain; }
+@media (prefers-reduced-motion:no-preference) {
+  .character-portrait-display > .gm-rage, .gm-grid .gm-marker > canvas.gm-rage { animation:gm-rage-start 220ms ease-out; }
+}
+@keyframes gm-rage-start { 30% { filter:brightness(1.7) drop-shadow(0 0 5px #ff00178c) } }
 /* Flight adds twelve transparent pixels per side. Keep the same pixel
    pitch, height and ground anchor as the 96px standing portrait. */
 .pixel-sprite[data-flight] { --portrait-span: 1.25; max-width: none; }
@@ -92,10 +114,6 @@
   font-size: clamp(.55rem,calc(var(--gm-cell) * .22),.78rem);
   border: 0; color: #fffaf0; background: #211a2ceb; line-height: 1.1;
   pointer-events: none;
-}
-.gm-grid .gm-marker:has(> .pixel-sprite) .gm-map-conditions {
-  top: 0; right: 0; bottom: auto; z-index: 3; pointer-events: none;
-  padding-inline: .15rem; font-size: min(.7rem, calc(var(--gm-cell) * .28));
 }
 .gm-grid .gm-marker:has(> .pixel-sprite) .gm-marker-health { display: block; bottom: auto; top: 0; inset-inline: 3% 62%; height: max(2px, min(.22rem, var(--gm-cell) * .06)); }
 .look-editor {

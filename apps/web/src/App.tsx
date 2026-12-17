@@ -92,6 +92,7 @@ import { characterRecord, initialDraft, loadDraft, writeDraft } from './sheet/dr
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
 import { About } from './sheet/About'
 import { sheetHandMagic } from '@vagabond/domain/weapon-magic'
+import { FormChange } from './art/FormChange'
 import { SheetSprite } from './art/SheetSprite'
 import { HeroPortrait } from './cloud/HeroPortrait'
 import { readLocalPortrait, writeLocalPortrait } from './cloud/portrait-draft'
@@ -1135,6 +1136,10 @@ export default function App() {
   const portraitHero = cloudHero ? { ...cloudHero.record, name: portraitName } : { id: 'local-draft', name: portraitName, deletedAt: null }
   const localSource = cloudHero ? undefined : localPortrait?.preview
   const hasPortrait = !!(cloudHero?.record.portraitVersion || localSource)
+  const portraitForm = mode === 'play' ? activeDruidForm(sheet, state.tracking) : undefined
+  const portraitStates = mode === 'play' && sheet.heroClass?.id === 'barbarian' && !portraitForm
+    ? sheetConditionEffects(sheet, state.tracking).active : undefined
+  const portraitRage = portraitStates?.has('berserk') && !portraitStates.has('incapacitated')
   const portraitLabel = hasPortrait ? t('Editar retrato', 'Edit portrait') : t('Adicionar retrato', 'Add portrait')
   const editorSummary = mode === 'create' && <EditorSummary sheet={sheet} tracking={state.tracking} compact={narrowSheet}
     progress={progress} issues={issueLinks}>
@@ -1211,8 +1216,11 @@ export default function App() {
             <span className="sheet-files-label-short">{t('Arquivos', 'Files')}</span>
           </Button>}
           portrait={<div className="character-portrait-display">
-            {hasPortrait ? <HeroPortrait hero={portraitHero} source={localSource} /> :
-              <SheetSprite imbuements={sheetHandMagic(sheet,rulesInput)} portrait={sheet.sprite} />}
+            <FormChange form={portraitForm?.id}>
+              {hasPortrait && !portraitForm && !portraitRage ? <HeroPortrait hero={portraitHero} source={localSource} /> :
+                <SheetSprite form={portraitForm?.id} rage={portraitRage} imbuements={sheetHandMagic(sheet,rulesInput)}
+                  portrait={sheet.sprite} blank={state === initialDraft} />}
+            </FormChange>
             <HelperText text={portraitLabel}>
               <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
                 onClick={() => setPortraitEditorId(portraitHero.id)}>

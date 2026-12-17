@@ -20,6 +20,6 @@ export function creature(brush: Brush, id: string) {
         if (c !== '.') brush.box(5 + 2 * i, 5 + 2 * j, 2, 2, palette.sun[Number(c)])
       })
     )
-  } else if ('portrait' in figure) miniature(brush, figure.portrait, figure.helm)
+  } else if ('portrait' in figure) miniature({ ...brush, bestiary: true }, figure.portrait, figure.helm)
   else illustration(brush, figure.tile)
 }

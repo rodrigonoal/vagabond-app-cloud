@@ -59,6 +59,22 @@ describe('Metamorfose do druida no encontro', () => {
     expect(gmHeroForm(amplified.sessions[0].encounters[0], 1)?.profileId).toBe('mastodon')
   })
 
+  it('seleciona voo na colocação e restaura o movimento anterior ao deixar uma forma alada', () => {
+    const { table, encounter } = fixture()
+    encounter.tokens = [{ ...token, movementMode: 'climb' }]
+    encounter.enemies = [{ ...enemy, profileId: 'bee-giant' }]
+    const placed = gmPlaceSizedParticipant(encounter, { type: 'creature', id: enemy.id }, { x: 2, y: 2 })
+    expect(placed.tokens.find(t => t.enemyId === enemy.id)?.movementMode).toBe('fly')
+    const bat = gmApplyDruidForm(table, 1, 1, 1, { profileId: 'bat-giant', variant: 0 })
+    expect(bat.sessions[0].encounters[0].tokens[0].movementMode).toBe('fly')
+    const frog = gmApplyDruidForm(bat, 1, 1, 1, { profileId: 'frog-toad', variant: 0 })
+    expect(frog.sessions[0].encounters[0].tokens[0].movementMode).toBeUndefined()
+    for (const active of [bat, frog]) {
+      const restored = gmApplyDruidForm(active, 1, 1, 1)
+      expect(restored.sessions[0].encounters[0].tokens[0].movementMode).toBe('climb')
+    }
+  })
+
   it.each(forms)('$label usa a ficha da fera, preserva o druida e restaura seu marcador', ({ profile, variant, form }) => {
     const { table, session, encounter } = fixture()
     const changed = gmApplyDruidForm(table, session.id, encounter.id, hero.id, form)
@@ -81,7 +97,10 @@ describe('Metamorfose do druida no encontro', () => {
     expect(participant).toMatchObject({ armor: Number.parseInt(profile.stats.Armor!, 10), hp: hero.hp, maxHp: hero.maxHp, mana: hero.mana, saves: hero.saves })
     expect(gmFormConditions(hero.conditions, active)).toEqual(profile.id === 'badger' ? [] : ['sickened'])
 
-    const actions = gmHeroActions(hero, 'remote', active)
+    const combined = gmHeroActions(hero, 'remote', active)
+    expect(combined.map(({id}) => id)).toEqual(expect.arrayContaining(['weapon-0','spell-polymorph']))
+    expect(marker.movementMode).toBe(shape.speeds.fly ? 'fly' : undefined)
+    const actions = combined.filter(entry => entry.id.startsWith('beast-'))
     if (profile.beast) expect(actions).toHaveLength(profile.beast.actions.length)
     expect(actions.length).toBeGreaterThan(0)
     expect(actions.every((entry) => entry.id.startsWith(`beast-${profile.id}-`) && entry.detail?.every(Boolean))).toBe(true)

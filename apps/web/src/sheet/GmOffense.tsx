@@ -1,4 +1,6 @@
+import { GmWardReaction, type WardControls } from './GmWardReaction'
 import { useLayoutEffect, useRef } from 'react'
+import { winterArms, winterProtection } from '@vagabond/domain/gm-winter'
 import { gmCountdownFaces, type GmEncounter, type GmHero, type GmToken } from '@vagabond/domain/gm-table'
 import { gmRecipientKey, type GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import { gmSpellDamageType } from '@vagabond/domain/gm-hero-combat'
@@ -13,6 +15,7 @@ import {
   type StrikePart,
   type StrikeTarget,
 } from '@vagabond/domain/gm-offense'
+import { gmDruidBeasts } from '@vagabond/domain/gm-druid'
 import { spellById } from '@vagabond/domain/abilities'
 import { statusRules } from '@vagabond/rulebook/status'
 import { feedback, impacts } from './GmCombatEffects'
@@ -106,6 +109,8 @@ function Check({
 
 type Props = {
   strike: Strike
+  aimGround: () => void
+  ward: WardControls
   heroes: GmHero[]
   encounter: GmEncounter
   recipients: GmResolutionRecipient[]
@@ -121,7 +126,7 @@ type Props = {
 }
 
 export function GmOffense({
-  strike: s,
+  strike: s, aimGround, ward,
   heroes,
   encounter,
   recipients,
@@ -240,9 +245,7 @@ export function GmOffense({
                     damageSteps: undefined,
                     effectSteps: undefined,
                     mana: undefined,
-                    criticalEffect: false,
-                    outcome: undefined,
-                    roll: undefined,
+                    criticalEffect: undefined,
                   })
                 }
               >
@@ -252,6 +255,40 @@ export function GmOffense({
               </select>
             </label>
           )}
+          {spell==='polymorph' && <label>{t('Forma da fera','Beast form')}
+            <select value={s.beast ?? ''} onChange={e=>set({beast:e.target.value})}>
+              <option value="">{t('Escolher…','Choose…')}</option>
+              {gmDruidBeasts.filter(b=>b.hd<=(hero?.level??1)+(s.effectSteps??0)).map(b=>
+                <option key={b.id} value={b.id}>{t(b.name,b.original)} · {b.hd} {t('DV','HD')}</option>)}
+            </select>
+          </label>}
+          {spell==='raise' && <small>{t('Cadáveres · limite de DV','Corpses · HD cap')} { (hero?.level??1)+(s.effectSteps??0) }</small>}
+          {spell==='raise' && hero?.combat?.perks.includes('infesting-burst') && <label>
+            <input type="checkbox" checked={!!s.explosive} onChange={e=>set({explosive:e.target.checked})}/>
+            {t('Zumbi explosivo','Explosive Zombie')}
+          </label>}
+          {spell==='ward' && <small>{t('+1 Armadura · Concentração 1 Mana por alvo','+1 Armor · Focus 1 Mana per target')}</small>}
+          {spell === 'aqua' && <label>{t('Água','Water')}
+            <select value={s.water ?? 'fill'} onChange={e=>set({water:e.target.value as Strike['water'],objectId:undefined,targets:[],aim:undefined})}>
+              <option value="fill">{t('Encher','Fill')}</option>
+              <option value="drain">{t('Esvaziar','Drain')}</option>
+              <option value="push">{t('Empurrar','Push')}</option>
+            </select>
+          </label>}
+          {spell === 'aqua' && s.water === 'push' && <label>{t('Objeto','Object')}
+            <select value={s.objectId ?? ''} onChange={e=>set({objectId:+e.target.value || undefined,targets:[]})}>
+              <option value="">{t('Usar alvo','Use target')}</option>
+              {encounter.tokens.filter(t=>t.kind==='object'&&!t.terrain).map(t=><option key={t.id} value={t.id}>{t.name || '#'+t.id}</option>)}
+            </select>
+          </label>}
+          {(spell === 'gas' || spell === 'aqua') && s.mode !== 'damage' && <>
+            <button type="button" className="gm-button" onClick={aimGround}>
+              {spell === 'gas' ? t('Posicionar nuvem','Place cloud') : t('Marcar destino','Pick destination')}
+              {s.area?.length ? ' · '+s.area.length : s.aim ? ' ✓' : ''}
+            </button>
+            {spell === 'gas' && s.outcome !== 'critical' && <label><input type="checkbox" checked={!!s.concentrate}
+              onChange={e=>set({concentrate:e.target.checked})}/>{t('Concentração','Focus')}</label>}
+          </>}
           {(s.mode !== 'effect' || missile) && (
             <Amount
               label={t('+ Dados', '+ Dice')}
@@ -391,7 +428,7 @@ export function GmOffense({
         <label>
           <input
             type="checkbox"
-            checked={!!s.criticalEffect}
+            checked={s.criticalEffect !== false}
             onChange={(e) => set({ criticalEffect: e.target.checked })}
           />
           {t('Usar efeito crítico', 'Use critical effect')}
@@ -528,6 +565,8 @@ export function GmOffense({
       )}
       {s.targets.map((r) => {
         const key = gmRecipientKey(r)
+        const monster = r.type==='creature' ? encounter.enemies.find(e=>e.id===r.id) : undefined
+        const arms = monster ? winterArms(monster) : []
         const row = review?.results.find((v) => gmRecipientKey(v.target) === key)
         const patch = (change: Partial<StrikeTarget>) => target(key, change)
         const test = row?.defense
@@ -547,6 +586,14 @@ export function GmOffense({
                 ×
               </button>
             </div>
+            {arms.length>0 && player && <label>{t('Mirar','Aim')}
+              <select value={r.arm ?? ''} onChange={event=>patch({arm:Number(event.target.value)||undefined})}>
+                <option value="">{t('Corpo','Body')}</option>
+                {arms.map(n=><option key={n} value={n}>{t('Braço','Arm')} {n} · {monster?.profileId==='titio-boneco'?'−1 · 2+':'−3 · 6+'}</option>)}
+              </select>
+            </label>}
+            {row?.magicWard && (s.roll===undefined ? <small>{t('Proteção mágica · −d4 no teste','Magic Ward · −d4 to check')}</small> : <Amount label={t('Proteção mágica · penalidade d4','Magic Ward · d4 penalty')} value={r.wardPenalty} set={wardPenalty=>patch({wardPenalty})}/>)}
+            {winterProtection(encounter,monster) && <small>{t('Imortal do Inverno · mínimo 1 PV','Immortal · minimum 1 HP')}</small>}
             {missile && multiple && <Amount label={damageLabel} value={r.damage} set={(damage) => patch({ damage })} />}
             {row?.flankers.length ? <small className="gm-flank-note">
               <strong>{row.flankers.length===1?t('Flanqueado · Bravata','Flanked · Bravado'):t('Flanqueado','Flanked')}</strong>
@@ -590,7 +637,7 @@ export function GmOffense({
             )}
             {test?.rules.secondary && test.outcome === 'fail' && (
               <label>
-                {t('Teste adicional', 'Second save')} · {test.rules.secondary}
+                {t('Teste adicional', 'Second save')} · {{reflex:t('Reflexo','Reflex'),fortitude:t('Fortitude','Endure'),will:t('Vontade','Will')}[test.rules.secondary]}
                 <select
                   value={r.secondary ?? ''}
                   onChange={(e) => patch({ secondary: (e.target.value as Report['outcome']) || undefined })}
@@ -604,7 +651,7 @@ export function GmOffense({
             )}
             {row && (!attack || !!s.outcome) && (
               <>
-                {!!row.ward && (
+                {!!row.ward && !row.magicWard && (
                   <small>
                     {t('Proteção mágica', 'Magic Ward')} +{row.ward}
                   </small>
@@ -638,6 +685,8 @@ export function GmOffense({
                     {row.floor && r.final === undefined && t(' · Mín. 1 PV', ' · Min 1 HP')}
                   </small>
                 )}
+                {!restore && review?.deals && row.hit && <GmWardReaction controls={ward} target={recipients.find(v=>gmRecipientKey(v)===key)}
+                  reduce={n=>patch({reduction:(r.reduction??0)+n})}/>}
                 {row.condition && (
                   <small>
                     {statusRules[row.condition][lang].name}
@@ -645,7 +694,7 @@ export function GmOffense({
                   </small>
                 )}
                 {row.immune && <small>{t('Imune ao estado', 'Immune to condition')}</small>}
-                {row.slow && <small>{t('Movimento −3 m', 'Speed −10 ft')}</small>}
+                {row.slow && <small>{t('Movimento −4 m', 'Speed −10 ft')}</small>}
                 {!!row.cleanup.length && (
                   <small>
                     {t('Remover e proteger · ', 'Clear and protect · ') +
@@ -788,7 +837,7 @@ export function GmOffense({
       {spell &&
         s.mode !== 'damage' &&
         !restore &&
-        !['burn', 'freeze', 'frostburn', 'zap', 'missile', 'fear', 'apoplex', 'color', 'confuse'].includes(spell) && (
+        !['burn', 'freeze', 'frostburn', 'zap', 'missile', 'fear', 'apoplex', 'color', 'confuse', 'leech', 'ward', 'raise', 'aqua', 'polymorph', 'gas'].includes(spell) && (
           <small>
             {t(
               'Confira a descrição. Ajuste estados e efeitos especiais por alvo.',

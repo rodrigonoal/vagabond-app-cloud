@@ -96,22 +96,22 @@ export function gmPlaceSizedParticipant(encounter: GmEncounter, link: GmLink, po
     ? { ...row, centerOffset: { x: point.x - center.x, y: point.y - center.y } } : row) }) }
 }
 
-const markerShape = ({ width, height, footprint, size, shape, facing }: GmToken): GmDruidMarker =>
-  ({ width, height, footprint, size, shape, facing })
-const defaultShape: GmDruidMarker = { width: undefined, height: undefined, footprint: undefined, size: undefined, shape: undefined, facing: undefined }
+const markerShape = ({ width, height, footprint, size, shape, facing, movementMode }: GmToken): GmDruidMarker =>
+  ({ width, height, footprint, size, shape, facing, movementMode })
+const defaultShape: GmDruidMarker = { width: undefined, height: undefined, footprint: undefined, size: undefined, shape: undefined, facing: undefined, movementMode: undefined }
 
-export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: GmDruidChoice) {
+export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: GmDruidChoice, spellLimit?: number) {
   const prior = gmHeroForm(encounter, hero.id)
   const token = encounter.tokens.find(({ heroId }) => heroId === hero.id)
   if (!encounter.heroIds.includes(hero.id) || !choice && !prior) return encounter
   const profile = gmDruidProfile(choice)
-  if (choice && (!profile || !gmDruidForms(hero, choice.upcast).includes(profile.profile))) return encounter
+  if (choice && (!profile || (spellLimit !== undefined ? profile.profile.hd > spellLimit : !gmDruidForms(hero, choice.upcast).includes(profile.profile)))) return encounter
   const originalMarker = prior ? prior.originalMarker : token && markerShape(token)
   const forms = (encounter.druidForms ?? []).filter(({ heroId }) => heroId !== hero.id)
   const footprint = gmCreatureFootprint(choice)
   const marker = choice
     ? { width: footprint?.width, height: footprint?.height, footprint: footprint?.footprint, size: gmProfileSize(choice),
-      shape: 'circle' as const, facing: footprint?.facing }
+      shape: 'circle' as const, facing: footprint?.facing, movementMode: profile?.speeds.fly ? 'fly' as const : undefined }
     : originalMarker ?? {}
   const geometry = encounter.grid?.mode === 'hex' ? { ...marker, width: undefined, height: undefined, footprint: undefined } : marker
   const width = geometry.width ?? 1
@@ -127,7 +127,7 @@ export function gmSetDruidForm(encounter: GmEncounter, hero: GmHero, choice?: Gm
     const resized = gmFootprintCenter(transformed)
     if (resized.x !== origin.x || resized.y !== origin.y) centerOffset = { x: origin.x - resized.x, y: origin.y - resized.y }
   }
-  if (choice) forms.push({ profileId: choice.profileId, variant: choice.variant, ownActions: choice.ownActions,
+  if (choice) forms.push({ profileId: choice.profileId, variant: choice.variant, ownActions: true,
     continual: choice.continual && gmDruidFeatures(hero).beastMode, heroId: hero.id, originalMarker, centerOffset })
   const tokens = transformed ? encounter.tokens.map((item) => item.id === transformed.id ? transformed : item) : encounter.tokens
   return { ...encounter, tokens, druidForms: forms.length ? forms : undefined }

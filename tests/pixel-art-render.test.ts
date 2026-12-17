@@ -255,8 +255,9 @@ test('all offered options leave distinct pixels on their intended base', () => {
         }
         const outfit = key === 'secondaryColor' ? 'laurewind' :
           key === 'trimColor' ? options.outfit.find((o) => hasTrim(p, o))! : defaults.outfit
+        const tail = ancestry === 'draken' ? { tailStyle: 'spined' as const } : {}
         const rendered = values.map((value) =>
-          raster({ ...p, appearance: { ...defaults, hair, outfit, [key]: value } }).join('|')
+          raster({ ...p, appearance: { ...defaults, hair, outfit, ...tail, [key]: value } }).join('|')
         )
         expect(new Set(rendered).size, [ancestry, gender, key].join(' ')).toBe(values.length)
       }
@@ -272,8 +273,9 @@ test('every outfit has a visible accent independent of the main fabric', () => {
         const name = [ancestry, gender, outfit].join(' ')
         // Keep the folded-ear reference for the scarf. The long fringe
         // covers its trailing end and is checked separately below.
-        const hair = ancestry === 'lepus' && gender === 'feminine' && outfit === 'light-armor'
-          ? 'fold' : defaults.hair
+        // Use the short crest to expose the shoulder of the Raijin wraps.
+        const hair = ancestry === 'lepus' && gender === 'feminine' && outfit === 'light-armor' ? 'fold'
+          : ancestry === 'spark-kindled' && gender === 'feminine' && outfit === 'wraps' ? 'crest' : defaults.hair
         const appearance = { ...defaults, hair, outfit, fabric: 'indigo', trimColor: 'lime' } as const
         const base = raster({ ...p, appearance })
         const accent = raster({ ...p, appearance: { ...appearance, trimColor: 'crimson' } })
@@ -400,7 +402,7 @@ test('Draken can remove the whole tail on every outfit without losing the horn c
       const hidden = raster({ ...pose, appearance: appear }, east)
       const tinted = raster({ ...pose, appearance: { ...appear, spineColor: 'lime', tailColor: 'azure' } }, east)
       expect(hidden.every((ink, i) => ink === tinted[i]), outfit).toBe(true)
-      const original = raster({ ...pose, appearance: { ...defaults, outfit } }, east)
+      const original = raster({ ...pose, appearance: { ...defaults, outfit, tailStyle: 'spined' } }, east)
       const difference = original.filter((ink, i) => ink !== hidden[i])
       expect(difference.length, outfit).toBeGreaterThan(80)
       // Removing the tail exposes a rim of outline ink and, on some feminine
@@ -417,7 +419,7 @@ test('lifting the rear hand preserves the inner contour of the spined tail', () 
     const { defaults, options } = catalog(p)
     for (const outfit of options.outfit) {
       const look = (color: 'ice' | 'jade') => ({
-        ...p, appearance: { ...defaults, outfit, tailColor: color, spineColor: color },
+        ...p, appearance: { ...defaults, outfit, tailStyle: 'spined' as const, tailColor: color, spineColor: color },
       })
       const rest = raster(look('ice'))
       const other = raster(look('jade'))
@@ -442,7 +444,7 @@ test('Draken hide trim stops above the toe claws and a raised bow keeps the tail
       const scales = (raised: boolean) => {
         const grid = (tailColor: 'moss' | 'azure') =>
           raster(
-            { ...p, appearance: { ...defaults, outfit, tailColor }, ...(raised ? { right: 'bow', both: true } as const : {}) },
+            { ...p, appearance: { ...defaults, outfit, tailStyle: 'spined' as const, tailColor }, ...(raised ? { right: 'bow', both: true } as const : {}) },
             false,
             ({ far }) => { below = (headroom + far.y + 6) * 96 }
           )

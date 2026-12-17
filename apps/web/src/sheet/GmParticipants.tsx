@@ -1,3 +1,4 @@
+import { gmProtectedArmor } from '@vagabond/domain/gm-resolution'
 import { Toast } from './Toast'
 import { handMagic } from '@vagabond/domain/weapon-magic'
 import { legacyIdentity } from '@vagabond/domain/appearance'
@@ -5,7 +6,8 @@ import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
+import { gmBarbarian, gmRageBlocked } from '@vagabond/domain/gm-visual-status'
+import { Angry, Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
@@ -214,7 +216,7 @@ export type GmRosterXp = {
 
 export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place, toggle, save, change, remove, inspectorHost,
   inspectorOpen, onActedChange, onMove, listShared, account, tacticalPreview, tacticalEvents, inspectorView, profilePreview, markerControls, renderHeroSheet,
-  formControl }: {
+  classControl }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
   sessionXp: GmRosterXp
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
@@ -222,7 +224,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
   tacticalPreview?: ReactNode
   tacticalEvents?: ReactNode
-  formControl?: ReactNode
+  classControl?: ReactNode
   inspectorView?: GmInspectorView
   profilePreview?: ReactNode
   markerControls?: ReactNode
@@ -409,6 +411,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     const previous = index < 0 ? undefined : members[index - 1]
     const next = index < 0 ? undefined : members[index + 1]
     const showProfile = !inspectorView || inspectorView === 'profile'
+    const raging = hero.conditions.includes('berserk')
     const manage = !inspectorView || inspectorView === 'manage'
     const tactical = integrated && (!inspectorView || inspectorView === 'tactical')
     const participation = <button type="button" className="gm-button" onClick={() => toggle(hero.id)}>
@@ -432,13 +435,18 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
           <div className="gm-inspector-combat">
             <div className="gm-inspector-resources">{heroResources(hero)}</div>
             <GmInspectorFacts items={[
-              [t('Armadura', 'Armor'), (shape ? shape.profile.armor : hero.armor) ?? '—'],
+              [t('Armadura', 'Armor'), gmProtectedArmor(shape ? {...hero,armor:shape.profile.armor} : hero)],
               [t('Velocidade de Jornada', 'Travel speed'), travelMap ? journeySpeed : null],
             ]} />
           </div>
           {tacticalPreview}
           <div className="gm-inspector-buttons">
-            {formControl}
+            {present && gmBarbarian(hero) && <button type="button" className="gm-button gm-rage-toggle" aria-pressed={raging}
+              disabled={!raging && (hero.hp === 0 || gmRageBlocked(hero.conditions))}
+              onClick={() => conditions(hero)(raging ? hero.conditions.filter(id => id !== 'berserk') : [...hero.conditions, 'berserk'])}>
+              <Angry size={15} aria-hidden="true" />{raging ? t('Encerrar Fúria', 'End Rage') : t('Entrar em Fúria', 'Enter Rage')}
+            </button>}
+            {classControl}
             <button type="button" className="gm-button" onClick={() => setKitId(hero.id)}>{t('Equipar', 'Equip')}</button>
           </div>
           <GmInspectorConditions values={activeConditions} immune={shape?.immunities} change={(values) =>

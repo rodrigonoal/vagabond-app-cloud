@@ -90,13 +90,10 @@
 }
 .gm-public-grid > .gm-hex-lines { position: absolute; inset: 0; z-index: auto; width: 100%; height: 100%; }
 .gm-public-grid > .gm-hex-lines path { fill: none; stroke: currentColor; stroke-width: 1; }
-.gm-public-action-area > span {
-  position: absolute;
-  width: var(--gm-cell);
-  height: var(--gm-cell);
-  background: color-mix(in srgb, var(--markerMagic) 20%, transparent);
-  box-shadow: inset 0 0 0 1px var(--markerMagic);
-  pointer-events: none;
+.gm-public-action-area {
+  position:absolute;
+  pointer-events:none;
+  background:radial-gradient(closest-side,#e3d3ff44,transparent),color-mix(in srgb,var(--markerMagic) 53%,transparent);
 }
 .gm-public-map [data-color='green'] { --gm-public-color: #376448; }
 .gm-public-map [data-color='red'] { --gm-public-color: #934142; }

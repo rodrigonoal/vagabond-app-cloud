@@ -464,7 +464,7 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-attacks { container-type: inline-size; }
 .play-attacks > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 3.65rem minmax(0, 37%) 2rem;
+  grid-template-columns: minmax(0, 1fr) var(--attack-damage-width, 3.65rem) minmax(0, 37%) 2rem;
   align-items: center;
   gap: .15rem .55rem;
   min-block-size: 2.45rem;
@@ -525,7 +525,7 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-item-visibility .play-visibility-toggle { color: var(--ink); }
 .play-item-visibility li[data-hidden] .play-visibility-toggle { color: var(--muted); }
 @container (max-width: 22rem) {
-  .play-attacks > li { grid-template-columns: minmax(0, 1fr) 3.65rem 2rem; }
+  .play-attacks > li { grid-template-columns: minmax(0, 1fr) var(--attack-damage-width, 3.65rem) 2rem; }
   .play-attack-expand { grid-column: 3; grid-row: 1 / span 2; }
   .play-attacks > li .play-attack-checks { grid-area: 2 / 1 / auto / 3; text-align: start; }
   .play-attacks > .play-attack-magic[data-damage] .play-attack-checks { grid-column: 2 / 4; }
@@ -646,10 +646,10 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-attack-expand[aria-expanded='true'] svg { transform: rotate(180deg); }
 @media (max-width: 48rem), (hover: none) {
   .play-board .play-heading-actions .icon-action { min-width: 44px; min-height: 44px; }
-  .play-attacks > li { grid-template-columns: minmax(0, 1fr) 3.65rem minmax(0, 37%) 44px; }
+  .play-attacks > li { grid-template-columns: minmax(0, 1fr) var(--attack-damage-width, 3.65rem) minmax(0, 37%) 44px; }
   .play-attack-expand { min-height: 44px; }
   @container (max-width: 22rem) {
-    .play-attacks > li { grid-template-columns: minmax(0, 1fr) 3.65rem 44px; }
+    .play-attacks > li { grid-template-columns: minmax(0, 1fr) var(--attack-damage-width, 3.65rem) 44px; }
   }
 }
 .play-cast-limit { margin: 0 0 .5rem; color: var(--muted); font-size: .88rem; }
@@ -775,14 +775,8 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 
 
 /* Conditional attack modifiers and imbued effects. */
-:root:not([data-night-rpg]) .play-board #combate[data-active-effect] {
-  border-color: color-mix(in srgb, var(--metricHp) 42%, var(--rule));
-  background: color-mix(in srgb, var(--metricHp) 7%, var(--paper));
-}
-:root:not([data-night-rpg]) .play-board #combate[data-active-effect] > .section-heading {
-  background: color-mix(in srgb, var(--metricHp) 22%, var(--paper));
-}
-:root:not([data-night-rpg]) .play-board #combate[data-active-effect] h2 { color: var(--metricHp); }
+.play-attacks > li:has(.play-attack-damage .rage-delta) { --attack-damage-width: minmax(3.65rem, max-content); }
+#combate .rage-delta { color: var(--metricHp); font-weight: 800; }
 :root:not([data-night-rpg]) .play-attack-modifier[data-tone='mark'] {
   padding: .38rem .55rem;
   border-inline-start: 3px solid var(--success);
@@ -837,7 +831,8 @@ button.play-attack-sneak { min-height: 1.5rem; padding-inline: .35rem; }
 
 .play-breath-attack[data-locked] { background: var(--recess); }
 .play-breath-attack .play-attack-roll:disabled { border: 0; background: transparent; cursor: default; opacity: .8; }
-.play-breath-attack .play-attack-tags span { display: block; }
+.play-breath-attack .play-attack-tags { font-size: .8rem; }
+.play-breath-attack .play-attack-tags span + span::before { content: ' · '; }
 .play-breath-attack { position: relative; isolation: isolate; }
 /* Make the spaces between the roll targets tappable too. */
 .play-breath-title .play-attack-roll:enabled::after { content: ''; position: absolute; inset: 0; }

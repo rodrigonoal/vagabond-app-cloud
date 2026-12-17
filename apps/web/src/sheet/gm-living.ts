@@ -17,7 +17,7 @@ export function transient(grid: HTMLElement, node: HTMLElement, ms: number) {
   window.setTimeout(() => node.remove(), ms + 60)
 }
 
-export function throwPlate(grid: HTMLElement, flight: WeaponFlight, a: Center, b: Center, miss: boolean) {
+export function throwPlate(grid: HTMLElement, flight: WeaponFlight, a: Center, b: Center, miss: boolean, launch?: {x:number;y:number}, windup?: number) {
   const east = b.x >= a.x,
     blade = weaponCanvas(flight.prop, flight.element, east)
   if (!blade) return 0
@@ -27,18 +27,18 @@ export function throwPlate(grid: HTMLElement, flight: WeaponFlight, a: Center, b
   // Token facing and the pane's actual reflected pose can differ.
   const mirrored = a.marker.querySelector('canvas.pixel-sprite')?.getAttribute('data-mirrored') === 'true'
   const side = (flight.hand === 'left' ? 1 : -1) * (mirrored ? -1 : 1)
-  const x = a.x + side * a.size * 0.39,
-    y = a.y + a.size * 0.1
+  const x = launch?.x ?? a.x + side * a.size * 0.39,
+    y = launch?.y ?? a.y + a.size * 0.1
   const dx = b.x - x,
     dy = b.y - y - (miss ? b.size * 0.62 : 0)
   const distance = Math.hypot(dx, dy)
-  const travel = Math.min(500, 180 + (distance / cell) * 37) * factor
-  const release = 126 * factor
+  const travel = Math.min(335, 150 + (distance / cell) * 28) * factor
+  const release = windup || 126 * factor
   const hit = travel + release
   const duration = hit + (flight.returning ? travel + 88 * factor : 0)
   const width = Math.max(9, Math.min(cell * 0.86, (cell * blade.width) / 70))
   const angle = Math.atan2(dy, dx) + (east ? 0.33 : 0.67) * Math.PI
-  const spin = ['knife', 'spear'].includes(flight.prop) ? 0 : Math.PI * 2
+  const spin = flight.prop === 'spear' ? 0 : (east ? 1 : -1) * (flight.prop === 'knife' ? .4 : 1.65)
   blade.className = 'gm-projectile'
   blade.dataset.prop = flight.prop
   blade.dataset.hand = flight.hand
@@ -56,9 +56,9 @@ export function throwPlate(grid: HTMLElement, flight: WeaponFlight, a: Center, b
     transform: 'translate(' + dx * p + 'px,' + (dy * p - cell * lift) + 'px) rotate(' + (angle + turn) + 'rad)',
   })
   const frames = [
-    pose(0, 0, 0, 0, flight.returning ? 0 : 1),
-    pose(release * 0.96, 0, 0.09, 0, flight.returning ? 0 : 1),
-    pose(release, 0, 0.09, 0),
+    pose(0, 0, 0, 0, 0),
+    pose(release * 0.99, 0, 0, 0, 0),
+    pose(release, 0, 0, 0),
     pose(release + travel * 0.5, 0.5, 0.49, spin * 0.5),
     pose(hit, 1, 0, spin),
   ]

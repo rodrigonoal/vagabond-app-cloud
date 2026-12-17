@@ -206,7 +206,7 @@
 .gm-public-map .gm-public-marker:is([data-prop],[data-structure],[data-paving]) { background: transparent; opacity: 1; z-index: auto; }
 .gm-public-map .gm-public-marker[data-paving] { background-size: calc(4 * var(--gm-cell)) auto; z-index: -4; }
 .gm-public-map .gm-public-marker:not([data-kind=object]) { z-index: var(--scene-depth); }
-.gm-public-map :is(.gm-public-marker-label,.gm-public-shape,.gm-public-action-area > span,.gm-map-inspection-cell) { z-index: 75; }
+.gm-public-map :is(.gm-public-marker-label,.gm-public-shape,.gm-public-action-area,.gm-map-inspection-cell) { z-index: 75; }
 
 .gm-public-marker > :is(.gm-deck,.gm-rails), .gm-grid button.gm-marker[data-prop] > :is(.gm-deck,.gm-rails) {
   position: absolute;

@@ -2,7 +2,8 @@ import { Toast } from './Toast'
 import { PlayTurn } from './TurnReference'
 import { ItemUse } from './ItemUse'
 import { alchemicalWeapon } from '@vagabond/domain/gear'
-import { useEffect, useId, useRef, useState } from 'react'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { useEffect, useMemo, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { ChevronDown, Crosshair, Droplet, Eye, EyeOff, RotateCcw, Sparkles, Sword, Swords, ThumbsUp, X } from 'lucide-react'
@@ -239,6 +240,17 @@ export function castingEquipmentWarning({ castingEquipment, hands }: SheetProps[
     : t('Para Conjurar, libere as duas mãos ou segure um Foco válido.', 'To cast, free both hands or hold a valid Trinket.')
 }
 
+// Compare the displayed die, explosion and flat bonus separately, including capped dice.
+function rageDamage(text: string, resting?: string | null) {
+  if (!resting || text === resting) return text
+  const [die, bonus] = text.split(' + ')
+  const [base, prior] = resting.split(' + ')
+  const term = (value: string, changed: boolean) => changed ? <span className="rage-delta">{value}</span> : value
+  const sameDie = die.replace('!', '') === base.replace('!', '')
+  return <span>{sameDie && die.endsWith('!') && !base.endsWith('!') ? <>{base}{term('!', true)}</> : term(die, die !== base)}
+    {bonus && term(' + ' + bonus, bonus !== prior)}</span>
+}
+
 export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, onEquipmentChange, shape }: Pick<SheetProps, 'state' | 'sheet'> & {
   play?: boolean; hiddenAttacks?: readonly string[]; onHiddenAttacksChange?: (ids: string[]) => void
   virtuosoValor?: boolean
@@ -288,6 +300,11 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const conditions = effects?.active
   const breathLocked = Boolean(play && onTrackingChange && (!breathPrepared || conditions?.has('incapacitated')))
   const raging = play && sheet.heroClass?.id === 'barbarian' && conditions?.has('berserk') && !conditions.has('incapacitated')
+  const restingAttacks = useMemo(() => {
+    if (!raging) return
+    const normal = deriveCharacter({ ...state, tracking: { ...tracking, conditions: tracking?.conditions?.filter(c => c.id !== 'berserk') } })
+    return new Map(normal.gear.attacks.map(a => [a.id, a]))
+  }, [raging, state, tracking])
   const markedTarget = play && sheet.features.some(({ id }) => id === 'hunters-mark')
     ? tracking?.details?.['hunters-mark'] : undefined
   const markedBonus = Math.floor(sheet.level / 4)
@@ -459,7 +476,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             </span>
           </RollTrigger></h3>
           <span className="play-attack-damage"><RollTrigger secondary roll={play && rollLabel(name)}
-            onRoll={rollAttack}><strong>{attack.damage}</strong></RollTrigger></span>
+            onRoll={rollAttack}><strong>{rageDamage(attack.damage, restingAttacks?.get(attack.id)?.damage)}</strong></RollTrigger></span>
           <div className="play-attack-checks"><RollTrigger secondary roll={play && rollLabel(name)}
             onRoll={rollAttack}>
             <AttackChecks attack={attack} compact />
@@ -489,7 +506,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             </span>)}
             {attack.alternativeDamage && attack.mechanics.alternative && <button type="button" className="text-button"
               onClick={() => openQuickDice(structuredAttackPool(attack.mechanics.alternative!))}>
-              {t('Dano alternativo', 'Alternate damage')}: {attack.alternativeDamage}
+              {t('Dano alternativo', 'Alternate damage')}: {rageDamage(attack.alternativeDamage, restingAttacks?.get(attack.id)?.alternativeDamage)}
             </button>}
             {focusedSpells.map(({ spell }) => <span key={spell.id} role="status" className="play-attack-imbue">
               <Sparkles size={13} aria-hidden="true" />{t('Imbuída', 'Imbued')}: {displayName(language, spell)}
@@ -646,7 +663,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           onClick={breathPrepared ? rollBreath : prepareBreath} element={sheet.draconicElement} disabled={conditions?.has('incapacitated')} />}
         <PlayTurn sheet={sheet} state={state} shape={shape} />
       </span>
-    </> : ownLead} active={raging}>
+    </> : ownLead}>
     {changeHands && onEquipmentChange && <PlayHandEquipment state={state} sheet={sheet} change={onEquipmentChange}
       close={() => setChangeHands(false)} />}
     {conditions?.has('incapacitated') ? <p className="quiet play-attack-tags">

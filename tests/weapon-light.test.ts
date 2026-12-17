@@ -6,6 +6,7 @@ import type { Portrait, Prop } from '@vagabond/domain/sprite'
 import { miniature, nativeSize, weaponPlate } from '../apps/web/src/art/miniature'
 import { pixels, portraitHeight } from '../apps/web/src/art/pixels'
 import {
+  canGlow,
   paintWeapon,
   traceWeapons,
   weaponGlow,
@@ -33,6 +34,44 @@ function render(gear: Partial<Portrait>, active: Imbuements = { left: 'cold', ri
   return { ...trace, color, width }
 }
 
+test('Brawl uses the resting hands and leaves the other equipment untouched', () => {
+  expect(canGlow('fist')).toBe(false)
+  for (const east of [false, true]) {
+    for (const gear of [{}, { right: 'sword' }, { left: 'shield' }] as const) {
+      const bare = render({ left: undefined, right: undefined, both: false, ...gear }, undefined, east)
+      const brawl = render({ left: 'fist', right: 'fist', both: false, ...gear }, undefined, east)
+      expect(brawl.color).toEqual(bare.color)
+      expect(brawl.owner).toEqual(bare.owner)
+    }
+  }
+})
+
+test('Rage locates only visible iris pigment after accessories, hair and equipment', () => {
+  const visible = (p: Portrait) => {
+    const eyes = new Set<string>()
+    const ctx = { canvas: { width: nativeSize(p), height: portraitHeight } }
+    const brush = pixels(ctx as CanvasRenderingContext2D)
+    const pigments = new Map<string, number>()
+    let pigment = -1
+    miniature({
+      ...brush,
+      eye(x, y) { eyes.add(x + ',' + y) },
+      index(value) { pigment = value },
+      box(x, y) { pigments.set(x + ',' + y, pigment) },
+    }, p)
+    const expected = new Set([...pigments].filter(([, value]) => value === 54).map(([at]) => at))
+    expect(eyes).toEqual(expected)
+    return eyes.size
+  }
+  const ordinary = visible({ ancestry: 'spark-kindled' })
+  expect(ordinary).toBeGreaterThan(0)
+  expect(visible({ ancestry: 'spark-kindled', appearance: { detail: 'eyepatch' } })).toBeLessThan(ordinary)
+  for (const { id: ancestry } of ancestries) {
+    visible({ ancestry, gender: 'feminine', right: 'sword', left: 'shield' })
+    visible({ ancestry, gender: 'masculine', right: 'fist' })
+  }
+})
+
 const single: Prop[] = [
   'sword',
   'knife',
@@ -45,7 +84,6 @@ const single: Prop[] = [
   'crossbow',
   'gun',
   'shield',
-  'fist',
   'sling',
   'whip',
   'bottle',

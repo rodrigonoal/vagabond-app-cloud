@@ -192,7 +192,7 @@ export default function HeroPortraitEditor({ hero, close, target, editor }: {
       {t('Imagem', 'Image')}
     </Button>
   </div>
-  return <PlayDialog title={t('Retrato do personagem', 'Character portrait')} open wide headingActions={modes}
+  return <PlayDialog title={t('Retrato do personagem', 'Character portrait')} open wide={!miniature || !!editor.state.ancestry} headingActions={modes}
     className={miniature && editor.state.ancestry ? 'portrait-dialog portrait-miniature' : 'portrait-dialog'}
     onClose={() => { if (!pending.current) close() }} footer={<>
     {miniature && editor.state.ancestry && <div className="portrait-history">

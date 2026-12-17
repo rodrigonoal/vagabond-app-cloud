@@ -1,3 +1,8 @@
+import { GmWeather } from './GmWeather'
+import { GmSpellZones } from './GmSpellZones'
+import { FormChange } from '../art/FormChange'
+import { BattleIndicators } from './BattleIndicators'
+import { barbarianRage, hexedTokens } from '@vagabond/domain/gm-visual-status'
 import { currentGrapple, actorAttachments } from '@vagabond/domain/gm-grapple'
 import { useAttachments } from './gm-attachments'
 import { Toast } from './Toast'
@@ -20,7 +25,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import { gmCompactQuery } from './gm-compact'
 import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Image, Lightbulb, Maximize2, Minimize2, Minus, Move, Search, PencilLine, Plus, Ruler, SquareDashedMousePointer, Triangle, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { canPlaceToken, defaultGmGrid, gmInitialFacing, gmLimits, gmBackdrop, gmMarkerIsPublic, gmMapRoles, gmSides, gmSizes, gmSurfaces, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
+import { canPlaceToken, defaultGmGrid, gmInitialFacing, gmInitialMovement, gmLimits, gmBackdrop, gmMarkerIsPublic, gmMapRoles, gmSides, gmSizes, gmSurfaces, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
@@ -102,8 +107,8 @@ const viewStorage = 'vagabond-gm-map-labels'
 const labelPreferences = (): MapLabels => {
   try {
     const saved = JSON.parse(localStorage.getItem(viewStorage) ?? 'null')
-    return { neutral:saved?.neutral===true, names: saved?.names !== false, health: saved?.health === true, conditions: saved?.conditions === true }
-  } catch { return { names: true, health: false, conditions: false } }
+    return { neutral:saved?.neutral===true, names: saved?.names !== false, health: saved?.health === true, conditions: saved?.conditions !== false }
+  } catch { return { names: true, health: false, conditions: true } }
 }
 const mapTools = ['move', 'pan', 'ruler', 'aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 const toolIcons = { move: Move, pan: Hand, ruler: Ruler, aura: Circle, cone: Triangle, line: Minus, cube: Box, sphere: CircleDot, glyph: Gem }
@@ -298,6 +303,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     [encounter.lighting, diorama, encounter.underlay, encounter.surface])
   const { actors, clearance, gutter, floor, piece, contacts, panes, bodies } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
   const light=useIllumination(encounter.columns,encounter.rows,visualTokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,previewById,east,mapProfiles,bodies)
+  const hexed = useMemo(() => hexedTokens(encounter, heroes), [encounter, heroes])
   const attachments = useMemo(() => {
     const links = actorAttachments(encounter, heroes)
     for (const token of encounter.tokens) if (links.has(token.id) && !token.heroId && !mapProfiles.get(token.id) && !npcPortraits?.has(token.id)) links.delete(token.id)
@@ -314,7 +320,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     if (entity && 'archived' in entity) return [heroLabel(entity, heroes), form && t(form.profile.name, form.profile.original)].filter(Boolean).join(' · ')
     return entity?.name ?? token.name
   }
-  const { carries, gripping, facing: gripFacing, labels: gripLabels } = useAttachments(grid, attachments, encounter.tokens,
+  const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(grid, attachments, encounter.tokens,
     id => tokenName(markerById.get(id)!))
   const inspected = inspection?.id === undefined ? undefined : markerById.get(Number(inspection.id))
   const reference = active && active.kind !== 'object' ? active : lastParticipant === undefined ? undefined : markerById.get(lastParticipant)
@@ -604,7 +610,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const fallback = linkedMarker ? { color: previous?.color ?? 'red', symbol: previous?.symbol ?? 'skull' } as const : {}
       const appearanceChanged = creature && ((creature.color ?? fallback.color) !== draft.color ||
         (creature.symbol ?? fallback.symbol) !== draft.symbol)
-      const updated = { id, ...previous, ...position, ...draft, ...fallback }
+      const updated = { id, ...previous, ...position, ...draft, ...fallback,
+        ...(previous?.enemyId !== draft.enemyId && { movementMode: gmInitialMovement(creature) }) }
       const markerChanged = !previous || JSON.stringify(previous) !== JSON.stringify(updated)
       if (!markerChanged && !appearanceChanged) return current
       return { ...current,
@@ -648,7 +655,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     }
     edit((current) => {
       if (current.surface === surface && current.columns === columns && current.rows === rows && settings.mode === gridMode && settings.hexKm === hexKm) return current
-      const board: GmEncounter = { ...current, columns, rows, surface,lighting:current.lighting?{...current.lighting,points:current.lighting.points?.filter(c=>c.x<columns&&c.y<rows),dim:current.lighting.dim?.filter(c=>c.x<columns&&c.y<rows)}:current.lighting, relief:current.relief?.filter(c=>c.x<columns&&c.y<rows), grid: { mode: gridMode, hexKm } }
+      const inside=(p:{x:number;y:number})=>p.x<columns && p.y<rows
+      const board: GmEncounter = { ...current, columns, rows, surface,
+        weather:current.weather && {...current.weather,sheltered:current.weather.sheltered?.filter(inside)},
+        spellZones:current.spellZones?.map(zone=>({...zone,cells:zone.cells.filter(inside),visibleCells:zone.visibleCells?.filter(inside)})).filter(zone=>zone.cells.length),
+        lighting:current.lighting?{...current.lighting,points:current.lighting.points?.filter(c=>c.x<columns&&c.y<rows),dim:current.lighting.dim?.filter(c=>c.x<columns&&c.y<rows)}:current.lighting, relief:current.relief?.filter(c=>c.x<columns&&c.y<rows), grid: { mode: gridMode, hexKm } }
       return settings.mode === gridMode ? board : (current.druidForms ?? []).reduce((next, form) => {
         const hero = heroesById.get(form.heroId)
         return hero ? gmSetDruidForm(next, hero, form) : next
@@ -1432,6 +1443,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {pendingObject?.draft.scenery && <img className="gm-placement-art" alt="" src={`/environment/${pendingObject.draft.scenery}.png`}
           style={{ left: cells(cursor.x + (pendingObject.draft.width ?? 1) / 2), top: row(cursor.y-ground.shift(cursor) + (pendingObject.draft.height ?? 1) - .1),
             width: cells(gmScenery[pendingObject.draft.scenery].width), transform: 'translate(-50%, -100%)' }} />}
+        {!hex && <GmWeather weather={encounter.weather} columns={encounter.columns} rows={encounter.rows} pitch={pitch}/>}
+        {!hex && <GmSpellZones zones={encounter.spellZones} pitch={pitch} shift={ground.shift} />}
         {encounter.tokens.map((token) => {
           const entry = linked(token)
           const form = gmHeroForm(encounter, token.heroId)
@@ -1454,9 +1467,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const parent = link?.pose === 'two-handed' ? link.parent : undefined
           const relation = gripLabels.get(token.id)
           const carry = carries.get(token.id)
+          const states = entry && !remains ? gmFormConditions(entry.conditions, form) : []
+          const showStates = (mapLabels.conditions || previewOnly) && !remains && !(previewOnly && (token.publication?.visible === false || concealedCells?.some(p => p.x === token.x && p.y === token.y))) && (!states.includes('invisible') || !!hero && !previewOnly)
+          const rage = showStates && !form && barbarianRage(hero, states)
           const looksEast = gripFacing.get(token.id) ?? east.has(parent ?? token.id)
-          const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite portrait={npc} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
-            ? <Sprite carry={gripping.has(token.id) ? 'club' : carry} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
+          const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite carry={carry} portrait={npc} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
+            ? <Sprite carry={carry} rage={rage} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
                 east={looksEast} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
             : null
           const { structure, prop, variant, drawing, anchor, depth, obscured, contact } = piece(token,point,!!sprite,active,light.emission, light.panels)
@@ -1486,7 +1502,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const approximate = enemyHealthBars && token.enemyId !== undefined
           const health = !remains && (approximate || mapLabels.health) && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
             ? { current: entry.hp, max: entry.maxHp, text: approximate ? undefined : `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
-          const conditions = !remains && mapLabels.conditions && entry && gmFormConditions(entry.conditions, form)
+          const conditions = showStates && states
             .map((condition) => statusRules[condition][locale].name).join(', ')
           const accessibleName = [`${label} · ${token.x + 1}, ${token.y + 1}`, remains ? t('Restos', 'Remains') : zero ? t('0 PV', '0 HP') : health?.text,
             token.spellIce && t(`${token.spellIce.hp} PV`, `${token.spellIce.hp} HP`),
@@ -1496,13 +1512,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             footprint && t(`${footprint.count} quadrados ocupados`, `${footprint.count} occupied squares`)].filter(Boolean).join(' · ')
           const healthBar = health && <span className="gm-marker-health" data-estimate={approximate || undefined} aria-hidden="true" title={health.text}>
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
-          return <button type="button" key={token.id} className="gm-marker" data-token={token.id} data-held-by={parent} data-grappled-by={link && !parent ? link.parent : undefined} data-grappling={gripping.has(token.id) || undefined} data-carry={carry}
+          return <button type="button" key={token.id} className="gm-marker" data-token={token.id} data-held-by={parent} data-grappled-by={link && !parent ? link.parent : undefined} data-reach={link?.pose === 'reach' || undefined} data-grappling={carry === 'grapple' || undefined} data-carry={carry === 'front' ? carry : undefined}
             data-muted-floor={!hex && encounter.underlay && token.surface || undefined}
             data-caption-tight={tight || undefined} data-caption-side={sideCaption || undefined}
             data-caption-crowded={crowded && !sideCaption || undefined}
             data-caption-above={liftCaption && !sideCaption || undefined} data-view-art={variant?.name}
             data-structure={structure?.type} data-prop={prop && token.scenery} data-paving={paving}
-            data-fallen={remains || undefined} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor || undefined} data-facing={facing} aria-description={description || undefined}
+            data-frostburn={showStates && entry?.effects?.some(e=>e.frostburn) || undefined} data-fallen={remains || undefined} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor || undefined} data-facing={facing} aria-description={description || undefined}
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
             data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
@@ -1574,14 +1590,18 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               {footprint
                 ? <GmFootprintBody footprint={footprint} width={width} height={height} facing={sprite ? undefined : facing} healthAtEdge={!!sprite}>{!approximate && healthBar}</GmFootprintBody>
                 : sprite || prop || token.surface && !hex || structure ? null : Icon ? <Icon size={17} aria-hidden="true" /> : <b aria-hidden="true">{initials(entry?.name ?? label)}</b>}
-              {sprite}
+              {hero ? <FormChange form={form?.profileId}>{sprite}</FormChange> : sprite}
+              {link?.pose === 'grapple' && <span className="gm-grapple-hit" data-east={looksEast} aria-hidden="true" />}
               {!parent && contact && <GmContact contact={contact}/>}
               {drawing}
               {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : previewProjection && tight && hero ? label.split(' ')[0] : label}</span>}
               {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
               {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}
               {(!footprint || approximate) && healthBar}
-              {conditions && <small className="gm-map-conditions" aria-hidden="true" title={conditions}>{entry?.conditions.length}</small>}
+              {showStates && entry && 'winter' in entry && !!entry.hp && (entry.winter?.darkness || entry.winter?.ink) &&
+                <span aria-hidden="true" className="gm-shroud" data-effect={entry.winter.darkness?'darkness':'ink'}/>}
+              {showStates && entry?.effects?.some(e=>e.wardCaster) && <span aria-hidden="true" className="gm-ward-ring" />}
+              {showStates && entry && <BattleIndicators conditions={rage ? states.filter(id => id !== 'berserk') : states} hexed={hexed.has(token.id)} language={locale} />}
               {!publicMarker && active?.id === token.id && <EyeOff className="gm-hidden-marker" size={13} aria-hidden="true" />}
             </button>
         })}

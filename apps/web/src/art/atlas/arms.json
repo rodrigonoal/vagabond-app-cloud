@@ -1,0 +1,443 @@
+{
+  "orc": {
+    "plates": "................00......\n................0000....\n..............000qq000..\n....00......000qqqqqq00.\n...000000..00qqqqqqqqq00\n..00uu0000..000qqqqqqq00\n.000000vu00.00qqq0qqqqq0\n.0uvu0vuu00.000000qqqq00\n00uuu0utu00.00ttt000qq00\n00uuu000t00000uuut000q00\n0uuuuut000g0000vuutt0000\n00uuuttt0gEg0uv0uttt0000\n.0uuttt0ggEg0vvutttt000.\n.00ttt00ggg00vvuuttt00..\n...0000555g0uuuuuttt0...\n....005EE500uuuuutt00...\n.....005500ttttttt00....\n......0000ttttttt00.....\n.......000000tt000......\n...........000000.......\n\n....000.................\n...00000000......000....\n..00qqqqq000...0000000..\n..0qqqqqqq00..0000uuu0..\n.00qqqqqq00..00uuuuu000.\n00qqqqqqqq0..0uuuuuuuu0.\n0qqqqq000000.00uuuuuuu0.\n0qqqq000000..000uuuuuu00\n00q000tutt000gg00uuuuu00\n00q00tuuuu00ggEg00uuuu00\n00q00tuuu0000g0gg0uutt0.\n0000ttuu0vvuu0ggg00t000.\n0000ttttuvvvu00gE5000...\n.000ttttuvuuuu05E500....\n...00tttuuuuut00500.....\n....0tttuuuttt0000......\n....00tttttttt000.......\n.....00ttttt000.........\n......00t0000...........\n.......0000.............\n\n................00000...\n...............000q00...\n.............000qqqq00..\n............00qqqqqqq00.\n...........00qqqqqqqqq00\n..........00qqqqqqqqqq00\n...........00qqqqqqqqq00\n..........00000000qqqq00\n..........000tt00t000q00\n..........00uuuttt000000\n..........00vvvuuttt0000\n........00000vvuuttt00..\n....00000ggg00uuuttt00..\n..0000000gEEg00utttt0...\n..00vuuu00gggg0ttttt0...\n.00uuuuuu00ggg00ttt00...\n0000u0uuuu0gg550tt00....\n0uu0u0uuuu005E50000.....\n00uu0t00ttt05E5000......\n00uuuu00ttt05000........\n.00uutu0tt00000.........\n.000ttu0000.............\n...00t000...............\n....000.................\n\n.....0000...............\n....00q000..............\n...00qqqq00.............\n.000qqqqqq00............\n.00qqqqqqqq00...........\n000qqqqqqqqq0...........\n00o0000qqqqo0...........\n00000t0000q00...........\n000tttttt00q0...........\n.00tttt000000...........\n.00tttuvvvu00...........\n.0tttuuvvvv0000..000....\n.0tttuuuvv00gg0000000...\n.00tttuuu00gEE00uuuu00..\n.00tttttu0ggg00uuuuuu00.\n..00ttttt05gg00uuu0u0000\n...00tttt055g0uuut0u0u00\n....000000EE00uut0u0uu00\n......00005500uut0uuuu0.\n.........00000tt0u0tt00.\n...........000000tut00..\n..............0000tt00..\n.................0000...",
+    "sockets": [
+      [
+        5,
+        10
+      ],
+      [
+        18,
+        7
+      ],
+      [
+        6,
+        18
+      ],
+      [
+        17,
+        17
+      ]
+    ]
+  },
+  "goblin": {
+    "plates": ".............0000.\n...00......000qq0.\n..00000...0qqqFF00\n.00v0000..00qqFFq0\n00u0vuu0..0qqq0Eo0\n00uuuuu00.000qqqo0\n0uuu00t00000t00o00\n00uttt00F00uut0000\n.000000EE0uutt000.\n...0000h00uut0....\n......0000tt0.....\n.........0000.....\n\n..00........000...\n.0q00000...00uu00.\n00qoFqq00.00uuuu0.\n0qFF0q00..0uuuuu00\n0qFF0qq0..0uuuuuu0\n0qqqq0000000uuuuu0\n0qq0000000FF0utt0.\n00q00tu0u00Eh000..\n.0000tuuuu0h00....\n.00.0tuutt000.....\n.....0tt00........\n......000.........\n\n............0000..\n..........000qq0..\n........00qqqqFo0.\n........00qq0FFq00\n........00qqFFFqq0\n........00qqqqqoo0\n........0000qqqq00\n........00tt00qq0.\n.......00uutt00q0.\n..00000000uut0000.\n.00uu00FF0tt0..0..\n00uuuuu0EE000.....\n0u0uuuu0EE00......\n00uuuuu0000.......\n.000uuu000........\n..00u000..........\n...000............\n\n..0000............\n..0qq000..........\n.00qqqq00.........\n00qFF0qq00........\n0qFFFqq00.........\n0qF0Fqqq0.........\n0qqqqq0q00........\n0qq0q00000........\n00q000tt00........\n00000ttuu000.00...\n.00.0tuu0FF000000.\n.....0t00F00uuuu0.\n.....000EE0uuuuuu0\n......00E00uuuu000\n.......0000uuuuu0.\n........000uuu000.\n..........000t00..\n............000...",
+    "sockets": [
+      [
+        4,
+        5
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        4,
+        12
+      ],
+      [
+        13,
+        13
+      ]
+    ]
+  },
+  "elf": {
+    "plates": "...............0000.\n.............000qq0.\n..0000......00rqqq0.\n.00vu00....00qrqqq00\n.000uu00..00FFFFqq00\n00uuuu00...0000Fqqq0\n0uuuuu000000qq00Fqq0\n0uuuuu0F0000qqq00Fq0\n.0ttt00E0u0qqqqo0000\n..0000h0t0Fqqqq00000\n.....000t0Fqqq00....\n.......000Eqq00.....\n.........00E00......\n..........000.......\n\n..............000...\n.00000.......00u000.\n.0qqq00.....0uu0uu0.\n.0qqqq00....0uuuuu00\n00qqrqqE0...0uuuuuu0\n0qqqFFF00..000uuuu00\n0qqF00000000FE0uut0.\n0qFF0qqq00uu0E0000..\n0E00qqqqqF0ut000....\n0000qqqqqF0t000.....\n...00qqqqE000.......\n.....00qqE0.........\n......00000.........\n.......000..........\n\n..............00000.\n............000qqq00\n...........00qqqqq00\n..........00qqqqqq00\n.........00FFFqqqqq0\n........00000Fqqqqq0\n.........00000Fqqqq0\n.........00qq0FFFFq0\n........00qqq0FF0F00\n......000qqqq00000E0\n..000000E0rqq00..000\n.00uuu00FF0q00....00\n00uuuuu00E000.......\n0vuuuuuu0E00........\n000uuuuu0000........\n.00uuuuu000.........\n.000uutt0...........\n..00tt000...........\n...0000.............\n\n..0000..............\n.00qq000............\n.00qqqq00...........\n.0qqqqqq00..........\n00qqqqFqr00.........\n00qqqrFFFF00........\n0qqFqq00000.........\n0qF0FF00q00.........\n0F000F0qqq00........\n0000000qqM0000.00...\n00...00qq00FE000000.\n......00q0FF00uuuu0.\n.......000E00uuuuu00\n........00E0uuuuu0u0\n.........000uuuuuu00\n..........000uuu000.\n............00tt00..\n.............0000...",
+    "sockets": [
+      [
+        4,
+        6
+      ],
+      [
+        15,
+        4
+      ],
+      [
+        5,
+        14
+      ],
+      [
+        15,
+        13
+      ]
+    ]
+  },
+  "human": {
+    "plates": "..............0000...\n.............00qq000.\n...0000....000qqqqq0.\n..00uu00...0000qqqq00\n.0000uu00..00qqqoqqo0\n.0uvuuuu0000qqqqqo0o0\n00uuuuuu000000qqqq000\n0uuuuuu00gg0000qqqq00\n0uuuuuu0ggg00uu0qqq00\n00uuuu00gFg0uuu00qqo0\n.00tt00gEE50uuut0qq00\n..0000555550uutt0oo0.\n.....000550ttttt0o00.\n.......00000ttt0000..\n...........000000....\n\n...00..........000...\n..000000.....00uu00..\n.00qqqq00...00uuu000.\n.0qqqqqq00..0uuuuuu0.\n00qqqo0000.00uuuuuu00\n0qqqoqqqq00000uuuuuu0\n0oo0qqrq000gg0uuuuu00\n000qqqq000gggg0uuut0.\n.00qqq0uu0gFEg00t000.\n.0qqq00uu00EE55000...\n.0oqq0uuuu055550.....\n.00oo0tuut00500......\n..00o0ttttt000.......\n...0000tt00..........\n....000000...........\n\n..............0000...\n.............00qq00..\n...........000qqqq00.\n..........0000qqqqq0.\n.........00qqqqoqqq00\n........00qqqqqqooqo0\n........0000qqqqq0oo0\n.........00000qqqq000\n........00uuu00qqq00.\n.......0000uuu00qq00.\n...00000ggg0uut0qq00.\n..00000gghgg0tt0o00..\n.00uuuu0hhFE00t000...\n00uuuuuu0gE550000....\n0uu0uuuu005500.......\n000uuuuuu0500........\n.0uuuuuut000.........\n.0000utt00...........\n..000t000............\n....000..............\n\n...0000..............\n..00qq00.............\n.00qqqq00............\n00qqqqqq00...........\n00qqqoo0000..........\n0oqooqqqqq00.........\n0000qqqqqqo0.........\n.00qqqq00000.........\n.0qqqq00tu00.........\n00oqq00uuu0000.......\n00oo00tuv0ggg000000..\n.00o0ttt0gggg00uuu00.\n..0000tt05Eg00uuuuu00\n...0000055E50uuuu0uu0\n.......005550uuuuu000\n........00000uuuuu00.\n..........000tuuu000.\n............000tt00..\n..............0000...",
+    "sockets": [
+      [
+        4,
+        7
+      ],
+      [
+        16,
+        4
+      ],
+      [
+        5,
+        15
+      ],
+      [
+        15,
+        14
+      ]
+    ]
+  },
+  "dwarf": {
+    "plates": "...............0000...\n.............000q000..\n...........000qqqqq00.\n..000000...0oqqqqqqq00\n..0vu0u000.00ooqqqqqq0\n.0000uuu0000000ooqqqq0\n.0uu0uuu00J0JJ00ooqqq0\n00uu000u00J000J0qooqq0\n0uuuut0t0JJ0E0J0qqoo00\n0uuuttt00O00E0JJ0qo00.\n00uuttt0MM0g00OO0qo0..\n.00ttt00MM0550O00o00..\n..00000MM0EE00M0oq0...\n....00MM00EE0MM0000...\n.....00000500M000.....\n.........000M00.......\n...........000........\n\n...0000........0000...\n..00qq0000...000uu0...\n.00qqqqqq00.00uuu000..\n.0qqqqqqq00.0uuuuuu00.\n00qqqqooo0000uuuuuu00.\n00qqqoo00000J0uuuuuu00\n0qqqoq0J00g0J00uuuuuu0\n0qqoqq0J0FE0JJ0uuuuu00\n0qqoqq0J00E00MM0tut00.\n00oqqq0OO05g0MM00t00..\n.00qqq0MM05000MM000...\n..00qq00MM0EE0000.....\n..00ooo0MM000000......\n...000o00MM000........\n....000000000.........\n.........00...........\n\n.............0000.....\n............00qq000...\n...........00qqqqq000.\n.........000qqqqqqqq00\n........00qqqqqqqqqqq0\n........0000000qqqqq00\n........000JJJ00oqqq00\n........00000JJ00oqq00\n........00gv00JM00oo00\n....0.00000EE00MM0o00.\n..000000JJ000g50M000..\n.00uuuu00MJ00g50MM0...\n00uuuuuu00MO00EE0M0...\n00uuuuuuu00OM0EE000...\n0uu0uuuuuu0MM00000....\n000uuuuuuu0MM0000.....\n.00uuuuuuu00M00.......\n.00uu0uuut0000........\n..000uuut000..........\n...000t000............\n.....000..............\n\n.....0000.............\n...000qq00............\n.000qqqqq00...........\n00qqqqqqqq00..........\n0qqqqqqqqqq00.........\n0qqqqqq000000.........\n0qqqqq00JJJ00.........\n00qqo00JJ00000........\n00qo00JJ00gg000.......\n00qo0MM00FE00J000000..\n00000M0g000JJ000uuu00.\n..00MM05g00OM0uuuuuu0.\n...0MM00g0OO00uuuuuu00\n...0M00EE0MM0uuuuu0uu0\n...0000E00M00uuuuu0u00\n.....00000M00uuuuuu000\n.......000M00uuu0ut00.\n.........0000ttuu000..\n...........0000tt00...\n..............0000....",
+    "sockets": [
+      [
+        4,
+        8
+      ],
+      [
+        16,
+        5
+      ],
+      [
+        6,
+        15
+      ],
+      [
+        16,
+        14
+      ]
+    ]
+  },
+  "harpy": {
+    "plates": ".................000000...\n...............000qqq00...\n....0.........000qqqq00...\n...00000.....000qqqq000...\n..00uu000...00qqqqqqq000..\n.0000uuu0..00qqqqqqqqqq00.\n00uuuuuu00..00000qqqqqqq0.\n00vuuuuu000..00qooqqqqqq00\n0uuuuuuu00000000qqqq0qqq00\n00uuuuuu0FF000y00qqqq00000\n00tuuuu00EF00yyx0qqqqq0000\n.000ttt0EEE00yyx0qqqqqq0..\n..000000hEE0yyyx0qqq0qq00.\n......000000xxxx0qqq00q00.\n........000000x000qq0000..\n............000000q00.00..\n.................000......\n..................0.......\n\n.....000...........0000...\n..00000000.......000u00...\n..00rqqq000.....00uuu0000.\n..000qqqqq00...00uuuuuu00.\n..0000qqqqq00..00uuuuuu000\n.000qqqqqqqq00.00uuuuuuu00\n.00qqqqqqqq0000000uuuuuu00\n00qqqqqqoo00000FF00uuuut00\n00qqq0qqqoq0000FFE00utt00.\n0qq00qqqoqq00y00EEh00000..\n0000qqqqqq00yyu0EEh000....\n000qqqqqqq00yytt0000......\n.0qqqqq0qq00xxt0000.......\n.0qq0qq0qq0xxx00..........\n.0q00qq00q00000...........\n.00000q000000.............\n.00.00q0000...............\n.....000..................\n.....00...................\n\n.................00000....\n...............0000qq00...\n..............000qqqq00...\n.............00qqqqqqq00..\n............00qqqqqqqq00..\n...........00qqqqqqqqqq00.\n..........00qqqqq00qoqqq00\n..........00000000oqqo0q00\n...........0000qqooqqq0000\n..........000qqqqqoqqqq00.\n..........000rq0qqqoqqqq0.\n..........0000000qqq0qqq00\n........0000uxx00qqq00qq00\n...0000000FF0yyx0qqq000q00\n..00uu0000FFF0yx0qqq00000.\n.00uuuuuu00FE00x00qq00.00.\n00uvuuuuu00EEE0000q00.....\n00u00uuuuu00EE00.0000.....\n0000uuuuuu00000...00......\n.00uuu0uuut000............\n..0uu0uuut00..............\n..000tutt00...............\n...0000000................\n.....000..................\n\n....0000..................\n...0000000................\n...00qqqq00...............\n..00qqqqqq00..............\n.00qqqqqqqq00.............\n00qqqqqqqqqq00............\n00qqoqoqqqqq00............\n0000oqo00qqqq00...........\n.00qqqqo0000000...........\n00qqqqoooqqo00............\n00qqq0oqqqqqq00...........\n00qq00qqq00qq00...........\n00000qqqq00000000.........\n00000qqqq0xxx0000000000...\n...00qqq00xyy0FEE0000000..\n....0qqq00xx0FFF00uuuuu00.\n....00q000xx0EF00uuuuuuu00\n....000000000EE00uuuuu0u00\n.....000..000EE0uuuuuu0000\n......0....00000uuuuuuu00.\n.............000tuuu00t00.\n...............00tttt000..\n................0000000...\n..................0000....",
+    "sockets": [
+      [
+        5,
+        8
+      ],
+      [
+        19,
+        5
+      ],
+      [
+        6,
+        18
+      ],
+      [
+        19,
+        18
+      ]
+    ]
+  },
+  "centaur": {
+    "plates": "...............000....\n.............000qq00..\n...000......00rqqqq00.\n..00u000...00FFFqqqq0.\n.000uuv00..0000Fqqqq00\n.0uu00uu0..00000rqqqq0\n00uuu0uu00..0tt0FqFqq0\n0uuuut0t00000uu00F0Eq0\n0uuuut00gg0000ut0000E0\n00uutt00gggg0uuuttt000\n.00tt005gggg0uuutt0000\n..0000555ggg0uuutt0...\n.....00555500uutt00...\n.......00550tttt00....\n........0000tttt0.....\n..........000000......\n\n...0000...............\n..00qq000......0000...\n..0qqqqq00....00uu00..\n.00qqqqqq00..00uuu000.\n.0qqqqFFF00.00uuuuuu0.\n00qqqq00000.00uuuuuu00\n0qqqqF0tt0..00uuuuuuu0\n0qFFEF0tu000000uuuuu00\n0EE0000uu00gggg0uuut00\n0E0000tuu00ggggg0tt00.\n0000ttuuuuu0ggg50000..\n0000tuuuuuu0gg550.....\n...00ttuuuu055500.....\n....0tttttt0050.......\n....00ttttt000........\n.....00tt0000.........\n......0000............\n\n..............0000....\n.............000q00...\n...........000qqqr00..\n...........0qrqqqqq00.\n..........00qFFqqqqq0.\n.........00rFFFrqqqq00\n.........00F000FqFFq00\n.........0000t00F00Eq0\n..........00uut0000EE0\n.........000uuuttt0000\n.......000g00uuutt0000\n...00000ggggg0uttt0...\n..00uu00ggggg00tt00...\n.0uuuuuu0gggg50t00....\n00uuuuuuu0g555000.....\n0uu0uuuuu0555000......\n000uuuuuu00000........\n.00uu0uut000..........\n..000uut00............\n...00tt00.............\n....000...............\n\n....0000..............\n...00qq00.............\n..00qqqq00............\n.00qqqqqqq0...........\n.0qqqqqFqq00..........\n00qqqqFFFqq0..........\n00qEqqF00FE00.........\n00F0FF0000000.........\n0E00000ttt00..........\n000t00tuuu00..........\n000tttuuu00000........\n..0tttuu00hgg000000...\n..0tttt00ggggg00uu00..\n..00ttt0ggggg0uuuuu00.\n...00tt05ggg00uuuuuu00\n....000055550uuuuu0uu0\n......0005550uuuuuu000\n........00000tuu0uu00.\n...........000tuu000..\n.............00tt000..\n..............0000....",
+    "sockets": [
+      [
+        4,
+        7
+      ],
+      [
+        17,
+        6
+      ],
+      [
+        5,
+        15
+      ],
+      [
+        16,
+        15
+      ]
+    ]
+  },
+  "halfling": {
+    "plates": "............000...\n..........00rrr0..\n..0000...00rrrrr0.\n.0vvv000.0rrrrrrr0\n.0vvv0v00000orrrr0\n0vvv0vv000rrr0rrq0\n0vvv0ttt00rrrr0qq0\n0uvtt0t0g0u0rrr000\n00ttttt0gguu0rr00.\n.000tt0gg0uutrr0..\n...00005g0ttt0r0..\n.....0000ttt000...\n........000000....\n\n...0000....000000.\n..00rr00..0vvv0v00\n.0rrrrr0..0vvv0vv0\n00rrrr000.0ut00vv0\n0rrrr0rrr00uttvvv0\n0rqr0rr00ggtttttt0\n0qq0rrr00gg00ttt0.\n.000rr0uu0g50000..\n..00rr0ttt000.....\n..00rrtttt00......\n...00r0000........\n....000...........\n\n............0000..\n..........00rrr00.\n.........00rrrrr0.\n.........0rrrrrr00\n.........0000rrrq0\n........0rrrrr0qq0\n.......00rrrrrr000\n...00..000g0rrr00.\n.000v000gggg0rr00.\n00vvvvv0gggg0rr0..\n0vvvvvvv0ggg5r00..\n0uvvv0vvt050000...\n00vv0vvvt000......\n.0vt0vtt00........\n.0tt0tt00.........\n..000000..........\n\n...0000...........\n..0rrr00..........\n.0rrrrrr0.........\n0rrrrrrr0.........\n0rrrr00r000.......\n0qqr0rrrrr00......\n0q00rrrr0000......\n.000rr00gg00.00...\n..0rrr0gggg000v00.\n..0rr0gggg0vvvvv0.\n...00005g0vvvvvvv0\n....00000tvvvvvv00\n........0ttvv0vv00\n.........0ttvutt0.\n..........0tt000..\n...........000....",
+    "sockets": [
+      [
+        4,
+        6
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        4,
+        11
+      ],
+      [
+        12,
+        11
+      ]
+    ]
+  },
+  "lepus": {
+    "plates": "............0000...\n...00......00rr00..\n.00vv00...0rrrrr00.\n.00vvv00.00rrrrrr0.\n00vvv0v00.00qrrrrq0\n0vvvvvv0000rr00rqq0\n00uvvvutF00rrrr0q00\n0vuvuut0F000rrrr00.\n0tttttt0F0uu0rrrr0.\n.000000EE0uut0r0000\n..0.00EE0tttt0FFF00\n.....0000ttttFFF00.\n........0000FFFF0..\n...........0F0000..\n...........000.....\n\n...00000......000..\n..00rrr0...0000v00.\n.00rrrrr0..0vvvvv0.\n.0rrrrr00.0vvvvvv00\n0rrrr000000vvvvvvv0\n0rqq0rrr0F0vvvvv000\n0q00rrr00F0vuutvu0.\n.00rrr0uu0F0ttttt0.\n000qr0tuu0EE000000.\n00FFF0tutt0EE00....\n.0FFF0tttt0000.....\n.0FFFFFtt00........\n.0000FF000.........\n...0000............\n....00.............\n\n............000....\n..........00rrr0...\n.........00rrrrr0..\n.........0rrrrrr00.\n.........000rrrqq0.\n........00rr00qqq0.\n.......00rrrrr0000.\n...0000FF000rrr000.\n..00v000FF0u0rFF000\n.0vvvvvv0F0tt0FFF00\n0vvvvvvv0E0ttFFF00.\n0v0vvvvvtE000FFF0..\n00vvvvvt000.00000..\n00uv0vv00....0..0..\n.00t0tt0...........\n..000000...........\n\n...0000............\n..00rrr00..........\n.00rrrrr00.........\n.0rrrrrrr0.........\n0rrrrrr000.........\n0rqqr00rrr00.......\n0qq00rrrrr00.......\n00q00rr0000F00000..\n0000Fr0tt0F00vvv00.\n00FFF0tt0FF0vvvvv00\n.00FFFtt0E0vvvvvvv0\n.00FFF000E0vvvvvvt0\n.000000.000tvv0vv00\n.....0....00vv0tt0.\n...........0tt0t00.\n............00000..",
+    "sockets": [
+      [
+        4,
+        6
+      ],
+      [
+        14,
+        4
+      ],
+      [
+        4,
+        11
+      ],
+      [
+        14,
+        11
+      ]
+    ]
+  },
+  "grimalkin": {
+    "plates": "...........0000...\n..00000...00rrr0..\n.0vvvv0..0rrrrrr0.\n.000vvv0.00rrrrr00\n00vvvvv00.0rrrrrq0\n0vvvvvv0g000r0rqq0\n0u00vvt0gg00rr0000\n00Gtttt0g0gg0rr00.\n.000tt05g0g0qrq00.\n.0.000050gg0qqq00.\n......000g0qqq00..\n........000000....\n\n...........0000...\n..00000...00vvv0..\n..0rrrr0..0vvv000.\n.0rrrrr0.00vv0vv00\n00rrrrr000vvvvvvt0\n0rrr00r000vvvvt000\n0qq0rrr0gg0vvvtFF0\n00qrrr0ggg0tttt000\n.00rr0gg0gg0000.0.\n.00rrq0gg0g00.....\n.00qqq05500.......\n..00qqq000........\n....000...........\n\n...........0000...\n..........00rrr0..\n.........0rrrrrr0.\n.........000rrrr00\n.........00rrrrrr0\n........0000rrrqq0\n.......000gg0rqq0.\n..000000gg0gg0q00.\n.0vvvvv0ggg0g0q0..\n0vvvvvvv0gg0g000..\n0v0vvvvvt0g0000...\n00vvvvvut0000.....\n.0t00ttt000.......\n.00GGtt00.........\n..0G0000..........\n...0..............\n\n...0000...........\n..0rrrr00.........\n.0rrrrrr0.........\n0rrrrr000.........\n0rrrrrr0..........\n0qqrrrr000........\n00qqrr0gg00..00...\n.00qr0gg0gg00vv00.\n..0q0gg0gg0vvvvv00\n..00055gg0vvvvvvv0\n...00005g0vvvvvvt0\n......0000tvvvvv00\n.......000ttt00t0.\n..........0t0FG00.\n...........00000..\n.............00...",
+    "sockets": [
+      [
+        4,
+        5
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        5,
+        10
+      ],
+      [
+        13,
+        10
+      ]
+    ]
+  },
+  "fiend": {
+    "plates": "..............0000...\n............00rrr00..\n...0000....00rrrrr00.\n..0uuu00...00qrrrrr00\n.00uuu000..00rrrrrrr0\n00u000uu0000FFrrrrrq0\n0uuu0uvut000FFFrrrq00\n0uut00ttt00000FFrrq0.\n0tt0000ttggggg00Fq00.\n000ttttt0ggggg500E00.\n..0ttttt0gg005500E00.\n..00ttt0550F05000000.\n....0000550E05000000.\n......000000500...0..\n.........000500......\n............00.......\n\n....000......00000...\n...00rr00...00vvv00..\n..00rrrr00..0vvvut00.\n.00rrrrq00..0uvv0u000\n.0rrrrr000.00uu0vuuu0\n0rrrrrrrq0000uuuuutt0\n0rqrrrFFF00g0uuuut000\n0qqqrFF000gg00uut000.\n.00qFF0ggg0gg0ttt0...\n.00qF0gggg0gg5000....\n.00F00gg0000gg500....\n.00000g5FE050000.....\n.000000g005000.......\n.00...005000.........\n.......0000..........\n.......000...........\n\n..............0000...\n.............00rr00..\n............00rrrr00.\n...........00rrrrrr00\n..........000rrrrrrr0\n.........00FFFFrrrr00\n..........0000FFFrq00\n..........00gg00FEq0.\n....0000000ggggg0EE0.\n...000000ggggg5500E00\n.000vuu00ggggg5500000\n.0vvvvvu00gg005000000\n00uu0vuuu0g0EE00.....\n0ut0uvuuv005000......\n0t0vuv0uu055000......\n000tt0vut0000........\n.00tt0tt00...........\n...000t00............\n...00.00.............\n\n....000..............\n..00rrr00............\n.00rrrrr00...........\n00rrrrrrr0...........\n0rrrrrrr000..........\n00qrrrrFFE00.........\n.0qrrFF00000.........\n.0qqFF00500..........\n.0qF005gg00000000....\n.0E00ggg0gggg000000..\n000005gggggg00uuuv00.\n0000005g00gg0uuvuvv00\n00...050F0g0uuuv00vt0\n.....000E000uvuvu0tt0\n......000g0tvuuuuu000\n.......00000tuu0tt00.\n..........000tt0tt0..\n............00t0000..\n.............00..0...",
+    "sockets": [
+      [
+        5,
+        7
+      ],
+      [
+        15,
+        4
+      ],
+      [
+        5,
+        13
+      ],
+      [
+        15,
+        13
+      ]
+    ]
+  },
+  "draken": {
+    "plates": "..............000000...\n...0000.......00rrr00..\n..000000......00rrrr00.\n.00vvuu00....00r0rrr00.\n.00vuu0u00..0rrrrr0r00.\n00uu00vuv00.00rrr00rr00\n0uvu0uvuut0000000rr0rr0\n0uuu0uuttt0F00000rrr000\n0uuut000tt0FggFF00r000.\n0uuttt0ttt0Fgg0F0rqq00.\n00tttt0tt0F00F0F0qqq00.\n.00ttt0t00E0FF0F0qqq0..\n..0000000E0g000E0qq00..\n......0EE0555gEE0q00...\n......00005555E0qq0....\n.........0005E0000.....\n...........0000........\n\n................0000...\n....00000.....000uu00..\n...00rrr00...00u0uuu00.\n..00rrrr0...00uuv00vv00\n.00rrrr000..0uvuu0uvu00\n.0rr000rrr000ut00uuuuu0\n00rrrrrr00000uu0tuuutt0\n0rr0rrr0000F0uu0tttttt0\n000r0000FggF0tut0tttt0.\n.0rrr0r0FggFFttt0ttt00.\n.0rr0rr0FgF5F0ttt0000..\n.000qrr0FgFFEE0000.....\n..00qrr0F0FFgEEE0......\n...0qqq0E055g5000......\n...00qqq0E05000........\n....000000E00..........\n........0000...........\n\n...............0000....\n.............00rrr000..\n............00rrrrrr00.\n...........00r0rrrr000.\n..........00rrr0000r00.\n..........00r00rrrrrr00\n...........000rrrr0rr00\n...........00r0000q0r00\n.........00000rrrrqq00.\n.....00000ggFF0rrrqq00.\n...00000FgggggF0rqqq00.\n.000vvv00FggggFF0qqq00.\n00vvuvvv00Fg0F5E0q000..\n0uvvvvvvu0FFFEEE000....\n0uu0vvvvvt0E5EgE00.....\n000vuvuuut0E555E00.....\n.0uvutuutt0E55000......\n.0ttt0uttt0E000........\n.00tttttt0000..........\n..0000tt00.............\n.....0000..............\n\n....0000...............\n..000rr000.............\n.00rrrrrr00............\n.0rrrrrr0r00...........\n.0000r00rrr00..........\n.0rrrr0rrrr00..........\n00rrr0qq0000...........\n0rrr00rrrrq00..........\n0000qrrrr00000.........\n.00qqrrr0FFgg000.0.....\n.00qqqr0FFggggF00000...\n.00qqq00FggggF00vvu000.\n..000q0E0FFgFF0vvvvvu00\n....000E5FF5F0vuvvvuv00\n.....00E5F5E00uuuvv0tt0\n.....00Eg5gE0tuuuvuv000\n......0005gE0tuuuvuu000\n........000E0tttu0tt00.\n..........00000ttt0t0..\n.............00tt000...\n..............0000.....",
+    "sockets": [
+      [
+        5,
+        7
+      ],
+      [
+        17,
+        6
+      ],
+      [
+        5,
+        15
+      ],
+      [
+        17,
+        15
+      ]
+    ]
+  },
+  "kobold": {
+    "plates": "...........00000..\n..0000....00rrr00.\n.0uuu00...0rrrrr0.\n.000vv0...00rrrrr0\n00uvvu00000rrrrqq0\n0u0tvuu00g00rrrq00\n00G0uuuu0ggg0rrq0.\n.000ttt0gggg0qqq0.\n.00000005gg0qqq0..\n.....005g5g0qq00..\n......000050000...\n.........00.......\n\n...0000.....0000..\n..0rrr00...0vvv0..\n.0rrrrr0..00vv000.\n00rrrr00..0uu0vuv0\n0rr0rrr0000uuutut0\n0qqrrr00g0uuut0G00\n000rr0ggg0uutt0F0.\n.00rr0gggg0tt0000.\n..0rqq00gg500.....\n..0qqq0gg000......\n...0000g00........\n.......00.........\n\n............0000..\n..........000rr00.\n.........00rrrrr0.\n.........0rrrrrr00\n.........0qqrrrrr0\n........0000qqqqq0\n.......0gg000rqq00\n......00gggg0qq00.\n..00000000gg0000..\n.0uuuvuuu0gggg0...\n0vvvuvvuut05550...\n0uvtuuvttt0500....\n00G0vuutt0g00.....\n00GFttt00000......\n.000000...........\n.00..0............\n\n..00000...........\n.00rrr00..........\n.0rrrrrr0.........\n00rrrrqq0.........\n0rrrrr000.........\n0qqqrrrr000.......\n00qqqr000gg0......\n..00qqhggg000000..\n...0000gg0uuvuv00.\n...005gg0uvvvvvvv0\n....05g50tvvuvvvt0\n.....0050ttuuu00t0\n......00000tutFG00\n..........00t00F0.\n...........000.00.",
+    "sockets": [
+      [
+        4,
+        5
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        5,
+        11
+      ],
+      [
+        12,
+        10
+      ]
+    ]
+  },
+  "air-kindled": {
+    "plates": ".............00000..\n............0rrrr00.\n...00......000rrrr00\n.000000......00rrrr0\n.0uuuu00.....0rrrrr0\n00vu00u00...00rrrr00\n0vvu0vut00000rrrrr0.\n00u0vvtt000rrrrr000.\n00uu00tt0F0rr0000rr0\n00tttttt0F0rrrrrrrr0\n.0000ttt0F0rrrrrrr00\n.....00EE0qqr000000.\n......0000qqqqqq00..\n.......0.000qqq00...\n...........00000....\n\n...00000.......00...\n..00rrr00....00000..\n.00rrrr00...00uuv00.\n.0rrrrr0...00v00000.\n00r0rrr0...0vvu0vvv0\n000rrrr00..0uvvu0ut0\n.00rrrrr0000uut0uu00\n.000rrrrr0F0utt0tt0.\n00r0000000F0ttt0000.\n0rrrrrrrrr0E00000...\n0rrrrrrrrq0EE00.....\n00rrrrrrqqq000......\n.00000qqqq0.........\n...00qqq00..........\n....00000...........\n\n............00000...\n...........00rrrr0..\n..........00rrrrrr0.\n..........000rrrrr0.\n............00rrrq0.\n............0rrrr00.\n..........00rrrr0000\n........000rrrr00rr0\n.......00rrrr00rrrr0\n..0000.00rrrrrrrrr00\n.00vu000F00rrrrrr00.\n00vvuuv00F0qq00000..\n0vvvvvvv0EEqqqq00...\n000vvvvvt0000000....\n00uv0vvt000.........\n.0tt0vt000..........\n.0000tt0............\n....000.............\n\n...00000............\n..00rrr00...........\n.00rrrrr00..........\n.0rrrrrrr0..........\n.0rrrro000..........\n.0rrrr00............\n.00rrrr00...........\n0rr0rrrr000.........\n0rrr00rrrr000.......\n0rrrrrrrrrrr00......\n.0rrrrrrrr00F00000..\n..000rrrr0FF0000v00.\n..00qqqqq0F0uvvvvv00\n..00qqqq0EE0vvvvvvt0\n....0000000tvvvvv0t0\n.........00tvvvvvt0.\n...........0ttt0tt0.\n............0tt000..\n.............000....",
+    "sockets": [
+      [
+        4,
+        7
+      ],
+      [
+        14,
+        5
+      ],
+      [
+        4,
+        13
+      ],
+      [
+        14,
+        14
+      ]
+    ]
+  },
+  "acid-kindled": {
+    "plates": "............00000...\n...........00vvv00..\n...........0vvvuuu0.\n...00.....0vvvvuuu00\n..00000...000u0tuut0\n.00vuv00..000000uut0\n.000uuu00.0vu0q0ttt0\n0uuu0vuu0000t0rq0000\n0uuuuuuu0F000rovv00.\n0uuutttt0F0qrrovu00.\n00ttttt0FF0rvo0tt00.\n.00t0t00EE0quu0000..\n..00000EE0qqt0000...\n......0000qq00......\n.......000000.......\n\n...00000.......00...\n..00vvv00....00000..\n.00vvuuu00..00vvu00.\n00vvutu00..00uuu000.\n0uuu00000..0uuu0vu00\n0uut0q0v0000uuuuuuu0\n0uu00q0ut0F0uuuuuuu0\n0tt0qr0000F00tttttt0\n0000voqrq0FF00tttt0.\n.00vvuqoqq0FE00000..\n.00uutovuq00EE00....\n..00t0qutqq0000.....\n...000000q00........\n......00000.........\n\n.............0000...\n...........000vu00..\n..........00vvvuu00.\n..........000vuuuu00\n...........00uttuuu0\n..........00q000uvt0\n.........00rqqq0uut0\n......0000qrrrr00tt0\n...0000FF00rrrq00000\n.0000000Fv00qr0vv00.\n00vvvvu00FF0qq0vv00.\n0vvuuuuu0FF00q0tt00.\n0uuuuuuuu0EE000000..\n000uuuuut0EE0.......\n.0uuutttt0E00.......\n.0uutttt0000........\n.00tttt00...........\n..00000.............\n\n...00000............\n..000vv00...........\n.00vvuvu00..........\n00vvuuuut00.........\n0uuuuttt00..........\n0uuut00000..........\n0uuu00qqq00.........\n0ttt00rrrq000.......\n0tt00qrrr00F00000...\n.0000qrr00vF0000000.\n.00vv0qr0FF00vvvvv00\n.00ut0qq0FF0uuuuuuu0\n..000000EE0uuuuuuuu0\n...00..0EE0tuuuuut00\n.......00E0ttttuu00.\n........0000ttttut0.\n...........00t0tt0..\n.............0000...",
+    "sockets": [
+      [
+        4,
+        8
+      ],
+      [
+        15,
+        5
+      ],
+      [
+        5,
+        13
+      ],
+      [
+        14,
+        13
+      ]
+    ]
+  },
+  "spark-kindled": {
+    "plates": "...............000..\n.............000F0..\n............00FFo00.\n..00000....00uFFoq0.\n.00vvv00...0ooFFFF00\n.00uuuu00..0qqoFFFq0\n00vv0vuu0000ooFFFqq0\n0uuuuuuu000FFFFFrqq0\n0uuutuuu0h0000FFrq00\n00uttttt0hh0qq0FFq0.\n.00tttt0hh0qrqq0E00.\n..00000ghh0qqqq000..\n.....00gg0qqqq0000..\n......0000qqq00.....\n.........00000......\n\n..000...............\n..00000.......000...\n..00FF00....000v00..\n.00oFFF00...0vuuu0..\n00oFF0o00..0uuuu000.\n0rroFFo00..0uuu0vu00\n0rrroFFF0000uuuuuuu0\n0rroFF0000h0uuttuut0\n0qoFF00q00hh0ttttt00\n00FF0qrrr0hh00ttt00.\n.0F0qrrrrr0hg00000..\n.000qqrrrr00g00.....\n.0000qqrqqq000......\n....000qq000........\n......0000..........\n\n..............0000..\n............0000r0..\n...........00FFor00.\n..........00FFForq0.\n..........00oFFFFF00\n..........0rrooFFF00\n.........00rrroF0000\n.......000roroFF00..\n......00h00FFFF000..\n..000000hhh0000q00..\n.00vvvu00hh00qqq0...\n00vvuuuu00hh0qq0....\n0uuuuuuuu0hg000.....\n0u0uuuuut0gg00......\n.0uuuuttt0000.......\n.0uuuttt000.........\n.00tt0t00...........\n..00000.............\n\n...0000.............\n..0qqF000...........\n.00rqFFo00..........\n.0rrFqoFF00.........\n00rrqFF000..........\n0rrqoF00q00.........\n0qroF00qrr00........\n0FFF00qrr0000.......\n0F000qrr00Eh000000..\n00000qrr0hE000vvv00.\n....0qq0hh00uuuuvv00\n.....0q0hh0uuuuuuuu0\n......00gg0tuuuu0uu0\n.......0000tttuuu000\n.........000tttuu00.\n...........00t0t00..\n.............0000...",
+    "sockets": [
+      [
+        4,
+        7
+      ],
+      [
+        15,
+        6
+      ],
+      [
+        5,
+        13
+      ],
+      [
+        14,
+        12
+      ]
+    ]
+  },
+  "frost-kindled": {
+    "plates": ".............00000...\n............0GG0000..\n..........00GGGGGG00.\n..00000...0GGGGGGGG0.\n.00vvv00..0JGJJJJGJJ0\n.00uuuu00.0JJ000JJJJ0\n00vu0vuu00000qqq0JJ00\n0uuuuuuu0000rrrq0JJ00\n0uuuuuuu0FF0rrrq0000.\n00utt0tt0FF0qrq0Gr00.\n.0ttttt00EE0rq00Gr0..\n..000t00EE0qqq00rr0..\n....000hE00qqq00r00..\n......0000qqq00000...\n........000000.0.....\n\n...00000........0....\n..000GG00.....00000..\n.00GGGGGG00..0vvuu0..\n00GGGGGGJJ0.00uuu000.\n0GGGGJJJJ00.0uu00vu00\n00GGJ000J0000uuuuuuu0\n00GJJ0qq000F0uuutuuu0\n0JJJ0qrrrr0FF0ttttt00\n00000qrrrr00E00tttt0.\n.00r00rrrrr0EE00000..\n..0rrr0rrrrq0hh0.....\n..0rrr0qqqqq000......\n..00rr00qq000........\n...00r00000..........\n.....00..............\n\n............000000...\n..........00000GG00..\n..........0GGGGGGJ00.\n.........0GGGGGGGGG00\n........00GGJJGGGGJJ0\n........00JJJ0JJJGJ00\n........00JJ0000JJJ00\n.........000qqq0JJJ00\n.......000qrrrq00000.\n....0.00E00qrrq00r0..\n..000000EF00rq00rr0..\n00vvvvuu0FE0rq0rrr0..\n0vvuuuuuu0EE0q0rrr0..\n0uuuuuuuu0EE000r00...\n0uuuuuuut0hh00000....\n00uuuuttt0000.00.....\n.0uuuttt000..........\n.00tt0t00............\n..00000..............\n\n...000000............\n..0000GG00...........\n.00GGGGGG00..........\n00GGGGGGGGJ0.........\n0GGGGJJJJGJ00........\n00GGJJ00JJJ0.........\n0GFJJ0qq0000.........\n0JJJ00qrr000.........\n00000qrrrr0000.......\n.00000rrrr00E00000...\n..0rr00rr0FFE000000..\n..0rrr0q00FF0uvvvvv0.\n..0rrr0q0EE0uuuuuuu00\n...00r000EE0uuuuuuuu0\n....00000E00tuuuuut00\n........0000tttuuu00.\n.........0000tttuu00.\n............00t0t00..\n..............0000...",
+    "sockets": [
+      [
+        4,
+        7
+      ],
+      [
+        16,
+        5
+      ],
+      [
+        5,
+        14
+      ],
+      [
+        15,
+        14
+      ]
+    ]
+  },
+  "flame-kindled": {
+    "plates": ".............0000...\n............00F00...\n...........0FFF00...\n..0000....0FFCFF00..\n..0vvv00..0FFCCFF00.\n.00uuuu00.000FCCCE00\n00v00vuu00000CCCCCF0\n0uuu0uuu0000FFFFChh0\n0uuuuuuu0F000000FCh0\n0uuttttt0FF0qqq00F0.\n00ttttt00F0qrrqq000.\n.0000t00EE0rqqq000..\n....000EE0qqqq00....\n......0000qqq00.....\n.........0000.......\n\n...0000.............\n...00F000.....000...\n....0FFF00..000v00..\n..00FFCFF0..0vuuu00.\n.00FFCCF00.00uuu0v00\n00FCCCC000.0uuu0uuu0\n0CCCCFCFE000uuuuuuu0\n0CCFF00000F00ut0uuu0\n0hF0000qr0FF0ttttt00\n00F0qqrrr00F00ttt00.\n.000qrrrrr0EEE0000..\n..000qrrrrq0EE0.....\n....00qqqqq000......\n.....00qqq00........\n......0000..........\n\n..............0000..\n............000F00..\n...........00FFC0...\n..........00qFFC0...\n..........0rrFFCC00.\n..........00roFCCC00\n.........00rrroFCCF0\n........00rrrroCCCF0\n......0000rrrCCCCF00\n..00000FFF0rCFFEF00.\n.00vvvu00FF0E00000..\n0vvvuuuu0FE0E0q0....\n0uvuuuuuu0E0000.....\n0u0uuuuut0E000......\n00uuuuttt0000.......\n.0uutttt000.........\n.00ttt00............\n..00000.............\n\n..0000..............\n...0F000............\n...0CFF00...........\n.000CCFq00..........\n000CCCFqr0..........\n0FCCCFor00..........\n0FCCCoqrr0..........\n0FFCCCCrrr00........\n00FFFFCCrr0000......\n.00000FE00FF000000..\n..00qq0E0FF000vvv00.\n....0q000FF0uuuvuv00\n.....0q0EE0uuuuuuuu0\n......00EE0tuuuuuuu0\n.......00E0tttuuu000\n.........000tttuut0.\n...........00t0tt0..\n.............0000...",
+    "sockets": [
+      [
+        4,
+        8
+      ],
+      [
+        15,
+        6
+      ],
+      [
+        5,
+        13
+      ],
+      [
+        14,
+        13
+      ]
+    ]
+  },
+  "water-kindled": {
+    "plates": "............000000...\n...........00GGGG00..\n...........0GGGGGG00.\n...000....00000GGGG0.\n..000000..0000q0GGG00\n.00vvuu00..0.0q0G0GF0\n.000uuuu00..00r00q0G0\n00vu0vuu00000rrqqqq00\n0uuuuuuu0FF0qrrrrqq00\n0uuutuuu00F0rqrrq000.\n00uttttt0FF0qrrrq0...\n.0ttttt00FF0rrrq00...\n..000000EE0rrrqq0....\n.....00EE00qqqq0.....\n......00000qq00......\n.........00000.......\n\n...00000.............\n..00GFGG00.....000...\n.00GGGGGG0...000v00..\n.0GGG00000...0vuuu00.\n0GGGGq00.0..00uuu000.\n0G000q00....0uuu0vu00\n00qq0qq0..000uuuuuuu0\n00qrrrr0000F0uuttuuu0\n000qrrrrrr0FF0ttttt00\n.000rrrrrr0FF00tttt0.\n...0qrrrrrr0FE00000..\n...00qrrrrr00EE0.....\n....00qqqqqq0000.....\n.....00qqq000........\n......00000..........\n\n.............00000...\n...........000GGG00..\n..........00GGGGGGG0.\n..........0GGGGGGGG00\n..........0000GG000G0\n..........00q0G0qq000\n...........0q00qq0000\n..........00rrrrq0...\n.......0000rrrrrq0...\n...00000F00rrrrqq0...\n.0000000FF00rqrq00...\n00vvvuu00FF0qqqq0....\n0vuuuuuu00F00qq00....\n0uuuuuuuu0EE0000.....\n00uuuuuut0EE00.......\n.0uuutttt0000........\n.0tuttt0000..........\n.00tt000.............\n..00000..............\n\n...000000............\n..00GGGG00...........\n.00GGGGGG00..........\n00GGGG00000..........\n00GGGG00000..........\n000q00q00............\n000qqqqq00...........\n0000qrrrq00..........\n...0qrrrrr0000.......\n...0qrrrr00FF0000....\n...0qqrrr0vFF000000..\n...00qqq0FF00uuvvvv0.\n....00qq0FF0uuuuuuu00\n.....0000EE0uuuuuuuu0\n.......00EE0tuuuuuu00\n........0000tttuuu00.\n.........0000tttut00.\n............00t0t00..\n..............0000...",
+    "sockets": [
+      [
+        4,
+        8
+      ],
+      [
+        16,
+        6
+      ],
+      [
+        4,
+        14
+      ],
+      [
+        15,
+        14
+      ]
+    ]
+  },
+  "changeling": {
+    "plates": "..............0000..\n.............00rr00.\n...000.....00Grrrq0.\n..00v00...00GGrrGG00\n.00vuuu0..0FGGoGGG00\n.000uuu00.00oorFGGG0\n00vu0vuu000FFFrrGG00\n0uuuuuuu0F000FFroq0.\n0uuutttt0FF0q0FFq00.\n00ttttt00FF0rq0E00..\n.0000tt0EE0qrq000...\n...0000EE00qqq00....\n......0000qq00......\n.......000000.......\n\n...000........000...\n..00r000.....00000..\n.00rrrG00...00vuu00.\n.0GqrrGGF0.00uuu000.\n00GGGoGGF0.0uuu0vu00\n00GGGoooo000uuuuuuu0\n0GGGorqFF0F0uuutuuu0\n0rGGrqFF00FF0tttttt0\n00qoqFF0q0FF00tttt0.\n.0rrFF0qrq0FE00000..\n.00oF00qrr00EE00....\n..00F0qqqqq000......\n...0000qqq00........\n....0.0000..........\n\n...............000..\n.............000r00.\n...........000Grrr0.\n..........00GGorrq0.\n.........00FFGoqGG00\n.........0GGoooGGFq0\n........000orqGGGGq0\n......00000rrrGGGG00\n..000000FF00qroGoq0.\n.00vvv000FF0rrqqq0..\n00vuuuuu00FE0qq00...\n0uuuuuuuu0EE0q00....\n0uuuuuuut0EE00......\n00uuuuttt0E00.......\n.0uuuttt0000........\n.00tt0t00...........\n..00000.............\n\n...000..............\n..00rr00............\n.00rrrG00...........\n.0GGrrGG00..........\n00GGGoGFG00.........\n0GGGGoGGFo0.........\n0qGGorrooq0.........\n00qGrrrrqr000.......\n.00qqrrr00FF00000...\n..00qqqr0FF000vv000.\n...00qq0FFF0uuuvvv00\n.....000EE0uuuuuuuu0\n......00EE0tuuuu0uu0\n.......00E0tttuuu000\n.........000tttuut0.\n...........00t0tt0..\n.............0000...",
+    "sockets": [
+      [
+        4,
+        7
+      ],
+      [
+        15,
+        5
+      ],
+      [
+        5,
+        12
+      ],
+      [
+        14,
+        12
+      ]
+    ]
+  },
+  "golem": {
+    "plates": ".................0000...\n...............0000F00..\n.............000FFFFq0..\n..00000.....00FFFoqrq00.\n.00vvv000...00FFrrrrrr0.\n.00uuuut000.000orrrrrr0.\n.00uuuttu000000FFrrrrq00\n00vv000vvu00FF00Fqrrqq00\n0uuuut0uuuu0FF00FFFFFE00\n0uuuu0uuuuu000000FFF0000\n0000t0uuuu00vFF000000000\n00uu00uutt00Fhh00qqqq0..\n00uut0tttt00EEE00rrq00..\n000tt00tt000EE00qrrq00..\n.000000000EE000qqqqr0...\n....0000000000qqqq000...\n..........0000000000....\n.............0000.......\n\n...0000.................\n..00F00000.......0000...\n..0qqFFF000....000000...\n.00rrrqFFF00..00vvuu00..\n.0rrrrroFF0..00vuuuu000.\n00rrrrrq0000000t0u0vvu0.\n00rrrrqF000000vv00vuuu00\n0qoqrrqF00FF0uuuu0uuuu00\n0FFFFFF000000uuuu0uu0000\n00000FF000vF0uuuuu0uuuu0\n000000000vEFF0tuut0uuu00\n.00qqqq00FEhF0ttt00tt00.\n..0rrqqr0FFF000ttt0000..\n..0rqqqq00000E000000....\n..00qqqqqq00E000........\n..000qqqqq0000..........\n....000q000.............\n......000...............\n\n.................0000...\n...............0000F00..\n.............000FFFF00..\n............000FFqqrq00.\n...........00FFqorrrq00.\n............0Forrrrrqq0.\n............0Fqqrrrrqq00\n..........0000rqrrrrrq00\n........000FF000rrrr0000\n.....00000FFF00000000000\n..000000000F0FFF00qqq00.\n.000vuuuuu00vhhF0qqqq0..\n00vuuuuvuuu0FEEF00qqq0..\n0uuuutvuuuu00EE00qqq00..\n00u0000uuuut00000q000...\n000vut0uuutt0EE00000....\n00uuuu0uuutt0000........\n.0uuu000ttt000..........\n.0000uu00000............\n..00uuut000.............\n...000000...............\n....0000................\n\n...00000................\n..00F000000.............\n.000FFFFF000............\n.00rqqqFFFF00...........\n00rrrrrqqFF00...........\n00rrrrrrrFF00...........\n0qqqrrrrqqF00...........\n0qqqqrrqq00000..........\n0qqrqrqq0000000.........\n0000000000FFFF000.......\n00qqq00FvF0FF00000000...\n.00rrq0FEEF000uvuvvv000.\n.00rrq0FhEF00uuuuuvvu000\n..0qqq0EEE00uuuv00vuuu00\n..00qq00000tuuuu0000uu00\n...00000E00ttuuu0uvv0000\n......00000ttuuu0uuuuu00\n........000ttuu00uuuuu0.\n..........000t00u00ut00.\n...........0000tuuu000..\n.............00tuutt00..\n..............000tt00...\n...............00000....",
+    "sockets": [
+      [
+        6,
+        9
+      ],
+      [
+        17,
+        8
+      ],
+      [
+        6,
+        14
+      ],
+      [
+        17,
+        15
+      ]
+    ]
+  }
+}

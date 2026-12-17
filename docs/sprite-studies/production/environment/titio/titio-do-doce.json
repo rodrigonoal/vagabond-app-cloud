@@ -7,9 +7,9 @@
       {
         "id": 1,
         "name": "Titio do Doce · Ilha do Farol",
-        "notes": "Áreas 1–17. Use 04B para a lanterna e a segunda versão de 17 como referência após a abertura. Fichas de 2024 em Bestiário. Consulte a sessão Promessas Cumpridas para os conveses A–D. Os mapas são independentes.",
+        "notes": "Áreas 1–17. Use 04B para a lanterna. Em Sessões, acione a Bomba das oficinas uma Cena após mudar a alavanca da área 9. Na chegada à área 17, use Abrir passagem da baía após a explosão. A segunda versão de 17 é uma referência independente. Consulte Promessas Cumpridas para os conveses A–D.",
         "activeEncounter": 1,
-        "nextEncounterId": 21,
+        "nextEncounterId": 20,
         "encounters": [
           {
             "id": 1,
@@ -1086,7 +1086,10 @@
               3
             ],
             "notes": "Ao sul, sumidouro. Ao norte, Casa dos Sinos pela costa ou farol por terra. Rodolpho só nada. A água é terreno difícil.",
-            "surface": "snow"
+            "surface": "snow",
+            "weather": {
+              "fog": true
+            }
           },
           {
             "id": 2,
@@ -8419,7 +8422,7 @@
               2,
               3
             ],
-            "notes": "Ao sul, descarte (8). A oeste, fonte (10). Acima, hangar (14), abaixo, caldeiras (15). Barulho alerta o dormitório (11).",
+            "notes": "Ao sul, descarte (8). A oeste, fonte (10). Acima, hangar (14), abaixo, caldeiras (15). Barulho alerta o dormitório (11). A válvula na parede oeste controla a bomba das oficinas. Em DRENAR, as áreas 10–13 secam após uma Cena. Em NORMAL, recuperam os 30 cm de água após uma Cena. Use Sessões → Bomba das oficinas ao fim da Cena. O vertedouro, o redemoinho e o salão têm controles independentes.",
             "surface": "stone"
           },
           {
@@ -9090,6 +9093,51 @@
               {
                 "kind": "object",
                 "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 2,
+                "y": 5,
+                "width": 12,
+                "height": 1,
+                "id": 34,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 6,
+                "y": 6,
+                "width": 2,
+                "height": 3,
+                "id": 35,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 2,
+                "y": 8,
+                "width": 4,
+                "height": 1,
+                "id": 36,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
                 "symbol": "waves",
                 "color": "blue",
                 "surface": "water",
@@ -9097,14 +9145,94 @@
                 "x": 0,
                 "y": 0,
                 "width": 18,
-                "height": 13,
-                "id": 34,
+                "height": 5,
+                "id": 37,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 35,
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 0,
+                "y": 5,
+                "width": 2,
+                "height": 8,
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 14,
+                "y": 5,
+                "width": 4,
+                "height": 8,
+                "id": 39,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 2,
+                "y": 6,
+                "width": 4,
+                "height": 2,
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 8,
+                "y": 6,
+                "width": 6,
+                "height": 7,
+                "id": 41,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 2,
+                "y": 9,
+                "width": 6,
+                "height": 4,
+                "id": 42,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 43,
                 "heroId": 1,
                 "x": 15,
                 "y": 4,
@@ -9115,7 +9243,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 36,
+                "id": 44,
                 "heroId": 2,
                 "x": 16,
                 "y": 6,
@@ -9126,7 +9254,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 37,
+                "id": 45,
                 "heroId": 3,
                 "x": 15,
                 "y": 8,
@@ -9137,7 +9265,7 @@
                 "symbol": "horseshoe"
               },
               {
-                "id": 38,
+                "id": 46,
                 "enemyId": 1,
                 "x": 5,
                 "y": 4,
@@ -9158,7 +9286,7 @@
                 }
               },
               {
-                "id": 39,
+                "id": 47,
                 "enemyId": 2,
                 "x": 8,
                 "y": 4,
@@ -9179,7 +9307,7 @@
                 }
               },
               {
-                "id": 40,
+                "id": 48,
                 "enemyId": 3,
                 "x": 4,
                 "y": 9,
@@ -9200,7 +9328,7 @@
                 }
               },
               {
-                "id": 41,
+                "id": 49,
                 "enemyId": 4,
                 "x": 9,
                 "y": 9,
@@ -9226,7 +9354,7 @@
               2,
               3
             ],
-            "notes": "Água de 90 cm. Leste para 9, noroeste para 13, sudoeste para 11. Revele as quatro bengalas apenas quando o peso da tigela diminuir. Barulho alerta 11.",
+            "notes": "Leste para 9, noroeste para 13, sudoeste para 11. Revele as quatro bengalas quando o peso da tigela diminuir. O compartimento guarda água mesmo com o piso seco. As bengalas ficam sujeitas à limitação Aquático fora dele. Barulho alerta 11.",
             "surface": "water"
           },
           {
@@ -9968,6 +10096,66 @@
               {
                 "kind": "object",
                 "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 2,
+                "y": 4,
+                "width": 13,
+                "height": 2,
+                "id": 37,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 5,
+                "y": 6,
+                "width": 1,
+                "height": 4,
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 10,
+                "y": 6,
+                "width": 1,
+                "height": 3,
+                "id": 39,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 3,
+                "y": 10,
+                "width": 10,
+                "height": 1,
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
                 "symbol": "waves",
                 "color": "blue",
                 "surface": "water",
@@ -9975,14 +10163,158 @@
                 "x": 0,
                 "y": 0,
                 "width": 18,
-                "height": 13,
-                "id": 37,
+                "height": 4,
+                "id": 41,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 38,
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 0,
+                "y": 4,
+                "width": 2,
+                "height": 9,
+                "id": 42,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 15,
+                "y": 4,
+                "width": 3,
+                "height": 9,
+                "id": 43,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 2,
+                "y": 6,
+                "width": 3,
+                "height": 4,
+                "id": 44,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 6,
+                "y": 6,
+                "width": 4,
+                "height": 4,
+                "id": 45,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 11,
+                "y": 6,
+                "width": 4,
+                "height": 4,
+                "id": 46,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 10,
+                "y": 9,
+                "width": 1,
+                "height": 1,
+                "id": 47,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 2,
+                "y": 10,
+                "width": 1,
+                "height": 3,
+                "id": 48,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 13,
+                "y": 10,
+                "width": 2,
+                "height": 3,
+                "id": 49,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 3,
+                "y": 11,
+                "width": 10,
+                "height": 2,
+                "id": 50,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 51,
                 "heroId": 1,
                 "x": 15,
                 "y": 4,
@@ -9993,7 +10325,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 39,
+                "id": 52,
                 "heroId": 2,
                 "x": 16,
                 "y": 6,
@@ -10004,7 +10336,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 40,
+                "id": 53,
                 "heroId": 3,
                 "x": 15,
                 "y": 8,
@@ -10015,7 +10347,7 @@
                 "symbol": "horseshoe"
               },
               {
-                "id": 41,
+                "id": 54,
                 "enemyId": 1,
                 "x": 3,
                 "y": 4,
@@ -10033,7 +10365,7 @@
                 "movementMode": "walk"
               },
               {
-                "id": 42,
+                "id": 55,
                 "enemyId": 2,
                 "x": 8,
                 "y": 4,
@@ -10051,7 +10383,7 @@
                 "movementMode": "walk"
               },
               {
-                "id": 43,
+                "id": 56,
                 "enemyId": 3,
                 "x": 13,
                 "y": 4,
@@ -10069,7 +10401,7 @@
                 "movementMode": "walk"
               },
               {
-                "id": 44,
+                "id": 57,
                 "enemyId": 4,
                 "x": 5,
                 "y": 10,
@@ -10087,7 +10419,7 @@
                 "movementMode": "walk"
               },
               {
-                "id": 45,
+                "id": 58,
                 "enemyId": 5,
                 "x": 11,
                 "y": 10,
@@ -10110,7 +10442,7 @@
               2,
               3
             ],
-            "notes": "Cinco duendes dormem nos beliches elevados. Os marcadores junto a cada leito indicam sua posição. Água de 90 cm sob os beliches. Norte para 13, leste para 10, oeste para 12.",
+            "notes": "Cinco duendes dormem nos beliches elevados. Os marcadores junto a cada leito indicam sua posição sobre a plataforma seca. Norte para 13, leste para 10, oeste para 12.",
             "surface": "water"
           },
           {
@@ -10792,6 +11124,51 @@
               {
                 "kind": "object",
                 "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 3,
+                "y": 7,
+                "width": 12,
+                "height": 1,
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 6,
+                "y": 6,
+                "width": 2,
+                "height": 1,
+                "id": 39,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 9,
+                "y": 8,
+                "width": 3,
+                "height": 2,
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
                 "symbol": "waves",
                 "color": "blue",
                 "surface": "water",
@@ -10799,14 +11176,126 @@
                 "x": 0,
                 "y": 0,
                 "width": 18,
-                "height": 13,
-                "id": 38,
+                "height": 6,
+                "id": 41,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 39,
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 0,
+                "y": 6,
+                "width": 6,
+                "height": 1,
+                "id": 42,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 8,
+                "y": 6,
+                "width": 10,
+                "height": 1,
+                "id": 43,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 0,
+                "y": 7,
+                "width": 3,
+                "height": 6,
+                "id": 44,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 15,
+                "y": 7,
+                "width": 3,
+                "height": 6,
+                "id": 45,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 3,
+                "y": 8,
+                "width": 6,
+                "height": 5,
+                "id": 46,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 12,
+                "y": 8,
+                "width": 3,
+                "height": 5,
+                "id": 47,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 9,
+                "y": 10,
+                "width": 3,
+                "height": 3,
+                "id": 48,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 49,
                 "heroId": 1,
                 "x": 14,
                 "y": 5,
@@ -10817,7 +11306,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 40,
+                "id": 50,
                 "heroId": 2,
                 "x": 15,
                 "y": 7,
@@ -10828,7 +11317,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 41,
+                "id": 51,
                 "heroId": 3,
                 "x": 14,
                 "y": 9,
@@ -10844,7 +11333,7 @@
               2,
               3
             ],
-            "notes": "Água de 90 cm. A leste fica o dormitório (11). Barulho alerta os duendes. Consulte a bancada e o traje na área 12. Se sair Geleia de Natal, adicione a ficha pelo Bestiário.",
+            "notes": "A leste fica o dormitório (11). Barulho alerta os duendes. Consulte a bancada e o traje na área 12. Se sair Geleia de Natal, adicione a ficha pelo Bestiário.",
             "surface": "water"
           },
           {
@@ -11487,6 +11976,51 @@
               {
                 "kind": "object",
                 "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 4,
+                "y": 6,
+                "width": 14,
+                "height": 1,
+                "id": 36,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 4,
+                "y": 3,
+                "width": 2,
+                "height": 3,
+                "id": 37,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 9,
+                "y": 7,
+                "width": 2,
+                "height": 3,
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
                 "symbol": "waves",
                 "color": "blue",
                 "surface": "water",
@@ -11494,14 +12028,94 @@
                 "x": 0,
                 "y": 0,
                 "width": 18,
-                "height": 13,
-                "id": 36,
+                "height": 3,
+                "id": 39,
                 "publication": {
                   "visible": true
                 }
               },
               {
-                "id": 37,
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 0,
+                "y": 3,
+                "width": 4,
+                "height": 10,
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 6,
+                "y": 3,
+                "width": 12,
+                "height": 3,
+                "id": 41,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 4,
+                "y": 7,
+                "width": 5,
+                "height": 6,
+                "id": 42,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 11,
+                "y": 7,
+                "width": 7,
+                "height": 6,
+                "id": 43,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 9,
+                "y": 10,
+                "width": 2,
+                "height": 3,
+                "id": 44,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 45,
                 "heroId": 1,
                 "x": 8,
                 "y": 11,
@@ -11512,7 +12126,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 38,
+                "id": 46,
                 "heroId": 2,
                 "x": 9,
                 "y": 10,
@@ -11523,7 +12137,7 @@
                 "symbol": "shield"
               },
               {
-                "id": 39,
+                "id": 47,
                 "heroId": 3,
                 "x": 10,
                 "y": 11,
@@ -11539,7 +12153,7 @@
               2,
               3
             ],
-            "notes": "Água de 90 cm. Noroeste para o hangar (14), leste para 10 e sul para 11. Escombros aos pés da escada. Consulte o perigo do bode na área 13.",
+            "notes": "Noroeste para o hangar (14), leste para 10 e sul para 11. Escombros aos pés da escada. Consulte o perigo do bode na área 13.",
             "surface": "water"
           },
           {
@@ -11581,6 +12195,9 @@
                 "conditions": [],
                 "color": "red",
                 "symbol": "skull",
+                "winter": {
+                  "occupied": true
+                },
                 "notes": "Artificial Médio · Padrão (Natação) · Linha de frente\nArmadura: 2 [como cota de malha].\nImunidades: Fogo, Veneno.\nFraqueza: Contusão.\nImunidades a condições: Cego, Fadiga, Enjoado.\nPancada [Ataque corpo a corpo]: 4 (d8).\nProteção mágica I (Magic Ward I): testes de conjuração que o incluam como Alvo sofrem penalidade de d4."
               },
               {
@@ -11596,6 +12213,9 @@
                 "conditions": [],
                 "color": "red",
                 "symbol": "skull",
+                "winter": {
+                  "occupied": true
+                },
                 "notes": "Artificial Médio · Padrão (Natação) · Linha de frente\nArmadura: 2 [como cota de malha].\nImunidades: Fogo, Veneno.\nFraqueza: Contusão.\nImunidades a condições: Cego, Fadiga, Enjoado.\nPancada [Ataque corpo a corpo]: 4 (d8).\nProteção mágica I (Magic Ward I): testes de conjuração que o incluam como Alvo sofrem penalidade de d4."
               },
               {
@@ -12907,7 +13527,7 @@
               2,
               3
             ],
-            "notes": "A rocha está suspensa a 6 m. As escadas de mão levam à cabine (5). A grade fica sobre 9. A oeste, 13. A leste, 15.",
+            "notes": "A rocha está suspensa a 6 m. As escadas de mão levam à cabine (5). A grade fica sobre 9. A oeste, 13. A leste, 15. Os dois Homens de Ferro aprisionam um aprendiz cada. Pistas para o mestre incluem vozes abafadas e uma mensagem a giz no peito.",
             "surface": "stone"
           },
           {
@@ -13591,6 +14211,9 @@
                 "conditions": [],
                 "color": "red",
                 "symbol": "skull",
+                "winter": {
+                  "occupied": true
+                },
                 "notes": "Artificial Médio · ½ Padrão (Voo Padrão) · Linha de frente\nArmadura: 0 [como sem armadura].\nSentidos: Visão no Escuro.\nManto de escuridão [Conjurar, Aura Próxima]: apaga todas as fontes de luz, e a área fica em escuridão mágica. Se a fonte de luz for mágica, ela é dissipada.\nMordida [Ataque corpo a corpo]: 2 (d4)."
               },
               {
@@ -14273,6 +14896,7 @@
                 "enemyId": 1,
                 "x": 6,
                 "y": 6,
+                "movementMode": "fly",
                 "name": "Saco do Malcriado",
                 "kind": "enemy",
                 "facing": "west",
@@ -14283,14 +14907,14 @@
                 "speeds": {
                   "walk": 15,
                   "fly": 30
-                },
-                "movementMode": "fly"
+                }
               },
               {
                 "id": 38,
                 "enemyId": 2,
                 "x": 12,
                 "y": 6,
+                "movementMode": "fly",
                 "name": "Saco do Malcriado 2",
                 "kind": "enemy",
                 "facing": "west",
@@ -14301,14 +14925,14 @@
                 "speeds": {
                   "walk": 15,
                   "fly": 30
-                },
-                "movementMode": "fly"
+                }
               },
               {
                 "id": 39,
                 "enemyId": 3,
                 "x": 4,
                 "y": 9,
+                "movementMode": "fly",
                 "name": "Saco do Malcriado 3",
                 "kind": "enemy",
                 "facing": "west",
@@ -14319,14 +14943,14 @@
                 "speeds": {
                   "walk": 15,
                   "fly": 30
-                },
-                "movementMode": "fly"
+                }
               },
               {
                 "id": 40,
                 "enemyId": 4,
                 "x": 8,
                 "y": 9,
+                "movementMode": "fly",
                 "name": "Saco do Malcriado 4",
                 "kind": "enemy",
                 "facing": "west",
@@ -14337,14 +14961,14 @@
                 "speeds": {
                   "walk": 15,
                   "fly": 30
-                },
-                "movementMode": "fly"
+                }
               },
               {
                 "id": 41,
                 "enemyId": 5,
                 "x": 13,
                 "y": 10,
+                "movementMode": "fly",
                 "name": "Saco do Malcriado 5",
                 "kind": "enemy",
                 "facing": "west",
@@ -14355,14 +14979,14 @@
                 "speeds": {
                   "walk": 15,
                   "fly": 30
-                },
-                "movementMode": "fly"
+                }
               },
               {
                 "id": 42,
                 "enemyId": 6,
                 "x": 16,
                 "y": 9,
+                "movementMode": "fly",
                 "name": "Saco do Malcriado 6",
                 "kind": "enemy",
                 "facing": "west",
@@ -14373,8 +14997,7 @@
                 "speeds": {
                   "walk": 15,
                   "fly": 30
-                },
-                "movementMode": "fly"
+                }
               }
             ],
             "heroIds": [
@@ -14382,7 +15005,7 @@
               2,
               3
             ],
-            "notes": "Ao norte, caldeiras (15). Grade sob o descarte (8). A rampa desce até o salão (17). Se o vertedouro foi fechado, os sacos permanecem nas sombras.",
+            "notes": "Ao norte, caldeiras (15). Grade sob o descarte (8). A rampa desce até o salão (17). Se o vertedouro foi fechado, os sacos permanecem nas sombras. O primeiro saco contém uma criança. Sua voz é audível de perto.",
             "surface": "stone"
           },
           {
@@ -16645,8 +17268,1030 @@
               2,
               3
             ],
-            "notes": "A parede oeste separa a piscina da baía. Rodolpho ainda está fora. 17A a nordeste, com as crianças junto aos presentes. A sessão Promessas Cumpridas detalha cada convés com a proa ao norte. Esta vista geral comprime o navio e gira a proa para leste. Passagem de entrada ao norte. 17C na margem junto ao navio. A neve cai sobre a piscina e 17C. Abrigo em 17A, na entrada e no interior coberto do navio. Após a abertura, 17D submerge em 1 rodada, 17C em 4 rodadas, 17B e 17A em 1 minuto e todo o salão em 10 minutos. Consulte a área 17 para conduzir a cena.",
-            "surface": "planks"
+            "notes": "Os Quebra-Nozes acendem a pólvora na primeira rodada. Se explodir no fim da rodada seguinte, use Sessões → Abrir passagem da baía para continuar o combate aqui. 17A a nordeste, com as crianças junto aos presentes. A sessão Promessas Cumpridas detalha cada convés com a proa ao norte. Esta vista geral comprime o navio e gira a proa para leste. Passagem de entrada ao norte. 17C na margem junto ao navio. A neve cai sobre a piscina e 17C. Abrigo em 17A, na entrada e no interior coberto do navio. Após a abertura, 17D submerge em 1 rodada, 17C em 4 rodadas, 17B e 17A em 1 minuto e todo o salão em 10 minutos. Consulte a área 17 para conduzir a cena.",
+            "surface": "planks",
+            "weather": {
+              "snow": true,
+              "sheltered": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                },
+                {
+                  "x": 2,
+                  "y": 0
+                },
+                {
+                  "x": 3,
+                  "y": 0
+                },
+                {
+                  "x": 4,
+                  "y": 0
+                },
+                {
+                  "x": 5,
+                  "y": 0
+                },
+                {
+                  "x": 6,
+                  "y": 0
+                },
+                {
+                  "x": 7,
+                  "y": 0
+                },
+                {
+                  "x": 8,
+                  "y": 0
+                },
+                {
+                  "x": 9,
+                  "y": 0
+                },
+                {
+                  "x": 10,
+                  "y": 0
+                },
+                {
+                  "x": 11,
+                  "y": 0
+                },
+                {
+                  "x": 12,
+                  "y": 0
+                },
+                {
+                  "x": 13,
+                  "y": 0
+                },
+                {
+                  "x": 14,
+                  "y": 0
+                },
+                {
+                  "x": 15,
+                  "y": 0
+                },
+                {
+                  "x": 16,
+                  "y": 0
+                },
+                {
+                  "x": 17,
+                  "y": 0
+                },
+                {
+                  "x": 18,
+                  "y": 0
+                },
+                {
+                  "x": 19,
+                  "y": 0
+                },
+                {
+                  "x": 20,
+                  "y": 0
+                },
+                {
+                  "x": 21,
+                  "y": 0
+                },
+                {
+                  "x": 22,
+                  "y": 0
+                },
+                {
+                  "x": 23,
+                  "y": 0
+                },
+                {
+                  "x": 24,
+                  "y": 0
+                },
+                {
+                  "x": 25,
+                  "y": 0
+                },
+                {
+                  "x": 26,
+                  "y": 0
+                },
+                {
+                  "x": 27,
+                  "y": 0
+                },
+                {
+                  "x": 28,
+                  "y": 0
+                },
+                {
+                  "x": 29,
+                  "y": 0
+                },
+                {
+                  "x": 0,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 1
+                },
+                {
+                  "x": 2,
+                  "y": 1
+                },
+                {
+                  "x": 3,
+                  "y": 1
+                },
+                {
+                  "x": 4,
+                  "y": 1
+                },
+                {
+                  "x": 5,
+                  "y": 1
+                },
+                {
+                  "x": 6,
+                  "y": 1
+                },
+                {
+                  "x": 7,
+                  "y": 1
+                },
+                {
+                  "x": 8,
+                  "y": 1
+                },
+                {
+                  "x": 9,
+                  "y": 1
+                },
+                {
+                  "x": 10,
+                  "y": 1
+                },
+                {
+                  "x": 11,
+                  "y": 1
+                },
+                {
+                  "x": 12,
+                  "y": 1
+                },
+                {
+                  "x": 13,
+                  "y": 1
+                },
+                {
+                  "x": 14,
+                  "y": 1
+                },
+                {
+                  "x": 15,
+                  "y": 1
+                },
+                {
+                  "x": 16,
+                  "y": 1
+                },
+                {
+                  "x": 17,
+                  "y": 1
+                },
+                {
+                  "x": 18,
+                  "y": 1
+                },
+                {
+                  "x": 19,
+                  "y": 1
+                },
+                {
+                  "x": 20,
+                  "y": 1
+                },
+                {
+                  "x": 21,
+                  "y": 1
+                },
+                {
+                  "x": 22,
+                  "y": 1
+                },
+                {
+                  "x": 23,
+                  "y": 1
+                },
+                {
+                  "x": 24,
+                  "y": 1
+                },
+                {
+                  "x": 25,
+                  "y": 1
+                },
+                {
+                  "x": 26,
+                  "y": 1
+                },
+                {
+                  "x": 27,
+                  "y": 1
+                },
+                {
+                  "x": 28,
+                  "y": 1
+                },
+                {
+                  "x": 29,
+                  "y": 1
+                },
+                {
+                  "x": 0,
+                  "y": 2
+                },
+                {
+                  "x": 1,
+                  "y": 2
+                },
+                {
+                  "x": 2,
+                  "y": 2
+                },
+                {
+                  "x": 3,
+                  "y": 2
+                },
+                {
+                  "x": 4,
+                  "y": 2
+                },
+                {
+                  "x": 5,
+                  "y": 2
+                },
+                {
+                  "x": 6,
+                  "y": 2
+                },
+                {
+                  "x": 7,
+                  "y": 2
+                },
+                {
+                  "x": 8,
+                  "y": 2
+                },
+                {
+                  "x": 9,
+                  "y": 2
+                },
+                {
+                  "x": 10,
+                  "y": 2
+                },
+                {
+                  "x": 11,
+                  "y": 2
+                },
+                {
+                  "x": 12,
+                  "y": 2
+                },
+                {
+                  "x": 13,
+                  "y": 2
+                },
+                {
+                  "x": 14,
+                  "y": 2
+                },
+                {
+                  "x": 15,
+                  "y": 2
+                },
+                {
+                  "x": 16,
+                  "y": 2
+                },
+                {
+                  "x": 17,
+                  "y": 2
+                },
+                {
+                  "x": 18,
+                  "y": 2
+                },
+                {
+                  "x": 19,
+                  "y": 2
+                },
+                {
+                  "x": 20,
+                  "y": 2
+                },
+                {
+                  "x": 21,
+                  "y": 2
+                },
+                {
+                  "x": 22,
+                  "y": 2
+                },
+                {
+                  "x": 23,
+                  "y": 2
+                },
+                {
+                  "x": 24,
+                  "y": 2
+                },
+                {
+                  "x": 25,
+                  "y": 2
+                },
+                {
+                  "x": 26,
+                  "y": 2
+                },
+                {
+                  "x": 27,
+                  "y": 2
+                },
+                {
+                  "x": 28,
+                  "y": 2
+                },
+                {
+                  "x": 29,
+                  "y": 2
+                },
+                {
+                  "x": 0,
+                  "y": 3
+                },
+                {
+                  "x": 1,
+                  "y": 3
+                },
+                {
+                  "x": 2,
+                  "y": 3
+                },
+                {
+                  "x": 3,
+                  "y": 3
+                },
+                {
+                  "x": 4,
+                  "y": 3
+                },
+                {
+                  "x": 5,
+                  "y": 3
+                },
+                {
+                  "x": 6,
+                  "y": 3
+                },
+                {
+                  "x": 7,
+                  "y": 3
+                },
+                {
+                  "x": 8,
+                  "y": 3
+                },
+                {
+                  "x": 9,
+                  "y": 3
+                },
+                {
+                  "x": 10,
+                  "y": 3
+                },
+                {
+                  "x": 11,
+                  "y": 3
+                },
+                {
+                  "x": 12,
+                  "y": 3
+                },
+                {
+                  "x": 13,
+                  "y": 3
+                },
+                {
+                  "x": 14,
+                  "y": 3
+                },
+                {
+                  "x": 15,
+                  "y": 3
+                },
+                {
+                  "x": 16,
+                  "y": 3
+                },
+                {
+                  "x": 17,
+                  "y": 3
+                },
+                {
+                  "x": 18,
+                  "y": 3
+                },
+                {
+                  "x": 19,
+                  "y": 3
+                },
+                {
+                  "x": 20,
+                  "y": 3
+                },
+                {
+                  "x": 21,
+                  "y": 3
+                },
+                {
+                  "x": 22,
+                  "y": 3
+                },
+                {
+                  "x": 23,
+                  "y": 3
+                },
+                {
+                  "x": 24,
+                  "y": 3
+                },
+                {
+                  "x": 25,
+                  "y": 3
+                },
+                {
+                  "x": 26,
+                  "y": 3
+                },
+                {
+                  "x": 27,
+                  "y": 3
+                },
+                {
+                  "x": 28,
+                  "y": 3
+                },
+                {
+                  "x": 29,
+                  "y": 3
+                },
+                {
+                  "x": 0,
+                  "y": 4
+                },
+                {
+                  "x": 1,
+                  "y": 4
+                },
+                {
+                  "x": 2,
+                  "y": 4
+                },
+                {
+                  "x": 3,
+                  "y": 4
+                },
+                {
+                  "x": 4,
+                  "y": 4
+                },
+                {
+                  "x": 5,
+                  "y": 4
+                },
+                {
+                  "x": 6,
+                  "y": 4
+                },
+                {
+                  "x": 7,
+                  "y": 4
+                },
+                {
+                  "x": 8,
+                  "y": 4
+                },
+                {
+                  "x": 9,
+                  "y": 4
+                },
+                {
+                  "x": 10,
+                  "y": 4
+                },
+                {
+                  "x": 11,
+                  "y": 4
+                },
+                {
+                  "x": 12,
+                  "y": 4
+                },
+                {
+                  "x": 13,
+                  "y": 4
+                },
+                {
+                  "x": 14,
+                  "y": 4
+                },
+                {
+                  "x": 15,
+                  "y": 4
+                },
+                {
+                  "x": 16,
+                  "y": 4
+                },
+                {
+                  "x": 17,
+                  "y": 4
+                },
+                {
+                  "x": 18,
+                  "y": 4
+                },
+                {
+                  "x": 19,
+                  "y": 4
+                },
+                {
+                  "x": 20,
+                  "y": 4
+                },
+                {
+                  "x": 21,
+                  "y": 4
+                },
+                {
+                  "x": 22,
+                  "y": 4
+                },
+                {
+                  "x": 23,
+                  "y": 4
+                },
+                {
+                  "x": 24,
+                  "y": 4
+                },
+                {
+                  "x": 25,
+                  "y": 4
+                },
+                {
+                  "x": 26,
+                  "y": 4
+                },
+                {
+                  "x": 27,
+                  "y": 4
+                },
+                {
+                  "x": 28,
+                  "y": 4
+                },
+                {
+                  "x": 29,
+                  "y": 4
+                },
+                {
+                  "x": 0,
+                  "y": 5
+                },
+                {
+                  "x": 1,
+                  "y": 5
+                },
+                {
+                  "x": 2,
+                  "y": 5
+                },
+                {
+                  "x": 3,
+                  "y": 5
+                },
+                {
+                  "x": 4,
+                  "y": 5
+                },
+                {
+                  "x": 5,
+                  "y": 5
+                },
+                {
+                  "x": 6,
+                  "y": 5
+                },
+                {
+                  "x": 7,
+                  "y": 5
+                },
+                {
+                  "x": 8,
+                  "y": 5
+                },
+                {
+                  "x": 9,
+                  "y": 5
+                },
+                {
+                  "x": 10,
+                  "y": 5
+                },
+                {
+                  "x": 11,
+                  "y": 5
+                },
+                {
+                  "x": 12,
+                  "y": 5
+                },
+                {
+                  "x": 13,
+                  "y": 5
+                },
+                {
+                  "x": 14,
+                  "y": 5
+                },
+                {
+                  "x": 15,
+                  "y": 5
+                },
+                {
+                  "x": 16,
+                  "y": 5
+                },
+                {
+                  "x": 17,
+                  "y": 5
+                },
+                {
+                  "x": 18,
+                  "y": 5
+                },
+                {
+                  "x": 19,
+                  "y": 5
+                },
+                {
+                  "x": 20,
+                  "y": 5
+                },
+                {
+                  "x": 21,
+                  "y": 5
+                },
+                {
+                  "x": 22,
+                  "y": 5
+                },
+                {
+                  "x": 23,
+                  "y": 5
+                },
+                {
+                  "x": 24,
+                  "y": 5
+                },
+                {
+                  "x": 25,
+                  "y": 5
+                },
+                {
+                  "x": 26,
+                  "y": 5
+                },
+                {
+                  "x": 27,
+                  "y": 5
+                },
+                {
+                  "x": 28,
+                  "y": 5
+                },
+                {
+                  "x": 29,
+                  "y": 5
+                },
+                {
+                  "x": 0,
+                  "y": 6
+                },
+                {
+                  "x": 1,
+                  "y": 6
+                },
+                {
+                  "x": 2,
+                  "y": 6
+                },
+                {
+                  "x": 3,
+                  "y": 6
+                },
+                {
+                  "x": 4,
+                  "y": 6
+                },
+                {
+                  "x": 5,
+                  "y": 6
+                },
+                {
+                  "x": 6,
+                  "y": 6
+                },
+                {
+                  "x": 7,
+                  "y": 6
+                },
+                {
+                  "x": 8,
+                  "y": 6
+                },
+                {
+                  "x": 9,
+                  "y": 6
+                },
+                {
+                  "x": 10,
+                  "y": 6
+                },
+                {
+                  "x": 11,
+                  "y": 6
+                },
+                {
+                  "x": 12,
+                  "y": 6
+                },
+                {
+                  "x": 13,
+                  "y": 6
+                },
+                {
+                  "x": 14,
+                  "y": 6
+                },
+                {
+                  "x": 15,
+                  "y": 6
+                },
+                {
+                  "x": 16,
+                  "y": 6
+                },
+                {
+                  "x": 17,
+                  "y": 6
+                },
+                {
+                  "x": 18,
+                  "y": 6
+                },
+                {
+                  "x": 0,
+                  "y": 7
+                },
+                {
+                  "x": 1,
+                  "y": 7
+                },
+                {
+                  "x": 2,
+                  "y": 7
+                },
+                {
+                  "x": 3,
+                  "y": 7
+                },
+                {
+                  "x": 4,
+                  "y": 7
+                },
+                {
+                  "x": 5,
+                  "y": 7
+                },
+                {
+                  "x": 6,
+                  "y": 7
+                },
+                {
+                  "x": 7,
+                  "y": 7
+                },
+                {
+                  "x": 8,
+                  "y": 7
+                },
+                {
+                  "x": 9,
+                  "y": 7
+                },
+                {
+                  "x": 10,
+                  "y": 7
+                },
+                {
+                  "x": 11,
+                  "y": 7
+                },
+                {
+                  "x": 12,
+                  "y": 7
+                },
+                {
+                  "x": 13,
+                  "y": 7
+                },
+                {
+                  "x": 14,
+                  "y": 7
+                },
+                {
+                  "x": 15,
+                  "y": 7
+                },
+                {
+                  "x": 16,
+                  "y": 7
+                },
+                {
+                  "x": 17,
+                  "y": 7
+                },
+                {
+                  "x": 18,
+                  "y": 7
+                },
+                {
+                  "x": 21,
+                  "y": 12
+                },
+                {
+                  "x": 22,
+                  "y": 12
+                },
+                {
+                  "x": 23,
+                  "y": 12
+                },
+                {
+                  "x": 24,
+                  "y": 12
+                },
+                {
+                  "x": 25,
+                  "y": 12
+                },
+                {
+                  "x": 26,
+                  "y": 12
+                },
+                {
+                  "x": 21,
+                  "y": 13
+                },
+                {
+                  "x": 22,
+                  "y": 13
+                },
+                {
+                  "x": 23,
+                  "y": 13
+                },
+                {
+                  "x": 24,
+                  "y": 13
+                },
+                {
+                  "x": 25,
+                  "y": 13
+                },
+                {
+                  "x": 26,
+                  "y": 13
+                },
+                {
+                  "x": 27,
+                  "y": 13
+                },
+                {
+                  "x": 28,
+                  "y": 13
+                },
+                {
+                  "x": 21,
+                  "y": 14
+                },
+                {
+                  "x": 22,
+                  "y": 14
+                },
+                {
+                  "x": 23,
+                  "y": 14
+                },
+                {
+                  "x": 24,
+                  "y": 14
+                },
+                {
+                  "x": 25,
+                  "y": 14
+                },
+                {
+                  "x": 26,
+                  "y": 14
+                },
+                {
+                  "x": 27,
+                  "y": 14
+                },
+                {
+                  "x": 28,
+                  "y": 14
+                },
+                {
+                  "x": 21,
+                  "y": 15
+                },
+                {
+                  "x": 22,
+                  "y": 15
+                },
+                {
+                  "x": 23,
+                  "y": 15
+                },
+                {
+                  "x": 24,
+                  "y": 15
+                },
+                {
+                  "x": 25,
+                  "y": 15
+                },
+                {
+                  "x": 26,
+                  "y": 15
+                },
+                {
+                  "x": 27,
+                  "y": 15
+                },
+                {
+                  "x": 28,
+                  "y": 15
+                },
+                {
+                  "x": 21,
+                  "y": 16
+                },
+                {
+                  "x": 22,
+                  "y": 16
+                },
+                {
+                  "x": 23,
+                  "y": 16
+                },
+                {
+                  "x": 24,
+                  "y": 16
+                },
+                {
+                  "x": 25,
+                  "y": 16
+                },
+                {
+                  "x": 26,
+                  "y": 16
+                }
+              ],
+              "publicShelter": true
+            }
           },
           {
             "id": 19,
@@ -18851,10 +20496,1069 @@
               3
             ],
             "notes": "Abertura a oeste. Rodolpho pode entrar pela água. Esta cópia não transfere o estado do combate. 17A a nordeste, com as crianças junto aos presentes. A sessão Promessas Cumpridas detalha cada convés com a proa ao norte. Esta vista geral comprime o navio e gira a proa para leste. Passagem de entrada ao norte. 17C na margem junto ao navio. A neve cai sobre a piscina e 17C. Abrigo em 17A, na entrada e no interior coberto do navio. Após a abertura, 17D submerge em 1 rodada, 17C em 4 rodadas, 17B e 17A em 1 minuto e todo o salão em 10 minutos. Consulte a área 17 para conduzir a cena.",
-            "surface": "planks"
+            "surface": "planks",
+            "weather": {
+              "snow": true,
+              "sheltered": [
+                {
+                  "x": 0,
+                  "y": 0
+                },
+                {
+                  "x": 1,
+                  "y": 0
+                },
+                {
+                  "x": 2,
+                  "y": 0
+                },
+                {
+                  "x": 3,
+                  "y": 0
+                },
+                {
+                  "x": 4,
+                  "y": 0
+                },
+                {
+                  "x": 5,
+                  "y": 0
+                },
+                {
+                  "x": 6,
+                  "y": 0
+                },
+                {
+                  "x": 7,
+                  "y": 0
+                },
+                {
+                  "x": 8,
+                  "y": 0
+                },
+                {
+                  "x": 9,
+                  "y": 0
+                },
+                {
+                  "x": 10,
+                  "y": 0
+                },
+                {
+                  "x": 11,
+                  "y": 0
+                },
+                {
+                  "x": 12,
+                  "y": 0
+                },
+                {
+                  "x": 13,
+                  "y": 0
+                },
+                {
+                  "x": 14,
+                  "y": 0
+                },
+                {
+                  "x": 15,
+                  "y": 0
+                },
+                {
+                  "x": 16,
+                  "y": 0
+                },
+                {
+                  "x": 17,
+                  "y": 0
+                },
+                {
+                  "x": 18,
+                  "y": 0
+                },
+                {
+                  "x": 19,
+                  "y": 0
+                },
+                {
+                  "x": 20,
+                  "y": 0
+                },
+                {
+                  "x": 21,
+                  "y": 0
+                },
+                {
+                  "x": 22,
+                  "y": 0
+                },
+                {
+                  "x": 23,
+                  "y": 0
+                },
+                {
+                  "x": 24,
+                  "y": 0
+                },
+                {
+                  "x": 25,
+                  "y": 0
+                },
+                {
+                  "x": 26,
+                  "y": 0
+                },
+                {
+                  "x": 27,
+                  "y": 0
+                },
+                {
+                  "x": 28,
+                  "y": 0
+                },
+                {
+                  "x": 29,
+                  "y": 0
+                },
+                {
+                  "x": 0,
+                  "y": 1
+                },
+                {
+                  "x": 1,
+                  "y": 1
+                },
+                {
+                  "x": 2,
+                  "y": 1
+                },
+                {
+                  "x": 3,
+                  "y": 1
+                },
+                {
+                  "x": 4,
+                  "y": 1
+                },
+                {
+                  "x": 5,
+                  "y": 1
+                },
+                {
+                  "x": 6,
+                  "y": 1
+                },
+                {
+                  "x": 7,
+                  "y": 1
+                },
+                {
+                  "x": 8,
+                  "y": 1
+                },
+                {
+                  "x": 9,
+                  "y": 1
+                },
+                {
+                  "x": 10,
+                  "y": 1
+                },
+                {
+                  "x": 11,
+                  "y": 1
+                },
+                {
+                  "x": 12,
+                  "y": 1
+                },
+                {
+                  "x": 13,
+                  "y": 1
+                },
+                {
+                  "x": 14,
+                  "y": 1
+                },
+                {
+                  "x": 15,
+                  "y": 1
+                },
+                {
+                  "x": 16,
+                  "y": 1
+                },
+                {
+                  "x": 17,
+                  "y": 1
+                },
+                {
+                  "x": 18,
+                  "y": 1
+                },
+                {
+                  "x": 19,
+                  "y": 1
+                },
+                {
+                  "x": 20,
+                  "y": 1
+                },
+                {
+                  "x": 21,
+                  "y": 1
+                },
+                {
+                  "x": 22,
+                  "y": 1
+                },
+                {
+                  "x": 23,
+                  "y": 1
+                },
+                {
+                  "x": 24,
+                  "y": 1
+                },
+                {
+                  "x": 25,
+                  "y": 1
+                },
+                {
+                  "x": 26,
+                  "y": 1
+                },
+                {
+                  "x": 27,
+                  "y": 1
+                },
+                {
+                  "x": 28,
+                  "y": 1
+                },
+                {
+                  "x": 29,
+                  "y": 1
+                },
+                {
+                  "x": 0,
+                  "y": 2
+                },
+                {
+                  "x": 1,
+                  "y": 2
+                },
+                {
+                  "x": 2,
+                  "y": 2
+                },
+                {
+                  "x": 3,
+                  "y": 2
+                },
+                {
+                  "x": 4,
+                  "y": 2
+                },
+                {
+                  "x": 5,
+                  "y": 2
+                },
+                {
+                  "x": 6,
+                  "y": 2
+                },
+                {
+                  "x": 7,
+                  "y": 2
+                },
+                {
+                  "x": 8,
+                  "y": 2
+                },
+                {
+                  "x": 9,
+                  "y": 2
+                },
+                {
+                  "x": 10,
+                  "y": 2
+                },
+                {
+                  "x": 11,
+                  "y": 2
+                },
+                {
+                  "x": 12,
+                  "y": 2
+                },
+                {
+                  "x": 13,
+                  "y": 2
+                },
+                {
+                  "x": 14,
+                  "y": 2
+                },
+                {
+                  "x": 15,
+                  "y": 2
+                },
+                {
+                  "x": 16,
+                  "y": 2
+                },
+                {
+                  "x": 17,
+                  "y": 2
+                },
+                {
+                  "x": 18,
+                  "y": 2
+                },
+                {
+                  "x": 19,
+                  "y": 2
+                },
+                {
+                  "x": 20,
+                  "y": 2
+                },
+                {
+                  "x": 21,
+                  "y": 2
+                },
+                {
+                  "x": 22,
+                  "y": 2
+                },
+                {
+                  "x": 23,
+                  "y": 2
+                },
+                {
+                  "x": 24,
+                  "y": 2
+                },
+                {
+                  "x": 25,
+                  "y": 2
+                },
+                {
+                  "x": 26,
+                  "y": 2
+                },
+                {
+                  "x": 27,
+                  "y": 2
+                },
+                {
+                  "x": 28,
+                  "y": 2
+                },
+                {
+                  "x": 29,
+                  "y": 2
+                },
+                {
+                  "x": 0,
+                  "y": 3
+                },
+                {
+                  "x": 1,
+                  "y": 3
+                },
+                {
+                  "x": 2,
+                  "y": 3
+                },
+                {
+                  "x": 3,
+                  "y": 3
+                },
+                {
+                  "x": 4,
+                  "y": 3
+                },
+                {
+                  "x": 5,
+                  "y": 3
+                },
+                {
+                  "x": 6,
+                  "y": 3
+                },
+                {
+                  "x": 7,
+                  "y": 3
+                },
+                {
+                  "x": 8,
+                  "y": 3
+                },
+                {
+                  "x": 9,
+                  "y": 3
+                },
+                {
+                  "x": 10,
+                  "y": 3
+                },
+                {
+                  "x": 11,
+                  "y": 3
+                },
+                {
+                  "x": 12,
+                  "y": 3
+                },
+                {
+                  "x": 13,
+                  "y": 3
+                },
+                {
+                  "x": 14,
+                  "y": 3
+                },
+                {
+                  "x": 15,
+                  "y": 3
+                },
+                {
+                  "x": 16,
+                  "y": 3
+                },
+                {
+                  "x": 17,
+                  "y": 3
+                },
+                {
+                  "x": 18,
+                  "y": 3
+                },
+                {
+                  "x": 19,
+                  "y": 3
+                },
+                {
+                  "x": 20,
+                  "y": 3
+                },
+                {
+                  "x": 21,
+                  "y": 3
+                },
+                {
+                  "x": 22,
+                  "y": 3
+                },
+                {
+                  "x": 23,
+                  "y": 3
+                },
+                {
+                  "x": 24,
+                  "y": 3
+                },
+                {
+                  "x": 25,
+                  "y": 3
+                },
+                {
+                  "x": 26,
+                  "y": 3
+                },
+                {
+                  "x": 27,
+                  "y": 3
+                },
+                {
+                  "x": 28,
+                  "y": 3
+                },
+                {
+                  "x": 29,
+                  "y": 3
+                },
+                {
+                  "x": 0,
+                  "y": 4
+                },
+                {
+                  "x": 1,
+                  "y": 4
+                },
+                {
+                  "x": 2,
+                  "y": 4
+                },
+                {
+                  "x": 3,
+                  "y": 4
+                },
+                {
+                  "x": 4,
+                  "y": 4
+                },
+                {
+                  "x": 5,
+                  "y": 4
+                },
+                {
+                  "x": 6,
+                  "y": 4
+                },
+                {
+                  "x": 7,
+                  "y": 4
+                },
+                {
+                  "x": 8,
+                  "y": 4
+                },
+                {
+                  "x": 9,
+                  "y": 4
+                },
+                {
+                  "x": 10,
+                  "y": 4
+                },
+                {
+                  "x": 11,
+                  "y": 4
+                },
+                {
+                  "x": 12,
+                  "y": 4
+                },
+                {
+                  "x": 13,
+                  "y": 4
+                },
+                {
+                  "x": 14,
+                  "y": 4
+                },
+                {
+                  "x": 15,
+                  "y": 4
+                },
+                {
+                  "x": 16,
+                  "y": 4
+                },
+                {
+                  "x": 17,
+                  "y": 4
+                },
+                {
+                  "x": 18,
+                  "y": 4
+                },
+                {
+                  "x": 19,
+                  "y": 4
+                },
+                {
+                  "x": 20,
+                  "y": 4
+                },
+                {
+                  "x": 21,
+                  "y": 4
+                },
+                {
+                  "x": 22,
+                  "y": 4
+                },
+                {
+                  "x": 23,
+                  "y": 4
+                },
+                {
+                  "x": 24,
+                  "y": 4
+                },
+                {
+                  "x": 25,
+                  "y": 4
+                },
+                {
+                  "x": 26,
+                  "y": 4
+                },
+                {
+                  "x": 27,
+                  "y": 4
+                },
+                {
+                  "x": 28,
+                  "y": 4
+                },
+                {
+                  "x": 29,
+                  "y": 4
+                },
+                {
+                  "x": 0,
+                  "y": 5
+                },
+                {
+                  "x": 1,
+                  "y": 5
+                },
+                {
+                  "x": 2,
+                  "y": 5
+                },
+                {
+                  "x": 3,
+                  "y": 5
+                },
+                {
+                  "x": 4,
+                  "y": 5
+                },
+                {
+                  "x": 5,
+                  "y": 5
+                },
+                {
+                  "x": 6,
+                  "y": 5
+                },
+                {
+                  "x": 7,
+                  "y": 5
+                },
+                {
+                  "x": 8,
+                  "y": 5
+                },
+                {
+                  "x": 9,
+                  "y": 5
+                },
+                {
+                  "x": 10,
+                  "y": 5
+                },
+                {
+                  "x": 11,
+                  "y": 5
+                },
+                {
+                  "x": 12,
+                  "y": 5
+                },
+                {
+                  "x": 13,
+                  "y": 5
+                },
+                {
+                  "x": 14,
+                  "y": 5
+                },
+                {
+                  "x": 15,
+                  "y": 5
+                },
+                {
+                  "x": 16,
+                  "y": 5
+                },
+                {
+                  "x": 17,
+                  "y": 5
+                },
+                {
+                  "x": 18,
+                  "y": 5
+                },
+                {
+                  "x": 19,
+                  "y": 5
+                },
+                {
+                  "x": 20,
+                  "y": 5
+                },
+                {
+                  "x": 21,
+                  "y": 5
+                },
+                {
+                  "x": 22,
+                  "y": 5
+                },
+                {
+                  "x": 23,
+                  "y": 5
+                },
+                {
+                  "x": 24,
+                  "y": 5
+                },
+                {
+                  "x": 25,
+                  "y": 5
+                },
+                {
+                  "x": 26,
+                  "y": 5
+                },
+                {
+                  "x": 27,
+                  "y": 5
+                },
+                {
+                  "x": 28,
+                  "y": 5
+                },
+                {
+                  "x": 29,
+                  "y": 5
+                },
+                {
+                  "x": 0,
+                  "y": 6
+                },
+                {
+                  "x": 1,
+                  "y": 6
+                },
+                {
+                  "x": 2,
+                  "y": 6
+                },
+                {
+                  "x": 3,
+                  "y": 6
+                },
+                {
+                  "x": 4,
+                  "y": 6
+                },
+                {
+                  "x": 5,
+                  "y": 6
+                },
+                {
+                  "x": 6,
+                  "y": 6
+                },
+                {
+                  "x": 7,
+                  "y": 6
+                },
+                {
+                  "x": 8,
+                  "y": 6
+                },
+                {
+                  "x": 9,
+                  "y": 6
+                },
+                {
+                  "x": 10,
+                  "y": 6
+                },
+                {
+                  "x": 11,
+                  "y": 6
+                },
+                {
+                  "x": 12,
+                  "y": 6
+                },
+                {
+                  "x": 13,
+                  "y": 6
+                },
+                {
+                  "x": 14,
+                  "y": 6
+                },
+                {
+                  "x": 15,
+                  "y": 6
+                },
+                {
+                  "x": 16,
+                  "y": 6
+                },
+                {
+                  "x": 17,
+                  "y": 6
+                },
+                {
+                  "x": 18,
+                  "y": 6
+                },
+                {
+                  "x": 0,
+                  "y": 7
+                },
+                {
+                  "x": 1,
+                  "y": 7
+                },
+                {
+                  "x": 2,
+                  "y": 7
+                },
+                {
+                  "x": 3,
+                  "y": 7
+                },
+                {
+                  "x": 4,
+                  "y": 7
+                },
+                {
+                  "x": 5,
+                  "y": 7
+                },
+                {
+                  "x": 6,
+                  "y": 7
+                },
+                {
+                  "x": 7,
+                  "y": 7
+                },
+                {
+                  "x": 8,
+                  "y": 7
+                },
+                {
+                  "x": 9,
+                  "y": 7
+                },
+                {
+                  "x": 10,
+                  "y": 7
+                },
+                {
+                  "x": 11,
+                  "y": 7
+                },
+                {
+                  "x": 12,
+                  "y": 7
+                },
+                {
+                  "x": 13,
+                  "y": 7
+                },
+                {
+                  "x": 14,
+                  "y": 7
+                },
+                {
+                  "x": 15,
+                  "y": 7
+                },
+                {
+                  "x": 16,
+                  "y": 7
+                },
+                {
+                  "x": 17,
+                  "y": 7
+                },
+                {
+                  "x": 18,
+                  "y": 7
+                },
+                {
+                  "x": 21,
+                  "y": 12
+                },
+                {
+                  "x": 22,
+                  "y": 12
+                },
+                {
+                  "x": 23,
+                  "y": 12
+                },
+                {
+                  "x": 24,
+                  "y": 12
+                },
+                {
+                  "x": 25,
+                  "y": 12
+                },
+                {
+                  "x": 26,
+                  "y": 12
+                },
+                {
+                  "x": 21,
+                  "y": 13
+                },
+                {
+                  "x": 22,
+                  "y": 13
+                },
+                {
+                  "x": 23,
+                  "y": 13
+                },
+                {
+                  "x": 24,
+                  "y": 13
+                },
+                {
+                  "x": 25,
+                  "y": 13
+                },
+                {
+                  "x": 26,
+                  "y": 13
+                },
+                {
+                  "x": 27,
+                  "y": 13
+                },
+                {
+                  "x": 28,
+                  "y": 13
+                },
+                {
+                  "x": 21,
+                  "y": 14
+                },
+                {
+                  "x": 22,
+                  "y": 14
+                },
+                {
+                  "x": 23,
+                  "y": 14
+                },
+                {
+                  "x": 24,
+                  "y": 14
+                },
+                {
+                  "x": 25,
+                  "y": 14
+                },
+                {
+                  "x": 26,
+                  "y": 14
+                },
+                {
+                  "x": 27,
+                  "y": 14
+                },
+                {
+                  "x": 28,
+                  "y": 14
+                },
+                {
+                  "x": 21,
+                  "y": 15
+                },
+                {
+                  "x": 22,
+                  "y": 15
+                },
+                {
+                  "x": 23,
+                  "y": 15
+                },
+                {
+                  "x": 24,
+                  "y": 15
+                },
+                {
+                  "x": 25,
+                  "y": 15
+                },
+                {
+                  "x": 26,
+                  "y": 15
+                },
+                {
+                  "x": 27,
+                  "y": 15
+                },
+                {
+                  "x": 28,
+                  "y": 15
+                },
+                {
+                  "x": 21,
+                  "y": 16
+                },
+                {
+                  "x": 22,
+                  "y": 16
+                },
+                {
+                  "x": 23,
+                  "y": 16
+                },
+                {
+                  "x": 24,
+                  "y": 16
+                },
+                {
+                  "x": 25,
+                  "y": 16
+                },
+                {
+                  "x": 26,
+                  "y": 16
+                }
+              ],
+              "publicShelter": true
+            }
           }
         ],
-        "clocks": [],
+        "clocks": [
+          {
+            "id": 1,
+            "name": "Plano do Titio · 1",
+            "segments": 6,
+            "filled": 0,
+            "description": "Marque um segmento por Cena de exploração. Pare se o grupo impedir o plano do Titio.",
+            "consequence": "",
+            "public": false
+          },
+          {
+            "id": 2,
+            "name": "Plano do Titio · 2",
+            "segments": 6,
+            "filled": 0,
+            "description": "Marque um segmento por Cena de exploração. Pare se o grupo impedir o plano do Titio.",
+            "consequence": "",
+            "public": false
+          },
+          {
+            "id": 3,
+            "name": "Plano do Titio · 3",
+            "segments": 6,
+            "filled": 0,
+            "description": "Marque um segmento por Cena de exploração. Pare se o grupo impedir o plano do Titio.",
+            "consequence": "",
+            "public": false
+          },
+          {
+            "id": 4,
+            "name": "Plano do Titio · 4",
+            "segments": 6,
+            "filled": 0,
+            "description": "Marque um segmento por Cena de exploração. Pare se o grupo impedir o plano do Titio.",
+            "consequence": "",
+            "public": false
+          }
+        ],
         "time": {
           "round": 0,
           "scene": 0,
@@ -18864,9 +21568,9 @@
       {
         "id": 2,
         "name": "Enseada de Delfim · Variações de inverno",
-        "notes": "Cenários opcionais sem encontros adicionais. Adicione os participantes da mesa.",
+        "notes": "Docas, mercado, duas tavernas, igreja e travessia. Para falar com Rixa, abra o Marinheiro Salgado. Para encontrar Henrique, abra Beijo da Donzela. Use a Baía das Geleiras na sessão Ilha do Farol para o desembarque.",
         "activeEncounter": 1,
-        "nextEncounterId": 7,
+        "nextEncounterId": 10,
         "encounters": [
           {
             "id": 1,
@@ -24417,6 +27121,3276 @@
             "heroIds": [],
             "notes": "",
             "surface": "wood"
+          },
+          {
+            "id": 7,
+            "name": "Marinheiro Salgado",
+            "columns": 19,
+            "rows": 15,
+            "time": {
+              "round": 0,
+              "scene": 0,
+              "shift": 0
+            },
+            "enemies": [],
+            "tokens": [
+              {
+                "id": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 0,
+                "y": 0,
+                "width": 19,
+                "height": 1,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 2,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 0,
+                "y": 14,
+                "width": 19,
+                "height": 1,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 3,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 0,
+                "y": 1,
+                "width": 1,
+                "height": 6,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 4,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 0,
+                "y": 10,
+                "width": 1,
+                "height": 4,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 5,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 18,
+                "y": 1,
+                "width": 1,
+                "height": 13,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 6,
+                "kind": "object",
+                "symbol": "door",
+                "name": "",
+                "color": "ink",
+                "mapRole": "opening",
+                "door": "open",
+                "doorway": "timber",
+                "x": 0,
+                "y": 7,
+                "width": 1,
+                "height": 3,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 7,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 12,
+                "y": 1,
+                "width": 6,
+                "height": 3,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "counter",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 8,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "counter",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 9,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "counter",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 10,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "counter",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 2,
+                "x": 6,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 11,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 9,
+                "y": 4,
+                "mirrored": false,
+                "id": 12,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 11,
+                "y": 4,
+                "mirrored": false,
+                "id": 13,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "cabinet",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 14,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 15,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 16,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bookshelf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 16,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 17,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "fireplace",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 18,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 2,
+                "x": 15,
+                "y": 7,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 19,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 15,
+                "y": 6,
+                "mirrored": false,
+                "id": 20,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 15,
+                "y": 9,
+                "mirrored": false,
+                "id": 21,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 3,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 22,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 10,
+                "mirrored": false,
+                "id": 23,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 10,
+                "mirrored": false,
+                "id": 24,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 15,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 25,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 12,
+                "mirrored": false,
+                "id": 26,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 17,
+                "y": 12,
+                "mirrored": false,
+                "id": 27,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 15,
+                "y": 13,
+                "mirrored": false,
+                "id": 28,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 2,
+                "x": 11,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 29,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 11,
+                "y": 10,
+                "mirrored": false,
+                "id": 30,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 11,
+                "y": 13,
+                "mirrored": false,
+                "id": 31,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 32,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "terrain": "wall",
+                "color": "steel",
+                "x": 5,
+                "y": 12,
+                "width": 1,
+                "height": 2,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "crate",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 17,
+                "y": 13,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 33,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 2,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 34,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 11,
+                "mirrored": false,
+                "id": 35,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 4,
+                "y": 11,
+                "mirrored": false,
+                "id": 36,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 7,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 37,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 6,
+                "y": 11,
+                "mirrored": false,
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 9,
+                "y": 11,
+                "mirrored": false,
+                "id": 39,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "table",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 2,
+                "x": 13,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 13,
+                "y": 9,
+                "mirrored": false,
+                "id": 41,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "chair",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 13,
+                "y": 12,
+                "mirrored": false,
+                "id": 42,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "coatStand",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 17,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 43,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "fishTub",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 4,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 44,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "catch",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 45,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "creel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 46,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "coil",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 3,
+                "mirrored": false,
+                "id": 47,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "ropeway",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 3,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 48,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pierLamp",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 6,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 49,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "puddle",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "terrain": "difficult",
+                "x": 2,
+                "y": 6,
+                "mirrored": false,
+                "id": 50,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "coatStand",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 51,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "barrel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 11,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 52,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "firewood",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 53,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "ledger",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 12,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 54,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "flour",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 55,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "screen",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 16,
+                "y": 9,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 56,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "letters",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 16,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 57,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "openTrunk",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 17,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 58,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "creel",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 1,
+                "y": 13,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 59,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "trolley",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 2,
+                "y": 13,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 60,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 61,
+                "heroId": 1,
+                "x": 1,
+                "y": 7,
+                "name": "Bran",
+                "kind": "hero",
+                "facing": "east",
+                "color": "steel",
+                "symbol": "shield"
+              },
+              {
+                "id": 62,
+                "heroId": 2,
+                "x": 2,
+                "y": 8,
+                "name": "Fia",
+                "kind": "hero",
+                "facing": "east",
+                "color": "indigo",
+                "symbol": "shield"
+              },
+              {
+                "id": 63,
+                "heroId": 3,
+                "x": 1,
+                "y": 9,
+                "name": "Nim",
+                "kind": "hero",
+                "facing": "east",
+                "color": "olive",
+                "symbol": "horseshoe"
+              }
+            ],
+            "heroIds": [
+              1,
+              2,
+              3
+            ],
+            "notes": "Taverna dos pescadores de Rixa. As docas ficam a oeste. A mesa junto ao biombo serve para conversas reservadas. No Beijo da Donzela, Henrique Bonitão teme pela própria vida.",
+            "surface": "wood"
+          },
+          {
+            "id": 8,
+            "name": "Igreja de Delfim",
+            "columns": 22,
+            "rows": 17,
+            "time": {
+              "round": 0,
+              "scene": 0,
+              "shift": 0
+            },
+            "enemies": [],
+            "tokens": [
+              {
+                "x": 0,
+                "y": 0,
+                "width": 22,
+                "height": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 1,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 0,
+                "y": 16,
+                "width": 9,
+                "height": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 2,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 9,
+                "y": 16,
+                "width": 3,
+                "height": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "door",
+                "color": "ink",
+                "doorway": "arch",
+                "mapRole": "opening",
+                "door": "open",
+                "id": 3,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 12,
+                "y": 16,
+                "width": 10,
+                "height": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 4,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 0,
+                "y": 1,
+                "width": 1,
+                "height": 15,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 5,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 21,
+                "y": 1,
+                "width": 1,
+                "height": 7,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 6,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 21,
+                "y": 8,
+                "width": 1,
+                "height": 3,
+                "kind": "object",
+                "name": "",
+                "symbol": "door",
+                "color": "ink",
+                "doorway": "arch",
+                "mapRole": "opening",
+                "door": "open",
+                "id": 7,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 21,
+                "y": 11,
+                "width": 1,
+                "height": 5,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 8,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 15,
+                "y": 1,
+                "width": 1,
+                "height": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 9,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 15,
+                "y": 2,
+                "width": 1,
+                "height": 2,
+                "kind": "object",
+                "name": "",
+                "symbol": "door",
+                "color": "ink",
+                "doorway": "arch",
+                "mapRole": "opening",
+                "door": "open",
+                "id": 10,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 15,
+                "y": 4,
+                "width": 1,
+                "height": 3,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 11,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "x": 16,
+                "y": 6,
+                "width": 5,
+                "height": 1,
+                "kind": "object",
+                "name": "",
+                "symbol": "wall",
+                "color": "steel",
+                "terrain": "wall",
+                "id": 12,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "cabinet",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 16,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 13,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "lectern",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 20,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 14,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "broken",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 15,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pillar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 7,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 16,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "broken",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 7,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 17,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pillar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 18,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pillar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 19,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "statue",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 2,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 20,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 2,
+                "y": 13,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 21,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "statue",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 18,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 22,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 18,
+                "y": 13,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 23,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pillar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 7,
+                "y": 2,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 24,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pillar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 7,
+                "y": 15,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 25,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pillar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 12,
+                "y": 2,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 26,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pillar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 12,
+                "y": 15,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 27,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "lectern",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 12,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 28,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "statue",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 10,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 29,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "altar",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 9,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 30,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 7,
+                "y": 6,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 31,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 11,
+                "y": 6,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 32,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 7,
+                "y": 9,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 33,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 11,
+                "y": 9,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 34,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 7,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 35,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bench",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 11,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 36,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pennant",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 8,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 37,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pennant",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 11,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 9,
+                "y": 5,
+                "width": 2,
+                "height": 11,
+                "id": 39,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 40,
+                "heroId": 1,
+                "x": 9,
+                "y": 15,
+                "name": "Bran",
+                "kind": "hero",
+                "facing": "east",
+                "color": "steel",
+                "symbol": "shield"
+              },
+              {
+                "id": 41,
+                "heroId": 2,
+                "x": 10,
+                "y": 14,
+                "name": "Fia",
+                "kind": "hero",
+                "facing": "east",
+                "color": "indigo",
+                "symbol": "shield"
+              },
+              {
+                "id": 42,
+                "heroId": 3,
+                "x": 11,
+                "y": 15,
+                "name": "Nim",
+                "kind": "hero",
+                "facing": "east",
+                "color": "olive",
+                "symbol": "horseshoe"
+              }
+            ],
+            "heroIds": [
+              1,
+              2,
+              3
+            ],
+            "notes": "O sino de prata desapareceu no naufrágio. A igreja oferece 30 ouros por sua recuperação. Na ilha, procure na Marcenaria (6).",
+            "surface": "stone"
+          },
+          {
+            "id": 9,
+            "name": "Enseada de Delfim · Cais e travessia",
+            "columns": 28,
+            "rows": 21,
+            "time": {
+              "round": 0,
+              "scene": 0,
+              "shift": 0
+            },
+            "enemies": [],
+            "tokens": [
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 4,
+                "y": 4,
+                "width": 8,
+                "height": 1,
+                "id": 1,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pierLamp",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 2,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bollard",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 3,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 4,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 4,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 5,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 6,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 7,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 4,
+                "y": 7,
+                "width": 8,
+                "height": 1,
+                "id": 8,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pierLamp",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 7,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 9,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bollard",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 10,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 4,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 11,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 12,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 13,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 14,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "planks",
+                "x": 4,
+                "y": 10,
+                "width": 8,
+                "height": 1,
+                "id": 15,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "pierLamp",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 16,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bollard",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 17,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 4,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 18,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 19,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 20,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "wharf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 21,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "skiff",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 0,
+                "y": 5,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 22,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "skiff",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 4,
+                "y": 12,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 23,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "floes",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 2,
+                "x": 1,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 24,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "floes",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 2,
+                "x": 7,
+                "y": 1,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 25,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "ice-shelf",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 14,
+                "y": 2,
+                "mirrored": false,
+                "terrain": "water",
+                "id": 26,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "warehouse",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 12,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 27,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "lodge",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 16,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 28,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bakery",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 20,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 29,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "lodge",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 24,
+                "y": 6,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 30,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "catch",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 12,
+                "y": 7,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 31,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "fishTub",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 13,
+                "y": 7,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 32,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "cargo",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 12,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 33,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "trolley",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 12,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 34,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "streetlamp",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 14,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 35,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "streetlamp",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 21,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 36,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "well",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 17,
+                "y": 10,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 37,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-stall",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 20,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 38,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-stall",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 15,
+                "y": 8,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 39,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-stall",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 20,
+                "y": 13,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 40,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "warehouse",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 24,
+                "y": 11,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 41,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "lodge",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 22,
+                "y": 15,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 42,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bakery",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 3,
+                "height": 2,
+                "x": 14,
+                "y": 15,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 43,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 13,
+                "y": 3,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 44,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 23,
+                "y": 4,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 45,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 25,
+                "y": 9,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 46,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 26,
+                "y": 15,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 47,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 24,
+                "y": 18,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 48,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 15,
+                "y": 18,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 49,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 7,
+                "y": 15,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 50,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 3,
+                "y": 17,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 51,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "snow-pine",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 1,
+                "height": 1,
+                "x": 5,
+                "y": 18,
+                "mirrored": false,
+                "terrain": "wall",
+                "mapRole": "obstacle",
+                "id": 52,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 15,
+                "y": 6,
+                "mirrored": false,
+                "id": 53,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 24,
+                "y": 13,
+                "mirrored": false,
+                "id": 54,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 25,
+                "y": 19,
+                "mirrored": false,
+                "id": 55,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 12,
+                "y": 17,
+                "mirrored": false,
+                "id": 56,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "drift",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 6,
+                "y": 16,
+                "mirrored": false,
+                "id": 57,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bridge",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 13,
+                "mirrored": false,
+                "id": 58,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bridge",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 13,
+                "mirrored": false,
+                "id": 59,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bridge",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 8,
+                "y": 17,
+                "mirrored": false,
+                "id": 60,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "scenery": "bridge",
+                "name": "",
+                "kind": "object",
+                "color": "ink",
+                "symbol": "box",
+                "width": 2,
+                "height": 1,
+                "x": 10,
+                "y": 17,
+                "mirrored": false,
+                "id": 61,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 8,
+                "y": 12,
+                "width": 3,
+                "height": 1,
+                "id": 62,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 8,
+                "y": 14,
+                "width": 3,
+                "height": 3,
+                "id": 63,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "water",
+                "terrain": "water",
+                "x": 8,
+                "y": 18,
+                "width": 3,
+                "height": 3,
+                "id": 64,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 0,
+                "y": 0,
+                "width": 28,
+                "height": 1,
+                "id": 65,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 0,
+                "y": 1,
+                "width": 1,
+                "height": 4,
+                "id": 66,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 3,
+                "y": 1,
+                "width": 4,
+                "height": 3,
+                "id": 67,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 9,
+                "y": 1,
+                "width": 19,
+                "height": 1,
+                "id": 68,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 9,
+                "y": 2,
+                "width": 5,
+                "height": 1,
+                "id": 69,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 16,
+                "y": 2,
+                "width": 12,
+                "height": 1,
+                "id": 70,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 1,
+                "y": 3,
+                "width": 2,
+                "height": 2,
+                "id": 71,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 7,
+                "y": 3,
+                "width": 4,
+                "height": 1,
+                "id": 72,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 3,
+                "y": 6,
+                "width": 8,
+                "height": 1,
+                "id": 73,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 0,
+                "y": 7,
+                "width": 3,
+                "height": 7,
+                "id": 74,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 3,
+                "y": 9,
+                "width": 8,
+                "height": 1,
+                "id": 75,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 3,
+                "y": 12,
+                "width": 1,
+                "height": 2,
+                "id": 76,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "waves",
+                "color": "blue",
+                "surface": "sea",
+                "terrain": "water",
+                "x": 7,
+                "y": 12,
+                "width": 1,
+                "height": 2,
+                "id": 77,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 18,
+                "y": 6,
+                "width": 1,
+                "height": 4,
+                "id": 78,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 11,
+                "y": 9,
+                "width": 7,
+                "height": 1,
+                "id": 79,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 19,
+                "y": 9,
+                "width": 6,
+                "height": 1,
+                "id": 80,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 18,
+                "y": 11,
+                "width": 1,
+                "height": 10,
+                "id": 81,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 11,
+                "y": 12,
+                "width": 7,
+                "height": 1,
+                "id": 82,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 19,
+                "y": 12,
+                "width": 5,
+                "height": 1,
+                "id": 83,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "kind": "object",
+                "name": "",
+                "symbol": "box",
+                "color": "blue",
+                "surface": "cobblestone",
+                "x": 27,
+                "y": 12,
+                "width": 1,
+                "height": 1,
+                "id": 84,
+                "publication": {
+                  "visible": true
+                }
+              },
+              {
+                "id": 85,
+                "heroId": 1,
+                "x": 17,
+                "y": 18,
+                "name": "Bran",
+                "kind": "hero",
+                "facing": "east",
+                "color": "steel",
+                "symbol": "shield"
+              },
+              {
+                "id": 86,
+                "heroId": 2,
+                "x": 18,
+                "y": 17,
+                "name": "Fia",
+                "kind": "hero",
+                "facing": "east",
+                "color": "indigo",
+                "symbol": "shield"
+              },
+              {
+                "id": 87,
+                "heroId": 3,
+                "x": 19,
+                "y": 18,
+                "name": "Nim",
+                "kind": "hero",
+                "facing": "east",
+                "color": "olive",
+                "symbol": "horseshoe"
+              }
+            ],
+            "heroIds": [
+              1,
+              2,
+              3
+            ],
+            "notes": "As três docas ficam a noroeste. O Marinheiro Salgado fica junto aos armazéns, o Beijo da Donzela a leste da praça. O rio corre ao sul. Viagem de barco até a ilha do farol em 30 minutos. Use Barco de pesca para a travessia e Baía das Geleiras para o desembarque.",
+            "surface": "snow",
+            "weather": {
+              "fog": true
+            }
           }
         ],
         "clocks": [],
@@ -24431,7 +30405,7 @@
         "name": "Promessas Cumpridas · 17A–D",
         "notes": "Planos dos conveses na orientação das pp. 9 e 20–21. A tripulação e o Titio começam no salão. Transfira apenas quem embarcar. A inundação é conduzida pelo mestre.",
         "activeEncounter": 1,
-        "nextEncounterId": 6,
+        "nextEncounterId": 5,
         "encounters": [
           {
             "id": 1,
@@ -28221,6 +34195,8 @@
         },
         "conditions": [],
         "combat": {
+          "might": 7,
+          "studiedDice": 0,
           "spellBonus": 0,
           "instrument": false,
           "handsReady": true,
@@ -28252,6 +34228,7 @@
               "range": 5,
               "difficulty": 6,
               "relic": false,
+              "cleave": true,
               "ranged": false,
               "damage": "d10",
               "crit": 19,
@@ -28381,6 +34358,8 @@
         },
         "conditions": [],
         "combat": {
+          "might": 3,
+          "studiedDice": 0,
           "castMax": 3,
           "spellBonus": 0,
           "instrument": false,
@@ -28468,6 +34447,7 @@
               "range": 5,
               "difficulty": 12,
               "relic": false,
+              "grapple": true,
               "ranged": false,
               "damage": "1",
               "crit": 20,
@@ -28595,6 +34575,8 @@
         },
         "conditions": [],
         "combat": {
+          "might": 4,
+          "studiedDice": 0,
           "spellBonus": 0,
           "instrument": false,
           "handsReady": true,

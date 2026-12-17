@@ -5,7 +5,7 @@ import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmTerrainAt } from '@vagabond/domain/gm-movement'
 import { gmCreatureFootprint, gmFitFootprint } from '@vagabond/domain/gm-size'
-import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
+import { gmInitialMovement, gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { leagueCombatTerrain } from './enemy-antimagic'
 
@@ -20,7 +20,7 @@ export function placeLeagueEnemy(board: GmEncounter, origin: GmToken, profileId:
   const fitted = gmFitFootprint(board, { x: 0, y: 0 }, gmCreatureFootprint(enemy) ?? { width: 1, height: 1 })
   if (!fitted) return
   const token: GmToken = { ...fitted, id: nextGmId(board.tokens), enemyId: enemy.id, name: enemy.name,
-    kind: 'enemy', color: enemy.color ?? 'red', symbol: enemy.symbol ?? 'skull' }
+    kind: 'enemy', movementMode: gmInitialMovement(enemy), color: enemy.color ?? 'red', symbol: enemy.symbol ?? 'skull' }
   const nearest = nearestLeagueEnemyMarker(board, origin, token)
   return nearest && { enemy, encounter: { ...roster, tokens: [...board.tokens, nearest] } }
 }

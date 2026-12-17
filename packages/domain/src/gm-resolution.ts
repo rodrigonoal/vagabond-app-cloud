@@ -7,7 +7,7 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import type { GmSave, GmTacticalAction } from './gm-action-range'
 import { gmImmobile } from './gm-movement'
 import { gmAddTimedCondition, gmCountdownFace } from './gm-tactical-events'
-import { gmFlankers } from './gm-size'
+import { gmFlankers, gmTokenSize } from './gm-size'
 import { gmDruidDamageDefense, gmDruidDamageTypes, gmDruidProfile, gmFormHero, gmHeroForm } from './gm-druid'
 import type { GmDruidDamageType } from './gm-druid'
 import { gmLimits, patchGmEncounter, patchGmEnemy } from './gm-table'
@@ -32,6 +32,7 @@ export type GmResolutionRecipient = GmResolutionTarget & { participant?: GmHero 
 
 const englishConditions = Object.entries(statusRules).map(([id, value]) => [id as GmCondition, value.en.name] as const)
 const statusNames = new Map(englishConditions.map(([id, name]) => [name.toLowerCase(), id]))
+statusNames.set('fatigue','fatigued')
 const saveId = (name?: string): GmSave | undefined =>
   name === 'endure' ? 'fortitude' : name === 'reflex' ? 'reflex' : name === 'will' ? 'will' : undefined
 
@@ -41,7 +42,7 @@ export function gmActionConsequences(action?: GmTacticalAction) {
   const damageSuffix = damage ? procedure.slice(damage[0].length) : ''
   const printedType = gmDruidDamageTypes.find((type) => new RegExp(`^${type}\\b`, 'i').test(damageSuffix))
   const dealsHp = !!damage && !/^(?:Fatigue|(?:extra )?Luck|Mana)\b/i.test(damageSuffix)
-  const damageType: GmDruidDamageType | undefined = printedType ?? (dealsHp && action
+  const damageType: GmDruidDamageType | undefined = action?.names[1]==='Choque' ? 'shock' : action?.names[1]==='Bola de gelo' ? 'cold' : printedType ?? (dealsHp && action
     ? gmAttackDamageType(action.names) ?? (action.kind === 'cast' ? 'magic' : undefined) : undefined)
   const sides = quickDiceFaces.find((sides) => sides !== 20 && sides !== 66 && sides === Number(damage?.[3]))
   const count = Number(damage?.[2] || 1)
@@ -52,14 +53,15 @@ export function gmActionConsequences(action?: GmTacticalAction) {
   const explicit = !secondSave && action?.save ? procedure : secondSave && secondSave.index !== undefined ? procedure.slice(secondSave.index) : ''
   // Only short, unambiguous clauses can prefill a condition. Other effects are shown as printed.
   const conditionClause = /^(?:\S+ damage and\s+|(?:\d+\s*\([^)]*\))\s+and\s+|pass \[?(?:Endure|Reflex|Will)\]? or (?:become |be )?)?([A-Z][a-z]+)(?:\s*\((Cd\d+)\b[^)]*\))?[.!]?\s*$/i.exec(explicit)
-  const condition = conditionClause && statusNames.get(conditionClause[1].toLowerCase()) || undefined
+  const explosion = action?.names[1]==='Boom' && /Sickened \(Cd4 damage\)/.test(procedure)
+  const condition = explosion ? 'sickened' as const : conditionClause && statusNames.get(conditionClause[1].toLowerCase()) || undefined
   const half = /\bhalf (?:damage )?on (?:a )?pass\b/i.test(procedure)
   const avoidOnCrit = /\b(?:not|no damage on) a Crit\b/i.test(procedure)
   const recharge = /\bCd(\d+)\b/i.exec(action?.recharge ?? '')
   const timing = /\bCd\d+\s*(days?|hours?|minutes?|shifts?|scenes?)\b/i.exec(explicit)?.[1]?.toLowerCase().replace(/s$/, '')
   const durationUnit: GmEffectTiming = timing === 'day' || timing === 'hour' || timing === 'minute' || timing === 'shift' || timing === 'scene' ? timing : 'round'
   return { dealsHp, average: dealsHp ? Number(damage![1]) + (action?.attackBonus ?? 0) : undefined, pool, damageDice: dealsHp ? count : 0, damageType, half, avoidOnCrit,
-    secondary: saveId(secondSave?.[1].toLowerCase()), condition, duration: gmCountdownFace(conditionClause?.[2]),
+    secondary: saveId(secondSave?.[1].toLowerCase()), condition, duration: gmCountdownFace(explosion ? 'Cd4' : conditionClause?.[2]),
     timing: durationUnit,
     recharge: action?.recharge ? gmCountdownFace(recharge?.[0]) ?? null : undefined }
 }
@@ -141,11 +143,30 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
     : draft.roll === undefined || draft.defense === 'manual' ? undefined
     : draft.roll >= (guard ? draft.guardCrit ?? 20 : hints.criticalAt) ? 'critical'
       : difficulty != null && score !== undefined ? score >= difficulty ? 'pass' : 'fail' : undefined)
+  if (actor.profileId?.startsWith('titio-')) {
+    const size = target.token ? gmTokenSize(target.token, target.type==='creature' ? [target.participant as GmEnemy] : [], hero ? [hero] : []) : hero?.combat?.size ?? 1
+    const name = action?.names[1]
+    if (actor.profileId==='titio-rodolpho' && size<=2) rules.condition = name==='Mordida' ? 'restrained' : name==='Pancada' ? 'prone' : undefined
+    if (name==='Agarrar' || actor.profileId==='titio-embrulhadora' && name==='Braço' && size<=1) rules.condition='restrained'
+    if (name==='Choque' && difficulty!=null && score!==undefined && difficulty-score>=5) {
+      rules.condition='paralyzed'
+      rules.duration=4
+    }
+    if (name==='Consumir') {
+      rules.condition='burning'
+      rules.duration=8
+    }
+  }
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
   const due = !!outcome && (guard || outcome === 'fail' || half)
   const damageType = draft.damageType ?? gmSpellDamageType(draft.damageSpell) ?? rules.damageType
   const protection = hero && gmHeroDamageDefense(hero, target.form, damageType, !!draft.relicDamage)
-  const damageDefense = protection?.defense
+  const victim = target.type==='creature' ? target.participant as GmEnemy : undefined
+  const stats = gmReferenceProfileById.get(victim?.profileId ?? '')?.stats
+  const matches = (entry?:string) => !!damageType && !!entry?.toLowerCase().split(/[,;]\s*/).includes(damageType)
+  const damageDefense = protection?.defense ?? (victim?.profileId?.startsWith('titio-') ? {
+    immune:matches(stats?.Immune), weak:matches(stats?.Weak) || damageType==='fire' && victim.profileId==='titio-quebra-nozes', reduction:0,
+  } : undefined)
   const ancestryHalf = protection?.half ?? false
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
     ? shieldmasterDefenseBonus(hero.level ?? 1) : 0
@@ -171,10 +192,14 @@ function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: 
   const frightened = actor.conditions.includes('frightened') ? 2 * rules.damageDice : 0
   const extra = defense?.weak ? draft.weakRoll ?? 0 : 0
   const raw = Math.max(0, draft.rawDamage! + extra - frightened)
-  const armor = defense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0
+  const armor = defense?.weak ? 0 : draft.armor ?? gmProtectedArmor(target.participant)
   const rageReduction = target.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.rageReduction : undefined
   const damageReduction = (defense?.reduction ?? 0) + (rageReduction ? rules.damageDice : 0)
   return gmDamageAfterProtection(raw, armor, reduction + damageReduction, half, flank)
+}
+
+export function gmProtectedArmor(entity?: GmHero | GmEnemy) {
+  return (entity?.armor ?? 0) + Number(!!entity?.effects?.some(fx => fx.wardCaster))
 }
 
 export function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition) {
@@ -184,6 +209,7 @@ export function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCo
     return !!shape?.immunities.includes(condition) || !!(target.participant as GmHero | undefined)?.combat?.immunities?.includes(condition)
   }
   if (target.type !== 'creature') return false
+  if (condition === 'sickened' && (target.participant as GmEnemy | undefined)?.raisedBy) return true
   const profile = gmReferenceProfileById.get((target.participant as GmEnemy | undefined)?.profileId ?? '')
   const printed = profile?.stats['Status Immunities'] ?? ''
   return printed.split(/[,;]\s*/).some((entry) => statusNames.get(entry.toLowerCase()) === condition)
@@ -200,7 +226,7 @@ export function gmApplyResolution(table: GmTable, sessionId: number, encounterId
     if (!resolved) return encounter
     // Only a confirmed physical hold links actors. Spells, webs and manually marked conditions stay independent.
     if (resolved.receipt.confirmedCondition !== 'restrained' || action.kind !== 'melee'
-      || !/\b(?:restrained|grappled)\b/i.test(action.procedure ?? '') || /\b(?:web|net|ice|spell)\b/i.test(action.names[1])) return resolved.encounter
+      || !/\b(?:restrained|grappled|contido)\b/i.test(action.procedure ?? '') || /\b(?:web|net|ice|spell)\b/i.test(action.names[1])) return resolved.encounter
     const attacker = encounter.tokens.find(t => t.enemyId === enemyId)
     const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, enemyId), draft.target)?.token
     const pair = attacker && target && grapplePair(encounter, table.heroes, attacker.id, target.id)
@@ -214,6 +240,14 @@ export function gmApplyResolution(table: GmTable, sessionId: number, encounterId
   return reconcileGrapples(intercepted ? damageHeld(applied, sessionId, encounterId, intercepted.held, intercepted.damage) : applied)
 }
 
+export function winterTargetAllowed(encounter:GmEncounter, enemy:GmEnemy, action:GmTacticalAction, target:GmResolutionRecipient) {
+  if (action.names[1]!=='Mordida') return true
+  if (enemy.profileId==='titio-quebra-nozes') return !!target.participant?.conditions.includes('restrained')
+  if (enemy.profileId!=='titio-rodolpho') return true
+  const source = encounter.tokens.find(t=>t.enemyId===enemy.id)
+  return !source || !encounter.tokens.some(t=>t.grapple?.by===source.id) || target.token?.grapple?.by===source.id
+}
+
 export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonly GmHero[], enemyId: number,
   draft: GmResolutionDraft, action: GmTacticalAction) {
   const enemy = encounter.enemies.find(({ id }) => id === enemyId)
@@ -224,6 +258,7 @@ export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonl
   const flank = gmIsAttack(action) && !!target.token && gmFlankers(encounter, target.token, heroes).length > 0
   draft = { ...draft, flankingBonus: flank || undefined }
   const preview = gmResolutionPreview(draft, action, enemy, target)
+  if (!winterTargetAllowed(encounter,enemy,action,target)) return
   if (!preview.outcome || preview.damage === undefined || preview.needsSecondary) return
   const { outcome: confirmedOutcome, damage: confirmedDamage, condition: confirmedCondition, rules } = preview
   let intercepted: { held: GmToken; damage: number } | undefined
@@ -246,7 +281,11 @@ export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonl
   const base = target.type === 'hero' ? heroes.find(({ id }) => id === target.id) : undefined
   const receipt = { ...draft, round: encounter.time.round, confirmedOutcome, confirmedDamage, confirmedCondition }
   const afterDamage = target.type === 'creature' ? patchGmEnemy(encounter, target.id,
-    (victim) => resolveEnemyDeath(victim, affected(victim), preview.damageType)) : encounter
+    (victim) => {
+      const after = affected(victim)
+      if (victim.profileId==='titio-quebra-nozes' && victim.hp && !victim.winter?.sunlight && !preview.damageDefense?.weak && !after.hp) after.hp=1
+      return resolveEnemyDeath(victim, after, preview.damageType)
+    }) : encounter
   return { intercepted, hero: base && affected(base), receipt, encounter: patchGmEnemy(afterDamage, enemy.id, (current) => ({
     ...current, pendingResolution: undefined, lastResolution: receipt,
     recharges: draft.registerRecharge && rules.recharge !== undefined && !current.recharges?.some(({ action }) => action === draft.action)

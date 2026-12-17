@@ -1,3 +1,5 @@
+import { GmWardReaction, type WardControls } from './GmWardReaction'
+import { gmProtectedArmor } from '@vagabond/domain/gm-resolution'
 import { bullyWeapon, type wieldedBeing } from '@vagabond/domain/gm-grapple'
 import { FlankNote } from './GmFlanks'
 import { Dices } from 'lucide-react'
@@ -19,7 +21,8 @@ import { openQuickDice } from './QuickDiceRoller'
 import { MechanicalText } from './MechanicalText'
 import { useLanguage, useT } from './language'
 
-export function GmTacticalResolution({ grip, enemy, actions, recipients, update, confirm, markActed, acted, flanked, actorFlanked, targetRef, picking, pickTarget, chooseTarget, outsideRange, lineBlocked }: {
+export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, update, confirm, markActed, acted, flanked, actorFlanked, targetRef, picking, pickTarget, chooseTarget, outsideRange, lineBlocked }: {
+  ward: WardControls
   grip?: ReturnType<typeof wieldedBeing>
   enemy: GmEnemy; actions: readonly GmTacticalAction[]; recipients: readonly GmResolutionRecipient[]
   update: (apply: (draft?: GmResolutionDraft) => GmResolutionDraft | undefined) => void
@@ -229,9 +232,10 @@ export function GmTacticalResolution({ grip, enemy, actions, recipients, update,
             {!recordDamage && numberField(t('Dano bruto informado', 'Reported raw damage'), 'rawDamage')}
 
             <div className="gm-fields">
-              {numberField(t('Armadura de referência', 'Armor to use'), 'armor', { placeholder: String(target.participant?.armor ?? 0) })}
+              {numberField(t('Armadura de referência', 'Armor to use'), 'armor', { placeholder: String(gmProtectedArmor(target.participant)) })}
               {!draft.bullyGuard && numberField(t('Redução adicional', 'Additional reduction'), 'reduction')}
             </div>
+            {!draft.bullyGuard && <GmWardReaction key={target.type+'-'+target.id} target={target} controls={ward} reduce={n=>patch({reduction:draft.reduction+n})}/>}
             {numberField(t('Ajuste de dano final', 'Final damage override'), 'damage', { placeholder: String(review?.damage ?? '—') })}
             <ChoiceField className="field" label={t('Estado confirmado', 'Confirmed condition')}>
               <Selection value={draft.condition ?? ''} onChange={(selectedValue) => {
@@ -257,7 +261,7 @@ export function GmTacticalResolution({ grip, enemy, actions, recipients, update,
               <small>{t('Proposta', 'Proposed')} · {target.name}{overrides && ' · ' + t('Ajustada', 'Adjusted')}
                 {recordDamage && draft.rawDamage !== undefined &&
                   ' · ' + t('Bruto', 'Raw') + ' ' + draft.rawDamage + ' · ' + t('Armadura', 'Armor') + ' ' +
-                    (review.damageDefense?.weak ? 0 : draft.armor ?? target.participant?.armor ?? 0)}
+                    (review.damageDefense?.weak ? 0 : draft.armor ?? gmProtectedArmor(target.participant))}
                 {review.damage!==undefined && target.participant?.hp!=null && ' · '+t('PV ','HP ')+target.participant.hp+' → '+Math.max(0,target.participant.hp-review.damage)}</small>
               {intercept && grip && <small>{grip.being.name} · −{draft.rawDamage ?? "?"} {t("PV", "HP")}</small>}
               <output className="gm-resolution-receipt" aria-live="polite">

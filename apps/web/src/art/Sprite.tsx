@@ -4,10 +4,12 @@ import { emissionFilter, lightSurface, paintMask, type HandSurface } from './lig
 import { nativeSize } from './miniature'
 import { lazy, Suspense, memo, useLayoutEffect, useRef, useState } from 'react'
 import type { Portrait } from '@vagabond/domain/sprite'
-import { carryForeground, castingTips, fitCharacter } from './map-fit'
+import { castingTips, fitCharacter } from './map-fit'
 import { drawSample, type Sample } from './sample-fit'
-import { pixels, portraitHeight, type Brush, type CarryPose } from './pixels'
+import { pixels, portraitHeight, type Brush } from './pixels'
 import { adventurer } from './adventurer'
+import { paintRage } from './rage'
+import { registerGesture } from './gesture'
 import {
   canGlow,
   paintWeapon,
@@ -24,6 +26,7 @@ export const Sprite = memo(function Sprite({
   portrait,
   imbuements,
   carry,
+  rage,
   handLight,
   surface,
   litHands,
@@ -33,7 +36,8 @@ export const Sprite = memo(function Sprite({
   sample,
   east = false,
 }: {
-  carry?: CarryPose
+  carry?: 'front' | 'grapple'
+  rage?: boolean
   surface?: HandSurface
   handLight?: import('@vagabond/domain/gm-lights').HandLight
   litHands?: LitHands
@@ -50,6 +54,7 @@ export const Sprite = memo(function Sprite({
       <HeroSprite
         imbuements={carry ? undefined : imbuements}
         carry={carry}
+        rage={rage}
         surface={carry ? undefined : surface}
         litHands={carry ? undefined : litHands}
         handLight={carry ? undefined : handLight}
@@ -65,46 +70,21 @@ export const Sprite = memo(function Sprite({
   )
 })
 
-const gripProperties = ['--grip-x', '--grip-y', '--grip-ax', '--grip-ay', '--grip-bx', '--grip-by']
-
-function carryLayers(brush: Brush, canvas: HTMLCanvasElement, marker: HTMLElement, pose: CarryPose, east: boolean) {
-  const fists = document.createElement('canvas')
-  fists.width = canvas.width
-  fists.height = canvas.height
-  fists.className = 'gm-carry-grip'
-  fists.setAttribute('aria-hidden', 'true')
-  fitCharacter(fists)
-  const foreground = pixels(fists.getContext('2d')!)
-  let front = false
-  brush.carry = pose
-  brush.layer = layer => { front = layer === 'grip' }
-  const paint = brush.box
-  brush.box = (...args) => {
-    paint(...args)
-    if (front) foreground.box(...args)
-  }
-  brush.grips = ([[ax, ay], [bx, by]]) => {
-    const x = (n: number) => (n - 48) * (east ? -1 : 1)
-    const points = [x((ax + bx) / 2), (ay + by) / 2 - 92, x(ax), ay - 92, x(bx), by - 92]
-    gripProperties.forEach((name, i) => marker.style.setProperty(name, String(points[i])))
-  }
-  return () => {
-    foreground.finish(east)
-    carryForeground.set(canvas, fists)
-  }
-}
+const gripProperties = ['--grip-x', '--grip-y', '--grip-width', '--grip-height']
 
 function HeroSprite({
   portrait,
   imbuements,
   carry,
+  rage,
   sample,
   east,
   litHands,
   handLight,
   surface,
 }: {
-  carry?: CarryPose
+  carry?: 'front' | 'grapple'
+  rage?: boolean
   surface?: HandSurface
   litHands?: LitHands
   handLight?: import('@vagabond/domain/gm-lights').HandLight
@@ -115,6 +95,7 @@ function HeroSprite({
 }) {
   const [released,setReleased]=useState<Partial<Record<WeaponHand,import('@vagabond/domain/sprite').Prop>>>({})
   const masks = useRef(new Map<number | string, HTMLCanvasElement>())
+  const aura = useRef<HTMLCanvasElement>(null)
   const size = nativeSize(portrait, !!carry)
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(()=>{
@@ -141,7 +122,13 @@ function HeroSprite({
     if (sample) return drawSample(ctx, portrait, sample)
     const map = ctx.canvas.closest<HTMLElement>('.gm-marker')
     const brush: Brush = { ...pixels(ctx), handLight, litHands }
-    const finishCarry = carry && map ? carryLayers(brush, ctx.canvas, map, carry, east) : undefined
+    const eyes: number[] = []
+    if (rage) brush.eye = (x, y) => eyes.push((y + brush.rise) * size + (east ? size - 1 - x - brush.inset : x + brush.inset))
+    if (carry === 'front') brush.shieldSlot = (x, y, width, height) => {
+      // Shield center relative to ground, in the unscaled 96-unit map frame.
+      const values = [(x + width / 2 - 48) * (east ? -1 : 1), y + height / 2 - 92, width, height]
+      gripProperties.forEach((name, i) => map?.style.setProperty(name, String(values[i])))
+    }
     const staff = !carry && map && (portrait.left === 'staff' || portrait.right === 'staff')
     const trace =
       left || right || staff
@@ -150,7 +137,10 @@ function HeroSprite({
             right: right ?? (staff && portrait.right === 'staff' ? 'magic' : undefined),
           })
         : undefined
-    adventurer(trace?.brush ?? brush, portrait)
+    if (carry === 'grapple') {
+      // Draw the complete holder behind the captive. Neither equipped hand sets the contact point.
+      adventurer({ ...brush, bareHand: 'right', grapple: true }, { ...portrait, right: 'fist', left: undefined, both: false })
+    } else adventurer(trace?.brush ?? brush, portrait)
     const bounds = brush.finish(east)
     if (map) {
       castingTips.delete(ctx.canvas)
@@ -198,13 +188,15 @@ function HeroSprite({
           if (mask) paintMask(mask, image, surface.mask, index)
         }
     }
-    finishCarry?.()
-    if (map) fitCharacter(ctx.canvas, bounds)
-    if (carry && map) return () => {
-      carryForeground.delete(ctx.canvas)
+    if (rage && aura.current) paintRage(aura.current, ctx, eyes)
+    if (map) {
+      registerGesture(ctx.canvas, carry ? undefined : { portrait, east, handLight, litHands })
+      fitCharacter(ctx.canvas, bounds)
+    }
+    if (carry === 'front' && map) return () => {
       for (const key of gripProperties) map.style.removeProperty(key)
     }
-  }, [portrait, carry, sample, east, litHands, handLight, size, surface, left, right])
+  }, [portrait, carry, rage, sample, east, litHands, handLight, size, surface, left, right])
   const weapon = (hand: WeaponHand, element: Imbuements[WeaponHand]) =>
     element &&
     [false, true].map((spark) => {
@@ -240,6 +232,7 @@ function HeroSprite({
         data-flight={(!sample && size > 96) || undefined}
         className="pixel-sprite"
       />
+      {rage && <canvas ref={aura} data-flight={size > 96 || undefined} className="gm-hand-emission gm-rage" aria-hidden="true" width={size} height={portraitHeight} />}
       {weapon('left', left)}
       {weapon('right', right)}
       {surface?.sources.map(({ index, lantern, cold }) => (

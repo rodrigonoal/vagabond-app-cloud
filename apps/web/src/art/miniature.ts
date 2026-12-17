@@ -343,7 +343,7 @@ const birds = harpyWardrobe(plate)
 const arms = plate(gestures)
 const upright = uprightEquipment(props, kit, arms, birds.lights)
 export const weaponPlate = (item: Prop) => upright[singleSlot(item)]
-const carry = wardrobe(upright, arms, birds, plate(angledTorch))
+const carry = wardrobe(upright, arms, birds, plate(angledTorch), plate)
 export type Paint = ReturnType<typeof painter>
 type Hand = Pose['near']
 
@@ -450,10 +450,33 @@ function features(
   }
 }
 export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean | 'outfit' = false) {
+  // Track only visible iris pigment. Patches, hair and equipment drawn later
+  // can cover part or all of an eye, including on mirrored characters.
+  if (b.eye) {
+    const iris = new Map<number, [number, number]>()
+    let pigment = -1
+    miniature({
+      ...b, eye: undefined,
+      index(value) { pigment = value; b.index?.(value) },
+      box(x, y, w, h, color) {
+        const key = y * 256 + x
+        if (pigment === 54) iris.set(key, [x, y])
+        else if (iris.size) iris.delete(key)
+        b.box(x, y, w, h, color)
+      },
+    }, p, helmet, sample)
+    for (const [x, y] of iris.values()) b.eye(x, y)
+    return
+  }
+  // The Brawl slot reserves equipment mechanically. Its artwork is the
+  // hand already painted into the garment, including gloves and cuffs.
+  if (!b.bestiary && !b.grapple && (p.left === 'fist' || p.right === 'fist'))
+    p = { ...p, left: p.left === 'fist' ? undefined : p.left,
+      right: p.right === 'fist' ? undefined : p.right, both: p.right === 'fist' ? false : p.both }
   const headOnly = sample === true
   const { id, feminine, options, additions } = catalog(p)
-  // Both wrists are occupied while carrying an actor. Leave the saved gear intact.
-  if (b.carry) p = { ...p, both: true, left: undefined, right: undefined }
+  // Use the ordinary greatshield stance. Only the shield plate will be replaced.
+  if (b.shieldSlot) p = { ...p, both: true, left: undefined, right: 'shield' }
   // A large item reserves both hands in the loadout. Keep the relaxed
   // off arm painted on the body while carrying it beside the torso.
   const loadout = p
@@ -515,7 +538,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const beardRow = id === 'dwarf' ? beards.indexOf(a.beard) : 0
   const index = beardRow > 0 ? 2 + beardRow * 2 + addedCut
     : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
-  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair), !!b.carry) : undefined
+  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair)) : undefined
   const style = avian?.fit ?? (addedCut >= 0 ? more?.heads[index] : undefined)
   const suit = addedSuit ? more?.suits[Number(feminine)] : travel?.suit
   const outfitTile = addedSuit ? more!.tiles[feminine ? 5 : 4] : travel?.tile
@@ -599,9 +622,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const root = weight >= 0 ? armorRoots[id]?.[armorSlot] : curl?.[0]
   const section = root && (p.both || p.left) ? tiles[curl?.[1] ?? (16 + armorSlot)] : undefined
   const center = (horse ? 49 : bird ? 48 : cx) + neckOffset + (tail ? span * 0.115 : 0)
-  const hideHand = (i: number, j: number, value: number) => {
+  const hideHand = (i: number, j: number, value: number, hands = p) => {
     if (suit && outfitTile)
-      return hideCuff(suit, outfitTile, i, j, !!(p.both || p.right), !!(p.both || p.left))
+      return hideCuff(suit, outfitTile, i, j, !!(hands.both || hands.right), !!(hands.both || hands.left))
     if (id === 'human' && !(value >= 55 && value <= 57)) {
       if ((!feminine && a.outfit === 'scarf' && i >= 71 && j < 70) ||
           (!feminine && a.outfit === 'medium-armor' && i >= 72 && j < 67) ||
@@ -609,8 +632,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     }
     if (a.outfit === 'habit') {
       const row = j - habitCuffs.top
-      return (!!(p.both || p.right) && i <= habitCuffs.nearEnd[row]) ||
-        (!!(p.both || p.left) && i >= habitCuffs.farStart[row])
+      return (!!(hands.both || hands.right) && i <= habitCuffs.nearEnd[row]) ||
+        (!!(hands.both || hands.left) && i >= habitCuffs.farStart[row])
     }
     if (root && section) {
       if (value >= 62 && value <= 64) return false
@@ -629,7 +652,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
         if (slot === 0 && i <= (j < 75 ? 60 : 64)) return false
         if (slot === 1 && i <= (j < 74 ? 61 : 63)) return false
       }
-      if (!tailless && (value <= 2 || value === 44) && i > 50 && (p.both || p.left)) {
+      if (!tailless && (value <= 2 || value === 44) && i > 50 && (hands.both || hands.left)) {
         const panel = clothes ? alternateBodies[clothes[0]] : weight >= 0 ? armored[row[0] + armorSlot] : undefined
         const scale = (x: number, y: number) => {
           const base = tiles[8 + slot]
@@ -642,7 +665,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
           if (scale(i + d, j) || scale(i, j + d) || scale(i + d, j + 1)) return false
       }
     }
-    if (curve && i >= 55 && (p.both || p.left)) {
+    if (curve && i >= 55 && (hands.both || hands.left)) {
       // The tip of the Silph's sash doubles back beside the gauntlet.
       if (id === 'air-kindled' && feminine && weight >= 0 && j >= 64 && i >= 70) return false
       const row = j - curve[0] + 1
@@ -650,7 +673,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     }
     // A wide fur cuff can extend above the old hand when the arm lifts.
     const sleeve = anchors?.[4]
-    if (sleeve && (p.both || p.left) && i >= sleeve[0] && j >= sleeve[1] && j <= pose.far.y) return true
+    if (sleeve && (hands.both || hands.left) && i >= sleeve[0] && j >= sleeve[1] && j <= pose.far.y) return true
     // Preserve the scales, tail and feathers behind the old glove.
     if (
       i > pose.far.x &&
@@ -674,7 +697,19 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
       )
     }
     const atCuff = i + 0.5 < drapeX && j >= (cuff?.topY ?? 0) && j < (cuff?.hemY ?? Infinity)
-    return (!!(p.both || p.right) && held(pose.near)) || (!!(p.both || p.left) && atCuff && held(pose.far))
+    return (!!(hands.both || hands.right) && held(pose.near)) || (!!(hands.both || hands.left) && atCuff && held(pose.far))
+  }
+  if (b.wristMask && b.bareHand) {
+    // Reuse the exact region a prop would replace on this fitted garment.
+    const wrist = { ...p, both: false, left: undefined, right: undefined, [b.bareHand]: 'fist' }
+    const at = b.bareHand === 'right' ? pose.near : pose.far
+    b.wristMask((i, j, value) => {
+      // The Harpy paints her wrists over continuous primaries. Keep the
+      // flight feathers on the body while moving the existing glove.
+      if (avian) return Math.abs(i - at.x) <= 5 && Math.abs(j - at.y - (avian.lift ? 0 : 3)) <= 5 &&
+        (value === 0 || (value >= 55 && value <= 57))
+      return Math.abs(i - at.x) <= 12 && hideHand(i, j, value, wrist)
+    })
   }
   // Lay long locks behind the shoulders. Keep the fringe, jaw and ears
   // in front of the collar even on outfits with a higher neckline.
@@ -705,7 +740,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   if (!headOnly && avian) {
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
-    if (sample !== 'outfit' && (p.left || p.right || b.carry))
+    if (sample !== 'outfit' && (p.left || p.right))
       carry(birdPaint, loadout, pose, b, a.outfit, id, stances[id], 'primaries')
     avian.draw(pose, birdPaint, sample === 'outfit')
     if (sample === 'outfit') return

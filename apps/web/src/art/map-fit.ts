@@ -3,7 +3,6 @@ import { headroom, portraitHeight } from './pixels'
 type Ink = { left: number; top: number; right: number; bottom: number }
 
 // Reuse the decoded plate for light masks without reading the displayed canvas back.
-export const carryForeground = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
 export const sourcePlate = new WeakMap<HTMLCanvasElement, HTMLImageElement>()
 export const visibleInk = new WeakMap<HTMLCanvasElement, Ink>()
 export const castingTips = new WeakMap<HTMLCanvasElement, { x: number; y: number; element?: string; staff: boolean }[]>()

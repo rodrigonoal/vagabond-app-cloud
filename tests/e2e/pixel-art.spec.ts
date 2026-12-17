@@ -1038,6 +1038,10 @@ for (const ancestry of reviewAncestry?.split(',') ?? [])
         poses.add(await raster(preview))
       }
       expect(poses.size).toBe(3)
+      // Some defaults already wear heavy armor. Save a distinct choice to
+      // exercise the editor round trip for them too.
+      if (defaults.outfit === 'heavy-armor')
+        await outfit.getByTitle('Armadura leve', { exact: true }).click()
       const saved = await raster(preview)
       expect(saved).not.toEqual(initial)
       await saveMiniature(page)

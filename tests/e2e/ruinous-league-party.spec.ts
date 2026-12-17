@@ -153,7 +153,11 @@ test('confirma um ataque de herói uma única vez após retomar o combate', asyn
   await attack.getByRole('button', { name: 'Somar atributo ao dano' }).click()
   await page.reload()
   await expect(attack.locator('.quick-dice-result-die')).toHaveText('20')
+  await page.evaluate(() => document.documentElement.style.setProperty('--gm-tempo','5'))
+  await expect(page.locator('.gm-gesture-arm')).toHaveCount(0)
   await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await expect(page.locator('.gm-marker[data-kind=hero] .gm-gesture-arm')).toHaveCount(1)
+  await expect(page.locator('.gm-marker[data-kind=enemy] .gm-gesture-arm')).toHaveCount(0)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const result = await stored()
   expect(result.lastAttack.hpLost).toBe(4)
@@ -3798,7 +3802,10 @@ test('Bardo inspira o grupo, Caçador marca e Bárbaro entra em Fúria no tabule
   await expect(attack.getByText(/Dificuldade \d+/)).toBeVisible()
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect(saved.pending.attack.hero.choices.tracking.conditions).toContainEqual({ id: 'berserk', note: 'rage' })
+  await expect(page.locator('.gm-marker .gm-rage')).toHaveCount(1)
   expect(saved.hunterMarks[2]).toBe(battle.encounter.enemies[0].id)
+  await attack.getByRole('button', { name: 'Cancelar ataque' }).click()
+  await expect(page.locator('.gm-marker .gm-rage')).toHaveCount(0)
 })
 
 test('a Feiticeira abre a fechadura à distância e o ruído provoca um encontro offline', async ({ page, context }) => {

@@ -1,3 +1,4 @@
+import { winterArms, winterSequence } from './gm-winter'
 import { heldKey } from './weapon-magic'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmProfileActionsPt } from '@vagabond/rulebook/gm-reference-profile-pt'
@@ -36,7 +37,6 @@ function spellRange(delivery: DeliveryId): GmActionRange | undefined {
 export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, form?: GmDruidForm): GmTacticalAction[] {
   const shape = gmDruidProfile(form)
   const formActions = hero && shape ? gmDruidActions(hero, shape.profile.id) : []
-  if (shape && !form?.ownActions) return formActions
   const attacks = hero?.combat?.attacks ?? []
   return [
     ...formActions,
@@ -170,7 +170,9 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
 
 export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[] {
   if (!enemy) return []
-  return [...gmProfileActions(enemy.profileId ?? '', enemy.goblinRole), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
+  const actions = gmProfileActions(enemy.profileId ?? '', enemy.goblinRole)
+  const winter = enemy.profileId==='titio-embrulhadora' || enemy.profileId==='titio-boneco'
+  return [...actions.filter(a=>!winter || (a.kind==='combo' ? winterSequence(enemy).length>0 : a.id!=='creature-2'||winterArms(enemy).length>0)), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
 }
 
 type Heights=import('./gm-relief').ReliefIndex

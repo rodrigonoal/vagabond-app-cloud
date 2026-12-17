@@ -7,7 +7,7 @@ import book from './atlas/harpy-poses.json'
 
 // Only visible props select the planted pose. Armor, storage, and the
 // number of slots in the inventory have no bearing on the silhouette.
-export const planted = (p: Portrait) => !!(p.left || p.right)
+export const planted = (p: Portrait) => !!((p.left && p.left !== 'fist') || (p.right && p.right !== 'fist'))
 const hover = 9
 type Pair = { socket: number[]; wrists: number[][][]; plates: string }
 export function harpyWardrobe(decode: (s: string) => Tile[]) {
@@ -38,10 +38,10 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
       return [outfit, { socket: pair.socket, wrists: pair.wrists, cells }] as const
     }),
   )
-  function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number, carrying = false) {
+  function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number) {
     const suit = outfits.get(outfit === 'skyScout' || outfit === 'skyDancer' ? 'sky' : outfit)
     if (!suit) throw new Error('Missing Harpy pose for ' + outfit)
-    const down = carrying || planted(p)
+    const down = !!(p.left || p.right)
     const i = Number(feminine) + (down ? 2 : 0)
     const body = suit.cells[i]
     // The original eight glide heads were illustrated in flight. All

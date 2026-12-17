@@ -5,7 +5,9 @@ import { initialDecisions, type Decisions, type Purchase } from './choices'
 import { isMusicalInstrument, deriveGear, itemById, itemKey, metalById, noWornClothing } from './gear'
 import { emptyHands, equipInHand, handChoices, handIds, handLoadout } from './gear-actions'
 import { gmCombatGear, type GmHeroCombat } from './gm-hero-combat'
-import type { GmHero } from './gm-table'
+import { gmBarbarian, gmRageBlocked } from './gm-visual-status'
+import { damageRollText, printedDamageRoll, rankByFour } from './attack-dice'
+import type { GmHero, GmTable } from './gm-table'
 import { handMagic, heldKey } from './weapon-magic'
 import { characterSprite, heldProp } from './sprite'
 
@@ -41,12 +43,13 @@ export function gmGearView(hero: GmHero, kit: GmKit) {
   const state: Decisions = {
     ...initialDecisions,
     ancestry: identity.ancestry,
-    heroClass: hero.combat?.classId ?? '',
+    heroClass: gmBarbarian(hero) ? 'barbarian' : hero.combat?.classId ?? '',
     stored,
     armor: kit.slots.armor ?? '',
     clothing: kit.slots.clothing || noWornClothing,
     backpack: kit.slots.backpack ?? '',
-    tracking: { inventory: [...inventory.values()], fatigue: hero.combat?.fatigue },
+    tracking: { inventory: [...inventory.values()], fatigue: hero.combat?.fatigue,
+      conditions: hero.conditions.filter(id => id !== 'fatigued').map(id => ({ id, note: '' })) },
   }
   const abilities = deriveAbilities(state, () => {})
   abilities.level = hero.level ?? 1
@@ -65,6 +68,41 @@ export function gmGearView(hero: GmHero, kit: GmKit) {
   const hands = handLoadout(state, gear)
   const { left, right, both, armor } = characterSprite(state, gear)
   return { gear, hands, sprite: { ...identity, left, right, both, armor } }
+}
+
+// Table copies can predate equipment keys. Keep a reversible damage expression
+// for custom weapons, and use the sheet's gear rules for known loadouts.
+export function gmSyncRage(before: GmTable, after: GmTable): GmTable {
+  if (before.heroes === after.heroes) return after
+  const heroes = after.heroes.map(hero => {
+    if (!gmBarbarian(hero)) return hero
+    const old = before.heroes.find(item => item.id === hero.id)
+    if (!old || old.conditions === hero.conditions || !gmBarbarian(old)) return hero
+    const active = hero.conditions.includes('berserk') && !gmRageBlocked(hero.conditions)
+    const conditions = hero.conditions.filter(id => id !== (active ? 'frightened' : 'berserk'))
+    const next = conditions.length === hero.conditions.length ? hero : { ...hero, conditions,
+      effects: hero.effects?.filter(e => !e.condition || conditions.includes(e.condition)) }
+    if (active === (old.conditions.includes('berserk') && !gmRageBlocked(old.conditions))) return next
+    // A freshly imported sheet already includes its own resolved damage.
+    if (hero.combat !== old.combat && hero.combat?.attacks !== old.combat?.attacks) return next
+    const combat: GmHeroCombat = hero.combat ?? { attacks: [], spells: [], perks: [], modes: [], modifiers: [], luck: null, fatigue: 0 }
+    const kit = gmHeroKit(next)
+    const { gear } = gmGearView(next, kit)
+    const resolved = gmCombatGear(gear, true).attacks
+    const rank = rankByFour(hero.level ?? 1)
+    const attacks = combat.attacks.map(attack => {
+      if (attack.cone || attack.names[1] === 'Unarmed') return attack
+      const copy = resolved.find(a => attack.weapon ? a.weapon === attack.weapon : a.names[1] === attack.names[1])
+      const roll = printedDamageRoll(attack.damage)
+      const damage = !active ? attack.restingDamage ?? copy?.damage :
+        copy?.damage ?? (roll?.die && [4,6,8,10,12].includes(roll.base)
+          ? damageRollText({ ...roll, steps: 1, exploding: !!rank || roll.exploding, bonusPerDie: rank }) : undefined)
+      if (!damage) return attack
+      return { ...attack, damage, bonus: printedDamageRoll(damage)?.bonus, restingDamage: active ? attack.damage : undefined }
+    })
+    return { ...next, combat: { ...combat, attacks, rageReduction: gear.rageDamageReduction ? 1 as const : undefined } }
+  })
+  return heroes.some((hero, index) => hero !== after.heroes[index]) ? { ...after, heroes } : after
 }
 
 export function gmHeroKit(hero: GmHero): GmKit {
@@ -180,6 +218,7 @@ export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
       luck: null,
       fatigue: 0,
       ...combat,
+      ...(gmBarbarian(hero) && { rageReduction: gear.rageDamageReduction ? 1 as const : undefined }),
       sprite,
       equipment: kit.items,
       released, weaponMagic,

@@ -1,3 +1,7 @@
+import { GmWeather } from './GmWeather'
+import { FieldMist, GmSpellZones } from './GmSpellZones'
+import { FormChange } from '../art/FormChange'
+import { BattleIndicators } from './BattleIndicators'
 import { useAttachments } from './gm-attachments'
 import { acceptsImpact, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
@@ -65,7 +69,11 @@ function positionPublicLabels(map: HTMLElement) {
     }
   })
   const { clientWidth, clientHeight } = map
-  const labels: LabelBox[] = []
+  const bounds = map.getBoundingClientRect()
+  const labels: LabelBox[] = Array.from(map.querySelectorAll('.gm-map-conditions, .gm-hex'), node => {
+    const r = node.getBoundingClientRect()
+    return { left: r.left - bounds.left, top: r.top - bounds.top, width:r.width, height:r.height }
+  })
   const overlap = (a: LabelBox, b: LabelBox) =>
     Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
     Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top))
@@ -309,7 +317,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
   const attachments = useMemo(() => new Map(scene.tokens.flatMap(t => t.attachment ? [[t.id, t.attachment] as const] : [])), [scene.tokens])
-  const { carries, gripping, facing: gripFacing, labels: gripLabels } = useAttachments(map, attachments, scene.tokens,
+  const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(map, attachments, scene.tokens,
     id => scene.tokens.find(actor => actor.id === id)?.name || t('Marcador ', 'Marker ') + id)
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, piece, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
@@ -326,12 +334,12 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     if (!element) return
     positionPublicLabels(element)
     const observer = new ResizeObserver(() => positionPublicLabels(element))
-    element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas').forEach(node=>observer.observe(node))
+    element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas.pixel-sprite').forEach(node=>observer.observe(node))
     const loaded = new MutationObserver(changes=>{
       // Only a marker's own canvas can change the label anchor. Transient
       // lighting and impact planes must never trigger a board-wide layout.
       for (const change of changes) for (const node of change.addedNodes)
-        if (node instanceof HTMLCanvasElement && node.closest('.gm-public-marker')) observer.observe(node)
+        if (node instanceof HTMLCanvasElement && node.matches('.gm-public-marker canvas.pixel-sprite')) observer.observe(node)
     })
     loaded.observe(element,{childList:true,subtree:true})
     return () => { observer.disconnect();loaded.disconnect() }
@@ -421,11 +429,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
         {scene.previewArea && <GmMapArea
           ground={ground} area={scene.previewArea} variant="public" color="amber" />}
-        {scene.actionArea && <div className="gm-public-action-area" aria-hidden="true">
-          {scene.actionArea.map(({ x, y }) => <span key={`${x},${y}`} data-x={x} data-y={y}
-            style={{ left: mapCells(x), top: mapCells(y-ground.shift({x,y})) }} />)}
-        </div>}
+        {scene.actionArea && <FieldMist kind="preview" cells={scene.actionArea} pitch={1} shift={ground.shift}/>}
         </div>
+        {!hex && <GmWeather weather={scene.weather} columns={columns} rows={rows} pitch={pitch}/>}
+        {!hex && <GmSpellZones zones={scene.spellZones} pitch={pitch} shift={ground.shift} />}
         {scene.tokens.map((token) => {
           const { id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing,
             label, name, conditions, effects, health } = token
@@ -434,8 +441,9 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const paving = !hex ? token.surface : undefined
           const parent = token.attachment?.pose === 'two-handed' ? token.attachment.parent : undefined
           const relation = gripLabels.get(id)
+          const carry = carries.get(id)
           const east = parent ? scene.tokens.find(t => t.id === parent)?.east : gripFacing.get(id) ?? token.east
-          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={gripping.has(id) && 'portrait' in token.sprite ? 'club' : carries.get(id)} {...token.sprite} surface={light.surfaces.get(id)} facing={parent || gripFacing.has(id) ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
+          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={carry} rage={token.rage} {...token.sprite} surface={light.surfaces.get(id)} facing={parent || gripFacing.has(id) ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
           const { structure, variant, drawing, anchor, depth, obscured, contact } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
@@ -462,8 +470,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
-            data-token={id} data-held-by={parent} data-grappled-by={!parent ? token.attachment?.parent : undefined} data-grip={relation || undefined} title={relation} data-grappling={gripping.has(id) || undefined} data-carry={carries.get(id)} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
-            data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
+            data-token={id} data-held-by={parent} data-grappled-by={!parent ? token.attachment?.parent : undefined} data-reach={token.attachment?.pose === 'reach' || undefined} data-grip={relation || undefined} title={relation} data-grappling={carry === 'grapple' || undefined} data-carry={carry === 'front' ? carry : undefined} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
+            data-view-art={variant?.name} data-frostburn={token.frostburn} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-span-x={width} data-span-y={height} data-mask={token.footprint?.cells.map(p=>p.x+','+p.y).join(' ')}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
@@ -479,11 +487,14 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}
                 </div>)}
-            {sprite}
+            {kind === 'hero' ? <FormChange form={token.sprite && 'id' in token.sprite ? token.sprite.id : undefined}>{sprite}</FormChange> : sprite}
+            {token.shroud && <span aria-hidden="true" className="gm-shroud" data-effect={token.shroud}/>}
+            {token.warded && <span aria-hidden="true" className="gm-ward-ring" />}
+            {conditions && !conditions.includes('invisible') && <BattleIndicators conditions={token.rage ? conditions.filter(id => id !== 'berserk') : conditions} hexed={token.hexed} language={scene.language} />}
+            {token.attachment?.pose === 'grapple' && <span className="gm-grapple-hit" data-east={east} aria-hidden="true" />}
             {!parent && contact && <GmContact contact={contact}/>}
-            {(label && (name || !prop && !paving && !structure) || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints || sprite && healthIndicator) && <div className="gm-public-marker-label" aria-hidden="true">
+            {(label && (name || !prop && !paving && !structure) || effectLabels.length > 0 || hitPoints || sprite && healthIndicator) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
-              {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}
               {effectLabels.map(({ id, text }) => <small className="gm-public-effect" key={id}>{text}</small>)}
               {hitPoints && <small>{hitPoints}</small>}
               {sprite && healthIndicator}

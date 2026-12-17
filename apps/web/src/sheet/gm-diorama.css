@@ -286,7 +286,7 @@
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-row=last] > .gm-marker-caption {
   inset-block: 100% auto;
 }
-.gm-grid[data-diorama] button.gm-marker[data-kind]:has(> .pixel-sprite) > canvas {
+.gm-grid[data-diorama] button.gm-marker[data-kind]:has(> .pixel-sprite) > canvas:not(.gm-rage) {
   filter: var(--gm-shade,none);
 }
 .gm-grid[data-diorama] button.gm-marker[data-kind]:is([aria-pressed=true],:focus-visible,[data-map-inspected=true],[data-chosen-target]) > canvas.pixel-sprite {
