@@ -269,11 +269,13 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const breathPrepared = Boolean(tracking?.counters?.['dragon-breath'])
   const latestTracking = useRef(tracking)
   useEffect(() => { latestTracking.current = tracking }, [tracking])
-  const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && (() => {
+  const prepareBreath = () => onTrackingChange?.({ ...tracking, counters: { ...tracking?.counters, 'dragon-breath': 1 } })
+  const clearBreath = () => {
     const counters = { ...latestTracking.current?.counters }
     delete counters['dragon-breath']
-    onTrackingChange({ ...latestTracking.current, counters })
-  }))
+    onTrackingChange?.({ ...latestTracking.current, counters })
+  }
+  const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && clearBreath)
   const [breathSave] = (play ? trackedStatistics(sheet, tracking).saves : sheet.saves)
     .filter(({ id }) => id === 'endure' || id === 'will')
     .sort((a, b) => (a.difficulty ?? Number.MAX_SAFE_INTEGER) - (b.difficulty ?? Number.MAX_SAFE_INTEGER))
@@ -563,16 +565,18 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         <div className="play-attack-checks"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
           onRoll={rollBreath}>{breathCheck}</RollTrigger></div>
         {onTrackingChange && expandAttack('natural-breath', naturalName)}
-        <p className="play-attack-tags">{breathRange}
-          {onTrackingChange && <> · {t('Draconato','Draken')} · {breathPrepared?t('Turno posterior da mesma Cena · Ação ou abrir mão do Movimento','Later Turn this Scene · Action or skip Move'):t('Ação','Action')}
-            <PlayDragonBreathButton tracking={tracking} onChange={onTrackingChange} element={sheet.draconicElement} disabled={conditions?.has('incapacitated')} />
-          </>}
-        </p>
+        <div className="play-attack-tags">
+          <RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)} onRoll={rollBreath}>
+            <span>{breathRange}</span>
+          </RollTrigger>
+        </div>
         {onTrackingChange && <div className="play-attack-details" id={detailsId('natural-breath')} hidden={!expanded.includes('natural-breath')}>
           <p>{t('Use uma Ação para preparar. Para exalar num turno posterior da mesma Cena, use sua Ação ou abra mão do Movimento.',
             'Use an Action to prepare. To exhale on a later Turn in the same Scene, use your Action or skip your Move.')}</p>
           <p>{t('Use um Teste de Resistência de Fortitude ou de Vontade.', 'Use an Endure or Will Save for the Check.')}</p>
-          <PlayDragonBreathButton tracking={tracking} onChange={onTrackingChange} clear />
+          {breathPrepared && <button type="button" className="text-button" onClick={clearBreath}>
+            {t('Limpar preparo', 'Clear preparation')}
+          </button>}
         </div>}
       </li>}
       {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks, notes, damage }, index) => <li className="play-attack-magic" key={id}
@@ -633,7 +637,14 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
     </div>}
   </>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')}
-    lead={play ? <span className="play-heading-actions"><PlayTurn sheet={sheet} state={state} shape={shape}/>{shape ? displayName(language, shape) : ownLead}</span> : ownLead} active={raging}>
+    lead={play ? <>
+      {shape ? displayName(language, shape) : ownLead}
+      <span className="play-heading-actions play-turn-actions">
+        {naturalName && onTrackingChange && <PlayDragonBreathButton prepared={breathPrepared}
+          onClick={breathPrepared ? rollBreath : prepareBreath} element={sheet.draconicElement} disabled={conditions?.has('incapacitated')} />}
+        <PlayTurn sheet={sheet} state={state} shape={shape} />
+      </span>
+    </> : ownLead} active={raging}>
     {changeHands && onEquipmentChange && <PlayHandEquipment state={state} sheet={sheet} change={onEquipmentChange}
       close={() => setChangeHands(false)} />}
     {conditions?.has('incapacitated') ? <p className="quiet play-attack-tags">

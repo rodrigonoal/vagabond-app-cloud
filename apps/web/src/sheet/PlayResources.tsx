@@ -180,7 +180,16 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
     change?.({ tracking: { ...tracking, ...updated } })
   }
 
-  return <Section id="recursos-jogo" title={t('Recursos', 'Resources')}>
+  return <Section id="recursos-jogo" title={t('Recursos', 'Resources')} lead={change && recoveryActions &&
+    <span className="play-heading-actions play-recovery-actions">
+      <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setActivity('study')}>
+        <BookOpen size={16} aria-hidden />{t('Estudar', 'Study')}
+      </button>
+      <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setActivity('rest')}>
+        <Moon size={16} aria-hidden />{t('Descansar', 'Rest')}
+      </button>
+    </span>
+  }>
     <dl className="play-metrics">
       {metrics.map(({ id, label, title, icon: Icon, value, limit }) => {
         const editable = !!change && id !== 'armor' && value !== null
@@ -235,10 +244,6 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
     {change && recoveryActions && <>
       {crypto && <p className="quiet">{t('Criptozoólogo','Cryptozoologist')} · {t(beingTypes[crypto as keyof typeof beingTypes] ?? crypto,crypto)} · {t('Fraqueza ao próximo dano nesta rodada. Remova em Estudar › Ajustar.','Weak to your next damage this Round. Clear in Study › Adjust.')}</p>}
       {!!tracking?.counters?.['candle-restful']&&<p>{t('Vela · Vantagem na próxima Resistência de Vontade desta Jornada.','Candle · Favor on the next Will Save this Shift.')} {t('Remova em Descansar.', 'Clear in Rest.')}</p>}
-      <div className="play-recovery-actions">
-        <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setActivity('study')}><BookOpen size={16} aria-hidden />{t('Estudar','Study')}</button>
-        <button type="button" className="play-calculator-button" aria-haspopup="dialog" onClick={() => setActivity('rest')}><Moon size={16} aria-hidden />{t('Descansar','Rest')}</button>
-      </div>
       {activity==='study'&&<PlayStudy sheet={sheet} state={state} undo={undo} change={apply} close={()=>setActivity(undefined)}/>}
       {activity==='rest'&&<PlayRecovery sheet={sheet} state={state} undo={undo} change={apply} close={()=>setActivity(undefined)}/>}
     </>}

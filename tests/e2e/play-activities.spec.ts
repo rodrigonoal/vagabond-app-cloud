@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { switchNavigationLanguage } from './account-navigation'
-import { selectChoice } from './selection'
+import { expectChoice, selectChoice } from './selection'
 import { advancedPlayClass } from '../fixtures/class-play'
 
 test('Recall swaps once, previews repeated Fatigue, and can undo the whole latest swap', async ({ page }) => {
@@ -73,15 +73,19 @@ for (const [width, theme, english] of [
     await page.context().setOffline(true)
     const before = await saved()
     await button(t('Meu turno', 'My turn')).click()
-    await expect(dialog.locator('section h3')).toHaveCount(5)
-    await expect(dialog).toContainText(t('Preparar sopro', 'Prepare breath'))
-    await expect(dialog).toContainText(t('Exalar sopro', 'Release breath'))
-    await expect(dialog).toContainText(t('6 m', '15 ft'))
-    await expect(dialog).toContainText('2d6!')
-    await dialog.locator('section details').first().locator('summary').click()
+    await expect(dialog.getByRole('combobox')).toHaveCount(2)
+    await expect(dialog.locator('details, p')).toHaveCount(0)
+    await selectChoice(dialog.locator('#turn-move'), 'move')
+    await selectChoice(dialog.locator('#turn-action'), 'prepare')
+    await expectChoice(dialog.locator('#turn-move'), 'move')
+    await expectChoice(dialog.locator('#turn-action'), 'prepare')
     await dialog.screenshot({ animations: 'disabled', path: info.outputPath('turn.png') })
     await page.keyboard.press('Escape')
     expect(await saved()).toEqual(before)
+    await button(t('Meu turno', 'My turn')).click()
+    await expectChoice(dialog.locator('#turn-move'), 'move')
+    await expectChoice(dialog.locator('#turn-action'), 'prepare')
+    await page.keyboard.press('Escape')
     await study.click()
     await expect(dialog).toContainText('1 → 3')
     await expect(dialog).toContainText(t('Rato de biblioteca', 'Bookworm'))

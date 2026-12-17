@@ -1,6 +1,6 @@
 # Play activities and turn reference
 
-The player declares when an activity is allowed. The standalone sheet never advances a clock. It stores ordinary character choices and tracking data. The GM turn bar uses the selected hero’s combat snapshot and any movement the table has already recorded. Opening either reference is read-only.
+The player declares when an activity is allowed. The standalone sheet never advances a clock. It stores ordinary character choices and tracking data. The GM turn bar uses the selected hero’s combat snapshot and any movement the table has already recorded. My turn has two selectors, Move and Action. They remember the picks while the sheet stays open and leave the character and encounter unchanged.
 
 ## Study audit
 
@@ -34,11 +34,11 @@ Esoteric Recall has a separate selector and can change an eligible known spell f
 
 ## Where actions live
 
-- **Attacks** holds natural and equipped attacks, special attack modifiers, Sneak Attack, Deadeye and both Draken steps. Damage rolls consume preparation only after rolling. A player can also release manually or clear preparation in the details. The ancestry description remains available.
+- **Attacks** holds natural and equipped attacks, special attack modifiers, Sneak Attack and Deadeye. Prepare Draken breath in the header. Tap the prepared button or the attack to preview 2d6!. Damage rolls consume preparation only after rolling. A player can also release manually or clear preparation in the details. The ancestry description remains available.
 - **Spells** controls continual imbues and temporary learning. Weapon rows identify their imbue. Ending Page Master spells previews removal and clears their associated Focus. Casting retains Extracurricular.
 - **Creatures** shows command costs beside the registered creature. Registration, HP and creature actions remain together.
 - **Speeds** and **My turn** use the movement restrictions and relevant exceptions. Class features and ancestry keep their full descriptions. Existing passive bonuses remain in the derived statistics.
-- **Resources** keeps the original correction controls. Study and Rest open previews. The latest confirmation can be reversed there while its result is unchanged. Rest restores Tap and Recall, and unlocks a Mana potion only if Mana was regained. Breather can include a declared meal roll, Endless Stamina benefit or candle. Equipment and inventory are unchanged.
+- **Resources** keeps the original correction controls. Study and Rest open previews from the section header. The latest confirmation can be reversed there while its result is unchanged. Rest restores Tap and Recall, and unlocks a Mana potion only if Mana was regained. Breather can include a declared meal roll, Endless Stamina benefit or candle. Equipment and inventory are unchanged.
 
 The Dice tab records the character’s gain or payment. The table resolves external outcomes such as an ally receiving a die, a creature’s weakness, or mixing and crafting items. Clear temporary effects manually. Frequency reminders for a Day, Shift, Scene, Round or Turn never start a timer.
 

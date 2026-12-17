@@ -575,26 +575,22 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-breath-button[data-tone='shock'] { --play-action-tone: var(--markerShock); }
 .play-calculator-button:not([data-active='true'], :disabled) > svg { color: var(--play-action-tone, currentColor); }
 .play-magic-calculator:disabled,
-:is(.play-heading-actions,.play-breath-attack) :is(.play-rage-button, .play-breath-button, .play-focus-button, .play-mark-button, .play-grab-button):disabled {
+.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-focus-button, .play-mark-button, .play-grab-button):disabled {
   background: var(--recess); border-style: dashed; color: var(--muted); opacity: .65; cursor: not-allowed;
 }
-:is(.play-heading-actions,.play-breath-attack) :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:not(:disabled) {
+.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:not(:disabled) {
   background: var(--play-action-tone, var(--action));
   border-color: var(--play-action-tone, var(--action));
   color: var(--paper);
 }
-:is(.play-heading-actions,.play-breath-attack) :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:hover:not(:disabled) {
+.play-heading-actions :is(.play-rage-button, .play-breath-button, .play-grab-button)[data-active='true']:hover:not(:disabled) {
   background: color-mix(in srgb, var(--play-action-tone, var(--action)) 92%, var(--paper));
 }
 .play-heading-actions { display: flex; align-items: center; gap: .35rem; }
 .play-heading-actions { flex-wrap: wrap; justify-content: flex-end; }
-.play-recovery-actions, .activity-modes {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem;
-}
-.play-recovery-actions {
-  margin-block-start: .55rem; padding-block-start: .55rem; border-top: 1px solid var(--border);
-}
-.play-recovery-actions > button { justify-content: center; text-align: center; }
+.activity-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+#recursos-jogo > .section-heading:has(.play-recovery-actions) { flex-wrap: wrap; }
+#recursos-jogo > .section-heading > span:has(.play-recovery-actions) { max-width: 100%; margin-inline-start: auto; }
 .activity-modes { margin-bottom: .85rem; padding: .2rem; background: var(--recess); border-radius: .5rem; }
 .activity-modes button {
   min-height: 2.75rem; background: transparent; color: var(--ink); font-weight: 650;
@@ -608,19 +604,24 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-activity select { padding: .45rem; color: var(--ink); background: var(--paper); }
 .play-activity .MuiDialogContent-root, .turn-reference .MuiDialogContent-root { overflow-wrap: anywhere; }
 .play-activity .field { margin-block: .75rem; min-width: 0; }
-.play-activity summary, .turn-reference summary { cursor: pointer; padding: .7rem 0; }
-.turn-reference h3 { font: 650 1.15rem var(--serif); margin: 1.1rem 0 .45rem; color: var(--accent); }
-.turn-reference section > small { display: block; color: var(--muted); margin-block: .4rem; }
-.turn-reference section details { border-top: 1px solid var(--border); }
-.turn-reference summary strong { color: var(--accent); margin-inline-start: .35rem; font-size: .9em; }
-.turn-reference details p { margin: 0 0 .8rem; white-space: pre-line; }
+.play-activity summary { cursor: pointer; padding: .7rem 0; }
+.turn-reference .MuiDialogContent-root { display: grid; gap: .85rem; }
+.turn-reference .MuiDialog-paper { width: min(24rem, 100%); }
 .turn-reference-button { display: inline-flex; gap: .3rem; align-items: center; white-space: nowrap; }
-#combate > .section-heading:has(.turn-reference-button) { flex-wrap: wrap; }
-#combate > .section-heading > span:has(.turn-reference-button) { max-width: 100%; margin-inline-start: auto; }
+#combate > .section-heading:has(.play-turn-actions) { flex-wrap: wrap; gap: .25rem .55rem; }
+#combate > .section-heading > span:has(.play-turn-actions) { display: contents; }
+#combate .section-heading .play-heading-actions { margin-inline-start: auto; }
+#combate .section-heading .play-turn-actions { flex-wrap: nowrap; }
+@media (max-width: 22rem) {
+  #combate .section-heading .play-heading-actions { font-size: .75rem; gap: .2rem; }
+  :is(#combate, #recursos-jogo) .section-heading h2 .section-icon,
+  .play-recovery-actions svg { display: none; }
+  .play-metric.metric-armor dt { gap: .15rem; font-size: .75rem; }
+}
 #magia-jogo .section-heading > span,
 #habilidades-jogo .section-heading > span:has(.play-rage-button) { max-width: none; }
-#habilidades-jogo .section-heading:has(.play-rage-button, .play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
-#habilidades-jogo .section-heading > span:has(.play-rage-button, .play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
+#habilidades-jogo .section-heading:has(.play-rage-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
+#habilidades-jogo .section-heading > span:has(.play-rage-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
 .play-ritual-options { display: grid; gap: .5rem; }
 .play-spell-actions { flex-wrap: nowrap; font-size: .86rem; }
 #magia-jogo > .section-heading:has(.play-hex-button, .play-imbue-button) { flex-wrap: wrap; }
@@ -637,11 +638,10 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 @media (max-width: 28rem) {
   .play-spell-actions .play-calculator-button { padding-inline: .35rem; gap: .2rem; font-size: .75rem; }
   .play-spell-actions svg { width: .85rem; }
-  #habilidades-jogo .play-heading-actions:has(.play-breath-button) { column-gap: .25rem; }
-  #habilidades-jogo .play-heading-actions:has(.play-breath-button) .play-calculator-button {
-    padding-inline: .3rem; gap: .15rem; font-size: .75rem;
+  :is(.play-recovery-actions, #combate .play-heading-actions) .play-calculator-button {
+    padding-inline: .35rem; gap: .2rem; font-size: .75rem;
   }
-  #habilidades-jogo :is(.play-rage-button, .play-breath-button) svg { width: .75rem; height: .75rem; }
+  #habilidades-jogo .play-rage-button svg { width: .75rem; height: .75rem; }
 }
 .play-attack-expand[aria-expanded='true'] svg { transform: rotate(180deg); }
 @media (max-width: 48rem), (hover: none) {
@@ -735,7 +735,6 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-resource-changes dd { margin: 0; font-weight: 700; white-space: nowrap; }
 .play-metric dt:has(.play-metric-help) { display: flex; }
 .play-metric dt:has(.play-metric-help) svg { margin-inline-end: 0; }
-.play-board #combate > .section-heading > span:has(.play-heading-actions) { max-inline-size: 64%; }
 .play-board #combate .play-attack-load { font-size: inherit; white-space: normal; }
 .play-skill-list > li > .play-skill-help {
   display: flex;
@@ -837,7 +836,13 @@ button.play-attack-sneak { min-height: 1.5rem; padding-inline: .35rem; }
 
 
 .play-breath-attack[data-locked] { background: var(--recess); }
-.play-breath-attack .play-breath-button { margin-inline-start: auto; }
+.play-breath-attack { position: relative; isolation: isolate; }
+/* Make the spaces between the roll targets tappable too. */
+.play-breath-title .play-attack-roll::after { content: ''; position: absolute; inset: 0; }
+.play-breath-attack :is(.play-attack-expand, .play-attack-details, .rule-markers, .play-attack-roll[aria-hidden]) {
+  position: relative; z-index: 1;
+}
+.play-breath-attack .play-attack-tags .play-attack-roll { width: 100%; text-align: start; }
 .play-guide-sections .MuiDialogContent-root > details { margin-block: .35rem; }
 .play-guide-sections .guide-text { gap: 0; padding-block: 0 .55rem; }
 .play-guide-sections .guide-text > .reference-source { margin: .45rem .5rem 0; }

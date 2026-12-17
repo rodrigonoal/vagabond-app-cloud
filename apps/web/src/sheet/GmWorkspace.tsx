@@ -1187,7 +1187,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
   const left = Math.max(0, movement.remaining ?? 0)
   const turnBar = <div className="gm-turn-bar" data-active={track || undefined}>
     {selectedHero && <GmTurn hero={selectedHero} form={form} speed={movement.effective}
-      remaining={selectedToken?.movement?.enabled ? movement.remaining : undefined} spent={selectedToken?.movement?.enabled ? selectedToken.movement.spent : undefined}/>}
+      spent={selectedToken?.movement?.enabled ? selectedToken.movement.spent : undefined}/>}
     <FlankNote brief names={flankers.map(nameOf)} protected={selectedHero?.combat?.perks.includes('situational-awareness')}/>
     {track && <button type="button" className="gm-button" disabled={round >= gmLimits.number} onClick={nextRound}
       title={t('Renova o movimento e limpa as ações de todos neste encontro.', 'Refresh movement and clear actions for everyone in this encounter.')}>

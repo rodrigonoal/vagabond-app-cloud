@@ -77,8 +77,8 @@ describe('manual Play activities', () => {
         const snapshot = JSON.stringify(state)
         const sheet = deriveCharacter(state)
         const ref = reference(state)
-        expect(ref.groups.action.some((r) => r.name === 'Attack')).toBe(true)
-        expect(ref.groups.skip.some((r) => r.name === 'Release breath')).toBe(!!sheet.natural)
+        expect(ref.action.some((r) => r.name === 'Attack')).toBe(true)
+        expect(ref.move.some((r) => r.name === 'Release breath')).toBe(!!sheet.natural)
         expect(planStudy(state, sheet, { method: 'study' })?.tracking?.counters?.study).toBe(
           3 + sheet.countPerk('bookworm'),
         )
@@ -92,26 +92,24 @@ describe('manual Play activities', () => {
       [6, 1],
       [10, 2],
     ]) {
-      const skip = (id: Parameters<typeof advancedPlayClass>[0]) => reference(advancedPlayClass(id, level)).groups.skip
+      const skip = (id: Parameters<typeof advancedPlayClass>[0]) => reference(advancedPlayClass(id, level)).move
       expect(skip('revelator')).toContainEqual(
         expect.objectContaining({ name: 'Lay on Hands', value: '1 Mana · d' + (4 + tier * 2) + ' + ' + level }),
       )
       expect(skip('sorcerer')).toContainEqual(
         expect.objectContaining({ name: 'Quickening', value: 'Cast Max ' + tier }),
       )
-      expect(reference(advancedPlayClass('rogue', level)).groups.outside).toContainEqual(
-        expect.objectContaining({ name: 'Evasive', value: 10 + 5 * tier + ' ft' }),
-      )
     }
-    expect(reference(buyer).groups.speed.find((r) => r.name === 'Jump · Action')?.value).toBe('15 ft')
-    expect(reference({ ...buyer, tracking: { conditions: [{ id: 'restrained', note: '' }] } }).groups.skip).toEqual([])
-    expect(reference({ ...buyer, tracking: { conditions: [{ id: 'unconscious', note: '' }] } }).groups.action).toEqual(
-      [],
-    )
-    expect(reference({ ...buyer, tracking: { fatigue: 3 } }).rushBlocked).toBe(true)
+    expect(Object.keys(reference(buyer))).toEqual(['move', 'action'])
+    expect(reference(buyer).action.some((o) => o.id === 'prepare')).toBe(true)
+    expect(reference(buyer).move.some((o) => o.id === 'prepare')).toBe(false)
+    expect(reference(buyer).action.find((r) => r.name === 'Jump')?.value).toBe('15 ft')
+    expect(reference({ ...buyer, tracking: { conditions: [{ id: 'restrained', note: '' }] } }).move).toEqual([])
+    expect(reference({ ...buyer, tracking: { conditions: [{ id: 'unconscious', note: '' }] } }).action).toEqual([])
+    expect(reference({ ...buyer, tracking: { fatigue: 3 } }).action.some((o) => o.id === 'rush')).toBe(false)
     expect(
-      reference({ ...buyer, tracking: { conditions: [{ id: 'berserk', note: '' }] } }).groups.action.map((a) => a.name),
-    ).toEqual(['Attack', 'Jump', 'Rush'])
+      reference({ ...buyer, tracking: { conditions: [{ id: 'berserk', note: '' }] } }).action.map((a) => a.name),
+    ).toEqual(['Attack', 'Rush', 'Jump'])
   })
   it('applies one Jester choice, keeps level six grants, and rewinds revisions', () => {
     const state: Decisions = { ...advancedPlayClass('rogue', 4), heroClass: 'jester', jesterPath: 'virtuoso' }
