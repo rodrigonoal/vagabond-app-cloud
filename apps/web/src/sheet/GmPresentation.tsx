@@ -316,7 +316,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
-  const native = useBattlefield(!hex && !scene.background && ['wood','grass','dirt','sand','water','snow','stone','ice','frost'].includes(scene.surface??''))
+  const native = useBattlefield(!hex && !scene.background)
   const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)

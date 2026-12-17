@@ -1,4 +1,5 @@
 import { landscape } from '../sheet/GmLandscape'
+import { runs } from './runs'
 import { mineral } from './lighting'
 import { naturalCourses } from '../sheet/GmSceneryArt'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
@@ -182,6 +183,7 @@ export function furnishings(scene:BattlefieldScene,plates:Plate[]) {
     const key='prop'+id
     const z=sceneDepth(row,height,'object')
     const flip=variant?.mirrored??token.mirrored
+    if(runs(scene,plates,token,row,z))continue
     if(base.layer==='face'||base.layer==='span'){
       const side=base.layer==='span'
       plates.push({key,art,x:token.x-width*.01,y:(row+height*(side?.19:-.25))*pitch,

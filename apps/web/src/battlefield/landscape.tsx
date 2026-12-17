@@ -1,3 +1,4 @@
+import { materialBorders } from '../sheet/GmMasonry'
 import { GmLandscape, landscape, railStrips } from '../sheet/GmLandscape'
 import { weatherMarks } from '../sheet/GmWeathering'
 import { distantScenery } from '../sheet/GmSurroundings'
@@ -74,6 +75,9 @@ export function terrainLayers(scene:BattlefieldScene,plates:Plate[]){
   const {columns,rows,pitch,surface,surroundings:kind,placement:{masonry:layout}}=scene
   const board={surface,columns,rows,extended:!!kind}
   const plan=landscape(layout,board)
+  if(!plan?.rail)materialBorders(layout,board).forEach(({art,x,y,w,h},i)=>{
+    plates.push({key:'join'+i,art,x,y:y*pitch,z:-4,w,h:h*pitch,ay:0})
+  })
   if(!plan||!surface){
     for(const [key,art] of layout.materials){
       const [x,y]=key.split(',').map(Number)
@@ -102,6 +106,20 @@ export function terrainLayers(scene:BattlefieldScene,plates:Plate[]){
   }
   if(kind){
     const outside=distantScenery({columns,rows,pitch,surface,kind,tokens:scene.exterior,lighting:scene.lighting})
+    if(kind==='desert'){
+      const dunes=outside.filter(p=>p.id==='cactus'&&(p.x< -2||p.x>columns+1||p.y< -2||p.y>rows+1)).slice(0,3)
+      dunes.forEach((p,i)=>plates.push({key:'dune/'+i,art:'dune',x:p.x+p.width/2,y:(p.y+p.height-.1)*pitch,
+        w:p.width*2.7,h:p.height*pitch,z:-8.5,ax:.5,ay:.5,source:()=>{
+          const ctx=paint(160,80)
+          ctx.translate(80,40)
+          ctx.scale(80,80)
+          ctx.fillStyle='#ad583430'
+          ctx.fill(new Path2D('M-1 .08 Q-.4 -.1 .18 -.42 Q.43 -.22 1 0 Q.12 .26 -1 .08'))
+          ctx.fillStyle='#ffebb473'
+          ctx.fill(new Path2D('M-1 .08 Q-.4 -.1 .18 -.42 L.3 -.35 Q-.14 -.03 -1 .08'))
+          return ctx.canvas
+        }}))
+    }
     for(const [i,p] of outside.entries()){
       const {x,y,width:w,height:h}=p
       const distance=Math.hypot(Math.max(0,-x-w/2,x+w/2-columns),pitch*Math.max(0,-y-h/2,y+h/2-rows))

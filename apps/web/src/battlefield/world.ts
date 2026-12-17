@@ -132,7 +132,7 @@ export class World {
     this.ground.removeChildren().forEach(child=>child.destroy())
     if(texture && surface) {
       const tiles=new TilingSprite({texture,width:columns,height:rows*pitch})
-      tiles.tileScale.set(7.5/texture.width,5.5*pitch/texture.height)
+      tiles.tileScale.set((surface==='wood'?7.5:4)/texture.width,(surface==='wood'?5.5:4)*pitch/texture.height)
       this.ground.addChild(tiles)
       this.ground.addChild(new Graphics().rect(0,0,columns,rows*pitch).fill(washes[surface]))
     }

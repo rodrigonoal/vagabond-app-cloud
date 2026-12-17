@@ -82,6 +82,16 @@ The terrain contours include the existing continuous karst wall course, end retu
 
 The shared hull solver now emits a sequence of fitted illustration strips. Native Pixi uses the strip slope, gate and projection to position hull faces, rails and two discontinuous rows of reflected ink. A dark deck silhouette grounds the vessel. The figurehead uses a skewed anchor over the tapered tip. The masts, stairs, cargo and helm remain editable plates. The first implementation treated hull markers as individual objects. Suppressing those faces when a continuous hull exists keeps the wooden seams and waterline together. The reflection remains still at rest. Rotated custom vessels still need a separate capture.
 
+## M11 catalog
+
+[Rooms and wilds](catalog/0.jpg) · [Caverns and water](catalog/1.jpg) · [Settlements and field structures](catalog/2.jpg) · [Temples and shrines](catalog/3.jpg) · [Industry and civic spaces](catalog/4.jpg) · [Coasts and winter](catalog/5.jpg) · [Inventory and measurements](catalog/scenes.json).
+
+Run scripts/battlefield/environments.ts without MAPS once per backend, then node scripts/battlefield/catalog.mjs. The two local production builds were served separately. All 72 environment IDs generated on seed 32 with three representative heroes and an archer, thug and wolf. Each was opened through GM Desk and a separate player window at 1440 × 960. The survey confirmed six public actors, matching board widths and no page or console errors. The player sheet pairs show snapshots, not alternative data sources. Mean absolute RGB differences on JPEG captures were 1.87–7.91 out of 255, averaging 4.93. The largest estimated player texture set was 13,874,920 bytes. JPEG error and label displacement contribute to this measure. It is not a quality threshold.
+
+All six sheets were reviewed. Seven Shrine had the highest mean difference, mostly palette, small-scale sampling and labels. Keep the matching silhouettes. Controls retain separate, accessible hit targets. Track repeats extend to the station perimeter. Clipped fence and palisade joins, deck spans, painted beds and edge runs use shared layout data. A small off-grid dune accent was added after the catalog capture. The 72 pairs cover one generated layout per ID, with separate multi-seed tavern and variant vessel reviews. Custom imported backgrounds, hex and flat maps remain on their previous rendering paths at this checkpoint.
+
+42 focused tests and TypeScript passed. The perspective audit verified 283 plates and seven parallel surfaces. The SVG serializer adds a lazy 205 kB uncompressed chunk. Source images are cached only for bundled terrain paths. A full composition and route run is also in progress.
+
 ## Next
 
-M11 full catalog and exception checks. M12–13 tactical and application parity, then the remaining comparison matrix.
+M12 tactical rendering and M13 shared application validation. Then occupancy, zoom and performance comparisons.
