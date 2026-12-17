@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
-import { ImageUp, PersonStanding, Trash2 } from 'lucide-react'
+import { FlipVertical2, ImageUp, PersonStanding, Redo2, Trash2, Undo2 } from 'lucide-react'
 import { heroPortraitMaxBytes, heroPortraitSize } from '@vagabond/contracts/heroes'
 import type { HeroPortraitResult, HeroSummary } from '@vagabond/contracts/heroes'
 import { AppearanceEditor } from '../art/AppearanceEditor'
@@ -15,6 +15,7 @@ import type { PortraitDraft, PortraitFrame, PortraitSource } from './portrait-dr
 const photoFormats = ['image/jpeg', 'image/png', 'image/webp']
 const maxPhotoBytes = 15 * 1024 * 1024
 const sourceSize = 1440
+const maxLookUndos = 50
 
 async function loadImage(url: string) {
   const image = new Image()
@@ -71,8 +72,17 @@ export default function HeroPortraitEditor({ hero, close, target, editor }: {
 }) {
   const t = useT()
   const [miniature, setMiniature] = useState(true)
-  const [appearance, setAppearance] = useState(editor.state.appearance)
-  const initialAppearance = useRef(appearance)
+  const initialAppearance = useRef(editor.state.appearance)
+  const [looks, setLooks] = useState(() => [initialAppearance.current])
+  const [step, setStep] = useState(0)
+  const [east, setEast] = useState(false)
+  const appearance = looks[step]
+  const editLook: SheetProps['change'] = ({ appearance: next }) => {
+    if (next === appearance) return
+    const updated = [...looks.slice(Math.max(0, step + 1 - maxLookUndos), step + 1), next]
+    setLooks(updated)
+    setStep(updated.length - 1)
+  }
   const editedSprite = initialAppearance.current !== appearance
   const input = useRef<HTMLInputElement>(null)
   const pending = useRef(false)
@@ -184,13 +194,21 @@ export default function HeroPortraitEditor({ hero, close, target, editor }: {
   return <PlayDialog title={t('Retrato do personagem', 'Character portrait')} open wide headingActions={modes}
     className={miniature && editor.state.ancestry ? 'portrait-dialog portrait-miniature' : 'portrait-dialog'}
     onClose={() => { if (!pending.current) close() }} footer={<>
+    {miniature && editor.state.ancestry && <div className="portrait-history">
+      <button type="button" className="icon-action" disabled={!step || busy} onClick={() => setStep(step - 1)}
+        aria-label={t('Desfazer alteração', 'Undo change')} title={t('Desfazer alteração', 'Undo change')}><Undo2 size={19} aria-hidden="true" /></button>
+      <button type="button" className="icon-action" disabled={step === looks.length - 1 || busy} onClick={() => setStep(step + 1)}
+        aria-label={t('Refazer alteração', 'Redo change')} title={t('Refazer alteração', 'Redo change')}><Redo2 size={19} aria-hidden="true" /></button>
+      <button type="button" className="icon-action" aria-pressed={east} onClick={() => setEast(!east)}
+        aria-label={t('Inverter prévia', 'Flip preview')} title={t('Inverter prévia', 'Flip preview')}><FlipVertical2 size={19} aria-hidden="true" /></button>
+    </div>}
     {!miniature && (version || local) && <Button disabled={disabled} onClick={() => void save(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
       {t('Remover retrato', 'Remove portrait')}
     </Button>}
     <Button variant="contained" disabled={disabled || (!editedSprite && (!source || !changed))} onClick={() => void save()}>{t('Salvar retrato', 'Save portrait')}</Button>
   </>}>
     {miniature ? editor.state.ancestry
-      ? <AppearanceEditor state={{ ...editor.state, appearance }} sheet={editor.sheet} change={(patch) => setAppearance(patch.appearance)} />
+      ? <AppearanceEditor state={{ ...editor.state, appearance }} sheet={editor.sheet} change={editLook} east={east} />
       : <p>{t('Escolha uma ancestralidade na ficha para editar a miniatura.', 'Choose an ancestry on your sheet to edit the miniature.')}</p>
     : <div className="hero-portrait-editor" aria-busy={busy || loading}>
       {source && bounds ? <div className="hero-portrait-crop" role="group" tabIndex={disabled ? -1 : 0} aria-label={hint}

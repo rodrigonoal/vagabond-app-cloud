@@ -247,7 +247,47 @@ test('agrupa e reordena criaturas mantendo visíveis as que estão fora do mapa'
 test.describe('Mesa por toque', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  for (const [width, height] of [[320, 568], [360, 800], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768]]) {
+  test('abre o gerador diretamente no mapa vazio', async ({ page }) => {
+    await page.goto('/#gm')
+    await button(page, 'Gerar encontro tático').tap()
+    await expect(button(page.getByRole('dialog'), 'Gerar prévia')).toBeVisible()
+  })
+
+  test('desfaz PV e alterna ferramentas sem abrir menus nem perder a seleção', async ({ page }) => {
+    const { table, encounter } = presentationFixture()
+    delete encounter.underlay
+    await page.addInitScript(([key, data]) => localStorage.setItem(key, data), [gmStorageKey, gmBackup(table)])
+    await page.goto('/#gm')
+    const marker = grid(page).locator('[data-token="1"]')
+    await marker.tap()
+    const hp = inspector(page).getByLabel('Pontos de vida')
+    const reduce = button(inspector(page), 'Reduzir PV em 1')
+    for (const [width, height] of [[320, 568], [568, 320], [640, 360], [844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height })
+      await expect(reduce).toBeInViewport({ ratio: 1 })
+      await expect(button(page, 'Aumentar zoom')).toBeInViewport({ ratio: 1 })
+      expect(await inspector(page).getByRole('tab').evaluateAll(tabs => tabs.every(tab =>
+        tab.clientWidth >= tab.scrollWidth && tab.getBoundingClientRect().height >= 44))).toBe(true)
+    }
+    await reduce.tap()
+    await expect(hp).toHaveText('3/8')
+    await button(page, 'Desfazer').tap()
+    await expect(hp).toHaveText('4/8')
+    for (const name of ['Régua', 'Deslocar vista']) {
+      const shortcut = button(page, name)
+      await shortcut.tap()
+      await expect(inspector(page)).toBeHidden()
+      await expect(shortcut).toHaveAttribute('aria-pressed', 'true')
+      if (name === 'Régua') await button(page, 'Concluir').tap()
+      else await shortcut.tap()
+      await expect(shortcut).toHaveAttribute('aria-pressed', 'false')
+      await expect(marker).toHaveAttribute('aria-pressed', 'true')
+    }
+    await button(page, 'Inspetor').tap()
+    await expect(hp).toHaveText('4/8')
+  })
+
+  for (const [width, height] of [[320, 568], [360, 800], [390, 844], [430, 932], [568, 320], [844, 390], [768, 1024], [1024, 768]]) {
     test(`abre o mapa sem rolagem da página em ${width} × ${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.goto('/#gm')
@@ -296,6 +336,9 @@ test.describe('Mesa por toque', () => {
     await page.goto('/#gm')
     await button(page, 'Participantes').tap()
     await addGoblin(page)
+    await button(inspector(page), 'Colocar no mapa').tap()
+    await button(page, 'Cancelar posicionamento').tap()
+    await button(page, 'Inspetor').tap()
     const marker = await place(page, true)
     await marker.tap()
     await expect(inspector(page)).toBeInViewport()
