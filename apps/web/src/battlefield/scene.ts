@@ -2,6 +2,7 @@ import type { PublicToken } from '@vagabond/domain/gm-presentation'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 
 export type Appearance={
+  health?:number|null
   sprite?:PublicToken['sprite']
   remains?:PublicToken['remains']
   east?:boolean

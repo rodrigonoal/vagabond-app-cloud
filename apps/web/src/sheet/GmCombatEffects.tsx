@@ -94,6 +94,7 @@ export function impactDuration({damageType,result}: Pick<CombatEffect,'damageTyp
 export function showImpact(event: CombatEffect, selector = '.gm-public-map') {
   const grid = document.querySelector<HTMLElement>(selector)
   if (!grid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if(!grid.dispatchEvent(new CustomEvent('battlefield-impact',{detail:event,cancelable:true})))return
   if(event.field)spread(grid,event.field,event.damageType,event.attacker)
   if(!event.targets.length)return
   const factor=tempo(grid)

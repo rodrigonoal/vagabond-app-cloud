@@ -21,6 +21,12 @@ export class Plates extends Container {
   private sprites=new Map<string, {art:string;sprite:Sprite;plate:Plate}>()
   private fading=new Set<Sprite>()
 
+  actor(id:number){return this.sprites.get('actor'+id)?.sprite}
+
+  release(id:number,hand:string,hidden:boolean){
+    for(const [key,item] of this.sprites)if(key==='actor'+id||key.startsWith('actor'+id+'/'+hand))item.sprite.visible=!hidden
+  }
+
   travel(offsets:Map<number,Motion>,scene:BattlefieldScene) {
     for(const [id,m] of offsets){
       const look=scene.appearances.get(id)

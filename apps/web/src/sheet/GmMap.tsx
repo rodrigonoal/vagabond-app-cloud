@@ -311,7 +311,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {id:profile,variant:creature?.variant}:hero||token.kind==='hero'?
         {portrait:(hero&&heroSprites.get(hero.id))??legacyIdentity(''),imbuements:handMagic(hero?.combat),
           litHands:light.slots.get(token.id),handLight:light.hands.get(token.id)}:undefined
-      if(sprite||remains)map.set(token.id,{sprite,remains,east:east.has(token.id),facing:hex?undefined:gmTokenFacing(token)})
+      if(sprite||remains)map.set(token.id,{sprite,remains,health:hero?.hp??(token.enemyId?enemiesById.get(token.enemyId)?.hp:undefined),east:east.has(token.id),facing:hex?undefined:gmTokenFacing(token)})
     }
     return map
   },[visualTokens,encounter,heroesById,enemiesById,mapProfiles,npcPortraits,heroSprites,light,east,hex])

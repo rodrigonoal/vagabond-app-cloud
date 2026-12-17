@@ -24,7 +24,7 @@ type Composition={
   waterline?:boolean
 }
 
-async function compose({sprite,remains,east=false,facing}:Appearance,surface?:HandSurface):Promise<Composition>{
+export async function compose({sprite,remains,east=false,facing}:Appearance,surface?:HandSurface):Promise<Composition>{
   if(remains){
     const atlas=new Image()
     atlas.src=remainsURL
@@ -92,14 +92,14 @@ async function compose({sprite,remains,east=false,facing}:Appearance,surface?:Ha
 export class Actors {
   private cache=new Map<string,Promise<Composition>>()
   private generation=0
-  tips=new Map<number,{x:number;y:number}[]>()
+  tips=new Map<number,{x:number;y:number;staff:boolean;element?:string}[]>()
 
   async arrange(scene:BattlefieldScene,plates:Plate[]){
     const generation=++this.generation
     const {placement,appearances,light,pitch}=scene
     const used=new Set<string>()
     const boxes=new Map<number,ActorBox>()
-    const tips=new Map<number,{x:number;y:number}[]>()
+    const tips=new Map<number,{x:number;y:number;staff:boolean;element?:string}[]>()
     const parts=await Promise.all(placement.positioned.map(async t=>{
       const {id,width=1,height=1}=t
       const look=appearances.get(id)
@@ -108,7 +108,7 @@ export class Actors {
       const profile=sprite&&'id' in sprite?sprite.id:undefined
       const surface=light.surfaces.get(id)
       // The per-pixel hand mask is deterministic for the appearance and facing.
-      const key=JSON.stringify([look,surface&&{...surface,mask:undefined}])
+      const key=JSON.stringify([{...look,health:undefined},surface&&{...surface,mask:undefined}])
       used.add(key)
       let pending=this.cache.get(key)
       if(!pending){
@@ -135,7 +135,7 @@ export class Actors {
       const ay=remains?.73:anchor?(top+bottom)/(2*canvas.height):grounded?(92+headroom)/portraitHeight:bottom/canvas.height
       const box={x:x-w*ax,y:y-h*ay,width:w,height:h}
       boxes.set(id,box)
-      tips.set(id,(castingTips.get(canvas)??[]).map(p=>({x:box.x+p.x*w/canvas.width,y:box.y+p.y*w/canvas.width})))
+      tips.set(id,(castingTips.get(canvas)??[]).map(p=>({...p,x:box.x+p.x*w/canvas.width,y:box.y+p.y*w/canvas.width})))
       const actor:Plate={key:'actor'+id,art:'actor/'+key,x,y,ax,ay,z,w,h,source:()=>canvas,
         alpha:remains?remains==='wisp'?.68:.9:1,tint:grade(light.shades.get(id))}
       const base=anchor&&!pose?y+h*(bottom-top)/(2*canvas.height):y

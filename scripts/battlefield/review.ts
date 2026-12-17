@@ -6,6 +6,7 @@ import { gmStorageKey } from '@vagabond/domain/gm-table'
 import { fixture } from './fixture'
 
 const url = process.env.URL ?? 'http://127.0.0.1:5221'
+const combat=process.argv.includes('--combat')
 const motion=process.argv.includes('--travel')
 const native = process.argv.includes('--native')
 const out = 'docs/pixi/' + (native ? 'native' : 'legacy')
@@ -16,7 +17,7 @@ try {
     const west=process.argv.includes('--west')
     const materials=process.argv.includes('--materials')
     const f = fixture(seed,false,west,materials)
-    const context = await browser.newContext({ ...(motion?{recordVideo:{dir:'test-results/travel',size:{width:1440,height:960}}}:{}),viewport:{width:1440,height:960},hasTouch:true })
+    const context = await browser.newContext({ ...(motion||combat?{recordVideo:{dir:'test-results/travel',size:{width:1440,height:960}}}:{}),viewport:{width:1440,height:960},hasTouch:true })
     context.on('page',p=>p.on('pageerror', e=>console.error(e.message)).on('console',m=>{if(m.type()==='error'||m.text().includes('Battlefield unavailable'))console.error(m.text().slice(0,200))}))
     await context.addInitScript({content:'window.__name = fn => fn'})
     await context.addInitScript(entries=>{
@@ -43,7 +44,52 @@ try {
       }
       await page.evaluate(async()=>{await document.fonts.ready; await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))})
       await page.waitForTimeout(500)
-      if(!process.argv.includes('--lights')&&!motion)await page.screenshot({path:out+'/'+(materials?'materials-':west?'west-':'')+seed+'-'+name+'.png'})
+      if(!process.argv.includes('--lights')&&!combat&&!motion)await page.screenshot({path:out+'/'+(materials?'materials-':west?'west-':'')+seed+'-'+name+'.png'})
+    }
+    if(combat){
+      await gm.locator('summary[aria-label="Visibilidade da apresentação"]').click()
+      const picker=gm.locator('.gm-impact-picker')
+      await picker.locator('summary').click()
+      await expect(picker).not.toContainText('Private archer')
+      await picker.getByLabel('Atacante').selectOption(String(f.paths[0].id))
+      await picker.getByRole('checkbox',{name:/Bandido/}).check()
+      await picker.getByRole('checkbox',{name:/Cubo/}).check()
+      const active=player.locator(native?'canvas[data-effects]':'.gm-impact').first()
+      const kinds=['fire','cold','shock','acid','magic','slash','blunt','pierce','poison']
+      for(const [i,kind] of kinds.entries()){
+        await picker.getByLabel('Tipo de dano').selectOption(kind)
+        await picker.getByLabel('Resultado').selectOption(['damage','damage','weak','damage','absorb','resist','immune','miss','contact'][i])
+        await picker.getByRole('button',{name:'Exibir efeito'}).click()
+        await active.waitFor({state:'attached',timeout:5000})
+        if(native)for(const page of [gm,player])await expect(page.locator('.gm-impact,.gm-wave,.gm-vfx-plane')).toHaveCount(0)
+        if(i<4){
+          await player.waitForTimeout(kind==='shock'?70:170)
+          await player.screenshot({path:out+'/hit-'+kind+'.png'})
+        }
+        await active.waitFor({state:'detached'})
+      }
+      // Additional cases with no manual attack control. Exercise the same
+      // public effect subscriber with already-visible ids.
+      const id=f.board.tokens.find(t=>t.kind==='enemy'&&t.enemyId===f.board.enemies.find(e=>e.profileId==='bandit')?.id)!
+      for(const area of [true,false]){
+        await player.evaluate(async({area,attacker,id})=>{
+          const url='/src/sheet/GmCombatEffects.tsx'
+          const {showImpact}=await import(url)
+          showImpact(area?{attacker:0,targets:[],damageType:'fire',result:'contact',field:{shape:'sphere',origin:id,
+            cells:[id,{x:id.x+1,y:id.y},{x:id.x-1,y:id.y},{x:id.x,y:id.y+1},{x:id.x,y:id.y-1}]}}:
+            {attacker,targets:[id.id],damageType:'untyped',result:'damage',flight:{prop:'knife',element:'fire',hand:'right',returning:true}})
+        },{area,attacker:f.paths[0].id,id:{id:id.id,x:id.x,y:id.y}})
+        const playing=player.locator(native?'canvas[data-effects]':area?'.gm-wave':'.gm-projectile')
+        await playing.waitFor({state:'attached'})
+        await player.waitForTimeout(260)
+        await player.screenshot({path:out+(area?'/burst.png':'/blade.png')})
+        await playing.waitFor({state:'detached'})
+      }
+      const video=player.video()
+      await context.close()
+      await video?.saveAs(out+'/combat.webm')
+      console.log('combat ok')
+      continue
     }
     if(process.argv.includes('--lights')){
       const canvas=player.locator('canvas[data-battlefield]')

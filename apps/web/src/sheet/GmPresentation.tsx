@@ -322,8 +322,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, piece, clearance, gutter, contacts, panes, bodies, placement:layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
-  const appearances=useMemo(()=>new Map(drawing.filter(t=>t.sprite||t.remains).map(({id,sprite,remains,east,facing})=>
-    [id,{sprite,remains,east,facing}])),[drawing])
+  const appearances=useMemo(()=>new Map(drawing.filter(t=>t.sprite||t.remains).map(({id,sprite,remains,east,facing,health})=>
+    [id,{sprite,remains,east,facing,health:health?.fraction}])),[drawing])
   const threats=useMemo(()=>publicThreats(drawing),[drawing])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)

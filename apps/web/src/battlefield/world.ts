@@ -1,3 +1,4 @@
+import { Effects } from './effects'
 import { LightField } from './light-field'
 import { Movement, type Trip } from './motion'
 import { Actors } from './actors'
@@ -16,6 +17,7 @@ export class World {
   private root = new Container({isRenderGroup:true})
   private ground = new Container()
   private field=new LightField()
+  private effects:Effects
   private movement=new Movement()
   private dragOffset?:{id:number;x:number;y:number;end?:boolean}
   private drag=(event:Event)=>{
@@ -53,6 +55,7 @@ export class World {
     this.failed=failed
     this.board=canvas.parentElement!
     this.viewport=canvas.closest<HTMLElement>('.gm-map-scroll,.gm-public-viewport')!
+    this.effects=new Effects(this.board,this.pieces,this.actors,this.invalidate)
     this.root.addChild(this.ground,this.grid,this.pieces)
     this.pieces.addChild(this.field.mesh)
   }
@@ -60,6 +63,7 @@ export class World {
   async start() {
     await this.renderer.init({canvas:this.canvas,backgroundAlpha:0,autoDensity:true,antialias:false,
       resolution:Math.min(devicePixelRatio,2),width:1,height:1})
+    this.board.addEventListener('battlefield-impact',this.effects.handle)
     this.board.addEventListener('battlefield-drag',this.drag)
     this.board.addEventListener('battlefield-travel',this.travel)
     this.viewport.addEventListener('scroll',this.invalidate)
@@ -96,6 +100,7 @@ export class World {
       if(!boxes || this.stopped || rev!==this.revision)return
       await this.pieces.reconcile(plates,this.textures)
       if(this.stopped || rev!==this.revision)return
+      this.effects.sync(scene)
       actorBounds.set(this.board,boxes)
       this.canvas.dataset.actorIds=[...boxes.keys()].sort((a,b)=>a-b).join(',')
       this.board.dispatchEvent(new Event('battlefield-actors'))
@@ -168,13 +173,16 @@ export class World {
         }
         this.pieces.travel(offsets,this.scene)
         this.field.update()
+        const effects=this.effects.update()
+        if(effects){this.invalidate();this.canvas.dataset.effects='true'}
+        else if(this.canvas.dataset.effects)delete this.canvas.dataset.effects
         this.renderer.render(this.root)
         if(this.movement.moving){
           this.canvas.dataset.moving=[...offsets.keys()].join(',')
           this.invalidate()
         }else if(this.canvas.dataset.moving)delete this.canvas.dataset.moving
         this.canvas.dataset.draws=String(++this.draws)
-        this.canvas.dataset.textureBytes=String(this.textures.bytes)
+        this.canvas.dataset.textureBytes=String(this.textures.bytes+this.effects.bytes)
       } catch(error) { this.failed(error) }
   }
 
@@ -188,6 +196,8 @@ export class World {
     this.canvas.removeEventListener('webglcontextlost',this.loss)
     this.canvas.removeEventListener('webglcontextrestored',this.restore)
     this.resize.disconnect()
+    this.board.removeEventListener('battlefield-impact',this.effects.handle)
+    this.effects.destroy()
     this.field.destroy()
     this.root.destroy({children:true})
     this.textures.destroy()

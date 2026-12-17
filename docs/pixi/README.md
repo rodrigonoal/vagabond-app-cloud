@@ -54,6 +54,14 @@ Cached painted-region masks keep bright pigment independent of ambient shading. 
 
 Eleven tests passed for the inventory, selective pigment, compositor and carried equipment, along with type checking and both browser windows. Static comparisons confirm the treatments at 100%. Generic tint keys remain vulnerable to palette changes.
 
+## M7 illustrated impacts
+
+[Legacy recording](legacy/combat.webm) · [Native recording](native/combat.webm) · [Fire](native/hit-fire.png) · [Ice](native/hit-cold.png) · [Acid](native/hit-acid.png) · [Shock](native/hit-shock.png) · [Area](native/burst.png) · [Returning dagger](native/blade.png). Seed 32 with --combat. The first nine types and all seven responses came from manual two-target attacks in the GM interface. The area and untyped throw use the presentation subscriber with synthetic visible events. Frames are sampled in real time, so exact cel times can differ.
+
+Both backends use the same pigment correction, cel timing, strike placement, wave planner and wave stamps. Pixi draws pooled sprites from a shared sheet. Foreground contact is above the body, frost and acid film behind it. A targeted bolt originates at the elemental carry tip, staff or profile socket. Field contacts intersect the projected footprint. Short additive light reaches the receiving floor. A returning throw substitutes a temporary unarmed composition. Revealed health increases trigger a brief restorative accent. This is a visual approximation and could also fire on a manual correction. No new combat or network fields.
+
+16 focused tests, TypeScript, nine existing browser tests and the two-window replay passed. The manual picker excluded the private marker. Native playback created no legacy impact nodes. Native public health changes, throw synchronization through real damage resolution and line turns around multiple targets need further gameplay coverage.
+
 ## Next
 
-M7 combat. M8–11 environment catalog, M12–13 tactical and application parity. The zoom, lighting, occupancy, offline, multiplayer and performance matrices remain open.
+M8 natural surfaces and immersion. M9–11 geology, sailing ship and catalog. M12–13 tactical and application parity, then the remaining comparison matrix.
