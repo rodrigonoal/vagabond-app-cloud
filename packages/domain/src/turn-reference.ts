@@ -108,8 +108,8 @@ export function turnReference({ combat, conditions, speed, level, spent, form }:
   if (has('restrained')) action.push({ id: 'escape', name: t('Escapar', 'Escape') })
   if (has('dazed') && canMove) action.push({ id: 'move', name: t('Mover', 'Move') })
   if (combat?.attacks.some((attack) => attack.cone)) {
-    action.push({ id: 'prepare', name: t('Preparar sopro', 'Prepare breath') })
-    both({ id: 'breath', name: t('Exalar sopro', 'Release breath') })
+    if (combat.breathPrepared) both({ id: 'breath', name: t('Disparar sopro', 'Fire breath') })
+    else action.push({ id: 'prepare', name: t('Preparar sopro', 'Prepare breath') })
   }
   both({ id: 'swap', name: t('Trocar armas', 'Swap weapons') })
   both({ id: 'mount', name: t('Montar ou embarcar', 'Mount or board') })

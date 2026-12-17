@@ -78,7 +78,8 @@ describe('manual Play activities', () => {
         const sheet = deriveCharacter(state)
         const ref = reference(state)
         expect(ref.action.some((r) => r.name === 'Attack')).toBe(true)
-        expect(ref.move.some((r) => r.name === 'Release breath')).toBe(!!sheet.natural)
+        expect(ref.action.some((r) => r.id === 'prepare')).toBe(!!sheet.natural)
+        expect(ref.move.some((r) => r.id === 'breath')).toBe(false)
         expect(planStudy(state, sheet, { method: 'study' })?.tracking?.counters?.study).toBe(
           3 + sheet.countPerk('bookworm'),
         )
@@ -103,6 +104,11 @@ describe('manual Play activities', () => {
     expect(Object.keys(reference(buyer))).toEqual(['move', 'action'])
     expect(reference(buyer).action.some((o) => o.id === 'prepare')).toBe(true)
     expect(reference(buyer).move.some((o) => o.id === 'prepare')).toBe(false)
+    expect(reference(buyer).action.some((o) => o.id === 'breath')).toBe(false)
+    const ready = reference({ ...buyer, tracking: { counters: { 'dragon-breath': 1 } } })
+    expect(ready.move.some((o) => o.id === 'breath')).toBe(true)
+    expect(ready.action.some((o) => o.id === 'breath')).toBe(true)
+    expect(ready.action.some((o) => o.id === 'prepare')).toBe(false)
     expect(reference(buyer).action.find((r) => r.name === 'Jump')?.value).toBe('15 ft')
     expect(reference({ ...buyer, tracking: { conditions: [{ id: 'restrained', note: '' }] } }).move).toEqual([])
     expect(reference({ ...buyer, tracking: { conditions: [{ id: 'unconscious', note: '' }] } }).action).toEqual([])

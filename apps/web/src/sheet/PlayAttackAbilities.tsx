@@ -103,11 +103,11 @@ export function PlayDragonBreathButton({ prepared, onClick, disabled, element }:
   const BreathIcon = element ? damageTypes[elements[element]].icon : Wind
   return <button type="button" className="play-calculator-button play-breath-button" aria-pressed={prepared} data-active={prepared}
     data-tone={element ? damageTypes[elements[element]].tone : undefined}
-    title={prepared ? t('Abrir 2d6! no rolador', 'Open 2d6! in the dice roller') : t('Preparar com uma Ação', 'Prepare with an Action')}
+    title={prepared ? t('Abrir 2d6! no rolador', 'Open 2d6! in the dice roller') : t('Preparar sopro', 'Prepare breath')}
     aria-haspopup={prepared ? 'dialog' : undefined}
     aria-description={prepared ? t('Abra o rolador com 2d6! para exalar.', 'Open the dice roller with 2d6! to exhale.') : undefined}
     disabled={disabled} onClick={onClick}>
     <BreathIcon size={17} aria-hidden="true" />
-    {prepared ? t('Sopro Preparado', 'Breath Ready') : t('Preparar sopro', 'Prepare breath')}
+    {prepared ? t('Disparar', 'Fire') : t('Preparar', 'Prepare')}
   </button>
 }

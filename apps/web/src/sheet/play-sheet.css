@@ -831,14 +831,16 @@ button.play-attack-sneak { min-height: 1.5rem; padding-inline: .35rem; }
 .play-attack-roll { display: block; max-width: 100%; }
 :is(.play-attack-damage, .play-attack-checks) > .play-attack-roll { width: 100%; text-align: inherit; }
 .play-attack-roll:hover .play-attack-title > span:last-child,
-.play-breath-title .play-attack-roll:hover > span { text-decoration: underline dotted; text-underline-offset: .2em; }
+.play-breath-title .play-attack-roll:enabled:hover > span { text-decoration: underline dotted; text-underline-offset: .2em; }
 :is(.play-attack-roll, button.play-attack-sneak):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: .2rem; }
 
 
 .play-breath-attack[data-locked] { background: var(--recess); }
+.play-breath-attack .play-attack-roll:disabled { border: 0; background: transparent; cursor: default; opacity: .8; }
+.play-breath-attack .play-attack-tags span { display: block; }
 .play-breath-attack { position: relative; isolation: isolate; }
 /* Make the spaces between the roll targets tappable too. */
-.play-breath-title .play-attack-roll::after { content: ''; position: absolute; inset: 0; }
+.play-breath-title .play-attack-roll:enabled::after { content: ''; position: absolute; inset: 0; }
 .play-breath-attack :is(.play-attack-expand, .play-attack-details, .rule-markers, .play-attack-roll[aria-hidden]) {
   position: relative; z-index: 1;
 }

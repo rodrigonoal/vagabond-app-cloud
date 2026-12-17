@@ -558,16 +558,16 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         aria-description={breathLocked && !breathPrepared ? t('Prepare o sopro com uma Ação.', 'Prepare the breath with an Action.') : undefined}>
         <h3><span className="marked-title play-breath-title">
           {breathMarker && <RuleMarkers markers={[breathMarker]} full />}
-          <RollTrigger roll={play && !breathLocked && rollLabel(naturalName)} onRoll={rollBreath}><span>{naturalName}</span></RollTrigger>
+          <RollTrigger roll={play && rollLabel(naturalName)} disabled={breathLocked} onRoll={rollBreath}><span>{naturalName}</span></RollTrigger>
         </span></h3>
-        <span className="play-attack-damage"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
+        <span className="play-attack-damage"><RollTrigger secondary roll={play && rollLabel(naturalName)} disabled={breathLocked}
           onRoll={rollBreath}><strong>2d6!</strong></RollTrigger></span>
-        <div className="play-attack-checks"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
+        <div className="play-attack-checks"><RollTrigger secondary roll={play && rollLabel(naturalName)} disabled={breathLocked}
           onRoll={rollBreath}>{breathCheck}</RollTrigger></div>
         {onTrackingChange && expandAttack('natural-breath', naturalName)}
         <div className="play-attack-tags">
-          <RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)} onRoll={rollBreath}>
-            <span>{breathRange}</span>
+          <RollTrigger secondary roll={play && rollLabel(naturalName)} disabled={breathLocked} onRoll={rollBreath}>
+            <span>{breathRange}</span>{onTrackingChange && <span>{t('Ação ou pular o Movimento', 'Action or skip Move')}</span>}
           </RollTrigger>
         </div>
         {onTrackingChange && <div className="play-attack-details" id={detailsId('natural-breath')} hidden={!expanded.includes('natural-breath')}>
