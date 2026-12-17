@@ -83,7 +83,7 @@ export function travelFrames(
   const foot = (p: GmPoint) => p.y - ground.base(p, support)
   const target = foot(to)
   let time = 0
-  const samples: { x: number; y: number; time: number; depth: number; lip: number; row: number; material?: string }[] =
+  const samples: { x: number; y: number; time: number; depth: number; lip: number; row: number; worldY: number; material?: string }[] =
     []
   function append(x: number, y: number, step: number) {
     const p = { x: Math.round(x), y: Math.round(y) }
@@ -94,6 +94,7 @@ export function travelFrames(
     samples.push({
       x: x - to.x,
       y: (row - target) * ground.pitch,
+      worldY: y - to.y,
       time,
       depth: contact?.depth ?? 0,
       lip: contact?.lip ?? 0,
@@ -131,6 +132,7 @@ export function continueTravel(prev: Trip, progress: number, next: Trip): Trip {
     x: lerp(a.x, b.x),
     y: lerp(a.y, b.y),
     row: lerp(a.row, b.row),
+    worldY: lerp(a.worldY, b.worldY),
     depth: lerp(a.depth, b.depth),
     lip: lerp(a.lip, b.lip),
     offset: progress,
@@ -141,6 +143,7 @@ export function continueTravel(prev: Trip, progress: number, next: Trip): Trip {
     ...s,
     x: s.x + origin.x,
     y: s.y + origin.y,
+    worldY: s.worldY + origin.worldY,
     offset: ((s.offset - progress) / (1 - progress)) * ratio,
   }))
   return {
@@ -204,7 +207,6 @@ export function useTravel(
       // composite straight motion without evaluating inherited CSS per frame.
       const cell = parseFloat(node.style.getPropertyValue('--gm-cell'))
       if (!cell) continue
-      const flat = samples.every((s) => s.row === samples[0].row)
       const translations = samples.map(({ x, y, offset }) => ({
         offset,
         translate: x * cell + 'px ' + y * cell + 'px',
@@ -213,7 +215,7 @@ export function useTravel(
       const options = { duration: duration * scale, easing: 'linear', id: 'gm-traversal' }
       const animations = [
         marker.animate(
-          flat
+          ground.pitch === 1
             ? translations
             : translations.map((k, i) => ({ ...k, zIndex: Math.round(6 + 2 * (samples[i].row + (t.height ?? 1))) })),
           options,
@@ -238,9 +240,9 @@ export function useTravel(
       }
       for (const lamp of node.querySelectorAll('[data-carrier="' + t.id + '"]'))
         animations.push(lamp.animate(translations, options))
-      if(node.querySelector('[data-creature-light="'+t.id+'"]'))
+      if(node.querySelector('.gm-light-falloff'))
         node.dispatchEvent(new CustomEvent('gm-light-trip',{detail:{id:t.id,samples,animation:animations[0]}}))
-      const cast = node.querySelector('[data-cast="' + t.id + '"],[data-daylight-cast="' + t.id + '"]')
+      const cast = node.querySelector('[data-shadow="' + t.id + '"],[data-daylight-cast="' + t.id + '"]')
       if (cast)
         animations.push(
           cast.animate(

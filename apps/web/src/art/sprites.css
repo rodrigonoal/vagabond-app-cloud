@@ -14,15 +14,16 @@
   width:100%;
   height:auto;
 }
-.character-portrait-display > .gm-rage[data-flight] { width:125%; max-width:none; left:-12.5%; }
+.character-portrait-display > .gm-rage[data-padded] { width:calc(100% * var(--portrait-span)); max-width:none; left:calc(50% * (1 - var(--portrait-span))); }
 .character-portrait-display > canvas[data-profile] { aspect-ratio:96 / 120; object-fit:contain; }
 @media (prefers-reduced-motion:no-preference) {
   .character-portrait-display > .gm-rage, .gm-grid .gm-marker > canvas.gm-rage { animation:gm-rage-start 220ms ease-out; }
 }
 @keyframes gm-rage-start { 30% { filter:brightness(1.7) drop-shadow(0 0 5px #ff00178c) } }
-/* Flight adds twelve transparent pixels per side. Keep the same pixel
+/* Wide grips and wings add transparent margins. Keep the same pixel
    pitch, height and ground anchor as the 96px standing portrait. */
-.pixel-sprite[data-flight] { --portrait-span: 1.25; max-width: none; }
+:is(.pixel-sprite,.gm-hand-emission)[data-padded], .pixel-sprite[data-flight] { --portrait-span: 1.25; max-width: none; }
+:is(.pixel-sprite,.gm-hand-emission)[data-padded="128"] { --portrait-span: calc(128 / 96); }
 .pixel-sprite { width: calc(4rem * var(--portrait-span, 1)); height: auto; image-rendering: pixelated; pointer-events: none; }
 .gm-grid .gm-marker > .pixel-sprite {
   position: absolute;

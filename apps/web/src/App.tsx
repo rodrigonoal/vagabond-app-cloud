@@ -1139,6 +1139,8 @@ export default function App() {
   const portraitForm = mode === 'play' ? activeDruidForm(sheet, state.tracking) : undefined
   const portraitStates = mode === 'play' && sheet.heroClass?.id === 'barbarian' && !portraitForm
     ? sheetConditionEffects(sheet, state.tracking).active : undefined
+  const harpyInFlight = mode === 'play' && sheet.sprite.ancestry === 'harpy' &&
+    (hasActiveHarpyFlight(sheet, state.tracking?.concentration) || sheet.gear.bootsInFlight)
   const portraitRage = portraitStates?.has('berserk') && !portraitStates.has('incapacitated')
   const portraitLabel = hasPortrait ? t('Editar retrato', 'Edit portrait') : t('Adicionar retrato', 'Add portrait')
   const editorSummary = mode === 'create' && <EditorSummary sheet={sheet} tracking={state.tracking} compact={narrowSheet}
@@ -1219,7 +1221,7 @@ export default function App() {
             <FormChange form={portraitForm?.id}>
               {hasPortrait && !portraitForm && !portraitRage ? <HeroPortrait hero={portraitHero} source={localSource} /> :
                 <SheetSprite form={portraitForm?.id} rage={portraitRage} imbuements={sheetHandMagic(sheet,rulesInput)}
-                  portrait={sheet.sprite} blank={state === initialDraft} />}
+                  portrait={harpyInFlight ? { ...sheet.sprite, airborne: true } : sheet.sprite} blank={state === initialDraft} />}
             </FormChange>
             <HelperText text={portraitLabel}>
               <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"

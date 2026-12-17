@@ -6,7 +6,7 @@ import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { barbarianRage, gmBarbarian, gmRageBlocked } from '@vagabond/domain/gm-visual-status'
+import { barbarianRage, gmBarbarian, gmHarpyFlight, gmPortraitPose, gmRageBlocked } from '@vagabond/domain/gm-visual-status'
 import { Angry, Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { Page } from '@vagabond/contracts/api'
@@ -18,7 +18,7 @@ import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { characterName, currentAncestryName } from '@vagabond/rulebook/character-names'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '@vagabond/domain/gm-table'
-import type { GmCondition, GmEncounter, GmHero, GmLink, GmSession } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmEncounter, GmHero, GmLink, GmSession, GmToken } from '@vagabond/domain/gm-table'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -60,9 +60,9 @@ export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escud
 export const heroLabel = (hero: GmHero, roster: readonly GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
 
-function HeroAvatar({ hero }: { hero: GmHero }) {
+function HeroAvatar({ hero, mode }: { hero: GmHero; mode?: GmToken['movementMode'] }) {
   const rage = barbarianRage(hero, hero.conditions)
-  const sprite = <Sprite rage={rage} imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />
+  const sprite = <Sprite rage={rage} imbuements={handMagic(hero.combat)} portrait={gmPortraitPose(hero.combat?.sprite ?? legacyIdentity(hero.ancestry), mode)} />
   return rage ? <span className="gm-rage-portrait">{sprite}</span> : sprite
 }
 
@@ -390,7 +390,6 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   }, key === 'mana' ? t('Mana de protagonista', 'Hero Mana') : t('PV de protagonista', 'Hero HP'))
   const visibleHeroes = heroes.filter((hero) => !hero.archived || showArchived || encounter.heroIds.includes(hero.id))
   const participant = heroes.find((hero) => hero.id === selected)
-  const placement = (hero: GmHero) => !!linkedToken(encounter, { type: 'hero', id: hero.id })
   const conditions = (hero: GmHero) => (values: GmCondition[]) =>
     change(hero.id, (item) => gmTacticalConditions(item, values), t('Estado de protagonista', 'Hero condition'))
   const heroResources = (hero: GmHero) => <>
@@ -405,7 +404,8 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   </>
   const heroDetails = (hero: GmHero) => {
     const present = encounter.heroIds.includes(hero.id)
-    const placed = placement(hero)
+    const token = linkedToken(encounter, { type: 'hero', id: hero.id })
+    const placed = !!token
     const form = gmHeroForm(encounter, hero.id)
     const shape = gmDruidProfile(form)
     const activeConditions = gmFormConditions(hero.conditions, form)
@@ -429,7 +429,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     </button>
     return <div key={hero.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} /> : <HeroAvatar hero={hero} />}
+        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} airborne={gmHarpyFlight(form.profileId, token?.movementMode)} /> : <HeroAvatar hero={hero} mode={token?.movementMode} />}
           name={heroLabel(hero, heroes)} subtitle={identity} status={<>
             <GmPresence placed={placed} onSelect={tactical ? () => place({ type: 'hero', id: hero.id }) : undefined} />
             {tactical && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}
@@ -519,7 +519,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   const libraryOptions = sources?.library.filter((hero) => !taken(hero)) ?? []
   const sharedOptions = sources?.shared.filter((hero) => !taken(hero) && !libraryOptions.some((item) => item.id === hero.id)) ?? []
   return <section className="gm-panel" aria-labelledby="gm-heroes-heading" data-roster="hero">
-    {kitHero && <GmEquipment key={kitHero.id} hero={kitHero} close={() => setKitId(undefined)}
+    {kitHero && <GmEquipment key={kitHero.id} hero={kitHero} mode={linkedToken(encounter, { type: 'hero', id: kitHero.id })?.movementMode} close={() => setKitId(undefined)}
       save={apply => change(kitHero.id, apply, t('Equipamento da mesa', 'Table equipment'))} />}
     {readingHero && <PlayDialog title={readingHero.name} open onClose={() => setReadingHero(undefined)} wide
       className="gm-refined-dialog gm-linked-sheet-dialog">
@@ -551,7 +551,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
         <div className="gm-roster-card-heading">
           <button className="gm-enemy-title" type="button" aria-label={label} onClick={() => select(hero.id)}
             aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
-            {integrated ? form ? <Sprite id={form.profileId} /> : <HeroAvatar hero={hero} />
+            {integrated ? form ? <Sprite id={form.profileId} airborne={gmHarpyFlight(form.profileId, token?.movementMode)} /> : <HeroAvatar hero={hero} mode={token?.movementMode} />
               : <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />}
             <span>{label}
               {integrated && <GmRosterStatus hp={hero.hp} maxHp={hero.maxHp} conditions={gmFormConditions(hero.conditions, form)}

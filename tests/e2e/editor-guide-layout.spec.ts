@@ -283,9 +283,9 @@ test('mantém o seletor de retrato compacto no celular', async ({ page }) => {
     await page.setViewportSize({ width, height })
     await expect.poll(async () => (await image.boundingBox())?.width).toBeGreaterThanOrEqual(minimum)
     const bounds = (await image.boundingBox())!
-    const wings = await image.getAttribute('data-flight')
-    expect(bounds.width).toBeLessThanOrEqual(maximum * (wings ? 1.25 : 1))
-    expect(bounds.height).toBeCloseTo(bounds.width * (wings ? 1 : 1.25), 0)
+    const nativeWidth=Number(await image.getAttribute('data-padded'))||96
+    expect(bounds.width).toBeLessThanOrEqual(maximum*nativeWidth/96)
+    expect(bounds.height).toBeCloseTo(bounds.width*120/nativeWidth, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
   await portraitTrigger.click()

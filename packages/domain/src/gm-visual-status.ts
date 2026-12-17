@@ -1,5 +1,15 @@
 import { hexLimit } from './hex'
 import type { GmEncounter, GmHero, GmToken } from './gm-table'
+import type { Portrait } from './sprite'
+
+export const gmHarpyFlight = (id: string, mode?: GmToken['movementMode']) =>
+  id === 'harpy' && (mode === 'fly' || mode === 'glide')
+
+// Portraits are shared by all encounters. The movement mode belongs to this marker.
+export function gmPortraitPose(sprite: Portrait, mode?: GmToken['movementMode']): Portrait {
+  const airborne = gmHarpyFlight(sprite.ancestry, mode)
+  return airborne === !!sprite.airborne ? sprite : { ...sprite, airborne }
+}
 
 export const gmBarbarian = (hero?: GmHero) => hero?.combat?.classId ? hero.combat.classId === 'barbarian'
   : /^(b[áa]rbar[oa]|barbarian)$/i.test(hero?.heroClass.trim() ?? '')

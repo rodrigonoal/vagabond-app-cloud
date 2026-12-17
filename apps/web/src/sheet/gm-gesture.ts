@@ -6,15 +6,13 @@ import { tempo } from './gm-living'
 
 type Turn = [degrees: number, x: number, y: number]
 type Point = { x: number; y: number }
-const shield: Turn = [0, -6, -4]
-const raise: Turn = [10, 0, -5]
-const down: Turn = [-25, -3, 2]
-const cast: Turn = [8, 0, -6]
+const shield: Turn = [0, -3, -2]
+const cast: Turn = [-10, -1, -3]
 // Native pixels, facing west. Only a braced strike and a throw need anticipation.
 const actions: Record<Gesture | 'block', Turn> = {
-  swing: [-32, -3, 0], two: down, bully: down, block: shield, bash: shield,
-  fist: [0, -3, -1], bow: [0, -4, 0], bolt: [3, 3, -1], bullet: [7, 3, -2],
-  cast, missile: cast, throw: [-18, -4, 0], card: [0, -4, -2], breath: [0, 0, 0],
+  swing: [-31, -1, 0], two: [-19, -1, 1], bully: [-25, -3, 2], block: shield, bash: shield,
+  fist: [0, -3, -1], bow: [0, -2, 0], bolt: [3, 2, -1], bullet: [7, 2, -2],
+  cast, missile: cast, throw: [-18, -2, 0], card: [0, -2, -2], breath: [0, 0, 0],
 }
 const active = new WeakMap<HTMLElement, () => void>()
 
@@ -67,8 +65,13 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
     return new DOMMatrix().translate(x * sign, y).translate(pivot.x, pivot.y)
       .rotate(angle * sign).translate(-pivot.x, -pivot.y)
   }
-  const action: Turn = guard && hand === 'right' && source && !source.both ? [0, 6, -4]
-    : magic && source?.item === 'fist' ? [0, 0, -3] : actions[kind]
+  // The far wrist sits across the face from the lead wrist. Its blade must
+  // sweep outward on that side before the complete actor is mirrored.
+  const far = !held && !source?.both && hand === 'left'
+  const outward = ([angle, x, y]: Turn): Turn => far ? [-angle, -x, y] : [angle, x, y]
+  const action: Turn = magic && source?.item === 'fist' ? [0, 0, -3]
+    : far && (kind === 'bolt' || kind === 'bullet') ? [-4, -2, 1]
+    : kind === 'fist' ? actions.fist : outward(actions[kind])
   if (source) {
     const magicTip = ['staff', 'focus', 'cards', 'wand'].includes(source.item)
     const tip = kind === 'throw' || magic && !magicTip ? source.grip : source.tip
@@ -86,15 +89,17 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
   })
   const rect = marker.getBoundingClientRect()
   const heldRect = held && held.getBoundingClientRect()
+  let front: HTMLCanvasElement | null = null
   function layer(ink: HTMLCanvasElement, name: string) {
     const part = ink.cloneNode(false) as HTMLCanvasElement
     part.getContext('2d')!.drawImage(ink, 0, 0)
     part.className = 'gm-gesture-' + name
     part.setAttribute('aria-hidden', 'true')
+    const pad = (ink.width - sprite!.width) * scale / 2
     Object.assign(part.style, { position:'absolute', pointerEvents:'none', imageRendering:'pixelated',
-      width:box.width+'px', height:box.height+'px', maxWidth:'none', maxHeight:'none', transformOrigin:'0 0',
-      left:box.left-rect.left-marker.clientLeft+'px', top:box.top-rect.top-marker.clientTop+'px', zIndex:'15' })
-    marker.append(part)
+      width:box.width + 2 * pad + 'px', height:box.height+'px', maxWidth:'none', maxHeight:'none', transformOrigin:pad+'px 0',
+      left:box.left-rect.left-marker.clientLeft-pad+'px', top:box.top-rect.top-marker.clientTop+'px', zIndex:'15' })
+    marker.insertBefore(part, front)
     parts.push(part)
     return part
   }
@@ -115,21 +120,25 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
           const rim = layer(source.base, 'rim')
           paintRage(rim, source.base.getContext('2d')!, rageEyes.get(aura) ?? [])
           rim.style.filter = 'none'
+          front = rim
         }
+        if (source.foreground) front = layer(source.foreground, 'front')
       }
       while (parts.at(-1)?.matches('.gm-gesture-arm, .gm-gesture-light')) parts.pop()?.remove()
       const arm = layer(empty ? source.released : source.motion ?? source.arm, 'arm')
       arm.style.transform = m.toString()
       for (const { ink, moving, opacity, filter } of lights) {
         if (moving && empty) continue
-        const glow = layer(ink, 'light')
+        const glow = layer(moving && source.aimedLight ? source.aimedLight : ink, 'light')
         glow.removeAttribute('data-imbued-hand')
         glow.removeAttribute('data-emission')
         Object.assign(glow.style, { filter, opacity, transform: moving ? arm.style.transform : 'none' })
       }
     }
   }
-  if (kind === 'two' || kind === 'bully' || kind === 'throw') step(raise)
+  if (kind === 'bully') step([10, 0, -5])
+  else if (kind === 'two') step([3, -1, -1])
+  else if (kind === 'throw') step(outward([-6, -1, -2]))
   if (release) later(() => step(action, kind === 'throw'), release)
   else step(action)
   later(done, release + 160 * factor)

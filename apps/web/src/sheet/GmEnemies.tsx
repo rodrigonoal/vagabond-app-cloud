@@ -3,6 +3,7 @@ import { Toast } from './Toast'
 import { resolveEnemyDeath, type DeathStyle } from '@vagabond/domain/gm-remains'
 import { GmWinterFacts } from './GmWinterFacts'
 import { winterById } from '@vagabond/rulebook/gm-titio'
+import { gmHarpyFlight } from '@vagabond/domain/gm-visual-status'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { memo, useId, useMemo, useRef, useState } from 'react'
@@ -81,7 +82,7 @@ const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, token, acted
     <div className="gm-roster-card-heading">
       <button type="button" className="gm-enemy-title" aria-controls={integrated ? gmParticipantInspectorId : undefined}
         aria-label={enemy.name} aria-expanded={expanded} onClick={() => onSelect(!integrated && active ? undefined : enemy.id, true)}>
-        {integrated && enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />}
+        {integrated && enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} airborne={gmHarpyFlight(enemy.profileId, token?.movementMode)} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />}
         <span>{enemy.name}
           {integrated && <GmRosterStatus hp={enemy.hp} maxHp={enemy.maxHp} conditions={enemy.conditions} acted={acted} token={token} />}
         </span>
@@ -292,7 +293,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
         </GmInspectorGroup>
     return <div key={enemy.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={enemy.profileId ? <Sprite id={enemy.profileId} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
+        <GmInspectorIdentity avatar={enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} airborne={gmHarpyFlight(enemy.profileId, placed.get(enemy.id)?.movementMode)} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
           subtitle={[npc ? t('NPC ou aliado', 'NPC or ally') : t('Inimigo', 'Enemy'), enemy.group].filter(Boolean).join(' · ')}
           status={<>
             <GmPresence placed={hasMarker} onSelect={tactical ? () => onPlace(enemy.id) : undefined} />

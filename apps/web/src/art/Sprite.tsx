@@ -32,6 +32,7 @@ export const Sprite = memo(function Sprite({
   litHands,
   id,
   variant,
+  airborne,
   facing,
   sample,
   east = false,
@@ -46,6 +47,7 @@ export const Sprite = memo(function Sprite({
   id?: string
   facing?: GmFacing
   variant?: number
+  airborne?: boolean
   sample?: Sample
   east?: boolean
 }) {
@@ -65,7 +67,7 @@ export const Sprite = memo(function Sprite({
     )
   return (
     <Suspense fallback={<span className="pixel-sprite" aria-hidden="true" />}>
-      <CreatureSprite facing={facing} east={east} variant={variant} id={id ?? ''} />
+      <CreatureSprite airborne={airborne} facing={facing} east={east} variant={variant} id={id ?? ''} />
     </Suspense>
   )
 })
@@ -211,6 +213,7 @@ function HeroSprite({
             if (node) masks.current.set(key, node)
             else masks.current.delete(key)
           }}
+          data-padded={size > 96 ? size : undefined}
           className="gm-hand-emission gm-weapon-light"
           data-imbued-hand={spark ? undefined : hand}
           data-weapon-glint={spark ? hand : undefined}
@@ -229,10 +232,11 @@ function HeroSprite({
         width={size}
         height={portraitHeight}
         data-miniature
-        data-flight={(!sample && size > 96) || undefined}
+        data-flight={(!sample && portrait.ancestry === 'harpy' && portrait.airborne) || undefined}
+        data-padded={!sample && size > 96 ? size : undefined}
         className="pixel-sprite"
       />
-      {rage && <canvas ref={aura} data-flight={size > 96 || undefined} className="gm-hand-emission gm-rage" aria-hidden="true" width={size} height={portraitHeight} />}
+      {rage && <canvas ref={aura} data-padded={size > 96 ? size : undefined} className="gm-hand-emission gm-rage" aria-hidden="true" width={size} height={portraitHeight} />}
       {weapon('left', left)}
       {weapon('right', right)}
       {surface?.sources.map(({ index, lantern, cold }) => (
@@ -246,6 +250,7 @@ function HeroSprite({
             else masks.current.delete(index)
           }}
           className="gm-hand-emission"
+          data-padded={size > 96 ? size : undefined}
           data-emission={cold ? 'cold' : 'warm'}
           style={{
             filter: emissionFilter(surface.soft, cold ? '#91d5ffb0' : '#ffab38c2', lantern),

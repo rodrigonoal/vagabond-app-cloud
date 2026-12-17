@@ -3,13 +3,13 @@ import { figures } from './creature-catalog'
 import { palette } from '@vagabond/domain/appearance'
 import { portraitHeight, type Brush } from './pixels'
 
-export function creatureCanvas(id: string) {
+export function creatureCanvas(id: string, airborne = false) {
   const figure = figures.get(id)
   if (!figure) return [32, 32]
-  return 'portrait' in figure ? [nativeSize(figure.portrait), portraitHeight] : [96, 96]
+  return 'portrait' in figure ? [nativeSize(airborne ? { ...figure.portrait, airborne } : figure.portrait, true), portraitHeight] : [96, 96]
 }
 
-export function creature(brush: Brush, id: string) {
+export function creature(brush: Brush, id: string, airborne = false) {
   const figure = figures.get(id)
   if (!figure) {
     // A neutral rune for unknown homebrew profiles.
@@ -20,6 +20,6 @@ export function creature(brush: Brush, id: string) {
         if (c !== '.') brush.box(5 + 2 * i, 5 + 2 * j, 2, 2, palette.sun[Number(c)])
       })
     )
-  } else if ('portrait' in figure) miniature({ ...brush, bestiary: true }, figure.portrait, figure.helm)
+  } else if ('portrait' in figure) miniature({ ...brush, bestiary: true }, airborne ? { ...figure.portrait, airborne } : figure.portrait, figure.helm)
   else illustration(brush, figure.tile)
 }

@@ -38,9 +38,8 @@ function concentrationBlocker(sheet: Character, id: string) {
 }
 
 export function hasActiveHarpyFlight(sheet: Character, active?: readonly string[]) {
-  return Boolean(active?.includes(harpyFlight)
-    && sheet.traits.some(({ id }) => id === 'harpy-flight')
-    && !concentrationBlocker(sheet, harpyFlight))
+  // Hands and load gate takeoff. Once airborne the trait lasts until Focus ends.
+  return Boolean(active?.includes(harpyFlight) && sheet.traits.some(({ id }) => id === 'harpy-flight'))
 }
 
 export function concentrationOptions(sheet: Character, includePreparation = false) {

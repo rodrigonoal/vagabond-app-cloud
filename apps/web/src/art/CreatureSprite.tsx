@@ -15,12 +15,14 @@ function CreatureSprite({
   id,
   east,
   facing,
+  airborne = false,
   variant = 0,
 }: {
   id: string
   facing?: GmFacing
   east: boolean
   variant?: number
+  airborne?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
@@ -54,14 +56,14 @@ function CreatureSprite({
     }
     const drawIndexed = () => {
       sourcePlate.delete(canvas)
-      const [width, height] = creatureCanvas(id)
+      const [width, height] = creatureCanvas(id, airborne)
       resize(width, height)
       const brush = pixels(ctx)
-      creature(brush, id)
+      creature(brush, id, airborne)
       const bounds = brush.finish(east)
       finish(east)
       canvas.dataset.art = fit.key ? 'fallback' : 'indexed'
-      canvas.toggleAttribute('data-flight', height === portraitHeight && width > 96)
+      canvas.toggleAttribute('data-flight', id === 'harpy' && airborne && height === portraitHeight)
       if (map && !small && height === portraitHeight) fitCharacter(canvas, bounds)
       else if (map) fitMiniature(canvas, bounds, east, fit)
     }
@@ -97,7 +99,7 @@ function CreatureSprite({
       cleanup?.()
       image.onload = image.onerror = null
     }
-  }, [id, east, variant, facing])
+  }, [id, east, variant, facing, airborne])
   return <canvas aria-hidden="true" ref={ref} data-miniature className="pixel-sprite" />
 }
 

@@ -1,3 +1,4 @@
+import { hasActiveHarpyFlight } from './concentration'
 import type { Decisions } from './choices'
 import { printedDamageRoll } from './attack-dice'
 import { handLoadout } from './gear-actions'
@@ -150,6 +151,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
   const { attacks, equipment, heldLights } = gmCombatGear(sheet.gear, includeKeys)
   if (sheet.natural) attacks.push({ names: [sheet.natural.name, 'Breath Attack'], range: 15, damage: '2d6!', cone: true })
   const modes: GmMovementMode[] = []
+  if (hasActiveHarpyFlight(sheet, tracking?.concentration) || sheet.gear.bootsInFlight) modes.push('fly')
   if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
   const reduction = sheet.damageReduction

@@ -16,7 +16,7 @@ import {
   tailPalette,
 } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
-import { flightWidth, type Brush, type WeaponPlate } from './pixels'
+import { equipmentWidth, flightWidth, type Brush, type WeaponPlate } from './pixels'
 import elf from './atlas/elf.txt?raw'
 import dwarf from './atlas/dwarf.txt?raw'
 import goblin from './atlas/goblin.txt?raw'
@@ -292,7 +292,13 @@ const tails = new Map(
   ]),
 )
 
-export const nativeSize = (p: Portrait, carrying = false) => !carrying && p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
+// Transparent wings and props share a margin. Body registration stays in
+// 96-unit coordinates, including when a hand is emptied during an attack.
+const wide = new Set<Prop>(['axe', 'hammer', 'club', 'sword', 'shield', 'spear', 'staff', 'gun', 'crossbow', 'bow', 'whip', 'sling', 'torch', 'lantern'])
+export const nativeSize = (p: Portrait, carrying = false) => {
+  if (!carrying && ((p.left && wide.has(p.left)) || (p.right && wide.has(p.right)))) return equipmentWidth
+  return p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
+}
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
@@ -745,9 +751,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   if (!headOnly && avian) {
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
-    if (sample !== 'outfit' && (p.left || p.right))
+    if (!avian.lift && sample !== 'outfit' && (p.left || p.right))
       carry(birdPaint, loadout, pose, b, a.outfit, id, stances[id], 'primaries')
-    avian.draw(pose, birdPaint, sample === 'outfit')
+    avian.draw(pose, birdPaint)
     if (sample === 'outfit') return
   }
   else if (!headOnly) {
@@ -768,6 +774,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     if (root && section) {
       draw(section, root[0], root[1], section[0].length, section.length, 0, 0, 0)
     }
+    if (p.both) carry(draw, loadout, pose, b, a.outfit, id, stances[id], undefined, undefined, true)
     const garment = a.trimColor ? accented : (tile: Tile) => tile
     if (cuff?.lining && (p.both || p.left)) {
       const [panel, x, y] = cuff.lining
@@ -828,10 +835,14 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     const row = tile[Math.floor(((j + 0.5 - f.bottom + f.H) / f.H) * tile.length)]
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
+  b.foreground?.(behindFace)
   equipmentPass = true
   if (!headOnly) {
     const stance = stances[id]
-    const lightPaint = (stance.lightReach || avian) && (p.left === 'torch' || p.right === 'torch')
+    // An outboard weapon can pass in front of trailing locks or an ear
+    // without covering the eyes, cheek or earrings.
+    const lightPaint = (stance.lightReach || avian) && (p.left === 'torch' || p.right === 'torch') ||
+      (p.both && p.right === 'staff') || (!p.both && [p.left, p.right].some(item => item && wide.has(item)))
       ? painter(b, pigments, (i, j) => behindFace(i, j, true))
       : undefined
     carry(birdPaint, loadout, pose, b, a.outfit, id, stance, avian ? 'grip' : undefined, lightPaint)

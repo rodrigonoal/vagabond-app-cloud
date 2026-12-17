@@ -491,9 +491,10 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const relicMinSpeed = accessories.get('feet')?.line.item.id === 'boots-of-the-hare' ? 30 : 0
   const relicClimb = bestPower('climbing') > 0
   const wings = accessories.get('feet')
-  const relicFly = bestPower('flying') > 0 || !!(wings?.line.item.id === 'winged-boots'
+  const bootsInFlight = !!(wings?.line.item.id === 'winged-boots'
     && equipmentState.get(instanceKey(wings.line, wings.copy))?.flight
     && boundRelics.some(({ item, copy }) => item === wings.line.key && copy === wings.copy))
+  const relicFly = bestPower('flying') > 0 || bootsInFlight
   const relicDarksight = bestPower('nightvision') > 0
   const hasBound = (id: string) => boundRelics.some(({ item }) => lines.get(item)?.item.id === id)
   const relicMinHp = hasBound('amulet-of-health') ? abilities.level * 6 : 0
@@ -613,7 +614,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     capacity, capacityBase, slotBonus, capacityParts: { packMuleSlots, classSlots, ancestrySlots, backpackSlots, carryingBonus }, armorParts,
     occupied: unknownOccupancy ? null : total, wornArmor, wornArmorCopy, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    returningWeapons, relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
+    returningWeapons, relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, bootsInFlight, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
     attacks: attacks.map(updateAttack), throwableAttacks: throwableAttacks.map(updateAttack),
     heldFocus, heldInstrument, instrumentOptions, heldLights,lightOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
   }

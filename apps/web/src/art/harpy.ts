@@ -5,10 +5,24 @@ import type { HeadFit } from './additions'
 import type { Pose } from './registration'
 import book from './atlas/harpy-poses.json'
 
-// Only visible props select the planted pose. Armor, storage, and the
-// number of slots in the inventory have no bearing on the silhouette.
-export const planted = (p: Portrait) => !!((p.left && p.left !== 'fist') || (p.right && p.right !== 'fist'))
+// The sheet and the encounter each supply explicit flight state.
+export const planted = (p: Portrait) => p.airborne !== true
 const hover = 9
+
+// Per-outfit cut lines on the original extended wings. Coordinates start
+// six columns before each wrist. The resting fist occupies the outer edge
+// above the unbroken row of feathers. Only release the hand taking a grip.
+const wristEdges: Record<keyof typeof book.bodies, [string, string][]> = {
+  laurewind: [['55566666666','76665555444'], ['55556666666','76555444444']],
+  scarf: [['55556666666','76665554443'], ['55666666666','77665555444']],
+  mantle: [['45556666666','77766665544'], ['55556666666','76655554443']],
+  vest: [['44455556666','76666555444'], ['44455556666','76666555444']],
+  robe: [['55556666666','77766555444'], ['55556666666','77766555444']],
+  sky: [['55556666666','76665555444'], ['55566666666','76665555444']],
+  'light-armor': [['55556666666','77665555444'], ['55556666666','77665555444']],
+  'medium-armor': [['55556666666','77665554443'], ['55556666666','77665554443']],
+  'heavy-armor': [['55556666666','76655554443'], ['55556666666','77665555444']],
+}
 type Pair = { socket: number[]; wrists: number[][][]; plates: string }
 export function harpyWardrobe(decode: (s: string) => Tile[]) {
   const arms = decode(book.arms)
@@ -35,15 +49,40 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
             if (n >= 62 && n <= 64) row[x] = n - 62 + 73
             if (n >= 10 && n <= 12) row[x] = n - 10 + 78
           }
-      return [outfit, { socket: pair.socket, wrists: pair.wrists, cells }] as const
+      // Cache the four possible wrist combinations. Only the ten rows around
+      // each occupied grip differ. All other rows are the source plate.
+      const holds = cells.slice(0, 2).map((body, sex) => {
+        function release(hands: number) {
+          const panel = body.slice()
+          pair.wrists[sex].forEach(([dx, dy], side) => {
+            if (!(hands & (1 << side))) return
+            const x = pair.socket[sex] + dx - 6, y = panel.length + dy - 5
+            const cut = wristEdges[outfit as keyof typeof book.bodies][sex][side]
+            for (let k = 0; k < 10; k++) {
+              const row = panel[y + k].slice()
+              for (let j = 0; j < cut.length; j++) {
+                const edge = Number(cut[j]), v = row[x + j]
+                if (v === 255 || (v >= 58 && v <= 61)) continue
+                if (k < edge) row[x + j] = 255
+                else if (k < edge + 2 || (v >= 55 && v <= 57)) row[x + j] = 0
+              }
+              panel[y + k] = row
+            }
+          })
+          return panel
+        }
+        return [body, release(1), release(2), release(3)]
+      })
+      return [outfit, { socket: pair.socket, wrists: pair.wrists, cells, holds }] as const
     }),
   )
   function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number) {
     const suit = outfits.get(outfit === 'skyScout' || outfit === 'skyDancer' ? 'sky' : outfit)
     if (!suit) throw new Error('Missing Harpy pose for ' + outfit)
-    const down = !!(p.left || p.right)
+    const down = planted(p)
     const i = Number(feminine) + (down ? 2 : 0)
-    const body = suit.cells[i]
+    const nearHeld = !!(p.right || p.both), farHeld = !!(p.left || p.both)
+    const body = down ? suit.cells[i] : suit.holds[i][Number(nearHeld) + Number(farHeld) * 2]
     // The original eight glide heads were illustrated in flight. All
     // twelve have upright plates. The later four have new flight plates.
     const index = cut < 4 ? (down ? cut + Number(feminine) * 4 : -1) : (down ? 8 : 12) + Number(feminine) * 2 + cut - 4
@@ -70,23 +109,24 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
         } else {
           const [[lx, ly], [rx, ry]] = suit.wrists[i]
           const toes = pose.foot - hover
-          pose.near = { x: x + lx, y: toes + ly, sx: x - 11, sy: y + 7 }
-          pose.far = { x: x + rx, y: toes + ry, sx: x + 11, sy: y + 5 }
+          pose.near = { x: x + (nearHeld ? -15 : lx), y: nearHeld ? y + 17 : toes + ly, sx: x - 11, sy: y + 7 }
+          pose.far = { x: x + (farHeld ? 15 : rx), y: farHeld ? y + 17 : toes + ry, sx: x + 11, sy: y + 5 }
         }
       },
-      draw(pose: Pose, paint: Paint, garmentOnly: boolean) {
+      draw(pose: Pose, paint: Paint) {
         const x = pose.neck[0]
-        const free = down && !p.both && !garmentOnly && !(p.left && p.right)
-          ? p.right ? 17 : 16
-          : undefined
+        const nearFree = down && !p.both && !p.right
+        const farFree = down && !p.both && !p.left
         const foldedArm = (index: number, tile: Tile) => {
           const at = index === 16 ? pose.near : pose.far
           const [dx, dy] = sockets[index]
           paint(tile, at.x - dx + (index === 16 ? 1 : -1), at.y - dy + 3, tile[0].length, tile.length, 0, 0, 0)
         }
-        if (free !== undefined) foldedArm(free, arms[free])
+        if (nearFree) foldedArm(16, arms[16])
+        if (farFree) foldedArm(17, arms[17])
         paint(body, x - suit.socket[i], pose.foot - (down ? 0 : hover), body[0].length, body.length, 0, 0, 1)
-        if (free !== undefined) foldedArm(free, wrists[free - 16])
+        if (nearFree) foldedArm(16, wrists[0])
+        if (farFree) foldedArm(17, wrists[1])
       },
     }
   }

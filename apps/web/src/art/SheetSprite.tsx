@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useLayoutEffect, useRef } from 'react'
 import type { Portrait } from '@vagabond/domain/sprite'
-import { flightWidth, portraitHeight } from './pixels'
+import { portraitHeight } from './pixels'
 import './sprites.css'
 
 declare const __STARTING_PORTRAIT__: {
@@ -37,7 +37,7 @@ const StartingPortrait = memo(function StartingPortrait() {
       pixel += count
     }
   }, [])
-  return <canvas aria-hidden="true" ref={canvas} width={start?.width} height={start?.height} data-miniature data-flight={start?.width === flightWidth || undefined} className="pixel-sprite" />
+  return <canvas aria-hidden="true" ref={canvas} width={start?.width} height={start?.height} data-miniature className="pixel-sprite" />
 })
 
 export function SheetSprite({ portrait, imbuements, blank, form, rage }: { portrait: Portrait; form?: string; rage?: boolean; blank?: boolean; imbuements?: import('@vagabond/domain/weapon-magic').HandMagic }) {

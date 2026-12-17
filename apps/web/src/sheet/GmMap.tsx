@@ -2,7 +2,7 @@ import { GmWeather } from './GmWeather'
 import { GmSpellZones } from './GmSpellZones'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
-import { barbarianRage, hexedTokens } from '@vagabond/domain/gm-visual-status'
+import { barbarianRage, gmHarpyFlight, gmPortraitPose, hexedTokens } from '@vagabond/domain/gm-visual-status'
 import { currentGrapple, actorAttachments } from '@vagabond/domain/gm-grapple'
 import { useAttachments } from './gm-attachments'
 import { Toast } from './Toast'
@@ -1483,9 +1483,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const showStates = (mapLabels.conditions || previewOnly) && !remains && !(previewOnly && (token.publication?.visible === false || concealedCells?.some(p => p.x === token.x && p.y === token.y))) && (!states.includes('invisible') || !!hero && !previewOnly)
           const rage = !form && (!previewOnly || showStates) && barbarianRage(hero, states)
           const looksEast = gripFacing.get(token.id) ?? east.has(parent ?? token.id)
-          const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite carry={carry} portrait={npc} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
+          const sprite = remains ? <GmRemains plate={remains} /> : npc ? <Sprite carry={carry} portrait={gmPortraitPose(npc, token.movementMode)} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} airborne={gmHarpyFlight(profile, token.movementMode)} variant={creature?.variant} /> : hero || token.kind === 'hero'
             ? <Sprite carry={carry} rage={rage} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
-                east={looksEast} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
+                east={looksEast} portrait={gmPortraitPose((hero && heroSprites.get(hero.id)) ?? legacyIdentity(''), token.movementMode)} />
             : null
           const { structure, prop, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token,point,!!sprite,active,light.emission, light.panels)
           const paving = !hex && !encounter.underlay ? token.surface : undefined

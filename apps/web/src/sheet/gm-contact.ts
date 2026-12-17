@@ -17,7 +17,7 @@ export type Contact = {
   style: CSSProperties
 }
 const aquatic = /^(shark-|whale-|sea-serpent|electric-eel|octopus-|kraken|demon-ray)/
-const airborne = /^(harpy|will-o-wisp|ghost|specter|elemental-(lesser-|greater-)?air|bat|bat-giant|dethbat|firebat|flying-spellbook|wyvern|quetzalcoatlus|roc)$/
+const airborne = /^(will-o-wisp|ghost|specter|elemental-(lesser-|greater-)?air|bat|bat-giant|dethbat|firebat|flying-spellbook|wyvern|quetzalcoatlus|roc)$/
 const platforms = new Set([
   'bridge',
   'footbridge',

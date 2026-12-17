@@ -1293,6 +1293,9 @@ test('exige mãos livres e no máximo meia carga para iniciar Voo de Harpia', as
   }
 
   await loadHero(hero)
+  const portrait = page.locator('.character-portrait-display canvas.pixel-sprite').first()
+  await expect(portrait).toBeVisible()
+  await expect(portrait).not.toHaveAttribute('data-flight')
   await expect(flySpeed).toHaveCount(0)
   await open.click()
   await selectChoice(picker, 'ability-harpy-flight')
@@ -1302,10 +1305,16 @@ test('exige mãos livres e no máximo meia carga para iniciar Voo de Harpia', as
   await expect(open).toBeDisabled()
   const groundSpeed = await speeds.locator('dl > div').filter({ has: page.getByText('Combate', { exact: true }) }).locator('strong').innerText()
   await expect(flySpeed).toHaveText(groundSpeed)
+  await expect(portrait).toHaveAttribute('data-flight', 'true')
   await endFlight.click()
+  await expect(portrait).not.toHaveAttribute('data-flight')
   await expect(flySpeed).toHaveCount(0)
   await loadHero({ ...hero, weapons: [{ item: 'dagger', copy: 1, grip: '1h' }],
     tracking: { ...hero.tracking, concentration: ['ability-harpy-flight'] } })
+  await expect(flySpeed).toHaveText(groundSpeed)
+  await expect(portrait).toHaveAttribute('data-flight', 'true')
+  await endFlight.click()
+  await expect(portrait).not.toHaveAttribute('data-flight')
   await expect(flySpeed).toHaveCount(0)
 })
 

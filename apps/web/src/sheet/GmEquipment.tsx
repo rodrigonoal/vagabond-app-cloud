@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { itemById, isMusicalInstrument } from '@vagabond/domain/gear'
 import { handChoices, handIds } from '@vagabond/domain/gear-actions'
 import { gmEquipHero, gmGearView, gmHeroKit } from '@vagabond/domain/gm-equipment'
-import type { GmHero } from '@vagabond/domain/gm-table'
+import { gmPortraitPose } from '@vagabond/domain/gm-visual-status'
+import type { GmHero, GmToken } from '@vagabond/domain/gm-table'
 import { isPortableLight } from '@vagabond/domain/light-items'
 import { Sprite } from '../art/Sprite'
 import { PlayDialog } from './PlayDialog'
@@ -24,10 +25,12 @@ const catalog = [...itemById.values()].filter(
 
 export function GmEquipment({
   hero,
+  mode,
   save,
   close,
 }: {
   hero: GmHero
+  mode?: GmToken['movementMode']
   save: (apply: (hero: GmHero) => GmHero) => void
   close: () => void
 }) {
@@ -81,7 +84,7 @@ export function GmEquipment({
       }
     >
       <div className="gm-kit-intro">
-        <Sprite imbuements={handMagic({weaponMagic:magic,loadout:kit.slots})} portrait={sprite} />
+        <Sprite imbuements={handMagic({weaponMagic:magic,loadout:kit.slots})} portrait={gmPortraitPose(sprite, mode)} />
         <div>
           <strong>{hero.name}</strong>
           <p>

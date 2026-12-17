@@ -10,7 +10,7 @@ import { publicDiscoveries } from './gm-discovery-state'
 import type { GmPublicDiscovery } from './gm-discovery-state'
 import { statusRules } from '@vagabond/rulebook/status'
 import { isScenery } from './gm-scenery'
-import { barbarianRage, hexedTokens } from './gm-visual-status'
+import { barbarianRage, gmHarpyFlight, gmPortraitPose, hexedTokens } from './gm-visual-status'
 import { gmBackdrop, gmLimits, gmSurfaces, defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
 import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
 import type { GmPoint } from './gm-grid'
@@ -51,7 +51,7 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
   door?: 'open'
   flank?: {by:number[]; protected?:true}
   remains?: RemainsPlate
-  sprite?: { portrait: Portrait; imbuements?: HandMagic; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number }
+  sprite?: { portrait: Portrait; imbuements?: HandMagic; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number; airborne?: true }
   east?: boolean
   label: boolean
   name?: string
@@ -157,8 +157,8 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const lights = activeLights(token.lights, hero?.combat?.heldLights)
     const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights,hero?.combat?.sprite)
     const sprite = remains ? undefined : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
-      ? { id: profile.profileId, variant:profile.variant }
-      : hero || token.kind === 'hero' ? {portrait:portraitFor(hero), imbuements:handMagic(hero?.combat), ...(hands && { litHands: hands })} : undefined
+      ? { id: profile.profileId, variant:profile.variant, ...(gmHarpyFlight(profile.profileId, token.movementMode) && { airborne: true as const }) }
+      : hero || token.kind === 'hero' ? {portrait:gmPortraitPose(portraitFor(hero), token.movementMode), imbuements:handMagic(hero?.combat), ...(hands && { litHands: hands })} : undefined
     const points = !!hero && settings.heroHealth
     const health = gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
@@ -387,8 +387,10 @@ function validPublicTokens(tokens: unknown, partial = false): tokens is PublicTo
       [token.width, token.height].every(side => side === undefined || nonNegativeInteger(side) && side >= 1 && side <= gmLimits.maxGrid) &&
       (token.kind === 'hero' || !record(token.health) || token.health.points === undefined) &&
       (token.sprite === undefined || record(token.sprite) &&
-        (typeof token.sprite.id === 'string' && gmReferenceProfileById.has(token.sprite.id) ||
+        (typeof token.sprite.id === 'string' && gmReferenceProfileById.has(token.sprite.id) &&
+          (token.sprite.airborne === undefined || token.sprite.id === 'harpy' && token.sprite.airborne === true) ||
         record(token.sprite.portrait) && typeof token.sprite.portrait.ancestry === 'string' &&
+        (token.sprite.portrait.airborne === undefined || token.sprite.portrait.ancestry === 'harpy' && token.sprite.portrait.airborne === true) &&
         (token.sprite.imbuements===undefined || record(token.sprite.imbuements) && Object.entries(token.sprite.imbuements)
           .every(([k,v])=>['left','right'].includes(k)&&gmDruidDamageTypes.some(type=>type===v))) &&
         (token.sprite.handLight===undefined||record(token.sprite.handLight)&&Object.entries(token.sprite.handLight).every(([k,v])=>['left','right'].includes(k)&&(v==='warm'||v==='cold'||v==='off'))))) &&

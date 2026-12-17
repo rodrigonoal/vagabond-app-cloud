@@ -287,10 +287,10 @@ const categories = {
 type Category = keyof typeof categories
 
 // Pass primitive props so React can skip painting unchanged option canvases.
-type SampleProps = Appearance & Pick<Portrait, 'ancestry' | 'gender' | 'element' | 'right' | 'left' | 'both'> & { field: keyof Appearance }
-const LookSample = memo(function LookSample({ field, ancestry, gender, element, right, left, both, ...appearance }: SampleProps) {
+type SampleProps = Appearance & Pick<Portrait, 'ancestry' | 'gender' | 'element'> & { field: keyof Appearance }
+const LookSample = memo(function LookSample({ field, ancestry, gender, element, ...appearance }: SampleProps) {
   return <span className="look-sample" data-crop={field}>
-    <Sprite sample={field} portrait={{ ancestry, gender, element, right, left, both, appearance }} />
+    <Sprite sample={field} portrait={{ ancestry, gender, element, appearance }} />
   </span>
 })
 
@@ -451,11 +451,7 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
                         <i style={{ backgroundColor: color }} />
                       ) : (
                         <LookSample {...next} field={field} ancestry={state.ancestry} gender={state.gender}
-                          element={sheet.sprite.element}
-                          // Harpy samples have separate flying and standing plates.
-                          {...(id === 'harpy' && {
-                            right: sheet.sprite.right, left: sheet.sprite.left, both: sheet.sprite.both,
-                          })} />
+                          element={sheet.sprite.element} />
                       )}
                     </button>
                   )

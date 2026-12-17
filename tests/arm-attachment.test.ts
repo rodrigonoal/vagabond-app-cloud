@@ -52,3 +52,38 @@ test('caestus uses the natural resting hand, including next to a katar or shield
     }
   }
 })
+
+test('two axes widen every base without shifting the original foot registration', () => {
+  for (const { id: ancestry } of ancestries) {
+    for (const gender of ['masculine', 'feminine'] as const) {
+      const base = { ancestry, gender }
+      const span = ({ w, west }: ReturnType<typeof raster>) => {
+        let left = w,
+          right = 0
+        west.forEach((v, i) => {
+          if (v) {
+            left = Math.min(left, i % w)
+            right = Math.max(right, i % w)
+          }
+        })
+        return right - left + 1
+      }
+      const rest = raster(base)
+      const equipped = raster({ ...base, left: 'axe', right: 'axe' })
+      expect(span(equipped), ancestry + ' ' + gender).toBeGreaterThan(span(rest))
+      const feet = (frame: typeof rest) =>
+        Array.from(frame.west.slice(-frame.w * 4)).filter((_, i) => Math.abs((i % frame.w) - frame.w / 2) < 20)
+      expect(feet(equipped)).toEqual(feet(rest))
+    }
+  }
+})
+
+test('the female Orc grips a braced weapon with two hands and a single visible sleeve', () => {
+  for (const right of ['hammer', 'axe', 'sword'] as const) {
+    const pose = probe({ ancestry: 'orc', gender: 'feminine', right, both: true })
+    expect(pose.gripCount, right).toBe(2)
+    expect(pose.seams, right).toHaveLength(1)
+    expect(pose.seams[0].overlap, right).toBeGreaterThan(0)
+    expect(pose.outside, right).toBe(0)
+  }
+})

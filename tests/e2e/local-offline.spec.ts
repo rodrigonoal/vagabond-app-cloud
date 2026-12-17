@@ -72,7 +72,10 @@ test('prepare without an account and run the sheet, GM tools, projection and sol
   await page.getByRole('link', { name: 'Referência do Mestre' }).click()
   await expect(page.locator('.gm-library-reference')).toBeVisible()
   await page.goto('/liga-ruinosa/index.html?local=1')
-  await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15000 })
+  // A timed toast may expire before navigation completes. Verify the
+  // offline route loaded its real controls while the network is disabled.
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false)
+  await expect(page.getByRole('region', { name: 'Preparar o grupo' }).getByRole('button', { name: 'Importar ficha' })).toBeVisible({ timeout: 15000 })
   await expect(page.locator('.main-nav').getByRole('link', { name: 'Mesa', exact: true })).toHaveAttribute('href', '/mesa-local/gm')
   await page.locator('.masthead-brand-trigger').click()
   await expect(page.locator('.character-portrait-display canvas')).toBeVisible()
