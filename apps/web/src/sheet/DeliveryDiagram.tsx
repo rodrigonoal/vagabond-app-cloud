@@ -1,12 +1,12 @@
-import aura from '../assets/delivery/aura.png?inline'
-import cone from '../assets/delivery/cone.png?inline'
-import cube from '../assets/delivery/cube.png?inline'
-import glyph from '../assets/delivery/glyph.png?inline'
-import imbue from '../assets/delivery/imbue.png?inline'
-import line from '../assets/delivery/line.png?inline'
-import remote from '../assets/delivery/remote.png?inline'
-import sphere from '../assets/delivery/sphere.png?inline'
-import touch from '../assets/delivery/touch.png?inline'
+import aura from '../assets/delivery/aura.webp?inline'
+import cone from '../assets/delivery/cone.webp?inline'
+import cube from '../assets/delivery/cube.webp?inline'
+import glyph from '../assets/delivery/glyph.webp?inline'
+import imbue from '../assets/delivery/imbue.webp?inline'
+import line from '../assets/delivery/line.webp?inline'
+import remote from '../assets/delivery/remote.webp?inline'
+import sphere from '../assets/delivery/sphere.webp?inline'
+import touch from '../assets/delivery/touch.webp?inline'
 import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { useT } from './language'
 
@@ -27,5 +27,5 @@ export function DeliveryDiagram({ delivery }: { delivery: DeliveryId }) {
   const t = useT()
   const [pt, en] = alternatives[delivery]
   return <img className="guide-diagram" data-delivery={delivery} src={diagrams[delivery]} alt={t(pt, en)}
-    width={660} height={300} loading="lazy" decoding="async" />
+    width={1860} height={846} loading="lazy" decoding="async" />
 }

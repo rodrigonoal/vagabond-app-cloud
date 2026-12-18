@@ -761,6 +761,10 @@ test('consulta regras no celular offline sem alterar a ficha, a exportação ou 
 	const figures = guide.locator('.guide-delivery figure');
 	await expect(figures).toHaveCount(9);
 	await expect(figures.first()).toBeVisible();
+	for (const diagram of await figures.getByRole('img').all()) {
+		await diagram.scrollIntoViewIfNeeded();
+		await expect(diagram).toHaveJSProperty('naturalWidth', 1860);
+	}
 	await expect(guide.getByRole('img', { name: 'A área circular tem o conjurador no centro.' })).toBeVisible();
 	await expect(guide.getByRole('img', { name: 'A esfera tem seu próprio centro à distância.' })).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
