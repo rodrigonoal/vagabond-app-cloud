@@ -5,6 +5,10 @@ import { LibraryHeader } from './LibraryHeader'
 import { useT } from './language'
 import { referencePages } from './reference-routes'
 
+declare const __APP_VERSION__: string
+declare const __APP_RELEASE_NAME__: string
+declare const __APP_CHANNEL__: string
+
 function RuleParagraph({ text }: { text: string }) {
   return <p>{text.split(/\*\*(.+?)\*\*/g).map((part, index) =>
     index % 2 === 0 ? part : <strong key={index}>{part}</strong>
@@ -49,6 +53,7 @@ export function About({ title }: { title: string }) {
         <GmOffline />
         <a href="https://landoftheblind.myshopify.com/">{t('Livro oficial na Land of the Blind', 'Official rulebook at Land of the Blind')}</a>
         <p className="quiet">{t('Edição consultada pela ficha', 'Ruleset used by this sheet')} · Core Rulebook v3 Alpha 5</p>
+        <p className="quiet">v{__APP_VERSION__} · {__APP_RELEASE_NAME__} · {__APP_CHANNEL__}</p>
       </div>
     </div>
   </main>
