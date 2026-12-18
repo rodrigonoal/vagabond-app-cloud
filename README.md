@@ -11,7 +11,7 @@ Ficha digital, referência independente e Mesa do Mestre para **Vagabond**, de T
 - **Ficha** e **Mesa** dão acesso direto ao jogo. **Biblioteca** reúne guias, referências e informações do aplicativo. A Mesa e os materiais do mestre dependem do acesso da conta. No celular, abra o menu para ver destinos, preferências e conta. Consulte os [padrões de navegação e medições](docs/navigation-ux/README.md).
 - **Arquivos da ficha** reúne importação e exportação JSON, Markdown e PDF. O rascunho local funciona no navegador. A biblioteca autenticada salva fichas e campanhas separadamente e oferece recursos de compartilhamento conforme a autorização.
 
-[Escopo e decisões atuais](docs/stabilization/README.md) · [Autenticação, dados e implantação](docs/migration/architecture.md) · [Limpeza e verificação](docs/deep-cleanup.md)
+[Escopo e decisões atuais](docs/stabilization/README.md) · [Autenticação, dados e implantação](docs/migration/architecture.md) · [Limpeza e verificação](docs/deep-cleanup.md) · [Desenvolvimento](CONTRIBUTING.md) · [Arte e recursos](docs/ASSETS.md) · [Publicação](docs/RELEASING.md)
 
 ## Desenvolvimento
 

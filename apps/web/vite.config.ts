@@ -11,14 +11,15 @@ import { offlineApp } from './table-offline'
 export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   const packageInfo = JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')) as { version: string }
   const releaseNames = JSON.parse(readFileSync(fileURLToPath(new URL('../../release-names.json', import.meta.url)), 'utf8')) as Record<string, string>
-  const minor = packageInfo.version.split('.')[1] ?? '0'
+  const majorNames = JSON.parse(readFileSync(fileURLToPath(new URL('../../major-release-names.json', import.meta.url)), 'utf8')) as Record<string, string>
+  const [major, minor] = packageInfo.version.split('.')
   const branch = process.env.VERCEL_GIT_COMMIT_REF
   const channel = branch === 'master' ? 'Production' : branch === 'qa' ? 'Preview' : 'Development'
   return ({
   define: {
     __STARTING_PORTRAIT__: await startupPortrait(),
     __APP_VERSION__: JSON.stringify(packageInfo.version),
-    __APP_RELEASE_NAME__: JSON.stringify(releaseNames[minor] ?? 'Vagabond'),
+    __APP_RELEASE_NAME__: JSON.stringify(Number(major) > 1 ? majorNames[major] ?? 'Vagabond' : releaseNames[minor] ?? 'Vagabond'),
     __APP_CHANNEL__: JSON.stringify(channel),
   },
   base: '/',

@@ -4,6 +4,7 @@ Use Node.js 24 and npm. Start from `develop`; commit focused changes with Conven
 
 ```sh
 npm ci
+npm run hooks:install
 npm run dev
 npm run lint
 npm run typecheck
@@ -13,4 +14,4 @@ npm run test:e2e
 
 For focused changes, run the affected Vitest file or Playwright spec as described in [AGENTS.md](AGENTS.md). Do not commit credentials, local databases, screenshots or generated test reports. Copy `.env.example` to `.env` only when configuring optional services; keep real values local.
 
-Promote integrated candidates through `qa` and production changes through `master`. See [docs/RELEASING.md](docs/RELEASING.md).
+The hook installer configures this clone to reject non-Conventional Commit subjects. Promote integrated candidates through `qa` and production changes through `master`. See [docs/RELEASING.md](docs/RELEASING.md).
