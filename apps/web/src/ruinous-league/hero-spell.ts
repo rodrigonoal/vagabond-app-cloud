@@ -13,7 +13,7 @@ import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmOpposingTokens, gmTokenSize } from '@vagabond/domain/gm-size'
 import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
-import { contextualDamageTotal, damageDicePool, edgedTotal } from '@vagabond/domain/quick-roll'
+import { contextualDamageTotal, edgedTotal, spellDamageDicePool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { currentResources, modifierTotal, sheetConditionEffects, tapResourcePatch } from '@vagabond/domain/sheet-tracking'
 import { leagueLeylineFavor } from './combat-leyline'
@@ -322,10 +322,9 @@ function rollLeagueSpellDamage(state: LeagueSpellCast, profile: Extract<CastProf
   const { damage, frightened, source, targets } = profile
   if (state.outcome === 'fail' || !damage || !targets.some(({ immune, weak, ward }) => (weak || !immune) && margin >= ward)) return state
   const stat = profile.sheet.stats.find(({ id }) => id === skills[source.id].stat)?.value ?? 0
-  const shared = { base: damage.sides, die: true, count: damage.count, bonus: (damage.bonus ?? 0) + (state.benefit === 'damage' ? stat : 0),
-    bonusPerDie: frightened ? -2 : 0, explosionFrom: damage.explodesOnOne ? 1 : undefined }
-  const pool = [...damageDicePool(shared), ...targets.some(({ weak, ward }) => weak && margin >= ward)
-    ? damageDicePool({ ...shared, count: 1, bonus: 0 }) : []]
+  const shared = { ...damage, bonus: (damage.bonus ?? 0) + (state.benefit === 'damage' ? stat : 0), bonusPerDie: frightened ? -2 : 0 }
+  const pool = [...spellDamageDicePool(shared), ...targets.some(({ weak, ward }) => weak && margin >= ward)
+    ? spellDamageDicePool({ ...shared, count: 1, bonus: 0 }) : []]
   const dice = leagueDice(state.random)
   return { ...state, pool, damage: dice.roll(pool), random: dice.state }
 }

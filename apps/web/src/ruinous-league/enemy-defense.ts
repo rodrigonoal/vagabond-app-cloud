@@ -7,7 +7,7 @@ import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { gmIsAttack, gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
-import { gmFlankers, gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
+import { gmFlankVulnerable, gmFlankers, gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmSizes, linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmHero } from '@vagabond/domain/gm-table'
 import { edgedTotal, quickDiceFaces } from '@vagabond/domain/quick-roll'
@@ -95,7 +95,7 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   const difficulty = save && target.type === 'hero' ? (target.participant as GmHero | undefined)?.saves[save] : undefined
   if (!save || difficulty == null) return
   const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
-  const hinder = !!(hints.ward || hints.exposed || !secondary && draft.flankingBonus) && !hints.ignoresReflexHinder
+  const hinder = !!(hints.ward || hints.exposed || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder
   const balance = Number(hints.enemyExposed || !secondary && gmIsAttack(action) && strike.exposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
   const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
   return { save, secondary, difficulty, edge, criticalAt: hints.criticalAt, unable: hints.unable }
@@ -136,7 +136,7 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
     const defender = strike.hero!.conditions
     const favorable = Number(strike.exposed || attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
       || !ranged && attacker.includes('prone')) + Number(!!unseen)
-    const hindered = Number(strike.draft.flankingBonus || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused'))
+    const hindered = Number(strike.draft.flankingBonus && gmFlankVulnerable(strike.hero) || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused'))
     const edge: QuickDiceEdge | undefined = favorable === hindered ? undefined : favorable > hindered ? 'favor' : 'hinder'
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)
     return [{ weapon: attack.id, names: [attack.name, equipment?.line.item.original ?? attack.name], sides, stat,

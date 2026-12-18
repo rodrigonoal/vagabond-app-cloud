@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
@@ -95,7 +96,7 @@ export function ImportBackup({ replace, onImport, validate }: {
           {filename && <span className="quiet">{filename}</span>}
         </div>
         {loading && <p role="status">{t('Lendo a ficha…', 'Reading the sheet…')}</p>}
-        {error && <Alert severity="error">{errors[error]}</Alert>}
+        {error && <Toast severity="error" onDismiss={() => setError(undefined)}>{errors[error]}</Toast>}
         {validation && <Alert severity="warning">{validation}</Alert>}
         {selected?.retiredHomebrew && <Alert severity="info">
           {t('As escolhas personalizadas retiradas do catálogo foram limpas nesta cópia.',

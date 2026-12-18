@@ -1,6 +1,6 @@
+import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import Alert from '@mui/material/Alert'
 import type { AccountIdentity } from '@vagabond/contracts/api'
 import { useT } from '../sheet/language'
 import { cloud, CloudError } from './api'
@@ -73,8 +73,8 @@ export default function AccountForms({ account, onLogin, onClose }: {
   }
 
   return <form className="cloud-account-form" key={mode} onSubmit={(event) => void submit(event)}>
-    {notice && <Alert severity={notice.severity} role="status">{notice.message}</Alert>}
-    {error && <Alert severity="error">{error}</Alert>}
+    {notice && <Toast severity={notice.severity} role="status" onDismiss={() => setNotice(undefined)}>{notice.message}</Toast>}
+    {error && <Toast severity="error" onDismiss={() => setError('')}>{error}</Toast>}
     {(mode === 'login' || mode === 'register') && <label className="field">{t('Usuário', 'Username')}
       <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={32}
         defaultValue={mode === 'login' ? loginUsername : undefined}

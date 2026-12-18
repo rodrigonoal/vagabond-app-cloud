@@ -1,0 +1,7 @@
+/node_modules/
+/dist/
+/live-dist/
+/live-current-dist/
+/evidence/
+/generated/
+*.log

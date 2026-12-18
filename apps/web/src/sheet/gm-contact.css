@@ -119,3 +119,39 @@
       clip-path 0.12s ease-out;
   }
 }
+.gm-grid[data-diorama] .gm-marker[data-kind]:has(> canvas:is([data-material='gel'], [data-material='water']))::before {
+  opacity: 0.46;
+}
+.gm-grid[data-diorama] .gm-marker[data-kind]:has(> canvas[data-material='spectral'])::before {
+  opacity: 0.22;
+}
+.gm-ember-light {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  width: calc(var(--gm-cell) * 3);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0.24;
+  background: radial-gradient(closest-side, currentColor, transparent);
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gm-ember-light {
+    animation: gm-ember-breathe 3.73s steps(3) infinite;
+  }
+  @keyframes gm-ember-breathe {
+    14%,
+    61%,
+    79% {
+      opacity: 0.2;
+    }
+    32%,
+    74% {
+      opacity: 0.28;
+    }
+    48% {
+      opacity: 0.235;
+    }
+  }
+}

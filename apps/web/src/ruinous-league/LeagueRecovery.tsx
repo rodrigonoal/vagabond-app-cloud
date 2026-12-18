@@ -1,3 +1,4 @@
+import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { DiceResults } from '../sheet/DiceResults'
@@ -30,7 +31,7 @@ export function LeagueRecovery({ hero, enabled = true, drink }: { hero: PartyHer
           {options.map(({ line }) => <option key={line.key} value={line.key}>{displayName(language, line.item)} · {line.carried}</option>)}
         </select>
       </label>
-      {failed && <p role="alert">{t('O uso da poção não foi salvo.', 'Potion use was not saved.')}</p>}
+      {failed && <Toast severity="error" onDismiss={() => setFailed(false)}>{t('O uso da poção não foi salvo.', 'Potion use was not saved.')}</Toast>}
     </PlayDialog>}
   </>
 }

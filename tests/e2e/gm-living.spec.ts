@@ -5,6 +5,7 @@ import { savedGmTable } from './gm-workspace-navigation'
 import { selectChoice } from './selection'
 
 const record = !!process.env.GM_RECORD
+const measure = record || !!process.env.GM_MEASURE
 if (record) test.use({ video: 'on' })
 const tempo = Number(process.env.GM_TEMPO) || 1
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
@@ -131,7 +132,7 @@ test('empty fire, occupied cone, aura and wall are visual only', async ({ page }
   }
   const events: string[] = []
   const initial = await savedGmTable(page)
-  if (record)
+  if (measure)
     await player.evaluate(() => {
       const measurements: number[] = []
       let previous = 0
@@ -165,9 +166,9 @@ test('empty fire, occupied cone, aura and wall are visual only', async ({ page }
     const sent = Number(await page.locator('body').getAttribute('data-started'))
     console.log(shape, 'click-to-public bound', elapsed, 'DOM event to public wave', Math.round(received - sent))
     for (const p of [page, player]) await expect(p.locator('body')).toHaveAttribute('data-playback', events.join(' '))
-    if (record) {
+    if (measure) {
       await player.waitForTimeout(230 * tempo)
-      await player.screenshot({ path: info.outputPath(shape + '.png') })
+      if (record) await player.screenshot({ path: info.outputPath(shape + '.png') })
       await player.waitForTimeout(868 * tempo)
     }
   }
@@ -182,7 +183,13 @@ test('empty fire, occupied cone, aura and wall are visual only', async ({ page }
   await cell(4, 4)
   await cell(9, 4)
   await page.getByLabel('Efeito visual').selectOption('cold')
+  const guides = [page, player].map((p) => p.locator('.gm-map-area[data-tool=cone]').first())
+  for (const guide of guides) await expect(guide).toHaveCSS('opacity', '1')
   await play('cone')
+  if (!measure) {
+    for (const guide of guides) await expect(guide).toHaveCSS('opacity', '0')
+    for (const guide of guides) await expect(guide).toHaveCSS('opacity', '1')
+  }
   await tool('Aura')
   await cell(5, 4)
   await page.getByLabel('Efeito visual').selectOption('acid')
@@ -195,7 +202,7 @@ test('empty fire, occupied cone, aura and wall are visual only', async ({ page }
   await page.getByLabel('Muralha', { exact: true }).check()
   await play('wall')
   await expect.poll(async () => await savedGmTable(page)).toEqual(initial)
-  if (record)
+  if (measure)
     console.log(
       'Wave recording',
       await player.evaluate(() => {

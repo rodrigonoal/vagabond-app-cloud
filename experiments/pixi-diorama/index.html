@@ -1,0 +1,35 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vagabond Codex · PixiJS Diorama Study</title>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><strong>Vagabond Codex</strong><small>Illustrated Diorama · PixiJS study</small></div>
+      <nav aria-label="Study controls">
+        <label>Scene <select id="scene">
+          <option value="iceCave">Ice cave</option><option value="tavern">Furnished tavern</option>
+          <option value="crossing">Forest trail and river</option><option value="sailingShip">Sailing ship</option>
+        </select></label>
+        <label>Light <select id="light"><option value="dusk">Penumbra</option><option value="dark">Dark tavern</option></select></label>
+        <button id="dense" aria-pressed="false">Dense tavern</button>
+        <a class="button" href="./compare.html">Compare</a>
+      </nav>
+    </header>
+    <section id="stage" aria-label="Battlefield">
+      <div class="hud"><span id="counts"></span><span id="loading" role="status">Decoding scene artwork…</span></div>
+      <footer>
+        <span id="status" role="status">Drag to pan. Scroll to zoom. Click a square to aim.</span>
+        <div class="tools">
+          <button id="tour">Move party</button><button id="imbue" aria-pressed="false">Imbue sword</button>
+          <button id="fire">Fire</button><button id="shock">Lightning</button><button id="slash">Slash</button><button id="area">Area fire</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

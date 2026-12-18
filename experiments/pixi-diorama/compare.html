@@ -1,0 +1,52 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare Illustrated Dioramas</title>
+  <style>
+    :root{font:14px system-ui;color:#eee9dd;background:#181721;color-scheme:dark}body{margin:0}
+    header{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap;padding:.65rem 1rem}
+    h1{font-size:1rem;margin:0}a{color:#f3d9a8}
+    main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#645f68}
+    figure{margin:0;background:#181721}figcaption{padding:.44rem .75rem}
+    iframe{width:100%;height:calc(100dvh - 5.3rem);display:block;border:0}
+    @media(max-width:850px){main{grid-template-columns:1fr} iframe{height:63dvh}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Illustrated diorama comparison</h1>
+    <label>Environment <select id="scene">
+      <option value="iceCave">Ice cave</option><option value="tavern">Furnished tavern</option>
+      <option value="crossing">Forest trail and river</option><option value="sailingShip">Sailing ship</option>
+    </select></label>
+    <label><input id="dark" type="checkbox"> Dark tavern</label>
+    <a id="open" href="./">Open PixiJS</a>
+  </header>
+  <main>
+    <figure><figcaption>Current renderer</figcaption><iframe id="current" title="Current renderer"></iframe></figure>
+    <figure><figcaption>Three.js B</figcaption><iframe id="three" title="Three.js Candidate B"></iframe></figure>
+    <figure><figcaption>PixiJS</figcaption><iframe id="pixi" title="PixiJS renderer"></iframe></figure>
+  </main>
+  <script>
+    const get=id=>document.getElementById(id)
+    const query=new URLSearchParams(location.search)
+    get('scene').value=query.get('scene')||'iceCave'
+    get('dark').checked=query.get('light')==='dark'
+    function show(){
+      const scene=get('dark').checked?'tavern':get('scene').value
+      const light=get('dark').checked?'dark':'dusk'
+      const settings=new URLSearchParams({scene,light,compare:1,grid:0})
+      const reference=new URL(query.get('reference')||'http://127.0.0.1:5187/')
+      get('current').src=new URL('baseline.html?'+settings,reference)
+      get('three').src=new URL('?'+settings,reference)
+      get('pixi').src='./?'+settings
+      get('open').href='./?scene='+scene+'&light='+light
+    }
+    get('scene').onchange=()=>{get('dark').checked=false;show()}
+    get('dark').onchange=show
+    show()
+  </script>
+</body>
+</html>

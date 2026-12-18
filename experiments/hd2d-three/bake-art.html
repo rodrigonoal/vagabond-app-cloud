@@ -1,0 +1,38 @@
+
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Compose study artwork</title>
+<script type="module">
+import { composePixels } from './src/paint'
+import { artKey } from './src/art-key'
+import { roster } from './src/fixture'
+import { loadStudy, sceneActors, studies } from './src/studies'
+
+window.bake = async function (course) {
+  const sources = course ? roster(false) : []
+  if(!course)for (const key of Object.keys(studies)) sources.push(...sceneActors((await loadStudy(key,'dusk',false)).scene))
+  const width = course ? 1024 : 512
+  let x=2,y=2,rowHeight=0
+  const entries = {}
+  const samples = []
+  for (const actor of sources) for (const east of [false,true]) {
+    const key = artKey(actor,east)
+    if(entries[key])continue
+    const sample=await composePixels(actor,east)
+    const { width:w,height:h }=sample.canvas
+    if(x+w+2>width){x=2;y+=rowHeight+3;rowHeight=0}
+    entries[key]={x,y,w,h,bounds:sample.bounds,emitter:sample.emitter,weapon:sample.weapon,glow:!!sample.weaponMask,grounded:sample.grounded}
+    samples.push({x,y,...sample})
+    rowHeight=Math.max(rowHeight,h)
+    x+=w+3
+  }
+  const height=y+rowHeight+2
+  function encode(kind){
+    const sheet=document.createElement('canvas')
+    sheet.width=width
+    sheet.height=height
+    const ctx=sheet.getContext('2d')
+    for(const sample of samples)if(sample[kind])ctx.drawImage(sample[kind],sample.x,sample.y)
+    return sheet.toDataURL().split(',')[1]
+  }
+  return {width,height,entries,color:encode('canvas'),glow:encode('weaponMask')}
+}
+</script></html>

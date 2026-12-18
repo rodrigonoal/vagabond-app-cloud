@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { effectField, hazardField, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
@@ -5,7 +6,6 @@ import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
-import Alert from '@mui/material/Alert'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, RotateCcw, RotateCw, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
@@ -23,6 +23,7 @@ import { gmImmobile, gmMovementGuide, gmParticipantMovement, gmTrackTurns } from
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmOppositionTargets } from '@vagabond/domain/gm-opposition'
+import {FlankNote} from './GmFlanks'
 import { gmApplyResolution, gmIsAttack, gmMatchingRecipient, gmResolutionPreview, gmResolutionRecipients, newGmResolution, prepareGmEnemyDamage } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
 import { gmApplyDruidForm, gmCreatureFootprint, gmFitFootprint, gmFlankers, gmOrientFootprint, gmParticipantFootprint, gmPlaceSizedParticipant, gmTokenSize } from '@vagabond/domain/gm-size'
@@ -49,6 +50,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import './gm-compact.css'
 import { GmInspectorGroup, GmParticipantInspector, gmParticipantInspectorId, GmTabs } from './GmParticipantInspector'
 import type { GmInspectorView } from './GmParticipantInspector'
+import { GmTurn } from './TurnReference'
 import { GmTacticalMovement } from './GmTacticalMovement'
 import { GmHeroProfile, GmTacticalRange } from './GmTacticalRange'
 import { GmOffense } from './GmOffense'
@@ -223,7 +225,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     const source = encounter.tokens.find(token => token.enemyId === enemyId)
     const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, enemyId), draft.target)
     if (actor && source && target?.token) {
-      const review = gmResolutionPreview(draft, action, actor, target)
+      const review = gmResolutionPreview({...draft,flankingBonus:gmIsAttack(action)&&!!gmFlankers(encounter,target.token,table.heroes).length}, action, actor, target)
       if (gmIsAttack(action) || review.rules.dealsHp || review.damage) {
         pendingImpact.current = { committed, effects: stageArea([{
           attacker: source.id, targets: [target.token.id], damageType: review.damageType ?? 'untyped',
@@ -567,24 +569,24 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   </button>
   const syncSeverity = sync === 'failed' ? 'error'
     : sync === 'conflict' || sync === 'maps-unavailable' || sync === 'quota' ? 'warning' : undefined
-  const syncStatus = cloud && <>
-    <strong>{cloud.name}</strong> · {sync === 'conflict'
+  const pendingSync = sync === 'saving' || table !== persistedTable.current
+  const syncMessage = sync === 'conflict'
       ? t('Conflito de versões. Exporte esta mesa antes de reabrir a campanha.', 'Version conflict. Export this table before reopening the campaign.')
       : sync === 'maps-unavailable' ? t('Os mapas da nuvem estão indisponíveis. O rascunho local está aberto.', 'Cloud maps are unavailable. The local draft is open.')
       : sync === 'quota' ? imageQuotaMessage
       : sync === 'failed' ? t('Falha ao salvar na nuvem.', 'The cloud save failed.')
-      : sync === 'saving' || table !== persistedTable.current ? t('Alterações pendentes na nuvem.', 'Cloud changes pending.')
-      : t('Campanha salva na nuvem.', 'Campaign saved to the cloud.')}
-    {((recoveringDraft && onReopenCloud) || sync === 'failed' || sync === 'quota') && <div className="gm-notice-actions">
-      {recoveringDraft && onReopenCloud && <button type="button" className="gm-button" disabled={reopeningCloud}
-        onClick={() => void reopenCampaign()}>{sync === 'conflict' ? t('Reabrir versão da nuvem', 'Reopen cloud version')
-          : t('Retomar sincronização', 'Resume syncing')}</button>}
-      {(sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>{t('Tentar novamente', 'Retry')}</button>}
-    </div>}
-  </>
+      : pendingSync ? t('Alterações pendentes na nuvem.', 'Cloud changes pending.')
+      : t('Campanha salva na nuvem.', 'Campaign saved to the cloud.')
+  const syncAction = recoveringDraft && onReopenCloud
+    ? <button type="button" className="gm-button" disabled={reopeningCloud} onClick={() => void reopenCampaign()}>
+      {sync === 'conflict' ? t('Reabrir versão da nuvem', 'Reopen cloud version') : t('Retomar sincronização', 'Resume syncing')}
+    </button>
+    : (sync === 'failed' || sync === 'quota') && <button type="button" className="gm-button" onClick={() => setSync('saved')}>
+      {t('Tentar novamente', 'Retry')}
+    </button>
   if (state.reading && view) return <main className="gm-workspace" aria-busy="true"><h1>{t('Mesa do Mestre', 'GM Table')}</h1>
     <p role="status">{t('Carregando os mapas da mesa…', 'Loading table maps…')}</p></main>
-  return <>{view === 'gm-guia' && <GmGuide addCreature={addCreature} notice={notice} />}
+  return <>{view === 'gm-guia' && <GmGuide addCreature={addCreature} />}
   <main className="gm-workspace" id="gm" tabIndex={-1} ref={workspace} data-compact={compact || undefined}
     hidden={view !== 'gm'} onKeyDown={(event) => {
     if (event.defaultPrevented || event.altKey || !(event.target instanceof HTMLElement) ||
@@ -619,6 +621,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     <div className="gm-table-tools" id="gm-table-tools" hidden={compact && !tableToolsOpen}>
     <header className="gm-header">
       {!compact && <h1>{t('Mesa do Mestre', 'GM Table')}</h1>}
+      {cloud && <strong className="gm-campaign-name" title={cloud.name}>{cloud.name}</strong>}
       <div className="gm-actions-row">
         <button type="button" className="gm-button" onClick={() => openLookup()}><Search size={16} aria-hidden="true" />{t('Buscar', 'Search')}</button>
         {!compact && undoButton}
@@ -638,14 +641,15 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           <button type="button" className="gm-button" onClick={(event) => {
             event.currentTarget.closest('details')?.removeAttribute('open'); setShortcutsOpen(true)
           }}>{t('Atalhos de teclado', 'Keyboard shortcuts')}</button>
+          {cloud && syncAction}
         </div></details>
       </div>
     </header>
-    {(!saved || preserveInvalid) && <p className="warning" role="alert">{preserveInvalid
+    {view === 'gm' && (!saved || preserveInvalid) && <Toast severity="error">{preserveInvalid
       ? t('O registro local é incompatível e foi preservado. Importe um backup para substituí-lo.', 'The incompatible local record was preserved. Import a backup to replace it.')
       : record.conflict
         ? t('Outra janela alterou a mesa. Baixe um backup antes de recarregar.', 'Another window changed the table. Download a backup before reloading.')
-        : t('O navegador não conseguiu salvar a mesa. Baixe um backup antes de sair.', 'The browser could not save the table. Download a backup before leaving.')}</p>}
+        : t('O navegador não conseguiu salvar a mesa. Baixe um backup antes de sair.', 'The browser could not save the table. Download a backup before leaving.')}</Toast>}
     <div className="gm-toolbar">
       <div className="gm-session-control">
         <ChoiceField className="field" label={t('Sessão', 'Session')}><Selection searchable={table.sessions.length > 12} value={session.id} onChange={(selectedValue) => {
@@ -699,10 +703,9 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       </div>
     </div>
     </div>
-    <p className="gm-notice" role="status">{notice}</p>
-    {cloud && <div className="gm-notice" role="status">
-      {syncSeverity ? <Alert severity={syncSeverity} role="none">{syncStatus}</Alert> : syncStatus}
-    </div>}
+    {view && notice && <Toast onDismiss={() => setNotice('')}>{notice}</Toast>}
+    {view === 'gm' && cloud && <Toast role="status" severity={syncSeverity ?? (pendingSync ? 'info' : 'success')}
+      action={syncAction}>{syncMessage}</Toast>}
     <GmEncounterPanels round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
         emptyAction={!tableToolsOpen && generateButton}
         sessionXp={{ answers: session.xpAnswers,
@@ -829,7 +832,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         : t('Retire este encontro da sessão.', 'Remove this encounter from the session.')}</p>
     </PlayDialog>}
     {lookup && <PlayDialog title={t('Consulta da mesa', 'Table reference')} className="gm-refined-dialog" open wide onClose={() => setLookup(false)}>
-      <GmLookup addCreature={addCreature} initialQuery={lookupQuery} initialEntry={lookupEntry} notice={notice}
+      <GmLookup addCreature={addCreature} initialQuery={lookupQuery} initialEntry={lookupEntry}
         favorites={{ ids: favoriteIds, limit: gmLimits.favorites, toggle: toggleFavorite }} />
     </PlayDialog>}
     {shortcutsOpen && <PlayDialog title={t('Atalhos de teclado', 'Keyboard shortcuts')} className="gm-refined-dialog" open onClose={() => setShortcutsOpen(false)}>
@@ -863,13 +866,13 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           }} />
         <button type="button" className="gm-button" disabled={backupSaving} onClick={() => fileInput.current?.click()}>{t('Escolher arquivo JSON', 'Choose JSON file')}</button>
         {backupReading && <p className="quiet" role="status">{t('Verificando o backup…', 'Checking the backup…')}</p>}
-        {backupError && <p className="warning" role="alert">{backupError === 'invalid'
+        {backupError && <Toast severity="error" onDismiss={() => setBackupError(undefined)}>{backupError === 'invalid'
           ? t('O arquivo não é um backup válido da mesa.', 'The file is not a valid table backup.')
           : backupError === 'map-limit'
             ? t('O backup excede o limite de mapas da campanha na nuvem. Você pode restaurá-lo na mesa local.',
               'The backup exceeds the cloud campaign map limit. You can restore it at the local table.')
           : t('O navegador não conseguiu salvar o backup. Verifique o espaço disponível e tente de novo.',
-            'The browser could not save the backup. Check available storage and try again.')}</p>}
+            'The browser could not save the backup. Check available storage and try again.')}</Toast>}
         {backup && <div role="status">
           <strong>{t('Backup válido', 'Valid backup')}</strong>
           <p>{t(`${backup.table.sessions.length} sessões · ${backup.table.sessions.reduce((total, item) => total + item.encounters.length, 0)} encontros · ${backup.table.heroes.length} protagonistas`,
@@ -1178,16 +1181,15 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
           setTargeting(false); setAreaAim(undefined); setMeasurement(!measuring && selectedToken ? { token: selectedToken.id } : undefined)
           if (!measuring && window.matchMedia(gmCompactQuery).matches) focusMap()
         }} />}
-      {flankers.length >= 2 && <small>{selectedHero?.combat?.perks.includes('situational-awareness')
-          ? t('Possível flanqueamento. A habilidade impede Vulnerável pelo flanqueamento. Dano de ataque +2 se confirmado.',
-            'Possible flank. The perk prevents Vulnerable from flanking. Attack damage +2 if confirmed.')
-          : t('Possível flanqueamento. Vulnerável e dano de ataque +2 se confirmado.', 'Possible flank. Vulnerable and attack damage +2 if confirmed.')}{' '}
-          {flankers.map(nameOf).join(', ')}</small>}
+      <FlankNote names={flankers.map(nameOf)} protected={selectedHero?.combat?.perks.includes('situational-awareness')}/>
   </>
   const track = encounter.trackTurns
   const allowance = (movement.effective ?? 0) + (selectedToken?.movement?.extra ?? 0)
   const left = Math.max(0, movement.remaining ?? 0)
   const turnBar = <div className="gm-turn-bar" data-active={track || undefined}>
+    {selectedHero && <GmTurn hero={selectedHero} form={form} speed={movement.effective}
+      spent={selectedToken?.movement?.enabled ? selectedToken.movement.spent : undefined}/>}
+    <FlankNote brief names={flankers.map(nameOf)} protected={selectedHero?.combat?.perks.includes('situational-awareness')}/>
     {track && <button type="button" className="gm-button" disabled={round >= gmLimits.number} onClick={nextRound}
       title={t('Renova o movimento e limpa as ações de todos neste encontro.', 'Refresh movement and clear actions for everyone in this encounter.')}>
       {t('Nova rodada', 'New round')} · {round + 1}</button>}
@@ -1225,7 +1227,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
         turnBar={assistance && tacticalMap && turnBar}
         inlineTurn={!track && !!selectedToken && !selectedToken.movement?.enabled}
         emptyAction={emptyAction}
-        movementCells={movementCells}
+        movementCells={movementCells} flankDestination={measuring?measurement.point:undefined}
         rangeCells={showRange ? actionField?.cells : undefined}
         blockedCells={showRange ? actionField?.blockedCells : undefined}
         coverCells={showRange ? actionField?.coverCells : undefined}
@@ -1332,7 +1334,7 @@ function GmEncounterPanels({ round, nextRound, encounter, emptyAction, heroes, e
         setAreaAim(undefined); setMeasurement(undefined); setTargeting(!targeting)
         if (!targeting && window.matchMedia(gmCompactQuery).matches) focusMap()
       }}
-      flanked={(token) => gmFlankers(encounter, token, heroes).length >= 2}
+      flanked={(token) => gmFlankers(encounter, token, heroes).map(nameOf)} actorFlanked={!!flankers.length}
       update={(apply) => {
         const next = apply(selectedCreature.pendingResolution)
         if (!next) { setActionChoice(undefined); setAreaAim(undefined); setTargeting(false) }

@@ -1,3 +1,4 @@
+import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -162,7 +163,7 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
       {travelers.some(({ hero }) => hero.sickness && !hero.fallen) && <p className="warning">
         {t('O dano por enjoo continua durante a viagem. Se um herói cair, o grupo para neste local.',
           'Sickness damage continues during travel. If a Hero falls, the party stays here.')}</p>}
-      {error && <p className="warning" role="alert">{t('A viagem não foi salva.', 'The journey was not saved.')}</p>}
+      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('A viagem não foi salva.', 'The journey was not saved.')}</Toast>}
     </PlayDialog>}
     {foraging && !atTown && !pending && <PlayDialog title={t('Coletar na estrada', 'Forage on the road')} open onClose={() => setForaging(false)} footer={<>
       <Button onClick={() => setForaging(false)}>{t('Cancelar', 'Cancel')}</Button>
@@ -172,7 +173,7 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
       {foragerChoices}
       {travelers.some(({ hero }) => hero.sickness && !hero.fallen) && <p className="warning">
         {t('O dano por enjoo continua durante a coleta.', 'Sickness damage continues while foraging.')}</p>}
-      {error && <p className="warning" role="alert">{t('A atividade não foi salva.', 'The activity was not saved.')}</p>}
+      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('A atividade não foi salva.', 'The activity was not saved.')}</Toast>}
     </PlayDialog>}
     {camp && !atTown && !pending && <TownRest party={party} camp save={save} close={() => setCamp(false)} />}
   </section>

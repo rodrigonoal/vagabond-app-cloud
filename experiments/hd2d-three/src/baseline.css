@@ -1,0 +1,9 @@
+
+html, body, #root { margin: 0; width: 100%; height: 100%; }
+.legacy-study.gm-public-view { margin: 0; width: 100vw; height: 100vh; display: flex; flex-direction: column; padding: 0; background: #172529; }
+.legacy-study > header { display: flex; align-items: center; justify-content: space-between; padding: .6rem 1rem; color: #dddacc; gap: .6rem; }
+.legacy-study h1 { margin: 0; font-size: 15px; }
+.legacy-study a { color: #e6cd98; }
+.legacy-study .gm-public-viewport { flex: 1; }
+[data-compare] .legacy-study > header,
+[data-compare] .legacy-study > :not(.gm-public-viewport) { display: none; }

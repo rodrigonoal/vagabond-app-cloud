@@ -10,10 +10,10 @@ import { ancestryMarker, RuleMarkers } from './RuleMarker'
 export type SheetMode = 'create' | 'play'
 
 export function CharacterHeader({
-  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, filesButton, hasAccount, saveSlot, syncSlot, compactSaveAndPlay,
+  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, filesButton, hasAccount, saveSlot, compactSaveAndPlay,
 }: SheetProps & {
   mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions: ReactNode;
-  portrait: ReactNode; filesButton: ReactNode; hasAccount: boolean; saveSlot?: Ref<HTMLSpanElement>; syncSlot?: Ref<HTMLDivElement>
+  portrait: ReactNode; filesButton: ReactNode; hasAccount: boolean; saveSlot?: Ref<HTMLSpanElement>
   compactSaveAndPlay?: boolean
 }) {
   const t = useT()
@@ -65,7 +65,6 @@ export function CharacterHeader({
         <span className="sheet-save-slot" data-account={hasAccount || undefined} ref={saveSlot} />
       </div>
       {filesButton}
-      <div className="sheet-sync-status" ref={syncSlot} />
     </div>
   </header>
 }

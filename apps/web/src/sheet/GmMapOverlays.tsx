@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -129,7 +130,7 @@ export function GmAreaEditor({ initial, columns, rows, close, save }: {
         onChange={(event) => patch({ notes: event.currentTarget.value })} /></label>
       <label className="gm-map-check"><input type="checkbox" checked={area.public ?? false}
         onChange={(event) => patch({ public: event.currentTarget.checked })} />{t('Exibir aos jogadores', 'Show to players')}</label>
-      {message && <p className="warning" role="alert">{message}</p>}
+      {message && <Toast severity="error" onDismiss={() => setMessage('')}>{message}</Toast>}
     </form>
   </PlayDialog>
 }

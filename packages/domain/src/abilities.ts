@@ -252,7 +252,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const revision = /^level-(\d+)-fighter$/.exec(slot.id)
     if (revision) return activeFeatureRevision(state.progress?.revisions ?? [], state.heroClass,
       { kind: 'advance-style', level: Number(revision[1]) }, decision)
-    if (slot.id === `class-${state.heroClass}`) return activeFeatureRevision(state.progress?.revisions ?? [], state.heroClass,
+    if (slot.id === `class-${state.heroClass}` || slot.id.startsWith('replace-class-')) return activeFeatureRevision(state.progress?.revisions ?? [], state.heroClass,
       { kind: 'perk', slot: slot.id }, decision)
   }
   const studiedPerks: { entry: Perk; slot: PerkSlot; at: number }[] = []

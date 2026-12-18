@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -47,7 +48,7 @@ export function InventoryBalanceEditor({ balance, close, save }: {
           </label>
         })}
       </div>
-      {invalid && <p className="warning" role="alert">{t('O saldo informado é grande demais.', 'The entered balance is too large.')}</p>}
+      {invalid && <Toast severity="error" onDismiss={() => setInvalid(false)}>{t('O saldo informado é grande demais.', 'The entered balance is too large.')}</Toast>}
     </form>
   </PlayDialog>
 }
@@ -229,7 +230,7 @@ export function InventoryCustomItemForm({ save, saving }: {
     </details>}
     {kind !== 'transport' && <label className="check-field"><input name="stored" type="checkbox" />{t('Guardar fora da carga', 'Store outside carried gear')}</label>}
     <label className="field">{t('Anotação', 'Note')}<textarea name="note" rows={2} maxLength={1000} /></label>
-    {invalid && <p className="warning" role="alert">{t('Confira o perfil do item. Uma arma precisa de pelo menos uma perícia.', 'Check the item profile. A weapon needs at least one skill.')}</p>}
+    {invalid && <Toast severity="error" onDismiss={() => setInvalid(false)}>{t('Confira o perfil do item. Uma arma precisa de pelo menos uma perícia.', 'Check the item profile. A weapon needs at least one skill.')}</Toast>}
     <Button variant="contained" type="submit" disabled={saving}>{t('Criar e adicionar', 'Create and add')}</Button>
   </form>
 }

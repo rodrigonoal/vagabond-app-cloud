@@ -1,5 +1,7 @@
 # Rendering measurements
 
+> The wave measurements below predate the [illustrated combat effects](../../combat/vfx/README.md).
+
 ## Key presses with a moving light
 
 The original build is 99d5b319. I used the same saved 12 × 9 scene for each run, with a carried light, river, three props and one hollow. The browser was headless Chromium on Windows. The desktop viewport was 1280 × 840. The phone model used 390 × 844, 2× pixels and 4× CPU throttling. This is an emulation. There was no physical phone measurement or GPU throttling.
@@ -41,12 +43,14 @@ I recorded five GM commands in a 23-participant scene, covering sphere, cone, au
 
 | Public window | Delivery median and range, ms | Frame samples | Interval median / p95, ms | Reported heap, MB |
 | --- | ---: | ---: | ---: | ---: |
-| Desktop | 18 (13–18) | 228 | 33.3 / 50 | 139 |
-| 390 × 690, 4× CPU | 130 (110–142) | 285 | 16.7 / 50 | 139 |
+| Desktop, square edges | 18 (13–18) | 228 | 33.3 / 50 | 139 |
+| Desktop, rolling edges | 24 (18–31) | 210 | 33.3 / 50 | 188 |
+| 390 × 690, 4× CPU, square edges | 130 (110–142) | 285 | 16.7 / 50 | 139 |
+| 390 × 690, 4× CPU, rolling edges | 212 (178–300) | 247 | 16.7 / 50.1 | 199 |
 
-Samples include the browser-managed fade and recording overhead. The two viewports cover different pixel areas. The browser reports coarse heap figures here. A single reading cannot establish peak allocation or long-term stability.
+The [rolling wave](living/wave-comparison.jpg) keeps the frame intervals close to the earlier recording. Delivery took longer, particularly in the throttled browser. The runs happened at different times with different machine load and the last pair disabled Playwright tracing. Each row represents only five commands. The delivery measurement ends at insertion of the wave canvas, before its first draw. Samples include the browser-managed fade and recording overhead. The two viewports cover different pixel areas. The browser reports coarse heap figures here. A single reading cannot establish peak allocation or long-term stability.
 
-The complete local web distribution went from 605 files and 45,204,288 bytes to 651 files and 45,598,607 bytes (+0.87%, uncompressed). Of the increase, 346,887 bytes are in the environment directory. The miniature directory stayed at 31,230,324 bytes. Review images and recordings stay in the source tree.
+Before the rolling wave change, the complete local web distribution went from 605 files and 45,204,288 bytes to 651 files and 45,598,607 bytes (+0.87%, uncompressed). Of the increase, 346,887 bytes are in the environment directory. The miniature directory stayed at 31,230,324 bytes. Review images and recordings stay in the source tree.
 
 ## Reproduce
 

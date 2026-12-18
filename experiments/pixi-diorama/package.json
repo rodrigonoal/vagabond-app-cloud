@@ -1,0 +1,25 @@
+{
+  "name": "vagabond-pixi-diorama-study",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5198 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5199 --strictPort",
+    "bake": "node bake.mjs",
+    "review": "node review.mjs",
+    "live:dev": "vite --config live.config.ts",
+    "live:build": "vite build --config live.config.ts",
+    "live:preview": "vite preview --config live.config.ts",
+    "live:reference": "vite build --config live.config.ts --mode reference",
+    "live:reference:preview": "vite preview --config live.config.ts --mode reference",
+    "live:review": "node --import tsx live/review.ts"
+  },
+  "dependencies": {
+    "pixi.js": "8.18.1"
+  },
+  "devDependencies": {
+    "pngjs": "7.0.0",
+    "vite": "6.4.6"
+  }
+}

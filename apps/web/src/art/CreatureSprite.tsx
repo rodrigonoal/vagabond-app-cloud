@@ -1,7 +1,8 @@
+import { finishCreature } from './creature-materials'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { monsterPlate } from './monster-render'
 import { useLayoutEffect, useRef } from 'react'
-import { fitCharacter, fitMiniature, keepDepartingInk, type ArtFit } from './map-fit'
+import { fitCharacter, fitMiniature, keepDepartingInk, sourcePlate, type ArtFit } from './map-fit'
 import { pixels, portraitHeight } from './pixels'
 import { creature, creatureCanvas } from './creatures'
 import winter from './titio-fit.json'
@@ -37,12 +38,22 @@ export default function CreatureSprite({
       canvas.toggleAttribute('data-wide', width > height * 1.35)
     }
     const map = canvas.closest('.gm-marker')
+    let cleanup: (() => void) | undefined
+    function finish(mirror: boolean) {
+      if (!map || !ctx) return
+      ctx.canvas.dataset.profile = id
+      ctx.canvas.dataset.mirrored = String(mirror)
+      cleanup?.()
+      cleanup = finishCreature(ctx, id)
+    }
     const drawIndexed = () => {
+      sourcePlate.delete(canvas)
       const [width, height] = creatureCanvas(id)
       resize(width, height)
       const brush = pixels(ctx)
       creature(brush, id)
       const bounds = brush.finish(east)
+      finish(east)
       canvas.dataset.art = fit.key ? 'fallback' : 'indexed'
       canvas.toggleAttribute('data-flight', height === portraitHeight && width > 96)
       if (map && height === portraitHeight) fitCharacter(canvas, bounds)
@@ -50,7 +61,7 @@ export default function CreatureSprite({
     }
     if (!fit.key) {
       drawIndexed()
-      return
+      return cleanup
     }
     const plate = monsterPlate(id, facing) ?? fit.key
     const mirror = east && (plate === fit.key || plate.endsWith('-west'))
@@ -61,7 +72,9 @@ export default function CreatureSprite({
       canvas.removeAttribute('data-flight')
       if (mirror) ctx.setTransform(-1, 0, 0, 1, width, 0)
       ctx.drawImage(image, 0, 0)
+      if (map) sourcePlate.set(canvas, image)
       canvas.dataset.art = plate
+      finish(mirror)
       // All lossless masters have a two-pixel safety margin.
       if (map) fitMiniature(canvas, { left: 2, top: 2, right: width - 2, bottom: height - 2 }, mirror, fit)
     }
@@ -69,12 +82,13 @@ export default function CreatureSprite({
     if (image.complete) {
       if (image.naturalWidth) draw()
       else drawIndexed()
-      return
+      return cleanup
     }
     drawIndexed()
     image.onload = draw
     image.onerror = drawIndexed
     return () => {
+      cleanup?.()
       image.onload = image.onerror = null
     }
   }, [id, east, variant, facing])

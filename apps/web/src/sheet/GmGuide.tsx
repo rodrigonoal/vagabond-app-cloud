@@ -89,8 +89,8 @@ function CreatureText({ entry, addCreature }: { entry: GmEncounterCreature; addC
   </div>
 }
 
-export function GmLookup({ addCreature, initialQuery, initialEntry, notice, autoFocus, favorites }: {
-  addCreature: AddCreature; initialQuery?: string; initialEntry?: string; notice?: string; autoFocus?: boolean
+export function GmLookup({ addCreature, initialQuery, initialEntry, autoFocus, favorites }: {
+  addCreature: AddCreature; initialQuery?: string; initialEntry?: string; autoFocus?: boolean
   favorites?: Parameters<typeof ReferenceLookup>[0]['favorites']
 }) {
   const t = useT()
@@ -114,18 +114,17 @@ export function GmLookup({ addCreature, initialQuery, initialEntry, notice, auto
     })),
   ], [language, index, addCreature])
   return <>
-    {notice && <p className="gm-notice" role="status">{notice}</p>}
     <ReferenceLookup extra={entries} initialQuery={initialQuery} initialEntry={initialEntry} includePlayerCreatures={false} autoFocus={autoFocus} favorites={favorites} />
   </>
 }
 
-export function GmGuide({ addCreature, notice }: { addCreature: AddCreature; notice: string }) {
+export function GmGuide({ addCreature }: { addCreature: AddCreature }) {
   const t = useT()
   const language = useLanguage() === 'en' ? 1 : 0
   return <main className="library-page gm-guide guide-page" id="gm-guia" tabIndex={-1}>
     <LibraryHeader title={t('Guia do Mestre', 'GM Guide')} icon={<BookOpen size={23} />} />
     <section className="gm-panel" aria-label={t('Busca nas regras e no Bestiário', 'Search rules and bestiary')}>
-      <GmLookup addCreature={addCreature} notice={notice} autoFocus={false} />
+      <GmLookup addCreature={addCreature} autoFocus={false} />
     </section>
     <div className="gm-guide-topics">
       {gmRules.map((rule) => <details className="reference guide-topic" key={rule.id} style={guideChapterStyle(chapterByRule.get(rule.id) ?? '')}>

@@ -588,14 +588,40 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 }
 .play-heading-actions { display: flex; align-items: center; gap: .35rem; }
 .play-heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+.activity-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
 #recursos-jogo > .section-heading:has(.play-recovery-actions) { flex-wrap: wrap; }
 #recursos-jogo > .section-heading > span:has(.play-recovery-actions) { max-width: 100%; margin-inline-start: auto; }
-.play-recovery-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; }
-.play-recovery-actions > button { justify-content: center; text-align: center; }
+.activity-modes { margin-bottom: .85rem; padding: .2rem; background: var(--recess); border-radius: .5rem; }
+.activity-modes button {
+  min-height: 2.75rem; background: transparent; color: var(--ink); font-weight: 650;
+  border: 1px solid transparent; border-radius: .35rem; padding: .3rem; overflow-wrap: anywhere;
+}
+.activity-modes button[aria-pressed=true] { border-color: var(--accent); background: var(--paper); color: var(--accent); }
+.play-activity .MuiDialogContent-root > label, .play-activity details label {
+  display: flex; gap: .6rem; align-items: center; min-height: 2.75rem;
+}
+.play-activity input[type=checkbox] { width: 1.15rem; height: 1.15rem; flex-shrink: 0; accent-color: var(--accent); }
+.play-activity select { padding: .45rem; color: var(--ink); background: var(--paper); }
+.play-activity .MuiDialogContent-root, .turn-reference .MuiDialogContent-root { overflow-wrap: anywhere; }
+.play-activity .field { margin-block: .75rem; min-width: 0; }
+.play-activity summary { cursor: pointer; padding: .7rem 0; }
+.turn-reference .MuiDialogContent-root { display: grid; gap: .85rem; }
+.turn-reference .MuiDialog-paper { width: min(24rem, 100%); }
+.turn-reference-button { display: inline-flex; gap: .3rem; align-items: center; white-space: nowrap; }
+#combate > .section-heading:has(.play-turn-actions) { flex-wrap: wrap; gap: .25rem .55rem; }
+#combate > .section-heading > span:has(.play-turn-actions) { display: contents; }
+#combate .section-heading .play-heading-actions { margin-inline-start: auto; }
+#combate .section-heading .play-turn-actions { flex-wrap: nowrap; }
+@media (max-width: 22rem) {
+  #combate .section-heading .play-heading-actions { font-size: .75rem; gap: .2rem; }
+  :is(#combate, #recursos-jogo) .section-heading h2 .section-icon,
+  .play-recovery-actions svg { display: none; }
+  .play-metric.metric-armor dt { gap: .15rem; font-size: .75rem; }
+}
 #magia-jogo .section-heading > span,
 #habilidades-jogo .section-heading > span:has(.play-rage-button) { max-width: none; }
-#habilidades-jogo .section-heading:has(.play-rage-button, .play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
-#habilidades-jogo .section-heading > span:has(.play-rage-button, .play-breath-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
+#habilidades-jogo .section-heading:has(.play-rage-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { flex-wrap: wrap; }
+#habilidades-jogo .section-heading > span:has(.play-rage-button, .play-creature-heading-button, .play-focus-button, .play-mark-button, .play-grab-button) { max-width: 100%; margin-inline-start: auto; }
 .play-ritual-options { display: grid; gap: .5rem; }
 .play-spell-actions { flex-wrap: nowrap; font-size: .86rem; }
 #magia-jogo > .section-heading:has(.play-hex-button, .play-imbue-button) { flex-wrap: wrap; }
@@ -612,11 +638,10 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 @media (max-width: 28rem) {
   .play-spell-actions .play-calculator-button { padding-inline: .35rem; gap: .2rem; font-size: .75rem; }
   .play-spell-actions svg { width: .85rem; }
-  #habilidades-jogo .play-heading-actions:has(.play-breath-button) { column-gap: .25rem; }
-  #habilidades-jogo .play-heading-actions:has(.play-breath-button) .play-calculator-button {
-    padding-inline: .3rem; gap: .15rem; font-size: .75rem;
+  :is(.play-recovery-actions, #combate .play-heading-actions) .play-calculator-button {
+    padding-inline: .35rem; gap: .2rem; font-size: .75rem;
   }
-  #habilidades-jogo :is(.play-rage-button, .play-breath-button) svg { width: .75rem; height: .75rem; }
+  #habilidades-jogo .play-rage-button svg { width: .75rem; height: .75rem; }
 }
 .play-attack-expand[aria-expanded='true'] svg { transform: rotate(180deg); }
 @media (max-width: 48rem), (hover: none) {
@@ -710,7 +735,6 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 .play-resource-changes dd { margin: 0; font-weight: 700; white-space: nowrap; }
 .play-metric dt:has(.play-metric-help) { display: flex; }
 .play-metric dt:has(.play-metric-help) svg { margin-inline-end: 0; }
-.play-board #combate > .section-heading > span:has(.play-heading-actions) { max-inline-size: 64%; }
 .play-board #combate .play-attack-load { font-size: inherit; white-space: normal; }
 .play-skill-list > li > .play-skill-help {
   display: flex;
@@ -807,18 +831,20 @@ button.play-attack-sneak { min-height: 1.5rem; padding-inline: .35rem; }
 .play-attack-roll { display: block; max-width: 100%; }
 :is(.play-attack-damage, .play-attack-checks) > .play-attack-roll { width: 100%; text-align: inherit; }
 .play-attack-roll:hover .play-attack-title > span:last-child,
-.play-breath-title .play-attack-roll:hover > span { text-decoration: underline dotted; text-underline-offset: .2em; }
+.play-breath-title .play-attack-roll:enabled:hover > span { text-decoration: underline dotted; text-underline-offset: .2em; }
 :is(.play-attack-roll, button.play-attack-sneak):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: .2rem; }
 
 
-/* Dragon breath stays visible but inert until it is prepared in Perks. */
-.play-breath-attack[data-locked] { opacity: .5; }
-.play-breath-status { display: none; }
-.play-board[data-layout='mobile'] .play-breath-attack[data-locked] {
-  opacity: 1;
-  background: var(--recess);
+.play-breath-attack[data-locked] { background: var(--recess); }
+.play-breath-attack .play-attack-roll:disabled { border: 0; background: transparent; cursor: default; opacity: .8; }
+.play-breath-attack .play-attack-tags span { display: block; }
+.play-breath-attack { position: relative; isolation: isolate; }
+/* Make the spaces between the roll targets tappable too. */
+.play-breath-title .play-attack-roll:enabled::after { content: ''; position: absolute; inset: 0; }
+.play-breath-attack :is(.play-attack-expand, .play-attack-details, .rule-markers, .play-attack-roll[aria-hidden]) {
+  position: relative; z-index: 1;
 }
-.play-board[data-layout='mobile'] .play-breath-status { display: inline; }
+.play-breath-attack .play-attack-tags .play-attack-roll { width: 100%; text-align: start; }
 .play-guide-sections .MuiDialogContent-root > details { margin-block: .35rem; }
 .play-guide-sections .guide-text { gap: 0; padding-block: 0 .55rem; }
 .play-guide-sections .guide-text > .reference-source { margin: .45rem .5rem 0; }

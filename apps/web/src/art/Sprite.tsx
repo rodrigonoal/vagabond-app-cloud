@@ -4,7 +4,7 @@ import { emissionFilter, lightSurface, paintMask, type HandSurface } from './lig
 import { nativeSize } from './miniature'
 import { lazy, Suspense, memo, useLayoutEffect, useRef, useState } from 'react'
 import type { Portrait } from '@vagabond/domain/sprite'
-import { fitCharacter } from './map-fit'
+import { castingTips,fitCharacter } from './map-fit'
 import { drawSample, type Sample } from './sample-fit'
 import { pixels, portraitHeight } from './pixels'
 import { adventurer } from './adventurer'
@@ -106,10 +106,42 @@ function HeroSprite({
     ctx.canvas.dataset.mirrored = String(east)
     if (sample) return drawSample(ctx, portrait, sample)
     const brush = { ...pixels(ctx), handLight, litHands }
-    const trace = left || right ? traceWeapons(brush, size, east, { left, right }) : undefined
+    const map = ctx.canvas.closest('.gm-marker')
+    const staff = map && (portrait.left === 'staff' || portrait.right === 'staff')
+    const trace =
+      left || right || staff
+        ? traceWeapons(brush, size, east, {
+            left: left ?? (staff && portrait.left === 'staff' ? 'magic' : undefined),
+            right: right ?? (staff && portrait.right === 'staff' ? 'magic' : undefined),
+          })
+        : undefined
     adventurer(trace?.brush ?? brush, portrait)
     const bounds = brush.finish(east)
-    if (surface || trace) {
+    if (map) {
+      castingTips.delete(ctx.canvas)
+      if (trace)
+        castingTips.set(
+          ctx.canvas,
+          (['right', 'left'] as const).flatMap((hand) => {
+            const staff = portrait[hand] === 'staff'
+            const code = hand === 'right' ? 2 : 1,
+              first = trace.owner.indexOf(code)
+            if (first < 0) return []
+            const end = staff ? trace.owner.length : Math.min(trace.owner.length, (Math.floor(first / size) + 4) * size)
+            let x = 0,
+              y = 0,
+              n = 0
+            for (let i = first; i < end; i++)
+              if (trace.owner[i] === code) {
+                x += (i % size) + 0.5
+                y += Math.floor(i / size) + 0.5
+                n++
+              }
+            return [{ x: x / n, y: y / n, staff, element: hand === 'right' ? right : left }]
+          }),
+        )
+    }
+    if (surface || left || right) {
       const image = ctx.getImageData(0, 0, size, portraitHeight)
       if (surface) lightSurface(image, surface)
       if (trace) {

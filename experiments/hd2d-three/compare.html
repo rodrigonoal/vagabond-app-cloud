@@ -1,0 +1,75 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vagabond Codex · Diorama comparisons</title>
+  <style>
+    :root{font:14px system-ui;color:#eee9dd;background:#172529;color-scheme:dark}
+    body{margin:0} header{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;padding:.65rem 1rem}
+    h1{font-size:1.04rem;margin:0} a{color:#f3d9a8}
+    label,select{margin-inline-end:.25rem}
+    main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#647c75}
+    figure{margin:0;background:#172529} figcaption{padding:.45rem 1rem}
+    iframe{width:100%;height:calc(100dvh - 5.5rem);display:block;border:0}
+    @media(max-width:850px){main{grid-template-columns:1fr} iframe{height:65dvh}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Illustrated Diorama Renderer</h1>
+    <label>Scene <select id="scene">
+      <option value="iceCave">Ice cave</option><option value="tavern">Furnished tavern</option>
+      <option value="crossing">Forest trail and river</option><option value="sailingShip">Sailing ship</option>
+    </select></label>
+    <label>Light <select id="light"><option value="day">Full light</option><option value="dusk" selected>Penumbra</option><option value="dark">Darkness</option></select></label>
+    <label>Candidate <select id="art"><option value="b">B · Illustrated geometry</option><option value="a">A · Illustrated 2.5D</option></select></label>
+    <label><input id="grid" type="checkbox"> Grid</label>
+    <a id="open" href="./">Open study</a><output id="status" role="status"></output>
+  </header>
+  <main>
+    <figure><figcaption>Current renderer</figcaption><iframe id="legacy" title="Current renderer"></iframe></figure>
+    <figure><figcaption id="name">Illustrated Diorama Renderer</figcaption><iframe id="candidate" title="Experimental renderer"></iframe></figure>
+  </main>
+  <script>
+    const get=id=>document.getElementById(id)
+    const selection=new URLSearchParams(location.search)
+    for(const id of ['scene','light','art']) if(selection.has(id)) get(id).value=selection.get(id)
+    get('grid').checked=selection.get('grid')==='1'
+    let preparation=0
+    async function show(){
+      const run=++preparation
+      const query=new URLSearchParams({scene:get('scene').value,light:get('light').value,art:get('art').value,grid:get('grid').checked?'1':'0'})
+      get('status').textContent='Loading artwork…'
+      get('open').href='./?'+query
+      get('name').textContent=get('art').selectedOptions[0].text
+      get('legacy').src='./baseline.html?'+query+'&compare=1'
+      get('candidate').src='./?'+query+'&compare=1'
+      const loaded=iframe=>new Promise((resolve,reject)=>{
+        iframe.addEventListener('load',()=>{
+          const start=performance.now()
+          const check=()=>{
+            const study=iframe.contentWindow.study
+            if(run!==preparation)return resolve(null)
+            if(study?.ready())return resolve(study)
+            if(study?.failure?.())return reject(Error(study.failure()))
+            if(performance.now()-start>20000)return reject(Error('Map did not become ready'))
+            requestAnimationFrame(check)
+          }
+          check()
+        },{once:true})
+      })
+      try{
+        const views=await Promise.all([loaded(get('legacy')),loaded(get('candidate'))])
+        if(run!==preparation)return
+        const scale=Math.min(...views.map(view=>view.scale()))
+        for(const view of views){view.setScale(scale);view.center()}
+        window.comparison={views,scale}
+        get('status').textContent=scale.toFixed(1)+' px per cell'
+      } catch(error){ get('status').textContent=error.message }
+    }
+    for(const id of ['scene','light','art','grid']) get(id).onchange=show
+    show()
+  </script>
+</body>
+</html>

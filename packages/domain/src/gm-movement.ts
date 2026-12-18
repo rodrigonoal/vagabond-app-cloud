@@ -35,7 +35,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
-  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian')
+  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian' || hero?.combat?.perks.includes('endless-stamina'))
   const unable = (hero ?? enemy)?.hp === 0 || (fatigue ?? 0) >= 5 || gmImmobile(conditions) || conditions.includes('restrained')
   const prone = conditions.includes('prone')
   const modes = gmMovementModes.filter((mode) => speeds[mode] !== undefined)

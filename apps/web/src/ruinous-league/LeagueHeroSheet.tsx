@@ -1,5 +1,5 @@
+import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
-import Alert from '@mui/material/Alert'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Hand } from '@vagabond/domain/choices'
 import { handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
@@ -67,7 +67,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat }: {
         </select>
       </label>
     })}
-    {failed && <Alert severity="error">{t('A troca de equipamento não foi concluída.', 'The equipment swap could not be completed.')}</Alert>}
+    {failed && <Toast severity="error">{t('A troca de equipamento não foi concluída.', 'The equipment swap could not be completed.')}</Toast>}
     <h3>{t('Resistências', 'Saves')}</h3>
     <dl className="reference-facts">{saves.map(([label, value]) => <div key={label ?? ''}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
     <details><summary>{t('Perícias', 'Skills')}</summary>

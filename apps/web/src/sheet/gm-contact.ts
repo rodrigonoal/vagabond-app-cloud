@@ -1,3 +1,4 @@
+import { creatureFinish } from '../art/creature-materials'
 import type { GmSurface, GmToken } from '@vagabond/domain/gm-table'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { ReliefIndex } from '@vagabond/domain/gm-relief'
@@ -122,7 +123,7 @@ export function bodyContact(
         : material === 'mud'
           ? 0.067
           : 0.06
-  const reflection = material === 'water' ? (flight ? 0.075 : fish ? 0.064 : 0.155) : material === 'ice' ? 0.079 : 0
+  const reflection = material === 'water' ? (creatureFinish(profile)?.radius ? (flight ? 0.12 : 0.235) : flight ? 0.075 : fish ? 0.064 : 0.155) : material === 'ice' ? 0.079 : 0
   return {
     material: material ?? 'air',
     flight,

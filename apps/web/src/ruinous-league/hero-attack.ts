@@ -10,12 +10,12 @@ import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-acti
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
-import { gmOpposingTokens } from '@vagabond/domain/gm-size'
+import { gmFlankers, gmOpposingTokens } from '@vagabond/domain/gm-size'
 import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { contextualDamageTotal, damageDicePool, edgedTotal, structuredAttackPool } from '@vagabond/domain/quick-roll'
+import { contextualDamageTotal, edgedTotal, spellDamageDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
 import type { PartyHero } from './party-save'
 import { leagueDice } from './league-dice'
@@ -105,6 +105,7 @@ export function leagueShotBlock(terrain: GmEncounter, actor: GmToken, target: Gm
   return inRange ? 'blocked' : 'range'
 }
 
+
 function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true, flanked?: true) {
   const { choices } = hero
   const sheet = deriveCharacter(choices)
@@ -139,7 +140,10 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const conditions: readonly GmCondition[] = foe.conditions
   const favor = Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
-  const hinder = Number(active.has('vulnerable') || conditions.includes('invisible'))
+  const subject = actor.size ? actor : { ...actor, size: sheet.ancestry?.size === 'Pequeno' ? 'small' as const : 'medium' as const }
+  const exposed = !sheet.countPerk('situational-awareness') && !attack.properties.some(p => p.id === 'cleave' && p.active)
+    && gmFlankers(encounter, subject, []).length > 0
+  const hinder = Number(exposed || active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
     + Number(beyondNear && !attack.notes.some(({ id }) => id === 'knife-juggler'))
 
@@ -243,10 +247,9 @@ function triggeredImbue(state: LeagueWeaponAttack, profile: NonNullable<ReturnTy
   const passed = !leagueHeroInAntimagic(state.encounter, state.hero.id) && total >= prepared.difficulty + ward
   const matches = (entry?: string) => entry?.toLowerCase().split(/[,;]\s*/).includes(prepared.type!) ?? false
   const weak = matches(foe?.stats.Weak)
-  const { count, sides, bonus, explodesOnOne } = prepared.damageDice
-  const dice = passed && (weak || !matches(foe?.stats.Immune)) ? damageDicePool({ base: sides, die: true,
-    count: count + Number(weak), bonus, ...(explodesOnOne && { explosionFrom: 1 }) }) : []
-  if (explodesOnOne && dice[0]?.explosion) dice[0].explosion.to = 1
+  const dice = passed && (weak || !matches(foe?.stats.Immune)) ? spellDamageDicePool({
+    ...prepared.damageDice, count: prepared.damageDice.count + Number(weak),
+  }) : []
   return { ...prepared, passed, dice, weak }
 }
 

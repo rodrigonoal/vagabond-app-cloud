@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attackDicePool, contextualDamageTotal, edgedTotal, quickDiceExplosionLimit, rollQuickDice, structuredAttackPool } from '@vagabond/domain/quick-roll'
+import { attackDicePool, contextualDamageTotal, edgedTotal, quickDiceExplosionLimit, rollQuickDice, spellDamageDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import { beastAttackDamage, parseBeastAttack } from '../apps/web/src/sheet/beast-display'
 
 describe('rolador de dados da ficha e da Mesa', () => {
@@ -13,6 +13,15 @@ describe('rolador de dados da ficha e da Mesa', () => {
       groups: [{ sides: 6, dice: [[5, 6, 2], [1]] }, { sides: 20, dice: [[16]] }],
       capped: false,
     })
+  })
+
+  it.each([6, 8])('Magia Explosiva só explode no 1 em cada d%i', (sides) => {
+    const pool = spellDamageDicePool({ sides, count: 2, bonus: 2, explodesOnOne: true })
+    const faces = [1, 1, sides, 2]
+    const result = rollQuickDice(pool, () => faces.shift()!)
+    expect(result.groups[0].dice).toEqual([[1, 1, sides], [2]])
+    expect(contextualDamageTotal(result)).toBe(sides + 6)
+    expect(spellDamageDicePool({ sides, explodesOnOne: false })[0].explosion).toBeUndefined()
   })
 
   it.each([[6, 5], [8, 7]])('respeita o intervalo de Campeão em d%i', (die, explosionFrom) => {

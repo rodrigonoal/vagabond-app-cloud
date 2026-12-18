@@ -1,0 +1,27 @@
+
+:root { font-family: system-ui,sans-serif; color: #eee9dd; background: #18292e; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 325px; }
+#app { height: 100dvh; display: flex; flex-direction: column; }
+.bar { padding: .8rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: #1b272c; border-bottom: 1px solid #63787356; }
+.brand { min-width: max-content; }
+.brand strong { display: block; font: 600 1.16rem Georgia,serif; letter-spacing: .03em; }
+.brand small { color: #b6c8c0; font-size: .73rem; }
+.controls, .tools { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.controls label { display: grid; gap: .15rem; color: #b6c8c0; font-size: .7rem; }
+button, .button, select { font: 600 .77rem system-ui; padding: .43rem .6rem; color: #eee9dd; background: #273b40; border: 1px solid #647c75; border-radius: .32rem; text-decoration: none; }
+:is(button,.button,select):hover { border-color: #e6c981; }
+button { cursor: pointer; }
+button[aria-pressed=true] { border-color: #dcc588; background: #475442; }
+.stage { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+canvas:focus-visible { outline: 2px solid #dcc588; outline-offset: -2px; }
+.hud { position: absolute; inset-inline: 1rem; display: flex; align-items: end; justify-content: space-between; gap: .5rem; pointer-events: none; font-size: .73rem; color: #e4ecdf; text-shadow: 0 1px 5px #061011; }
+.hud.top { top: .7rem; align-items: start; }
+.hud.bottom { bottom: .7rem; }
+.hud p { margin: 0; max-width: 55%; }
+.hud button { pointer-events: auto; }
+[data-compare] .bar, [data-compare] .hud { display: none; }
+@media(max-width: 880px) { .bar { flex-direction: column; align-items: start; padding: .5rem .65rem; } .hud { inset-inline: .5rem; } }
+@media(max-width: 540px) { .hud.bottom { align-items: stretch; flex-direction: column; } .hud p { max-width: 100%; } .tools { justify-content: flex-end; } }

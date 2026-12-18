@@ -1,0 +1,36 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18292e">
+  <title>Vagabond Codex · Illustrated Diorama Renderer</title>
+</head>
+<body>
+  <main id="app">
+    <header class="bar">
+      <div class="brand"><strong>Vagabond Codex</strong><small>Illustrated Diorama Renderer</small></div>
+      <nav class="controls" aria-label="Diorama controls">
+        <label>Scene<select id="scene-type"><option value="iceCave">Ice cave</option><option value="tavern">Furnished tavern</option><option value="crossing">Forest trail and river</option><option value="sailingShip">Sailing ship</option><option value="sanctuary">Interaction course</option></select></label>
+        <label>Artwork<select id="art"><option value="a">A · Illustrated 2.5D</option><option value="b" selected>B · Illustrated geometry</option></select></label>
+        <label>Light<select id="light"><option value="day">Full light</option><option value="dusk" selected>Penumbra</option><option value="dark">Darkness</option></select></label>
+        <button id="grid" aria-pressed="true">Grid</button>
+        <a class="button" href="./compare.html" target="_blank" rel="noopener">Compare</a>
+      </nav>
+    </header>
+    <section class="stage">
+      <canvas id="scene" tabindex="0" aria-label="Interactive orthographic tactical map. Use the arrow keys to select a cell."></canvas>
+      <div class="hud top"><span id="label"></span><span id="fps" role="status">Loading artwork…</span></div>
+      <div class="hud bottom">
+        <p id="status" role="status">Select a cell or actor. Drag to pan and scroll to zoom.</p>
+        <div class="tools" aria-label="Demonstrations">
+          <button id="tour">Play route</button><button id="area" aria-pressed="false">Spell area</button>
+          <button id="fire">Fire</button><button id="shock">Lightning</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+import { expect, it } from 'vitest'
+import { wavePlan } from '../apps/web/src/sheet/gm-wave'
+
+const flat = { shift: () => 0, pitch: 1 }
+const origin = { x: 2, y: 2 }
+const square = Array.from({ length: 9 }, (_, i) => ({ x: 1 + (i % 3), y: 1 + Math.floor(i / 3) }))
+
+it('composes one cast over a square without moving, reordering or dropping targets', () => {
+  const cells = structuredClone(square)
+  const effect = { shape: 'sphere' as const, cells, origin }
+  const result = wavePlan(effect, flat)
+  expect(cells).toEqual(square)
+  expect(result.plan.length).toBeLessThan(cells.length)
+  expect(result.plan.filter((p) => p.primary)).toMatchObject([{ x: 2.5, y: 2.5, start: 0 }])
+  expect(wavePlan(effect, flat)).toEqual(result)
+})
+
+it('anchors every eruption to disclosed terrain and projects elevation once', () => {
+  const cells = square.filter(({ x, y }) => x !== 2 || y !== 2)
+  const { plan } = wavePlan({ shape: 'cube', cells, origin }, flat)
+  for (const point of plan) expect(cells).toContainEqual({ x: point.x - 0.5, y: point.y - 0.5 })
+  const glyph = wavePlan({ shape: 'glyph', origin, cells: [origin] }, { shift: () => 1.18, pitch: 0.58 })
+  expect(glyph.plan[0].y).toBeCloseTo((2.5 - 1.18) * 0.58)
+})
+
+it('leaves cover between connected spans and terminates on the far side', () => {
+  const cells = [3, 4, 5, 7, 8, 9].map((x) => ({ x, y: 2 }))
+  const { spans, plan } = wavePlan({ shape: 'line', origin, cells }, flat)
+  expect(spans).toHaveLength(2)
+  expect(spans[0].x + spans[0].length / 2).toBeLessThan(6.5)
+  expect(spans[1].x - spans[1].length / 2).toBeGreaterThan(6.5)
+  expect(spans[0].start).toBeLessThan(spans[1].start)
+  expect(plan.at(-1)).toMatchObject({ x: 9.5, primary: true })
+  const reverse = wavePlan({ shape: 'wall', origin: { x: 10, y: 2 }, cells }, flat)
+  expect(reverse.spans[0].angle).toBeCloseTo(Math.PI)
+  expect(reverse.spans[0].x).toBeGreaterThan(reverse.spans[1].x)
+})
+
+it('grows a cone away from its source and keeps the interior of a moving aura open', () => {
+  const cells = square.map(({ x, y }) => ({ x: x + 2, y }))
+  const { plan } = wavePlan({ shape: 'cone', cells, origin }, flat)
+  expect(plan.length).toBeGreaterThan(1)
+  expect(Math.min(...plan.map((p) => p.start))).toBeLessThan(Math.max(...plan.map((p) => p.start)))
+  const wide = Array.from({ length: 64 * 64 }, (_, i) => ({ x: i % 64, y: Math.floor(i / 64) }))
+  const aura = wavePlan({ shape: 'aura', origin: { x: 31, y: 31 }, cells: wide }, flat)
+  expect(aura.plan.length).toBeLessThan(90)
+  expect(aura.plan.every((c) => c.distance > 20)).toBe(true)
+  expect(new Set(aura.plan.map((c) => c.start)).size).toBeGreaterThan(1)
+})

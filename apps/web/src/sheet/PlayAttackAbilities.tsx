@@ -96,28 +96,18 @@ export function PlayImbuedWeapon({ sheet, tracking, onChange, castingBlocker, ca
   </>
 }
 
-export function PlayDragonBreathButton({ tracking, onChange, clear = false, disabled, element }: AttackTracking & {
-  clear?: boolean; disabled?: boolean; element?: Character['draconicElement']
+export function PlayDragonBreathButton({ prepared, onClick, disabled, element }: {
+  prepared: boolean; onClick: () => void; disabled?: boolean; element?: Character['draconicElement']
 }) {
   const t = useT()
-  const prepared = Boolean(tracking?.counters?.['dragon-breath'])
   const BreathIcon = element ? damageTypes[elements[element]].icon : Wind
-  const record = (next: boolean) => {
-    const counters = { ...tracking?.counters }
-    if (next) counters['dragon-breath'] = 1
-    else delete counters['dragon-breath']
-    onChange({ ...tracking, counters })
-  }
-
-  if (clear) return prepared && <button type="button" className="text-button" onClick={() => record(false)}>
-    {t('Limpar preparo', 'Clear preparation')}
-  </button>
-  return <button type="button" className="play-calculator-button play-breath-button" data-active={prepared}
+  return <button type="button" className="play-calculator-button play-breath-button" aria-pressed={prepared} data-active={prepared}
     data-tone={element ? damageTypes[elements[element]].tone : undefined}
-    title={prepared ? t('Exalar sopro', 'Exhale breath') : undefined}
-    aria-description={prepared ? t('Ative para exalar o sopro.', 'Activate to exhale the breath.') : undefined}
-    disabled={disabled} onClick={() => record(!prepared)}>
+    title={prepared ? t('Abrir 2d6! no rolador', 'Open 2d6! in the dice roller') : t('Preparar sopro', 'Prepare breath')}
+    aria-haspopup={prepared ? 'dialog' : undefined}
+    aria-description={prepared ? t('Abra o rolador com 2d6! para exalar.', 'Open the dice roller with 2d6! to exhale.') : undefined}
+    disabled={disabled} onClick={onClick}>
     <BreathIcon size={17} aria-hidden="true" />
-    {prepared ? t('Sopro Preparado', 'Breath Ready') : t('Preparar sopro', 'Prepare breath')}
+    {prepared ? t('Disparar', 'Fire') : t('Preparar', 'Prepare')}
   </button>
 }

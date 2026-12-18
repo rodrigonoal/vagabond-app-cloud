@@ -9,7 +9,7 @@ import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmImmobile, gmMovementCells, newGmMovement } from '@vagabond/domain/gm-movement'
-import { gmFlankers, gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmAttackFlank, gmTokenSide } from '@vagabond/domain/gm-size'
 import { gmFinishEffect, gmMoraleStatus, gmRecordMorale, gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
 import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmEnemy, GmHero, GmMovementMode, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
@@ -1172,7 +1172,8 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const foe = !object && linkedToken(state.encounter, { type: 'creature', id: command.request.target })
     const attack = beginLeagueWeaponAttack(state.encounter, raging || hero, command.request, state.random, resume || carried || second ? true : undefined,
       state.sneakUsed?.includes(hero.id) ? true : undefined, {
-        flanked: !!foe && gmFlankers(state.encounter, foe, leagueBattleHeroes(state)).length > 0,
+        flanked: !!foe && gmAttackFlank(state.encounter, leagueBattleHeroes(state),
+          linkedToken(state.encounter, { type: 'hero', id: hero.id }), foe).length > 0,
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),
       })

@@ -28,6 +28,7 @@ import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { groundNames, groundStyle } from './gm-environment'
 import { Sprite } from '../art/Sprite'
 import {GroundInspector} from './GmGroundControls'
+import {FlankLayer,FlankNote,publicThreats} from './GmFlanks'
 import {GmLightingLayer,useIllumination} from './GmLighting'
 import {LightInspector} from './GmGroundControls'
 import { GmContact } from './GmContact'
@@ -191,12 +192,13 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const send = (effect: import('./gm-effect-field').StagedEffect) => {
     const frame = latest.current
     if (!settings.combatEffects) return
+    // Let the player start painting while the GM resolves local ink bounds.
+    if (frame && channel.current && (!effect.field || effect.audience)) {
+      const impact = projectImpact(effect.field ? { ...effect, field: effect.audience } : effect, frame.scene)
+      if (impact) channel.current.postMessage({ ...impact, type: 'impact', revision: frame.revision,
+        sequence: ++sequence.current } satisfies CombatMessage)
+    }
     showImpact(effect, '.gm-grid:not(.gm-public-map)')
-    if (!frame || !channel.current) return
-    if(effect.field&&!effect.audience)return
-    const impact = projectImpact(effect.field?{...effect,field:effect.audience}:effect, frame.scene)
-    if (impact) channel.current.postMessage({ ...impact, type: 'impact', revision: frame.revision,
-      sequence: ++sequence.current } satisfies CombatMessage)
   }
   return { present, settings, change, issue, canFollow, reportCamera, reportView, send, scene }
 }
@@ -308,6 +310,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, piece, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
+  const threats=useMemo(()=>publicThreats(drawing),[drawing])
+  const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
   const multiplier = followed?.zoom ?? zoom
@@ -320,7 +324,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     const observer = new ResizeObserver(() => positionPublicLabels(element))
     element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas').forEach(node=>observer.observe(node))
     const loaded = new MutationObserver(changes=>{
-      for(const change of changes) for(const node of change.addedNodes) if(node instanceof HTMLCanvasElement) observer.observe(node)
+      // Only a marker's own canvas can change the label anchor. Transient
+      // lighting and impact planes must never trigger a board-wide layout.
+      for (const change of changes) for (const node of change.addedNodes)
+        if (node instanceof HTMLCanvasElement && node.closest('.gm-public-marker')) observer.observe(node)
     })
     loaded.observe(element,{childList:true,subtree:true})
     return () => { observer.disconnect();loaded.disconnect() }
@@ -366,7 +373,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     }} onLostPointerCapture={() => { pan.current = undefined }}>
     <div className="gm-public-stage" data-diorama data-surroundings={surroundings}
       style={{paddingInline:20+cell*gutter,paddingTop:20+cell*clearance, paddingBottom:48+cell*.4}}>
-      <section ref={map} className="gm-public-map gm-grid" data-surface={scene.surface}
+      <section ref={map} className="gm-public-map gm-grid" data-light-level={scene.lighting?.level} data-surface={scene.surface}
         data-diorama data-grid={hex?'hex':'square'} data-dense={cell<34}
         data-grid-hidden={true} data-show-relief-grid={visible||undefined} data-has-underlay={!!scene.background} onClick={(event) => {
         if (!inspectMode) return
@@ -386,6 +393,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
         {!scene.background && floor(columns,rows,!!surroundings)}
         <GmReliefFloor surface={scene.background?undefined:scene.surface} ground={ground}/>
+        <FlankLayer threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
         {!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
         {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
@@ -435,13 +443,14 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             <span style={{ width: `${health.fraction * 100}%` }} /></span>
           const drawn = !!(sprite || drawing || paving)
           const Wrapper = drawn ? 'button' : 'div'
-          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
+          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
-            data-token={id} data-x={x} data-y={y} data-facing={direction?facing:undefined}
+            data-token={id} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
             data-view-art={variant?.name} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
+            data-span-x={width} data-span-y={height} data-mask={token.footprint?.cells.map(p=>p.x+','+p.y).join(' ')}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
@@ -484,7 +493,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
       const token = scene.tokens.find((item) => gmMapSemantic(item) === type)
       setInspection({ point: token ?? { x: 0, y: 0 }, id: token?.id })
     }} />
-    {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} ground={!hex&&!scene.background&&<><LightInspector cell={light.field.at(inspection.point)}/><GroundInspector ground={ground} columns={columns} rows={rows} point={inspection.point}/></>} tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
+    {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} ground={<>{inspectedFlank&&<FlankNote names={inspectedFlank.by.map(p=>p.name||t('Marcador ','Marker ')+p.id)} protected={inspectedFlank.target.flank?.protected}/>}{!hex&&!scene.background&&<><LightInspector cell={light.field.at(inspection.point)}/><GroundInspector ground={ground} columns={columns} rows={rows} point={inspection.point}/></>}</>} tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
       discovery={<PublicFinds list={scene.discoveries} point={inspection.point}/>}
       onClose={() => { setInspectMode(false); setInspection(undefined) }} publicView />}
   </div></>

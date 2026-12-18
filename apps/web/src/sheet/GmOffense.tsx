@@ -548,6 +548,19 @@ export function GmOffense({
               </button>
             </div>
             {missile && multiple && <Amount label={damageLabel} value={r.damage} set={(damage) => patch({ damage })} />}
+            {row?.flankers.length ? <small className="gm-flank-note">
+              <strong>{row.flankers.length===1?t('Flanqueado · Bravata','Flanked · Bravado'):t('Flanqueado','Flanked')}</strong>
+              {row.vulnerable && (player
+                ? t(' · Vulnerável · Vantagem no ataque', ' · Vulnerable · Favor on attack')
+                : s.action.save === 'reflex' && r.type === 'hero' && heroes.find(h => h.id === r.id)?.combat?.ignoresReflexHinder
+                  ? t(' · Vulnerável · Ignora Desvantagem em Reflexo', ' · Vulnerable · Ignores Hinder on Reflex')
+                  : t(' · Vulnerável · Desvantagem na resistência', ' · Vulnerable · Hinder on the save'))}
+              {t(' · +2 de dano por ataque · ',' · +2 damage per attack · ')}
+              {row.flankers.map(p=>heroes.find(h=>h.id===p.heroId)?.name||encounter.enemies.find(e=>e.id===p.enemyId)?.name||p.name||'#'+p.id).join(', ')}
+            </small>:null}
+            {row?.hindered && <small>{player
+              ? t('Atacante flanqueado · Desvantagem no ataque', 'Flanked attacker · Hinder on attack')
+              : t('Atacante flanqueado · Vantagem na resistência', 'Flanked attacker · Favor on the save')}</small>}
             {row?.token && outside(row.token) && (
               <small className="warning">
                 {t('Fora do alcance ou linha bloqueada.', 'Outside range or line blocked.')}

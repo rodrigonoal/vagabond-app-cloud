@@ -1,0 +1,9 @@
+
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Existing sword attachment study</title>
+<script type="module">
+import { composePixels } from '../hd2d-three/src/paint'
+window.bakeBlade=async (portrait,east)=>{
+  const result=await composePixels({portrait,imbue:'shock'},east)
+  return {at:result.weapon,w:result.canvas.width,h:result.canvas.height,data:result.weaponMask.toDataURL().split(',')[1]}
+}
+</script>

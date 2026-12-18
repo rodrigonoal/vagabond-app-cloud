@@ -1,3 +1,5 @@
+import {creatureFinish,contactStrength} from '../art/creature-materials'
+import type { GmLightSource } from '@vagabond/domain/light-items'
 import { GmLightIcons } from './GmLightIcons'
 import { surfaceGradient, surfaceHighlights } from './gm-surface-light'
 import { memo, useMemo, useId } from 'react'
@@ -92,8 +94,34 @@ export function useIllumination(
       if (p.light.on) {
         actors.push({ id: --freeId, kind: 'light', symbol: 'box', x: p.x, y: p.y, lights: [p.light], controlled: true })
       }
-    const field = illumination(columns, rows, actors, ground.relief, ambient, lighting?.dim)
+    const tactical = illumination(columns, rows, actors, ground.relief, ambient, lighting?.dim)
+    // Keep visual spill separate from the inspector, sunlight and tactical coverage.
+    const organic = new Set<GmLightSource>()
+    const materials = new Map<number, string>()
+    for (const a of actors) {
+      const profile = profiles?.get(a.id) ?? (a.sprite && 'id' in a.sprite ? a.sprite.id : undefined)
+      if (!profile || a.remains || !creatureFinish(profile)) continue
+      materials.set(a.id, profile)
+    }
+    const illuminated =
+      ground.pitch === 1 || !lighting || lighting.level === 'off' || !materials.size
+        ? actors
+        : actors.map((a) => {
+            const finish = creatureFinish(materials.get(a.id))
+            if (!finish?.radius) return a
+            const source: GmLightSource = {
+              id: 'fixture',
+              appearance: 'none',
+              on: true,
+              squares: finish.radius,
+              color: finish.kind === 'wisp' ? '#69dfff' : '#ff993b',
+            }
+            organic.add(source)
+            return { ...a, lights: [...(a.lights ?? []), source] }
+          })
+    const field = organic.size ? illumination(columns, rows, illuminated, ground.relief, ambient, lighting?.dim) : tactical
     const lights = visualLights(field, actors)
+    const crowded = organic.size > 0 && actors.filter((a) => a.kind !== 'object' && a.kind !== 'light').length > 12
     const slots = new Map<number, LitHands>()
     const painted = new Set(lighting?.dim?.map((p) => p.y * columns + p.x))
     const offsets = new Map<number, GmPoint>()
@@ -110,6 +138,22 @@ export function useIllumination(
       if (!indices) continue
       if (ground.pitch !== 1)
         for (const i of indices) {
+          const finish = creatureFinish(materials.get(actor.id))
+          if (finish && organic.has(field.emitters[i].source)) {
+            const w = actor.width ?? 1,
+              h = actor.height ?? 1,
+              contact = bodies?.get(actor.id)
+            const x = actor.x + w / 2 + (finish.side ?? 0) * w * ((actor.east ?? east?.has(actor.id)) ? -1 : 1)
+            const lift = Math.max(0.16, (finish.rise ?? 0.55) * Math.min(w, h) - (contact?.depth ?? 0))
+            const y =
+              actor.y +
+              h * 0.91 -
+              ground.base(actor, contact?.flight ? { ...actor, movementMode: 'fly' } : actor) -
+              lift / ground.pitch
+            offsets.set(i, { x, y })
+            Object.assign(lights[i], { x, y: actor.y + h / 2, lift })
+            continue
+          }
           const point = projectedSource(actor, field.emitters[i], ground)
           if (point) offsets.set(i, point)
         }
@@ -208,6 +252,13 @@ export function useIllumination(
         if (surface) surface.shade = exposure * 0.29
         const amount = exposure * (actor.kind === 'object' ? 0.46 : 0.31)
         const grade = surface ? '' : 'brightness(' + (1 - amount) + ') saturate(' + (1 - exposure * 0.28) + ')'
+        // A body light can reach many moving pawns. A color matrix keeps these
+        // small plates on the compositor without one SVG image filter per pawn.
+        if (highlights.length && crowded && actor.kind !== 'object' &&
+            sources.every(l => organic.has(field.emitters[l.index].source))) {
+          const warm = Math.min(.25, highlights.reduce((n, h) => n + (h.color === '#ff993b' ? h.power : 0), 0))
+          return grade + (warm ? ' sepia(' + warm.toFixed(2) + ') saturate(1.09)' : '')
+        }
         if (highlights.length) {
           filters.set(key, surfaceGradient(highlights))
           return grade + ' url(#' + key + ')'
@@ -215,7 +266,7 @@ export function useIllumination(
         return grade
       }
       for (const actor of actors) {
-        if (actor.kind === 'light') continue
+        if (actor.kind === 'light' || creatureFinish(materials.get(actor.id))?.radius && organic.size) continue
         const body = gmFootprintCells(actor)
         const key = filterId + '-plate-' + actor.id
         // Timber walls can join across token boundaries. Each panel samples
@@ -236,7 +287,7 @@ export function useIllumination(
     return {
       actors,
       lights,
-      field,
+      field:tactical, optical:field, organic,materials,
       shades,
       filters,
       panels,
@@ -274,7 +325,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
 }) {
   const t = useT()
   const id = useId().replace(/:/g, '')
-  const { field, actors, ground, columns, rows } = data
+  const { optical:field, actors, ground, columns, rows } = data
   const pitch = ground.pitch
   const soft = lighting?.level === 'soft'
   const atmosphere = pitch !== 1 && lighting && lighting.level !== 'off'
@@ -323,7 +374,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
     const bottom = y + 1 - ground.shift({ x, y: y + 1 })
     return 'M' + x + ' ' + top + 'h1V' + bottom + 'h-1z'
   }
-  const region = (kind: string) => field.cells.map((c, i) => (c.condition === kind ? path(i) : '')).join('')
+  const region = (kind: string) => data.field.cells.map((c, i) => (c.condition === kind ? path(i) : '')).join('')
   const lit = region('lit'),
     dim = region('dim'),
     dark = region('dark')
@@ -479,7 +530,8 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         {field.emitters.map((e, i) => (
           <g
             key={i}
-            data-emitter={e.carrier}
+            data-emitter={data.organic.has(e.source)?undefined:e.carrier}
+            data-creature-light={data.organic.has(e.source)?e.carrier:undefined}
             data-hand-x={data.attached.has(i) ? data.offsets.get(i)?.x : undefined}
             data-hand-y={data.attached.has(i) ? data.offsets.get(i)?.y : undefined}
             data-source-x={data.offsets.get(i)?.x}
@@ -494,10 +546,17 @@ export const GmLightingLayer = memo(function GmLightingLayer({
       {atmosphere && (
         <GmLightIcons soft={soft} attached={data.attached} actors={actors} field={field} ground={ground} />
       )}
+      {atmosphere && field.emitters.map((e,i)=>{
+        const point=data.offsets.get(i)
+        if(!data.organic.has(e.source)||!point)return null
+        return <span aria-hidden="true" key={e.carrier} className="gm-ember-light" data-carrier={e.carrier}
+          style={{left:point.x/columns*100+'%',top:point.y/rows*100+'%',color:e.source.color,animationDelay:-e.carrier*.427+'s'}}/>
+      })}
       {smooth && (
         <GmLightFalloff
           extended={extended}
           {...data}
+          field={field}
           surface={surface}
           windows={windows}
           lighting={lighting}
@@ -517,7 +576,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
           <path fill="#ffc354" d={lit} opacity=".36" />
           <path fill="#a2c6fc" d={dim} opacity=".36" />
           <path fill="#120f34" d={dark} opacity=".29" />
-          {field.cells.map((c, i) => {
+          {data.field.cells.map((c, i) => {
             const x = i % columns,
               y = Math.floor(i / columns)
             const mark = c.condition === 'dark' ? t('E', 'D') : c.condition === 'dim' ? t('P', 'M') : t('I', 'L')
@@ -625,7 +684,7 @@ function CastShadows({
             transform={
               'translate(' + x + ' ' + y + ') rotate(' + source.angle + ') scale(' + length + ' ' + radius + ')'
             }
-            opacity={source.opacity * (soft ? 0.76 : 1) * (bodyContact?.flight ? .32 : bodyContact?.material==='water' ? .43 : 1)}
+            opacity={contactStrength(data.materials.get(a.id)) * source.opacity * (soft ? 0.76 : 1) * (bodyContact?.flight ? .32 : bodyContact?.material==='water' ? .43 : 1)}
           >
             {prop && trees.has(a.scenery!) ? (
               <path d="M-.06 -.24 L.35 -.29 Q.52 -1.1 .84 -.78 Q1.16 -.3 .91 .56 Q.63 1.14 .32 .29 L-.06 .24Z"/>

@@ -1,3 +1,5 @@
+import { gmAttackFlank, gmFlankers, gmFlankVulnerable } from './gm-size'
+import { gmIsAttack } from './gm-resolution'
 import { heldThrow, releaseWeapon } from './gm-equipment'
 import { resolveEnemyDeath } from './gm-remains'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -271,6 +273,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     : spell
       ? !!cast?.damageDice
       : player || rules.dealsHp || action.id === 'manual' || parts[0].raw !== undefined
+  const attack = !strike.manual && !restore && (!!weapon || gmIsAttack(action))
+  const hindered =
+    attack && !weapon?.cleave && source && gmFlankVulnerable(hero) && gmFlankers(encounter, source, heroes).length > 0
   const recipients = gmOffenseTargets(encounter, heroes, actor)
   const conditions = hero ? gmFormConditions(hero.conditions, gmHeroForm(encounter, hero.id)) : caster.conditions
   const seen = new Set<string>()
@@ -321,6 +326,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     const hit = !!outcome && (player ? outcome !== 'fail' : outcome === 'fail' || !!defense?.halfDamage)
     const hp =
       entity.hp == null ? null : Math.max(0, entity.hp - (hero?.id === target.id && target.type === 'hero' ? tap : 0))
+    const flankers = attack && recipient.token ? gmAttackFlank(encounter, heroes, source, recipient.token) : []
+    const vulnerable = !!flankers.length && gmFlankVulnerable(target.type === 'hero' ? (entity as GmHero) : undefined)
+    let extra = flankers.length ? 2 : 0
     const primary = parts[0]
     const armor = target.armor ?? entity.armor ?? 0
     const details = parts.map((p, i) => {
@@ -340,7 +348,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
         (target.type === 'hero' && (entity as GmHero).combat?.rageReduction) ||
         (monster?.profileId === 'berserker' && entity.conditions.includes('berserk'))
       const penalty = !restore && conditions.includes('frightened') ? 2 * (dice + Number(weak)) : 0
-      const bonus = !i ? (strike.bonus ?? cast?.damageDice?.bonus ?? 0) : 0
+      const flank = needed && !absorbed && !immune ? extra : 0
+      extra -= flank
+      const bonus = (!i ? (strike.bonus ?? cast?.damageDice?.bonus ?? 0) : 0) + flank
       const base = needed ? Math.max(0, (raw ?? 0) + (weak && !restore ? (p.weak ?? 0) : 0) + bonus - penalty) : 0
       const reduction = restore || !base ? 0 : auto.reduction + (rage ? dice : 0)
       const amount = Math.max(0, base - reduction)
@@ -531,7 +541,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       (entity.effects?.length ?? 0) + timed.length > gmLimits.counters ||
       (deals && hit && hp == null)
     return {
-      target,
+      target, flankers, vulnerable, hindered,
       hp,
       next,
       damage,

@@ -15,12 +15,12 @@ export const GmMapArea = memo(function GmMapArea({ area, color, opacity, variant
   const shift=ground?.shift(area.origin)??0
   const contains=ground?.relief?.length&&ground.pitch!==1?gmAreaCoverage(area):undefined
   return <><span className={`gm-map-area ${prefix} ${prefix}-${area.tool} ${variant === 'saved' ? 'gm-saved-shape' : ''}`}
-    data-tool={area.tool} data-color={color} data-variant={variant} aria-hidden="true"
+    data-tool={area.tool} data-cast={area.tool+','+area.origin.x+','+area.origin.y} data-color={color} data-variant={variant} aria-hidden="true"
     style={{ ...gmAreaStyle({...bounds,y:bounds.y-shift}), opacity }}>
     {bounds.cubes !== undefined && Array.from({ length: bounds.cubes }, (_, index) =>
       <span className="gm-map-area-cube" key={index} />)}
   </span>
   {contains&&ground?.relief?.filter(contains).map(p=><span className={`gm-map-area ${prefix} gm-area-elevated`} aria-hidden="true" key={p.y*64+p.x}
-     data-color={color} style={{opacity,left:gmMapCells(p.x),top:gmMapCells(p.y-ground.shift(p)),width:gmMapCells(1),height:gmMapCells(1)}}/>)}
+     data-cast={area.tool+','+area.origin.x+','+area.origin.y} data-color={color} style={{opacity,left:gmMapCells(p.x),top:gmMapCells(p.y-ground.shift(p)),width:gmMapCells(1),height:gmMapCells(1)}}/>)}
   </>
 })

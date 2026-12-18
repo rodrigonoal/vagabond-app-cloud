@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { localTable } from '../navigation'
 import { discoveryOdds, generateDiscoveries, normalDiscoveries } from '@vagabond/domain/gm-discoveries'
 import { gmLayerSeed } from '@vagabond/domain/gm-generation-random'
@@ -314,7 +315,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     className={`gm-refined-dialog gm-tactical-builder${step === 'preview' ? ' gm-tactical-builder-preview' : ''}`}
     open wide onClose={onClose} footer={<div className="gm-generation-footer">
       {running ? <p className="gm-generation-feedback" role="status">{t('Gerando prévia…', 'Generating preview…')}</p>
-        : error ? <p className="gm-generation-feedback warning" role="alert">{error}</p>
+        : error ? <Toast severity="error">{error}</Toast>
           : step === 'settings' && invalidSetup ? <p className="gm-generation-feedback" role="status">{invalidSetup}</p> : null}
       <div className="gm-generation-actions">
         {step === 'settings' ? <>
