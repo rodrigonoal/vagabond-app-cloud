@@ -1,9 +1,0 @@
-people kin
-beasts
-undead
-invertebrates growth
-constructs
-hybrids
-otherworld
-wyrms
-waters monsters
