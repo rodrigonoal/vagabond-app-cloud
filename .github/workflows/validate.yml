@@ -3,8 +3,18 @@ name: Validate
 on:
   push:
     branches: [develop, qa, master]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".agents/**"
+      - ".codex/**"
   pull_request:
     branches: [develop, qa, master]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".agents/**"
+      - ".codex/**"
   workflow_dispatch:
 
 concurrency:
@@ -15,13 +25,15 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate latest commit message
         run: |
           git log -1 --format=%s > "$RUNNER_TEMP/commit-message"
           node scripts/check-commit-message.mjs "$RUNNER_TEMP/commit-message"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -29,9 +41,16 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --maxWorkers=1
-      - run: npm run build
+      - name: Build development and pull request revisions
+        if: github.event_name != 'push' || github.ref_name == 'develop'
+        run: npm run build
       - name: Browser smoke tests for release branches
         if: github.ref_name == 'qa' || github.ref_name == 'master'
         run: |
           npx playwright install --with-deps chromium
           npx playwright test tests/e2e/character-header.spec.ts
+      - name: Track direct production release
+        if: github.event_name == 'push' && github.ref_name == 'master'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-direct.mjs

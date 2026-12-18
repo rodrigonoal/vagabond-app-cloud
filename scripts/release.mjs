@@ -1,6 +1,7 @@
 import { execFileSync, execSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { recommendRelease, releaseNameFor } from './release-policy.mjs'
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const names = JSON.parse(readFileSync(new URL('../release-names.json', import.meta.url), 'utf8'))
@@ -11,19 +12,37 @@ const dryRun = process.argv.includes('--dry-run') || process.env.npm_config_dry_
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim()
 const version = manifest.version
 const [major, minor, patch] = version.split('.').map(Number)
-const releaseName = (value) => {
-  const [releaseMajor, releaseMinor] = value.split('.').map(Number)
-  return releaseMajor > 1 ? majorNames[String(releaseMajor)] ?? 'Unassigned' : names[String(releaseMinor)] ?? 'Unassigned'
-}
+const releaseName = (value) => releaseNameFor(value, names, majorNames) ?? 'Unassigned'
 const name = releaseName(version)
 
 if (action === 'status') {
   const branch = run('git', ['branch', '--show-current'])
   const commits = run('git', ['log', '-5', '--pretty=format:%h %s'])
+  const branches = ['develop', 'qa', 'master']
   console.log(`Vagabond Codex v${version} — ${name}\nBranch: ${branch}\nRecent changes:\n${commits}`)
-  const recent = run('git', ['log', '-20', '--pretty=format:%s']).split('\n')
-  const suggested = recent.some((s) => s.startsWith('feat')) ? 'minor' : recent.some((s) => s.includes('BREAKING CHANGE') || /!:/u.test(s)) ? 'major' : 'patch'
-  console.log(`\nSuggested: ${suggested}`)
+  try {
+    run('git', ['fetch', 'origin', '--quiet'])
+  } catch {
+    console.log('\nCould not refresh origin; branch differences use cached remote-tracking refs.')
+  }
+  console.log('\nBranch versions and differences:')
+  for (const target of branches) {
+    const ref = `origin/${target}`
+    try {
+      const revision = run('git', ['rev-parse', '--verify', ref])
+      const remoteManifest = JSON.parse(run('git', ['show', `${ref}:package.json`]))
+      const [ahead, behind] = run('git', ['rev-list', '--left-right', '--count', 'HEAD...'+revision]).split(/\s+/u).map(Number)
+      console.log(`  ${target}: v${remoteManifest.version}; current branch is ${ahead} ahead, ${behind} behind ${ref}`)
+    } catch {
+      console.log(`  ${target}: ${ref} is unavailable; run git fetch origin`)
+    }
+  }
+  const baseline = run('git', ['rev-parse', '--verify', 'origin/master'])
+  const changes = run('git', ['log', '--format=%B', `${baseline}..HEAD`]).split('\n\n')
+  const suggested = recommendRelease(changes)
+  const proposed = suggested === 'major' ? `${major + 1}.0.0` : suggested === 'minor' ? `${major}.${minor + 1}.0` : `${major}.${minor}.${patch + 1}`
+  const proposedName = releaseName(proposed)
+  console.log(`\nRecommended: ${suggested}\nProposed: v${proposed} — ${proposedName}`)
   process.exit(0)
 }
 
@@ -172,8 +191,8 @@ try {
     execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `ci(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
   } catch (error) {
     const conflicts = run('git', ['diff', '--name-only', '--diff-filter=U']).split('\n').filter(Boolean)
-    const disposable = (path) => path.startsWith('docs/') || path.startsWith('scripts/') || path.startsWith('.agents/') || path.startsWith('.codex/') || path.startsWith('.githooks/') || ['AGENTS.md', 'CONTRIBUTING.md', 'release-config.json'].includes(path)
-    const refreshed = (path) => ['README.md', 'package.json', 'package-lock.json'].includes(path)
+    const disposable = (path) => path.startsWith('docs/') || path.startsWith('scripts/') || path.startsWith('.agents/') || path.startsWith('.codex/') || path.startsWith('.githooks/') || ['AGENTS.md', 'CONTRIBUTING.md'].includes(path)
+    const refreshed = (path) => ['README.md', 'package.json', 'package-lock.json', 'release-config.json'].includes(path)
     if (!conflicts.length || conflicts.some((path) => !disposable(path) && !refreshed(path))) throw error
     const remove = conflicts.filter(disposable)
     const update = conflicts.filter(refreshed)
@@ -184,8 +203,8 @@ try {
     }
     execFileSync('git', ['commit', '--no-edit'], { stdio: 'inherit' })
   }
-  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts', 'release-config.json'], { stdio: 'inherit' })
-  execFileSync('git', ['checkout', 'develop', '--', 'scripts/build-api.mjs', 'scripts/check-boundaries.mjs', 'scripts/check-commit-message.mjs', 'scripts/manage-accounts.ts', 'scripts/vercel-ignore.mjs'], { stdio: 'inherit' })
+  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts'], { stdio: 'inherit' })
+  execFileSync('git', ['checkout', 'develop', '--', 'release-config.json', 'scripts/build-api.mjs', 'scripts/check-boundaries.mjs', 'scripts/check-commit-message.mjs', 'scripts/deployment-policy.mjs', 'scripts/manage-accounts.ts', 'scripts/release-direct.mjs', 'scripts/release-policy.mjs', 'scripts/vercel-ignore.mjs', 'scripts/verify-deployment.mjs'], { stdio: 'inherit' })
   const packagePath = new URL('../package.json', import.meta.url)
   const packageData = JSON.parse(readFileSync(packagePath, 'utf8'))
   for (const command of Object.keys(packageData.scripts)) {
