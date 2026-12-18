@@ -34,6 +34,7 @@ beforeAll(async () => {
   await server.start()
   const connectionString = 'postgresql://postgres:postgres@' + server.getServerConn() + '/postgres'
   pool = new pg.Pool({ connectionString, max: 1 })
+  pool.on('error', () => {})
   settings = { connectionString, origin, secret, hosted: true }
   auth = makeIdentity(settings, pool, async ({ token }) => { recoveryCode = token })
 }, 30_000)
