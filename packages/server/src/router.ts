@@ -32,6 +32,7 @@ export async function handleRequest(request: Request, environment: SupabaseEnvir
         : json({ id: principal.id, username: principal.username })
     }
     if (resource === 'campaigns') return await campaigns(request, parts, searchParams, environment)
+    if (resource === 'live') return await (await import('./live-table')).liveTable(request, parts, environment)
     if (resource === 'heroes') return await heroes(request, parts, searchParams, environment)
     if (resource === 'dice' && parts.length === 1 && parts[0] === 'roll') {
       return await (await import('./dice')).rollDiceForAccount(request, environment)

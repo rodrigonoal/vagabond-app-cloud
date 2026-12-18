@@ -132,7 +132,7 @@ test('opens the authorized campaign table and reviews scoping without directory 
     return route.fulfill({ json: { items: [], total: 0, limit: 30, offset: 0 } })
   })
   await page.goto('/#herois')
-  await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Mesa', exact: true })).toHaveAttribute('href', '#mesa')
   await page.getByRole('button', { name: 'Campanhas na nuvem' }).click()
   await expect(page.getByRole('button', { name: 'Abrir mesa' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Abrir mesa' }).click()

@@ -2,6 +2,7 @@ import { statusRules } from '@vagabond/rulebook/status'
 import { sessionCriteria } from '@vagabond/rulebook/session-xp'
 import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { ancestryAppearances } from './ancestry-appearance'
+import { feetPerSquare, metersPerSquare } from './distance'
 import { itemById } from './gear'
 import type { GmHeroCombat } from './gm-hero-combat'
 import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
@@ -38,10 +39,10 @@ export function gmHeroAppearance(classId?: string, ancestryId?: string): Pick<Gm
 
 export type GmCondition = keyof typeof statusRules
 export type GmCounter = { id: number; name: string; value: number; max?: number }
-type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean }
+type GmPublication = { visible?: boolean; name?: string; showName?: boolean; showHealth?: boolean; showConditions?: boolean; showEffects?: boolean; showTerrain?: boolean }
 export const gmOverlayTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 export type GmOverlay = {
-  id: number; tool: typeof gmOverlayTools[number]; origin: { x: number; y: number }; end?: { x: number; y: number }
+  id: number; instanceId?: string; tool: typeof gmOverlayTools[number]; origin: { x: number; y: number }; end?: { x: number; y: number }
   steps: number; widthSteps: number; heightSteps: number; name: string; color: typeof tokenColors[number]
   opacity: number; notes?: string; public?: boolean
 }
@@ -88,6 +89,7 @@ export const gmSizes = ['small', 'medium', 'large', 'huge', 'giant', 'colossal']
 export type GmSize = typeof gmSizes[number]
 export const gmSides = ['party', 'opposition', 'neutral'] as const
 export const gmTerrainTypes = ['wall', 'difficult', 'magical', 'climb', 'water'] as const
+export const gmMapRoles = ['barrier', 'obstacle', 'opening', 'start'] as const
 export const gmOutcomes = ['pass', 'fail', 'critical'] as const
 export const gmDefenses = ['save', 'guard', 'manual'] as const
 export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
@@ -101,10 +103,11 @@ export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
 export type GmMovementLog = {
   origin: { x: number; y: number }; traveled: number; spent: number; extra: number; enabled: boolean
   center?: { x: number; y: number }
-  displacement: typeof gmDisplacements[number]; dazedAction?: boolean
+  displacement: typeof gmDisplacements[number]; dazedAction?: boolean; rush?: number
 }
 export type GmToken = {
   id: number
+  instanceId?: string
   name: string
   kind: typeof tokenKinds[number]
   symbol: typeof tokenSymbols[number]
@@ -118,6 +121,7 @@ export type GmToken = {
   notes?: string
   shape?: 'circle' | 'square' | 'diamond'
   terrain?: typeof gmTerrainTypes[number]
+  mapRole?: typeof gmMapRoles[number]
   size?: GmSize
   side?: typeof gmSides[number]
   allowPassage?: boolean
@@ -125,6 +129,7 @@ export type GmToken = {
   movementSpeed?: number
   speeds?: Partial<Record<GmMovementMode, number>>
   movementMode?: GmMovementMode
+  creatureRush?: boolean
   movement?: GmMovementLog
   x: number
   y: number
@@ -136,7 +141,7 @@ export function gmMarkerIsPublic(token: Pick<GmToken, 'publication' | 'heroId' |
 export type GmClock = { id: number; name: string; segments: number; filled: number; consequence: string; description?: string; archived?: boolean; public?: boolean }
 export type GmMapAsset = { id: string; name: string; src: string }
 export type GmUnderlay = { src: string; x: number; y: number; width: number; height: number; scale: number; assetId?: string; locked?: boolean }
-export const gmUnderlayLimits = { dataLength: 640_000, minScale: 10, maxScale: 500, extent: 31 }
+export const gmUnderlayLimits = { dataLength: 640_000, minScale: 10, maxScale: 500, extent: 51 }
 export type GmGrid = { mode: 'square' | 'hex'; hexKm: number }
 export const defaultGmGrid: GmGrid = { mode: 'square', hexKm: 10 }
 export type GmDruidMarker = Pick<GmToken, 'width' | 'height' | 'footprint' | 'size' | 'shape' | 'facing'>
@@ -178,7 +183,7 @@ export type EncounterEdit = (change: (encounter: GmEncounter) => GmEncounter, un
 export const gmLimits = {
   sessions: 100, encounters: 100, enemies: 150, tokens: 200, clocks: 40, heroes: 100, overlays: 80, counters: 24, maps: 80,
   name: 90, notes: 60_000, description: 8_000, segments: 24,
-  minGrid: 4, maxGrid: 30, number: 10_000, favorites: 50,
+  minGrid: 4, maxGrid: 50, number: 10_000, favorites: 50,
 }
 
 export function nextGmId(items: readonly { id: number }[]) {
@@ -266,10 +271,14 @@ export function canPlaceToken(encounter: Pick<GmEncounterState, 'columns' | 'row
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < encounter.columns && y < encounter.rows
 }
 
+export function gmMarkerFits(encounter: Pick<GmEncounterState, 'columns' | 'rows'>, token: Pick<GmToken, 'x' | 'y' | 'width' | 'height'>) {
+  return canPlaceToken(encounter, token.x, token.y) &&
+    canPlaceToken(encounter, token.x + (token.width ?? 1) - 1, token.y + (token.height ?? 1) - 1)
+}
+
 export function moveGmToken(encounter: GmEncounter, id: number, x: number, y: number) {
   const token = encounter.tokens.find((item) => item.id === id)
-  if (!token || token.x === x && token.y === y || !canPlaceToken(encounter, x, y) ||
-    !canPlaceToken(encounter, x + (token.width ?? 1) - 1, y + (token.height ?? 1) - 1)) return encounter
+  if (!token || token.x === x && token.y === y || !gmMarkerFits(encounter, { ...token, x, y })) return encounter
   return { ...encounter, tokens: encounter.tokens.map((item) => item === token ? { ...token, x, y } : item) }
 }
 
@@ -283,7 +292,7 @@ export function placeParticipant(encounter: GmEncounter, link: GmLink, x: number
   const creature = hero ? undefined : encounter.enemies.find(({ id }) => id === link.id)
   if (hero ? !encounter.heroIds.includes(link.id) : !creature) return encounter
   const references = hero ? { heroId: link.id } : { enemyId: link.id }
-  return { ...encounter, tokens: [...encounter.tokens, { id: nextGmId(encounter.tokens), ...references, x, y,
+  return { ...encounter, tokens: [...encounter.tokens, { id: nextGmId(encounter.tokens), instanceId: crypto.randomUUID(), ...references, x, y,
     name: '', kind: hero ? 'hero' : creature?.kind ?? 'enemy', color: hero ? 'blue' : 'red', symbol: hero ? 'initials' : 'skull' }] }
 }
 
@@ -345,7 +354,8 @@ const combat = (value: unknown) => record(value) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
     (item.range === null || distance(item.range)) && [item.thrown, item.cone].every((flag) => optional(flag, (flag) => flag === true)) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
-    optional(item.notes, bilingualNotes) && text(item.damage)) &&
+    optional(item.notes, bilingualNotes) && text(item.damage) && optional(item.skill, (skill) => record(skill)
+      && pairedText(skill.names) && (skill.difficulty === null || signed(skill.difficulty)))) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
   optional(value.equipment, (items) => Array.isArray(items) && items.every((item) => record(item) &&
     pairedText(item.names) && integer(item.quantity, 1, Number.MAX_SAFE_INTEGER))) &&
@@ -366,6 +376,7 @@ const combat = (value: unknown) => record(value) &&
     record(item) && text(item.id) && optional(item.deliveryDiscount, integer) && optional(item.temporary, bool) &&
     boundedList(item.checks, 20, (check) => record(check) && pairedText(check.names) &&
       (check.difficulty === null || signed(check.difficulty)) && optional(check.discount, integer))))
+  && optional(value.delivery, (item) => record(item) && nullable(item.limit) && bool(item.resonant) && bool(item.ready))
   && optional(value.classId, (item) => text(item))
   && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&
@@ -400,13 +411,14 @@ const hero = (value: unknown): value is GmHero => record(value) && id(value.id) 
   optional(value.combat, combat) && optional(value.effects, effects) &&
   optional(value.forceOfNature, (use) => record(use) && id(use.sessionId) && integer(use.shift))
 const publication = (value: unknown): value is GmPublication => record(value) && optional(value.name, group) &&
-  [value.visible, value.showName, value.showHealth, value.showConditions, value.showEffects].every((item) => optional(item, bool))
+  [value.visible, value.showName, value.showHealth, value.showConditions, value.showEffects, value.showTerrain].every((item) => optional(item, bool))
 const movement = (value: unknown) => record(value) && record(value.origin) &&
   integer(value.origin.x, 0, gmLimits.maxGrid - 1) && integer(value.origin.y, 0, gmLimits.maxGrid - 1) &&
   optional(value.center, (center) => record(center) && [center.x, center.y].every((coordinate) =>
     typeof coordinate === 'number' && coordinate >= 0 && coordinate < gmLimits.maxGrid)) &&
   [value.traveled, value.spent].every((item) => typeof item === 'number' && item >= 0 && item <= Number.MAX_SAFE_INTEGER) &&
-  distance(value.extra) && bool(value.enabled) &&
+  distance(value.extra) && optional(value.rush, (grant) => typeof grant === 'number' && grant > 0 &&
+    grant <= gmLimits.number * feetPerSquare / metersPerSquare) && bool(value.enabled) &&
   contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
@@ -414,14 +426,16 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y) &&
   optional(value.footprint, (footprint) => gmValidFootprint(footprint, Number(value.width ?? 1), Number(value.height ?? 1), gmLimits.maxGrid)) &&
+  optional(value.instanceId, (item) => typeof item === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(item)) &&
   optional(value.publication, publication) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.shape, (item) => item === 'circle' || item === 'square' || item === 'diamond') &&
   optional(value.terrain, (item) => contains(gmTerrainTypes, item)) &&
+  optional(value.mapRole, (item) => contains(gmMapRoles, item)) &&
   optional(value.size, (item) => contains(gmSizes, item)) && optional(value.side, (item) => contains(gmSides, item)) &&
   optional(value.allowPassage, bool) &&
   optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
-  optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
+  optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.creatureRush, bool) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 export const isGmMapImage = (value: unknown): value is string => text(value, gmUnderlayLimits.dataLength) &&
@@ -437,7 +451,8 @@ const gridStyle = (value: unknown): value is GmGridStyle => record(value) && opt
 
 function overlay(value: unknown, columns: number, height: number): value is GmOverlay {
   const point = (entry: unknown): entry is GmOverlay['origin'] => record(entry) && integer(entry.x, 0, columns - 1) && integer(entry.y, 0, height - 1)
-  if (!record(value) || !id(value.id) || !contains(gmOverlayTools, value.tool) || !point(value.origin) || !optional(value.end, point) ||
+  if (!record(value) || !id(value.id) || !optional(value.instanceId, (item) => typeof item === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(item))
+    || !contains(gmOverlayTools, value.tool) || !point(value.origin) || !optional(value.end, point) ||
     ![value.steps, value.widthSteps, value.heightSteps].every((steps) => integer(steps, 0, 30))) return false
   if ((value.tool === 'cone' || value.tool === 'line') &&
     (!point(value.end) || (value.origin.x === value.end.x && value.origin.y === value.end.y))) return false

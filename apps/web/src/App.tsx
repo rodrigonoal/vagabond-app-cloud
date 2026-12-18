@@ -33,7 +33,7 @@ import { statusRules } from '@vagabond/rulebook/status'
 import { currentResources, fatiguePreventsRush, modifierTotal, planSheetRecovery, reconcileSheetConditions, sheetConditionEffects, spendStudiedDie, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
-import { hasActiveHarpyFlight } from '@vagabond/domain/concentration'
+import { hasCombatFlight } from '@vagabond/domain/concentration'
 import { activeDruidForm } from '@vagabond/domain/player-creatures'
 import { recordRaisedGroup } from '@vagabond/domain/play-creatures'
 import { desktopPlayColumns } from '@vagabond/domain/play-layout'
@@ -102,12 +102,13 @@ import './sheet/desktop-play.css'
 const CloudLibrary = lazy(() => import('./cloud/CloudLibrary'))
 const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
+const LivePlayerTable = lazy(() => import('./sheet/LivePlayerTable'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
 const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
 
 function currentPage() {
   const hash = window.location.hash.slice(1)
-  if (hash === 'gm' || gmLibraryRoute(hash)) return hash
+  if (hash === 'gm' || gmLibraryRoute(hash) || /^mesa(?:\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/i.test(hash)) return hash
   if (hash === 'herois') return hash
   if (hash === 'sobre') return 'sobre'
   if (hash === 'guia' || hash.startsWith('guia-')) return 'guia'
@@ -476,7 +477,7 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
   const alternateModes = [
     ...sheet.modes.flatMap(({ name }) => name === 'Escalada' ? [t('Escalada', 'Climb')]
       : name === 'Natação' ? [t('Natação', 'Swim')] : []),
-    ...(play && (hasActiveHarpyFlight(sheet, tracking?.concentration) || sheet.gear.relicFly) ? [t('Voo', 'Fly')] : []),
+    ...(play && hasCombatFlight(sheet, tracking?.concentration) ? [t('Voo', 'Fly')] : []),
     ...(play && sheet.gear.relicClimb && !sheet.modes.some(({ name }) => name === 'Escalada') ? [t('Escalada', 'Climb')] : []),
   ]
   const potion = potionModifiers(tracking)
@@ -728,6 +729,7 @@ export default function App() {
   const editing = page === 'ficha'
   const heroesVisible = page === 'herois'
   const gmView = page === 'gm' ? page : undefined
+  const playerTable = page === 'mesa' || page.startsWith('mesa/')
   const gmLibrary = legacyGmGuide ? undefined : gmLibraryRoute(page)
   const gmReference = !!gmLibrary
   const t = translate(language)
@@ -735,6 +737,7 @@ export default function App() {
   const guideName = gm ? t('Guia do Mestre', 'GM Guide') : t('Guia do Jogador', 'Player Guide')
   const aboutTitle = t('Sobre o Vagabond Codex', 'About Vagabond Codex')
   const title = gmView === 'gm' ? t('Mesa do Mestre', 'GM Table')
+    : playerTable ? t('Mesa', 'Table')
     : gmLibrary ? t('Referência do Mestre', 'GM Reference')
     : guide ? guideName : about ? aboutTitle : heroesVisible ? t('Heróis', 'Heroes') : reference ? t(...referenceLabels[reference]) : t('Ficha de Personagem', 'Character Sheet')
   const [loaded] = useState(loadDraft)
@@ -1055,12 +1058,12 @@ export default function App() {
     <Combat state={state} sheet={sheet} />
   </EditorSummary>
   return <LanguageContext.Provider value={language}>
-    <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : `#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
+    <a className="skip-link" href={gmLibrary ? gmLibraryHref(gmLibrary.category) : playerTable ? '#mesa' : `#${page}`}>{t('Ir para o conteúdo', 'Skip to content')}</a>
     <SiteHeader compact={compactMasthead} stacked={stackedMasthead} open={menuOpen} onOpenChange={setMenuOpen}
       links={<>
           <a href="#ficha" aria-current={editing ? 'page' : undefined}><ClipboardList size={16} aria-hidden="true" />{t('Ficha', 'Sheet')}</a>
-          {deskAccess && <a href="#gm" aria-current={gmView === 'gm' ? 'page' : undefined}>
-            <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'GM Table')}
+          {(deskAccess || cloudAccount) && <a href={deskAccess ? '#gm' : '#mesa'} aria-current={gmView || playerTable ? 'page' : undefined}>
+            <Grid2X2 size={16} aria-hidden="true" />{t('Mesa', 'Table')}
           </a>}
           <a href="#guia" aria-current={guide ? 'page' : undefined}><LibraryBig size={16} aria-hidden="true" />{guideName}</a>
           <a href={`#${reference ? page : referencePages.spells}`} aria-current={reference ? 'page' : undefined}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
@@ -1111,6 +1114,7 @@ export default function App() {
     </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <RulesReference catalog={reference} gender={state.gender} />}
     {about && <About title={aboutTitle} />}
+    {playerTable && <Suspense fallback={null}><LivePlayerTable account={cloudAccount} requestedRoom={page.split('/')[1]} /></Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
         account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}

@@ -2,7 +2,7 @@ import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
 import { gmFootprintCenter, gmFormatMovement, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
-import { newGmMovement } from '@vagabond/domain/gm-movement'
+import { gmDeclareRush, gmResetMovement, newGmMovement } from '@vagabond/domain/gm-movement'
 import type { gmParticipantMovement } from '@vagabond/domain/gm-movement'
 import { gmDisplacements, gmLimits, gmMovementModes } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmMovementLog, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
@@ -83,6 +83,19 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
             <button type="submit" className="gm-button">{t('Salvar velocidade', 'Save speed')}</button>
           </form>
         </GmInspectorSection>
+        {token.enemyId !== undefined && <label><input type="checkbox" checked={!!token.creatureRush}
+          onChange={(event) => {
+            const creatureRush = event.currentTarget.checked
+            patch((marker) => ({ ...marker, creatureRush }))
+          }} /> {' '}{t('Permitir Correr com uma Ação da criatura', 'Allow Rush with a creature Action')}</label>}
+        {tracker?.rush !== undefined && <div className="gm-movement-actions">
+          <small>{t('Corrida registrada', 'Rush declared')} · +{gmFormatMovement(tracker.rush, english)}</small>
+          <button type="button" className="gm-button" onClick={() => track({ rush: undefined })}>{t('Desfazer Correr', 'Undo Rush')}</button>
+        </div>}
+        {tracker?.enabled && tracker.rush === undefined && movement.rush !== undefined &&
+          <button type="button" className="gm-button" onClick={() => patch((marker) => ({
+            ...marker, movement: gmDeclareRush(marker, movement) ?? marker.movement,
+          }))}>{t('Registrar Correr', 'Declare Rush')} · +{gmFormatMovement(movement.rush, english)}</button>}
         {effective !== undefined && <label><input type="checkbox" checked={!!tracker?.enabled} onChange={(event) => track({ enabled: event.currentTarget.checked })} />
           {' '}{t('Acompanhar movimento', 'Track movement')}</label>}
       </>}
@@ -113,7 +126,7 @@ export function GmTacticalMovement({ movement, token, edit, visible, show, measu
             <button type="submit" className="gm-button">{t('Aplicar ajustes', 'Apply adjustments')}</button>
           </form>
         </GmInspectorSection>}
-        {manage && <button type="button" className="gm-button" onClick={() => patch((marker) => ({ ...marker, movement: newGmMovement(marker) }))}>
+        {manage && <button type="button" className="gm-button" onClick={() => patch((marker) => ({ ...marker, movement: gmResetMovement(marker) }))}>
           {t('Restaurar movimento', 'Reset movement')}</button>}
       </>}
   </GmInspectorSection>

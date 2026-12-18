@@ -27,7 +27,8 @@ import { GmCounters } from './GmCounters'
 import { GmInspectorFacts, GmInspectorGroup, GmInspectorIdentity, gmParticipantInspectorId, participantDetails } from './GmParticipantInspector'
 import type { GmInspectorView } from './GmParticipantInspector'
 import { GmActedButton, GmRoster } from './GmRoster'
-import { initials, markerIcons } from './gm-marker-icons'
+import { markerIcons } from './gm-marker-icons'
+import { GmAvatar } from './GmAvatar'
 import { HelperText } from './HelperText'
 import { PlayDialog } from './PlayDialog'
 import { useLanguage, useT } from './language'
@@ -52,11 +53,6 @@ export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escud
 } as const satisfies Record<GmHero['symbol'], readonly [string, string]>
 export const heroLabel = (hero: GmHero, roster: GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
-
-export function GmAvatar({ name, color, symbol }: { name: string; color: GmHero['color']; symbol: GmHero['symbol'] }) {
-  const Icon = markerIcons[symbol]
-  return <span className="gm-avatar" data-color={color} aria-hidden="true">{Icon ? <Icon size={13} /> : initials(name)}</span>
-}
 
 export function GmAppearance({ entry, heroDefaults = false }: {
   entry?: { color?: GmHero['color']; symbol?: GmHero['symbol'] }; heroDefaults?: boolean

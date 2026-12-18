@@ -1,0 +1,54 @@
+.gm-inspector-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .28rem .7rem;
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.3;
+}
+.gm-inspector-facts > div { display: flex; align-items: baseline; gap: .35rem; min-inline-size: 0; }
+.gm-inspector-facts dt { color: var(--muted); }
+.gm-inspector-facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gm-inspector-facts .text-button { font-size: inherit; min-height: auto; padding: 0; }
+
+.gm-inspector-section, .gm-inspector-group {
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+  background: var(--paper);
+  min-inline-size: 0;
+}
+.gm-inspector-section > summary {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .22rem .45rem;
+  min-block-size: var(--gm-control-height, 2rem);
+  border-radius: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+  cursor: pointer;
+  list-style: none;
+}
+.gm-inspector-section > summary::-webkit-details-marker { display: none; }
+.gm-inspector-section > summary > svg { flex: none; color: var(--accent); }
+.gm-inspector-section[open] > summary > svg { rotate: 90deg; }
+.gm-inspector-section > summary > span { flex: 1; }
+.gm-inspector-section > summary > small { color: var(--muted); font-weight: 600; text-align: end; }
+.gm-inspector-body .gm-inspector-section > summary { padding-block: .2rem; }
+.gm-inspector-section > summary:hover { background: var(--hover); }
+.gm-inspector-section[open] > summary {
+  border-block-end: 1px solid var(--rule);
+  background: var(--recess);
+  border-radius: .4rem .4rem 0 0;
+}
+.gm-inspector-section-body, .gm-inspector-group, .gm-inspector-effect {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  gap: .4rem;
+  padding: .45rem;
+}
+.gm-inspector-section-body > .gm-button, .gm-inspector-group > .gm-button { justify-self: start; }
+.gm-inspector-group > h4, .gm-inspector-effect h4 { margin: 0; font-size: .95rem; line-height: 1.25; }
+:is(.gm-inspector-section-body, .gm-inspector-group, .gm-inspector-effect) > p { margin: 0; line-height: 1.45; }

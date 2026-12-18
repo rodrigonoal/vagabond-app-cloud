@@ -11,7 +11,7 @@ import { displayName, useLanguage, useT } from './language'
 import { RuleMarkers } from './RuleMarker'
 import { useSpellMarkers } from './SpellIndicators'
 
-const deliveryIcons = {
+export const deliveryIcons = {
   touch: Hand, remote: Crosshair, aura: LocateFixed, cone: Cone, cube: Square, line: MoveRight,
   sphere: Circle, glyph: Waypoints, imbue: Sword,
 } as const

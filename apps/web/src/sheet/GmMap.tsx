@@ -11,6 +11,8 @@ import { canPlaceToken, defaultGmGrid, gmLimits, gmMarkerIsPublic, gmSides, gmSi
 import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
 import { gmCellAt, gmCellCenter, gmFootprintCells, gmFootprintsOverlap, gmGridSize, gmGridSteps, hexRadius, hexRowStep } from '@vagabond/domain/gm-grid'
 import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
+import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
+import './gm-map-semantics.css'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
 import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
@@ -26,10 +28,12 @@ import { useLanguage, useT } from './language'
 import { HelperText } from './HelperText'
 import { heroLabel, colorNames as colors, symbolNames as symbols } from './GmParticipants'
 import { initials, markerIcons as icons } from './gm-marker-icons'
-import { GmMapUnderlayDialog, GmMapUnderlayImage } from './GmMapUnderlay'
+import { GmMapUnderlayDialog } from './GmMapUnderlay'
+import { GmMapImage } from './GmMapImage'
 import type { SaveUnderlay } from './GmMapUnderlay'
 import { GmHexLines } from './GmHexLines'
-import { gmHasDirection, gmMapCells as cells, gmMarkerFits, gmMarkerStart, gmTranslateMarkers, gmTranslatePoint } from './gm-map-geometry'
+import { GmMovementRange } from './GmMovementRange'
+import { gmDragThresholdReached, gmHasDirection, gmTouchFrame, gmMapCells as cells, gmMarkerFits, gmMarkerStart, gmTranslateMarkers, gmTranslatePoint } from './gm-map-geometry'
 import type { GmArea } from './gm-map-geometry'
 import { GmAreaDimensions, GmAreaEditor, GmAreaIncrement, GmSavedAreas } from './GmMapOverlays'
 import { GmMapArea } from './GmMapArea'
@@ -253,7 +257,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const dragMove = (event: PointerEvent<HTMLButtonElement>) => {
     const current = drag.current
     if (!current || current.pointer !== event.pointerId) return
-    current.moved ||= Math.hypot(event.clientX - current.startX, event.clientY - current.startY) >= 5
+    current.moved ||= gmDragThresholdReached({ x: current.startX, y: current.startY }, { x: event.clientX, y: event.clientY })
     if (!current.moved) return
     if (!hex) current.trace.push(pointAt(event))
     const cell = cellAt(event)
@@ -332,7 +336,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const enemies = source ? [...current.enemies, { ...source, id: nextGmId(current.enemies),
         pendingResolution: undefined, lastResolution: undefined, moraleLeader: undefined,
         name: unique(source.name, current.enemies.map(({ name }) => name)) }] : current.enemies
-      const copy = { ...token, id, name: source ? token.name : unique(token.name, current.tokens.map(({ name }) => name)),
+      const copy = { ...token, id, instanceId: crypto.randomUUID(), name: source ? token.name : unique(token.name, current.tokens.map(({ name }) => name)),
         enemyId: source ? enemies.at(-1)?.id : undefined,
         movement: undefined,
         publication: { ...token.publication, visible: token.kind === 'enemy' && gmMarkerIsPublic(token) } }
@@ -359,7 +363,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const position = existing && (draft.footprint || existing.footprint) &&
       (draft.width !== existing.width || draft.height !== existing.height)
       ? gmCenterAnchor(gmFootprintCenter(existing), draft, encounter) : existing ?? gmMarkerStart(encounter, draft)
-    if (!gmMarkerFits(encounter, { id, ...position, width: draft.width, height: draft.height })) {
+    if (!gmMarkerFits(encounter, { ...position, width: draft.width, height: draft.height })) {
       setMessage(t('O marcador precisa caber na grade.', 'The marker must fit inside the grid.')); return
     }
     if (!editor.token && encounter.tokens.length >= gmLimits.tokens) return
@@ -370,7 +374,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const fallback = linkedMarker ? { color: previous?.color ?? 'red', symbol: previous?.symbol ?? 'skull' } as const : {}
       const appearanceChanged = creature && ((creature.color ?? fallback.color) !== draft.color ||
         (creature.symbol ?? fallback.symbol) !== draft.symbol)
-      const updated = { id, ...previous, ...position, ...draft, ...fallback }
+      const updated = { id, ...previous, ...position, ...draft, ...fallback,
+        ...(!previous && { instanceId: crypto.randomUUID() }) }
       const markerChanged = !previous || JSON.stringify(previous) !== JSON.stringify(updated)
       if (!markerChanged && !appearanceChanged) return current
       return { ...current,
@@ -437,7 +442,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const area = existing.find((item) => item.id === id)
     if (!area || existing.length >= gmLimits.overlays) return current
     const suffix = t(' · Cópia', ' · Copy')
-    return { ...current, overlays: [...existing, { ...area, id: nextGmId(existing), public: false,
+    return { ...current, overlays: [...existing, { ...area, id: nextGmId(existing), instanceId: crypto.randomUUID(), public: false,
       name: area.name.slice(0, gmLimits.name - suffix.length) + suffix }] }
   }, true, t('Duplicação de sobreposição', 'Overlay duplication'))
   const positionArea = (id: number) => {
@@ -609,12 +614,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       nearest(bounds.top, bounds.bottom, visible.top, target.clientHeight))
   }
   const pointFor = (event: PointerEvent<HTMLDivElement>) => ({ x: event.clientX, y: event.clientY })
-  const touchFrame = () => {
-    const [start, finish] = touches.current.values()
-    if (!start || !finish) return
-    return { span: Math.hypot(finish.x - start.x, finish.y - start.y),
-      middle: { x: (start.x + finish.x) / 2, y: (start.y + finish.y) / 2 } }
-  }
+  const touchFrame = () => gmTouchFrame(touches.current.values())
   const beginPan = (event: PointerEvent<HTMLDivElement>) => {
     if (tool !== 'pan' || event.button !== 0) return
     const target = event.currentTarget
@@ -740,6 +740,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       {t('Usar o nome do marcador', 'Use marker name')}</button>}
     <label className="gm-map-check"><input type="checkbox" checked={editor.draft.publication?.showName !== false}
       onChange={(event) => editPublication({ showName: event.currentTarget.checked })} />{t('Exibir nome na apresentação', 'Show name in player display')}</label>
+    {editor.draft.kind === 'object' && <label className="gm-map-check"><input type="checkbox"
+      checked={editor.draft.publication?.showTerrain === true}
+      onChange={(event) => editPublication({ showTerrain: event.currentTarget.checked })} />
+      {t('Publicar propriedades do terreno', 'Publish terrain properties')}</label>}
     {(editor.draft.heroId !== undefined || editor.draft.enemyId !== undefined) && <>
       <label className="gm-map-check"><input type="checkbox" checked={gmMarkerSharesHealth(editor.draft)}
         onChange={(event) => editPublication({ showHealth: event.currentTarget.checked })} />{t('Exibir PV', 'Show HP')}</label>
@@ -925,9 +929,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
-        {encounter.underlay && <GmMapUnderlayImage image={encounter.underlay} />}
-        {!hex && movementCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="movement"
-          data-x={x} data-y={y} key={`${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y) }} />)}
+        {encounter.underlay && <GmMapImage image={encounter.underlay} />}
+        {!hex && movementCells && <GmMovementRange cells={movementCells} />}
         {!hex && rangeCells?.map(({ x, y }) => <span className="gm-tactical-cell" data-tactical="range"
           data-x={x} data-y={y} key={`range-${x},${y}`} aria-hidden="true" style={{ left: cells(x), top: cells(y) }} />)}
         {placementPreview && placingAt && (placementPreview.footprint
@@ -988,7 +991,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             data-facing={facing} aria-description={description || undefined}
             data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
             data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
-            data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
+            data-semantic={gmMapSemantic(token)} data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
             data-zero-hp={zero} data-primary={active?.id === token.id} data-caption={mapLabels.names || active?.id === token.id}
             data-tactical-target={rangeTargets?.has(token.id) || undefined}
             data-chosen-target={targetMarker === token.id || undefined}
@@ -1061,7 +1064,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {t('Deslocamento', 'Movement')} · {gmFormatMovementGrid(gmMovementDistance(origin, end), english)}
       </output>}
       {areaToSave && <button className="gm-button" type="button" disabled={areas.length >= gmLimits.overlays}
-        onClick={() => setAreaEditor(areaToSave)}>{t('Manter no mapa', 'Keep on map')}</button>}
+        onClick={() => setAreaEditor({ ...areaToSave, instanceId: crypto.randomUUID() })}>{t('Manter no mapa', 'Keep on map')}</button>}
       {!compact && labelOptions}
     </div>
     {!compact && savedAreas}

@@ -1,0 +1,3 @@
+
+.gm-tactical-cell { position: absolute; width: var(--gm-cell); height: var(--gm-cell); pointer-events: none; z-index: 1; }
+.gm-tactical-cell[data-tactical='movement'] { background: color-mix(in srgb, var(--markerHealing) 20%, transparent); }

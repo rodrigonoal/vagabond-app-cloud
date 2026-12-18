@@ -15,10 +15,10 @@ import type { GmDruidForm, GmEnemy, GmHero, GmOverlay, GmToken } from './gm-tabl
 
 export type GmSave = 'fortitude' | 'reflex' | 'will'
 type AreaTool = GmOverlay['tool']
-export type GmActionRange = { feet: number | null; area?: AreaTool; size?: number; centered?: 'actor' | 'chosen'; self?: boolean }
+export type GmActionRange = { feet: number | null; area?: AreaTool; size?: number; centered?: 'actor' | 'chosen'; self?: boolean; far?: true }
 export type GmTacticalAction = { id: string; names: [string, string]; range?: GmActionRange; kind: 'melee' | 'ranged' | 'cast' | 'combo' | 'other';
   detail?: [string, string]; notes?: [string, string][]; header?: string; procedure?: string; save?: GmSave; recharge?: string
-  attackBonus?: number; alwaysHits?: boolean }
+  attackBonus?: number; alwaysHits?: boolean; critical?: number; skill?: { names: [string, string]; difficulty: number | null } }
 const gmManualAction: GmTacticalAction = { id: 'manual', names: ['Ação livre', 'Manual action'], kind: 'other' }
 const spellById = new Map(spells.map((spell) => [spell.id, spell]))
 
@@ -38,12 +38,12 @@ export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, fo
   const attacks = hero?.combat?.attacks ?? []
   return [
     ...formActions,
-    ...attacks.flatMap(({ names, range, damage, thrown, cone, ranged, notes }, index): GmTacticalAction[] => {
+    ...attacks.flatMap(({ names, range, damage, thrown, cone, ranged, notes, skill, crit }, index): GmTacticalAction[] => {
       const base: GmTacticalAction = { id: `weapon-${index}`, kind: cone ? 'other' : (ranged ?? range === null) ? 'ranged' : 'melee', names,
-        range: cone ? { feet: range, area: 'cone', size: range ?? undefined, centered: 'actor' } : { feet: range },
-        detail: [damage, damage], notes }
+        range: cone ? { feet: range, area: 'cone', size: range ?? undefined, centered: 'actor' } : { feet: range, ...(range === null && { far: true }) },
+        detail: [damage, damage], notes, skill, critical: crit }
       return thrown ? [base, { ...base, id: `throw-${index}`, kind: 'ranged',
-        names: [`${names[0]} (Arremesso)`, `${names[1]} (Throw)`], range: { feet: null },
+        names: [`${names[0]} (Arremesso)`, `${names[1]} (Throw)`], range: { feet: null, far: true },
         notes: [[weaponProperties.thrown.description, weaponPropertiesEn.thrown.description], ...notes ?? []] }] : [base]
     }),
     ...(hero?.combat?.spells ?? []).flatMap((id): GmTacticalAction[] => {
@@ -85,7 +85,7 @@ function gmDruidActions(hero: GmHero, profileId: string): GmTacticalAction[] {
 
 export const gmSpellDeliveries = deliveries
 
-const namedRange = (value: string) => /\bFar\b/i.test(value) ? { feet: null }
+const namedRange = (value: string): GmActionRange | undefined => /\bFar\b/i.test(value) ? { feet: null, far: true }
   : /\bNear\b/i.test(value) ? { feet: rangeLimits.near }
     : /\bClose\b/i.test(value) ? { feet: rangeLimits.close } : undefined
 const areas = { aura: 'aura', cone: 'cone', line: 'line', bolt: 'line', cube: 'cube', sphere: 'sphere', glyph: 'glyph' } as const
@@ -120,7 +120,7 @@ function profileRows(id: string) {
   return rows
 }
 
-function gmProfileActions(id: string): GmTacticalAction[] {
+export function gmProfileActions(id: string): GmTacticalAction[] {
   const profile = gmReferenceProfileById.get(id)
   const canTranslate = profile?.beast?.actions ?? creatureActions[id]?.actions?.map(({ pt, en }) => ({
     pt: `${pt.name}: ${pt.text}`, en: `${en.name}: ${en.text}`,
@@ -147,6 +147,16 @@ function gmProfileActions(id: string): GmTacticalAction[] {
     return { id: `creature-${index}`, names: [localizedName || name, name], kind, range: printedRange(tags, kind),
       detail: [pt ?? row, row], save: alwaysHits ? undefined : save, header, procedure, recharge, alwaysHits }
   })
+}
+
+export function gmProfileAbilities(id: string): { names: [string, string]; detail: [string, string] }[] {
+  const profile = gmReferenceProfileById.get(id)
+  if (profile?.beast) return profile.beast.abilities.map(({ pt, en }) => ({
+    names: [pt.split(':', 1)[0], en.split(':', 1)[0]], detail: [pt, en],
+  }))
+  return creatureActions[id]?.abilities?.map(({ pt, en }) => ({
+    names: [pt.name, en.name], detail: [pt.text, en.text],
+  })) ?? []
 }
 
 export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[] {

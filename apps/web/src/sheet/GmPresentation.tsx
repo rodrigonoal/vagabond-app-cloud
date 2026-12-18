@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Focus, Maximize, Minus, MonitorUp, Plus, Settings2 } from 'lucide-react'
+import { Focus, Maximize, Minus, MonitorUp, Plus, Search, Settings2 } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
-import { gmCellCenter, gmGridSize, hexRowStep } from '@vagabond/domain/gm-grid'
+import type { GmPoint } from '@vagabond/domain/gm-grid'
+import { gmCellAt, gmCellCenter, gmFootprintCells, gmGridSize, hexRowStep } from '@vagabond/domain/gm-grid'
+import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmFacingLabel } from '@vagabond/domain/gm-facing'
+import { gmDestinationCell, gmFootprintCenter } from '@vagabond/domain/gm-path'
 import {
   createGmPresentationId, gmPresentationChannel, gmPresentationHash, gmPresentationSettingsKey, initialGmPresentationSettings,
   isPresentationMessage, isPresentationRequest, presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
 } from '@vagabond/domain/gm-presentation'
 import type { GmPresentationCamera, GmPresentationSettings, GmPresentationSource, GmPublicScene,
-  PresentationFrame, PresentationMessage, PresentationRequest } from '@vagabond/domain/gm-presentation'
-import { gmMapCells as mapCells } from './gm-map-geometry'
+  PresentationFrame, PresentationMessage, PresentationRequest, PublicToken } from '@vagabond/domain/gm-presentation'
+import { GmMovementRange } from './GmMovementRange'
+import { gmDragThresholdReached, gmHasDirection, gmMapCells as mapCells, gmTouchFrame, gmTranslatePoint } from './gm-map-geometry'
 import { GmMapArea } from './GmMapArea'
-import { GmFootprintBody } from './GmFootprintBody'
+import { GmMapImage } from './GmMapImage'
+import { GmPublicPawnBody, GmPublicPawnPreview } from './GmPublicPawnPreview'
+import type { GmPawnDrop, GmPawnPreviewHandle } from './GmPublicPawnPreview'
+import { GmMapInspector, GmMapLegend, gmInspectableAreas, mapItemsAt, useGmMapInspection, useGmSemanticName } from './GmMapInspector'
+import type { GmMapInspectorRules } from './GmMapInspector'
 import { GmHexLines } from './GmHexLines'
-import { markerIcons, initials } from './gm-marker-icons'
 import { translate, useLanguage, useT } from './language'
 import { ThemeToggle } from './ThemeToggle'
 import './gm-presentation.css'
@@ -221,17 +228,66 @@ function usePublicScene(id: string) {
   return { scene, live }
 }
 
-function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom: number; centerRequest: number }) {
+type MapToken = Omit<PublicToken, 'id'> & { id: string | number }
+type PublicMapScene = Omit<GmPublicScene, 'tokens'> & { tokens: MapToken[] }
+type PawnDrag = {
+  revision: string
+  inspect: (point: GmPoint) => GmPawnDrop
+  release: (point: GmPoint, drop: GmPawnDrop) => void
+}
+type ActivePawnDrag = { pointer: number; token: MapToken; start: GmPoint; grab: GmPoint; moved: boolean
+  action: PawnDrag; ended: (stale: boolean) => void }
+type MapInteraction = {
+  controllable: ReadonlySet<string | number>
+  selected?: string | number
+  choose: (token: MapToken) => void
+  destination?: (point: GmPoint) => void
+  measuring?: boolean
+  drag?: {
+    revision: (id: string | number) => string | undefined
+    prepare: (id: string | number) => PawnDrag | undefined
+    started: (token: MapToken) => void
+    ended: (stale: boolean) => void
+  }
+  assess?: (point: GmPoint) => 'within' | 'bounds' | 'budget' | undefined
+  highlighted?: ReadonlySet<string | number>
+  range?: readonly GmPoint[]
+  onZoom: (zoom: number) => void
+  inspectionRules?: GmMapInspectorRules
+  inspectionReference?: string
+}
+
+export function PublicMap({ scene, zoom, centerRequest, interaction }: {
+  scene: PublicMapScene; zoom: number; centerRequest: number; interaction?: MapInteraction
+}) {
   const t = translate(scene.language)
   const viewport = useRef<HTMLDivElement>(null)
   const map = useRef<HTMLElement>(null)
-  const pan = useRef<{ pointer: number; x: number; y: number; left: number; top: number }>(undefined)
+  const pan = useRef<{ pointer: number; x: number; y: number; left: number; top: number; dragging: boolean }>(undefined)
+  const suppressClick = useRef(false)
+  const pawnDrag = useRef<ActivePawnDrag>(undefined)
+  const pawnPreview = useRef<GmPawnPreviewHandle>(null)
+  const [draggedId, setDraggedId] = useState<MapToken['id']>()
+  const touches = useRef(new Map<number, GmPoint>())
+  const pinch = useRef<{ span: number; zoom: number }>(undefined)
+  const zoomAnchor = useRef<{ point: GmPoint; fraction: GmPoint }>(undefined)
+  const [cursor, setCursor] = useState<GmPoint>()
+  const { inspection, setInspection } = useGmMapInspection()
+  const [inspectMode, setInspectMode] = useState(false)
+  const semanticName = useGmSemanticName()
+  const inspectPoint = (point: GmPoint, preferred?: MapToken) => {
+    const seen = mapItemsAt(scene.tokens, point, hex)
+    const token = preferred ?? seen.find((item) => item.kind !== 'object') ?? seen.at(-1)
+    setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
+  }
+  const [pointerCell, setPointerCell] = useState<GmPoint>()
   const [viewportSize, setViewportSize] = useState({ width: 800, height: 600 })
   const { columns, rows, visible, hex, color, opacity } = scene.grid
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
   const multiplier = followed?.zoom ?? zoom
-  const fit = Math.max(4, Math.min((viewportSize.width - 44) / size.width, (viewportSize.height - 70) / size.height))
+  const fit = Math.max(4, Math.min((viewportSize.width - (interaction ? 24 : 44)) / size.width,
+    (viewportSize.height - (interaction ? 46 : 70)) / size.height))
   const cell = fit * multiplier
   useLayoutEffect(() => {
     const element = map.current
@@ -249,42 +305,214 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
   }, [])
   const centerX = followed?.centerX ?? .5
   const centerY = followed?.centerY ?? .5
-  useEffect(() => {
+  useLayoutEffect(() => {
     const surface = viewport.current
     const board = map.current
-    if (surface && board) surface.scrollTo(board.offsetLeft + board.offsetWidth * centerX - surface.clientWidth / 2,
+    if (!surface || !board) return
+    const anchor = zoomAnchor.current
+    zoomAnchor.current = undefined
+    if (anchor) {
+      const bounds = board.getBoundingClientRect()
+      surface.scrollBy(bounds.left + bounds.width * anchor.fraction.x - anchor.point.x,
+        bounds.top + bounds.height * anchor.fraction.y - anchor.point.y)
+      return
+    }
+    surface.scrollTo(board.offsetLeft + board.offsetWidth * centerX - surface.clientWidth / 2,
       board.offsetTop + board.offsetHeight * centerY - surface.clientHeight / 2)
   }, [cell, columns, rows, centerX, centerY, centerRequest])
-  return <div className="gm-public-viewport" ref={viewport} tabIndex={0} aria-label={t('Mapa dos jogadores', 'Player map')}
-    data-follow={Boolean(followed)} onPointerDown={(event) => {
-      if (followed || !event.isPrimary || event.button !== 0) return
+  const cancelPawnDrag = useCallback((stale = false) => {
+    const current = pawnDrag.current
+    if (!current) return
+    pawnDrag.current = undefined
+    suppressClick.current = true
+    if (current.moved) {
+      pawnPreview.current?.clear()
+      setDraggedId(undefined)
+      current.ended(stale)
+    }
+  }, [])
+  useEffect(() => {
+    const cancelOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !pawnDrag.current) return
+      event.preventDefault()
+      cancelPawnDrag()
+    }
+    const cancelOnBlur = () => cancelPawnDrag()
+    window.addEventListener('keydown', cancelOnEscape, true)
+    window.addEventListener('blur', cancelOnBlur)
+    return () => {
+      window.removeEventListener('keydown', cancelOnEscape, true)
+      window.removeEventListener('blur', cancelOnBlur)
+    }
+  }, [cancelPawnDrag])
+  useLayoutEffect(() => {
+    const current = pawnDrag.current
+    if (current && interaction?.drag?.revision(current.token.id) !== current.action.revision) cancelPawnDrag(true)
+  })
+  const cellFromClient = ({ x, y }: GmPoint) => {
+    const bounds = map.current?.getBoundingClientRect()
+    return bounds && gmCellAt({ x: (x - bounds.left) / cell, y: (y - bounds.top) / cell }, hex)
+  }
+  const dropAtPointer = (drag: ActivePawnDrag, position: GmPoint) => {
+    const target = cellFromClient(position)
+    if (!target) return
+    const at = gmTranslatePoint(drag.token, drag.grab, target, hex)
+    const drop = drag.action.inspect(at)
+    const bounds = viewport.current?.getBoundingClientRect()
+    if (!bounds || position.x < bounds.left || position.x >= bounds.right || position.y < bounds.top || position.y >= bounds.bottom) {
+      drop.fit = 'bounds'
+    }
+    return { at, drop }
+  }
+  const finishGesture = (pointer: number, position?: GmPoint) => {
+    const current = pawnDrag.current
+    if (current?.pointer === pointer) {
+      if (!position || current.moved) {
+        const stale = current.action.revision !== interaction?.drag?.revision(current.token.id)
+        const destination = position && dropAtPointer(current, position)
+        cancelPawnDrag(stale)
+        if (!stale && current.moved && destination && gmHasDirection(destination.at, current.token)) {
+          current.action.release(destination.at, destination.drop)
+        }
+      } else pawnDrag.current = undefined
+    }
+    if (pan.current?.pointer === pointer) pan.current = undefined
+    if (touches.current.delete(pointer) && touches.current.size < 2) pinch.current = undefined
+  }
+  return <><div className="gm-public-viewport" ref={viewport} tabIndex={0} aria-label={t('Mapa dos jogadores', 'Player map')}
+    data-follow={Boolean(followed)} data-public-inspecting={inspectMode || undefined} data-interactive={Boolean(interaction) || undefined}
+    onKeyDown={(event) => {
+      if (event.key === 'Escape' && inspectMode) {
+        setInspectMode(false); setInspection(undefined); return
+      }
+      if ((!interaction?.destination && !inspectMode) || event.target !== event.currentTarget) return
+      const selected = scene.tokens.find(({ id }) => id === interaction?.selected)
+      const point = cursor ?? (selected ? gmDestinationCell(gmFootprintCenter(selected)) : { x: 0, y: 0 })
+      const horizontal = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+      const vertical = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+      if (horizontal || vertical) {
+        event.preventDefault()
+        setCursor({ x: Math.max(0, Math.min(columns - 1, point.x + horizontal)), y: Math.max(0, Math.min(rows - 1, point.y + vertical)) })
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        if (inspectMode) inspectPoint(point)
+        else interaction?.destination?.(point)
+      }
+    }}
+    onPointerDown={(event) => {
+      if (!touches.current.size) suppressClick.current = false
+      if (inspectMode || followed || event.button !== 0) return
       const target = event.currentTarget
-      if (target.scrollWidth === target.clientWidth && target.scrollHeight === target.clientHeight) return
-      target.setPointerCapture(event.pointerId)
-      pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, left: target.scrollLeft, top: target.scrollTop }
+      if (interaction && event.pointerType === 'touch') {
+        touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+        const frame = gmTouchFrame(touches.current.values())
+        if (touches.current.size > 1) cancelPawnDrag()
+        if (frame && frame.span >= 2 && !pinch.current) {
+          pinch.current = { span: frame.span, zoom }
+          pan.current = undefined
+          suppressClick.current = true
+        }
+      }
+      if (!event.isPrimary || pinch.current) return
+      const start = { x: event.clientX, y: event.clientY }
+      if (interaction?.drag && event.target instanceof Element) {
+        const marker = event.target.closest<HTMLButtonElement>('button[data-live-pawn]')
+        const token = marker && scene.tokens.find(({ id }) => String(id) === marker.dataset.livePawn)
+        const action = token && interaction.drag.prepare(token.id)
+        const grab = action && cellFromClient(start)
+        if (marker && token && action && grab && gmFootprintCells(token, hex).some((cell) => !gmHasDirection(cell, grab))) {
+          marker.setPointerCapture(event.pointerId)
+          pawnDrag.current = { pointer: event.pointerId, token, start, grab, moved: false, action, ended: interaction.drag.ended }
+          return
+        }
+      }
+      if (!interaction && target.scrollWidth === target.clientWidth && target.scrollHeight === target.clientHeight) return
+      if (!interaction) target.setPointerCapture(event.pointerId)
+      pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, left: target.scrollLeft, top: target.scrollTop, dragging: !interaction }
     }} onPointerMove={(event) => {
-      if (pan.current?.pointer !== event.pointerId) return
-      event.currentTarget.scrollTo(pan.current.left + pan.current.x - event.clientX, pan.current.top + pan.current.y - event.clientY)
-    }} onLostPointerCapture={() => { pan.current = undefined }}>
+      const point = { x: event.clientX, y: event.clientY }
+      if (interaction && touches.current.has(event.pointerId)) {
+        const previous = gmTouchFrame(touches.current.values())
+        touches.current.set(event.pointerId, point)
+        const frame = gmTouchFrame(touches.current.values())
+        const bounds = map.current?.getBoundingClientRect()
+        if (previous && frame && pinch.current && bounds?.width && bounds.height) {
+          const next = Math.max(.5, Math.min(3, pinch.current.zoom * frame.span / pinch.current.span))
+          if (next !== zoom) {
+            zoomAnchor.current = { point: frame.middle, fraction: { x: (previous.middle.x - bounds.left) / bounds.width,
+              y: (previous.middle.y - bounds.top) / bounds.height } }
+            interaction.onZoom(next)
+          }
+          return
+        }
+      }
+      const dragging = pawnDrag.current
+      if (dragging?.pointer === event.pointerId) {
+        if (!dragging.moved && !gmDragThresholdReached(dragging.start, point)) return
+        if (!dragging.moved) {
+          dragging.moved = true
+          suppressClick.current = true
+          setPointerCell(undefined)
+          setCursor(undefined)
+          setDraggedId(dragging.token.id)
+          interaction?.drag?.started(dragging.token)
+        }
+        const destination = dropAtPointer(dragging, point)
+        const host = event.currentTarget.parentElement
+        if (destination && host) pawnPreview.current?.show({ ...destination.drop, at: destination.at, token: dragging.token, host })
+        return
+      }
+      const current = pan.current
+      if (current?.pointer !== event.pointerId) return
+      if (!current.dragging && Math.hypot(current.x - event.clientX, current.y - event.clientY) < 6) return
+      if (!current.dragging) {
+        current.dragging = true
+        suppressClick.current = true
+        event.currentTarget.setPointerCapture(event.pointerId)
+      }
+      event.currentTarget.scrollTo(current.left + current.x - event.clientX, current.top + current.y - event.clientY)
+    }} onPointerUp={(event) => finishGesture(event.pointerId, { x: event.clientX, y: event.clientY })}
+    onPointerCancel={(event) => finishGesture(event.pointerId)} onLostPointerCapture={(event) => finishGesture(event.pointerId)}>
     <div className="gm-public-stage">
-      <section ref={map} className="gm-public-map" style={{ '--gm-cell': `${cell}px`, width: mapCells(size.width), height: mapCells(size.height) } as CSSProperties}>
-        {scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
-          left: mapCells(scene.background.x), top: mapCells(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
-          height: mapCells(scene.background.height * scene.background.scale / 100),
-        }} />}
+      <section ref={map} className="gm-public-map" data-targetable={Boolean(interaction?.destination) || undefined} style={{ '--gm-cell': `${cell}px`, width: mapCells(size.width), height: mapCells(size.height) } as CSSProperties}
+        onPointerMove={(event) => {
+          if (!interaction?.assess || event.pointerType !== 'mouse' || event.buttons) return
+          const point = cellFromClient({ x: event.clientX, y: event.clientY })
+          if (!point) return
+          setPointerCell((current) => current?.x === point.x && current.y === point.y ? current : point)
+        }} onPointerLeave={() => setPointerCell(undefined)}
+        onClick={(event) => {
+          if (suppressClick.current) return
+          const point = cellFromClient({ x: event.clientX, y: event.clientY })
+          if (!point) return
+          if (inspectMode) inspectPoint(point)
+          else if (event.target === event.currentTarget) interaction?.destination?.(point)
+        }}>
+        {inspectMode && (inspection || cursor) && <span className="gm-map-inspection-cell" aria-hidden="true"
+          style={{ left: mapCells((inspection?.point ?? cursor!).x), top: mapCells((inspection?.point ?? cursor!).y) }} />}
+        {scene.background && <GmMapImage className="gm-public-underlay" image={scene.background} />}
+        {cursor && interaction?.destination && <span className="live-map-cursor" aria-hidden="true"
+          style={{ left: mapCells(cursor.x), top: mapCells(cursor.y) }} />}
+        {pointerCell && interaction?.assess && <span className="live-map-hover" aria-hidden="true"
+          data-fit={interaction.assess(pointerCell)} style={{ left: mapCells(pointerCell.x), top: mapCells(pointerCell.y) }} />}
         {visible && <div className="gm-public-grid" data-hex={hex} style={{ color, opacity }} aria-hidden="true">
           {hex && <GmHexLines columns={columns} rows={rows} />}
         </div>}
         {scene.overlays.map((overlay) => <GmMapArea key={overlay.id} area={overlay}
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
-        {scene.previewArea && <GmMapArea area={scene.previewArea} variant="public" color="amber" />}
+        {interaction?.range && <GmMovementRange cells={interaction.range} />}
+        {scene.previewArea && <GmMapArea area={scene.previewArea} variant="public" color={interaction ? 'teal' : 'amber'} />}
         {scene.actionArea && <div className="gm-public-action-area" aria-hidden="true">
           {scene.actionArea.map(({ x, y }) => <span key={`${x},${y}`} data-x={x} data-y={y}
             style={{ left: mapCells(x), top: mapCells(y) }} />)}
         </div>}
-        {scene.tokens.map(({ id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing, label, name, conditions, effects, health }) => {
-          const tokenName = name || t(`Marcador ${id}`, `Marker ${id}`)
-          const Icon = markerIcons[symbol]
+        {scene.tokens.map((token, index) => {
+          const { id, x, y, width = 1, height = 1, kind, color: tokenColor, shape, footprint, facing, label, name, conditions, effects, health } = token
+          const controllable = interaction?.controllable.has(id)
+          const Marker = controllable ? 'button' : 'div'
+          const semantic = gmMapSemantic(token)
+          const number = typeof id === 'number' ? id : index + 1
+          const tokenName = name || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${number}`, `Marker ${number}`)
           const point = gmCellCenter({ x, y }, hex)
           const markerWidth = hex && width === 1 ? .84 : width
           const markerHeight = height * (hex ? hexRowStep : 1)
@@ -300,31 +528,68 @@ function PublicMap({ scene, zoom, centerRequest }: { scene: GmPublicScene; zoom:
           const direction = silhouette && facing && gmFacingLabel(facing, scene.language === 'en')
           const healthIndicator = health?.fraction !== undefined && <span className="gm-public-health" aria-hidden="true">
             <span style={{ width: `${health.fraction * 100}%` }} /></span>
-          return <div key={id} role="img" aria-label={[tokenName, ...conditionNames, ...effectLabels.map(({ text }) => text),
+          return <Marker key={id} role={controllable ? undefined : 'img'} type={controllable ? 'button' : undefined}
+            aria-pressed={controllable ? interaction?.selected === id : undefined} data-live-pawn={interaction ? id : undefined}
+            data-x={interaction ? x : undefined} data-y={interaction ? y : undefined}
+            data-overlap={interaction?.highlighted?.has(id) || undefined}
+            data-grabbable={!!interaction?.drag?.revision(id) || undefined} data-drag-origin={draggedId === id || undefined}
+            onClick={controllable ? (event) => {
+              event.stopPropagation()
+              if (suppressClick.current && event.detail !== 0) return
+              setCursor(undefined)
+              if (inspectMode) {
+                const point = event.detail === 0 ? token : cellFromClient({ x: event.clientX, y: event.clientY })
+                if (point) inspectPoint(point, token)
+                return
+              }
+              if (interaction?.measuring && event.detail !== 0) {
+                const point = cellFromClient({ x: event.clientX, y: event.clientY })
+                if (point) interaction.destination?.(point)
+              }
+              else interaction?.choose(token)
+              if (event.detail === 0) viewport.current?.focus({ preventScroll: true })
+            } : undefined}
+            aria-label={[tokenName, ...conditionNames, ...effectLabels.map(({ text }) => text),
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
-            className="gm-public-marker" data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
+            className="gm-public-marker" data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
             style={{ left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
               top: mapCells(point.y - (hex ? hexRowStep / 2 : .5)), width: mapCells(markerWidth), height: mapCells(markerHeight) }}>
-            {silhouette ? <GmFootprintBody footprint={silhouette} width={width} height={height} facing={facing}>{healthIndicator}</GmFootprintBody>
-              : <div className="gm-public-marker-icon">
-                  {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
-                  {healthIndicator}
-                </div>}
+            <GmPublicPawnBody token={token} number={number} health={healthIndicator} hex={hex} />
             {(label || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints) && <div className="gm-public-marker-label" aria-hidden="true">
               {label && <strong>{tokenName}</strong>}
               {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}
               {effectLabels.map(({ id, text }) => <small className="gm-public-effect" key={id}>{text}</small>)}
               {hitPoints && <small>{hitPoints}</small>}
             </div>}
-          </div>
+          </Marker>
         })}
+        {interaction && <GmPublicPawnPreview ref={pawnPreview} language={scene.language} />}
       </section>
     </div>
   </div>
+  <div className="gm-public-inspection-dock">
+    <button type="button" className="gm-button" aria-pressed={inspectMode} onClick={() => {
+      setInspectMode(!inspectMode); if (inspectMode) setInspection(undefined)
+      viewport.current?.focus({ preventScroll: true })
+    }}><Search size={16} aria-hidden="true" />{t('Inspecionar mapa', 'Inspect map')}</button>
+    <GmMapLegend tokens={scene.tokens} geometry={scene.grid} publicView hasAreas={!!scene.overlays.length && !hex} openType={(type) => {
+      if (type === 'area' && scene.overlays.length) {
+        const first = scene.overlays[0]
+        const point = [first.origin, first.end].find((at) => at && gmInspectableAreas([first], at).length) ?? first.origin
+        setInspection({ point, id: 'area:' + first.id })
+        return
+      }
+      const token = scene.tokens.find((item) => gmMapSemantic(item) === type)
+      setInspection({ point: token ?? { x: 0, y: 0 }, id: token?.id })
+    }} />
+    {inspection && <GmMapInspector tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
+      onClose={() => { setInspectMode(false); setInspection(undefined) }} publicView
+      rules={interaction?.inspectionRules} reference={interaction?.inspectionReference} />}
+  </div></>
 }
 
 export default function GmPresentation({ id }: { id: string }) {
