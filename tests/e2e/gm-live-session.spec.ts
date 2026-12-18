@@ -252,6 +252,7 @@ test.describe('touch play', () => {
     await expect(marker(38)).toHaveAttribute('data-primary','true')
     await page.getByRole('checkbox',{name:'Modo livre do Mestre'}).check()
     await page.reload()
+    await expect(marker(1)).toBeVisible({timeout:20000})
     await expect(page.getByRole('checkbox',{name:'Modo livre do Mestre'})).toBeChecked()
     await page.setViewportSize({width:1024,height:690})
     await button(page,'Ferramentas do mapa').tap()

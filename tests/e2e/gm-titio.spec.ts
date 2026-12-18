@@ -178,6 +178,8 @@ test('the adventure bestiary loads the ten illustrated Portuguese profiles',asyn
 
 test('ten monsters face both directions on the same board',async({context,page},info)=>{
   test.setTimeout(90000)
+  // Compare both silhouettes at rest, independent of each token's idle phase.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await enableGmAccount(context)
   const table=initialGmTable()
   let board=table.sessions[0].encounters[0]
