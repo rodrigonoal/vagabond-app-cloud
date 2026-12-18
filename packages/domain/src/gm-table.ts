@@ -123,6 +123,7 @@ export type GmMovementLog = {
 import {validSources,isLightId} from './light-items'
 import type {GmLightSource} from './light-items'
 export type GmToken = {
+  grapple?: { by: number; wielded?: true; imposed?: true }
   windowLight?: boolean
   lights?: GmLightSource[]
   id: number
@@ -404,6 +405,7 @@ const resolution = (value: unknown, receipt: boolean) => record(value) && text(v
   integer(value.reduction) && text(value.special, gmLimits.description) &&
   optional(value.target, (item) => record(item) && contains(['hero', 'creature', 'marker'], item.type) && id(item.id) && text(item.name)) &&
   [value.outcome, value.secondary].every((item) => optional(item, (outcome) => contains(gmOutcomes, outcome))) &&
+  optional(value.bullyGuard, id) &&
   optional(value.roll, (item) => integer(item, 1, 20)) && optional(value.difficulty, signed) && optional(value.guardCrit, (item) => integer(item, 1, 20)) &&
   [value.rawDamage, value.armor, value.damage, value.weakRoll].every((item) => optional(item, integer)) &&
   optional(value.damageType, (item) => contains(gmDruidDamageTypes, item)) && optional(value.damageSpell, (item) => text(item)) && optional(value.relicDamage, bool) &&
@@ -414,6 +416,7 @@ const resolution = (value: unknown, receipt: boolean) => record(value) && text(v
 export const isGmResolutionDraft = (value: unknown): value is GmResolutionDraft => resolution(value, false)
 export const isGmResolutionReceipt = (value: unknown): value is GmResolutionReceipt => resolution(value, true)
 const combat = (value: unknown) => record(value) &&
+  optional(value.brawl, signed) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
     (item.range === null || distance(item.range)) && [item.thrown, item.cone].every((flag) => optional(flag, (flag) => flag === true)) &&
@@ -500,6 +503,7 @@ const movement = (value: unknown) => record(value) && record(value.origin) &&
   contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
+  optional(value.grapple, g => record(g) && id(g.by) && g.by !== value.id && optional(g.wielded, flag => flag === true) && optional(g.imposed, flag => flag === true)) &&
   optional(value.enemyId, id) && optional(value.heroId, id) && !(value.enemyId !== undefined && value.heroId !== undefined) &&
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y) &&

@@ -1,6 +1,7 @@
 import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
 import { harpyWardrobe, planted } from './harpy'
 import { sideCarry, stances, wardrobe } from './carry'
+import overheadAtlas from './atlas/overhead.txt?raw'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
 import { armorRoots, grimalkinRoots, raisedCuffs, drakenFaces, raijinPatch, raijinScars, infernalFaces, infernalMouth, earClearance, outerLocks, extraLocks, farCuff, habitCuffs, rearLocks } from './fitting'
@@ -291,7 +292,7 @@ const tails = new Map(
   ]),
 )
 
-export const nativeSize = (p: Portrait) => p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
+export const nativeSize = (p: Portrait, overhead = false) => !overhead && p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
@@ -339,6 +340,7 @@ function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number
   }
 }
 const birds = harpyWardrobe(plate)
+const raised = plate(overheadAtlas)
 const carry = wardrobe(props, kit, plate(gestures), birds, plate(angledTorch))
 export type Paint = ReturnType<typeof painter>
 type Hand = Pose['near']
@@ -451,8 +453,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   // A large item reserves both hands in the loadout. Keep the relaxed
   // off arm painted on the body while carrying it beside the torso.
   const loadout = p
-  const resting = sideCarry(p, id)
+  const resting = !b.overhead && sideCarry(p, id)
   if (resting) p = { ...p, both: false, left: undefined }
+  // Use the two occupied wrist masks without changing the saved equipment.
+  if (b.overhead) p = { ...p, both: true }
   const tiles = plates[id],
     collection = collections[id]
   const a = normalizeAppearance(p)
@@ -509,7 +513,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const beardRow = id === 'dwarf' ? beards.indexOf(a.beard) : 0
   const index = beardRow > 0 ? 2 + beardRow * 2 + addedCut
     : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
-  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair)) : undefined
+  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair), !!b.overhead) : undefined
   const style = avian?.fit ?? (addedCut >= 0 ? more?.heads[index] : undefined)
   const suit = addedSuit ? more?.suits[Number(feminine)] : travel?.suit
   const outfitTile = addedSuit ? more!.tiles[feminine ? 5 : 4] : travel?.tile
@@ -699,7 +703,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   if (!headOnly && avian) {
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
-    if (sample !== 'outfit' && (p.left || p.right))
+    if (!b.overhead && sample !== 'outfit' && (p.left || p.right))
       carry(birdPaint, loadout, pose, b, a.outfit, id, stances[id], 'primaries')
     avian.draw(pose, birdPaint, sample === 'outfit')
     if (sample === 'outfit') return
@@ -783,7 +787,19 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     return (row?.[Math.floor(((i + 0.5 - f.x + f.w / 2) / f.w) * row.length)] ?? 255) !== 255
   }
   equipmentPass = true
-  if (!headOnly) {
+  if (b.overhead && !headOnly) {
+    // Measured inside the U of the palms on the four complete arm plates.
+    const steel = weight > 0 || id === 'golem'
+    const center = pose.neck[0]
+    const radius = Math.round(Math.max(22, Math.min(31, pose.anatomy.skullWidth * .72)))
+    const top = Math.max(-b.rise + 2, Math.round(bottom - H) - 14)
+    const width = Math.round(23 * pose.reach)
+    const height = pose.near.sy + 7 - top
+    b.layer?.('sleeve')
+    draw(raised[steel ? 2 : 0], center - radius, top, width, height, 0, .54, 0)
+    draw(raised[steel ? 3 : 1], center + radius, top, width, height, 0, .48, 0)
+    b.overhead({ x: center - 48, y: top + Math.round(height * .14) - 92, span: 2 * radius })
+  } else if (!headOnly) {
     const stance = stances[id]
     const lightPaint = (stance.lightReach || avian) && (p.left === 'torch' || p.right === 'torch')
       ? painter(b, pigments, (i, j) => behindFace(i, j, true))

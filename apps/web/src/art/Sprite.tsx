@@ -14,6 +14,7 @@ const CreatureSprite = lazy(() => import('./CreatureSprite'))
 
 export const Sprite = memo(function Sprite({
   portrait,
+  overhead,
   handLight,
   surface,
   litHands,
@@ -23,6 +24,7 @@ export const Sprite = memo(function Sprite({
   sample,
   east = false,
 }: {
+  overhead?: boolean
   surface?: HandSurface
   handLight?: import('@vagabond/domain/gm-lights').HandLight
   litHands?: LitHands
@@ -36,6 +38,7 @@ export const Sprite = memo(function Sprite({
   if (portrait)
     return (
       <HeroSprite
+        overhead={overhead}
         surface={surface}
         litHands={litHands}
         handLight={handLight}
@@ -53,12 +56,14 @@ export const Sprite = memo(function Sprite({
 
 function HeroSprite({
   portrait,
+  overhead,
   sample,
   east,
   litHands,
   handLight,
   surface,
 }: {
+  overhead?: boolean
   surface?: HandSurface
   litHands?: LitHands
   handLight?: import('@vagabond/domain/gm-lights').HandLight
@@ -67,14 +72,20 @@ function HeroSprite({
   east: boolean
 }) {
   const masks = useRef(new Map<number, HTMLCanvasElement>())
-  const size = nativeSize(portrait)
+  const size = nativeSize(portrait, overhead)
   const ref = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
     if (sample) return drawSample(ctx, portrait, sample)
     const brush = pixels(ctx)
-    adventurer({ ...brush, handLight, litHands }, portrait)
+    const style = ctx.canvas.closest<HTMLElement>('.gm-marker')?.style
+    adventurer({ ...brush, handLight, litHands, overhead: overhead ? ({ x, y, span }) => {
+      // Offsets from the ground anchor in the native 96-unit character space.
+      style?.setProperty('--grip-x', String(east ? -x : x))
+      style?.setProperty('--grip-y', String(y))
+      style?.setProperty('--grip-span', String(span))
+    } : undefined }, portrait)
     const bounds = brush.finish(east)
     if (surface) {
       const image = ctx.getImageData(0, 0, size, portraitHeight)
@@ -85,8 +96,11 @@ function HeroSprite({
         if (mask) paintMask(mask, image, surface.mask, index)
       }
     }
-    if (ctx.canvas.closest('.gm-marker')) fitCharacter(ctx.canvas, bounds)
-  }, [portrait, sample, east, litHands, handLight, size, surface])
+    if (style) fitCharacter(ctx.canvas, bounds)
+    if (overhead && style) return () => {
+      for (const key of ['--grip-x', '--grip-y', '--grip-span']) style.removeProperty(key)
+    }
+  }, [portrait, overhead, sample, east, litHands, handLight, size, surface])
   return (
     <>
       <canvas

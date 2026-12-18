@@ -67,8 +67,10 @@ export function pixels(
   return { box, stamp, finish, rise, inset }
 }
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
+export type OverheadGrip = { x: number; y: number; span: number }
 export type Brush = ReturnType<typeof pixels> & {
   handLight?: import('@vagabond/domain/gm-lights').HandLight
+  overhead?: (grip: OverheadGrip) => void
   pose?: (value: import('./registration').Pose) => void
   litHands?: import('@vagabond/domain/gm-lights').LitHands
   emitter?: (source: number, x: number, y: number, gripX: number, gripY: number) => void
