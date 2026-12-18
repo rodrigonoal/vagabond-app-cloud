@@ -29,7 +29,7 @@ export function GmWinterAdventure({ table, edit, closeMenu }: Props) {
     if (template) return
     setFailed(false)
     try {
-      const archive = await import('../../../../docs/sprite-studies/production/environment/titio/titio-do-doce.json')
+      const archive = await import('../data/titio-do-doce.json')
       const decoded = decodeGmArchive(archive.default)
       if (decoded) setTemplate(decoded)
       else setFailed(true)

@@ -27,7 +27,7 @@ const next = action === 'patch' ? `${major}.${minor}.${patch + 1}`
   : action === 'minor' ? `${major}.${minor + 1}.0`
     : action === 'major' ? `${major + 1}.0.0` : version
 const nextName = names[String(action === 'minor' ? minor + 1 : minor)] ?? name
-const target = action === 'preview' ? 'full-stack' : action === 'rollback' ? 'previous stable (manual selection required)' : 'master'
+const target = action === 'preview' ? 'qa' : action === 'rollback' ? 'previous stable (manual selection required)' : 'master'
 console.log(`Current: v${version} — ${name}\nProposed: ${action === 'preview' || action === 'rollback' ? 'unchanged' : `v${next} — ${nextName}`}\nTarget: ${target}\nDry run: ${dryRun}`)
 console.log('Changes:\n' + run('git', ['log', '--oneline', '-10']))
 if (action === 'preview' || action === 'rollback') {
