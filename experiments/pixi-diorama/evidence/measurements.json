@@ -1,0 +1,1828 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "mobile": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 2,
+    "cpuThrottle": 4
+  },
+  "gpu": {
+    "devices": [
+      {
+        "vendorId": 32902,
+        "deviceId": 39520,
+        "subSysId": 355733541,
+        "revision": 1,
+        "vendorString": "",
+        "deviceString": "Intel(R) UHD Graphics",
+        "driverVendor": "Intel",
+        "driverVersion": "32.0.101.7088"
+      },
+      {
+        "vendorId": 4318,
+        "deviceId": 9504,
+        "subSysId": 356978725,
+        "revision": 161,
+        "vendorString": "",
+        "deviceString": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "driverVendor": "NVIDIA",
+        "driverVersion": "32.0.16.1692"
+      },
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "",
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVendor": "Microsoft",
+        "driverVersion": "10.0.26100.10248"
+      }
+    ],
+    "auxAttributes": {
+      "amdSwitchable": false,
+      "bgra8OverlaySupport": "SCALING",
+      "canSupportThreadedTextureMailbox": false,
+      "directComposition": true,
+      "directMLFeatureLevel": "Not supported",
+      "directRenderingVersion": "",
+      "displayType": "ANGLE_D3D11",
+      "dx11FeatureLevel": "Not supported",
+      "dx12FeatureLevel": "Not supported",
+      "glExtensions": "GL_AMD_performance_monitor GL_ANGLE_base_vertex_base_instance_shader_builtin GL_ANGLE_blob_cache GL_ANGLE_client_arrays GL_ANGLE_clip_cull_distance GL_ANGLE_copy_texture_3d GL_ANGLE_depth_texture GL_ANGLE_framebuffer_blit GL_ANGLE_framebuffer_multisample GL_ANGLE_get_serialized_context_string GL_ANGLE_get_tex_level_parameter GL_ANGLE_instanced_arrays GL_ANGLE_memory_size GL_ANGLE_multiview_multisample GL_ANGLE_pack_reverse_row_order GL_ANGLE_polygon_mode GL_ANGLE_program_binary_readiness_query GL_ANGLE_program_cache_control GL_ANGLE_provoking_vertex GL_ANGLE_renderability_validation GL_ANGLE_request_extension GL_ANGLE_robust_client_memory GL_ANGLE_shader_pixel_local_storage GL_ANGLE_shader_pixel_local_storage_coherent GL_ANGLE_stencil_texturing GL_ANGLE_texture_compression_dxt3 GL_ANGLE_texture_compression_dxt5 GL_ANGLE_texture_multisample GL_ANGLE_texture_usage GL_ANGLE_translated_shader_source GL_APPLE_clip_distance GL_ARM_rgba8 GL_CHROMIUM_bind_generates_resource GL_CHROMIUM_bind_uniform_location GL_CHROMIUM_copy_compressed_texture GL_CHROMIUM_copy_texture GL_CHROMIUM_lose_context GL_EXT_EGL_image_external_wrap_modes GL_EXT_base_instance GL_EXT_blend_func_extended GL_EXT_blend_minmax GL_EXT_clip_control GL_EXT_clip_cull_distance GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_conservative_depth GL_EXT_debug_label GL_EXT_debug_marker GL_EXT_depth_clamp GL_EXT_discard_framebuffer GL_EXT_disjoint_timer_query GL_EXT_draw_buffers GL_EXT_draw_buffers_indexed GL_EXT_draw_elements_base_vertex GL_EXT_float_blend GL_EXT_frag_depth GL_EXT_instanced_arrays GL_EXT_map_buffer_range GL_EXT_occlusion_query_boolean GL_EXT_polygon_offset_clamp GL_EXT_read_format_bgra GL_EXT_render_snorm GL_EXT_robustness GL_EXT_sRGB GL_EXT_shader_texture_lod GL_EXT_texture_border_clamp GL_EXT_texture_compression_bptc GL_EXT_texture_compression_dxt1 GL_EXT_texture_compression_rgtc GL_EXT_texture_compression_s3tc_srgb GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_texture_mirror_clamp_to_edge GL_EXT_texture_norm16 GL_EXT_texture_rg GL_EXT_texture_storage GL_EXT_texture_type_2_10_10_10_REV GL_EXT_unpack_subimage GL_KHR_debug GL_KHR_parallel_shader_compile GL_KHR_robustness GL_NV_EGL_stream_consumer_external GL_NV_fence GL_NV_framebuffer_blit GL_NV_pack_subimage GL_NV_pixel_buffer_object GL_NV_shader_noperspective_interpolation GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_EGL_image_external_essl3 GL_OES_depth24 GL_OES_depth32 GL_OES_draw_buffers_indexed GL_OES_draw_elements_base_vertex GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_get_program_binary GL_OES_mapbuffer GL_OES_packed_depth_stencil GL_OES_required_internalformat GL_OES_rgb8_rgba8 GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_OES_standard_derivatives GL_OES_surfaceless_context GL_OES_texture_border_clamp GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_texture_npot GL_OES_texture_stencil8 GL_OES_texture_storage_multisample_2d_array GL_OES_vertex_array_object GL_OVR_multiview GL_OVR_multiview2 ",
+      "glImplementationParts": "(gl=egl-angle,angle=d3d11)",
+      "glRenderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7088)",
+      "glResetNotificationStrategy": 33362,
+      "glVendor": "Google Inc. (Intel)",
+      "glVersion": "OpenGL ES 3.0 (ANGLE 2.1.29394 git hash: 29d18232e803)",
+      "glWsExtensions": "EGL_EXT_create_context_robustness EGL_ANGLE_d3d_share_handle_client_buffer EGL_ANGLE_d3d_texture_client_buffer EGL_ANGLE_surface_d3d_texture_2d_share_handle EGL_ANGLE_query_surface_pointer EGL_ANGLE_window_fixed_size EGL_ANGLE_keyed_mutex EGL_ANGLE_surface_orientation EGL_ANGLE_direct_composition EGL_NV_post_sub_buffer EGL_KHR_create_context EGL_KHR_image EGL_KHR_image_base EGL_KHR_gl_texture_2D_image EGL_KHR_gl_texture_cubemap_image EGL_KHR_gl_renderbuffer_image EGL_KHR_get_all_proc_addresses EGL_KHR_stream EGL_KHR_stream_consumer_gltexture EGL_NV_stream_consumer_gltexture_yuv EGL_ANGLE_stream_producer_d3d_texture EGL_ANGLE_create_context_webgl_compatibility EGL_CHROMIUM_create_context_bind_generates_resource EGL_CHROMIUM_sync_control EGL_EXT_pixel_format_float EGL_KHR_surfaceless_context EGL_ANGLE_display_texture_share_group EGL_ANGLE_display_semaphore_share_group EGL_ANGLE_create_context_client_arrays EGL_ANGLE_program_cache_control EGL_ANGLE_robust_resource_initialization EGL_ANGLE_create_context_extensions_enabled EGL_ANDROID_blob_cache EGL_ANDROID_recordable EGL_ANGLE_image_d3d11_texture EGL_ANGLE_create_context_backwards_compatible EGL_KHR_no_config_context EGL_KHR_create_context_no_error EGL_KHR_reusable_sync EGL_ANGLE_memory_usage_report EGL_ANGLE_query_renderer_strings ",
+      "glWsVendor": "Google Inc. (Intel)",
+      "glWsVersion": "1.5 (ANGLE 2.1.29394 git hash: 29d18232e803)",
+      "inProcessGpu": false,
+      "initializationTime": 0.086795,
+      "isAsan": false,
+      "isClangCoverage": false,
+      "jpegDecodeAcceleratorSupported": false,
+      "nv12OverlaySupport": "SCALING",
+      "optimus": false,
+      "p010OverlaySupport": "SOFTWARE",
+      "passthroughCmdDecoder": true,
+      "pixelShaderVersion": "5.0",
+      "processCrashCount": 0,
+      "rgb10a2OverlaySupport": "SOFTWARE",
+      "sandboxed": false,
+      "skiaBackendType": "GaneshGL",
+      "subpixelFontRendering": true,
+      "supportsD3dSharedImages": false,
+      "supportsDirectML": false,
+      "supportsDx12": false,
+      "supportsOverlays": true,
+      "supportsVulkan": false,
+      "targetCpuBits": 64,
+      "vertexShaderVersion": "5.0",
+      "visibilityCallbackCallCount": 0,
+      "vulkanVersion": "Not supported",
+      "yuy2OverlaySupport": "SCALING"
+    },
+    "featureStatus": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "disabled_off",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "enabled",
+      "webnn": "disabled_off"
+    },
+    "driverBugWorkarounds": [
+      "d3d12_encode_packed_format_dpb_sizing",
+      "disable_d3d12_h264_encoder_non_reference_frames",
+      "disable_direct_composition_sw_video_overlays",
+      "disable_vp9_hmft_temporal_encoding",
+      "disable_vp_auto_hdr",
+      "enable_webgl_timer_query_extensions",
+      "exit_on_context_lost",
+      "force_dcomp_triple_buffer_video_swap_chain",
+      "max_msaa_sample_count_4",
+      "msaa_is_slow",
+      "no_downscaled_overlay_promotion",
+      "supports_two_yuv_hardware_overlays",
+      "disabled_extension_GL_KHR_blend_equation_advanced",
+      "disabled_extension_GL_KHR_blend_equation_advanced_coherent"
+    ],
+    "videoDecoding": [],
+    "videoEncoding": []
+  },
+  "browser": "159.0.8154.6",
+  "bytes": "Resource Timing decoded sizes omit Pixi worker image fetches. pixiStaticBytes counts the six texture files and room JSON on disk.",
+  "parity": {
+    "iceCave-dusk": {
+      "participants": 6,
+      "scenery": 30,
+      "sameScene": true,
+      "scale": 54,
+      "live": {
+        "pixels": 1296000,
+        "unequal": 1174,
+        "large": 0,
+        "meanRgb": 0.0004104938271604938
+      },
+      "sameBake": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "pairedScale": [
+        23.45659722222222,
+        23.45744680851064,
+        23.45744680851064
+      ]
+    },
+    "tavern-dusk": {
+      "participants": 6,
+      "scenery": 22,
+      "sameScene": true,
+      "scale": 54,
+      "live": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "sameBake": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "pairedScale": [
+        26.25,
+        26.25,
+        26.25
+      ]
+    },
+    "crossing-dusk": {
+      "participants": 6,
+      "scenery": 6,
+      "sameScene": true,
+      "scale": 54,
+      "live": {
+        "pixels": 1296000,
+        "unequal": 14,
+        "large": 0,
+        "meanRgb": 0.0000066872427983539096
+      },
+      "sameBake": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "pairedScale": [
+        29.796875,
+        29.79729729729729,
+        29.79729729729729
+      ]
+    },
+    "sailingShip-dusk": {
+      "participants": 6,
+      "scenery": 35,
+      "sameScene": true,
+      "scale": 54,
+      "live": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "sameBake": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "pairedScale": [
+        21.2015625,
+        21.201923076923077,
+        21.201923076923077
+      ]
+    },
+    "tavern-dark": {
+      "participants": 6,
+      "scenery": 22,
+      "sameScene": true,
+      "scale": 54,
+      "live": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "sameBake": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "pairedScale": [
+        26.25,
+        26.25,
+        26.25
+      ]
+    },
+    "tavern-dusk-dense": {
+      "participants": 30,
+      "scenery": 22,
+      "sameScene": true,
+      "scale": 54,
+      "live": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "sameBake": {
+        "pixels": 1296000,
+        "unequal": 0,
+        "large": 0,
+        "meanRgb": 0
+      },
+      "pairedScale": [
+        26.25,
+        26.25,
+        26.25
+      ]
+    }
+  },
+  "cases": [
+    {
+      "engine": "current",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 824.8000000119209,
+        "jsBytes": 6501474,
+        "imageBytes": 376917,
+        "totalBytes": 7041296,
+        "backend": null,
+        "assets": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 824.8000000119209
+        }
+      },
+      "actors": 6,
+      "scale": 106.39930555555556,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 55.38461538461539,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999955,
+        "p99": 116.69999999999993,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 31.76657450438261,
+        "p50": 33.30000000000018,
+        "p95": 50,
+        "p99": 50,
+        "samples": 54
+      },
+      "move": {
+        "fps": 54.005400540054026,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 116.59999999999945,
+        "samples": 54
+      },
+      "heapBytes": 40429796,
+      "nodes": 3338,
+      "idle": {
+        "taskMs": 1.0870000000000601,
+        "draws": null
+      }
+    },
+    {
+      "engine": "three",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 256.9000000357628,
+        "jsBytes": 631641,
+        "imageBytes": 188914,
+        "totalBytes": 844008,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 43.30000001192093,
+          "sceneData": 68.90000003576279,
+          "geometry": 111.60000002384186,
+          "atlas": 115.90000003576279,
+          "actors": 117.80000001192093,
+          "terrainArt": 133.5,
+          "firstDrawCpu": 110.19999998807907,
+          "ready": 256.9000000357628
+        },
+        "assets": {
+          "geometryMs": 42.39999997615814,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/stone.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 64.39999997615814,
+          "decorativeSources": 0
+        }
+      },
+      "actors": 6,
+      "scale": 106.4,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 46.96060527002348,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "p99": 349.9000000000001,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999727,
+        "samples": 54
+      },
+      "move": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "heapBytes": 15360972,
+      "nodes": 222,
+      "idle": {
+        "taskMs": 0.6359999999999699,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 435.0999999642372,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 484690,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 24.099999964237213,
+          "assets": 404.7999999523163,
+          "firstDrawCpu": 17.30000001192093,
+          "ready": 435.0999999642372
+        },
+        "assets": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 1230.1000000238419,
+          "actorCache": 6,
+          "occlusionRows": 15,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 13729
+        },
+        "pixiStaticBytes": 2727910
+      },
+      "actors": 6,
+      "scale": 106.4,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 60.005000416701385,
+        "p50": 16.700000000000045,
+        "p95": 16.799999999999955,
+        "p99": 16.800000000000182,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.799999999999955,
+        "samples": 54
+      },
+      "move": {
+        "fps": 52.259750314526265,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 150,
+        "samples": 54
+      },
+      "heapBytes": 5457920,
+      "nodes": 196,
+      "idle": {
+        "taskMs": 9.757999999999933,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "current",
+      "scene": "tavern",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 816.1999999880791,
+        "jsBytes": 6501473,
+        "imageBytes": 329842,
+        "totalBytes": 6994926,
+        "backend": null,
+        "assets": {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 6,
+          "ready": 816.1999999880791
+        }
+      },
+      "actors": 6,
+      "scale": 119.7001953125,
+      "pair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 56.8495854717726,
+        "p50": 16.700000000000045,
+        "p95": 16.799999999999955,
+        "p99": 83.40000000000009,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 37.67529477429707,
+        "p50": 33.19999999999982,
+        "p95": 33.40000000000009,
+        "p99": 50.09999999999991,
+        "samples": 54
+      },
+      "move": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999272,
+        "samples": 54
+      },
+      "heapBytes": 36617564,
+      "nodes": 2805,
+      "idle": {
+        "taskMs": 1.942999999999806,
+        "draws": null
+      }
+    },
+    {
+      "engine": "three",
+      "scene": "tavern",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 338.80000001192093,
+        "jsBytes": 631640,
+        "imageBytes": 156412,
+        "totalBytes": 812211,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 117.69999998807907,
+          "sceneData": 134.80000001192093,
+          "geometry": 186.0999999642372,
+          "atlas": 190.89999997615814,
+          "actors": 192.5,
+          "terrainArt": 209.69999998807907,
+          "firstDrawCpu": 114.80000001192093,
+          "ready": 338.80000001192093
+        },
+        "assets": {
+          "geometryMs": 51.19999998807907,
+          "textureCount": 26,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/counter.png",
+            "http://127.0.0.1:5187/environment/bar-end.png",
+            "http://127.0.0.1:5187/environment/seat-back.png",
+            "http://127.0.0.1:5187/environment/cabinet.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/bookshelf.png",
+            "http://127.0.0.1:5187/environment/fireplace.png",
+            "http://127.0.0.1:5187/environment/table-end.png",
+            "http://127.0.0.1:5187/environment/chair.png",
+            "http://127.0.0.1:5187/environment/feast-end.png",
+            "http://127.0.0.1:5187/environment/table.png",
+            "http://127.0.0.1:5187/environment/seat-side.png",
+            "http://127.0.0.1:5187/environment/bench.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/oak-bay.png",
+            "http://127.0.0.1:5187/environment/oak-window.png",
+            "http://127.0.0.1:5187/environment/sconce.png",
+            "http://127.0.0.1:5187/environment/oak-sill.png",
+            "http://127.0.0.1:5187/environment/cutSouth.png",
+            "http://127.0.0.1:5187/environment/rug-teal.png",
+            "http://127.0.0.1:5187/environment/cobblestone.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/log.png"
+          ],
+          "readyMs": 74.80000001192093,
+          "decorativeSources": 6
+        }
+      },
+      "actors": 6,
+      "scale": 119.7,
+      "pair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 60.0050004167014,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "p99": 16.80000000000001,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.799999999999955,
+        "samples": 54
+      },
+      "move": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "heapBytes": 13066968,
+      "nodes": 227,
+      "idle": {
+        "taskMs": 0.5089999999999817,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "tavern",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 402.30000001192093,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 484082,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 25.30000001192093,
+          "assets": 380.5,
+          "firstDrawCpu": 14.600000023841858,
+          "ready": 402.30000001192093
+        },
+        "assets": {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 6,
+          "ready": 903.8000000119209,
+          "actorCache": 6,
+          "occlusionRows": 14,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 13542
+        },
+        "pixiStaticBytes": 1721159
+      },
+      "actors": 6,
+      "scale": 119.7,
+      "pair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 60,
+        "p50": 16.700000000000045,
+        "p95": 16.799999999999955,
+        "p99": 16.799999999999955,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 53.118237261459775,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 133.30000000000018,
+        "samples": 54
+      },
+      "heapBytes": 5441788,
+      "nodes": 196,
+      "idle": {
+        "taskMs": 11.705999999999994,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "current",
+      "scene": "crossing",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 892.9000000357628,
+        "jsBytes": 6501475,
+        "imageBytes": 364974,
+        "totalBytes": 7022822,
+        "backend": null,
+        "assets": {
+          "urls": 25,
+          "scenery": 6,
+          "participants": 6,
+          "ready": 892.9000000357628
+        }
+      },
+      "actors": 6,
+      "scale": 136.79910714285714,
+      "pair": [
+        {
+          "x": 10,
+          "y": 3
+        },
+        {
+          "x": 11,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 54.686313231049674,
+        "p50": 16.700000000000045,
+        "p95": 16.800000000000182,
+        "p99": 100,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 24.92499423032541,
+        "p50": 33.40000000000009,
+        "p95": 66.70000000000027,
+        "p99": 83.30000000000018,
+        "samples": 54
+      },
+      "move": {
+        "fps": 54,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 116.60000000000036,
+        "samples": 54
+      },
+      "heapBytes": 35474396,
+      "nodes": 1447,
+      "idle": {
+        "taskMs": 1.2280000000000069,
+        "draws": null
+      }
+    },
+    {
+      "engine": "three",
+      "scene": "crossing",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 361.69999998807907,
+        "jsBytes": 631642,
+        "imageBytes": 133541,
+        "totalBytes": 782104,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 42.19999998807907,
+          "sceneData": 197.80000001192093,
+          "geometry": 244.19999998807907,
+          "atlas": 247.19999998807907,
+          "actors": 249.19999998807907,
+          "terrainArt": 259.80000001192093,
+          "firstDrawCpu": 85.30000001192093,
+          "ready": 361.69999998807907
+        },
+        "assets": {
+          "geometryMs": 46.30000001192093,
+          "textureCount": 10,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/grass.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/planks.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/reeds.png",
+            "http://127.0.0.1:5187/environment/boulder.png",
+            "http://127.0.0.1:5187/environment/oak.png",
+            "http://127.0.0.1:5187/environment/pine.png",
+            "http://127.0.0.1:5187/environment/bush.png",
+            "http://127.0.0.1:5187/environment/water.png"
+          ],
+          "readyMs": 61.90000003576279,
+          "decorativeSources": 0
+        }
+      },
+      "actors": 6,
+      "scale": 136.8,
+      "pair": [
+        {
+          "x": 10,
+          "y": 3
+        },
+        {
+          "x": 11,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 60.005000416701385,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "p99": 16.799999999999955,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999955,
+        "samples": 54
+      },
+      "move": {
+        "fps": 59.99333407399178,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "heapBytes": 40451700,
+      "nodes": 211,
+      "idle": {
+        "taskMs": 0.5519999999999969,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "crossing",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 321.69999998807907,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 481393,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 21.599999964237213,
+          "assets": 295.30000001192093,
+          "firstDrawCpu": 10.899999976158142,
+          "ready": 321.69999998807907
+        },
+        "assets": {
+          "urls": 25,
+          "scenery": 6,
+          "participants": 6,
+          "ready": 797.6999999880791,
+          "actorCache": 6,
+          "occlusionRows": 10,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 13267
+        },
+        "pixiStaticBytes": 2410927
+      },
+      "actors": 6,
+      "scale": 136.8,
+      "pair": [
+        {
+          "x": 10,
+          "y": 3
+        },
+        {
+          "x": 11,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 60.005000416701385,
+        "p50": 16.69999999999999,
+        "p95": 16.700000000000045,
+        "p99": 16.800000000000068,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 53.118237261459775,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 133.30000000000018,
+        "samples": 54
+      },
+      "heapBytes": 5402152,
+      "nodes": 196,
+      "idle": {
+        "taskMs": 9.279999999999955,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "current",
+      "scene": "sailingShip",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 678.6000000238419,
+        "jsBytes": 6501478,
+        "imageBytes": 413122,
+        "totalBytes": 7082940,
+        "backend": null,
+        "assets": {
+          "urls": 31,
+          "scenery": 35,
+          "participants": 6,
+          "ready": 678.6000000238419
+        }
+      },
+      "actors": 6,
+      "scale": 95.759375,
+      "pair": [
+        {
+          "x": 5,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 58.37995621503283,
+        "p50": 16.699999999999932,
+        "p95": 16.700000000000045,
+        "p99": 50.000000000000114,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 47.65266501941406,
+        "p50": 16.699999999999818,
+        "p95": 33.40000000000009,
+        "p99": 33.40000000000009,
+        "samples": 54
+      },
+      "move": {
+        "fps": 60.00666740748969,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "heapBytes": 39651472,
+      "nodes": 3622,
+      "idle": {
+        "taskMs": 0.9159999999999169,
+        "draws": null
+      }
+    },
+    {
+      "engine": "three",
+      "scene": "sailingShip",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 191.60000002384186,
+        "jsBytes": 631645,
+        "imageBytes": 218742,
+        "totalBytes": 879275,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 28.5,
+          "sceneData": 43.10000002384186,
+          "geometry": 77.19999998807907,
+          "atlas": 81.69999998807907,
+          "actors": 83.80000001192093,
+          "terrainArt": 97.5,
+          "firstDrawCpu": 91,
+          "ready": 191.60000002384186
+        },
+        "assets": {
+          "geometryMs": 34,
+          "textureCount": 24,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/hull.png",
+            "http://127.0.0.1:5187/environment/gunwale.png",
+            "http://127.0.0.1:5187/environment/stern.png",
+            "http://127.0.0.1:5187/environment/stairs.png",
+            "http://127.0.0.1:5187/environment/mainmast.png",
+            "http://127.0.0.1:5187/environment/helm.png",
+            "http://127.0.0.1:5187/environment/foremast.png",
+            "http://127.0.0.1:5187/environment/prow.png",
+            "http://127.0.0.1:5187/environment/gangway.png",
+            "http://127.0.0.1:5187/environment/hatch.png",
+            "http://127.0.0.1:5187/environment/cargo.png",
+            "http://127.0.0.1:5187/environment/casks.png",
+            "http://127.0.0.1:5187/environment/coil.png",
+            "http://127.0.0.1:5187/environment/yardarm.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/sacks.png",
+            "http://127.0.0.1:5187/environment/reel.png",
+            "http://127.0.0.1:5187/environment/puddle.png",
+            "http://127.0.0.1:5187/environment/ropeway.png",
+            "http://127.0.0.1:5187/environment/skiff.png",
+            "http://127.0.0.1:5187/environment/chest.png",
+            "http://127.0.0.1:5187/environment/sea.png"
+          ],
+          "readyMs": 54.30000001192093,
+          "decorativeSources": 0
+        }
+      },
+      "actors": 6,
+      "scale": 95.76000000000002,
+      "pair": [
+        {
+          "x": 5,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 49.65859714463066,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "p99": 266.69999999999993,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "heapBytes": 10727152,
+      "nodes": 228,
+      "idle": {
+        "taskMs": 0.4129999999999967,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "sailingShip",
+      "dense": false,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 196.79999995231628,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 487191,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 25.19999998807907,
+          "assets": 176.5,
+          "firstDrawCpu": 10.5,
+          "ready": 196.79999995231628
+        },
+        "assets": {
+          "urls": 31,
+          "scenery": 35,
+          "participants": 6,
+          "ready": 810.8000000119209,
+          "actorCache": 6,
+          "occlusionRows": 14,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 13595
+        },
+        "pixiStaticBytes": 2516564
+      },
+      "actors": 6,
+      "scale": 95.76,
+      "pair": [
+        {
+          "x": 5,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 60,
+        "p50": 16.69999999999999,
+        "p95": 16.700000000000045,
+        "p99": 16.800000000000068,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.00666740748973,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 54,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 116.59999999999991,
+        "samples": 54
+      },
+      "heapBytes": 5432892,
+      "nodes": 196,
+      "idle": {
+        "taskMs": 8.235999999999965,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "current",
+      "scene": "tavern",
+      "dense": true,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 735,
+        "jsBytes": 6501473,
+        "imageBytes": 329842,
+        "totalBytes": 6994926,
+        "backend": null,
+        "assets": {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 30,
+          "ready": 735
+        }
+      },
+      "actors": 30,
+      "scale": 119.7001953125,
+      "pair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 57.60460836866949,
+        "p50": 16.700000000000045,
+        "p95": 16.799999999999955,
+        "p99": 50.10000000000002,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 33.75,
+        "p50": 33.30000000000018,
+        "p95": 33.40000000000009,
+        "p99": 50,
+        "samples": 54
+      },
+      "move": {
+        "fps": 55.8659217877095,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000728,
+        "p99": 83.30000000000018,
+        "samples": 54
+      },
+      "heapBytes": 31921288,
+      "nodes": 3376,
+      "idle": {
+        "taskMs": 2.205999999999708,
+        "draws": null
+      }
+    },
+    {
+      "engine": "three",
+      "scene": "tavern",
+      "dense": true,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 368,
+        "jsBytes": 631640,
+        "imageBytes": 156412,
+        "totalBytes": 812211,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 179.69999998807907,
+          "sceneData": 194.89999997615814,
+          "geometry": 232.29999995231628,
+          "atlas": 237,
+          "actors": 240.19999998807907,
+          "terrainArt": 253,
+          "firstDrawCpu": 110.70000004768372,
+          "ready": 368
+        },
+        "assets": {
+          "geometryMs": 37.299999952316284,
+          "textureCount": 26,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/counter.png",
+            "http://127.0.0.1:5187/environment/bar-end.png",
+            "http://127.0.0.1:5187/environment/seat-back.png",
+            "http://127.0.0.1:5187/environment/cabinet.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/bookshelf.png",
+            "http://127.0.0.1:5187/environment/fireplace.png",
+            "http://127.0.0.1:5187/environment/table-end.png",
+            "http://127.0.0.1:5187/environment/chair.png",
+            "http://127.0.0.1:5187/environment/feast-end.png",
+            "http://127.0.0.1:5187/environment/table.png",
+            "http://127.0.0.1:5187/environment/seat-side.png",
+            "http://127.0.0.1:5187/environment/bench.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/oak-bay.png",
+            "http://127.0.0.1:5187/environment/oak-window.png",
+            "http://127.0.0.1:5187/environment/sconce.png",
+            "http://127.0.0.1:5187/environment/oak-sill.png",
+            "http://127.0.0.1:5187/environment/cutSouth.png",
+            "http://127.0.0.1:5187/environment/rug-teal.png",
+            "http://127.0.0.1:5187/environment/cobblestone.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/log.png"
+          ],
+          "readyMs": 58,
+          "decorativeSources": 6
+        }
+      },
+      "actors": 30,
+      "scale": 119.7,
+      "pair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 60.005000416701385,
+        "p50": 16.699999999999932,
+        "p95": 16.700000000000045,
+        "p99": 16.799999999999955,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "heapBytes": 13055880,
+      "nodes": 227,
+      "idle": {
+        "taskMs": 0.5720000000000169,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "tavern",
+      "dense": true,
+      "emulated": false,
+      "extra": "",
+      "startup": {
+        "ms": 275.89999997615814,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 494673,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 21,
+          "assets": 254.69999998807907,
+          "firstDrawCpu": 12,
+          "ready": 275.89999997615814
+        },
+        "assets": {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 30,
+          "ready": 854.6999999880791,
+          "actorCache": 30,
+          "occlusionRows": 14,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 46168
+        },
+        "pixiStaticBytes": 1987044
+      },
+      "actors": 30,
+      "scale": 119.7,
+      "pair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 60,
+        "p50": 16.69999999999999,
+        "p95": 16.700000000000045,
+        "p99": 16.799999999999955,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999955,
+        "samples": 54
+      },
+      "move": {
+        "fps": 52.259750314526265,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 150.0999999999999,
+        "samples": 54
+      },
+      "heapBytes": 4909864,
+      "nodes": 196,
+      "idle": {
+        "taskMs": 8.425000000000015,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "current",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": true,
+      "extra": "",
+      "startup": {
+        "ms": 2759.800000011921,
+        "jsBytes": 6501474,
+        "imageBytes": 376917,
+        "totalBytes": 7041296,
+        "backend": null,
+        "assets": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 2759.800000011921
+        }
+      },
+      "actors": 6,
+      "scale": 28.81597222222222,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 60.00500041670141,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.800000000000182,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 15.961220146606761,
+        "p50": 66.60000000000036,
+        "p95": 66.79999999999927,
+        "p99": 83.30000000000018,
+        "samples": 54
+      },
+      "move": {
+        "fps": 36.40776699029124,
+        "p50": 16.700000000000728,
+        "p95": 50.100000000000364,
+        "p99": 50.100000000000364,
+        "samples": 54
+      },
+      "heapBytes": 34078260,
+      "nodes": 1551,
+      "idle": {
+        "taskMs": 6.6150000000000375,
+        "draws": null
+      }
+    },
+    {
+      "engine": "three",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": true,
+      "extra": "",
+      "startup": {
+        "ms": 635.5,
+        "jsBytes": 631641,
+        "imageBytes": 188914,
+        "totalBytes": 844008,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 127.69999998807907,
+          "atlas": 187.19999998807907,
+          "sceneData": 233.89999997615814,
+          "geometry": 362.89999997615814,
+          "actors": 379,
+          "terrainArt": 398.39999997615814,
+          "firstDrawCpu": 226.4000000357628,
+          "ready": 635.5
+        },
+        "assets": {
+          "geometryMs": 128.30000001192093,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/stone.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 164.10000002384186,
+          "decorativeSources": 0
+        }
+      },
+      "actors": 6,
+      "scale": 28.816666666666674,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 56.84509711037423,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "p99": 83.20000000000005,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999727,
+        "samples": 54
+      },
+      "heapBytes": 16174004,
+      "nodes": 222,
+      "idle": {
+        "taskMs": 2.0860000000000323,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": true,
+      "extra": "",
+      "startup": {
+        "ms": 427.69999998807907,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 484690,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 134.19999998807907,
+          "assets": 366.39999997615814,
+          "firstDrawCpu": 49.19999998807907,
+          "ready": 427.69999998807907
+        },
+        "assets": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 1230.1000000238419,
+          "actorCache": 6,
+          "occlusionRows": 15,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 13729
+        },
+        "pixiStaticBytes": 2727910
+      },
+      "actors": 6,
+      "scale": 28.816666666666666,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 60,
+        "p50": 16.700000000000045,
+        "p95": 16.700000000000045,
+        "p99": 16.700000000000045,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 58.91337551821951,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 33.40000000000009,
+        "samples": 54
+      },
+      "heapBytes": 5468692,
+      "nodes": 198,
+      "idle": {
+        "taskMs": 57.57400000000001,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": false,
+      "extra": "&lightFX=0",
+      "startup": {
+        "ms": 122.69999998807907,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 484690,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 20.099999964237213,
+          "assets": 96.89999997615814,
+          "firstDrawCpu": 11.699999988079071,
+          "ready": 122.69999998807907
+        },
+        "assets": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 1230.1000000238419,
+          "actorCache": 6,
+          "occlusionRows": 15,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 13729
+        },
+        "pixiStaticBytes": 2727910
+      },
+      "actors": 6,
+      "scale": 106.4,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 57.6,
+        "p50": 16.69999999999999,
+        "p95": 16.800000000000068,
+        "p99": 66.59999999999991,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999955,
+        "p99": 16.799999999999955,
+        "samples": 54
+      },
+      "move": {
+        "fps": 55.860142753698135,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 83.30000000000018,
+        "samples": 54
+      },
+      "heapBytes": 5023092,
+      "nodes": 196,
+      "idle": {
+        "taskMs": 8.121999999999963,
+        "draws": 0
+      }
+    },
+    {
+      "engine": "pixi",
+      "scene": "iceCave",
+      "dense": false,
+      "emulated": false,
+      "extra": "&renderTexture=1",
+      "startup": {
+        "ms": 119.5,
+        "jsBytes": 472208,
+        "imageBytes": 0,
+        "totalBytes": 484690,
+        "backend": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 30.5,
+          "assets": 105.70000004768372,
+          "firstDrawCpu": 1.2999999523162842,
+          "ready": 119.5
+        },
+        "assets": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 1230.1000000238419,
+          "actorCache": 6,
+          "occlusionRows": 15,
+          "captureScale": 54,
+          "bakedTerrain": true,
+          "staticOverlayPixels": 13729
+        },
+        "pixiStaticBytes": 2727910
+      },
+      "actors": 6,
+      "scale": 106.4,
+      "pair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 57.6046083686695,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "p99": 66.69999999999993,
+        "samples": 72
+      },
+      "zoom": {
+        "fps": 60.00666740748973,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "samples": 54
+      },
+      "move": {
+        "fps": 56.8421052631579,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 66.59999999999991,
+        "samples": 54
+      },
+      "heapBytes": 5473424,
+      "nodes": 198,
+      "idle": {
+        "taskMs": 7.949999999999957,
+        "draws": 0
+      }
+    }
+  ],
+  "demos": {
+    "dark-tavern-torch": {
+      "moving": 3,
+      "lights": [
+        true,
+        true,
+        false
+      ],
+      "positions": [
+        {
+          "id": 30,
+          "x": 11,
+          "y": 6.270760000042915,
+          "depth": 7,
+          "wet": false
+        },
+        {
+          "id": 31,
+          "x": 5,
+          "y": 7.5587600000429145,
+          "depth": 8,
+          "wet": false
+        },
+        {
+          "id": 32,
+          "x": 8,
+          "y": 7.846760000042915,
+          "depth": 8,
+          "wet": false
+        },
+        {
+          "id": 33,
+          "x": 6,
+          "y": 6,
+          "depth": -1,
+          "wet": false
+        },
+        {
+          "id": 34,
+          "x": 9,
+          "y": 4,
+          "depth": -1,
+          "wet": false
+        },
+        {
+          "id": 35,
+          "x": 8,
+          "y": 3,
+          "depth": -1,
+          "wet": false
+        }
+      ]
+    },
+    "illustrated-combat": {
+      "fire": {
+        "total": 1,
+        "empty": 1
+      },
+      "shock": {
+        "total": 1,
+        "empty": 1
+      },
+      "slash": {
+        "total": 1,
+        "empty": 0
+      },
+      "area": {
+        "total": 21,
+        "empty": 18
+      }
+    },
+    "depth-and-water": {
+      "bridge": {
+        "id": 12,
+        "x": 7,
+        "y": 5,
+        "depth": 5,
+        "wet": false
+      },
+      "water": {
+        "id": 12,
+        "x": 7,
+        "y": 4,
+        "depth": 4,
+        "wet": true
+      },
+      "visualProbe": true
+    }
+  },
+  "errors": []
+}

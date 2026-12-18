@@ -1,0 +1,461 @@
+[
+  {
+    "ready": 3174.100000023842,
+    "res": [
+      {
+        "path": "/assets/experiment-BtbFTBOA.js",
+        "bytes": 581371,
+        "end": 43.19999998807907
+      },
+      {
+        "path": "/assets/cave-DSkARk9h.js",
+        "bytes": 4712600,
+        "end": 168.80000001192093
+      },
+      {
+        "path": "/assets/creatures-BTr1DrHl.js",
+        "bytes": 1404881,
+        "end": 82.69999998807907
+      },
+      {
+        "path": "/assets/experiment-BWHAw9vE.css",
+        "bytes": 1788,
+        "end": 34.5
+      },
+      {
+        "path": "/environment/snow.png",
+        "bytes": 7060,
+        "end": 2599.600000023842
+      },
+      {
+        "path": "/environment/bedrock.png",
+        "bytes": 11767,
+        "end": 2599.600000023842
+      },
+      {
+        "path": "/environment/stone.png",
+        "bytes": 10574,
+        "end": 2599.600000023842
+      },
+      {
+        "path": "/environment/grotto.png",
+        "bytes": 10509,
+        "end": 2600.5
+      },
+      {
+        "path": "/environment/ledge.png",
+        "bytes": 5043,
+        "end": 2600.5
+      },
+      {
+        "path": "/environment/glacier.png",
+        "bytes": 9738,
+        "end": 2600.600000023842
+      },
+      {
+        "path": "/environment/serac.png",
+        "bytes": 7995,
+        "end": 2606
+      },
+      {
+        "path": "/environment/amethyst.png",
+        "bytes": 4440,
+        "end": 2605.900000035763
+      },
+      {
+        "path": "/environment/crystal.png",
+        "bytes": 5761,
+        "end": 2606.100000023842
+      },
+      {
+        "path": "/environment/scree.png",
+        "bytes": 5914,
+        "end": 2606.100000023842
+      },
+      {
+        "path": "/environment/stalagmite.png",
+        "bytes": 4779,
+        "end": 2606.300000011921
+      },
+      {
+        "path": "/environment/slush.png",
+        "bytes": 3415,
+        "end": 2606
+      },
+      {
+        "path": "/environment/flotsam.png",
+        "bytes": 5950,
+        "end": 2609.300000011921
+      },
+      {
+        "path": "/environment/rubble.png",
+        "bytes": 1879,
+        "end": 2609.199999988079
+      },
+      {
+        "path": "/environment/cutIce.png",
+        "bytes": 5641,
+        "end": 2609.400000035763
+      },
+      {
+        "path": "/environment/iceEdge.png",
+        "bytes": 5958,
+        "end": 2609.400000035763
+      },
+      {
+        "path": "/environment/tarn.png",
+        "bytes": 10479,
+        "end": 2609.5
+      },
+      {
+        "path": "/assets/impacts-CReX1K33.png",
+        "bytes": 11433,
+        "end": 2612.400000035763
+      }
+    ],
+    "metrics": {
+      "Timestamp": 380461.886448,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": 4,
+      "Frames": 4,
+      "JSEventListeners": 100,
+      "LayoutObjects": 71,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": 286,
+      "Resources": 22,
+      "ContextLifecycleStateObservers": 5,
+      "V8PerContextDatas": 4,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": 4,
+      "AdSubframes": 0,
+      "DetachedScriptStates": 2,
+      "ArrayBufferContents": 32214,
+      "LayoutCount": 4,
+      "RecalcStyleCount": 6,
+      "LayoutDuration": 0.066985,
+      "RecalcStyleDuration": 0.020379,
+      "DevToolsCommandDuration": 0.040084,
+      "ScriptDuration": 2.874779,
+      "V8CompileDuration": 0,
+      "TaskDuration": 3.11178,
+      "TaskOtherDuration": 0.109553,
+      "ThreadTime": 0.687674,
+      "ProcessTime": 4.473751,
+      "JSHeapUsedSize": 34951848,
+      "JSHeapTotalSize": 69926912,
+      "FirstMeaningfulPaint": 0,
+      "DomContentLoaded": 380461.318019,
+      "NavigationStart": 380458.706643
+    }
+  },
+  {
+    "ready": 2894.800000011921,
+    "res": [
+      {
+        "path": "/assets/experiment-BtbFTBOA.js",
+        "bytes": 581371,
+        "end": 35.5
+      },
+      {
+        "path": "/assets/cave-DSkARk9h.js",
+        "bytes": 4712600,
+        "end": 161.19999998807907
+      },
+      {
+        "path": "/assets/creatures-BTr1DrHl.js",
+        "bytes": 1404881,
+        "end": 74.5
+      },
+      {
+        "path": "/assets/experiment-BWHAw9vE.css",
+        "bytes": 1788,
+        "end": 25.80000001192093
+      },
+      {
+        "path": "/environment/snow.png",
+        "bytes": 7060,
+        "end": 2595.600000023842
+      },
+      {
+        "path": "/environment/bedrock.png",
+        "bytes": 11767,
+        "end": 2595.800000011921
+      },
+      {
+        "path": "/environment/stone.png",
+        "bytes": 10574,
+        "end": 2595.800000011921
+      },
+      {
+        "path": "/environment/grotto.png",
+        "bytes": 10509,
+        "end": 2598
+      },
+      {
+        "path": "/environment/ledge.png",
+        "bytes": 5043,
+        "end": 2598.699999988079
+      },
+      {
+        "path": "/environment/glacier.png",
+        "bytes": 9738,
+        "end": 2598.800000011921
+      },
+      {
+        "path": "/environment/serac.png",
+        "bytes": 7995,
+        "end": 2599.699999988079
+      },
+      {
+        "path": "/environment/amethyst.png",
+        "bytes": 4440,
+        "end": 2600.800000011921
+      },
+      {
+        "path": "/environment/crystal.png",
+        "bytes": 5761,
+        "end": 2603.199999988079
+      },
+      {
+        "path": "/environment/scree.png",
+        "bytes": 5914,
+        "end": 2600.899999976158
+      },
+      {
+        "path": "/environment/stalagmite.png",
+        "bytes": 4779,
+        "end": 2603.399999976158
+      },
+      {
+        "path": "/environment/slush.png",
+        "bytes": 3415,
+        "end": 2604.5
+      },
+      {
+        "path": "/environment/flotsam.png",
+        "bytes": 5950,
+        "end": 2607.600000023842
+      },
+      {
+        "path": "/environment/rubble.png",
+        "bytes": 1879,
+        "end": 2607.600000023842
+      },
+      {
+        "path": "/environment/cutIce.png",
+        "bytes": 5641,
+        "end": 2607.899999976158
+      },
+      {
+        "path": "/environment/iceEdge.png",
+        "bytes": 5958,
+        "end": 2607.899999976158
+      },
+      {
+        "path": "/environment/tarn.png",
+        "bytes": 10479,
+        "end": 2608.100000023842
+      },
+      {
+        "path": "/assets/impacts-CReX1K33.png",
+        "bytes": 11433,
+        "end": 2613.100000023842
+      }
+    ],
+    "metrics": {
+      "Timestamp": 380464.8393,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": 4,
+      "Frames": 4,
+      "JSEventListeners": 100,
+      "LayoutObjects": 71,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": 286,
+      "Resources": 22,
+      "ContextLifecycleStateObservers": 5,
+      "V8PerContextDatas": 4,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": 4,
+      "AdSubframes": 0,
+      "DetachedScriptStates": 2,
+      "ArrayBufferContents": 32214,
+      "LayoutCount": 4,
+      "RecalcStyleCount": 6,
+      "LayoutDuration": 0.06359,
+      "RecalcStyleDuration": 0.019105,
+      "DevToolsCommandDuration": 0.038071,
+      "ScriptDuration": 2.606118,
+      "V8CompileDuration": 0,
+      "TaskDuration": 2.818619,
+      "TaskOtherDuration": 0.091735,
+      "ThreadTime": 0.668719,
+      "ProcessTime": 4.219818,
+      "JSHeapUsedSize": 45944412,
+      "JSHeapTotalSize": 68747264,
+      "FirstMeaningfulPaint": 0,
+      "DomContentLoaded": 380464.549971,
+      "NavigationStart": 380461.93842
+    }
+  },
+  {
+    "ready": 3032,
+    "res": [
+      {
+        "path": "/assets/experiment-BtbFTBOA.js",
+        "bytes": 581371,
+        "end": 35.80000001192093
+      },
+      {
+        "path": "/assets/cave-DSkARk9h.js",
+        "bytes": 4712600,
+        "end": 162.19999998807907
+      },
+      {
+        "path": "/assets/creatures-BTr1DrHl.js",
+        "bytes": 1404881,
+        "end": 74.59999996423721
+      },
+      {
+        "path": "/assets/experiment-BWHAw9vE.css",
+        "bytes": 1788,
+        "end": 26.899999976158142
+      },
+      {
+        "path": "/environment/snow.png",
+        "bytes": 7060,
+        "end": 2725.5
+      },
+      {
+        "path": "/environment/bedrock.png",
+        "bytes": 11767,
+        "end": 2725.599999964237
+      },
+      {
+        "path": "/environment/stone.png",
+        "bytes": 10574,
+        "end": 2726.099999964237
+      },
+      {
+        "path": "/environment/grotto.png",
+        "bytes": 10509,
+        "end": 2726.099999964237
+      },
+      {
+        "path": "/environment/ledge.png",
+        "bytes": 5043,
+        "end": 2726.899999976158
+      },
+      {
+        "path": "/environment/glacier.png",
+        "bytes": 9738,
+        "end": 2727
+      },
+      {
+        "path": "/environment/serac.png",
+        "bytes": 7995,
+        "end": 2729.599999964237
+      },
+      {
+        "path": "/environment/amethyst.png",
+        "bytes": 4440,
+        "end": 2729.899999976158
+      },
+      {
+        "path": "/environment/crystal.png",
+        "bytes": 5761,
+        "end": 2730
+      },
+      {
+        "path": "/environment/scree.png",
+        "bytes": 5914,
+        "end": 2730.300000011921
+      },
+      {
+        "path": "/environment/stalagmite.png",
+        "bytes": 4779,
+        "end": 2730.300000011921
+      },
+      {
+        "path": "/environment/slush.png",
+        "bytes": 3415,
+        "end": 2730.099999964237
+      },
+      {
+        "path": "/environment/flotsam.png",
+        "bytes": 5950,
+        "end": 2733.300000011921
+      },
+      {
+        "path": "/environment/rubble.png",
+        "bytes": 1879,
+        "end": 2733.199999988079
+      },
+      {
+        "path": "/environment/cutIce.png",
+        "bytes": 5641,
+        "end": 2733.300000011921
+      },
+      {
+        "path": "/environment/iceEdge.png",
+        "bytes": 5958,
+        "end": 2733.300000011921
+      },
+      {
+        "path": "/environment/tarn.png",
+        "bytes": 10479,
+        "end": 2733.399999976158
+      },
+      {
+        "path": "/assets/impacts-CReX1K33.png",
+        "bytes": 11433,
+        "end": 2740.5
+      }
+    ],
+    "metrics": {
+      "Timestamp": 380467.928929,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": 4,
+      "Frames": 4,
+      "JSEventListeners": 100,
+      "LayoutObjects": 71,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": 286,
+      "Resources": 22,
+      "ContextLifecycleStateObservers": 5,
+      "V8PerContextDatas": 4,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": 4,
+      "AdSubframes": 0,
+      "DetachedScriptStates": 2,
+      "ArrayBufferContents": 32214,
+      "LayoutCount": 4,
+      "RecalcStyleCount": 6,
+      "LayoutDuration": 0.064419,
+      "RecalcStyleDuration": 0.019211,
+      "DevToolsCommandDuration": 0.040124,
+      "ScriptDuration": 2.74116,
+      "V8CompileDuration": 0,
+      "TaskDuration": 2.956335,
+      "TaskOtherDuration": 0.091421,
+      "ThreadTime": 0.7146,
+      "ProcessTime": 4.394339,
+      "JSHeapUsedSize": 43756224,
+      "JSHeapTotalSize": 69754880,
+      "FirstMeaningfulPaint": 0,
+      "DomContentLoaded": 380467.630604,
+      "NavigationStart": 380464.891226
+    }
+  }
+]

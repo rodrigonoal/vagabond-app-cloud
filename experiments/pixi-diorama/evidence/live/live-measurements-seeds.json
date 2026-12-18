@@ -1,0 +1,153 @@
+{
+  "browser": "159.0.8154.6",
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7088)",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "errors": [],
+  "evidence": {
+    "seeds": [
+      {
+        "seed": 7,
+        "columns": 18,
+        "rows": 14,
+        "placed": 41,
+        "mode": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 1,
+          "layoutHits": 0,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 7,
+          "gels": 0,
+          "uploaded": 11,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 1,
+          "pixels": 358620,
+          "textureMemory": {
+            "actorTextures": 11,
+            "actorBytes": 916368,
+            "atlasBytes": 0,
+            "targetBytes": 1434480
+          }
+        }
+      },
+      {
+        "seed": 19,
+        "columns": 17,
+        "rows": 11,
+        "placed": 38,
+        "mode": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 1,
+          "layoutHits": 0,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 7,
+          "gels": 0,
+          "uploaded": 11,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 1,
+          "pixels": 358620,
+          "textureMemory": {
+            "actorTextures": 11,
+            "actorBytes": 916368,
+            "atlasBytes": 0,
+            "targetBytes": 1434480
+          }
+        }
+      },
+      {
+        "seed": 49,
+        "columns": 16,
+        "rows": 12,
+        "placed": 41,
+        "mode": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 1,
+          "layoutHits": 0,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 7,
+          "gels": 0,
+          "uploaded": 11,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 1,
+          "pixels": 358620,
+          "textureMemory": {
+            "actorTextures": 11,
+            "actorBytes": 916368,
+            "atlasBytes": 0,
+            "targetBytes": 1434480
+          }
+        }
+      },
+      {
+        "seed": 81,
+        "columns": 16,
+        "rows": 14,
+        "placed": 46,
+        "mode": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 1,
+          "layoutHits": 0,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 7,
+          "gels": 0,
+          "uploaded": 11,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 1,
+          "pixels": 358620,
+          "textureMemory": {
+            "actorTextures": 11,
+            "actorBytes": 916368,
+            "atlasBytes": 0,
+            "targetBytes": 1434480
+          }
+        }
+      },
+      {
+        "seed": 106,
+        "columns": 18,
+        "rows": 12,
+        "placed": 43,
+        "mode": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 1,
+          "layoutHits": 0,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 7,
+          "gels": 0,
+          "uploaded": 11,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 1,
+          "pixels": 358620,
+          "textureMemory": {
+            "actorTextures": 11,
+            "actorBytes": 916368,
+            "atlasBytes": 0,
+            "targetBytes": 1434480
+          }
+        }
+      }
+    ]
+  }
+}

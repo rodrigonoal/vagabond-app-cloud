@@ -1,0 +1,67 @@
+{
+  "browser": "159.0.8154.6",
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7088)",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "errors": [],
+  "evidence": {
+    "interactions": {
+      "participantAddMs": 928.4997000000003,
+      "participantRemoveMs": 789.695499999998,
+      "furnitureAddMs": 486.81470000000263,
+      "furnitureMoveMs": 345.6298999999999,
+      "furnitureRemoveMs": 997.8395000000019,
+      "equipmentMs": 508.5421000000024,
+      "foreground": [
+        "table"
+      ],
+      "point": {
+        "x": 14,
+        "y": 8
+      },
+      "attached": [
+        40,
+        41
+      ],
+      "guide": {
+        "target": 37,
+        "occupied": 6,
+        "empty": 3
+      },
+      "cameraCell": {
+        "before": 77.16286919831224,
+        "after": 96.94444444444444
+      },
+      "message": {
+        "scenes": 9,
+        "patches": 21,
+        "impacts": 1,
+        "leaked": false
+      },
+      "gpu": {
+        "mode": "pixi",
+        "status": "WebGL",
+        "layoutsBuilt": 4,
+        "layoutHits": 23,
+        "cameraPreviews": 0,
+        "cameraCommits": 0,
+        "actors": 44,
+        "gels": 2,
+        "uploaded": 53,
+        "actorHits": 100,
+        "effects": 18,
+        "cels": 25,
+        "submissions": 32,
+        "pixels": 3008432,
+        "textureMemory": {
+          "actorTextures": 9,
+          "actorBytes": 824208,
+          "atlasBytes": 3649536,
+          "targetBytes": 92160
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2709 @@
+{
+  "browser": "159.0.8154.6",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "gpu": {
+    "devices": [
+      {
+        "vendorId": 32902,
+        "deviceId": 39520,
+        "subSysId": 355733541,
+        "revision": 1,
+        "vendorString": "",
+        "deviceString": "Intel(R) UHD Graphics",
+        "driverVendor": "Intel",
+        "driverVersion": "32.0.101.7088"
+      },
+      {
+        "vendorId": 4318,
+        "deviceId": 9504,
+        "subSysId": 356978725,
+        "revision": 161,
+        "vendorString": "",
+        "deviceString": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "driverVendor": "NVIDIA",
+        "driverVersion": "32.0.16.1692"
+      },
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "",
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVendor": "Microsoft",
+        "driverVersion": "10.0.26100.10248"
+      }
+    ],
+    "auxAttributes": {
+      "amdSwitchable": false,
+      "bgra8OverlaySupport": "SCALING",
+      "canSupportThreadedTextureMailbox": false,
+      "directComposition": true,
+      "directMLFeatureLevel": "Not supported",
+      "directRenderingVersion": "",
+      "displayType": "ANGLE_D3D11",
+      "dx11FeatureLevel": "Not supported",
+      "dx12FeatureLevel": "Not supported",
+      "glExtensions": "GL_AMD_performance_monitor GL_ANGLE_base_vertex_base_instance_shader_builtin GL_ANGLE_blob_cache GL_ANGLE_client_arrays GL_ANGLE_clip_cull_distance GL_ANGLE_copy_texture_3d GL_ANGLE_depth_texture GL_ANGLE_framebuffer_blit GL_ANGLE_framebuffer_multisample GL_ANGLE_get_serialized_context_string GL_ANGLE_get_tex_level_parameter GL_ANGLE_instanced_arrays GL_ANGLE_memory_size GL_ANGLE_multiview_multisample GL_ANGLE_pack_reverse_row_order GL_ANGLE_polygon_mode GL_ANGLE_program_binary_readiness_query GL_ANGLE_program_cache_control GL_ANGLE_provoking_vertex GL_ANGLE_renderability_validation GL_ANGLE_request_extension GL_ANGLE_robust_client_memory GL_ANGLE_shader_pixel_local_storage GL_ANGLE_shader_pixel_local_storage_coherent GL_ANGLE_stencil_texturing GL_ANGLE_texture_compression_dxt3 GL_ANGLE_texture_compression_dxt5 GL_ANGLE_texture_multisample GL_ANGLE_texture_usage GL_ANGLE_translated_shader_source GL_APPLE_clip_distance GL_ARM_rgba8 GL_CHROMIUM_bind_generates_resource GL_CHROMIUM_bind_uniform_location GL_CHROMIUM_copy_compressed_texture GL_CHROMIUM_copy_texture GL_CHROMIUM_lose_context GL_EXT_EGL_image_external_wrap_modes GL_EXT_base_instance GL_EXT_blend_func_extended GL_EXT_blend_minmax GL_EXT_clip_control GL_EXT_clip_cull_distance GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_conservative_depth GL_EXT_debug_label GL_EXT_debug_marker GL_EXT_depth_clamp GL_EXT_discard_framebuffer GL_EXT_disjoint_timer_query GL_EXT_draw_buffers GL_EXT_draw_buffers_indexed GL_EXT_draw_elements_base_vertex GL_EXT_float_blend GL_EXT_frag_depth GL_EXT_instanced_arrays GL_EXT_map_buffer_range GL_EXT_occlusion_query_boolean GL_EXT_polygon_offset_clamp GL_EXT_read_format_bgra GL_EXT_render_snorm GL_EXT_robustness GL_EXT_sRGB GL_EXT_shader_texture_lod GL_EXT_texture_border_clamp GL_EXT_texture_compression_bptc GL_EXT_texture_compression_dxt1 GL_EXT_texture_compression_rgtc GL_EXT_texture_compression_s3tc_srgb GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_texture_mirror_clamp_to_edge GL_EXT_texture_norm16 GL_EXT_texture_rg GL_EXT_texture_storage GL_EXT_texture_type_2_10_10_10_REV GL_EXT_unpack_subimage GL_KHR_debug GL_KHR_parallel_shader_compile GL_KHR_robustness GL_NV_EGL_stream_consumer_external GL_NV_fence GL_NV_framebuffer_blit GL_NV_pack_subimage GL_NV_pixel_buffer_object GL_NV_shader_noperspective_interpolation GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_EGL_image_external_essl3 GL_OES_depth24 GL_OES_depth32 GL_OES_draw_buffers_indexed GL_OES_draw_elements_base_vertex GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_get_program_binary GL_OES_mapbuffer GL_OES_packed_depth_stencil GL_OES_required_internalformat GL_OES_rgb8_rgba8 GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_OES_standard_derivatives GL_OES_surfaceless_context GL_OES_texture_border_clamp GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_texture_npot GL_OES_texture_stencil8 GL_OES_texture_storage_multisample_2d_array GL_OES_vertex_array_object GL_OVR_multiview GL_OVR_multiview2 ",
+      "glImplementationParts": "(gl=egl-angle,angle=d3d11)",
+      "glRenderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7088)",
+      "glResetNotificationStrategy": 33362,
+      "glVendor": "Google Inc. (Intel)",
+      "glVersion": "OpenGL ES 3.0 (ANGLE 2.1.29394 git hash: 29d18232e803)",
+      "glWsExtensions": "EGL_EXT_create_context_robustness EGL_ANGLE_d3d_share_handle_client_buffer EGL_ANGLE_d3d_texture_client_buffer EGL_ANGLE_surface_d3d_texture_2d_share_handle EGL_ANGLE_query_surface_pointer EGL_ANGLE_window_fixed_size EGL_ANGLE_keyed_mutex EGL_ANGLE_surface_orientation EGL_ANGLE_direct_composition EGL_NV_post_sub_buffer EGL_KHR_create_context EGL_KHR_image EGL_KHR_image_base EGL_KHR_gl_texture_2D_image EGL_KHR_gl_texture_cubemap_image EGL_KHR_gl_renderbuffer_image EGL_KHR_get_all_proc_addresses EGL_KHR_stream EGL_KHR_stream_consumer_gltexture EGL_NV_stream_consumer_gltexture_yuv EGL_ANGLE_stream_producer_d3d_texture EGL_ANGLE_create_context_webgl_compatibility EGL_CHROMIUM_create_context_bind_generates_resource EGL_CHROMIUM_sync_control EGL_EXT_pixel_format_float EGL_KHR_surfaceless_context EGL_ANGLE_display_texture_share_group EGL_ANGLE_display_semaphore_share_group EGL_ANGLE_create_context_client_arrays EGL_ANGLE_program_cache_control EGL_ANGLE_robust_resource_initialization EGL_ANGLE_create_context_extensions_enabled EGL_ANDROID_blob_cache EGL_ANDROID_recordable EGL_ANGLE_image_d3d11_texture EGL_ANGLE_create_context_backwards_compatible EGL_KHR_no_config_context EGL_KHR_create_context_no_error EGL_KHR_reusable_sync EGL_ANGLE_memory_usage_report EGL_ANGLE_query_renderer_strings ",
+      "glWsVendor": "Google Inc. (Intel)",
+      "glWsVersion": "1.5 (ANGLE 2.1.29394 git hash: 29d18232e803)",
+      "inProcessGpu": false,
+      "initializationTime": 0.096657,
+      "isAsan": false,
+      "isClangCoverage": false,
+      "jpegDecodeAcceleratorSupported": false,
+      "nv12OverlaySupport": "SCALING",
+      "optimus": false,
+      "p010OverlaySupport": "SOFTWARE",
+      "passthroughCmdDecoder": true,
+      "pixelShaderVersion": "5.0",
+      "processCrashCount": 0,
+      "rgb10a2OverlaySupport": "SOFTWARE",
+      "sandboxed": false,
+      "skiaBackendType": "GaneshGL",
+      "subpixelFontRendering": true,
+      "supportsD3dSharedImages": false,
+      "supportsDirectML": false,
+      "supportsDx12": false,
+      "supportsOverlays": true,
+      "supportsVulkan": false,
+      "targetCpuBits": 64,
+      "vertexShaderVersion": "5.0",
+      "visibilityCallbackCallCount": 0,
+      "vulkanVersion": "Not supported",
+      "yuy2OverlaySupport": "SCALING"
+    },
+    "featureStatus": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "disabled_off",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "enabled",
+      "webnn": "disabled_off"
+    },
+    "driverBugWorkarounds": [
+      "d3d12_encode_packed_format_dpb_sizing",
+      "disable_d3d12_h264_encoder_non_reference_frames",
+      "disable_direct_composition_sw_video_overlays",
+      "disable_vp9_hmft_temporal_encoding",
+      "disable_vp_auto_hdr",
+      "enable_webgl_timer_query_extensions",
+      "exit_on_context_lost",
+      "force_dcomp_triple_buffer_video_swap_chain",
+      "max_msaa_sample_count_4",
+      "msaa_is_slow",
+      "no_downscaled_overlay_promotion",
+      "supports_two_yuv_hardware_overlays",
+      "disabled_extension_GL_KHR_blend_equation_advanced",
+      "disabled_extension_GL_KHR_blend_equation_advanced_coherent"
+    ],
+    "videoDecoding": [],
+    "videoEncoding": []
+  },
+  "cases": [
+    {
+      "name": "current iceCave",
+      "startup": {
+        "ms": 932.3000000119209,
+        "js": 6501474,
+        "images": 376917,
+        "webgl": null,
+        "assetAudit": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 932.3000000119209
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 108,
+      "movePair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 57.59999999999999,
+        "p50": 16.700000000000045,
+        "p95": 16.799999999999955,
+        "p99": 50,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 33.405505722239404,
+        "p50": 33.30000000000018,
+        "p95": 50,
+        "p99": 50,
+        "frames": 54
+      },
+      "move": {
+        "fps": 44.38599375308237,
+        "p50": 16.699999999999818,
+        "p95": 66.60000000000036,
+        "p99": 216.5999999999999,
+        "frames": 54
+      },
+      "heapBytes": 33270420,
+      "nodes": 3339,
+      "idle": {
+        "seconds": 1.4151849999907427,
+        "taskMs": 1.7770000000001396
+      }
+    },
+    {
+      "name": "B iceCave",
+      "startup": {
+        "ms": 283,
+        "js": 631641,
+        "images": 188914,
+        "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 41.59999996423721,
+          "sceneData": 75.30000001192093,
+          "geometry": 120,
+          "atlas": 127.59999996423721,
+          "actors": 129.5,
+          "terrainArt": 144.89999997615814,
+          "firstDrawCpu": 124.19999998807907,
+          "ready": 283
+        },
+        "assetAudit": {
+          "geometryMs": 44.5,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/stone.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 69.5,
+          "decorativeSources": 0
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 108,
+      "movePair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 44.53791908944699,
+        "p50": 16.69999999999999,
+        "p95": 16.800000000000068,
+        "p99": 266.70000000000005,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.800000000000182,
+        "frames": 54
+      },
+      "move": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.800000000000182,
+        "frames": 54
+      },
+      "heapBytes": 11178200,
+      "nodes": 222,
+      "idle": {
+        "seconds": 1.4128679999848828,
+        "taskMs": 0.6860000000000754,
+        "draws": 0
+      },
+      "renderer": {
+        "calls": 160,
+        "textures": 26
+      }
+    },
+    {
+      "name": "current tavern",
+      "startup": {
+        "ms": 916.3000000119209,
+        "js": 6501473,
+        "images": 329842,
+        "webgl": null,
+        "assetAudit": {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 6,
+          "ready": 916.3000000119209
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 121.5,
+      "movePair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 60.005000416701385,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999955,
+        "p99": 16.799999999999955,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 39.03708523096942,
+        "p50": 33.29999999999973,
+        "p95": 33.40000000000009,
+        "p99": 33.40000000000009,
+        "frames": 54
+      },
+      "move": {
+        "fps": 54.00540054005398,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000728,
+        "p99": 116.60000000000036,
+        "frames": 54
+      },
+      "heapBytes": 34112020,
+      "nodes": 2806,
+      "idle": {
+        "seconds": 1.4043470000033267,
+        "taskMs": 0.9909999999999641
+      }
+    },
+    {
+      "name": "B tavern",
+      "startup": {
+        "ms": 333.30000001192093,
+        "js": 631640,
+        "images": 156412,
+        "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 117.60000002384186,
+          "sceneData": 135.69999998807907,
+          "geometry": 189.5,
+          "atlas": 194.5,
+          "actors": 195.69999998807907,
+          "terrainArt": 213.30000001192093,
+          "firstDrawCpu": 113.80000001192093,
+          "ready": 333.30000001192093
+        },
+        "assetAudit": {
+          "geometryMs": 53.59999996423721,
+          "textureCount": 26,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/counter.png",
+            "http://127.0.0.1:5187/environment/bar-end.png",
+            "http://127.0.0.1:5187/environment/seat-back.png",
+            "http://127.0.0.1:5187/environment/cabinet.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/bookshelf.png",
+            "http://127.0.0.1:5187/environment/fireplace.png",
+            "http://127.0.0.1:5187/environment/table-end.png",
+            "http://127.0.0.1:5187/environment/chair.png",
+            "http://127.0.0.1:5187/environment/feast-end.png",
+            "http://127.0.0.1:5187/environment/table.png",
+            "http://127.0.0.1:5187/environment/seat-side.png",
+            "http://127.0.0.1:5187/environment/bench.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/oak-bay.png",
+            "http://127.0.0.1:5187/environment/oak-window.png",
+            "http://127.0.0.1:5187/environment/sconce.png",
+            "http://127.0.0.1:5187/environment/oak-sill.png",
+            "http://127.0.0.1:5187/environment/cutSouth.png",
+            "http://127.0.0.1:5187/environment/rug-teal.png",
+            "http://127.0.0.1:5187/environment/cobblestone.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/log.png"
+          ],
+          "readyMs": 77.39999997615814,
+          "decorativeSources": 6
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 121.50000000000003,
+      "movePair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 60.0050004167014,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999955,
+        "p99": 16.799999999999955,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999955,
+        "frames": 54
+      },
+      "move": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.800000000000182,
+        "frames": 54
+      },
+      "heapBytes": 12941664,
+      "nodes": 231,
+      "idle": {
+        "seconds": 1.4165869999560528,
+        "taskMs": 0.40599999999990644,
+        "draws": 0
+      },
+      "renderer": {
+        "calls": 152,
+        "textures": 34
+      }
+    },
+    {
+      "name": "current crossing",
+      "startup": {
+        "ms": 839.8000000119209,
+        "js": 6501475,
+        "images": 364974,
+        "webgl": null,
+        "assetAudit": {
+          "urls": 25,
+          "scenery": 6,
+          "participants": 6,
+          "ready": 839.8000000119209
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 138.85714285714286,
+      "movePair": [
+        {
+          "x": 10,
+          "y": 3
+        },
+        {
+          "x": 10,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 58.375222960921015,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 50,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 20.904304738309072,
+        "p50": 49.900000000000546,
+        "p95": 83.29999999999973,
+        "p99": 83.40000000000009,
+        "frames": 54
+      },
+      "move": {
+        "fps": 53.1130126881086,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000728,
+        "p99": 133.39999999999964,
+        "frames": 54
+      },
+      "heapBytes": 38652512,
+      "nodes": 1038,
+      "idle": {
+        "seconds": 1.415956000040751,
+        "taskMs": 0.28600000000000847
+      }
+    },
+    {
+      "name": "B crossing",
+      "startup": {
+        "ms": 231.5,
+        "js": 631642,
+        "images": 133541,
+        "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 34,
+          "sceneData": 53.5,
+          "geometry": 115.40000003576279,
+          "atlas": 120,
+          "actors": 122.40000003576279,
+          "terrainArt": 133.9000000357628,
+          "firstDrawCpu": 93,
+          "ready": 231.5
+        },
+        "assetAudit": {
+          "geometryMs": 61.80000001192093,
+          "textureCount": 10,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/grass.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/planks.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/reeds.png",
+            "http://127.0.0.1:5187/environment/boulder.png",
+            "http://127.0.0.1:5187/environment/oak.png",
+            "http://127.0.0.1:5187/environment/pine.png",
+            "http://127.0.0.1:5187/environment/bush.png",
+            "http://127.0.0.1:5187/environment/water.png"
+          ],
+          "readyMs": 80.30000001192093,
+          "decorativeSources": 0
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 138.85714285714286,
+      "movePair": [
+        {
+          "x": 10,
+          "y": 3
+        },
+        {
+          "x": 10,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 49.6551724137931,
+        "p50": 16.699999999999932,
+        "p95": 16.800000000000068,
+        "p99": 266.69999999999993,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 59.999999999999986,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.800000000000182,
+        "frames": 54
+      },
+      "move": {
+        "fps": 40,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 466.7000000000003,
+        "frames": 54
+      },
+      "heapBytes": 8511824,
+      "nodes": 193,
+      "idle": {
+        "seconds": 1.4013709999853745,
+        "taskMs": 0.49399999999999444,
+        "draws": 0
+      },
+      "renderer": {
+        "calls": 86,
+        "textures": 18
+      }
+    },
+    {
+      "name": "current sailingShip",
+      "startup": {
+        "ms": 865.3999999761581,
+        "js": 6501478,
+        "images": 413122,
+        "webgl": null,
+        "assetAudit": {
+          "urls": 31,
+          "scenery": 35,
+          "participants": 6,
+          "ready": 865.3999999761581
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 97.2,
+      "movePair": [
+        {
+          "x": 5,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 58.37995621503284,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999955,
+        "p99": 33.399999999999864,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 40.504050405040495,
+        "p50": 16.700000000000273,
+        "p95": 33.40000000000009,
+        "p99": 50,
+        "frames": 54
+      },
+      "move": {
+        "fps": 49.84768762115759,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 133.4000000000001,
+        "frames": 54
+      },
+      "heapBytes": 35346584,
+      "nodes": 3623,
+      "idle": {
+        "seconds": 1.4161980000208132,
+        "taskMs": 1.5220000000000233
+      }
+    },
+    {
+      "name": "B sailingShip",
+      "startup": {
+        "ms": 263.19999998807907,
+        "js": 631645,
+        "images": 218742,
+        "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 40.69999998807907,
+          "sceneData": 60.09999996423721,
+          "geometry": 108.69999998807907,
+          "atlas": 114.5,
+          "actors": 117.09999996423721,
+          "terrainArt": 137.29999995231628,
+          "firstDrawCpu": 121.5,
+          "ready": 263.19999998807907
+        },
+        "assetAudit": {
+          "geometryMs": 48.5,
+          "textureCount": 24,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/hull.png",
+            "http://127.0.0.1:5187/environment/gunwale.png",
+            "http://127.0.0.1:5187/environment/stern.png",
+            "http://127.0.0.1:5187/environment/stairs.png",
+            "http://127.0.0.1:5187/environment/mainmast.png",
+            "http://127.0.0.1:5187/environment/helm.png",
+            "http://127.0.0.1:5187/environment/foremast.png",
+            "http://127.0.0.1:5187/environment/prow.png",
+            "http://127.0.0.1:5187/environment/gangway.png",
+            "http://127.0.0.1:5187/environment/hatch.png",
+            "http://127.0.0.1:5187/environment/cargo.png",
+            "http://127.0.0.1:5187/environment/casks.png",
+            "http://127.0.0.1:5187/environment/coil.png",
+            "http://127.0.0.1:5187/environment/yardarm.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/sacks.png",
+            "http://127.0.0.1:5187/environment/reel.png",
+            "http://127.0.0.1:5187/environment/puddle.png",
+            "http://127.0.0.1:5187/environment/ropeway.png",
+            "http://127.0.0.1:5187/environment/skiff.png",
+            "http://127.0.0.1:5187/environment/chest.png",
+            "http://127.0.0.1:5187/environment/sea.png"
+          ],
+          "readyMs": 77.09999996423721,
+          "decorativeSources": 0
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 6,
+      "panScale": 97.2,
+      "movePair": [
+        {
+          "x": 5,
+          "y": 3
+        },
+        {
+          "x": 6,
+          "y": 3
+        }
+      ],
+      "pan": {
+        "fps": 47.47461426875907,
+        "p50": 16.699999999999932,
+        "p95": 16.80000000000001,
+        "p99": 200,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 60.00666740748973,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999727,
+        "frames": 54
+      },
+      "move": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.800000000000182,
+        "frames": 54
+      },
+      "heapBytes": 10696844,
+      "nodes": 229,
+      "idle": {
+        "seconds": 1.4145160000189207,
+        "taskMs": 0.6549999999999612,
+        "draws": 0
+      },
+      "renderer": {
+        "calls": 136,
+        "textures": 32
+      }
+    },
+    {
+      "name": "current tavern dense",
+      "startup": {
+        "ms": 970.4000000357628,
+        "js": 6501473,
+        "images": 329842,
+        "webgl": null,
+        "assetAudit": {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 30,
+          "ready": 970.4000000357628
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 30,
+      "panScale": 121.5,
+      "movePair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 52.6816419111729,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999955,
+        "p99": 100.09999999999991,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 26.777744718833688,
+        "p50": 33.30000000000018,
+        "p95": 50.09999999999991,
+        "p99": 50.100000000000364,
+        "frames": 54
+      },
+      "move": {
+        "fps": 49.09090909090909,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 150,
+        "frames": 54
+      },
+      "heapBytes": 38819308,
+      "nodes": 1401,
+      "idle": {
+        "seconds": 1.4150529999751598,
+        "taskMs": 2.2340000000000693
+      }
+    },
+    {
+      "name": "B tavern dense",
+      "startup": {
+        "ms": 274.10000002384186,
+        "js": 631640,
+        "images": 156412,
+        "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 33.30000001192093,
+          "sceneData": 51.60000002384186,
+          "geometry": 104.5,
+          "atlas": 109.40000003576279,
+          "actors": 113.70000004768372,
+          "terrainArt": 126.90000003576279,
+          "firstDrawCpu": 138.5,
+          "ready": 274.10000002384186
+        },
+        "assetAudit": {
+          "geometryMs": 52.69999998807907,
+          "textureCount": 26,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/counter.png",
+            "http://127.0.0.1:5187/environment/bar-end.png",
+            "http://127.0.0.1:5187/environment/seat-back.png",
+            "http://127.0.0.1:5187/environment/cabinet.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/bookshelf.png",
+            "http://127.0.0.1:5187/environment/fireplace.png",
+            "http://127.0.0.1:5187/environment/table-end.png",
+            "http://127.0.0.1:5187/environment/chair.png",
+            "http://127.0.0.1:5187/environment/feast-end.png",
+            "http://127.0.0.1:5187/environment/table.png",
+            "http://127.0.0.1:5187/environment/seat-side.png",
+            "http://127.0.0.1:5187/environment/bench.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/oak-bay.png",
+            "http://127.0.0.1:5187/environment/oak-window.png",
+            "http://127.0.0.1:5187/environment/sconce.png",
+            "http://127.0.0.1:5187/environment/oak-sill.png",
+            "http://127.0.0.1:5187/environment/cutSouth.png",
+            "http://127.0.0.1:5187/environment/rug-teal.png",
+            "http://127.0.0.1:5187/environment/cobblestone.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/log.png"
+          ],
+          "readyMs": 75.19999998807907,
+          "decorativeSources": 6
+        }
+      },
+      "cpuRate": 1,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "actors": 30,
+      "panScale": 121.50000000000003,
+      "movePair": [
+        {
+          "x": 5,
+          "y": 11
+        },
+        {
+          "x": 6,
+          "y": 11
+        }
+      ],
+      "pan": {
+        "fps": 47.47461426875906,
+        "p50": 16.699999999999932,
+        "p95": 16.799999999999955,
+        "p99": 333.30000000000007,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 46.96060527002348,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 266.6999999999998,
+        "frames": 54
+      },
+      "move": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.799999999999727,
+        "frames": 54
+      },
+      "heapBytes": 12278756,
+      "nodes": 231,
+      "idle": {
+        "seconds": 1.4036019999766722,
+        "taskMs": 0.6119999999999459,
+        "draws": 0
+      },
+      "renderer": {
+        "calls": 263,
+        "textures": 34
+      }
+    },
+    {
+      "name": "current ice cave mobile",
+      "startup": {
+        "ms": 3998.800000011921,
+        "js": 6501474,
+        "images": 376917,
+        "webgl": null,
+        "assetAudit": {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 3998.800000011921
+        }
+      },
+      "cpuRate": 4,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "actors": 6,
+      "panScale": 29.25,
+      "movePair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 60.005000416701385,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000728,
+        "p99": 16.800000000000182,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 12.090003358334263,
+        "p50": 83.30000000000018,
+        "p95": 116.69999999999982,
+        "p99": 116.70000000000073,
+        "frames": 54
+      },
+      "move": {
+        "fps": 23.649980291683097,
+        "p50": 16.700000000000728,
+        "p95": 83.39999999999964,
+        "p99": 416.60000000000036,
+        "frames": 54
+      },
+      "heapBytes": 34074064,
+      "nodes": 1833,
+      "idle": {
+        "seconds": 1.4116919999942183,
+        "taskMs": 1.7610000000001236
+      }
+    },
+    {
+      "name": "B ice cave mobile",
+      "startup": {
+        "ms": 802.6000000238419,
+        "js": 631641,
+        "images": 188914,
+        "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "phases": {
+          "module": 162.69999998807907,
+          "atlas": 226.60000002384186,
+          "sceneData": 276.19999998807907,
+          "geometry": 448,
+          "actors": 470.10000002384186,
+          "terrainArt": 501.10000002384186,
+          "firstDrawCpu": 288.10000002384186,
+          "ready": 802.6000000238419
+        },
+        "assetAudit": {
+          "geometryMs": 171.30000001192093,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/stone.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 224.60000002384186,
+          "decorativeSources": 0
+        }
+      },
+      "cpuRate": 4,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "actors": 6,
+      "panScale": 29.250000000000004,
+      "movePair": [
+        {
+          "x": 3,
+          "y": 4
+        },
+        {
+          "x": 4,
+          "y": 4
+        }
+      ],
+      "pan": {
+        "fps": 52.68549685350504,
+        "p50": 16.700000000000045,
+        "p95": 16.799999999999955,
+        "p99": 133.4000000000001,
+        "frames": 72
+      },
+      "zoom": {
+        "fps": 60.006667407489715,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "frames": 54
+      },
+      "move": {
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.800000000000182,
+        "frames": 54
+      },
+      "heapBytes": 15865412,
+      "nodes": 222,
+      "idle": {
+        "seconds": 1.4166310000000522,
+        "taskMs": 0.5809999999999427,
+        "draws": 0
+      },
+      "renderer": {
+        "calls": 166,
+        "textures": 26
+      }
+    }
+  ],
+  "parity": {
+    "iceCave dusk b": {
+      "same": true,
+      "scale": [
+        37.5,
+        37.5
+      ],
+      "assets": [
+        {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 2369.5
+        },
+        {
+          "geometryMs": 42.59999996423721,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/stone.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 739.1999999880791,
+          "decorativeSources": 0
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 43,
+      "actors": 6,
+      "props": 30,
+      "sources": [
+        {
+          "id": 19,
+          "source": "fixture"
+        },
+        {
+          "id": 39,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "tavern dusk b": {
+      "same": true,
+      "scale": [
+        41.8603515625,
+        41.86046511627907
+      ],
+      "assets": [
+        {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 6,
+          "ready": 2022.5
+        },
+        {
+          "geometryMs": 43.5,
+          "textureCount": 26,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/counter.png",
+            "http://127.0.0.1:5187/environment/bar-end.png",
+            "http://127.0.0.1:5187/environment/seat-back.png",
+            "http://127.0.0.1:5187/environment/cabinet.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/bookshelf.png",
+            "http://127.0.0.1:5187/environment/fireplace.png",
+            "http://127.0.0.1:5187/environment/table-end.png",
+            "http://127.0.0.1:5187/environment/chair.png",
+            "http://127.0.0.1:5187/environment/feast-end.png",
+            "http://127.0.0.1:5187/environment/table.png",
+            "http://127.0.0.1:5187/environment/seat-side.png",
+            "http://127.0.0.1:5187/environment/bench.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/oak-bay.png",
+            "http://127.0.0.1:5187/environment/oak-window.png",
+            "http://127.0.0.1:5187/environment/sconce.png",
+            "http://127.0.0.1:5187/environment/oak-sill.png",
+            "http://127.0.0.1:5187/environment/cutSouth.png",
+            "http://127.0.0.1:5187/environment/rug-teal.png",
+            "http://127.0.0.1:5187/environment/cobblestone.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/log.png"
+          ],
+          "readyMs": 250.80000001192093,
+          "decorativeSources": 6
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 35,
+      "actors": 6,
+      "props": 22,
+      "sources": [
+        {
+          "id": 14,
+          "source": "fixture"
+        },
+        {
+          "id": 31,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "crossing dusk b": {
+      "same": true,
+      "scale": [
+        47.36830357142857,
+        47.36842105263158
+      ],
+      "assets": [
+        {
+          "urls": 25,
+          "scenery": 6,
+          "participants": 6,
+          "ready": 1391.0999999642372
+        },
+        {
+          "geometryMs": 55.10000002384186,
+          "textureCount": 10,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/grass.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/planks.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/reeds.png",
+            "http://127.0.0.1:5187/environment/boulder.png",
+            "http://127.0.0.1:5187/environment/oak.png",
+            "http://127.0.0.1:5187/environment/pine.png",
+            "http://127.0.0.1:5187/environment/bush.png",
+            "http://127.0.0.1:5187/environment/water.png"
+          ],
+          "readyMs": 73.60000002384186,
+          "decorativeSources": 0
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 25,
+      "actors": 6,
+      "props": 6,
+      "sources": [
+        {
+          "id": 12,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "sailingShip dusk b": {
+      "same": true,
+      "scale": [
+        33.8,
+        33.8
+      ],
+      "assets": [
+        {
+          "urls": 31,
+          "scenery": 35,
+          "participants": 6,
+          "ready": 1240.5
+        },
+        {
+          "geometryMs": 41.09999996423721,
+          "textureCount": 24,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/hull.png",
+            "http://127.0.0.1:5187/environment/gunwale.png",
+            "http://127.0.0.1:5187/environment/stern.png",
+            "http://127.0.0.1:5187/environment/stairs.png",
+            "http://127.0.0.1:5187/environment/mainmast.png",
+            "http://127.0.0.1:5187/environment/helm.png",
+            "http://127.0.0.1:5187/environment/foremast.png",
+            "http://127.0.0.1:5187/environment/prow.png",
+            "http://127.0.0.1:5187/environment/gangway.png",
+            "http://127.0.0.1:5187/environment/hatch.png",
+            "http://127.0.0.1:5187/environment/cargo.png",
+            "http://127.0.0.1:5187/environment/casks.png",
+            "http://127.0.0.1:5187/environment/coil.png",
+            "http://127.0.0.1:5187/environment/yardarm.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/sacks.png",
+            "http://127.0.0.1:5187/environment/reel.png",
+            "http://127.0.0.1:5187/environment/puddle.png",
+            "http://127.0.0.1:5187/environment/ropeway.png",
+            "http://127.0.0.1:5187/environment/skiff.png",
+            "http://127.0.0.1:5187/environment/chest.png",
+            "http://127.0.0.1:5187/environment/sea.png"
+          ],
+          "readyMs": 230.5999999642372,
+          "decorativeSources": 0
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 54,
+      "actors": 6,
+      "props": 35,
+      "sources": [
+        {
+          "id": 50,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "iceCave day b": {
+      "same": true,
+      "scale": [
+        37.5,
+        37.5
+      ],
+      "assets": [
+        {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 918.6999999880791
+        },
+        {
+          "geometryMs": 41.19999998807907,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/stone.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 221.69999998807907,
+          "decorativeSources": 0
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 43,
+      "actors": 6,
+      "props": 30,
+      "sources": [
+        {
+          "id": 19,
+          "source": "fixture"
+        },
+        {
+          "id": 39,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "tavern day b": {
+      "same": true,
+      "scale": [
+        41.8603515625,
+        41.86046511627907
+      ],
+      "assets": [
+        {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 6,
+          "ready": 837.5999999642372
+        },
+        {
+          "geometryMs": 39.80000001192093,
+          "textureCount": 26,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/counter.png",
+            "http://127.0.0.1:5187/environment/bar-end.png",
+            "http://127.0.0.1:5187/environment/seat-back.png",
+            "http://127.0.0.1:5187/environment/cabinet.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/bookshelf.png",
+            "http://127.0.0.1:5187/environment/fireplace.png",
+            "http://127.0.0.1:5187/environment/table-end.png",
+            "http://127.0.0.1:5187/environment/chair.png",
+            "http://127.0.0.1:5187/environment/feast-end.png",
+            "http://127.0.0.1:5187/environment/table.png",
+            "http://127.0.0.1:5187/environment/seat-side.png",
+            "http://127.0.0.1:5187/environment/bench.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/oak-bay.png",
+            "http://127.0.0.1:5187/environment/oak-window.png",
+            "http://127.0.0.1:5187/environment/sconce.png",
+            "http://127.0.0.1:5187/environment/oak-sill.png",
+            "http://127.0.0.1:5187/environment/cutSouth.png",
+            "http://127.0.0.1:5187/environment/rug-teal.png",
+            "http://127.0.0.1:5187/environment/cobblestone.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/log.png"
+          ],
+          "readyMs": 217.5,
+          "decorativeSources": 6
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 35,
+      "actors": 6,
+      "props": 22,
+      "sources": [
+        {
+          "id": 14,
+          "source": "fixture"
+        },
+        {
+          "id": 31,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "iceCave dark b": {
+      "same": true,
+      "scale": [
+        37.5,
+        37.5
+      ],
+      "assets": [
+        {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 825.2000000476837
+        },
+        {
+          "geometryMs": 36.10000002384186,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/stone.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 198.30000001192093,
+          "decorativeSources": 0
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 43,
+      "actors": 6,
+      "props": 30,
+      "sources": [
+        {
+          "id": 19,
+          "source": "fixture"
+        },
+        {
+          "id": 39,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "tavern dark b": {
+      "same": true,
+      "scale": [
+        41.8603515625,
+        41.86046511627907
+      ],
+      "assets": [
+        {
+          "urls": 27,
+          "scenery": 22,
+          "participants": 6,
+          "ready": 919.0999999642372
+        },
+        {
+          "geometryMs": 48.10000002384186,
+          "textureCount": 26,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/wood.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/counter.png",
+            "http://127.0.0.1:5187/environment/bar-end.png",
+            "http://127.0.0.1:5187/environment/seat-back.png",
+            "http://127.0.0.1:5187/environment/cabinet.png",
+            "http://127.0.0.1:5187/environment/barrel.png",
+            "http://127.0.0.1:5187/environment/bookshelf.png",
+            "http://127.0.0.1:5187/environment/fireplace.png",
+            "http://127.0.0.1:5187/environment/table-end.png",
+            "http://127.0.0.1:5187/environment/chair.png",
+            "http://127.0.0.1:5187/environment/feast-end.png",
+            "http://127.0.0.1:5187/environment/table.png",
+            "http://127.0.0.1:5187/environment/seat-side.png",
+            "http://127.0.0.1:5187/environment/bench.png",
+            "http://127.0.0.1:5187/environment/crate.png",
+            "http://127.0.0.1:5187/environment/oak-side.png",
+            "http://127.0.0.1:5187/environment/oak-bay.png",
+            "http://127.0.0.1:5187/environment/oak-window.png",
+            "http://127.0.0.1:5187/environment/sconce.png",
+            "http://127.0.0.1:5187/environment/oak-sill.png",
+            "http://127.0.0.1:5187/environment/cutSouth.png",
+            "http://127.0.0.1:5187/environment/rug-teal.png",
+            "http://127.0.0.1:5187/environment/cobblestone.png",
+            "http://127.0.0.1:5187/environment/dirt.png",
+            "http://127.0.0.1:5187/environment/log.png"
+          ],
+          "readyMs": 129,
+          "decorativeSources": 5
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 35,
+      "actors": 6,
+      "props": 22,
+      "sources": [
+        {
+          "id": 14,
+          "source": "fixture"
+        },
+        {
+          "id": 31,
+          "source": "torch-basic"
+        }
+      ]
+    },
+    "iceCave dusk a": {
+      "same": true,
+      "scale": [
+        37.5,
+        37.5
+      ],
+      "assets": [
+        {
+          "urls": 27,
+          "scenery": 30,
+          "participants": 6,
+          "ready": 871.6999999880791
+        },
+        {
+          "geometryMs": 34.10000002384186,
+          "textureCount": 18,
+          "textureUrls": [
+            "http://127.0.0.1:5187/environment/snow.png",
+            "http://127.0.0.1:5187/environment/bedrock.png",
+            "http://127.0.0.1:5187/environment/ice.png",
+            "http://127.0.0.1:5187/environment/grotto.png",
+            "http://127.0.0.1:5187/environment/ledge.png",
+            "http://127.0.0.1:5187/environment/glacier.png",
+            "http://127.0.0.1:5187/environment/serac.png",
+            "http://127.0.0.1:5187/environment/amethyst.png",
+            "http://127.0.0.1:5187/environment/crystal.png",
+            "http://127.0.0.1:5187/environment/scree.png",
+            "http://127.0.0.1:5187/environment/stalagmite.png",
+            "http://127.0.0.1:5187/environment/slush.png",
+            "http://127.0.0.1:5187/environment/flotsam.png",
+            "http://127.0.0.1:5187/environment/rubble.png",
+            "http://127.0.0.1:5187/environment/cutIce.png",
+            "http://127.0.0.1:5187/environment/iceEdge.png",
+            "http://127.0.0.1:5187/environment/tarn.png",
+            "http://127.0.0.1:5187/environment/crag.png"
+          ],
+          "readyMs": 246.10000002384186,
+          "decorativeSources": 0
+        }
+      ],
+      "grid": [
+        false,
+        false
+      ],
+      "tokens": 43,
+      "actors": 6,
+      "props": 30,
+      "sources": [
+        {
+          "id": 19,
+          "source": "fixture"
+        },
+        {
+          "id": 39,
+          "source": "torch-basic"
+        }
+      ]
+    }
+  },
+  "profile": [
+    {
+      "ms": 816.3999999761581,
+      "js": 631641,
+      "images": 188914,
+      "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": {
+        "module": 171.60000002384186,
+        "atlas": 237.30000001192093,
+        "sceneData": 281.60000002384186,
+        "geometry": 474.89999997615814,
+        "actors": 497.5,
+        "terrainArt": 522.8000000119209,
+        "firstDrawCpu": 282.5999999642372,
+        "ready": 816.3999999761581
+      },
+      "assetAudit": {
+        "geometryMs": 192.69999998807907,
+        "textureCount": 18,
+        "textureUrls": [
+          "http://127.0.0.1:5187/environment/snow.png",
+          "http://127.0.0.1:5187/environment/bedrock.png",
+          "http://127.0.0.1:5187/environment/stone.png",
+          "http://127.0.0.1:5187/environment/grotto.png",
+          "http://127.0.0.1:5187/environment/ledge.png",
+          "http://127.0.0.1:5187/environment/glacier.png",
+          "http://127.0.0.1:5187/environment/serac.png",
+          "http://127.0.0.1:5187/environment/amethyst.png",
+          "http://127.0.0.1:5187/environment/crystal.png",
+          "http://127.0.0.1:5187/environment/scree.png",
+          "http://127.0.0.1:5187/environment/stalagmite.png",
+          "http://127.0.0.1:5187/environment/slush.png",
+          "http://127.0.0.1:5187/environment/flotsam.png",
+          "http://127.0.0.1:5187/environment/rubble.png",
+          "http://127.0.0.1:5187/environment/cutIce.png",
+          "http://127.0.0.1:5187/environment/iceEdge.png",
+          "http://127.0.0.1:5187/environment/tarn.png",
+          "http://127.0.0.1:5187/environment/crag.png"
+        ],
+        "readyMs": 240.80000001192093,
+        "decorativeSources": 0
+      }
+    },
+    {
+      "ms": 816.1999999880791,
+      "js": 631641,
+      "images": 188914,
+      "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": {
+        "module": 173.39999997615814,
+        "atlas": 238,
+        "sceneData": 286.89999997615814,
+        "geometry": 460.80000001192093,
+        "actors": 479.89999997615814,
+        "terrainArt": 511.39999997615814,
+        "firstDrawCpu": 292.5,
+        "ready": 816.1999999880791
+      },
+      "assetAudit": {
+        "geometryMs": 173,
+        "textureCount": 18,
+        "textureUrls": [
+          "http://127.0.0.1:5187/environment/snow.png",
+          "http://127.0.0.1:5187/environment/bedrock.png",
+          "http://127.0.0.1:5187/environment/stone.png",
+          "http://127.0.0.1:5187/environment/grotto.png",
+          "http://127.0.0.1:5187/environment/ledge.png",
+          "http://127.0.0.1:5187/environment/glacier.png",
+          "http://127.0.0.1:5187/environment/serac.png",
+          "http://127.0.0.1:5187/environment/amethyst.png",
+          "http://127.0.0.1:5187/environment/crystal.png",
+          "http://127.0.0.1:5187/environment/scree.png",
+          "http://127.0.0.1:5187/environment/stalagmite.png",
+          "http://127.0.0.1:5187/environment/slush.png",
+          "http://127.0.0.1:5187/environment/flotsam.png",
+          "http://127.0.0.1:5187/environment/rubble.png",
+          "http://127.0.0.1:5187/environment/cutIce.png",
+          "http://127.0.0.1:5187/environment/iceEdge.png",
+          "http://127.0.0.1:5187/environment/tarn.png",
+          "http://127.0.0.1:5187/environment/crag.png"
+        ],
+        "readyMs": 223.5999999642372,
+        "decorativeSources": 0
+      }
+    },
+    {
+      "ms": 1016.8999999761581,
+      "js": 631641,
+      "images": 188914,
+      "webgl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": {
+        "module": 155,
+        "atlas": 225.39999997615814,
+        "sceneData": 275.10000002384186,
+        "geometry": 470.69999998807907,
+        "actors": 493.10000002384186,
+        "terrainArt": 519.5,
+        "uploadWall": 42,
+        "shaderWarmupWall": 185.80000001192093,
+        "firstDrawCpu": 235.69999998807907,
+        "ready": 1016.8999999761581
+      },
+      "assetAudit": {
+        "geometryMs": 195.10000002384186,
+        "textureCount": 18,
+        "textureUrls": [
+          "http://127.0.0.1:5187/environment/snow.png",
+          "http://127.0.0.1:5187/environment/bedrock.png",
+          "http://127.0.0.1:5187/environment/stone.png",
+          "http://127.0.0.1:5187/environment/grotto.png",
+          "http://127.0.0.1:5187/environment/ledge.png",
+          "http://127.0.0.1:5187/environment/glacier.png",
+          "http://127.0.0.1:5187/environment/serac.png",
+          "http://127.0.0.1:5187/environment/amethyst.png",
+          "http://127.0.0.1:5187/environment/crystal.png",
+          "http://127.0.0.1:5187/environment/scree.png",
+          "http://127.0.0.1:5187/environment/stalagmite.png",
+          "http://127.0.0.1:5187/environment/slush.png",
+          "http://127.0.0.1:5187/environment/flotsam.png",
+          "http://127.0.0.1:5187/environment/rubble.png",
+          "http://127.0.0.1:5187/environment/cutIce.png",
+          "http://127.0.0.1:5187/environment/iceEdge.png",
+          "http://127.0.0.1:5187/environment/tarn.png",
+          "http://127.0.0.1:5187/environment/crag.png"
+        ],
+        "readyMs": 244.10000002384186,
+        "decorativeSources": 0
+      }
+    }
+  ],
+  "demos": {
+    "dark-tavern": {
+      "torchPositions": [
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 11,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 10.638086000017523,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 9.927635000017524,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 9.217037000017523,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 8.506586000017524,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 7.796135000017524,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 7.085684000017524,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 6.375086000017523,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 6.335364999982476,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 7.045815999982476,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 7.756266999982476,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 8.466717999982475,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 9.177168999982475,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 9.887619999982475,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 10.598070999982477,
+          "east": true
+        },
+        {
+          "id": 31,
+          "name": "Protagonist",
+          "role": "torch",
+          "x": 5,
+          "y": 0.009,
+          "z": 11,
+          "east": true
+        }
+      ],
+      "fireCell": [
+        8,
+        3
+      ]
+    },
+    "river-trail": {
+      "behindTree": true,
+      "actorPaths": [
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": -0.32099999999999995,
+            "z": 3,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.127796000052571,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": -0.32099999999999995,
+            "z": 2.980596000052571,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 6.582801999947429,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": -0.32099999999999995,
+            "z": 2.2699980000525715,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 10.62279800005257,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.268703999947428,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": -0.18375168001734854,
+            "z": 1.5840960000525715,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 10,
+            "y": 0.009,
+            "z": 5.063103999947428,
+            "east": false
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": 0.009,
+            "z": 0.8492430000525717,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 10,
+            "y": 0.009,
+            "z": 5.797956999947429,
+            "east": false
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": 0.009,
+            "z": 0.16319400005257112,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 10,
+            "y": 0.009,
+            "z": 5.515994000052571,
+            "east": false
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10.57180599994743,
+            "y": 0.009,
+            "z": 0,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 10.219005999947429,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 11.282256999947428,
+            "y": 0.009,
+            "z": 0,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 10.929456999947428,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 11.992707999947429,
+            "y": 0.009,
+            "z": 0,
+            "east": true
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 11.29684100005257,
+            "y": 0.009,
+            "z": 0,
+            "east": false
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10.586243000052571,
+            "y": 0.009,
+            "z": 0,
+            "east": false
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": 0.009,
+            "z": 0.1240609999474298,
+            "east": false
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": 0.009,
+            "z": 0.834658999947429,
+            "east": false
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": -0.17088629998265123,
+            "z": 1.545109999947428,
+            "east": false
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": -0.32099999999999995,
+            "z": 2.255560999947429,
+            "east": false
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ],
+        [
+          {
+            "id": 11,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 7.5,
+            "east": true
+          },
+          {
+            "id": 12,
+            "name": "Protagonist",
+            "role": "torch",
+            "x": 10,
+            "y": -0.32099999999999995,
+            "z": 2.966011999947428,
+            "east": false
+          },
+          {
+            "id": 13,
+            "name": "Protagonist",
+            "x": 11,
+            "y": 0.009,
+            "z": 5,
+            "east": true
+          },
+          {
+            "id": 14,
+            "name": "Opponent",
+            "x": 4,
+            "y": -0.32099999999999995,
+            "z": 4,
+            "east": false
+          },
+          {
+            "id": 15,
+            "name": "Opponent",
+            "x": 2,
+            "y": 0.009,
+            "z": 5,
+            "east": false
+          },
+          {
+            "id": 16,
+            "name": "Opponent",
+            "x": 1,
+            "y": 0.009,
+            "z": 6,
+            "east": false
+          }
+        ]
+      ]
+    },
+    "stairs-pit-water-weapon": {
+      "highestBran": 0.9090000000000001,
+      "lowestBran": -0.6868159999752047,
+      "lowestFia": -0.8109999999999999,
+      "lowestHarpy": 1.4603146641282632,
+      "highestFia": 0.20900000000000002,
+      "maxHarpyX": 14
+    },
+    "crowded-encounter": {
+      "actors": 30,
+      "moving": 8
+    }
+  },
+  "errors": []
+}

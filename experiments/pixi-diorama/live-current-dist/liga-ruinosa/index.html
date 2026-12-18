@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR" data-color-mode="light" data-night-rpg="night">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#c8ced2" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <link rel="icon" type="image/svg+xml" href="../icons/vagabond-codex.svg" />
+    <title>Vagabond Codex · Liga Ruinosa</title>
+    <script type="module" crossorigin src="/assets/league-LW2lLjqy.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-BAz1l8ww.js">
+    <link rel="modulepreload" crossorigin href="/assets/color-mode-Bxnf7QBJ.js">
+    <link rel="modulepreload" crossorigin href="/assets/weapon-magic-D80ZA5u3.js">
+    <link rel="modulepreload" crossorigin href="/assets/save-reminders-DPfA7wkQ.js">
+    <link rel="modulepreload" crossorigin href="/assets/gm-site-history-DdIJZ1W3.js">
+    <link rel="modulepreload" crossorigin href="/assets/ProgressClockFace-CgAr9FNZ.js">
+    <link rel="modulepreload" crossorigin href="/assets/monster-render-YQIZ0m-C.js">
+    <link rel="modulepreload" crossorigin href="/assets/gm-encounter-layout-Bkwc4fY1.js">
+    <link rel="modulepreload" crossorigin href="/assets/trash-DVGZ7iVS.js">
+    <link rel="stylesheet" crossorigin href="/assets/color-mode-Cp5u6ZPk.css">
+    <link rel="stylesheet" crossorigin href="/assets/weapon-magic-D2ieLWBw.css">
+    <link rel="stylesheet" crossorigin href="/assets/save-reminders-mKmraNEz.css">
+    <link rel="stylesheet" crossorigin href="/assets/ProgressClockFace-DbRb2m8X.css">
+    <link rel="stylesheet" crossorigin href="/assets/league-DyCCfYi3.css">
+    <script>(() => {
+        let mode = 'light';
+        try {
+          const saved = localStorage.getItem('vagabond-color-mode') ?? localStorage.getItem('vagabond-gm-color-mode');
+          if (saved !== null) mode = saved === 'dark' ? 'dark' : 'light';
+        } catch { /* Storage can be blocked; keep the default mode. */ }
+        const colors = location.pathname.includes('/gm-apresentacao') || location.hash.startsWith('#gm-apresentacao')
+          ? {"light":"#e5e7e8","dark":"#061522"}
+          : {"light":"#c8ced2","dark":"#011627"};
+        const canvas = colors[mode];
+        document.documentElement.dataset.colorMode = mode;
+        document.documentElement.style.colorScheme = mode;
+        document.documentElement.style.backgroundColor = canvas;
+        document.querySelector('meta[name="theme-color"]').content = canvas;
+        document.querySelector('meta[name="color-scheme"]').content = mode;
+      })();</script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

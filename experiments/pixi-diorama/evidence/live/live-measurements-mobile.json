@@ -1,0 +1,119 @@
+{
+  "browser": "159.0.8154.6",
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7088)",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "errors": [],
+  "evidence": {
+    "mobile-current": {
+      "playerStartup": {
+        "ms": 4324,
+        "resources": 53,
+        "jsBytes": 6945897,
+        "bodyBytes": 7688012,
+        "cell": 21.625
+      },
+      "gmStartup": {
+        "ms": 1364,
+        "resources": 61,
+        "jsBytes": 8598046,
+        "bodyBytes": 9436156,
+        "cell": 42.142857142857146
+      },
+      "moves": [
+        1710.1688999999988,
+        1381.8817999999992,
+        1496.797700000001,
+        1445.0740999999998
+      ],
+      "frames": {
+        "frames": 30,
+        "fps": 4.9862877088007975,
+        "p95": 850,
+        "p99": 999.9000000000005,
+        "over33": 17
+      },
+      "workloadMs": 6034.0718,
+      "memory": {
+        "heapBytes": 75906552,
+        "nodes": 6221,
+        "layouts": 43,
+        "taskMs": 10792.467
+      }
+    },
+    "mobile-optimized": {
+      "playerStartup": {
+        "ms": 4401,
+        "resources": 53,
+        "jsBytes": 6950465,
+        "bodyBytes": 7692647,
+        "cell": 21.625
+      },
+      "gmStartup": {
+        "ms": 1629,
+        "resources": 61,
+        "jsBytes": 8602682,
+        "bodyBytes": 9440859,
+        "cell": 42.142857142857146
+      },
+      "moves": [
+        1455.9491000000016,
+        1289.277399999999,
+        1039.3146000000015,
+        1058.0224999999991
+      ],
+      "frames": {
+        "frames": 26,
+        "fps": 5.398110661268556,
+        "p95": 816.6999999999998,
+        "p99": 866.6999999999998,
+        "over33": 10
+      },
+      "workloadMs": 4842.6057,
+      "memory": {
+        "heapBytes": 53909212,
+        "nodes": 6218,
+        "layouts": 44,
+        "taskMs": 9422.655
+      }
+    },
+    "mobile-pixi": {
+      "playerStartup": {
+        "ms": 4412,
+        "resources": 61,
+        "jsBytes": 7380303,
+        "bodyBytes": 8122485,
+        "cell": 21.625
+      },
+      "gmStartup": {
+        "ms": 972,
+        "resources": 59,
+        "jsBytes": 8602682,
+        "bodyBytes": 9321769,
+        "cell": 42.142857142857146
+      },
+      "moves": [
+        1690.625,
+        1233.0444999999963,
+        1224.017899999999,
+        1515.0758999999962
+      ],
+      "frames": {
+        "frames": 24,
+        "fps": 4.273199914536002,
+        "p95": 916.5,
+        "p99": 950,
+        "over33": 15
+      },
+      "workloadMs": 5662.782199999994,
+      "memory": {
+        "heapBytes": 100510144,
+        "nodes": 6293,
+        "layouts": 42,
+        "taskMs": 9996.544
+      }
+    }
+  }
+}

@@ -1,0 +1,1984 @@
+{
+  "browser": "159.0.8154.6",
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A60) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.7088)",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "errors": [],
+  "evidence": {
+    "current": {
+      "gmStartup": {
+        "ms": 1766,
+        "resources": 61,
+        "jsBytes": 8598046,
+        "bodyBytes": 9436156,
+        "cell": 42.142857142857146
+      },
+      "gmDioramaMs": 948.9373999999998,
+      "playerStartup": {
+        "ms": 1474,
+        "resources": 53,
+        "jsBytes": 6945897,
+        "bodyBytes": 7688012,
+        "cell": 87.25
+      },
+      "publicBoard": [
+        [
+          "1",
+          "0",
+          "0",
+          null,
+          null,
+          null
+        ],
+        [
+          "2",
+          "0",
+          "13",
+          null,
+          null,
+          null
+        ],
+        [
+          "3",
+          "8",
+          "13",
+          null,
+          null,
+          null
+        ],
+        [
+          "4",
+          "0",
+          "1",
+          null,
+          null,
+          null
+        ],
+        [
+          "5",
+          "15",
+          "1",
+          null,
+          null,
+          null
+        ],
+        [
+          "6",
+          "6",
+          "13",
+          null,
+          null,
+          true
+        ],
+        [
+          "7",
+          "12",
+          "4",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "8",
+          "10",
+          "4",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "9",
+          "13",
+          "5",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "10",
+          "12",
+          "5",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "11",
+          "14",
+          "1",
+          "cabinet",
+          null,
+          null
+        ],
+        [
+          "12",
+          "13",
+          "1",
+          "barrel",
+          null,
+          null
+        ],
+        [
+          "13",
+          "1",
+          "1",
+          "bookshelf",
+          null,
+          null
+        ],
+        [
+          "14",
+          "8",
+          "1",
+          "fireplace",
+          null,
+          null
+        ],
+        [
+          "15",
+          "3",
+          "4",
+          "table",
+          null,
+          null
+        ],
+        [
+          "16",
+          "3",
+          "3",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "17",
+          "3",
+          "6",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "18",
+          "12",
+          "9",
+          "table",
+          null,
+          null
+        ],
+        [
+          "19",
+          "12",
+          "8",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "20",
+          "12",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "21",
+          "2",
+          "11",
+          "table",
+          null,
+          null
+        ],
+        [
+          "22",
+          "4",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "23",
+          "1",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "24",
+          "2",
+          "12",
+          "bench",
+          null,
+          null
+        ],
+        [
+          "25",
+          "10",
+          "11",
+          null,
+          null,
+          null
+        ],
+        [
+          "26",
+          "1",
+          "12",
+          "crate",
+          null,
+          null
+        ],
+        [
+          "27",
+          "2",
+          "10",
+          "table",
+          null,
+          null
+        ],
+        [
+          "28",
+          "4",
+          "10",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "29",
+          "1",
+          "10",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "30",
+          "9",
+          "7",
+          null,
+          "gelatinous-cube",
+          null
+        ],
+        [
+          "31",
+          "10",
+          "5",
+          null,
+          "elemental-fire",
+          null
+        ],
+        [
+          "32",
+          "11",
+          "10",
+          null,
+          null,
+          null
+        ],
+        [
+          "33",
+          "5",
+          "11",
+          null,
+          null,
+          null
+        ],
+        [
+          "34",
+          "8",
+          "10",
+          null,
+          null,
+          null
+        ],
+        [
+          "35",
+          "5",
+          "6",
+          null,
+          "bandit",
+          null
+        ],
+        [
+          "37",
+          "9",
+          "3",
+          null,
+          "thug",
+          null
+        ]
+      ],
+      "camera": {
+        "zoom": {
+          "frames": 80,
+          "fps": 35.0385423966363,
+          "p95": 50,
+          "p99": 50.100000000000364,
+          "over33": 19
+        },
+        "pan": {
+          "frames": 72,
+          "fps": 60.006600726079846,
+          "p95": 16.700000000000728,
+          "p99": 16.799999999999272,
+          "over33": 0
+        },
+        "panPixels": 55
+      },
+      "movement": {
+        "latency": [
+          608.8223999999991,
+          314.10419999999976,
+          326.65519999999924,
+          358.5059999999994,
+          357.08660000000054,
+          162.15130000000136,
+          327.98029999999926,
+          215.85510000000068
+        ],
+        "frames": {
+          "frames": 31,
+          "fps": 13.382257716382469,
+          "p95": 216.70000000000073,
+          "p99": 316.6999999999998,
+          "over33": 13
+        }
+      },
+      "lighting": [
+        399.395199999999,
+        326.2505000000001,
+        270.39600000000064
+      ],
+      "door": [
+        597.2497999999996,
+        396.9412000000011
+      ],
+      "edits": {
+        "participantAddMs": 677.6874000000025,
+        "participantRemoveMs": 496.6710000000021,
+        "furnitureAddMs": 346.6149000000005,
+        "furnitureMoveMs": 212.6298999999999,
+        "furnitureRemoveMs": 556.8254000000015
+      },
+      "area": {
+        "target": 30,
+        "occupied": 5,
+        "empty": 4
+      },
+      "combat": [
+        {
+          "type": "fire",
+          "delay": 213.73010000000068,
+          "cells": 9,
+          "frames": {
+            "frames": 85,
+            "fps": 52.57948781393046,
+            "p95": 16.799999999999272,
+            "p99": 133.5,
+            "over33": 2
+          }
+        },
+        {
+          "type": "shock",
+          "delay": 115.97759999999835,
+          "cells": 9,
+          "frames": {
+            "frames": 93,
+            "fps": 58.125,
+            "p95": 16.799999999999272,
+            "p99": 33.400000000001455,
+            "over33": 1
+          }
+        },
+        {
+          "type": "slash",
+          "delay": 86.91019999999844,
+          "cells": 9,
+          "frames": {
+            "frames": 92,
+            "fps": 57.5,
+            "p95": 16.799999999999272,
+            "p99": 83.40000000000146,
+            "over33": 1
+          }
+        }
+      ],
+      "idle": {},
+      "memory": {
+        "gm": {
+          "heapBytes": 56940908,
+          "nodes": 4612,
+          "layouts": 345,
+          "taskMs": 15365.021
+        },
+        "player": {
+          "heapBytes": 56940908,
+          "nodes": 4612,
+          "layouts": 88,
+          "taskMs": 12850.427
+        }
+      }
+    },
+    "optimized": {
+      "gmStartup": {
+        "ms": 1518,
+        "resources": 61,
+        "jsBytes": 8602682,
+        "bodyBytes": 9440859,
+        "cell": 42.142857142857146
+      },
+      "gmDioramaMs": 475.5076999999983,
+      "playerStartup": {
+        "ms": 1390,
+        "resources": 53,
+        "jsBytes": 6950465,
+        "bodyBytes": 7692647,
+        "cell": 87.25
+      },
+      "publicBoard": [
+        [
+          "1",
+          "0",
+          "0",
+          null,
+          null,
+          null
+        ],
+        [
+          "2",
+          "0",
+          "13",
+          null,
+          null,
+          null
+        ],
+        [
+          "3",
+          "8",
+          "13",
+          null,
+          null,
+          null
+        ],
+        [
+          "4",
+          "0",
+          "1",
+          null,
+          null,
+          null
+        ],
+        [
+          "5",
+          "15",
+          "1",
+          null,
+          null,
+          null
+        ],
+        [
+          "6",
+          "6",
+          "13",
+          null,
+          null,
+          true
+        ],
+        [
+          "7",
+          "12",
+          "4",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "8",
+          "10",
+          "4",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "9",
+          "13",
+          "5",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "10",
+          "12",
+          "5",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "11",
+          "14",
+          "1",
+          "cabinet",
+          null,
+          null
+        ],
+        [
+          "12",
+          "13",
+          "1",
+          "barrel",
+          null,
+          null
+        ],
+        [
+          "13",
+          "1",
+          "1",
+          "bookshelf",
+          null,
+          null
+        ],
+        [
+          "14",
+          "8",
+          "1",
+          "fireplace",
+          null,
+          null
+        ],
+        [
+          "15",
+          "3",
+          "4",
+          "table",
+          null,
+          null
+        ],
+        [
+          "16",
+          "3",
+          "3",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "17",
+          "3",
+          "6",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "18",
+          "12",
+          "9",
+          "table",
+          null,
+          null
+        ],
+        [
+          "19",
+          "12",
+          "8",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "20",
+          "12",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "21",
+          "2",
+          "11",
+          "table",
+          null,
+          null
+        ],
+        [
+          "22",
+          "4",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "23",
+          "1",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "24",
+          "2",
+          "12",
+          "bench",
+          null,
+          null
+        ],
+        [
+          "25",
+          "10",
+          "11",
+          null,
+          null,
+          null
+        ],
+        [
+          "26",
+          "1",
+          "12",
+          "crate",
+          null,
+          null
+        ],
+        [
+          "27",
+          "2",
+          "10",
+          "table",
+          null,
+          null
+        ],
+        [
+          "28",
+          "4",
+          "10",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "29",
+          "1",
+          "10",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "30",
+          "9",
+          "7",
+          null,
+          "gelatinous-cube",
+          null
+        ],
+        [
+          "31",
+          "10",
+          "5",
+          null,
+          "elemental-fire",
+          null
+        ],
+        [
+          "32",
+          "11",
+          "10",
+          null,
+          null,
+          null
+        ],
+        [
+          "33",
+          "5",
+          "11",
+          null,
+          null,
+          null
+        ],
+        [
+          "34",
+          "8",
+          "10",
+          null,
+          null,
+          null
+        ],
+        [
+          "35",
+          "5",
+          "6",
+          null,
+          "bandit",
+          null
+        ],
+        [
+          "37",
+          "9",
+          "3",
+          null,
+          "thug",
+          null
+        ]
+      ],
+      "camera": {
+        "zoom": {
+          "frames": 80,
+          "fps": 37.79646603042617,
+          "p95": 49.90000000000009,
+          "p99": 83.29999999999927,
+          "over33": 12
+        },
+        "pan": {
+          "frames": 72,
+          "fps": 60,
+          "p95": 16.700000000000728,
+          "p99": 16.800000000000182,
+          "over33": 0
+        },
+        "panPixels": 55
+      },
+      "movement": {
+        "latency": [
+          573.3396000000066,
+          349.3854999999967,
+          324.633600000001,
+          364.52470000000176,
+          388.89820000000327,
+          163.55950000000303,
+          260.80309999999736,
+          149.70160000000033
+        ],
+        "frames": {
+          "frames": 28,
+          "fps": 12.173913043478262,
+          "p95": 250,
+          "p99": 300,
+          "over33": 14
+        }
+      },
+      "lighting": [
+        382.7393000000011,
+        289.19340000000375,
+        234.64140000000043
+      ],
+      "door": [
+        585.0731000000014,
+        397.0089000000007
+      ],
+      "edits": {
+        "participantAddMs": 629.6962000000058,
+        "participantRemoveMs": 485.7968000000037,
+        "furnitureAddMs": 303.0659999999989,
+        "furnitureMoveMs": 188.36589999999705,
+        "furnitureRemoveMs": 507.9178000000029
+      },
+      "area": {
+        "target": 30,
+        "occupied": 5,
+        "empty": 4
+      },
+      "combat": [
+        {
+          "type": "fire",
+          "delay": 117.68149999999878,
+          "cells": 9,
+          "frames": {
+            "frames": 92,
+            "fps": 56.90956328096003,
+            "p95": 16.80000000000109,
+            "p99": 83.39999999999964,
+            "over33": 1
+          }
+        },
+        {
+          "type": "shock",
+          "delay": 162.37870000000112,
+          "cells": 9,
+          "frames": {
+            "frames": 92,
+            "fps": 56.913083823074544,
+            "p95": 16.799999999999272,
+            "p99": 50,
+            "over33": 2
+          }
+        },
+        {
+          "type": "slash",
+          "delay": 95.50179999999818,
+          "cells": 9,
+          "frames": {
+            "frames": 94,
+            "fps": 58.14313106946259,
+            "p95": 16.799999999999272,
+            "p99": 66.59999999999854,
+            "over33": 1
+          }
+        }
+      ],
+      "idle": {
+        "beforeIdle": {
+          "mode": "optimized",
+          "status": "native",
+          "layoutsBuilt": 6,
+          "layoutHits": 14,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 0,
+          "gels": 0,
+          "uploaded": 0,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 0,
+          "pixels": 0
+        },
+        "afterIdle": {
+          "mode": "optimized",
+          "status": "native",
+          "layoutsBuilt": 6,
+          "layoutHits": 14,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 0,
+          "gels": 0,
+          "uploaded": 0,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 0,
+          "pixels": 0
+        }
+      },
+      "memory": {
+        "gm": {
+          "heapBytes": 57825472,
+          "nodes": 5214,
+          "layouts": 278,
+          "taskMs": 12628.328
+        },
+        "player": {
+          "heapBytes": 57825472,
+          "nodes": 5214,
+          "layouts": 82,
+          "taskMs": 10785.895
+        }
+      },
+      "gmProbe": {
+        "mode": "optimized",
+        "status": "native",
+        "layoutsBuilt": 6,
+        "layoutHits": 14,
+        "cameraPreviews": 80,
+        "cameraCommits": 1,
+        "actors": 0,
+        "gels": 0,
+        "uploaded": 0,
+        "actorHits": 0,
+        "effects": 0,
+        "cels": 0,
+        "submissions": 0,
+        "pixels": 0
+      },
+      "playerProbe": {
+        "mode": "optimized",
+        "status": "native",
+        "layoutsBuilt": 6,
+        "layoutHits": 14,
+        "cameraPreviews": 0,
+        "cameraCommits": 0,
+        "actors": 0,
+        "gels": 0,
+        "uploaded": 0,
+        "actorHits": 0,
+        "effects": 0,
+        "cels": 0,
+        "submissions": 0,
+        "pixels": 0
+      }
+    },
+    "pixi": {
+      "gmStartup": {
+        "ms": 1442,
+        "resources": 61,
+        "jsBytes": 8602682,
+        "bodyBytes": 9440859,
+        "cell": 42.142857142857146
+      },
+      "gmDioramaMs": 643.3336000000054,
+      "playerStartup": {
+        "ms": 1571,
+        "resources": 61,
+        "jsBytes": 7380303,
+        "bodyBytes": 8122485,
+        "cell": 87.25
+      },
+      "publicBoard": [
+        [
+          "1",
+          "0",
+          "0",
+          null,
+          null,
+          null
+        ],
+        [
+          "2",
+          "0",
+          "13",
+          null,
+          null,
+          null
+        ],
+        [
+          "3",
+          "8",
+          "13",
+          null,
+          null,
+          null
+        ],
+        [
+          "4",
+          "0",
+          "1",
+          null,
+          null,
+          null
+        ],
+        [
+          "5",
+          "15",
+          "1",
+          null,
+          null,
+          null
+        ],
+        [
+          "6",
+          "6",
+          "13",
+          null,
+          null,
+          true
+        ],
+        [
+          "7",
+          "12",
+          "4",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "8",
+          "10",
+          "4",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "9",
+          "13",
+          "5",
+          "counter",
+          null,
+          null
+        ],
+        [
+          "10",
+          "12",
+          "5",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "11",
+          "14",
+          "1",
+          "cabinet",
+          null,
+          null
+        ],
+        [
+          "12",
+          "13",
+          "1",
+          "barrel",
+          null,
+          null
+        ],
+        [
+          "13",
+          "1",
+          "1",
+          "bookshelf",
+          null,
+          null
+        ],
+        [
+          "14",
+          "8",
+          "1",
+          "fireplace",
+          null,
+          null
+        ],
+        [
+          "15",
+          "3",
+          "4",
+          "table",
+          null,
+          null
+        ],
+        [
+          "16",
+          "3",
+          "3",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "17",
+          "3",
+          "6",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "18",
+          "12",
+          "9",
+          "table",
+          null,
+          null
+        ],
+        [
+          "19",
+          "12",
+          "8",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "20",
+          "12",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "21",
+          "2",
+          "11",
+          "table",
+          null,
+          null
+        ],
+        [
+          "22",
+          "4",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "23",
+          "1",
+          "11",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "24",
+          "2",
+          "12",
+          "bench",
+          null,
+          null
+        ],
+        [
+          "25",
+          "10",
+          "11",
+          null,
+          null,
+          null
+        ],
+        [
+          "26",
+          "1",
+          "12",
+          "crate",
+          null,
+          null
+        ],
+        [
+          "27",
+          "2",
+          "10",
+          "table",
+          null,
+          null
+        ],
+        [
+          "28",
+          "4",
+          "10",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "29",
+          "1",
+          "10",
+          "chair",
+          null,
+          null
+        ],
+        [
+          "30",
+          "9",
+          "7",
+          null,
+          "gelatinous-cube",
+          null
+        ],
+        [
+          "31",
+          "10",
+          "5",
+          null,
+          "elemental-fire",
+          null
+        ],
+        [
+          "32",
+          "11",
+          "10",
+          null,
+          null,
+          null
+        ],
+        [
+          "33",
+          "5",
+          "11",
+          null,
+          null,
+          null
+        ],
+        [
+          "34",
+          "8",
+          "10",
+          null,
+          null,
+          null
+        ],
+        [
+          "35",
+          "5",
+          "6",
+          null,
+          "bandit",
+          null
+        ],
+        [
+          "37",
+          "9",
+          "3",
+          null,
+          "thug",
+          null
+        ]
+      ],
+      "camera": {
+        "zoom": {
+          "frames": 80,
+          "fps": 37.502343896493535,
+          "p95": 33.400000000000546,
+          "p99": 49.900000000000546,
+          "over33": 10
+        },
+        "pan": {
+          "frames": 72,
+          "fps": 60,
+          "p95": 16.799999999999272,
+          "p99": 16.800000000000182,
+          "over33": 0
+        },
+        "panPixels": 55
+      },
+      "movement": {
+        "latency": [
+          730.1840000000011,
+          535.7583999999988,
+          563.9513999999981,
+          494.66419999999925,
+          522.3763999999937,
+          309.10629999999946,
+          466.3053,
+          311.1805999999997
+        ],
+        "frames": {
+          "frames": 18,
+          "fps": 7.826086956521742,
+          "p95": 333.2000000000007,
+          "p99": 333.2000000000007,
+          "over33": 12
+        }
+      },
+      "lighting": [
+        506.45210000000225,
+        457.12169999999605,
+        415.87539999999717
+      ],
+      "door": [
+        798.1239999999962,
+        428.66939999999886
+      ],
+      "edits": {
+        "participantAddMs": 809.1395000000048,
+        "participantRemoveMs": 545.1064999999944,
+        "furnitureAddMs": 325.50629999999364,
+        "furnitureMoveMs": 250.78079999999318,
+        "furnitureRemoveMs": 714.5956000000006
+      },
+      "area": {
+        "target": 30,
+        "occupied": 5,
+        "empty": 4
+      },
+      "combat": [
+        {
+          "type": "fire",
+          "delay": 321.4734000000026,
+          "cells": 9,
+          "frames": {
+            "frames": 78,
+            "fps": 48.75,
+            "p95": 33.400000000001455,
+            "p99": 99.89999999999782,
+            "over33": 5
+          }
+        },
+        {
+          "type": "shock",
+          "delay": 183.51919999999518,
+          "cells": 9,
+          "frames": {
+            "frames": 92,
+            "fps": 57.5,
+            "p95": 16.799999999999272,
+            "p99": 33.39999999999782,
+            "over33": 0
+          }
+        },
+        {
+          "type": "slash",
+          "delay": 149.21779999999853,
+          "cells": 9,
+          "frames": {
+            "frames": 96,
+            "fps": 59.38756572842561,
+            "p95": 16.799999999999272,
+            "p99": 33.20000000000073,
+            "over33": 0
+          }
+        }
+      ],
+      "idle": {
+        "beforeIdle": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 6,
+          "layoutHits": 14,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 30,
+          "gels": 1,
+          "uploaded": 46,
+          "actorHits": 88,
+          "effects": 55,
+          "cels": 58,
+          "submissions": 53,
+          "pixels": 7139496,
+          "textureMemory": {
+            "actorTextures": 11,
+            "actorBytes": 916368,
+            "atlasBytes": 3649536,
+            "targetBytes": 193600
+          }
+        },
+        "afterIdle": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 6,
+          "layoutHits": 14,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 30,
+          "gels": 1,
+          "uploaded": 46,
+          "actorHits": 88,
+          "effects": 55,
+          "cels": 58,
+          "submissions": 53,
+          "pixels": 7139496,
+          "textureMemory": {
+            "actorTextures": 11,
+            "actorBytes": 916368,
+            "atlasBytes": 3649536,
+            "targetBytes": 193600
+          }
+        }
+      },
+      "memory": {
+        "gm": {
+          "heapBytes": 64176384,
+          "nodes": 5981,
+          "layouts": 270,
+          "taskMs": 17398.184
+        },
+        "player": {
+          "heapBytes": 64176384,
+          "nodes": 5981,
+          "layouts": 82,
+          "taskMs": 15430.881
+        }
+      },
+      "gmProbe": {
+        "mode": "pixi",
+        "status": "WebGL",
+        "layoutsBuilt": 6,
+        "layoutHits": 14,
+        "cameraPreviews": 80,
+        "cameraCommits": 1,
+        "actors": 32,
+        "gels": 2,
+        "uploaded": 48,
+        "actorHits": 74,
+        "effects": 54,
+        "cels": 57,
+        "submissions": 51,
+        "pixels": 5175170,
+        "textureMemory": {
+          "actorTextures": 12,
+          "actorBytes": 962448,
+          "atlasBytes": 3649536,
+          "targetBytes": 193600
+        }
+      },
+      "playerProbe": {
+        "mode": "pixi",
+        "status": "WebGL",
+        "layoutsBuilt": 6,
+        "layoutHits": 14,
+        "cameraPreviews": 0,
+        "cameraCommits": 0,
+        "actors": 30,
+        "gels": 1,
+        "uploaded": 46,
+        "actorHits": 88,
+        "effects": 55,
+        "cels": 58,
+        "submissions": 53,
+        "pixels": 7139496,
+        "textureMemory": {
+          "actorTextures": 11,
+          "actorBytes": 916368,
+          "atlasBytes": 3649536,
+          "targetBytes": 193600
+        }
+      }
+    }
+  },
+  "visual": [
+    {
+      "mode": "optimized",
+      "pixels": 1382400,
+      "different": 14570,
+      "significant": 0,
+      "meanAbsoluteChannelDifference": 0.00861183449074074
+    },
+    {
+      "mode": "pixi",
+      "pixels": 1382400,
+      "different": 16576,
+      "significant": 0,
+      "meanAbsoluteChannelDifference": 0.007703510802469136
+    }
+  ],
+  "suites": {
+    "interactions": {
+      "interactions": {
+        "participantAddMs": 928.4997000000003,
+        "participantRemoveMs": 789.695499999998,
+        "furnitureAddMs": 486.81470000000263,
+        "furnitureMoveMs": 345.6298999999999,
+        "furnitureRemoveMs": 997.8395000000019,
+        "equipmentMs": 508.5421000000024,
+        "foreground": [
+          "table"
+        ],
+        "point": {
+          "x": 14,
+          "y": 8
+        },
+        "attached": [
+          40,
+          41
+        ],
+        "guide": {
+          "target": 37,
+          "occupied": 6,
+          "empty": 3
+        },
+        "cameraCell": {
+          "before": 77.16286919831224,
+          "after": 96.94444444444444
+        },
+        "message": {
+          "scenes": 9,
+          "patches": 21,
+          "impacts": 1,
+          "leaked": false
+        },
+        "gpu": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 4,
+          "layoutHits": 23,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 44,
+          "gels": 2,
+          "uploaded": 53,
+          "actorHits": 100,
+          "effects": 18,
+          "cels": 25,
+          "submissions": 32,
+          "pixels": 3008432,
+          "textureMemory": {
+            "actorTextures": 9,
+            "actorBytes": 824208,
+            "atlasBytes": 3649536,
+            "targetBytes": 92160
+          }
+        }
+      }
+    },
+    "dense": {
+      "dense-current": {
+        "participants": 30,
+        "moves": 40,
+        "workloadMs": 13844.748800000001,
+        "latency": [
+          516.6487999999999,
+          503.65520000000015,
+          476.40570000000025,
+          312.46069999999963,
+          395.3576000000012,
+          186.16029999999955,
+          257.83859999999913,
+          392.95939999999973,
+          533.4018000000015,
+          153.77170000000115,
+          226.58410000000003,
+          171.89209999999912,
+          286.40869999999995,
+          163.38869999999952,
+          271.03809999999976,
+          156.9376000000011,
+          243.56990000000042,
+          205.0048999999999,
+          346.22839999999997,
+          189.676300000001,
+          219.59550000000127,
+          159.15730000000076,
+          246.6844000000001,
+          136.11229999999887,
+          258.8751999999986,
+          156.34870000000046,
+          289.9228000000003,
+          162.15979999999945,
+          360.64180000000124,
+          159.7674999999981,
+          235.95260000000053,
+          142.53480000000127,
+          299.92399999999907,
+          135.5633999999991,
+          202.77179999999862,
+          139.7556999999979,
+          247.45420000000013,
+          150.69440000000031,
+          235.06449999999677,
+          155.63709999999992
+        ],
+        "sustained": {
+          "frames": 401,
+          "fps": 29.059023877676726,
+          "p95": 116.70000000000073,
+          "p99": 183.29999999999973,
+          "over33": 85
+        },
+        "memoryBefore": {
+          "heapBytes": 58942968,
+          "nodes": 5247,
+          "layouts": 16,
+          "taskMs": 1460.697
+        },
+        "memoryAfter": {
+          "heapBytes": 94460064,
+          "nodes": 7818,
+          "layouts": 250,
+          "taskMs": 12230.652
+        }
+      },
+      "dense-optimized": {
+        "participants": 30,
+        "moves": 40,
+        "workloadMs": 13880.3242,
+        "latency": [
+          466.5897999999979,
+          280.96909999999843,
+          309.3145999999979,
+          320.58100000000195,
+          295.43199999999706,
+          197.2561999999998,
+          326.3801999999996,
+          165.0727999999981,
+          243.1193999999996,
+          143.69700000000012,
+          244.6810000000005,
+          168.6908000000003,
+          247.41319999999905,
+          140.3628000000026,
+          234.7300000000032,
+          167.803100000001,
+          252.90789999999834,
+          177.06940000000031,
+          288.66100000000006,
+          198.1619000000028,
+          255.85369999999966,
+          201.52469999999812,
+          305.5501000000004,
+          171.50949999999648,
+          225.0506000000023,
+          151.49860000000626,
+          231.9510999999984,
+          143.2479999999996,
+          271.9553999999989,
+          142.54119999999966,
+          236.00789999999688,
+          222.54329999999754,
+          232.36870000000636,
+          126.89579999999842,
+          255.90060000000085,
+          138.44259999999485,
+          237.2517000000007,
+          143.22009999999864,
+          250.28919999999925,
+          187.80680000000575
+        ],
+        "sustained": {
+          "frames": 473,
+          "fps": 34.19433660818206,
+          "p95": 100,
+          "p99": 166.60000000000014,
+          "over33": 70
+        },
+        "memoryBefore": {
+          "heapBytes": 59050372,
+          "nodes": 5249,
+          "layouts": 17,
+          "taskMs": 1224.433
+        },
+        "memoryAfter": {
+          "heapBytes": 89725812,
+          "nodes": 7174,
+          "layouts": 260,
+          "taskMs": 11124.304
+        },
+        "probe": {
+          "mode": "optimized",
+          "status": "native",
+          "layoutsBuilt": 1,
+          "layoutHits": 40,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 0,
+          "gels": 0,
+          "uploaded": 0,
+          "actorHits": 0,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 0,
+          "pixels": 0
+        }
+      },
+      "dense-pixi": {
+        "participants": 30,
+        "moves": 40,
+        "workloadMs": 18080.8272,
+        "latency": [
+          697.5571999999956,
+          500.44660000000295,
+          475.12340000000404,
+          406.81640000000334,
+          626.204700000002,
+          404.0949000000037,
+          466.531799999997,
+          409.42059999999765,
+          630.0631999999969,
+          467.04089999999997,
+          818.8444999999992,
+          465.77329999999347,
+          486.32710000000225,
+          351.4691000000021,
+          513.5606000000043,
+          307.61380000000645,
+          453.5083000000013,
+          409.8491999999969,
+          473.0216999999975,
+          257.4103000000032,
+          411.3433999999979,
+          401.7897000000012,
+          461.80769999999757,
+          310.14140000000043,
+          540.3403000000035,
+          423.0037999999986,
+          557.4632999999958,
+          360.60050000000047,
+          477.95790000000125,
+          399.0120999999999,
+          460.49329999999463,
+          308.0367000000042,
+          546.3793000000005,
+          390.2183999999979,
+          432.57800000000134,
+          325.9456999999966,
+          424.3839000000007,
+          476.27909999999974,
+          458.3790999999983,
+          293.80740000000515
+        ],
+        "sustained": {
+          "frames": 205,
+          "fps": 11.347344998034973,
+          "p95": 250,
+          "p99": 333.3000000000002,
+          "over33": 97
+        },
+        "memoryBefore": {
+          "heapBytes": 82183276,
+          "nodes": 5344,
+          "layouts": 15,
+          "taskMs": 1673.585
+        },
+        "memoryAfter": {
+          "heapBytes": 102655420,
+          "nodes": 8659,
+          "layouts": 195,
+          "taskMs": 19580.186
+        },
+        "probe": {
+          "mode": "pixi",
+          "status": "WebGL",
+          "layoutsBuilt": 1,
+          "layoutHits": 40,
+          "cameraPreviews": 0,
+          "cameraCommits": 0,
+          "actors": 109,
+          "gels": 0,
+          "uploaded": 189,
+          "actorHits": 84,
+          "effects": 0,
+          "cels": 0,
+          "submissions": 41,
+          "pixels": 2562048,
+          "textureMemory": {
+            "actorTextures": 33,
+            "actorBytes": 1930128,
+            "atlasBytes": 0,
+            "targetBytes": 138240
+          }
+        }
+      }
+    },
+    "mobile": {
+      "mobile-current": {
+        "playerStartup": {
+          "ms": 4324,
+          "resources": 53,
+          "jsBytes": 6945897,
+          "bodyBytes": 7688012,
+          "cell": 21.625
+        },
+        "gmStartup": {
+          "ms": 1364,
+          "resources": 61,
+          "jsBytes": 8598046,
+          "bodyBytes": 9436156,
+          "cell": 42.142857142857146
+        },
+        "moves": [
+          1710.1688999999988,
+          1381.8817999999992,
+          1496.797700000001,
+          1445.0740999999998
+        ],
+        "frames": {
+          "frames": 30,
+          "fps": 4.9862877088007975,
+          "p95": 850,
+          "p99": 999.9000000000005,
+          "over33": 17
+        },
+        "workloadMs": 6034.0718,
+        "memory": {
+          "heapBytes": 75906552,
+          "nodes": 6221,
+          "layouts": 43,
+          "taskMs": 10792.467
+        }
+      },
+      "mobile-optimized": {
+        "playerStartup": {
+          "ms": 4401,
+          "resources": 53,
+          "jsBytes": 6950465,
+          "bodyBytes": 7692647,
+          "cell": 21.625
+        },
+        "gmStartup": {
+          "ms": 1629,
+          "resources": 61,
+          "jsBytes": 8602682,
+          "bodyBytes": 9440859,
+          "cell": 42.142857142857146
+        },
+        "moves": [
+          1455.9491000000016,
+          1289.277399999999,
+          1039.3146000000015,
+          1058.0224999999991
+        ],
+        "frames": {
+          "frames": 26,
+          "fps": 5.398110661268556,
+          "p95": 816.6999999999998,
+          "p99": 866.6999999999998,
+          "over33": 10
+        },
+        "workloadMs": 4842.6057,
+        "memory": {
+          "heapBytes": 53909212,
+          "nodes": 6218,
+          "layouts": 44,
+          "taskMs": 9422.655
+        }
+      },
+      "mobile-pixi": {
+        "playerStartup": {
+          "ms": 4412,
+          "resources": 61,
+          "jsBytes": 7380303,
+          "bodyBytes": 8122485,
+          "cell": 21.625
+        },
+        "gmStartup": {
+          "ms": 972,
+          "resources": 59,
+          "jsBytes": 8602682,
+          "bodyBytes": 9321769,
+          "cell": 42.142857142857146
+        },
+        "moves": [
+          1690.625,
+          1233.0444999999963,
+          1224.017899999999,
+          1515.0758999999962
+        ],
+        "frames": {
+          "frames": 24,
+          "fps": 4.273199914536002,
+          "p95": 916.5,
+          "p99": 950,
+          "over33": 15
+        },
+        "workloadMs": 5662.782199999994,
+        "memory": {
+          "heapBytes": 100510144,
+          "nodes": 6293,
+          "layouts": 42,
+          "taskMs": 9996.544
+        }
+      }
+    },
+    "seeds": {
+      "seeds": [
+        {
+          "seed": 7,
+          "columns": 18,
+          "rows": 14,
+          "placed": 41,
+          "mode": {
+            "mode": "pixi",
+            "status": "WebGL",
+            "layoutsBuilt": 1,
+            "layoutHits": 0,
+            "cameraPreviews": 0,
+            "cameraCommits": 0,
+            "actors": 7,
+            "gels": 0,
+            "uploaded": 11,
+            "actorHits": 0,
+            "effects": 0,
+            "cels": 0,
+            "submissions": 1,
+            "pixels": 358620,
+            "textureMemory": {
+              "actorTextures": 11,
+              "actorBytes": 916368,
+              "atlasBytes": 0,
+              "targetBytes": 1434480
+            }
+          }
+        },
+        {
+          "seed": 19,
+          "columns": 17,
+          "rows": 11,
+          "placed": 38,
+          "mode": {
+            "mode": "pixi",
+            "status": "WebGL",
+            "layoutsBuilt": 1,
+            "layoutHits": 0,
+            "cameraPreviews": 0,
+            "cameraCommits": 0,
+            "actors": 7,
+            "gels": 0,
+            "uploaded": 11,
+            "actorHits": 0,
+            "effects": 0,
+            "cels": 0,
+            "submissions": 1,
+            "pixels": 358620,
+            "textureMemory": {
+              "actorTextures": 11,
+              "actorBytes": 916368,
+              "atlasBytes": 0,
+              "targetBytes": 1434480
+            }
+          }
+        },
+        {
+          "seed": 49,
+          "columns": 16,
+          "rows": 12,
+          "placed": 41,
+          "mode": {
+            "mode": "pixi",
+            "status": "WebGL",
+            "layoutsBuilt": 1,
+            "layoutHits": 0,
+            "cameraPreviews": 0,
+            "cameraCommits": 0,
+            "actors": 7,
+            "gels": 0,
+            "uploaded": 11,
+            "actorHits": 0,
+            "effects": 0,
+            "cels": 0,
+            "submissions": 1,
+            "pixels": 358620,
+            "textureMemory": {
+              "actorTextures": 11,
+              "actorBytes": 916368,
+              "atlasBytes": 0,
+              "targetBytes": 1434480
+            }
+          }
+        },
+        {
+          "seed": 81,
+          "columns": 16,
+          "rows": 14,
+          "placed": 46,
+          "mode": {
+            "mode": "pixi",
+            "status": "WebGL",
+            "layoutsBuilt": 1,
+            "layoutHits": 0,
+            "cameraPreviews": 0,
+            "cameraCommits": 0,
+            "actors": 7,
+            "gels": 0,
+            "uploaded": 11,
+            "actorHits": 0,
+            "effects": 0,
+            "cels": 0,
+            "submissions": 1,
+            "pixels": 358620,
+            "textureMemory": {
+              "actorTextures": 11,
+              "actorBytes": 916368,
+              "atlasBytes": 0,
+              "targetBytes": 1434480
+            }
+          }
+        },
+        {
+          "seed": 106,
+          "columns": 18,
+          "rows": 12,
+          "placed": 43,
+          "mode": {
+            "mode": "pixi",
+            "status": "WebGL",
+            "layoutsBuilt": 1,
+            "layoutHits": 0,
+            "cameraPreviews": 0,
+            "cameraCommits": 0,
+            "actors": 7,
+            "gels": 0,
+            "uploaded": 11,
+            "actorHits": 0,
+            "effects": 0,
+            "cels": 0,
+            "submissions": 1,
+            "pixels": 358620,
+            "textureMemory": {
+              "actorTextures": 11,
+              "actorBytes": 916368,
+              "atlasBytes": 0,
+              "targetBytes": 1434480
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <style>g { color: #435b71 } @media (prefers-color-scheme: dark) { g { color: #b4c8dc } }</style>
+  <g transform="rotate(-7 12 12)" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M7.4 21h11.3a1.4 1.4 0 0 0 1.4-1.4V5.2" stroke-width="1.1"/>
+    <rect x="4" y="3" width="14.5" height="16.5" rx="1.2" stroke-width="1.5"/>
+    <path d="M6.9 3.4v15.7" stroke-width="1.1"/>
+    <path d="M8.4 7h3.9v.7h-.8l1.9 5.9 1.9-5.9h-.9V7h2.9v.7h-.6l-3.1 8.6h-1.1L9.6 7.7h-1.2z" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

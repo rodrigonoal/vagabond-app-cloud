@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR" data-color-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#c8ced2" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/icons/vagabond-codex.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/vagabond-192.png" />
+    <link rel="apple-touch-icon" href="/icons/vagabond-192.png" />
+    <style>
+      :root { background: #c8ced2; color-scheme: light; }
+    </style>
+    <meta name="application-name" content="Vagabond Codex" />
+    <meta name="apple-mobile-web-app-title" content="Vagabond Codex" />
+    <meta name="description" content="Vagabond Codex: ficha de personagem e referência independentes para o RPG Vagabond." />
+    <meta property="og:title" content="Vagabond Codex" />
+    <meta property="og:description" content="Ficha de personagem e referência independentes para o RPG Vagabond." />
+    <meta property="og:type" content="website" />
+    <title>Vagabond Codex · Ficha De Personagem</title>
+    <script type="module" crossorigin src="/assets/react-BAz1l8ww.js"></script>
+    <script type="module" crossorigin src="/assets/color-mode-B_U95fDt.js"></script>
+    <script type="module" crossorigin src="/assets/main-D8H5F06K.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/color-mode-Cp5u6ZPk.css">
+    <script>(() => {
+        let mode = 'light';
+        try {
+          const saved = localStorage.getItem('vagabond-color-mode') ?? localStorage.getItem('vagabond-gm-color-mode');
+          if (saved !== null) mode = saved === 'dark' ? 'dark' : 'light';
+        } catch { /* Storage can be blocked; keep the default mode. */ }
+        const colors = location.pathname.includes('/gm-apresentacao') || location.hash.startsWith('#gm-apresentacao')
+          ? {"light":"#e5e7e8","dark":"#061522"}
+          : {"light":"#c8ced2","dark":"#011627"};
+        const canvas = colors[mode];
+        document.documentElement.dataset.colorMode = mode;
+        document.documentElement.style.colorScheme = mode;
+        document.documentElement.style.backgroundColor = canvas;
+        document.querySelector('meta[name="theme-color"]').content = canvas;
+        document.querySelector('meta[name="color-scheme"]').content = mode;
+      })();</script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
