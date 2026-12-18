@@ -1,7 +1,0 @@
-{
-  "refs": [
-    "docs/sprite-studies/v2/assets/C-art.png",
-    "docs/sprite-studies/production/combat/vfx/masters/directions.png"
-  ],
-  "prompt": "Production sprite sheet for original fantasy RPG pixel art combat responses in style of attached traveler and weapon effects. SQUARE canvas, transparent alpha. 3 by 3 arrangement with equal squares, ample clear gutters and margins, very crisp pixel art at effective 48x48 pixel grid per icon, dark midnight purple outline, flat bright limited colors as references. No grid, labels, letters, text, backgrounds or glow. Nine distinct standalone painted emblems read left to right then top to bottom. Row one 1. miss, three slender quick silvery horizontal whoosh streaks 2. resist, small steel blue kite shield with gold rim and one bright glint 3. weakness, red-orange shield cracking into two. Second row 4. immune, white silver padlock on purple kite shield 5. absorb, emerald green heart held within two mint arrows pointing inwards 6. contact, little bright gold weapon clash. Third row 7. arc of three blue shield fragments 8. falling red broken fragments 9. small green heart-shaped sparkle. No words."
-}

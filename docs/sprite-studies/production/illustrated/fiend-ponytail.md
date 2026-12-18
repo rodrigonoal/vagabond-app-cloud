@@ -1,8 +1,0 @@
-# fiend-ponytail
-
-Image 1 · `docs/sprite-studies/production/illustrated/fiend-heads.png`
-
-Image 2 · `docs/sprite-studies/v2/assets/C-art.png`
-
-Produce one transparent square production sprite atlas, one row and one column, one head only of separate assets. Image 1 is our specific original ancestry atlas. Match its art direction, pose, anatomical shapes, scale and level of detail exactly. Image 2 is our approved style guide only. This is a new extension sheet for the same game. Make the illustrations look like they come from the same illustrator. Compact chibi fantasy RPG sprites, three-quarter facing viewer LEFT. Thick very dark navy pixel outlines, flat broad clusters, only three clear shades per material, tiny angular highlights. No gradients or texture. Transparent background. NO words, symbols, grid lines, ground shadows, glow or objects between cells. Large clear padding around each individual part, all centered in equal cells.
-Single isolated replacement head. Reproduce the bottom RIGHT head of image 1 in isolation with exactly one correction: ADD THE MISSING RIGHT RAM HORN between the hair and the ponytail. There must be TWO separate visible dark blue-black thick curled ram horns above the head just like top row, one high on the left AND ONE ON THE RIGHT in front of the ponytail and behind the hairline, with a large clear opening in the curl. A high russet ponytail tied with gold BEHIND the right horn, swept out to viewer's right past the horn. Preserve the pointed ear, open eye with turquoise iris, impish grin with one fang, smooth peach skin. No nose. No neck. No body. No other objects. Keep the clean simple compact pixel style of image 1.
