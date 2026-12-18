@@ -7,7 +7,7 @@ import fits from '../apps/web/src/art/creature-fit.json'
 import { figures } from '../apps/web/src/art/creature-catalog'
 
 test('all rulebook miniatures resolve to their own plate or their registered portrait', () => {
-  const manifest = JSON.parse(readFileSync('docs/bestiary/manifest.json', 'utf8'))
+  const manifest = JSON.parse(readFileSync('tests/fixtures/bestiary-manifest.json', 'utf8'))
   expect(manifest.map((row: { id: string }) => row.id).sort()).toEqual(
     [...gmReferenceProfileById.values()].filter(p=>p.source!=='titio').map(p=>p.id).sort()
   )

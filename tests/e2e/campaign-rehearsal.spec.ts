@@ -18,7 +18,7 @@ import { migrateGmImages } from '../../apps/web/src/storage/gm-map-library'
 import { initializeCampaignDatabase, isolatedCampaignEnvironment as environment, isolatedCampaignStorage, queryCampaignDatabase, startIsolatedIdentity } from '../fixtures/isolated-campaign'
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { serveVercelArtifact } from '../fixtures/vercel-artifact'
-import example from '../../docs/example-hazel.json' with { type: 'json' }
+import example from '../fixtures/example-hazel.json' with { type: 'json' }
 import { openLogin } from './account-navigation'
 import { closeSessionTools, openSessionTool } from './gm-workspace-navigation'
 

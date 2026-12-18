@@ -170,7 +170,7 @@ if (study) {
       console.log(t, JSON.stringify(await Promise.all(pages.map((p) => sample(p, 32100)))))
       const video = page.video()!
       await context.close()
-      await video.saveAs('docs/sprite-studies/production/ancestry-idle/' + t + '.webm')
+      await video.saveAs('test-results-art/videos/idle-' + t + '.webm')
     })
   for (const n of [6, 30, 60])
     test('benchmark ' + n, async ({ page }) => {

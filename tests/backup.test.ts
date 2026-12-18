@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import sampleV1 from '../docs/example-hazel.json'
+import sampleV1 from './fixtures/example-hazel.json'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'

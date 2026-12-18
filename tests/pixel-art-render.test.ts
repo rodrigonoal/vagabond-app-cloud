@@ -655,7 +655,7 @@ test('every haircut preserves the skull dimensions, neck, shoulder line and foot
 // directly, including fitted outfits, every ear/cheek position and every beard.
 for (const { id } of ancestries) {
   test('registered facial layers and mirror for ' + id, () => {
-    const file = 'docs/registration/cases/' + id + '.json'
+    const file = 'tests/fixtures/registration-cases/' + id + '.json'
     const cases: Record<string, Portrait[]> = JSON.parse(gunzipSync(readFileSync(file + '.gz')).toString())
     const { selection, inputSha256 } = JSON.parse(readFileSync(file, 'utf8'))
     expect(createHash('sha256').update(JSON.stringify(cases)).digest('hex')).toBe(inputSha256)

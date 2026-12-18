@@ -5,7 +5,7 @@ import { validatedHero } from '@vagabond/server/heroes'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import { splitCloudDesk } from '@vagabond/domain/gm-cloud'
 import type { HeroRecord } from '@vagabond/contracts/heroes'
-import example from '../../docs/example-hazel.json'
+import example from '../fixtures/example-hazel.json'
 import { initializeCampaignDatabase, queryCampaignDatabase, startIsolatedIdentity } from '../fixtures/isolated-campaign'
 
 const db = new PGlite()

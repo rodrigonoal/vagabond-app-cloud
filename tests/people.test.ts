@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import reference from '../docs/source-people.json'
-import clauses from '../docs/source-people-clauses.json'
+import reference from './fixtures/source-people.json'
+import clauses from './fixtures/source-people-clauses.json'
 import { classFeatureTitles, nameInLanguage, perkTitles, spellTitles, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { spells } from '@vagabond/rulebook/magic'
 import { ancestries, classes, perks } from '@vagabond/rulebook/people'

@@ -60,18 +60,21 @@ if (action === 'patch' || action === 'minor' || action === 'major') {
   const proposedName = action === 'major' ? majorNames[String(major + 1)] : names[String(minor + (action === 'minor' ? 1 : 0))] ?? name
   if (!proposedName) throw new Error(`No release name is configured for v${proposed}.`)
   execFileSync('git', ['fetch', 'origin', 'qa'], { stdio: 'inherit' })
-  execFileSync('git', ['merge-base', '--is-ancestor', 'develop', 'origin/qa'], { stdio: 'ignore' })
+  const lastPromotionParents = run('git', ['log', '-1', '--merges', '--format=%P', 'origin/qa']).split(' ')
+  const promotedDevelop = lastPromotionParents[1]
+  if (!promotedDevelop) throw new Error('QA has no recorded promotion merge. Promote develop to QA before preparing another version.')
+  execFileSync('git', ['merge-base', '--is-ancestor', promotedDevelop, 'develop'], { stdio: 'ignore' })
   const packageData = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   const lockData = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
   packageData.version = proposed
   lockData.version = proposed
   lockData.packages[''].version = proposed
   const subjects = run('git', ['log', 'origin/master..develop', '--pretty=format:%s']).split('\n')
-  const groups = new Map([['Added', []], ['Improved', []], ['Fixed', []], ['Artwork', []], ['Performance', []], ['Breaking changes', []]])
+  const groups = new Map([['Added', []], ['Improved', []], ['Fixed', []], ['Artwork', []], ['Performance', []], ['Breaking changes', []], ['Maintenance', []]])
   for (const subject of subjects) {
-    const match = /^(feat|fix|art|perf|refactor|style|BREAKING CHANGE)(?:\([^)]*\))?!?: (.+)$/u.exec(subject)
+    const match = /^(feat|fix|art|perf|refactor|style|BREAKING CHANGE|chore)(?:\([^)]*\))?!?: (.+)$/u.exec(subject)
     if (!match) continue
-    const section = match[1] === 'feat' ? 'Added' : match[1] === 'fix' ? 'Fixed' : match[1] === 'art' ? 'Artwork' : match[1] === 'perf' ? 'Performance' : match[1] === 'BREAKING CHANGE' || /!:/u.test(subject) ? 'Breaking changes' : 'Improved'
+    const section = match[1] === 'feat' ? 'Added' : match[1] === 'fix' ? 'Fixed' : match[1] === 'art' ? 'Artwork' : match[1] === 'perf' ? 'Performance' : match[1] === 'chore' ? 'Maintenance' : match[1] === 'BREAKING CHANGE' || /!:/u.test(subject) ? 'Breaking changes' : 'Improved'
     groups.get(section).push(match[2])
   }
   const entry = [`## v${proposed} — ${proposedName}`, ...[...groups].filter(([, items]) => items.length).flatMap(([heading, items]) => [`### ${heading}`, ...items.map((item) => `- ${item}`)]), ''].join('\n')
@@ -166,9 +169,22 @@ try {
   switched = true
   execFileSync('git', ['merge', '--ff-only', 'origin/qa'], { stdio: 'inherit' })
   execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `ci(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
-  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', 'docs/sprite-studies', 'AGENTS.md'], { stdio: 'inherit' })
+  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts', 'release-config.json'], { stdio: 'inherit' })
+  execFileSync('git', ['checkout', 'develop', '--', 'scripts/build-api.mjs', 'scripts/check-boundaries.mjs', 'scripts/check-commit-message.mjs', 'scripts/manage-accounts.ts', 'scripts/vercel-ignore.mjs'], { stdio: 'inherit' })
+  const packagePath = new URL('../package.json', import.meta.url)
+  const packageData = JSON.parse(readFileSync(packagePath, 'utf8'))
+  for (const command of Object.keys(packageData.scripts)) {
+    if (/^(measure(?::|$)|review:surfaces$|release:|hooks:install$)/u.test(command)) delete packageData.scripts[command]
+  }
+  writeFileSync(packagePath, `${JSON.stringify(packageData, null, 2)}\n`)
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const publicReadme = readme.split('\n## Desenvolvimento\n')[0]
+    .replace(/ Consulte os \[padrões de navegação e medições\]\(docs\/navigation-ux\/README\.md\)\./u, '')
+    .replace(/\n\[Escopo e decisões atuais\][^\n]*/u, '')
+    .trimEnd()
+  writeFileSync(new URL('../README.md', import.meta.url), `${publicReadme}\n\n[Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)\n`)
   if (run('git', ['status', '--porcelain'])) {
-    execFileSync('git', ['commit', '-m', 'chore(repo): exclude development resources from qa'], { stdio: 'inherit' })
+    execFileSync('git', ['commit', '-m', 'chore(repo): keep release branches free of authoring tools'], { stdio: 'inherit' })
   }
   validate('build')
   execFileSync('git', ['push', 'origin', 'qa'], { stdio: 'inherit' })

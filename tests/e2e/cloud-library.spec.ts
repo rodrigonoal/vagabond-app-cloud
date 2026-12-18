@@ -11,7 +11,7 @@ import type { HeroRecord } from '@vagabond/contracts/heroes'
 import { readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
 import { initialGmTable, readGmBackup } from '@vagabond/domain/gm-table'
 import { patchCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
-import example from '../../docs/example-hazel.json' with { type: 'json' }
+import example from '../fixtures/example-hazel.json' with { type: 'json' }
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { downloadCharacter, openSheetFiles } from './export'
 import { enableGmAccount, logout, openLogin, openNavigation } from './account-navigation'

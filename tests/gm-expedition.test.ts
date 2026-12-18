@@ -13,7 +13,7 @@ import { gmLimits,isGmEncounter } from '@vagabond/domain/gm-table'
 import { generateGmTacticalDraft } from '@vagabond/domain/gm-tactical-draft'
 
 test('the four playable benchmark encounters round trip in the GM Desk archive',()=>{
-  const text = readFileSync('docs/sprite-studies/production/environment/expedition/northern-route.json','utf8')
+  const text = readFileSync('tests/fixtures/gm-expedition-archive.json','utf8')
   const restored = readGmBackup(text)!
   expect(restored.sessions[0].encounters).toHaveLength(4)
   expect(JSON.parse(text)).toEqual(JSON.parse(gmBackup(expeditionTable())))

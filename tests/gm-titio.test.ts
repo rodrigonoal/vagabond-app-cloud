@@ -21,7 +21,7 @@ import { winterProtection } from '@vagabond/domain/gm-winter'
 import { reliefIndex, reliefNeighbours } from '@vagabond/domain/gm-relief'
 import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
 
-const raw=readFileSync('docs/sprite-studies/production/environment/titio/titio-do-doce.json','utf8')
+const raw=readFileSync('apps/web/src/data/titio-do-doce.json','utf8')
 const table=readGmBackup(raw)!
 const [adventure,extras]=table.sessions
 const boards=adventure.encounters

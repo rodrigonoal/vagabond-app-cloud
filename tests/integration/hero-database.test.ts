@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { validatedHero } from '@vagabond/server/heroes'
-import example from '../../docs/example-hazel.json'
+import example from '../fixtures/example-hazel.json'
 import { initializeCampaignDatabase } from '../fixtures/isolated-campaign'
 
 const owner = '00000000-0000-4000-8000-000000000001'

@@ -8,7 +8,7 @@ import { rulesetVersion } from '@vagabond/domain/backup'
 import { classes, ancestries, perks } from '@vagabond/rulebook/people'
 import { spells } from '@vagabond/rulebook/magic'
 import { gmReferenceProfiles } from '@vagabond/rulebook/gm-reference-profiles'
-import example from '../../docs/example-hazel.json'
+import example from '../fixtures/example-hazel.json'
 
 const request = (path: string, init?: RequestInit) =>
   handleRequest(new Request('http://127.0.0.1' + path, init), {})

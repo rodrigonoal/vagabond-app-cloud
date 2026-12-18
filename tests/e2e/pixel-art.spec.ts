@@ -255,7 +255,7 @@ test('legacy import through customization, export and GM snapshot', async ({ pag
   await openSheetFiles(page)
   await page.getByRole('button', { name: 'Importar ficha', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })
-  await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles('docs/example-hazel.json')
+  await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles('tests/fixtures/example-hazel.json')
   await dialog.getByRole('button', { name: 'Confirmar importação' }).click()
   const play = page.locator('.character-portrait-display canvas')
   await expect(page.locator('.character-heading canvas')).toHaveCount(1)
