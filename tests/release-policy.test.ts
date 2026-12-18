@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isDeploymentBranch, isDocumentationOnlyChange } from '../scripts/deployment-policy.mjs'
-import { changelogEntry, recommendRelease, releaseNameFor } from '../scripts/release-policy.mjs'
+import { changelogEntry, prependChangelogEntry, recommendRelease, releaseNameFor } from '../scripts/release-policy.mjs'
 
 describe('release recommendation', () => {
   it('recommends major for a breaking header even when features are also present', () => {
@@ -34,6 +34,11 @@ describe('release recommendation', () => {
   it('extracts one complete changelog section for release notes', () => {
     expect(changelogEntry('# Changelog\n\n## v1.2.0 — Cleric\n\n### Added\n- New ancestry\n\n## v1.1.1 — Bard\n\n### Fixed\n- Correction', '1.2.0', 'Cleric')).toBe('### Added\n- New ancestry')
     expect(changelogEntry('# Changelog', '1.2.0', 'Cleric')).toBeUndefined()
+  })
+
+  it('prepends release entries when the existing file uses CRLF line endings', () => {
+    expect(prependChangelogEntry('# Changelog\r\n\r\n## v1.1.0 — Bard\r\n\n### Added\r\n- A feature\r\n', '## v1.1.1 — Bard\n\n### Improved\n- Release metadata'))
+      .toBe('# Changelog\n\n## v1.1.1 — Bard\n\n### Improved\n- Release metadata\n\n## v1.1.0 — Bard\n\n### Added\n- A feature\n')
   })
 })
 

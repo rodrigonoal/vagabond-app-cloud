@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.1.2 — Bard
+
+### Improved
+
+- Release checks now report branch and version differences and prioritize breaking changes correctly.
+- Direct production releases receive immutable version tags after the deployed version is verified.
+- Documentation-only and test-only updates skip unnecessary application builds.
+
+## v1.1.1 — Bard
+
+### Improved
+
+- Release branches now keep development artwork and authoring tools out of production while preserving their build and test requirements.
+- Automated validation no longer depends on development research documents for test fixtures.
+
 ## v1.0.0 — Barbarian
 
 Initial stable baseline for the Vagabond Codex application.

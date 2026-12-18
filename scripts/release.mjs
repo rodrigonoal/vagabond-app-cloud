@@ -1,7 +1,7 @@
 import { execFileSync, execSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { recommendRelease, releaseNameFor } from './release-policy.mjs'
+import { prependChangelogEntry, recommendRelease, releaseNameFor } from './release-policy.mjs'
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const names = JSON.parse(readFileSync(new URL('../release-names.json', import.meta.url), 'utf8'))
@@ -97,7 +97,7 @@ if (action === 'patch' || action === 'minor' || action === 'major') {
     groups.get(section).push(match[2])
   }
   const entry = [`## v${proposed} — ${proposedName}`, ...[...groups].filter(([, items]) => items.length).flatMap(([heading, items]) => [`### ${heading}`, ...items.map((item) => `- ${item}`)]), ''].join('\n')
-  const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8').replace('# Changelog\n', `# Changelog\n\n${entry}`)
+  const changelog = prependChangelogEntry(readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8'), entry)
   console.log(`Preparing v${proposed} — ${proposedName} on develop. Changes:\n${entry}`)
   if (dryRun) process.exit(0)
   writeFileSync(new URL('../package.json', import.meta.url), `${JSON.stringify(packageData, null, 2)}\n`)

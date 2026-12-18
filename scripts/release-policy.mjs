@@ -21,3 +21,10 @@ export function changelogEntry(changelog, version, name) {
   const entry = changelog.slice(start + heading.length, end < 0 ? undefined : end).trim()
   return entry || undefined
 }
+
+export function prependChangelogEntry(changelog, entry) {
+  const normalized = changelog.replace(/\r\n/gu, '\n')
+  if (!normalized.startsWith('# Changelog\n')) throw new Error('CHANGELOG.md must start with a # Changelog heading.')
+  const body = normalized.slice('# Changelog\n'.length).replace(/^\n+/u, '')
+  return `# Changelog\n\n${entry.trim()}\n\n${body}`
+}
