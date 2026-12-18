@@ -1,7 +1,9 @@
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { perkById, spellById } from './abilities'
-import { classFeaturesAt } from './character'
+import { emptyHands, equipInHand } from './gear-actions'
+import type { Decisions } from './choices'
+import { classFeaturesAt, deriveCharacter } from './character'
 import type { Character } from './character'
 
 const focusPerks = ['conjurer', 'sharpshooter', 'telepath', 'witchsight']
@@ -35,6 +37,17 @@ function concentrationBlocker(sheet: Character, id: string) {
   if (hands > 0) return 'hands-occupied'
   if (occupied === null || capacity === null) return 'load-unknown'
   if (occupied * 2 > capacity) return 'load-above-half'
+}
+
+// Recompute occupancy after stowing. Knife Juggler can change the slot total.
+export function planHarpyTakeoff(state: Decisions, sheet: Character) {
+  if (sheet.gear.organicMaul || !sheet.gear.hands || sheet.ancestry?.id !== 'harpy') return
+  const stow = equipInHand(emptyHands, 'left')
+  const grounded = deriveCharacter({ ...state, ...stow })
+  const blocker = concentrationBlocker(grounded, harpyFlight)
+  if (blocker) return { blocker, stow: undefined, next: undefined, replaces: false }
+  const plan = planConcentration(grounded, state.tracking?.concentration ?? [], harpyFlight)
+  return { ...plan, stow, blocker }
 }
 
 export function hasActiveHarpyFlight(sheet: Character, active?: readonly string[]) {

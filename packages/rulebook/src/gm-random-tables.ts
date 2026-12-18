@@ -21,7 +21,7 @@ export const gmTableCategories = {
 } as const
 
 export type GmTableCategory = keyof typeof gmTableCategories
-export type GmRandomRow = GmRuleTable['rows'][number] & { links?: string[]; profileId?: string }
+export type GmRandomRow = GmRuleTable['rows'][number] & { links?: string[]; profileId?: string; homebrew?: true }
 export type GmRandomTable = Omit<GmRuleTable, 'dice' | 'rows'> & {
   dice: DiceExpression
   category: GmTableCategory
@@ -160,7 +160,7 @@ export const gmRandomTables: GmRandomTable[] = [
   })) },
   { id: 'ancestralidade-aleatoria', title: ['Ancestralidade Aleatória', 'Random Ancestry'], page: 0, dice: ancestryDie, category: 'characters', mode: 'creation',
     description: ['Sorteie uma ancestralidade do catálogo completo para um herói ou NPC.', 'Draw an ancestry from the full catalog for a hero or NPC.'],
-    rows: numbered(ancestries.map(({ name, original }) => [name, original])) },
+    rows: ancestries.map(({ name, original, homebrew }, i) => ({ ...row(i+1, i+1, name, original), ...(homebrew && { homebrew }) })) },
   { id: 'classe-aleatoria', title: ['Classe Aleatória', 'Random Class'], page: 0, dice: classDie, category: 'characters', mode: 'creation',
     description: ['Sorteie uma classe do catálogo completo para um herói ou NPC.', 'Draw a class from the full catalog for a hero or NPC.'],
     rows: numbered(classes.map(({ name, original }) => [name, original])) },

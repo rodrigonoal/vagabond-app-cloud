@@ -29,6 +29,16 @@ type Torso = [
 ]
 type Eight<T> = [T, T, T, T, T, T, T, T]
 const faces: Record<Origin, Eight<Face>> = {
+  ratman: [
+    [4, 0,40,31, 7,20,18,24,29,20,22,29,32],
+    [4, 6,41,38, 7,26,18,31,29,28,23,36,32],
+    [4,10,43,42, 8,30,19,34,31,31,24,40,34],
+    [3, 9,41,40, 6,26,17,30,28,28,23,38,33],
+    [6, 4,43,36,10,25,20,29,32,26,25,34,31],
+    [6, 3,40,33,13,22,19,25,28,23,23,31,30],
+    [4,11,40,42, 9,29,18,34,29,30,23,40,31],
+    [3, 4,39,33, 6,24,16,27,27,23,22,31,30],
+  ],
   dwarf: [
     [28, 25, 59, 60, 35, 50, 38, 52, 50, 45, 46, 58, 30],
     [23, 32, 59, 60, 33, 49, 36, 51, 50, 43, 46, 58, 35],
@@ -241,6 +251,16 @@ const faces: Record<Origin, Eight<Face>> = {
   ],
 }
 const coats: Record<Origin, Eight<Torso>> = {
+  ratman: [
+    [46,55,32,74,63,75,61],
+    [46,58,33,74,63,74,62],
+    [46,56,32,75,63,75,61],
+    [46,57,35,71,60,71,62],
+    [45,53,35,68,58,68,59],
+    [45,54,35,68,59,68,59],
+    [45,54,35,68,58,68,59],
+    [45,54,35,69,59,70,59],
+  ],
   dwarf: [
     [47, 58, 19, 75, 74, 75, 64],
     [46, 58, 18, 74, 74, 75, 63],
@@ -352,24 +372,24 @@ const coats: Record<Origin, Eight<Torso>> = {
     [44, 49, 24, 65, 63, 65, 55],
   ],
   kobold: [
-    [45, 59, 27, 75, 65, 75, 65],
-    [45, 59, 27, 75, 68, 75, 65],
-    [45, 59, 27, 74, 68, 74, 65],
-    [45, 59, 27, 75, 68, 75, 65],
-    [44, 58, 27, 69, 63, 70, 64],
-    [44, 58, 27, 70, 64, 70, 64],
-    [44, 58, 27, 69, 65, 70, 64],
-    [44, 58, 27, 70, 65, 70, 64],
+    [45, 55, 27, 73, 65, 73, 61],
+    [45, 55, 27, 73, 68, 73, 61],
+    [45, 55, 27, 72, 68, 72, 61],
+    [45, 55, 27, 73, 68, 73, 61],
+    [44, 54, 27, 67, 63, 68, 60],
+    [44, 54, 27, 68, 64, 68, 60],
+    [44, 54, 27, 67, 65, 68, 60],
+    [44, 54, 27, 68, 65, 68, 60],
   ],
   grimalkin: [
-    [46, 55, 25, 76, 74, 77, 63],
-    [46, 55, 25, 76, 73, 77, 63],
-    [47, 55, 25, 76, 74, 77, 63],
-    [46, 55, 25, 76, 72, 77, 63],
-    [45, 54, 24, 70, 68, 70, 61],
-    [45, 54, 24, 70, 68, 70, 61],
-    [45, 54, 23, 70, 68, 70, 61],
-    [45, 54, 23, 70, 67, 70, 61],
+    [46, 49, 25, 74, 74, 75, 57],
+    [46, 49, 25, 74, 73, 75, 57],
+    [47, 49, 25, 74, 74, 75, 57],
+    [46, 49, 25, 74, 72, 75, 57],
+    [45, 47, 24, 66, 68, 66, 54],
+    [45, 47, 24, 66, 68, 66, 54],
+    [45, 47, 23, 66, 68, 66, 54],
+    [45, 47, 23, 66, 67, 66, 54],
   ],
   lepus: [
     [46, 59, 26, 74, 62, 74, 65],
@@ -457,6 +477,7 @@ const coats: Record<Origin, Eight<Torso>> = {
 // are the matching skull spans measured on each source plate.
 type Anatomy = [number, number, number, number, ...Eight<number>]
 const anatomy: Record<Origin, Anatomy> = {
+  ratman: [39, 34, 38, 33, 39, 39, 39, 39, 38, 38, 38, 38],
   elf: [37, 38, 35, 36, 37, 37, 37, 37, 35, 35, 35, 35],
   dwarf: [45, 40, 41, 38, 45, 45, 45, 45, 41, 41, 41, 41],
   goblin: [42, 38, 37, 35, 37, 36, 37, 36, 33, 33, 33, 32],
@@ -481,6 +502,7 @@ const anatomy: Record<Origin, Anatomy> = {
 }
 // Chin offset relative to the neck socket, in registration pixels.
 const chinDrop: Record<Origin, [number, number]> = {
+  ratman: [3, 3],
   elf: [2, 1],
   dwarf: [2, 0],
   goblin: [1, 0],
@@ -503,7 +525,7 @@ const chinDrop: Record<Origin, [number, number]> = {
   'spark-kindled': [1, 1],
   human: [2, 1],
 }
-export function registration(id: Origin, head: number, slot: number, tile: Uint8Array[], lift = 0) {
+export function registration(id: Origin, head: number, slot: number, tile: Uint8Array[], lift = 0, armored = false) {
   const sex = Number(head >= 4)
   const [span, h, cx] = bodies[id][sex]
   const outfit = coats[id][slot]
@@ -512,8 +534,12 @@ export function registration(id: Origin, head: number, slot: number, tile: Uint8
     bird = id === 'harpy'
   const tail = ['fiend', 'draken', 'kobold', 'grimalkin'].includes(id)
   const foot = 91
-  const [x, restingY, l, ly, r, ry, syArm] = outfit
-  const y = restingY - lift
+  const [x, restingY, l, ly, r, ry, shoulderY] = outfit
+  // On the six illustrated armor plates the collar sits below the civilian
+  // neckline. The wrists are measured independently on each armor plate.
+  const collar = armored ? ({kobold:3,grimalkin:2} as Partial<Record<Origin,number>>)[id] ?? 0 : 0
+  const syArm = shoulderY + collar
+  const y = restingY + collar - lift
   const [left, crown, right, chin, nx, ny, mx, my, cheekX, cheekY, ax, , jaw] = face
   const dx = x - ax,
     // Each cut has its own source chin. The same neck socket receives

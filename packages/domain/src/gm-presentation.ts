@@ -1,3 +1,4 @@
+import {civilianPortrait} from './gm-civilian'
 import { actorAttachments, type ActorAttachment } from './gm-grapple'
 import {gmBattleFlanks,gmFlankVulnerable} from './gm-size'
 import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
@@ -28,13 +29,14 @@ export type GmPresentationSettings = {
   heroHealth: boolean
   healthBars: boolean
   overlays: boolean
+  idleAnimations: boolean
   combatEffects: boolean
   followCamera: boolean
 }
 
 export const initialGmPresentationSettings: GmPresentationSettings = {
   background: true, grid: true, names: true, conditions: true, heroHealth: true,
-  healthBars: true, overlays: true, combatEffects: true, followCamera: false,
+  healthBars: true, overlays: true, idleAnimations: true, combatEffects: true, followCamera: false,
 }
 
 import {activeLights,litHands,type LitHands,handLight,type HandLight} from './gm-lights'
@@ -47,6 +49,7 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
   rage?: true
   attachment?: ActorAttachment
   kind: 'hero' | 'object' | 'marker'
+  hovering?: true
   movementMode?: 'fly' | 'glide' | 'swim' | 'walk'
   door?: 'open'
   flank?: {by:number[]; protected?:true}
@@ -62,13 +65,14 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
 
 type PublicOverlay = GmAreaGeometry & Pick<GmOverlay, 'id' | 'color' | 'opacity'>
 
-function publicAreaGeometry({ tool, origin, end, steps, widthSteps, heightSteps }: GmAreaGeometry): GmAreaGeometry {
-  return { tool, origin: { x: origin.x, y: origin.y }, end: end && { x: end.x, y: end.y }, steps, widthSteps, heightSteps }
+function publicAreaGeometry({ wall, tool, origin, end, steps, widthSteps, heightSteps }: GmAreaGeometry): GmAreaGeometry {
+  return { ...(wall === true && {wall}), tool, origin: { x: origin.x, y: origin.y }, end: end && { x: end.x, y: end.y }, steps, widthSteps, heightSteps }
 }
 
 export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
 export type GmPublicScene = {
+  noIdle?: true
   neutral?: boolean
   diorama?: boolean
   language: 'pt' | 'en'
@@ -115,7 +119,7 @@ function portraitFor(hero?: GmHero): Portrait {
   return { ancestry, gender, element, left, right, both, armor,
     appearance:a && { skin:a.skin, dye:a.dye, eyes:a.eyes, fabric:a.fabric, hair:a.hair, outfit:a.outfit, beard:a.beard,
       detail:a.detail, wingColor:a.wingColor, secondaryColor:a.secondaryColor, spineColor:a.spineColor, trimColor:a.trimColor, lightningColor:a.lightningColor,
-      hornShape:a.hornShape, tailStyle:a.tailStyle, hornColor:a.hornColor, tailColor:a.tailColor } }
+      earShape:a.earShape, hornShape:a.hornShape, tailStyle:a.tailStyle, hornColor:a.hornColor, tailColor:a.tailColor } }
 }
 
 import { defaultGmLighting } from './gm-relief'
@@ -156,11 +160,11 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const profile = form ?? creature
     const lights = activeLights(token.lights, hero?.combat?.heldLights)
     const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights,hero?.combat?.sprite)
-    const sprite = remains ? undefined : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
+    const sprite = remains ? undefined : creature?.civilian ? {portrait:gmPortraitPose(civilianPortrait(creature.civilian),token.movementMode)} : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
       ? { id: profile.profileId, variant:profile.variant, ...(gmHarpyFlight(profile.profileId, token.movementMode) && { airborne: true as const }) }
       : hero || token.kind === 'hero' ? {portrait:gmPortraitPose(portraitFor(hero), token.movementMode), imbuements:handMagic(hero?.combat), ...(hands && { litHands: hands })} : undefined
     const points = !!hero && settings.heroHealth
-    const health = gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
+    const health = !creature?.civilian && gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
         ...(points && { points: { current, max } }) } : undefined
     const effects = settings.conditions && publication?.showEffects !== false ? participant?.effects?.flatMap((effect) => {
@@ -177,6 +181,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       ...(token.footprint && {footprint:{archetype:token.footprint.archetype,count:token.footprint.count,
         cells:token.footprint.cells.map(({x,y})=>({x,y}))}}),
       ...(remains ? { remains } : kind !== 'object' && { facing:gmTokenFacing(token) }),
+      ...(sprite && (!settings.background||encounter.underlay||hex) && (token.movementMode==='fly'||token.movementMode==='glide') && {hovering:true as const}),
       ...(sprite && settings.background && !encounter.underlay && !hex &&
         (token.movementMode==='fly'||token.movementMode==='glide'||token.movementMode==='swim'||token.movementMode==='walk') &&
         {movementMode:token.movementMode}),
@@ -227,10 +232,13 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       shown.get(t.id)!.flank = { by: by.map((p) => p.id), ...(!gmFlankVulnerable(hero) && { protected: true }) }
     }
   }
+  const sourceVisible = (area: GmAreaGeometry) => area.sourceToken === undefined ||
+    tokens.some(token => token.id === area.sourceToken)
   const { columns, rows, underlay, gridStyle } = encounter
   return {
     language,
     diorama: true,
+    ...(settings.idleAnimations===false && {noIdle:true as const}),
     ...(view?.neutral && {neutral:true}),
     ...(settings.background && !underlay && !hex && encounter.relief?.length && {relief:encounter.relief.map(({x,y,level,trim,walkable,rim,material,edges})=>({x,y,level,...(trim&&{trim}),walkable,rim,material,...(edges&&{edges:{...edges}})}))}),
     ...(settings.background && !underlay && !hex && {lighting:{...(lighting.points?.some(p=>p.light.on)&&{points:lighting.points.filter(p=>p.light.on).map(({x,y,light})=>({x,y,light:publicLight(light)}))}),...(lighting.windows&&{windows:lighting.windows}),...(lighting.dim&&{dim:lighting.dim.map(({x,y})=>({x,y}))}),profile:lighting.profile,level:lighting.level,...(lighting.ambient&&{ambient:lighting.ambient})}}),
@@ -241,7 +249,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       width: underlay.width, height: underlay.height, scale: underlay.scale } }),
     tokens,
     ...(!hex && publicDiscoveries(encounter)),
-    overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true ? [{
+    overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true && sourceVisible(overlay) ? [{
       ...publicAreaGeometry(overlay), id: overlay.id, color: overlay.color, opacity: overlay.opacity,
     }] : []) : [],
     ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog || encounter.weather?.rain) &&
@@ -256,7 +264,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
         return [{ kind: zone.kind, cells: (zone.visibleCells ?? zone.cells).map(({x,y})=>({x,y})) }]
       }),
     }),
-    ...(!hex && settings.overlays && previewArea ? { previewArea: publicAreaGeometry(previewArea) } : {}),
+    ...(!hex && settings.overlays && previewArea && sourceVisible(previewArea) ? { previewArea: publicAreaGeometry(previewArea) } : {}),
     ...(!hex && settings.overlays && actionArea?.length ? { actionArea: actionArea.map(({ x, y }) => ({ x, y })) } : {}),
     clocks: clocks.flatMap((clock, index) => clock.public === true && !clock.archived ? [{ id: `${index}-${clock.id}`,
       name: clock.name, segments: clock.segments, filled: clock.filled }] : []),
@@ -344,6 +352,7 @@ const record = (value: unknown): value is Record<string, unknown> => value !== n
 const nonNegativeInteger = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const point = (value: unknown) => record(value) && nonNegativeInteger(value.x) && nonNegativeInteger(value.y)
 const areaGeometry = (value: unknown) => record(value) && gmOverlayTools.some((tool) => tool === value.tool) && point(value.origin)
+  && (value.wall === undefined || value.wall === true && value.tool === 'line')
   && (value.end === undefined || point(value.end)) && [value.steps, value.widthSteps, value.heightSteps].every(nonNegativeInteger)
 
 export function isPresentationRequest(value: unknown): value is PresentationRequest {
@@ -379,6 +388,7 @@ function validPublicTokens(tokens: unknown, partial = false): tokens is PublicTo
       (token.flank===undefined||record(token.flank)&&Array.isArray(token.flank.by)&&token.flank.by.length>=2&&token.flank.by.length<=(partial ? gmLimits.tokens : tokens.length)&&
         (token.flank.protected===undefined||token.flank.protected===true)&&new Set(token.flank.by).size===token.flank.by.length&&
         token.flank.by.every((id:unknown)=>nonNegativeInteger(id)&&id!==token.id&&(partial||tokens.some(t=>record(t)&&t.id===id&&t.kind!=='object'&&!t.remains)))) &&
+      (token.hovering===undefined||token.sprite!==undefined&&token.hovering===true) &&
       (token.movementMode===undefined||token.sprite!==undefined&&['fly','glide','swim','walk'].some(mode=>mode===token.movementMode)) &&
       (token.remains === undefined || token.kind === 'marker' && remainsPlates.some(p => p === token.remains)
         && token.sprite === undefined && token.health === undefined && token.facing === undefined) &&
@@ -419,6 +429,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   return value.type === 'scene' && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
+    && (value.scene.noIdle === undefined || value.scene.noIdle === true)
     && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')
     && (value.scene.diorama === undefined || typeof value.scene.diorama === 'boolean')
     && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))

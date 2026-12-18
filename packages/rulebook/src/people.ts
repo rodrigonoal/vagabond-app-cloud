@@ -43,6 +43,7 @@ export interface Perk extends Feature {
 }
 
 export interface Ancestry {
+	homebrew?: true;
 	id: string;
 	name: string;
 	original: string;
@@ -150,6 +151,14 @@ const elementalForm = (id: string, name: string, original: string, damage: strin
 		`You reduce ${englishDamage}-based damage by half your Level, rounded up.`];
 
 export const ancestries: Ancestry[] = [
+	ancestry(0, 'ratman', 'Ratazana', 'Ratman', 'Criptídeo', [
+		['nimble', 'Ágil', 'Nimble', `Você ganha a habilidade ${titleCase(perkTitles.skirmisher)} e ignora Desvantagem nos Testes de Resistência de Reflexo.`, 'You gain the Skirmisher Perk and ignore Hinder on Reflex Saves.'],
+		['filthy-bite', 'Mordida imunda', 'Filthy Bite', 'Sua mordida é uma arma de Briga que causa d4 de dano. Uma vez por Turno, ao causar dano com ela, você pode deixar o Alvo Enjoado (Cd4).', 'Your bite is a Brawl Weapon that deals d4 damage. Once per Turn, when you deal damage with it, you can make the Target Sickened (Cd4).'],
+		['keen-smell', 'Faro aguçado', 'Keen Smell', 'Você tem Vantagem em Testes de Detectar pelo olfato. Pode reconhecer seres familiares pelo cheiro e seguir rastros de odor.', 'You have Favor on Detect Checks involving smell. You can recognize familiar Beings by scent and follow scent trails.'],
+	], { homebrew: true, perks: ['skirmisher'], description: {
+		pt: 'De focinho pontudo, orelhas redondas e cauda comprida e sem pelos, as ratazanas prosperam nos portos, nas cidades cheias e nas galerias subterrâneas. Têm fama de entrar onde ninguém entra e sair vivas de onde ninguém sai.',
+		en: 'Whiskered folk with pointed snouts, round ears and long hairless tails, Ratmen thrive in crowded cities, harbor districts and underground settlements. They have a knack for slipping into forbidden places and living to tell the tale.',
+	} }),
 	ancestry(23, 'human', 'Humano', 'Human', 'Humanoide', [
 		[
 			'aptitude',

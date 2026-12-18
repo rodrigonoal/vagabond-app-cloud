@@ -5,9 +5,9 @@ import { initialDecisions, type Decisions, type Purchase } from './choices'
 import { isMusicalInstrument, deriveGear, itemById, itemKey, metalById, noWornClothing } from './gear'
 import { emptyHands, equipInHand, handChoices, handIds, handLoadout } from './gear-actions'
 import { gmCombatGear, type GmHeroCombat } from './gm-hero-combat'
-import { gmBarbarian, gmRageBlocked } from './gm-visual-status'
+import { gmBarbarian, gmHarpyFlight, gmRageBlocked } from './gm-visual-status'
 import { damageRollText, printedDamageRoll, rankByFour } from './attack-dice'
-import type { GmHero, GmTable } from './gm-table'
+import type { GmHero, GmTable, GmMovementMode } from './gm-table'
 import { handMagic, heldKey } from './weapon-magic'
 import { characterSprite, heldProp } from './sprite'
 
@@ -164,9 +164,23 @@ export function releaseWeapon(hero:GmHero,release:NonNullable<ReturnType<typeof 
   return {...next,combat:{...next.combat,released:[...new Set([...(next.combat.released??[]),weapon])]}}
 }
 
-export function gmEquipHero(hero: GmHero, kit: GmKit): GmHero {
+export function harpyHandsOccupied(hero: GmHero, mode: GmMovementMode, wielding = false) {
+  const { sprite, loadout, heldLights } = hero.combat ?? {}
+  return gmHarpyFlight(sprite?.ancestry ?? legacyIdentity(hero.ancestry).ancestry, mode) &&
+    !!(wielding || sprite?.left || sprite?.right || loadout?.left || loadout?.right || heldLights?.some(lamp => lamp.slot !== 'gear'))
+}
+
+export function stowForFlight(hero: GmHero): GmHero {
+  const kit = gmHeroKit(hero)
+  return gmEquipHero(hero, { ...kit, slots: { ...kit.slots, left: undefined, right: undefined } }, { stow: true })
+}
+
+export function gmEquipHero(hero: GmHero, kit: GmKit,
+  options: { mode?: GmMovementMode; override?: boolean; stow?: boolean } = {}): GmHero {
+  if (options.mode && !options.override && (kit.slots.left || kit.slots.right) &&
+    gmHarpyFlight(hero.combat?.sprite?.ancestry ?? legacyIdentity(hero.ancestry).ancestry, options.mode)) return hero
   const before = gmHeroKit(hero)
-  const refreshHands = handIds.some((hand) => before.slots[hand] !== kit.slots[hand])
+  const refreshHands = options.stow || handIds.some((hand) => before.slots[hand] !== kit.slots[hand])
   const refreshArmor = before.slots.armor !== kit.slots.armor
   if (
     !kit.expired?.length && !refreshHands &&

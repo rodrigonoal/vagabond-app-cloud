@@ -8,6 +8,10 @@ export const gmHarpyFlight = (id: string, mode?: GmToken['movementMode']) =>
 // Portraits are shared by all encounters. The movement mode belongs to this marker.
 export function gmPortraitPose(sprite: Portrait, mode?: GmToken['movementMode']): Portrait {
   const airborne = gmHarpyFlight(sprite.ancestry, mode)
+  if (airborne && (sprite.left || sprite.right || sprite.both)) {
+    const { left: _left, right: _right, both: _both, ...body } = sprite
+    return { ...body, airborne }
+  }
   return airborne === !!sprite.airborne ? sprite : { ...sprite, airborne }
 }
 

@@ -70,6 +70,7 @@ export function pixels(
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
 export type WeaponPlate = { item: import('@vagabond/domain/sprite').Prop; right: boolean; braced?: boolean }
 export type Brush = ReturnType<typeof pixels> & {
+  flightParts?: (moving: boolean) => void
   weapon?: (plate: WeaponPlate, x: number, y: number, tx: number, ty: number, pigment: number) => void
   concealedWeapon?: (x: number, y: number, color: string) => void
   foreground?: (visible: (x: number, y: number) => boolean) => void

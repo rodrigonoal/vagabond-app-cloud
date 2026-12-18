@@ -286,6 +286,27 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const defaultClothing = lines.get('casual-clothes')?.carried ? 'casual-clothes' : ''
   const wornClothing = state.clothing === noWornClothing ? undefined : getWorn(state.clothing || defaultClothing, 'clothing')
 
+  const instanceKey = (line: Line, copy = 1) => line.key + '-' + copy
+  const accessories = new Map<string, { line: Line; copy: number }>()
+  for (const row of state.tracking?.equipmentState ?? []) {
+    const line = lines.get(row.item)
+    const slot = line && relicWearSlots[line.item.id]
+    if (row.worn && line && slot && row.copy <= line.carried) accessories.set(slot, { line, copy: row.copy })
+  }
+  const boundRelics = (state.tracking?.boundRelics ?? []).filter(({ item, copy }) => {
+    const line = lines.get(item)
+    return line?.item.relic && copy <= line.quantity
+  })
+  const equipmentState = new Map((state.tracking?.equipmentState ?? []).map((row) => [row.item + '-' + row.copy, row]))
+  const wings = accessories.get('feet')
+  const bootsInFlight = !!(wings?.line.item.id === 'winged-boots'
+    && equipmentState.get(instanceKey(wings.line, wings.copy))?.flight
+    && boundRelics.some(({ item, copy }) => item === wings.line.key && copy === wings.copy))
+  const flyingHarpy = abilities.ancestry?.id === 'harpy' &&
+    (bootsInFlight || !!state.tracking?.concentration?.includes('ability-harpy-flight'))
+  // Legacy saves may contain a previous hand loadout. Keep the inventory
+  // intact while resolving that loadout as stowed for the duration of flight.
+  if (flyingHarpy) state = { ...state, weapons: [], heldFocus: undefined, heldInstrument: undefined, heldLights: undefined }
   const equipped: { line: Line; grip: '1h' | '2h'; copy: number }[] = []
   const used = new Set<string>()
   for (const weapon of state.weapons) {
@@ -369,10 +390,6 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       item: { ...dagger.item, id: ritualDaggerItemId, name: 'Adaga Ritual', original: 'Athame', focus: true as const, relic: true as const, page: 64 },
     } : undefined
   const isRitualDagger = (line: Line, copy: number) => ritualDagger?.line === line && ritualDagger.copy === copy
-  const boundRelics = (state.tracking?.boundRelics ?? []).filter(({ item, copy }) => {
-    const line = lines.get(item)
-    return line?.item.relic && copy <= line.quantity
-  })
   const relicBondCount = boundRelics.length + Number(ritualDagger?.bound === true)
   const inventoryLines = sortedLines.flatMap<InventoryLine>((line) => {
     if (!ritualDagger || ritualDagger.line !== line) return [line]
@@ -397,7 +414,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   if (state.ritualDagger && !ritualDagger) issue('equipamento', 'ritual-dagger', 'A adaga ritual precisa estar no inventário e exige a habilidade Adaga ritual.', 'error')
   const incapacitated = state.tracking?.conditions?.some(({ id }) =>
     id === 'incapacitated' || id === 'paralyzed' || id === 'unconscious')
-  const organicMaul = state.tracking?.organicMaul === true && abilities.countPerk('bully') > 0
+  const organicMaul = !flyingHarpy && state.tracking?.organicMaul === true && abilities.countPerk('bully') > 0
     && !incapacitated && !state.tracking.wildShape && !equipped.length && !heldFocus && !heldInstrument && !heldLights.length
   const hands = organicMaul ? 2 : equipped.reduce((sum, { grip }) => sum + (grip === '2h' ? 2 : 1),
     (heldFocus?.hands ?? 0) + (heldInstrument?.hands ?? 0) + heldLights.length)
@@ -429,15 +446,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const ritualAttack = (line: Line, copy: number) => coating?.item === line.key && coating.copy === copy
 
   const relicBoost = Number(abilities.heroClass?.id === 'merchant' && abilities.level >= 10)
-  const instanceKey = (line: Line, copy = 1) => line.key + '-' + copy
   const wornArmorCopy = (state.tracking?.equipmentState ?? []).find((row) =>
     row.worn && row.item === wornArmor?.key && row.copy <= wornArmor.carried)?.copy ?? 1
-  const accessories = new Map<string, { line: Line; copy: number }>()
-  for (const row of state.tracking?.equipmentState ?? []) {
-    const line = lines.get(row.item)
-    const slot = line && relicWearSlots[line.item.id]
-    if (row.worn && line && slot && row.copy <= line.carried) accessories.set(slot, { line, copy: row.copy })
-  }
   const equippedRelics = new Set([
     ...[wornArmor, wornBackpack, wornClothing, heldFocus?.line, heldInstrument?.line].flatMap((line) => line ? [instanceKey(line, line === wornArmor ? wornArmorCopy : 1)] : []),
     ...equipped.map(({ line, copy }) => instanceKey(line, copy)),
@@ -451,7 +461,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       if (owned && target.copy <= owned.quantity) enchantments.set(instanceKey(owned, target.copy), target)
     }
   }
-  const equipmentState = new Map((state.tracking?.equipmentState ?? []).map((row) => [row.item + '-' + row.copy, row]))
+
   const propertiesFor = (line: Line, copy: number) => {
     const key = instanceKey(line, copy)
     const powers = enchant && enchant.target !== 'self' && enchant.target.item === line.key && enchant.target.copy === copy
@@ -490,10 +500,6 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const relicSpeed = 5 * bestPower('swiftness')
   const relicMinSpeed = accessories.get('feet')?.line.item.id === 'boots-of-the-hare' ? 30 : 0
   const relicClimb = bestPower('climbing') > 0
-  const wings = accessories.get('feet')
-  const bootsInFlight = !!(wings?.line.item.id === 'winged-boots'
-    && equipmentState.get(instanceKey(wings.line, wings.copy))?.flight
-    && boundRelics.some(({ item, copy }) => item === wings.line.key && copy === wings.copy))
   const relicFly = bestPower('flying') > 0 || bootsInFlight
   const relicDarksight = bestPower('nightvision') > 0
   const hasBound = (id: string) => boundRelics.some(({ item }) => lines.get(item)?.item.id === id)
@@ -538,6 +544,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
   const weakness = Math.max(0, ...boundRelics.flatMap(({ item }) => lines.get(item)?.item.relicProperties
     ?.filter(({ id }) => id === 'weakness-curse').map(({ value }) => value) ?? []))
   const attacks = [
+    ...(abilities.ancestry?.id === 'ratman' ? [describeAttack('filthy-bite', 'Mordida imunda',
+      { ...unarmed, skills: ['brawl'], properties: [], damage: 4, die: true }, '1h', abilities, lines, Boolean(restrained))] : []),
     ...(hands < 2 ? [describeAttack('unarmed', 'Desarmado', unarmed, '1h', abilities, lines, Boolean(restrained))] : []),
     ...(organicMaul ? [describeAttack(organicMaulId, 'Marreta Orgânica', organicMaulProfile, '2h', abilities, lines,
       Boolean(restrained), undefined, false, indestructible, rageBonus)] : []),
@@ -551,7 +559,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
         powerValue(heldFocus.line, 'weapon-bonus'))] : []),
   ]
 
-  const throwableAttacks = incapacitated ? [] : [...lines.values()].flatMap(line => {
+  const throwableAttacks = incapacitated || flyingHarpy ? [] : [...lines.values()].flatMap(line => {
     const weapon = line.item.weapon
     if (!weapon?.properties.includes('thrown')) return []
     let unheld = 1
@@ -614,7 +622,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     capacity, capacityBase, slotBonus, capacityParts: { packMuleSlots, classSlots, ancestrySlots, backpackSlots, carryingBonus }, armorParts,
     occupied: unknownOccupancy ? null : total, wornArmor, wornArmorCopy, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    returningWeapons, relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, bootsInFlight, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
+    returningWeapons, relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, bootsInFlight, flyingHarpy, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
     attacks: attacks.map(updateAttack), throwableAttacks: throwableAttacks.map(updateAttack),
     heldFocus, heldInstrument, instrumentOptions, heldLights,lightOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
   }
@@ -647,6 +655,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     ? { ...normal, base: 4, die: true, bonus: (metal?.damage ?? 0) + relicDamage, explosionFrom: undefined, exploding: true } : undefined
   const ammo = profile.ammo ? [...lines.values()].filter(({ item, carried }) => carried > 0 && item.ammunition?.kind === profile.ammo) : undefined
   const notes: { id: string; pt: string; en: string }[] = []
+  if (id === 'filthy-bite') notes.push({ id, pt: 'Ao causar dano, pode deixar o alvo Enjoado (Cd4) uma vez por Turno.', en: 'On damage, you may make the target Sickened (Cd4) once per Turn.' })
   if (relicDamage) notes.push({ id: 'weapon-bonus', pt: `Relíquia · +${relicDamage} de dano.`, en: `Relic · +${relicDamage} damage.` })
   if (titleHolder) {
     const { sides } = damageDie(normal)
@@ -673,7 +682,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     mechanics: { damage: normal, alternative, explosionFrom: titleHolder ? damageDie(normal).sides - 1 : undefined,
       ammunition: ammo?.map(({ item, carried }) => ({ item, carried })),
     },
-    range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: gripNames[grip],
+    range: rangeNames[profile.range], rangeDoubled: active.includes('long'), grip: id === 'filthy-bite' ? null : gripNames[grip],
     rangeFeet: maximumRange, closeHindered,
     critic: 20 - criticalParts.keen - criticalParts.valor, criticalParts,
     criticEffect: attackCrit.pt,

@@ -24,7 +24,9 @@ it('sorteia todo o catálogo com resultados únicos, incluindo Spellbook Preview
     expect(classDie).toBe('d20');
     expect(diceDomain(ancestryDie).map(rolledAncestry).filter(Boolean)).toEqual(ancestries.map(({ id }) => id));
     expect(diceDomain(classDie).map(rolledClass).filter(Boolean)).toEqual(classes.map(({ id }) => id));
-    for (const face of [6, 7, 8]) {
+    const last = [.99, 5.5 / 8];
+    expect(rollAncestry(() => last.shift()!)).toBe(22);
+    for (const face of [7, 8]) {
         const draws = [.99, (face - .5) / 8, .8, 4.5 / 8];
         expect(rollAncestry(() => draws.shift()!)).toBe(21);
         expect(draws).toHaveLength(0);

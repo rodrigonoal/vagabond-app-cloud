@@ -8,6 +8,7 @@ import {
   normalizeAppearance,
   palette,
   randomAppearance,
+  ratEars,
   tailPalette,
 } from '@vagabond/domain/appearance'
 import type { Appearance, Color, Origin } from '@vagabond/domain/appearance'
@@ -19,6 +20,7 @@ import { Sprite } from './Sprite'
 
 const labels: Record<keyof Appearance, [string, string]> = {
   wingColor: ['Cor das asas', 'Wing color'],
+  earShape: ['Orelhas', 'Ears'],
   secondaryColor: ['Cor secundária', 'Secondary color'],
   trimColor: ['Acabamento', 'Trim color'],
   lightningColor: ['Cor dos raios', 'Lightning color'],
@@ -37,6 +39,16 @@ const labels: Record<keyof Appearance, [string, string]> = {
   fabric: ['Tecido', 'Cloth color'],
 }
 const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
+  round: 'Grandes e redondas',
+  pointed: 'Pontudas',
+  torn: 'Rasgadas',
+  notched: 'Entalhadas',
+  folded: 'Dobradas',
+  pierced: 'Com argola',
+  asymmetric: 'Assimétricas',
+  scarred: 'Com cicatriz',
+  merchant: 'Mercador',
+  brute: 'Brutamontes',
   laurewind: 'Laurewind',
   shag: 'Juba em camadas',
   topknot: 'Coque alto',
@@ -209,6 +221,7 @@ const names: Record<NonNullable<Appearance[keyof Appearance]>, string> = {
   tunic: 'Tabardo',
   honey: 'Mel',
   sand: 'Areia',
+  cream: 'Creme',
   bronze: 'Bronze',
   umber: 'Castanho',
   ebony: 'Ébano',
@@ -277,10 +290,11 @@ const laurewind: Record<Origin, [string, string]> = {
   fiend: ['Capa do exílio', "Exile's cloak"],
   'acid-kindled': ['Capuz de andarilho', "Wanderer's hood"],
   grimalkin: ['Pelerine de caça', 'Hunting capelet'],
+  ratman: ['Capa de caravaneiro', 'Caravan cape'],
   'spark-kindled': ['Poncho de lutador', "Fighter's poncho"],
 }
 const categories = {
-  head: ['hair', 'dye', 'skin', 'eyes', 'beard', 'detail'],
+  head: ['hair', 'earShape', 'dye', 'skin', 'eyes', 'beard', 'detail'],
   outfit: ['outfit', 'fabric', 'secondaryColor', 'trimColor'],
   details: ['hornShape', 'hornColor', 'tailStyle', 'tailColor', 'spineColor', 'lightningColor', 'wingColor'],
 } as const satisfies Record<string, readonly (keyof Appearance)[]>
@@ -294,12 +308,32 @@ const LookSample = memo(function LookSample({ field, ancestry, gender, element, 
   </span>
 })
 
-export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { east?: boolean }) {
+export function AppearanceEditor({ state, sheet, change, east }: {
+  state: Pick<Portrait,"ancestry"|"gender"|"appearance">
+  sheet: {sprite:Portrait}
+  change: (patch:Pick<Partial<SheetProps['state']>,'appearance'>)=>void
+  east?:boolean
+}) {
   const t = useT()
   const { options, id } = catalog(state)
   const appearance = normalizeAppearance(state)
+  const faces: Partial<Record<Appearance['hair'], [string, string]>> = {
+    bare: ['Ladrão de rua', 'Street thief'], sweep: ['Ladra de rua', 'Street thief'],
+    crop: ['Veterano', 'Veteran'], pixie: ['Veterana', 'Veteran'],
+    pompadour: ['Vigarista', 'Scoundrel'], tied: ['Vigarista', 'Scoundrel'],
+    crest: ['Caçador', 'Hunter'], braids: ['Caçadora', 'Hunter'],
+    topknot: ['Brutamontes', 'Brute'], brute: ['Brutamontes', 'Brute'],
+    curls: [state.gender === 'feminine' ? 'Jovem aventureira' : 'Jovem aventureiro', 'Young adventurer'],
+    merchant: ['Mercador', 'Merchant'], waves: ['Mercadora', 'Merchant'],
+    hood: [state.gender === 'feminine' ? 'Ladina encapuzada' : 'Ladino encapuzado', 'Hooded rogue'],
+  }
   // Older saves call the orc mane "ringlets".
-  const optionName = (value: keyof typeof names) =>
+  const optionName = (value: keyof typeof names, field: keyof Appearance) =>
+    id === 'ratman' && field === 'hair' ? t(...faces[value as Appearance['hair']]!) :
+    id === 'ratman' && field === 'skin' && value === 'stone' ? t('Cinza', 'Gray') :
+    id === 'ratman' && field === 'skin' && value === 'umber' ? t('Marrom', 'Brown') :
+    id === 'ratman' && field === 'skin' && value === 'coal' ? t('Preto', 'Black') :
+    id === 'ratman' && field === 'skin' && value === 'pearl' ? t('Branco', 'White') :
     value === 'laurewind' ? 'Laurewind · ' + t(...laurewind[id]) :
     value === 'weathered' ? t('Cicatrizes e sardas', 'Scars and freckles') :
     value === 'wraps' ? t('Traje de luta', 'Fighting wraps') :
@@ -312,6 +346,7 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
     id === 'golem' && value === 'paint' ? t('Runa', 'Rune') :
     id === 'golem' && value === 'sparks' ? t('Estrela', 'Star') :
     id === 'lepus' && value === 'spots' ? t('Orelhas contrastantes', 'Contrasting ears') :
+    id === 'lepus' && value === 'hood' ? t('Capuz de patrulheiro', 'Ranger hood') :
     id === 'grimalkin' && value === 'spots' ? t('Listras', 'Tabby stripes') :
     id === 'draken' && value === 'paint' ? t('Escamas faciais', 'Cheek scales') :
     id === 'kobold' && value === 'rings' ? t('Argola no focinho', 'Nose ring') :
@@ -331,6 +366,7 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
     details: t('Detalhes', 'Details'),
   }
   const available = (field: keyof Appearance) => {
+    if (id === 'ratman' && field === 'dye' && appearance.hair === 'hood' && state.gender !== 'feminine') return false
     if ((options[field]?.length ?? 0) < 2) return false
     if (appearance.tailStyle === 'tailless' && (field === 'spineColor' || field === 'tailColor')) return false
     if (field === 'secondaryColor') return appearance.outfit === 'laurewind'
@@ -377,6 +413,7 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
               : options[field]
             if (!values || !available(field)) return null
             const title =
+              field === 'hair' && id === 'ratman' ? t('Rosto', 'Face') :
               field === 'skin' && id === 'kobold'
                 ? t('Escamas', 'Scales')
                 : field === 'hair' && id === 'kobold'
@@ -399,14 +436,14 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
                                   ? t('Cor da barba', 'Beard color')
                                   : field === 'skin' && id === 'golem'
                                     ? t('Material', 'Material')
-                                    : field === 'skin' && (id === 'grimalkin' || id === 'lepus')
+                                    : field === 'skin' && (id === 'grimalkin' || id === 'lepus' || id === 'ratman')
                                       ? t('Pelagem', 'Fur')
                                       : field === 'dye' && id === 'centaur'
                                         ? t('Crina e pelagem', 'Mane and coat')
                                         : field === 'dye' && id === 'flame-kindled'
                                           ? t('Chama', 'Flame')
                                           : t(...labels[field])
-            const headOption = field === 'hair' || field === 'hornShape'
+            const headOption = field === 'hair' || field === 'hornShape' || field === 'earShape'
             const selected = appearance[field] ?? values[0]
             const automatic = field === 'wingColor' ? t('Igual ao cabelo', 'Match hair') :
               field === 'trimColor' ? 'Original' : undefined
@@ -415,10 +452,15 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
                 <strong>
                   {title}{' '}
                   <small>
-                    {automatic && !appearance[field] ? automatic : optionName(selected)}
+                    {automatic && !appearance[field] ? automatic : optionName(selected, field)}
                   </small>
                 </strong>
                 {values.map((value) => {
+                  const patch = {
+                    [field]: value,
+                    ...(field === 'hair' && id === 'ratman' && appearance.earShape === ratEars(appearance.hair)
+                      ? { earShape: ratEars(value as Appearance['hair']) } : {}),
+                  }
                   // Isolate the chosen feature. The preview retains the full loadout.
                   const next: Appearance = {
                     ...appearance,
@@ -427,9 +469,9 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
                     hair:
                       headOption || field === 'beard' || field === 'detail' ? appearance.hair : options.hair.includes('bare') ? 'bare' : 'crop',
                     outfit: field === 'outfit' ? appearance.outfit : 'vest',
-                    [field]: value,
+                    ...patch,
                   }
-                  const name = optionName(value)
+                  const name = optionName(value, field)
                   const pressed = (field === 'secondaryColor' ? selected : appearance[field]) === value
                   const color =
                     value === 'ivory'
@@ -445,7 +487,7 @@ export function AppearanceEditor({ state, sheet, change, east }: SheetProps & { 
                       aria-pressed={pressed}
                       title={name}
                       aria-label={name}
-                      onClick={() => { if (!pressed) change({ appearance: { ...appearance, [field]: value } }) }}
+                      onClick={() => { if (!pressed) change({ appearance: { ...appearance, ...patch } }) }}
                     >
                       {field === 'tailStyle' ? name : color ? (
                         <i style={{ backgroundColor: color }} />

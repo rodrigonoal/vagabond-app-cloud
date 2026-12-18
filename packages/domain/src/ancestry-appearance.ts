@@ -1,6 +1,7 @@
 type AncestryAppearance = { symbol: string; color: string; feature: string }
 
 export const ancestryAppearances = new Map(Object.entries({
+  ratman: { symbol: 'paw', color: 'light-dark(#735337, #eab67c)', feature: 'keen-smell' },
   human: { symbol: 'lightbulb', color: 'light-dark(#8b5c13, #f5c46b)', feature: 'aptitude' },
   dwarf: { symbol: 'shield', color: 'light-dark(#9c4628, #eaa17f)', feature: 'sturdy' },
   elf: { symbol: 'leaf', color: 'light-dark(#2b653e, #8bd29b)', feature: 'naturally-attuned' },

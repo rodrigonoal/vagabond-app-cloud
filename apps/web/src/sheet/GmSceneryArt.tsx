@@ -11,28 +11,20 @@ type Props = {
   emission?: Emission
   woodland: boolean
   pitch: number
-  focus: { x:number; y:number }[]
+  focus: { x:number; y:number; selected?:boolean }[]
   lift: number
   variant?: ReturnType<typeof furnishing>
-  id: GmSceneryId; mirrored?: boolean; faded?: boolean
+  id: GmSceneryId; mirrored?: boolean; faded?: number
   point: { id: number; x: number; y: number; width?: number; height?: number }
   layout: ReturnType<typeof masonryLayout>
 }
 
-// Place a soft aperture over the overlapping head and shoulders.
-// Coordinates belong to the upright plate, after projection of its foot.
-function cutout(focus: Props['focus'], cx:number, foot:number, w:number, h:number, pitch:number, mirrored?:boolean, canopy=false) {
-  const holes:string[]=[]
-  for(const p of focus){
-    const dx=p.x+.5-cx, dy=(foot-p.y-.91)*pitch
-    if(Math.abs(dx)>w/2+.24 || dy<0 || dy>h+.12)continue
-    const x=50+(mirrored?-1:1)*100*dx/w, y=100*(1-(dy+.33)/h)
-    holes.push('radial-gradient(ellipse '+(70/w)+'% '+(81/h)+'% at '+x+'% '+y+'%, #0003 32%, #0009 67%, black)')
-    // With overlapping crowns, a second shallow opening reveals the
-    // patch of ground around the boots while retaining the trunk below.
-    if(canopy) holes.push('radial-gradient(ellipse '+(92/w)+'% '+(45/h)+'% at '+x+'% '+(100*(1-dy/h))+'%, transparent 44%, #0006 75%, black)')
-  }
-  return holes.length ? {maskImage:holes.join(','),maskComposite:'intersect'} : undefined
+// Each course is an independent illustrated section. Leave the other
+// courses opaque when only one crosses a figure.
+function sectionOpacity(focus: Props['focus'], cx:number, foot:number, w:number, h:number, pitch:number) {
+  const overlap = focus.filter(p => Math.abs(p.x + .5 - cx) < w/2 + .2 &&
+    foot > p.y + .91 && (foot - p.y - .91)*pitch < h)
+  return overlap.length ? overlap.some(p => p.selected) ? .35 : .52 : undefined
 }
 
 export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, variant, focus, lift, woodland, pitch }: Props) {
@@ -66,7 +58,7 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
         const front = y+base-lift
         return <img key={i} alt="" draggable={false} src={'/environment/'+plate+'.png'}
           style={{width:cells(wide), left: cells(center-wide/2),height:cells(rise),
-            ...cutout(focus,x+center,front,wide,rise,pitch,!!(phase%2),grove),
+            opacity:sectionOpacity(focus,x+center,front,wide,rise,pitch),
             bottom: 100*(height-base)/height+'%', transform: phase%2?'scaleX(-1)':undefined}}/>
       })}
     </span>
@@ -76,7 +68,7 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
       backgroundImage:'url("/environment/tracks.png")',backgroundSize:cells(3)+' 100%',backgroundRepeat:'repeat-x',
     }} />
     if(id==='tracks')return rail
-    const engineStyle={width:cells(gmScenery.engine.width),opacity:faded?.3:undefined,
+    const engineStyle={width:cells(gmScenery.engine.width),opacity:faded,
       transform:'translate(-50%, -100%) scaleX('+(mirrored?-1:1)+')'}
     return <>{rail}<img alt="" className="gm-prop-art" draggable={false} src="/environment/engine.png" style={engineStyle}/>
       <GmEmission name="engine" emission={emission} style={engineStyle}/></>
@@ -85,14 +77,14 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
   if (id === 'deck' || ((id === 'bridge' || id === 'footbridge') &&
     (deck(-1,0) || deck(width,0) || deck(0,-1) || deck(0,height)))) {
     return <span aria-hidden="true" className="gm-deck" style={{
-      backgroundImage: 'url("/environment/deck.png")', opacity: faded ? .3 : undefined,
+      backgroundImage: 'url("/environment/deck.png")', opacity: faded,
     }} />
   }
   if (id === 'fence' || id === 'palisade') {
     const near = (dx: number, dy: number) => layout.rails.has(key(dx,dy))
     const west = near(-1,0), east = near(1,0), north = near(0,-1), south = near(0,1)
     if (west || east || north || south) return <span className="gm-rails" aria-hidden="true"
-      style={{ opacity: faded ? .3 : undefined }}>
+      style={{ opacity: faded }}>
       {(north || south) && <img alt="" src="/environment/palisade.png" draggable={false}
         style={{ height: '132%', top: north && south ? '-4%' : north ? '-48%' : '15%' }} />}
       {(west || east) && <img alt="" src="/environment/fence.png" draggable={false}
@@ -105,9 +97,9 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
     backgroundPosition:`${cells(-x)} calc(${cells(-y)} * var(--gm-pitch, 1))`,
   }} />
   if (prop.layer === 'span') return <img alt="" className="gm-edge-face" draggable={false}
-    src={`/environment/${id}.png`} style={{top:'19%',height:'82%',transform:mirrored?'scaleX(-1)':undefined}} />
+    src={`/environment/${id}.png`} style={{opacity:faded,top:'19%',height:'82%',transform:mirrored?'scaleX(-1)':undefined}} />
   if (prop.layer === 'face') return <>{bed}<img alt="" className="gm-edge-face" draggable={false}
-    src={`/environment/${id}.png`} style={{transform:mirrored?'scaleX(-1)':undefined}} /></>
+    src={`/environment/${id}.png`} style={{opacity:faded,transform:mirrored?'scaleX(-1)':undefined}} /></>
   // Steps already include their tread depth and the upright risers.
   if(pitch!==1&&(id==='stairs'||id==='stoneSteps')){
     const name=variant?.name??id
@@ -128,16 +120,14 @@ export function GmSceneryArt({ id, emission, mirrored, faded, point, layout, var
   const sill = prow ? `calc(100% + ${cells(1.29*pitch)})` : id==='ledge'&&height>1 ? 'calc(100% / '+height+' - var(--gm-cell) * .1)' : undefined
   const artStyle = {
     left, top:sill, width: cells(variant?.width ?? (prop.bed ? Math.max(width+.25,prop.width) : prop.width)),
-    ...(faded && pitch!==1
-      ? cutout(focus,x+width/2+(variant?.offset??0),y+height*.91-lift,variant?.width??prop.width,variant?.height??prop.height,pitch,flip,id==='oak'||id==='pine')
-      : {opacity:faded?.3:undefined}),
+    opacity: faded,
     transform: `translate(-${prop.anchor[0] * 100}%, -${prop.anchor[1] * 100}%) ${prow ? 'skewY(-20deg)' : ''} scaleX(${flip ? -1 : 1})`,
   }
   return <>
     {bed}
     {variant?.clutter && <><img className="gm-bar-detail" alt="" draggable={false} src="/environment/lantern.png"
-      style={{ opacity: faded ? .3 : undefined }} />
-      <GmEmission name="lantern" style={{opacity:faded?.3:undefined}} emission={emission}/></>}
+      style={{ opacity: faded }} />
+      <GmEmission name="lantern" style={{opacity:faded}} emission={emission}/></>}
     {!prow && <span className="gm-prop-contact" aria-hidden="true" data-base={legs?'legs':plinth?'plinth':undefined}
       style={{ left, top:sill, width:cells(contact), opacity:faded&&pitch===1?.24:undefined }} />}
     <img className="gm-prop-art" alt="" draggable={false} src={`/environment/${variant?.name ?? id}.png`}

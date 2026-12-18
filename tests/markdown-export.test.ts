@@ -22,6 +22,18 @@ describe('Markdown export', () => {
 		weapons: [{ item: 'dagger', copy: 1, grip: '1h' }],
 	};
 
+	it('localizes the homebrew Ratman bite in both sheet formats', () => {
+		const ratman = { ...wizard, ancestry: 'ratman' };
+		expect(serializeMarkdown(ratman)).toContain('| Mordida Imunda | d4 |');
+		expect(serializeMarkdown(ratman, true)).toContain('| Filthy Bite | d4 |');
+		const exported = JSON.parse(serializeSheet(ratman, true));
+		expect(exported.identidade.ancestralidade.homebrew).toBe(true);
+		expect(serializeMarkdown(ratman, true)).toContain('Ratman (Homebrew)');
+		expect(exported.combate.ataques).toContainEqual(
+			expect.objectContaining({ name: 'Filthy Bite', grip: null }),
+		);
+	});
+
 	it('exports localized character statistics, resources, weapons and spells as Markdown', () => {
 		const pt = serializeMarkdown(wizard);
 		expect(pt).toContain('# Érica \\| \\[aventureira\\]');

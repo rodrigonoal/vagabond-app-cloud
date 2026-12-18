@@ -1,3 +1,4 @@
+import { gmHarpyFlight } from '@vagabond/domain/gm-visual-status'
 import { openQuickDice } from './QuickDiceRoller'
 import { useState } from 'react'
 import { currentGrapple, grapplePair, type GrappleChange } from '@vagabond/domain/gm-grapple'
@@ -14,10 +15,11 @@ export function GmGrapple({ board, heroes, token, report }: {
   const pair = currentGrapple(board, heroes, by)
   if (pair) {
     const wielding = pair.held.grapple?.wielded
+    const airborne = gmHarpyFlight(pair.hero?.combat?.sprite?.ancestry ?? '', token.movementMode)
     const change = (mode: GrappleChange['mode']) => report({ by, target: pair.held.id, mode })
     return <div className="gm-strike-line">
       <strong>{token.grapple ? t('Agarrado por ', 'Grappled by ') + pair.holder.name : t('Agarrando ', 'Grappling ') + pair.being.name}</strong>
-      {!token.grapple && pair.canWield && <button className="gm-button" type="button" onClick={() => change(wielding ? 'grapple' : 'wield')}>
+      {!token.grapple && pair.canWield && (!airborne || wielding) && <button className="gm-button" type="button" onClick={() => change(wielding ? 'grapple' : 'wield')}>
         {wielding ? t('Baixar', 'Lower') : t('Empunhar', 'Wield')}
       </button>}
       <button className="gm-button" type="button" onClick={() => change(token.grapple ? 'escape' : 'release')}>

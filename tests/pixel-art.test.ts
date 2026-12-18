@@ -14,6 +14,19 @@ import { figures, fallback } from '../apps/web/src/art/creature-catalog'
 import { buyer } from './fixtures/purchases'
 import { advancedPlayClass } from './fixtures/class-play'
 
+test('Orcs keep the original five swatches and offer each human skin tone once', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const identity = { ancestry: 'orc', gender }
+    const { defaults, options } = catalog(identity)
+    expect(options.skin).toEqual(['jade', 'moss', 'stone', 'rose', 'umber', 'honey', 'sand', 'bronze', 'ebony'])
+    expect(defaults.skin).toBe('moss')
+    for (const skin of catalog({ ancestry: 'human', gender }).options.skin) {
+      const appearance = { ...defaults, skin }
+      expect(validateBackupChoices({ ...buyer, ...identity, appearance })?.appearance).toEqual(appearance)
+    }
+  }
+})
+
 test('old Kobold records keep their look and drop the obsolete tail selection', () => {
   for (const gender of ['masculine', 'feminine'] as const) {
     const identity = { ancestry: 'kobold', gender }

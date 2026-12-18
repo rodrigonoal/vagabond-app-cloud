@@ -13,21 +13,6 @@
   background: #91b847;
   clip-path: polygon(0 10%, 38% 89%, 40% 4%, 58% 72%, 100% 11%, 73% 100%, 24% 100%);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .gm-grid[data-diorama] .gm-marker[data-airborne] > :is(canvas.pixel-sprite, .gm-hand-emission) {
-    animation: gm-hover var(--gm-hover, 3.35s) ease-in-out infinite;
-    animation-delay: var(--gm-phase, 0s);
-  }
-  @keyframes gm-hover {
-    0%,
-    100% {
-      translate: 0 0;
-    }
-    50% {
-      translate: 0 calc(var(--gm-cell) * -0.045);
-    }
-  }
-}
 .gm-disturbance[data-material='water'] {
   border-radius: 50%;
   border-block: 1px solid #c9fcff;

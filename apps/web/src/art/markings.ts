@@ -61,6 +61,28 @@ export function contrastingSkin(id: Origin, a: Appearance, head: number, tile: T
 // The two banks use stable hairstyle ids, independent of editor order.
 type Styles = Partial<Record<Appearance['hair'], Fittings>>
 const byHead: Record<Origin, [Styles, Styles]> = {
+  ratman: [
+    {
+      bare: { rings: [14,19,-3], jewel: [3,19,-5,7], paint: [6,8,4,6] },
+      crop: { rings: [14,20,-3], jewel: [3,20,-5,7], paint: [6,8,4,6] },
+      pompadour: { rings: [14,14,-3], jewel: [3,14,-5,7], paint: [6,8,4,6] },
+      crest: { rings: [14,19,-3], jewel: [3,19,-5,7], paint: [6,8,4,6] },
+      topknot: { rings: [14,17,-3], jewel: [3,17,-5,7], paint: [6,8,4,6] },
+      curls: { rings: [14,18,-3], jewel: [3,18,-5,7], paint: [6,7,3,6] },
+      merchant: { rings: [14,17,-6], jewel: [3,17,-7,7], paint: [6,7,3,6] },
+      hood: { rings: [14,17,-6], jewel: [3,17,-7,7], paint: [6,7,3,6] },
+    },
+    {
+      sweep: { rings: [14,18,-3], jewel: [3,18,-5,7], paint: [6,8,4,6] },
+      curls: { rings: [14,18,-3], jewel: [3,18,-5,7], paint: [6,7,3,6] },
+      tied: { rings: [14,18,-3], jewel: [3,18,-5,7], paint: [6,8,4,6] },
+      braids: { rings: [14,18,-3], jewel: [3,18,-5,7], paint: [6,8,4,6] },
+      pixie: { rings: [14,18,-3], jewel: [3,18,-5,7], paint: [6,8,4,6] },
+      waves: { rings: [14,20,-6], jewel: [3,20,-8,7], paint: [6,7,3,6] },
+      brute: { rings: [14,18,-7], jewel: [3,18,-9,7], paint: [6,8,4,6] },
+      hood: { rings: [14,18,-5], jewel: [3,18,-7,7], paint: [6,7,3,6] },
+    },
+  ],
   lepus: [
     {
       tuft: { rings: [14, 17, -13], paint: [6, 9, 4, 6] },
@@ -69,6 +91,7 @@ const byHead: Record<Origin, [Styles, Styles]> = {
       sides: { rings: [14, 20, -4], paint: [6, 8, 4, 6] },
       jackrabbit: { rings: [14, 21, -14], paint: [6, 9, 4, 6] },
       lopEars: { rings: [14, 22, 18], paint: [6, 7, 4, 6] },
+      hood: { rings: [14, 19, -27], paint: [6, 6, 3, 6] },
     },
     {
       tuft: { rings: [14, 15, -15], paint: [6, 8, 3, 6] },
@@ -77,6 +100,7 @@ const byHead: Record<Origin, [Styles, Styles]> = {
       sides: { rings: [14, 19, -9], paint: [6, 8, 2, 6] },
       bunnyKnot: { rings: [14, 16, -19], paint: [6, 7, 1, 6] },
       velvetLoop: { rings: [14, 12, -13], paint: [6, 8, 1, 6] },
+      hood: { rings: [14, 18, -28], paint: [6, 5, 3, 6] },
     },
   ],
   grimalkin: [

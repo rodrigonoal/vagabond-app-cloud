@@ -43,8 +43,9 @@ function study(facing: 'east' | 'west') {
     id: 99, kind: 'npc', name: 'Target', x: facing === 'west' ? 0 : 13, y: 4,
     symbol: 'skull', color: 'red', publication: { visible: true },
   })
+  // This comparison expects an identical resting raster after each gesture.
   return projectGmScene(
-    { encounter, heroes }, { ...initialGmPresentationSettings, names: false, heroHealth: false, healthBars: false }, 'pt'
+    { encounter, heroes }, { ...initialGmPresentationSettings, idleAnimations:false, names: false, heroHealth: false, healthBars: false }, 'pt'
   )
 }
 
@@ -59,6 +60,7 @@ for (const facing of ['east', 'west'] as const) {
     await page.setViewportSize({ width: 1550, height: 1010 })
     await page.addInitScript(([k, v]) => {
       localStorage.setItem(k, v)
+      localStorage.setItem('vagabond-gm-presentation-settings',JSON.stringify({idleAnimations:false}))
       localStorage.setItem('vagabond-gm-map-labels', JSON.stringify({ names: false, conditions: false, health: false }))
     }, [gmStorageKey, gmBackup(table)])
     await page.goto('/mesa-local/gm')

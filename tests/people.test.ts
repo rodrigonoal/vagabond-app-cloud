@@ -26,7 +26,7 @@ const translated = ({ name, text }: Feature) => {
 
 const printedPerks = perks.filter(({ homebrew }) => !homebrew)
 const printedClasses = classes.filter(({ spellbookPreview }) => !spellbookPreview)
-const printedAncestries = ancestries.filter(({ spellbookPreview }) => !spellbookPreview)
+const printedAncestries = ancestries.filter(({ spellbookPreview, homebrew }) => !spellbookPreview && !homebrew)
 const featureOccurrences = [...printedAncestries.flatMap(({ features }) => features), ...printedClasses.flatMap(({ features }) => features), ...printedPerks]
 const mechanicalText = [
   ...featureOccurrences.map(({ page, id, original, text, englishText }) => ({ key: `${page}:${id}`, name: original, pt: text, en: englishText ?? englishPeopleText[`${page}:${original}`] })),

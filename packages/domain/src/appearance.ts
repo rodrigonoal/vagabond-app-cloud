@@ -1,5 +1,5 @@
 import { ancestries } from '@vagabond/rulebook/people'
-import { characterName } from '@vagabond/rulebook/character-names'
+import { characterName, currentAncestryName } from '@vagabond/rulebook/character-names'
 import type { CharacterGender } from './choices'
 
 // Shadow, midtone, highlight. Shared identifiers preserve compatible colors.
@@ -37,6 +37,7 @@ export const palette = {
   midnight: ['#191931', '#2c273e', '#565070'],
   ginger: ['#972f28', '#ef6221', '#ffb841'],
   chestnut: ['#502335', '#8e3927', '#d26332'],
+  cream: ['#bb8e6e', '#f7dca8', '#fff3d4'],
 }
 export type Color = keyof typeof palette
 // Each row follows its illustrated sheet. Keep both new cuts after the
@@ -47,6 +48,7 @@ export const wardrobe = {
   'kobold': [['sailfin','ramCurl','slingCoat'],['oryx','quills','scaleHood']],
   'lepus': [['jackrabbit','lopEars','burrowGi'],['bunnyKnot','velvetLoop','trailCowl']],
   'grimalkin': [['lynxTufts','leonine','shadowCoat'],['ruffPlait','snowCat','lunarCape']],
+  'ratman': [['topknot','curls','mantle'],['pixie','waves','mantle']],
   'golem': [['steps','crag','quarry'],['stoneBloom','sunDisc','ceremonial']],
   'acid-kindled': [['resinBlock','globules','dojoFoam'],['jellyBuns','slimeSurge','scoutHood']],
   'water-kindled': [['splashCrown','tidalCurl','reefDiver'],['tidePools','waterGlobe','surfSilk']],
@@ -71,6 +73,7 @@ export const outfits = [...armorStyles, 'scarf', 'robe', 'court', 'vest', 'mantl
 const shortList = ['none', 'stubble', 'trim', 'full', 'moustache'] as const
 export const beards = [...shortList, 'braided', 'forked'] as const
 export const marks = ['plain', 'paint', 'scar', 'freckles', 'jewel', 'rings', 'spots', 'sparks', 'eyepatch', 'weathered'] as const
+export const earShapes = ['round', 'pointed', 'torn', 'notched', 'folded', 'pierced', 'asymmetric', 'scarred'] as const
 export type Appearance = {
   skin: Color
   dye: Color
@@ -79,6 +82,7 @@ export type Appearance = {
   spineColor?: Color | 'ivory'
   // Absent on legacy Harpies and when feathers follow the hair dye.
   wingColor?: Color
+  earShape?: (typeof earShapes)[number]
   trimColor?: Color
   secondaryColor?: Color
   lightningColor?: Color
@@ -90,6 +94,8 @@ export type Appearance = {
     | Wardrobe[0 | 1]
     | (typeof hairStyles)[number]
     | 'hood'
+    | 'merchant'
+    | 'brute'
     | 'horns'
     | 'frill'
     | 'fins'
@@ -134,12 +140,13 @@ const bases = {
   elf: base(['sand', ...natural, 'plum', 'stone'], 'sweep', 'moss', 'pearl'),
   halfling: base(natural, 'curls', 'copper', 'umber'),
   goblin: base(['moss', 'jade', 'sun', 'stone', 'azure'], 'hood', 'plum', 'coal'),
-  orc: base(['jade', 'moss', 'stone', 'rose', 'umber'], 'crest', 'copper', 'coal'),
+  orc: base(['jade', 'moss', 'stone', 'rose', 'umber', ...natural], 'crest', 'copper', 'coal'),
   golem: base(['stone', 'bronze', 'ice', 'sun', 'umber'], 'visor', 'indigo'),
   draken: base([...natural, 'copper', 'jade', 'pearl'], 'sweep', 'teal', 'coal'),
   kobold: base(['bronze', 'moss', 'rose', 'azure', 'sun'], 'horns', 'indigo'),
   centaur: base(natural, 'sweep', 'teal', 'umber'),
   grimalkin: base(['honey', ...fur], 'tuft', 'indigo'),
+  ratman: base(['stone', 'umber', 'coal', 'cream', 'pearl'], 'bare'),
   lepus: base(fur, 'tuft', 'rose'),
   harpy: base(natural, 'sweep', 'azure', 'plum'),
   changeling: base(['pearl', 'stone', 'plum', ...natural], 'sweep', 'indigo', 'indigo'),
@@ -156,6 +163,7 @@ export function originId(id: string): Origin {
   return Object.hasOwn(bases, id) ? (id as Origin) : 'human'
 }
 export function legacyIdentity(label: string) {
+  label = currentAncestryName(label)
   const match = ancestries.find((a) =>
     [a.id, a.name, a.original, characterName(a, 'feminine')].some(
       (s) => s.toLowerCase() === label.trim().toLowerCase()
@@ -184,6 +192,7 @@ const alternateHair: Partial<Record<Origin, Appearance['hair']>> = {
   orc: 'braids',
   lepus: 'fold',
   grimalkin: 'sweep',
+  ratman: 'sweep',
   draken: 'braids',
   kobold: 'frill',
   changeling: 'curls',
@@ -203,6 +212,7 @@ const alternateDetail: Partial<Record<Origin, Appearance['detail']>> = {
 // Ordered to match each illustrator's head and costume sheets. Slot order
 // is internal to the artwork. Saves always use stable cosmetic identifiers.
 type Collection = {
+  moreHair?: [Appearance['hair'][], Appearance['hair'][]]
   extraHair?: Partial<Record<CharacterGender, Appearance['hair']>>
   extraClothes?: Partial<Record<CharacterGender, Appearance['outfit']>>
   hair: [Appearance['hair'][], Appearance['hair'][]]
@@ -301,6 +311,7 @@ export const collections: Record<Origin, Collection> = {
     marks: ['plain', 'rings', 'spots', 'jewel'],
   },
   lepus: {
+    moreHair: [['hood'], ['hood']],
     hair: [
       ['tuft', 'fold', 'tips', 'sides'],
       ['tuft', 'fold', 'tips', 'sides'],
@@ -410,6 +421,16 @@ export const collections: Record<Origin, Collection> = {
     dye: ['umber', 'copper', 'sun', 'coal', 'pearl', 'jade'],
     marks: ['plain', 'freckles', 'scar', 'paint', 'jewel'],
   },
+  ratman: {
+    moreHair: [['merchant', 'hood'], ['brute', 'hood']],
+    hair: [
+      ['bare', 'crop', 'pompadour', 'crest'],
+      ['sweep', 'curls', 'tied', 'braids'],
+    ],
+    clothes: ['scarf', 'waistcoat', 'coat', 'tunic'],
+    dye: ['copper', 'chestnut', 'umber', 'ginger', 'coal', 'pearl', 'sun', 'stone'],
+    marks: ['plain', 'rings', 'jewel', 'paint'],
+  },
 }
 
 const drakenColors = [
@@ -496,6 +517,10 @@ const initialLooks: Record<Origin, [Partial<Appearance>, Partial<Appearance>]> =
     look('tips', 'scarf', 'honey', 'pearl', 'moss', 'indigo'),
     look('sweep', 'mantle', 'stone', 'pearl', 'sun', 'crimson'),
   ],
+  ratman: [
+    look('bare', 'scarf', 'stone', 'copper', 'sun', 'teal'),
+    look('tied', 'waistcoat', 'umber', 'ginger', 'jade', 'indigo'),
+  ],
   'halfling': [
     look('crop', 'mantle', 'honey', 'umber', 'teal', 'moss'),
     look('curls', 'scarf', 'umber', 'coal', 'sun', 'plum'),
@@ -549,6 +574,7 @@ const initialTrim: Record<Origin, [Color | undefined, Color]> = {
   draken: ['gold', 'copper'],
   kobold: ['crimson', 'indigo'],
   grimalkin: ['jade', 'pearl'],
+  ratman: ['gold', 'gold'],
   lepus: ['crimson', 'gold'],
   centaur: ['stone', 'gold'],
   harpy: ['pearl', 'pearl'],
@@ -561,6 +587,21 @@ const initialTrim: Record<Origin, [Color | undefined, Color]> = {
   'frost-kindled': ['pearl', 'ice'],
   'spark-kindled': ['pearl', 'gold'],
   human: ['jade', 'gold'],
+}
+
+// An existing cut keeps its save identifier as its face gains expression.
+// The associated ears are a starting choice. Each pair remains selectable.
+export function ratEars(hair: Appearance['hair']): NonNullable<Appearance['earShape']> {
+  switch (hair) {
+    case 'bare': case 'sweep': return 'asymmetric'
+    case 'crop': case 'pixie': return 'torn'
+    case 'crest': case 'braids': return 'pointed'
+    case 'pompadour': case 'tied': return 'pierced'
+    case 'topknot': case 'brute': return 'scarred'
+    case 'merchant': case 'waves': return 'folded'
+    case 'hood': return 'notched'
+    default: return 'round'
+  }
 }
 
 export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'bestiary' = 'player') {
@@ -579,6 +620,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   const options = {
     secondaryColor: ['indigo', 'teal', 'copper', 'moss', 'rose', 'azure', 'coal', 'pearl', 'sun', 'plum', 'pine', 'rust', 'crimson', 'walnut'] as const,
     ...(id === 'harpy' && { wingColor: [...collection.dye, 'jade', 'azure', 'ice', 'rose', 'crimson'] as const }),
+    ...(id === 'ratman' && { earShape: earShapes }),
     trimColor: ['gold', 'pearl', 'stone', 'coal', 'copper', 'ice', 'jade', 'teal', 'crimson', 'indigo', 'plum', 'lime', 'rose', 'azure'] as const,
     ...(id === 'spark-kindled' && {
       lightningColor: ['gold', 'ice', 'pearl', 'azure', 'jade', 'lime', 'rose', 'crimson', 'plum', 'ginger', 'indigo'] as const,
@@ -595,7 +637,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
       tailColor: ['element', ...drakenColors, 'moss'] as const,
     }),
     skin: [...new Set(body.skins)],
-    hair: additions ? [...cuts, additions[0], additions[1]] : cuts,
+    hair: additions ? [...cuts, additions[0], additions[1], ...(collection.moreHair?.[Number(feminine)] ?? [])] : cuts,
     dye: collection.dye,
     eyes: ['teal', 'azure', 'moss', 'sun', 'rose', 'plum', 'umber', 'ice', 'black', 'jade', 'indigo', 'copper', 'crimson', 'lime', 'stone'],
     beard,
@@ -631,6 +673,7 @@ export function catalog({ ancestry, gender }: Identity, preset: 'player' | 'best
   if (!collection.marks.includes(defaults.detail)) defaults.detail = 'plain'
   // Named bestiary figures keep their registered looks when player presets change.
   if (preset === 'player') Object.assign(defaults, initialLooks[id][Number(feminine)])
+  if (id === 'ratman') defaults.earShape = ratEars(defaults.hair)
   return { id, body, feminine, options, defaults, additions }
 }
 export function normalizeAppearance(
@@ -683,6 +726,7 @@ export function normalizeAppearance(
       if (typeof value === 'string' && (options[key] as readonly string[]).includes(value))
         Object.assign(defaults, { [key]: value })
     }
+    if (id === 'ratman' && !('earShape' in raw)) defaults.earShape = ratEars(defaults.hair)
   }
   return defaults
 }
@@ -722,6 +766,7 @@ export function randomAppearance(identity: Identity, seed: number): Appearance {
   )
   const outfit = pick(o.outfit.filter((v) => !(v === 'scarf' && (fabric === 'rose' || beard === 'full'))))
   const scales = {
+    ...(o.earShape && { earShape: pick([...o.earShape, ratEars(hair), ratEars(hair)]) }),
     ...(o.lightningColor && { lightningColor: pick(o.lightningColor) }),
     ...(o.hornShape && { hornShape: pick(o.hornShape) }),
     ...(o.tailStyle && { tailStyle: pick(o.tailStyle) }),

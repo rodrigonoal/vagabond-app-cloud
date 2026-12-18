@@ -1,3 +1,4 @@
+import {validCivilian,type Civilian} from './gm-civilian'
 import { winterProtection } from './gm-winter'
 import { deathStyles, resolveEnemyDeath, type DeathStyle } from './gm-remains'
 import { discoveryLimit, syncDiscoveryHosts, validDiscovery } from './gm-discovery-state'
@@ -50,10 +51,10 @@ type GmPublication = { visible?: boolean; name?: string; showName?: boolean; sho
 export const gmOverlayTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 export type GmOverlay = {
   id: number; tool: typeof gmOverlayTools[number]; origin: { x: number; y: number }; end?: { x: number; y: number }
-  steps: number; widthSteps: number; heightSteps: number; name: string; color: typeof tokenColors[number]
+  sourceToken?: number; wall?: true; steps: number; widthSteps: number; heightSteps: number; name: string; color: typeof tokenColors[number]
   opacity: number; notes?: string; public?: boolean
 }
-export type GmAreaGeometry = Pick<GmOverlay, 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'>
+export type GmAreaGeometry = Pick<GmOverlay, 'sourceToken' | 'wall' | 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'>
 export type GmGridStyle = { visible?: boolean; color?: string; opacity?: number }
 export type GmEnemy = {
   remains?: DeathStyle
@@ -73,6 +74,7 @@ export type GmEnemy = {
   attacks: string
   conditions: GmCondition[]
   notes?: string
+  civilian?: Civilian
   kind?: 'enemy' | 'npc'
   color?: GmToken['color']
   symbol?: GmToken['symbol']
@@ -164,6 +166,7 @@ export type GmToken = {
   facing?: GmFacing
   movementSpeed?: number
   speeds?: Partial<Record<GmMovementMode, number>>
+  biteSpent?: true
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -276,11 +279,27 @@ export function patchGmSession(table: GmTable, id: number, apply: (session: GmSe
   return next === session ? table : { ...table, sessions: table.sessions.map((item) => item === session ? next : item) }
 }
 
+// A saved aura belongs to its source. Drop it on removal so a reused
+// marker ID can never inherit a different participant's effect.
+function followAuras(board: GmEncounter) {
+  if (!board.overlays?.some(area => area.sourceToken !== undefined)) return board
+  const markers = new Map(board.tokens.map(token => [token.id, token]))
+  const overlays = board.overlays.flatMap(area => {
+    if (area.sourceToken === undefined) return [area]
+    const source = markers.get(area.sourceToken)
+    if (!source || source.kind === 'object') return []
+    if (area.origin.x === source.x && area.origin.y === source.y) return [area]
+    return [{ ...area, origin: { x:source.x, y:source.y } }]
+  })
+  return overlays.length === board.overlays.length && overlays.every((area,i) => area === board.overlays![i])
+    ? board : { ...board, overlays }
+}
+
 export function patchGmEncounter(table: GmTable, sessionId: number, encounterId: number, apply: (encounter: GmEncounter) => GmEncounter) {
   return patchGmSession(table, sessionId, (session) => {
     const encounter = session.encounters.find(({ id }) => id === encounterId)
     if (!encounter) return session
-    const next = syncDiscoveryHosts(apply(encounter))
+    const next = followAuras(syncDiscoveryHosts(apply(encounter)))
     return next === encounter ? session : { ...session, encounters: session.encounters.map((item) => item === encounter ? next : item) }
   })
 }
@@ -422,6 +441,10 @@ const morale = (value: unknown) => Array.isArray(value) && value.length <= gmLim
       integer(last.target) && integer(last.round) && bool(last.passed))) && new Set(value.map((item) => item.group)).size === value.length
 const signed = (value: unknown) => integer(value, -gmLimits.number)
 const resolution = (value: unknown, receipt: boolean) => record(value) && text(value.key) && !!value.key &&
+  optional(value.combo, c => record(c) && text(c.source) && !!c.source && Array.isArray(c.steps) &&
+    c.steps.length > 0 && c.steps.length <= 33 && c.steps.every(step=>text(step) && !!step) &&
+    integer(c.index,0,c.steps.length-1) && c.steps[c.index] === value.action &&
+    optional(c.hits, n=>integer(n,0,33)) && optional(c.victim, key=>text(key))) &&
   text(value.action) && !!value.action && contains(gmDefenses, value.defense) && signed(value.modifier) &&
   integer(value.reduction) && text(value.special, gmLimits.description) &&
   optional(value.target, (item) => record(item) && contains(['hero', 'creature', 'marker'], item.type) && id(item.id) && text(item.name)) &&
@@ -443,7 +466,7 @@ const combat = (value: unknown) => record(value) &&
   optional(value.brawl, signed) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
-    (item.range === null || distance(item.range)) && [item.thrown, item.cone, item.cleave, item.grapple].every((flag) => optional(flag, (flag) => flag === true)) &&
+    (item.range === null || distance(item.range)) && [item.bite, item.thrown, item.cone, item.cleave, item.grapple].every((flag) => optional(flag, (flag) => flag === true)) &&
     optional(item.weapon,k=>text(k,256)) && optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
     optional(item.metal, v => text(v, 120)) && optional(item.relic, bool) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
@@ -490,6 +513,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   optional(value.split, (item) => item === true && value.profileId === 'ochre-jelly') &&
   integer(value.maxHp, 1) && integer(value.hp, 0, value.maxHp) &&
   (value.armor === null || integer(value.armor)) && (value.morale === null || integer(value.morale)) &&
+  optional(value.civilian,c=>value.kind==='npc' && !value.profileId && validCivilian(c)) &&
   optional(value.winter, w => record(w) && [w.occupied,w.covered,w.sunlight,w.song,w.darkness,w.ink].every(flag=>optional(flag,bool)) &&
     optional(w.arms, arms=>Array.isArray(arms) && arms.every(n=>integer(n,1,value.profileId==='titio-boneco'?4:8)) && new Set(arms).size===arms.length)) &&
   optional(value.morphed, form => record(form) && text(form.profileId,120) && optional(form.variant,n=>integer(n,0,1)) &&
@@ -569,7 +593,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.windowLight, item => value.kind === 'object' && bool(item)) &&
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
-  optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
+  optional(value.biteSpent, flag => flag === true) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 export const isGmMapImage = (value: unknown): value is string => text(value, gmUnderlayLimits.dataLength) &&
@@ -587,6 +611,8 @@ function overlay(value: unknown, columns: number, height: number): value is GmOv
   const point = (entry: unknown): entry is GmOverlay['origin'] => record(entry) && integer(entry.x, 0, columns - 1) && integer(entry.y, 0, height - 1)
   if (!record(value) || !id(value.id) || !contains(gmOverlayTools, value.tool) || !point(value.origin) || !optional(value.end, point) ||
     ![value.steps, value.widthSteps, value.heightSteps].every((steps) => integer(steps, 0, 30))) return false
+  if (value.sourceToken !== undefined && (value.tool !== 'aura' || !id(value.sourceToken))) return false
+  if (value.wall !== undefined && (value.wall !== true || value.tool !== 'line')) return false
   if ((value.tool === 'cone' || value.tool === 'line') &&
     (!point(value.end) || (value.origin.x === value.end.x && value.origin.y === value.end.y))) return false
   return text(value.name) && contains(tokenColors, value.color) && ratio(value.opacity) && optional(value.public, bool) &&

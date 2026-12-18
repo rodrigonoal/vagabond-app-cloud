@@ -1,3 +1,4 @@
+import {interruptIdle} from '../art/idle'
 import { performGesture } from './gm-gesture'
 import { launch } from './gm-projectile'
 import { throwPlate, tempo } from './gm-living'
@@ -111,6 +112,7 @@ export function showImpact(event: CombatEffect, selector = '.gm-public-map', ela
   const measure = (id: number) => {
     const marker = grid.querySelector<HTMLElement>('[data-token="' + id + '"]')
     if (!marker) return
+    interruptIdle(marker,1600*factor)
     return impactPose(marker,bounds,event.damageType)
   }
   const origin = measure(event.attacker)

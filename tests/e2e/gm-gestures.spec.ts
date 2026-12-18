@@ -49,7 +49,8 @@ function review(ancestry = 'human') {
     return { ...hero, id, name:'Actor '+id, combat:{...hero.combat!, sprite:{ancestry, ...gear}} }
   })
   encounter.tokens.push({ id: 99, kind:'npc', name:'Target', x:0, y:6, symbol:'skull', color:'red', publication:{visible:true} })
-  return projectGmScene({encounter,heroes}, {...initialGmPresentationSettings,names:false,heroHealth:false,healthBars:false}, 'pt')
+  // This comparison expects an identical resting raster after each gesture.
+  return projectGmScene({encounter,heroes}, {...initialGmPresentationSettings, idleAnimations:false,names:false,heroHealth:false,healthBars:false}, 'pt')
 }
 
 test('discrete player gestures use existing silhouettes and recover at gameplay scale', async ({page},info) => {
@@ -221,7 +222,7 @@ test('GM changes a druid into a wolf and back through the inspector',async ({pag
   hero.combat!.spells=['polymorph']
   hero.combat!.sprite={ancestry:'orc',right:'sword'}
   await page.setViewportSize({width:1550,height:1010})
-  await page.addInitScript(([k,v])=>localStorage.setItem(k,v),[gmStorageKey,gmBackup(table)])
+  await page.addInitScript(([k,v])=>{localStorage.setItem(k,v);localStorage.setItem('vagabond-gm-presentation-settings',JSON.stringify({idleAnimations:false}))},[gmStorageKey,gmBackup(table)])
   await page.goto('/mesa-local/gm')
   await page.getByRole('button',{name:'Diorama',exact:true}).first().click()
   const actor=page.locator('.gm-grid .gm-marker[data-token="1"]')

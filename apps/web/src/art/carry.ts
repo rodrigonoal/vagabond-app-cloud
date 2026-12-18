@@ -88,6 +88,33 @@ type Stance = {
   heavy: Point
 }
 export const stances: Record<Origin, Stance> = {
+  ratman: {
+    beside: ['shield', 'staff'],
+    rest: [1, 5, 1],
+    lampBottom: 89,
+    lightReach: [19, 20],
+    size: 0.84,
+    arm: 0.83,
+    lead: 3,
+    guard: 2,
+    lift: 2,
+    brace: -1,
+    draw: -4,
+    ready: [0, 7],
+    heavy: [1, 13],
+    carry: {
+      club: [15, 15, 1, -6],
+      sword: [13, 15, 1, -6],
+      bow: [8, 2],
+      axe: [15, 15, 1, -6],
+      hammer: [10, 15, 1, -6],
+      staff: [12, 15, 1, -6],
+      spear: [0, 15, 1, -6],
+      gun: [12, 14],
+      // Bring the front grip against the narrow wharf coat sleeve.
+      crossbow: [0, 10, 3],
+    },
+  },
   dwarf: {
     beside: ['shield', 'focus'],
     rest: [1, 5, 1],

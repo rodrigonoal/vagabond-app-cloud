@@ -17,7 +17,8 @@ test('a vertical enemy grab preserves the hero’s cell, follows a step and rele
   const hero = (view = page) => view.locator('.gm-grid .gm-marker[data-token="1"]')
   const enemy = (view = page) => view.locator('.gm-grid .gm-marker[data-token="2"]')
   await hero(players).waitFor()
-  await enemy().click()
+  // The hero stands directly in front of this marker until the grab.
+  await enemy().press('Enter')
   await inspector.locator('summary').filter({hasText:/^Agarrar$/}).click()
   const start = (await enemy().boundingBox())!
   await inspector.getByRole('button',{name:'Registrar agarrão'}).click()

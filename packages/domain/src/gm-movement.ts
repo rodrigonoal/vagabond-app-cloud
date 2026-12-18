@@ -1,3 +1,4 @@
+import { legacyIdentity } from './appearance'
 import { currentGrapple } from './gm-grapple'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmMoveTo } from './gm-facing'
@@ -22,7 +23,14 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const heroSpeed = hero?.speed == null ? undefined : hero.speed * feetPerSquare / metersPerSquare
   const sheetModes = heroSpeed === undefined ? {} : Object.fromEntries(hero?.combat?.modes.map((mode) => [mode, heroSpeed]) ?? [])
   const shape = gmDruidProfile(form)
+  const harpy = !shape && (hero
+    ? (hero.combat?.sprite?.ancestry ?? legacyIdentity(hero.ancestry).ancestry) === 'harpy'
+    : enemy?.civilian ? !enemy.civilian.named && enemy.civilian.portrait.ancestry === 'harpy' : enemy?.profileId === 'harpy')
+  // A GM can start flight independently of the sheet. Until takeoff, route planning
+  // should still use only the modes on the sheet and any explicit speed overrides.
+  const flightSpeed = harpy && token?.movementMode === 'fly' ? token.speeds?.walk ?? heroSpeed ?? printed.walk : undefined
   const baseSpeeds = shape?.speeds ?? {
+    ...(flightSpeed !== undefined && { fly: flightSpeed }),
     ...printed,
     ...(heroSpeed !== undefined && { walk: heroSpeed }),
     ...sheetModes,
@@ -47,7 +55,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const tracking = token?.movement?.enabled ? token.movement : undefined
   const remaining = effective === undefined ? undefined : unable ? 0 : effective + (tracking?.extra ?? 0) - (tracking?.spent ?? 0)
   const perks = hero?.combat?.perks ?? []
-  return { speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
+  return { harpy, speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
     treadsLightly: perks.includes('treads-lightly'),
     passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush,
     rushBlocked: unable || prone || fatigueBlocksRush || !!hero?.combat?.rushBlockedByLoad,
@@ -202,6 +210,7 @@ export function gmTrackTurns<T extends GmEncounterState>(board: T, enabled: bool
     ...(fresh && { acted: undefined }),
     tokens: board.tokens.map(token => {
       if (token.kind === 'object') return token
+      if (fresh && token.biteSpent) token = {...token,biteSpent:undefined}
       if (fresh || !token.movement) return enabled ? { ...token, movement: newGmMovement(token) } : token
       return { ...token, movement: { ...token.movement, enabled } }
     }),

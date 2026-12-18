@@ -7,10 +7,10 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import type { GmSave, GmTacticalAction } from './gm-action-range'
 import { gmImmobile } from './gm-movement'
 import { gmAddTimedCondition, gmCountdownFace } from './gm-tactical-events'
-import { gmFlankers, gmTokenSize } from './gm-size'
+import { gmFlankers, gmProfileSize, gmTokenSize } from './gm-size'
 import { gmDruidDamageDefense, gmDruidDamageTypes, gmDruidProfile, gmFormHero, gmHeroForm } from './gm-druid'
 import type { GmDruidDamageType } from './gm-druid'
-import { gmLimits, patchGmEncounter, patchGmEnemy } from './gm-table'
+import { gmSizes, gmLimits, patchGmEncounter, patchGmEnemy } from './gm-table'
 import type { gmDefenses, gmOutcomes } from './gm-table'
 import type { GmCondition, GmDruidForm, GmEffectTiming, GmEncounter, GmEnemy, GmHero, GmTable, GmToken } from './gm-table'
 import { quickDiceCountLimit, quickDiceFaces, rollQuickDice } from './quick-roll'
@@ -19,6 +19,7 @@ import type { QuickDieConfig } from './quick-roll'
 type GmOutcome = typeof gmOutcomes[number]
 type GmResolutionTarget = { type: 'hero' | 'creature' | 'marker'; id: number; name: string }
 export type GmResolutionDraft = {
+  combo?: import('./gm-combo').GmCombo
   key: string; action: string; target?: GmResolutionTarget; defense: typeof gmDefenses[number]
   outcome?: GmOutcome; roll?: number; difficulty?: number; modifier: number; usedLuck?: boolean; guardCrit?: number; bullyGuard?: number
   secondary?: GmOutcome; rawDamage?: number; armor?: number; reduction: number; damage?: number
@@ -138,7 +139,10 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const difficulty = draft.difficulty ?? (save ? hero?.saves[save] : null)
   const score = draft.roll === undefined ? undefined : draft.roll + draft.modifier
   const guard = draft.defense === 'guard'
-  const autoHit = action?.alwaysHits && draft.defense === 'save'
+  const combo = draft.combo
+  const consecutive = combo && combo.victim === gmRecipientKey(target) && combo.hits === combo.index
+  const bearBite = actor.profileId === 'bear' && consecutive && combo?.index === 2
+  const autoHit = (action?.alwaysHits || bearBite) && draft.defense === 'save'
   const outcome = draft.outcome ?? (autoHit || hints.unable || guard && gmImmobile(target.participant?.conditions ?? []) ? 'fail'
     : draft.roll === undefined || draft.defense === 'manual' ? undefined
     : draft.roll >= (guard ? draft.guardCrit ?? 20 : hints.criticalAt) ? 'critical'
@@ -157,6 +161,11 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
       rules.duration=8
     }
   }
+  const secondClaw = consecutive && combo?.index === 1
+  const extra = secondClaw && actor.profileId === 'owl-bear' ? 9 : 0
+  if (consecutive && combo?.index === 2 && actor.profileId === 'hag-grove' ||
+      secondClaw && actor.profileId === 'mantis-giant' && hero && (hero.combat?.size ?? 1) < gmSizes.indexOf(gmProfileSize(actor) ?? 'medium'))
+    rules.condition = 'restrained'
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
   const due = !!outcome && (guard || outcome === 'fail' || half)
   const damageType = draft.damageType ?? gmSpellDamageType(draft.damageSpell) ?? rules.damageType
@@ -174,13 +183,13 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const damage = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined
     : due && draft.rawDamage !== undefined
-    ? gmMitigateDamage(draft, rules, actor, target, half, reduction, draft.flankingBonus && gmIsAttack(action) ? 2 : 0, damageDefense)
+    ? gmMitigateDamage(draft, rules, actor, target, half, reduction, (draft.flankingBonus && gmIsAttack(action) ? 2 : 0) + extra, damageDefense)
     : due && rules.dealsHp ? undefined : 0
   const mitigated = damage !== undefined && ancestryHalf ? Math.floor(damage / 2) : damage
   const inferred = (outcome === 'fail' || guard && (mitigated ?? 0) > 0) && (!rules.secondary || draft.secondary === 'fail') ? rules.condition : undefined
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
-  return { difficulty, score, outcome, damageDue: due, halfDamage: half, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
+  return { difficulty, score, outcome, autoHit, extra, damageDue: due, halfDamage: half, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
     immunity, hints, rules, damageType, damageDefense, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak),
     druidReduction: protection?.druidReduction, ancestryReduction: protection?.ancestryReduction ?? 0, ancestryHalf,
     needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
@@ -306,10 +315,10 @@ export function rollGmEnemyDamage(action: GmTacticalAction, extra = false, readF
 export function prepareGmEnemyDamage(draft: GmResolutionDraft, action: GmTacticalAction, actor: GmEnemy,
   target: GmResolutionRecipient, previous?: GmResolutionDraft) {
   const review = gmResolutionPreview(draft, action, actor, target)
-  if (!review.requiresDamageRoll || !review.rules.pool) return draft
+  if (!review.requiresDamageRoll || review.rules.average === undefined) return draft
   // Leave an intentionally cleared field empty for manual entry.
   const before = previous && gmResolutionPreview(previous, action, actor, target)
-  const rawDamage = draft.rawDamage ?? (!before?.requiresDamageRoll ? rollGmEnemyDamage(action) : undefined)
+  const rawDamage = draft.rawDamage ?? (!before?.requiresDamageRoll ? review.rules.average : undefined)
   const weakRoll = draft.weakRoll ?? (review.damageDefense?.weak && !(before?.requiresDamageRoll && before.damageDefense?.weak)
     ? rollGmEnemyDamage(action, true) : undefined)
   return { ...draft, rawDamage, weakRoll }

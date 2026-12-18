@@ -47,7 +47,7 @@ export type Layer = {
 
 // Sample the rear character's actual painted upper body. Empty corners,
 // wing arches, transparent gutters and passing weapons don't count.
-export function obscures(front: Layer, rear: Layer) {
+export function obscures(front: Layer, rear: Layer, fraction = .24) {
   const f = front.rect, b = rear.rect, p = rear.shape
   if (front.depth <= rear.depth || f.left + f.width <= b.left || f.left >= b.left + b.width ||
       f.top + f.height <= b.top || f.top >= b.top + b.height) return false
@@ -62,7 +62,7 @@ export function obscures(front: Layer, rear: Layer) {
     const dy = (b.top + v * b.height - f.top) / f.height
     if (front.shape.has(dx, dy)) hidden++
   }
-  return seen > 0 && hidden >= seen * .24
+  return seen > 0 && hidden >= seen * fraction
 }
 
 export function anatomy(id = '', flying = false, fallen = false) {

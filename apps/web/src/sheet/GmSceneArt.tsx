@@ -97,12 +97,13 @@ export function useSceneArt(
         y: t.scenery === 'ledge' && height > 1 ? 1 - 0.1 / pitch : height * 0.91,
       })
     }
-    const actors = diorama ? positioned.filter((t) => t.kind !== 'object') : []
+    const figures = positioned.filter(t => t.kind !== 'object')
+    const actors = diorama ? figures : []
     const terrain=materialField(positioned,surface,ground?.at)
     const bodies=new Map(actors.map(a=>[a.id,hex||a.remains?undefined:bodyContact(a,profileOf(a),terrain,ground)]))
-    const focus = actors.flatMap((t) => {
+    const focus = figures.flatMap((t) => {
       const shift = ground?.base(t, t) ?? 0
-      return gmFootprintCells(t).map((p) => ({ ...p, y: p.y - shift }))
+      return gmFootprintCells(t).map((p) => ({ ...p, y: p.y - shift, id:t.id }))
     })
     const bar =
       diorama &&
@@ -137,23 +138,14 @@ export function useSceneArt(
       const variant = variants.get(id)
       const lift = ground?.base(point, token) ?? 0
       const art = prop?.layer === 'floor' ? undefined : (variant ?? prop)
-      const faded =
-        art &&
-        (diorama
-          ? focus.some(
-              (cell) =>
-                // A grazing overlap at the side of a wide facade should
-                // not fade the whole building.
-                Math.abs(position.x + width / 2 + (variant?.offset ?? 0) - cell.x - 0.5) < art.width / 2 + 0.24 &&
-                coversFigure(
-                  { ...position, x: point.x + (variant?.offset ?? 0), y: point.y - lift },
-                  { width: art.width, height: art.height / pitch },
-                  cell,
-                ),
-            )
-          : selected &&
-            selected.kind !== 'object' &&
-            coversFigure(position, art, { ...selected, ...moving?.get(selected.id) }))
+      const attention = (cell: typeof focus[number]) => cell.id === selected?.id || !!moving?.has(cell.id)
+      const foreground = art && focus.filter(cell =>
+        Math.abs(position.x + width / 2 + (variant?.offset ?? 0) - cell.x - .5) < art.width / 2 + .24 &&
+        coversFigure({ ...position, x: point.x + (variant?.offset ?? 0), y: point.y - lift },
+          { width: art.width, height: art.height / pitch }, cell))
+      const faded = foreground?.length ? foreground.some(attention) ? .35 : .52 : undefined
+      const sectionFocus = structure || (prop && (width > 1 || height > 1))
+        ? focus.map(cell => ({...cell, selected: attention(cell)})) : focus
       const pose = poses.get(id)
       const anchor = sprite && !hex ? figureAnchor(token, pose, mountedHeight(profileOf(token))) : undefined
       // Retain a visible silhouette for a small neighbour behind an overhanging
@@ -174,24 +166,19 @@ export function useSceneArt(
             point.x <= other.x + (other.width ?? 1)
           )
         })
-      const depth =
-        diorama && faded
-          ? 3
-          : Math.round(
-              sceneDepth(
-                point.y - lift,
-                pose?.y ?? (anchor ? anchor.y + 0.5 : height),
-                token.kind === 'object' ? 'object' : 'hero',
-              ),
-            )
+      const depth = Math.round(sceneDepth(
+        point.y - lift,
+        pose?.y ?? (anchor ? anchor.y + 0.5 : height),
+        token.kind === 'object' ? 'object' : 'hero',
+      ))
       const drawing = structure ? (
-        <GmMasonry panels={panels} emission={emission} bar={bar} focus={focus} pitch={pitch} layout={masonry} id={id} point={point} />
+        <GmMasonry panels={panels} emission={emission} bar={bar} focus={sectionFocus} pitch={pitch} layout={masonry} id={id} point={point} />
       ) : prop && scenery ? (
         <GmSceneryArt
           emission={emission?.get(id)}
           woodland={surface === 'grass'}
           pitch={pitch}
-          focus={focus}
+          focus={sectionFocus}
           lift={lift}
           variant={variant}
           point={position}

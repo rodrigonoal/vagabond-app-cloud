@@ -1,3 +1,4 @@
+import { HomebrewIcon } from './RuleMarker'
 import { gmProtectedArmor } from '@vagabond/domain/gm-resolution'
 import { Toast } from './Toast'
 import { handMagic } from '@vagabond/domain/weapon-magic'
@@ -410,8 +411,11 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     const shape = gmDruidProfile(form)
     const activeConditions = gmFormConditions(hero.conditions, form)
     const journeySpeed = hero.travelSpeed == null ? null : distance(hero.travelSpeed, 'km')
-    const identity = [currentAncestryName(hero.ancestry), hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
+    const ancestry = currentAncestryName(hero.ancestry)
+    const homebrew = ancestry && ancestries.some(a => a.homebrew && [a.id, a.name, a.original].includes(ancestry))
+    const details = [hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
       .filter(Boolean).join(' · ')
+    const identity = homebrew ? <>{ancestry}<HomebrewIcon />{details && ' · '}{details}</> : [ancestry, details].filter(Boolean).join(' · ')
     const members = visibleHeroes.filter((item) => (item.group ?? '') === (hero.group ?? ''))
     const index = members.findIndex(({ id }) => id === hero.id)
     const previous = index < 0 ? undefined : members[index - 1]

@@ -15,6 +15,7 @@ import {
   type StrikePart,
   type StrikeTarget,
 } from '@vagabond/domain/gm-offense'
+import { raiseProfile } from '@vagabond/domain/gm-spell-forms'
 import { gmDruidBeasts } from '@vagabond/domain/gm-druid'
 import { spellById } from '@vagabond/domain/abilities'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -114,6 +115,8 @@ type Props = {
   heroes: GmHero[]
   encounter: GmEncounter
   recipients: GmResolutionRecipient[]
+  freeMode?: boolean
+  unusual?: boolean
   blocked: boolean
   setStrike: (s: Strike) => void
   choose: (target: GmResolutionRecipient) => void
@@ -138,7 +141,7 @@ export function GmOffense({
   outside,
   confirm,
   cancel,
-  blocked,
+  blocked, freeMode, unusual,
 }: Props) {
   const t = useT()
   const lang = useLanguage() === 'en' ? 'en' : 'pt'
@@ -186,18 +189,30 @@ export function GmOffense({
         : t('Resolver ataque', 'Resolve attack')
   const noRoll = s.manual || restore || missile
   const attacking = attack && s.targets.length > 0
-  const showDamage = !attack || (attacking && !!s.outcome && s.outcome !== 'fail')
+  const chosen = attacking && !multiple ? s.targets[0] : undefined
+  const showAdjustments = !attack || (attacking && !!s.outcome && s.outcome !== 'fail')
+  const showDamage = showAdjustments && !s.resourcesOnly && (spell ? !!review?.deals : !!(review?.deals ?? true) || !player)
+  const raise = spell === 'raise'
+  const hd = raise && s.targets.reduce((total,target) => {
+    const body = encounter.enemies.find(enemy => enemy.id === target.id)
+    return total + (body && raiseProfile(body)?.hd || 0)
+  },0)
+  const exception = unusual || review?.results.some(row => row.token && outside(row.token))
   const panel = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const form = panel.current
     const body = form?.closest<HTMLElement>('.gm-inspector-body')
-    if (!attack || !form || !body) return
+    if ((!attack && !(spell && s.targets.length && !picking)) || !form || !body) return
     // Keep the new controls and confirmation together, without scrolling the map.
     const bounds = form.getBoundingClientRect()
     const viewport = body.getBoundingClientRect()
     const overflow = bounds.bottom - viewport.bottom + 16
-    if (overflow > 0) body.scrollTop += Math.min(overflow, Math.max(0, bounds.top - viewport.top - 72))
-  }, [attack, s.action.id, attacking, s.outcome])
+    if (overflow > 0) {
+      // On short screens prioritize the chosen target, cost and confirmation.
+      const top = spell ? form.querySelector('.gm-strike-row')?.getBoundingClientRect().top ?? bounds.top : bounds.top
+      body.scrollTop += Math.min(overflow, Math.max(0, top - viewport.top - 72))
+    }
+  }, [attack, spell, s.action.id, attacking, s.outcome, s.targets.length, picking])
   const diceMatter =
     s.parts.some((p) => p.dice !== undefined) ||
     review?.results.some((r) => r.details.some((d) => d.penalty || d.perDieReduction))
@@ -245,6 +260,8 @@ export function GmOffense({
                 onChange={(e) =>
                   set({
                     mode: e.target.value as Strike['mode'],
+                    parts:[{type:s.parts[0].type}], bonus:undefined, piercing:undefined,
+                    targets:s.targets.map(({type,id,name})=>({type,id,name})),
                     damageSteps: undefined,
                     effectSteps: undefined,
                     mana: undefined,
@@ -258,33 +275,40 @@ export function GmOffense({
               </select>
             </label>
           )}
-          {spell==='polymorph' && <label>{t('Forma da fera','Beast form')}
+          {!s.resourcesOnly && spell==='polymorph' && <label>{t('Forma da fera','Beast form')}
             <select value={s.beast ?? ''} onChange={e=>set({beast:e.target.value})}>
               <option value="">{t('Escolher…','Choose…')}</option>
               {gmDruidBeasts.filter(b=>b.hd<=(hero?.level??1)+(s.effectSteps??0)).map(b=>
                 <option key={b.id} value={b.id}>{t(b.name,b.original)} · {b.hd} {t('DV','HD')}</option>)}
             </select>
           </label>}
-          {spell==='raise' && <small>{t('Cadáveres · limite de DV','Corpses · HD cap')} { (hero?.level??1)+(s.effectSteps??0) }</small>}
-          {spell==='raise' && hero?.combat?.perks.includes('infesting-burst') && <label>
+          {raise && !s.resourcesOnly && <>
+            <strong>{t('Cadáveres','Corpses')} · {hd}/{(hero?.level??1)+(s.effectSteps??0)} {t('DV','HD')}</strong>
+            <small>{t('Mantém o perfil. Morto-vivo aliado com visão no escuro e imunidade a veneno e Enjoado.',
+              'Retains profile. Allied undead with darkvision and immunity to poison and Sickened.')}</small>
+            {!recipients.length && <small className="warning">{t('Nenhum cadáver elegível.', 'No eligible corpse.')}</small>}
+            {!!s.targets.length && result !== 'fail' && !review?.bodies && <small className="warning">
+              {t('Confira os DV e o aumento de nível.','Check HD and level increases.')}</small>}
+          </>}
+          {!s.resourcesOnly && spell==='raise' && hero?.combat?.perks.includes('infesting-burst') && <label>
             <input type="checkbox" checked={!!s.explosive} onChange={e=>set({explosive:e.target.checked})}/>
             {t('Zumbi explosivo','Explosive Zombie')}
           </label>}
           {spell==='ward' && <small>{t('+1 Armadura · Concentração 1 Mana por alvo','+1 Armor · Focus 1 Mana per target')}</small>}
-          {spell === 'aqua' && <label>{t('Água','Water')}
+          {!s.resourcesOnly && spell === 'aqua' && <label>{t('Água','Water')}
             <select value={s.water ?? 'fill'} onChange={e=>set({water:e.target.value as Strike['water'],objectId:undefined,targets:[],aim:undefined})}>
               <option value="fill">{t('Encher','Fill')}</option>
               <option value="drain">{t('Esvaziar','Drain')}</option>
               <option value="push">{t('Empurrar','Push')}</option>
             </select>
           </label>}
-          {spell === 'aqua' && s.water === 'push' && <label>{t('Objeto','Object')}
+          {!s.resourcesOnly && spell === 'aqua' && s.water === 'push' && <label>{t('Objeto','Object')}
             <select value={s.objectId ?? ''} onChange={e=>set({objectId:+e.target.value || undefined,targets:[]})}>
               <option value="">{t('Usar alvo','Use target')}</option>
               {encounter.tokens.filter(t=>t.kind==='object'&&!t.terrain).map(t=><option key={t.id} value={t.id}>{t.name || '#'+t.id}</option>)}
             </select>
           </label>}
-          {(spell === 'gas' || spell === 'aqua') && s.mode !== 'damage' && <>
+          {!s.resourcesOnly && (spell === 'gas' || spell === 'aqua') && s.mode !== 'damage' && <>
             <button type="button" className="gm-button" onClick={aimGround}>
               {spell === 'gas' ? t('Posicionar nuvem','Place cloud') : t('Marcar destino','Pick destination')}
               {s.area?.length ? ' · '+s.area.length : s.aim ? ' ✓' : ''}
@@ -346,18 +370,29 @@ export function GmOffense({
           </select>
         </label>
       )}
-      <div className="gm-strike-line">
+      {spell && <label>
+        <input type="checkbox" checked={!!s.resourcesOnly} onChange={event=>{
+          set({resourcesOnly:event.target.checked, targets:[], exceptionTarget:undefined})
+          if (picking) pick()
+        }}/>
+        {t('Resolver manualmente · aplicar só o custo','Resolve manually · apply cost only')}
+      </label>}
+      {s.exceptionTarget !== undefined && <small role="status" className="warning">
+        {t('Alvo incompatível. Escolha outro ou resolva manualmente.', 'Unexpected target. Choose another or resolve manually.')}
+      </small>}
+      {!s.resourcesOnly && <div className="gm-strike-line">
         <label className="gm-strike-target">
           {attack ? t('Alvo', 'Target') : t('Adicionar alvo', 'Add target')}
           <select
             aria-label={t('Adicionar alvo', 'Add target')}
-            value=""
+            value={chosen ? gmRecipientKey(chosen) : ''}
             onChange={(e) => {
               const r = available.find((v) => gmRecipientKey(v) === e.target.value)
               if (r) choose(r)
             }}
           >
-            <option value="">{attacking ? s.targets.map((r) => r.name).join(', ') : t('Escolher…', 'Choose…')}</option>
+            {chosen ? <option value={gmRecipientKey(chosen)}>{chosen.name}</option> :
+              <option value="">{attacking ? s.targets.map((r) => r.name).join(', ') : t('Escolher…', 'Choose…')}</option>}
             {available.map((r) => (
               <option key={gmRecipientKey(r)} value={gmRecipientKey(r)}>
                 {r.name}
@@ -387,7 +422,11 @@ export function GmOffense({
             {area.length ? ' +' + area.length : ' ✓'}
           </button>
         )}
-      </div>
+      </div>}
+      {review?.weapon && 'bite' in review.weapon && !!review.weapon.bite && (review.source?.biteSpent
+        ? <small>{t('Mordida imunda já usada neste turno.', 'Filthy Bite already used this turn.')}</small>
+        : review.canInfect && <label><input type="checkbox" checked={!!s.infect} onChange={e=>set({infect:e.currentTarget.checked})}/>
+          {t('Ao causar dano, deixar Enjoado (Cd4)', 'On damage, inflict Sickened (Cd4)')}</label>)}
       {prompt && !s.outcome && <small role="status">{prompt}</small>}
       {attacking && (
         <div className="gm-resolution-outcomes" role="group" aria-label={t('Resultado do ataque', 'Attack outcome')}>
@@ -438,7 +477,6 @@ export function GmOffense({
         </label>
       )}
       {showDamage &&
-        ((review?.deals ?? true) || !player) &&
         s.parts.map((p, i) => (
           <div className="gm-strike-line" key={i}>
             {!restore && (
@@ -494,10 +532,10 @@ export function GmOffense({
             )}
           </div>
         ))}
-      {showDamage && (
+      {showAdjustments && (
         <details>
           <summary>{t('Ajustes opcionais', 'Optional adjustments')}</summary>
-          {!restore && (
+          {showDamage && !restore && (
             <>
               <div className="gm-strike-line">
                 <Amount
@@ -579,7 +617,8 @@ export function GmOffense({
           <section key={key} className="gm-strike-row">
             <div className="gm-strike-title">
               <strong>{r.name}</strong>
-              <span>{row && !row.unresolved && (restore ? t('Cura', 'Healing') : feedback[row.result][side])}</span>
+              <span>{row && !row.unresolved && (restore ? t('Cura', 'Healing')
+                : spell && !review?.deals && row.result === 'contact' ? t('Efeito', 'Effect') : feedback[row.result][side])}</span>
               <button
                 type="button"
                 className="text-button"
@@ -589,7 +628,7 @@ export function GmOffense({
                 ×
               </button>
             </div>
-            {arms.length>0 && player && <label>{t('Mirar','Aim')}
+            {arms.length>0 && player && (attack || showDamage) && <label>{t('Mirar','Aim')}
               <select value={r.arm ?? ''} onChange={event=>patch({arm:Number(event.target.value)||undefined})}>
                 <option value="">{t('Corpo','Body')}</option>
                 {arms.map(n=><option key={n} value={n}>{t('Braço','Arm')} {n} · {monster?.profileId==='titio-boneco'?'−1 · 2+':'−3 · 6+'}</option>)}
@@ -710,10 +749,10 @@ export function GmOffense({
               </>
             )}
             <div className="gm-strike-title">
-              {showDamage && (
+              {showAdjustments && !raise && (
                 <details>
                   <summary>{t('Ajustar alvo', 'Adjust target')}</summary>
-                  <div className="gm-strike-line">
+                  {showDamage && <><div className="gm-strike-line">
                     {(!attack || multiple || r.damage !== undefined) && (
                       <Amount
                         label={t('Valor individual', 'Individual amount')}
@@ -761,7 +800,7 @@ export function GmOffense({
                       value={r.final}
                       set={(final) => patch({ final })}
                     />
-                  </div>
+                  </div></>}
                   <div className="gm-strike-line">
                     <label>
                       {t('Estado', 'Condition')}
@@ -821,7 +860,9 @@ export function GmOffense({
                   ? attack
                     ? null
                     : t('Pendente', 'Pending')
-                  : diff != null && t('PV ', 'HP ') + row.hp + ' → ' + row.next + ' (' + signed(diff) + ')'}
+                  : raise && review?.bodies && monster ? t('Aliado · PV ', 'Ally · HP ') +
+                    review.bodies.enemies.find(enemy=>enemy.id===monster.id)?.hp
+                  : diff != null && (diff !== 0 || showDamage) && t('PV ', 'HP ') + row.hp + ' → ' + row.next + ' (' + signed(diff) + ')'}
               </output>
             </div>
           </section>
@@ -837,7 +878,7 @@ export function GmOffense({
           {result === 'fail' && t(' · Falha também consome recursos', ' · Failure also costs resources')}
         </small>
       )}
-      {spell &&
+      {spell && !s.resourcesOnly &&
         s.mode !== 'damage' &&
         !restore &&
         !['burn', 'freeze', 'frostburn', 'zap', 'missile', 'fear', 'apoplex', 'color', 'confuse', 'leech', 'ward', 'raise', 'aqua', 'polymorph', 'gas'].includes(spell) && (
@@ -851,6 +892,7 @@ export function GmOffense({
       {missile && s.targets.length > (dice?.count ?? 0) && (
         <small className="warning">{t('Adicione um dado por projétil extra.', 'Add one die per extra missile.')}</small>
       )}
+      {unusual && <small className="warning">{t('Posição fora do alcance ou sem linha de visão.', 'Position out of range or out of sight.')}</small>}
       {review?.limited && (
         <label className="warning">
           <input type="checkbox" checked={!!s.override} onChange={(e) => set({ override: e.target.checked })} />
@@ -872,11 +914,12 @@ export function GmOffense({
         </button>
         <button className="gm-button" type="button" disabled={blocked || !review?.ready} onClick={confirm}>
           {spell
-            ? t('Confirmar magia', 'Confirm spell')
+            ? s.resourcesOnly ? t('Confirmar custo', 'Confirm cost') : t('Confirmar magia', 'Confirm spell')
             : s.manual
               ? t('Confirmar dano', 'Confirm damage')
               : t('Confirmar ataque', 'Confirm attack')}
           {multiple ? ' · ' + s.targets.length : ''}
+          {!freeMode && exception && !s.resourcesOnly && <small> · {t('Continuar mesmo assim','Proceed anyway')}</small>}
         </button>
       </div>
     </div>

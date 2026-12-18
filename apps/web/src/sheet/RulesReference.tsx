@@ -39,7 +39,7 @@ import { useSpellEffectLabels, useSpellMarkers } from './SpellIndicators'
 import { ReferenceCategoryHeader } from './ReferenceCategoryHeader'
 import { distanceText } from '@vagabond/domain/distance'
 import { FormulaMetadata, alchemyDescription, alchemyKindName, FormulaText, useFormulaMarkers } from './FormulaText'
-import { ancestryMarker, damageTypes, RuleMarkers, spellbookPreviewMarker } from './RuleMarker'
+import { ancestryMarker, damageTypes, HomebrewIcon, RuleMarkers, spellbookPreviewMarker } from './RuleMarker'
 import type { RuleMarker } from './RuleMarker'
 import { ClassReference } from './ClassReference'
 import { Complexity, useClassMarkers } from './ClassIndicators'
@@ -124,8 +124,9 @@ export function ReferenceCard({ illustration, title, preview, kind, markers = []
     bestiary: t('Ver ficha de', 'View stat block for'),
     ancestries: t('Ver ancestralidade', 'View ancestry'),
   }[kind]
+  const homebrew = origin?.tone === 'homebrew' || markers.some(m => m.tone === 'homebrew')
   const titleMarkers = select ? markers.filter(({ lead }) => lead) : markers
-  const categories = select ? markers.filter(({ lead, tone }) => !lead && tone !== 'class-suggested')
+  const categories = select ? markers.filter(({ lead, tone }) => !lead && tone !== 'class-suggested' && tone !== 'homebrew')
     .map((marker) => ({ ...marker, amount: undefined })) : []
   const descriptionIds = [titleMarkers.length && markerId, categories.length && categoryId, metadata && metadataId,
     prerequisites && prerequisitesId].filter(Boolean).join(' ') || undefined
@@ -134,6 +135,7 @@ export function ReferenceCard({ illustration, title, preview, kind, markers = []
     data-choice-id={select?.id} data-inspected={select?.inspected || undefined}>
     <div className="reference-title-line">
       <h2 className="reference-card-title">{illustration}{title}</h2>
+      {homebrew && <span className="reference-card-origin"><HomebrewIcon /></span>}
       <RuleMarkers markers={titleMarkers} id={markerId} />
     </div>
     {prerequisites && <div className="reference-card-prerequisites" id={prerequisitesId}>{prerequisites}</div>}
@@ -157,7 +159,6 @@ export function ReferenceCard({ illustration, title, preview, kind, markers = []
       aria-label={`${actionLabel ?? action} ${title}`}
       aria-describedby={descriptionIds}
       onClick={() => open(markers)}><BookOpen size={17} aria-hidden="true" /></button>}
-    {origin && <span className="reference-card-origin"><RuleMarkers markers={[origin]} full /></span>}
   </Card>
 }
 
@@ -437,19 +438,19 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
         const marker = ancestryMarker(entry, language)
         const markers = marker ? [marker] : []
         if (entry.spellbookPreview) markers.push(spellbookPreviewMarker)
-        return <ReferenceCard key={entry.id} title={title} kind="ancestries" preview={preview} markers={markers}
-          open={(markers) => setDetail({ title, markers, content: <AncestryReference entry={entry} /> })} />
+        return <ReferenceCard key={entry.id} title={title} kind="ancestries" preview={preview} markers={markers} origin={entry.homebrew ? homebrewMarker : undefined}
+          open={(markers) => setDetail({ title, markers: entry.homebrew ? [...markers, homebrewMarker] : markers, content: <AncestryReference entry={entry} /> })} />
       })}
     </ul>}
     <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle} style={readerViewport}
       className="reference-dialog" data-editorial-catalog={catalog} onClose={() => setDetail(undefined)}>
       <DialogTitle component="div" id={`${detailTitle}-header`} className="reference-dialog-title">
-        <h2 id={detailTitle}>{detail?.title}</h2>
+        <h2 id={detailTitle}>{detail?.title}{detail?.markers.some(m => m.tone === 'homebrew') && <HomebrewIcon />}</h2>
         <button className="icon-action" type="button" aria-label={t('Fechar descrição', 'Close description')}
           autoFocus onClick={() => setDetail(undefined)}><X size={21} aria-hidden="true" /></button>
       </DialogTitle>
       <DialogContent dividers>
-        {detail && <ReferenceDetailMarkers markers={detail.markers} />}
+        {detail && <ReferenceDetailMarkers markers={detail.markers.filter(m => m.tone !== 'homebrew')} />}
         {detail?.content}
       </DialogContent>
     </Dialog>

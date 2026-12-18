@@ -80,7 +80,19 @@
 .gm-inspector-resources .gm-hero-resource { flex: 1 1 9rem; justify-content: space-between; padding-block: .12rem; }
 .gm-inspector-resources .gm-hero-resource > span { white-space: nowrap; }
 .gm-inspector-resources .gm-hp { margin: 0; gap: .15rem; }
-.gm-inspector-resources .gm-hp output { min-inline-size: 2.25rem; font-weight: 700; }
+.gm-workspace .gm-area-controls {
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  flex: none;
+  padding: .12rem 0;
+  white-space: nowrap;
+}
+.gm-workspace .gm-area-controls > * { flex: none; }
+.gm-workspace .gm-area-controls .field { display: flex; align-items: center; gap: .3rem; }
+.gm-workspace .gm-area-controls input[type=number] { width: 3.4rem; }
+.gm-workspace .gm-area-controls input[type=checkbox] { width: 1rem; }
+.gm-inspector-resources .gm-hp output { white-space: nowrap; min-inline-size: max-content; font-weight: 700; }
 .gm-inspector-resources .gm-hp .gm-button { min-inline-size: var(--gm-control-height); }
 .gm-inspector-facts {
   display: flex;

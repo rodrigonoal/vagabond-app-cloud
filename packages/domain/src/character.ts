@@ -179,7 +179,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 			'Escolha o elemento do Draconato.',
 		);
 	const reflexNotes: string[] = [];
-	if (ancestry?.id === 'halfling' || ancestry?.id === 'goblin')
+	if (ancestry?.features.some(f => f.id === 'nimble'))
 		reflexNotes.push(
 			'Ignore Desvantagem em Testes de Resistência de Reflexo.',
 		);

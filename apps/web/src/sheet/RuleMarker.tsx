@@ -1,4 +1,4 @@
-import { BookOpen, Droplet, Flame, Hammer, Skull, Snowflake, Sparkles, Zap } from 'lucide-react'
+import { BookOpen, Droplet, Flame, FlaskConical, Hammer, Skull, Snowflake, Sparkles, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ancestryAppearances } from '@vagabond/domain/ancestry-appearance'
@@ -7,7 +7,7 @@ import { englishDamageBases } from '@vagabond/rulebook/locale'
 import type { DamageBase } from '@vagabond/rulebook/magic'
 import { HelperText } from './HelperText'
 import { markerIcons } from './gm-marker-icons'
-import { displayName } from './language'
+import { displayName, useT } from './language'
 import type { Language } from './language'
 
 export const damageTypes = {
@@ -23,6 +23,20 @@ export const damageTypes = {
 /** `lead` marks the entry's primary identity icon, which the Night preview places before the name. */
 export type RuleMarker = { icon: LucideIcon; tone: string; label: string; amount?: string; iconOnly?: true; color?: string; lead?: true }
 export const spellbookPreviewMarker: RuleMarker = { icon: BookOpen, tone: 'magic', label: 'Spellbook Preview', iconOnly: true }
+
+export function HomebrewIcon() {
+  const t = useT()
+  const label = t('Conteúdo caseiro', 'Homebrew')
+  const description = t('Conteúdo adicional criado para o Vagabond Codex.', 'Additional content created for Vagabond Codex.')
+  return <HelperText toggle text={<><strong>{label}</strong><br />{description}</>}>
+    <button type="button" className="homebrew-info" aria-label={label} onClick={event => {
+      event.preventDefault()
+      event.stopPropagation()
+    }}>
+      <FlaskConical size={15} strokeWidth={1.8} role="img" aria-label="Homebrew" />
+    </button>
+  </HelperText>
+}
 
 export function ancestryMarker(entry: Ancestry, language: Language): RuleMarker | undefined {
   const appearance = ancestryAppearances.get(entry.id)
@@ -40,6 +54,7 @@ export function RuleMarkers({ markers: all, id, tooltips = true, full = false }:
   if (!markers.length) return null
   return <span className="rule-markers" id={id}>
     {markers.map(({ icon: Icon, tone, label, amount, iconOnly, color, lead }) => {
+      if (tone === 'homebrew' && tooltips) return <HomebrewIcon key={tone} />
       const icon = <span key={label} className={`reference-marker reference-marker-${tone}`} role="img" aria-label={label}
         style={color ? { '--marker-identity': color } as CSSProperties : undefined}>
         <Icon size={16} aria-hidden="true" />{amount && <span aria-hidden="true">{amount}</span>}

@@ -38,7 +38,8 @@ async function openBats(page: Page, withHeroes = false, change?: (encounter: GmE
 
 test('captura a referência do fluxo de ataque físico', async ({ page }, testInfo) => {
   const phase = process.env.VAGABOND_COMBAT_PHASE ?? 'after'
-  await openBats(page, true)
+  // Keep the second bat out of reach for this single-attacker damage check.
+  await openBats(page, true, encounter => { encounter.tokens[1].x = 4 })
   const inspector = page.getByRole('region', { name: 'Participante selecionado' })
   const start = Date.now()
   await page.locator('.gm-marker[data-token="1"]').click()
@@ -109,6 +110,7 @@ test('recebe uma defesa bem-sucedida e descarta outro ataque sem aplicar efeitos
   await inspector.getByText('Ajustes da resolução', { exact: true }).click()
   await inspector.getByLabel('Modificador informado').fill('4')
   await inspector.getByLabel('Consequências especiais').fill('Somente para Iara')
+  await inspector.getByRole('button',{name:'Exceção de alcance ou alvo'}).click()
   await selectChoice(inspector.getByLabel('Alvo escolhido pelo mestre'), 'hero-11')
   await expect(inspector.getByLabel('Modificador informado')).toHaveValue('0')
   await expect(inspector.getByLabel('Consequências especiais')).toHaveValue('')

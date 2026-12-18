@@ -1,5 +1,8 @@
 .gm-presentation-admin { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .gm-presentation-admin > .warning { flex-basis: 100%; margin: 0; }
+.gm-link-status { width: .56rem; height: .56rem; border-radius: 50%; background: #aaa; box-shadow: 0 0 0 1px currentColor; }
+.gm-link-status[data-state=connected] { background: #67df9a; }
+.gm-link-status[data-state=retry] { background: #ffba44; }
 .gm-presentation-short-label { display: none; }
 .gm-presentation-settings { position: relative; }
 .gm-presentation-settings > summary { box-sizing: border-box; cursor: pointer; list-style: none; }

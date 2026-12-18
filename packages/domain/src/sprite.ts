@@ -52,7 +52,7 @@ export function heldProp(item: GearItem, kind: 'weapon' | 'instrument' | 'focus'
   return 'sword'
 }
 export type Loadout = { left?: Prop; right?: Prop; both?: boolean; armor?: 'light' | 'medium' | 'heavy' }
-export type Portrait = Identity & Loadout & { element?: Decisions['resistance']; airborne?: boolean }
+export type Portrait = Identity & Loadout & { civilian?:boolean; child?:boolean; harbor?:'captain'|'whiskers'|'priest'|'host'; element?: Decisions['resistance']; airborne?: boolean }
 export function characterSprite(state: Decisions, gear: ReturnType<typeof deriveGear>): Portrait {
   const { left, right } = handLoadout(state, gear)
   const prop = (item: typeof left) =>

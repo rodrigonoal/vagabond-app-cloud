@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { expect, test } from 'vitest'
 import { ancestries } from '@vagabond/rulebook/people'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
-import { catalog, normalizeAppearance } from '@vagabond/domain/appearance'
+import { catalog, normalizeAppearance, ratEars } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
 import { concealed } from '../apps/web/src/art/fitting'
 import { hasTrim, nativeSize } from '../apps/web/src/art/miniature'
@@ -44,6 +44,66 @@ function bodyRaster(input: Portrait,east=false,pose?: (value: Pose) => void,head
   const width=nativeSize(input), inset=(width-96)/2
   return inset?grid.filter((_,i)=>i%width>=inset&&i%width<inset+96):grid
 }
+
+test('Lepus ranger hoods follow the garment fabric without recoloring the ears, muzzle or eye', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const hero = { ancestry: 'lepus', gender }
+    const { defaults, options } = catalog(hero)
+    expect(options.hair.at(-1)).toBe('hood')
+    const appearance = { ...defaults, hair: 'hood' } as const
+    for (const east of [false, true]) {
+      const bare = bodyRaster({ ...hero, appearance }, east, undefined, true)
+      const cloth = bodyRaster({ ...hero, appearance: { ...appearance, fabric: 'azure' } }, east, undefined, true)
+      const fur = bodyRaster({ ...hero, appearance: { ...appearance, skin: 'honey' } }, east, undefined, true)
+      expect(bare.filter((c,i) => c !== cloth[i]).length).toBeGreaterThan(200)
+      expect(bare.filter((c,i) => c !== fur[i]).length).toBeGreaterThan(150)
+      expect(bare.every((c,i) => c === cloth[i] || c === fur[i])).toBe(true)
+      const marks = options.detail.map(detail =>
+        bodyRaster({ ...hero, appearance: { ...appearance, detail } }, east, undefined, true).join('|'))
+      expect(new Set(marks).size).toBe(options.detail.length)
+    }
+  }
+})
+
+test('Ratman tails remain visible behind raised wrists and independent of fur and fabric', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const identity = { ancestry: 'ratman', gender }
+    const { defaults, options } = catalog(identity)
+    for (const outfit of options.outfit) {
+      for (const gear of [{}, { right: 'bow', both: true }, { left: 'knife' }, { left: 'torch' }] as const) {
+        const tail = (skin: 'coal' | 'cream', fabric: 'azure' | 'teal') =>
+          bodyRaster({ ...identity, ...gear, appearance: { ...defaults, skin, fabric, outfit } })
+            .flatMap((color, i) => i % 96 >= 65 && i >= 96 * (headroom + 43) && color === '#ff815a' ? [i] : [])
+        const original = tail('coal', 'azure')
+        expect(original.length, gender + ' ' + outfit).toBeGreaterThan(20)
+        expect(tail('cream', 'teal')).toEqual(original)
+      }
+    }
+  }
+})
+
+test('Ratazana faces retain all eight ear silhouettes and the hood follows fabric', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const identity = { ancestry: 'ratman', gender }
+    const { defaults, options } = catalog(identity)
+    expect(options.hair).toHaveLength(8)
+    const faces = new Set<string>()
+    for (const hair of options.hair) {
+      expect(normalizeAppearance(identity, { hair })).toMatchObject({ hair, earShape: ratEars(hair) })
+      for (const earShape of options.earShape!) {
+        const appearance = { ...defaults, hair, earShape }
+        const head = bodyRaster({ ...identity, appearance }, false, undefined, true)
+        faces.add(head.join('|'))
+        if (hair === 'hood') {
+          const change = bodyRaster({ ...identity, appearance: { ...appearance, fabric: 'rose' } }, false, undefined, true)
+          expect(head.filter((p, i) => p !== change[i]).length).toBeGreaterThan(50)
+        }
+      }
+    }
+    expect(faces.size).toBe(64)
+  }
+  expect(normalizeAppearance({ ancestry: 'human' }, { earShape: 'torn' })).not.toHaveProperty('earShape')
+})
 
 test('all published profiles have ink and transparent breathing room', () => {
   for (const id of gmReferenceProfileById.keys()) {
@@ -332,8 +392,8 @@ test('Kobold and Human scarves change across the folds while the gold buckle and
         expect(source.some((v) => hardware.includes(v))).toBe(true)
         expect(source.every((v, i) => !hardware.includes(v) || (red[i] === v && ice[i] === v))).toBe(true)
         // The mouths use the same red pigment as the scarf.
-        const aboveScarf = (headroom + (ancestry === 'kobold' ? 56 : 45)) * 96
-        // The slimmer frilled cheek exposes two additional scarf pixels on row 55.
+        const aboveScarf = (headroom + (ancestry === 'kobold' ? 52 : 45)) * 96
+        // The slimmer frilled cheek exposes two additional scarf pixels on row 51.
         const exposed = ancestry === 'kobold' && gender === 'feminine' && hair === 'frill'
           ? [aboveScarf - 96 + (east ? 41 : 53), aboveScarf - 96 + (east ? 42 : 54)]
           : []
@@ -356,6 +416,26 @@ test('garment accents leave the lightning intact', () => {
     expect(changes.length).toBeGreaterThan(0)
     expect(changes.every((c) => ['#ce691a', '#f99c2d', '#ffd460'].includes(c))).toBe(true)
     expect(jade).toContain('#ffd460')
+  }
+})
+
+test('airborne Harpies hide both hand slots and restore the original held artwork when landed', () => {
+  for (const gender of ['masculine', 'feminine'] as const) {
+    const hero = { ancestry: 'harpy', gender } as const
+    for (const east of [false, true]) {
+      const bare = bodyRaster(hero, east)
+      const flying = raster({ ...hero, airborne: true }, east)
+      for (const gear of [
+        { left: 'shield', right: 'sword' }, { right: 'bow', both: true },
+        { left: 'torch', right: 'lantern' }, { left: 'axe', right: 'axe' },
+      ] as const) {
+        const equipped = { ...hero, ...gear }
+        const landed = bodyRaster(equipped, east)
+        expect(landed).not.toEqual(bare)
+        expect(raster({ ...equipped, airborne: true }, east)).toEqual(flying)
+        expect(bodyRaster({ ...equipped, airborne: false }, east)).toEqual(landed)
+      }
+    }
   }
 })
 

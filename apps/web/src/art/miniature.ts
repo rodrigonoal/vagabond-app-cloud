@@ -11,6 +11,7 @@ import {
   beards,
   catalog,
   collections,
+  earShapes,
   normalizeAppearance,
   palette,
   tailPalette,
@@ -26,6 +27,8 @@ import fiend from './atlas/fiend.txt?raw'
 import draken from './atlas/draken.txt?raw'
 import kobold from './atlas/kobold.txt?raw'
 import grimalkin from './atlas/grimalkin.txt?raw'
+import ratman from './atlas/ratman.txt?raw'
+import ratEarArt from './atlas/ratman-ears.json'
 import lepus from './atlas/lepus.txt?raw'
 import centaur from './atlas/centaur.txt?raw'
 import harpy from './atlas/harpy.txt?raw'
@@ -92,6 +95,7 @@ const beardRows: Partial<Record<Origin, number>> = {
 }
 const ornaments = [...plate(tokens), ...plate(jewelry.hoop)]
 const eyeCover = plate(patch)[0]
+const ratEarTiles = plate(ratEarArt.plates)
 const alternateHeads = plate(journeyHeads)
 const alternateBodies = plate(journeyBodies)
 // Native head extensions use the original face landmarks. Register the crop
@@ -119,6 +123,7 @@ const wrists: Partial<Record<Origin, Wrists[]>> = {
   'acid-kindled': [[27,68,69,68],[26,68,70,68],[27,69,70,69],[30,64,66,64],[29,64,66,64],[29,64,66,64]],
   'lepus': [[24,73,65,71],[25,72,67,71],[25,72,68,72],[28,68,64,68],[29,68,67,68],[29,68,66,68]],
   'grimalkin': [[24,73,71,73],[24,73,71,73],[24,73,71,73],[26,66,67,66],[26,66,66,66],[25,66,67,66]],
+  ratman: [[32,75,62,75],[32,75,63,75],[32,75,63,75],[35,69,60,70],[35,69,59,70],[34,70,60,70]],
   'kobold': [[27,72,66,73],[26,72,66,73],[26,72,66,73],[27,70,66,70],[27,70,67,70],[27,70,67,70]],
   'golem': [[18,68,73,67],[18,68,73,67],[18,69,74,69],[22,64,72,63],[21,63,72,63],[21,65,71,65]],
   'frost-kindled': [[22,73,70,73,[73,62]],[22,74,70,74],[21,74,70,73],[24,68,70,68],[23,69,70,69],[24,68,70,68]],
@@ -162,6 +167,7 @@ const armorRows: Record<Origin, [number, number, number, number]> = {
   'frost-kindled': [108, 3, 0, 2],
   'spark-kindled': [114, 1, 3, 0],
   human: [120, 1, 0, 3],
+  ratman: [126, 1, 1, 2],
 }
 const plates: Record<Origin, Tile[]> = {
   dwarf: plate(dwarf),
@@ -172,6 +178,7 @@ const plates: Record<Origin, Tile[]> = {
   draken: plate(draken),
   kobold: plate(kobold),
   grimalkin: plate(grimalkin),
+  ratman: plate(ratman),
   lepus: plate(lepus),
   centaur: plate(centaur),
   harpy: plate(harpy),
@@ -296,8 +303,9 @@ const tails = new Map(
 // 96-unit coordinates, including when a hand is emptied during an attack.
 const wide = new Set<Prop>(['axe', 'hammer', 'club', 'sword', 'shield', 'spear', 'staff', 'gun', 'crossbow', 'bow', 'whip', 'sling', 'torch', 'lantern'])
 export const nativeSize = (p: Portrait, carrying = false) => {
+  if (p.ancestry === 'harpy' && !planted(p)) return flightWidth
   if (!carrying && ((p.left && wide.has(p.left)) || (p.right && wide.has(p.right)))) return equipmentWidth
-  return p.ancestry === 'harpy' && !planted(p) ? flightWidth : 96
+  return 96
 }
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
@@ -486,6 +494,9 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const { id, feminine, options, additions } = catalog(p)
   // Use the ordinary greatshield stance. Only the shield plate will be replaced.
   if (b.shieldSlot) p = { ...p, both: true, left: undefined, right: 'shield' }
+  // The wings are the Harpy's arms. Keep both mechanical slots untouched
+  // on the saved portrait while drawing the airborne costume.
+  if (id === 'harpy' && !planted(p)) p = { ...p, both: false, left: undefined, right: undefined }
   // A large item reserves both hands in the loadout. Keep the relaxed
   // off arm painted on the body while carrying it beside the torso.
   const loadout = p
@@ -537,7 +548,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const base = feminine ? 'feminine' : 'masculine'
   const cut = collection.extraHair?.[base] === a.hair ? extensions[id] : undefined
   const clothes = collection.extraClothes?.[base] === a.outfit ? extensions[id] : undefined
-  const addedCut = additions?.[0] === a.hair ? 0 : additions?.[1] === a.hair ? 1 : -1
+  const extraCut = collection.moreHair?.[Number(feminine)].indexOf(a.hair) ?? -1
+  const addedCut = extraCut >= 0 ? extraCut : additions?.[0] === a.hair ? 0 : additions?.[1] === a.hair ? 1 : -1
   const addedSuit = additions?.[2] === a.outfit
   const newCrest = (id === 'goblin' || id === 'fiend') && !feminine && a.hair === 'crest'
   const travel = a.outfit === 'laurewind' ? laurewind(id, feminine) : undefined
@@ -545,7 +557,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const hornRow = id === 'fiend' || id === 'draken' ? options.hornShape!.findIndex(shape => shape === a.hornShape) : 0
   // Dwarf heads have two painted faces per beard after the four clean cuts.
   const beardRow = id === 'dwarf' ? beards.indexOf(a.beard) : 0
-  const index = beardRow > 0 ? 2 + beardRow * 2 + addedCut
+  const index = extraCut >= 0 ? 4 + (feminine ? collection.moreHair![0].length : 0) + extraCut
+    : beardRow > 0 ? 2 + beardRow * 2 + addedCut
     : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
   const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair)) : undefined
   const style = avian?.fit ?? (addedCut >= 0 ? more?.heads[index] : undefined)
@@ -564,7 +577,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const weight = armorStyles.findIndex((style) => style === a.outfit)
   const row = armorRows[id]
   const slot = suit ? sex + suit.base : clothes ? clothes[4] : sex + (weight < 0 ? collection.clothes.indexOf(a.outfit) : row[weight + 1])
-  const pose = registration(id, head, slot, source, avian?.lift)
+  const pose = registration(id, head, slot, source, avian?.lift, weight >= 0)
   if (!style && hornSet !== undefined) {
     const [ex, ey] = infernalFaces[hornSet]
     const w = headTile[0].length, H = headTile.length
@@ -733,7 +746,6 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     : crown === 1 && rear ? [rear, [51, 43]] : rear && [rear]
   const longHair = !headOnly && !helmet && (avian?.lift || locks || (cut && id !== 'goblin'))
   const back = (u: number, v: number) => {
-    if (avian?.behindWrist(x-w/2+u*w,bottom-H+v*H)) return true
     if (locks) {
       for (const [left, top] of locks)
         if (u * headTile[0].length >= left && v * headTile.length >= top) return true
@@ -742,6 +754,12 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     if (avian && !cut) return false
     const dx = x - w / 2 + u * w - pose.neck[0]
     return bottom - H + v * H >= chin + (Math.abs(dx) < (extensionSockets[id]?.[6] ?? 11) ? 3 : -2)
+  }
+  if (!headOnly && avian?.lift) {
+    b.layer?.('body')
+    b.flightParts?.(true)
+    avian.flight(birdPaint)
+    b.flightParts?.(false)
   }
   if (longHair) {
     b.layer?.('head')
@@ -757,6 +775,11 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     if (sample === 'outfit') return
   }
   else if (!headOnly) {
+    // Ratman tails run behind the entire arm, including the resting cuff.
+    if (id === 'ratman') {
+      const tail = tiles[16 + slot % 4]
+      draw(tail, feminine ? 49 : 51, feminine ? 74 : 79, tail[0].length, tail.length, 0, 0, 1)
+    }
     if (suit?.lining && travel?.lining && (p.both || p.right)) {
       const lining = travel.lining
       draw(lining, suit.lining[0], suit.lining[1], lining[0].length, lining.length, 0, 0, 0)
@@ -799,7 +822,18 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   if (helmet)
     draw(props[15], cx, foot - h + (id === 'golem' ? 15 : 9), horse ? 46 : 60, horse ? 47 : 54, 0, 0.5, 1)
   else {
+    // Both ear contours are individually drawn. One emerges behind the
+    // crown and one overlaps the temple, including the opening of a hood.
+    const pair = id === 'ratman' ? earShapes.indexOf(a.earShape ?? 'round') * 2 : -1
+    if (pair >= 0) {
+      const ear = ratEarTiles[pair]
+      draw(ear, pose.face.eyeX - 7, pose.face.sideY, ear[0].length, ear.length, 0, 1, 1)
+    }
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, longHair ? back : undefined)
+    if (pair >= 0) {
+      const ear = ratEarTiles[pair + 1]
+      draw(ear, pose.face.sideX, pose.face.sideY, ear[0].length, ear.length, 0, 0, 1)
+    }
     ornament = features(b, draw, a, id, pose.face, headTile, head, style?.beard, !!avian?.fit)
   }
   const loose = id === 'acid-kindled' && !feminine ? undefined : outerLocks[id]?.[a.hair]
@@ -820,7 +854,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     // The central face and the visible piercing still occlude the item.
     if (extendedLight) {
       // Some bounds include braids and ears. Use the exposed face landmarks.
-      const front = Math.min(f.noseX, f.eyeX, f.mouthX) - 6
+      // The Grimalkin's far eye reaches the edge of its muzzle.
+      const front = Math.min(f.noseX - 6, f.eyeX - 6, f.mouthX - 6, id==='grimalkin' ? f.left : Infinity)
       const rear = Math.max(f.eyeX, f.cheekX) + 6
       if (i < front || i > rear) return false
     }
@@ -837,7 +872,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   }
   b.foreground?.(behindFace)
   equipmentPass = true
-  if (!headOnly) {
+  if (!headOnly && !avian?.lift) {
     const stance = stances[id]
     // An outboard weapon can pass in front of trailing locks or an ear
     // without covering the eyes, cheek or earrings.
