@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.3 — Bard
+### Fixed
+- support shallow checkout tracking
+
 ## v1.1.2 — Bard
 
 ### Improved
