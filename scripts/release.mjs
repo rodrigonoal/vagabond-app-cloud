@@ -168,7 +168,22 @@ try {
   execFileSync('git', ['switch', 'qa'], { stdio: 'inherit' })
   switched = true
   execFileSync('git', ['merge', '--ff-only', 'origin/qa'], { stdio: 'inherit' })
-  execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `ci(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
+  try {
+    execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `ci(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
+  } catch (error) {
+    const conflicts = run('git', ['diff', '--name-only', '--diff-filter=U']).split('\n').filter(Boolean)
+    const disposable = (path) => path.startsWith('docs/') || path.startsWith('scripts/') || path.startsWith('.agents/') || path.startsWith('.codex/') || path.startsWith('.githooks/') || ['AGENTS.md', 'CONTRIBUTING.md', 'release-config.json'].includes(path)
+    const refreshed = (path) => ['README.md', 'package.json', 'package-lock.json'].includes(path)
+    if (!conflicts.length || conflicts.some((path) => !disposable(path) && !refreshed(path))) throw error
+    const remove = conflicts.filter(disposable)
+    const update = conflicts.filter(refreshed)
+    if (remove.length) execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', ...remove], { stdio: 'inherit' })
+    if (update.length) {
+      execFileSync('git', ['checkout', '--theirs', '--', ...update], { stdio: 'inherit' })
+      execFileSync('git', ['add', '--', ...update], { stdio: 'inherit' })
+    }
+    execFileSync('git', ['commit', '--no-edit'], { stdio: 'inherit' })
+  }
   execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts', 'release-config.json'], { stdio: 'inherit' })
   execFileSync('git', ['checkout', 'develop', '--', 'scripts/build-api.mjs', 'scripts/check-boundaries.mjs', 'scripts/check-commit-message.mjs', 'scripts/manage-accounts.ts', 'scripts/vercel-ignore.mjs'], { stdio: 'inherit' })
   const packagePath = new URL('../package.json', import.meta.url)
