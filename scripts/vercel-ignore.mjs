@@ -1,5 +1,5 @@
 const branch = process.env.VERCEL_GIT_COMMIT_REF
-const deployBranches = new Set(['master', 'full-stack'])
+const deployBranches = new Set(['master', 'qa'])
 
 if (deployBranches.has(branch)) {
   console.log(`Building ${branch} deployment.`)

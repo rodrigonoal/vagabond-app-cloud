@@ -13,4 +13,4 @@ npm run test:e2e
 
 For focused changes, run the affected Vitest file or Playwright spec as described in [AGENTS.md](AGENTS.md). Do not commit credentials, local databases, screenshots or generated test reports. Copy `.env.example` to `.env` only when configuring optional services; keep real values local.
 
-Promote integrated candidates through `full-stack` and production changes through `master`. See [docs/RELEASING.md](docs/RELEASING.md).
+Promote integrated candidates through `qa` and production changes through `master`. See [docs/RELEASING.md](docs/RELEASING.md).

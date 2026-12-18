@@ -2,9 +2,9 @@ name: Validate
 
 on:
   push:
-    branches: [develop, full-stack, master]
+    branches: [develop, qa, master]
   pull_request:
-    branches: [develop, full-stack, master]
+    branches: [develop, qa, master]
   workflow_dispatch:
 
 concurrency:
@@ -27,7 +27,7 @@ jobs:
       - run: npm test -- --maxWorkers=1
       - run: npm run build
       - name: Browser smoke tests for release branches
-        if: github.ref_name == 'full-stack' || github.ref_name == 'master'
+        if: github.ref_name == 'qa' || github.ref_name == 'master'
         run: |
           npx playwright install --with-deps chromium
           npx playwright test tests/e2e/character-header.spec.ts
