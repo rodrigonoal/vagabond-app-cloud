@@ -102,7 +102,7 @@ export function playerRig(portrait: Portrait, east: boolean, carry?: Carry, ligh
     else kit.leftOffset = [-9, -5]
   } else if (braced && !axe) {
     kit.span = right!.span
-    kit.rightOffset = [0, 0]
+    kit.rightOffset = sub(right!.socket, near)
   } else {
     if (!axe) kit.rightOffset = right ? sub(right.socket, near) : [0, 0]
     if (left) kit.leftOffset = sub(left.socket, far)

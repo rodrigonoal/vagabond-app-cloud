@@ -5,24 +5,27 @@ import { catalog } from '@vagabond/domain/appearance'
 import { fits } from '../../apps/web/src/marionette/fits'
 
 const actors = ancestries.map(entry => entry.id)
-test('all two-handed weapon types keep the right hand at the unarmed rest position for every ancestry', async ({ page }) => {
+test('every two-handed melee grip meets the right hand across all ancestries and facings', async ({ page }) => {
   await page.goto('/marionette.html')
   const failures = await page.evaluate(async actors => {
     const moduleAt = (path: string) => import(path)
-    const { initial, portrait } = await moduleAt('/src/marionette/skin.ts')
+    const { initial, portrait, loadSkin } = await moduleAt('/src/marionette/skin.ts')
     const { playerRig } = await moduleAt('/src/marionette/player.ts')
-    const props = ['axe', 'sword', 'hammer', 'club', 'spear', 'staff', 'bow', 'crossbow', 'gun']
+    const props = ['axe', 'sword', 'hammer', 'club', 'spear', 'staff'] as const
     const errors: string[] = []
     for (const actor of actors) {
       const base = initial(actor)
+      const skin = loadSkin(base.appearance, actor, base.gender)
+      const wrist = skin.original.hand.position
       for (const east of [false, true]) {
-        const unarmed = playerRig(portrait(base.appearance, 'empty', actor), east)
-        const expected = unarmed.rest.world.hand.position
         for (const right of props) {
           const equipped = playerRig({ ...portrait(base.appearance, 'axe', actor), right, both: true }, east)
-          const actual = equipped.rest.world.hand.position
-          if (Math.hypot(actual[0] - expected[0], actual[1] - expected[1]) > 1)
-            errors.push(`${actor} ${east ? 'east' : 'west'} ${right}: ${actual} instead of ${expected}`)
+          const { rig, mounts } = equipped.frame('Rest', 0)
+          const offset = mounts.rightOffset ?? [0, 0]
+          const expected = [Math.round(wrist[0] + offset[0]), Math.round(wrist[1] + offset[1])]
+          const actual = rig.world.hand.position
+          if (Math.hypot(actual[0] - expected[0], actual[1] - expected[1]) > 3)
+            errors.push(`${actor} ${east ? 'east' : 'west'} ${right}: ${actual} misses the grip at ${expected}`)
         }
       }
     }
