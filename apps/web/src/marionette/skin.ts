@@ -381,7 +381,7 @@ export function render(ctx: CanvasRenderingContext2D, project: Project, skin: Re
   }
   const released = motion === 'Throw' && rig.released
   const holding = gear !== 'empty' && !rig.setup && !project.slots.weapon.hidden && !(released && !kit?.leftAction)
-  const axeGrip = gear === 'axe' && holding
+  const axeGrip = gear === 'axe' && holding && !kit?.right
   const axe = rig.axe
   const secondAngle = rig.guard - (gear === 'dual' ? grips.dual.angle : 0)
   function handTransform(other: boolean) {

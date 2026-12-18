@@ -88,11 +88,11 @@ export function playerRig(portrait: Portrait, east: boolean, carry?: Carry, ligh
   const items = look.left || look.right ? mounted(false) : {}
   const { right, left } = items
   const axe = look.both && look.right === 'axe'
-  const braced = !!right?.span && !!look.both
-  const gear: Loadout = axe ? 'axe' : braced && ranged(look.right) ? look.right :
+  const braced = !!right && !!look.both
+  const gear: Loadout = axe || braced && !ranged(look.right) ? 'axe' : braced && ranged(look.right) ? look.right :
     left ? look.left === 'shield' ? 'guard' : 'dual' : right ? look.right === 'sword' && !look.both ? 'sword' :
       look.right === 'knife' ? 'knife' : 'torch' : 'empty'
-  const kit: PlayerKit = { native: true, carry, right: axe ? undefined : right, left,
+  const kit: PlayerKit = { native: true, carry, right: axe ? undefined : right, left, anchorPrimary: braced,
     rightRanged: ranged(look.right) ? look.right : undefined, leftRanged: ranged(look.left) ? look.left : undefined }
   let aimed: Item | undefined
   const near = skin.original.hand.position, far = skin.original.offHand.position
@@ -102,7 +102,7 @@ export function playerRig(portrait: Portrait, east: boolean, carry?: Carry, ligh
     else kit.leftOffset = [-9, -5]
   } else if (braced && !axe) {
     kit.span = right!.span
-    kit.rightOffset = sub(right!.socket, near)
+    kit.rightOffset = [0, 0]
   } else {
     if (!axe) kit.rightOffset = right ? sub(right.socket, near) : [0, 0]
     if (left) kit.leftOffset = sub(left.socket, far)

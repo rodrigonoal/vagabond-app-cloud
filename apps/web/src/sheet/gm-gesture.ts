@@ -131,7 +131,8 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
   }
   if (player) {
     const actor = player
-    const motion = kind === 'swing' && actor.gear === 'dual' ? 'Thrust' : motions[kind]
+    const motion = kind === 'swing' && actor.gear === 'dual' ? 'Thrust'
+      : kind === 'swing' && actor.portrait.both && actor.gear === 'axe' ? 'Great axe' : motions[kind]
     const contact = actor.frame(motion, .52, hand)
     const prop = actor.portrait[hand]
     const tip = kind !== 'throw' && (!magic || !!prop && ['staff', 'focus', 'cards', 'wand'].includes(prop))

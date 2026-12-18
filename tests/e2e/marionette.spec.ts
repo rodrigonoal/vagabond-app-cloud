@@ -5,6 +5,32 @@ import { catalog } from '@vagabond/domain/appearance'
 import { fits } from '../../apps/web/src/marionette/fits'
 
 const actors = ancestries.map(entry => entry.id)
+test('all two-handed weapon types keep the right hand at the unarmed rest position for every ancestry', async ({ page }) => {
+  await page.goto('/marionette.html')
+  const failures = await page.evaluate(async actors => {
+    const moduleAt = (path: string) => import(path)
+    const { initial, portrait } = await moduleAt('/src/marionette/skin.ts')
+    const { playerRig } = await moduleAt('/src/marionette/player.ts')
+    const props = ['axe', 'sword', 'hammer', 'club', 'spear', 'staff', 'bow', 'crossbow', 'gun']
+    const errors: string[] = []
+    for (const actor of actors) {
+      const base = initial(actor)
+      for (const east of [false, true]) {
+        const unarmed = playerRig(portrait(base.appearance, 'empty', actor), east)
+        const expected = unarmed.rest.world.hand.position
+        for (const right of props) {
+          const equipped = playerRig({ ...portrait(base.appearance, 'axe', actor), right, both: true }, east)
+          const actual = equipped.rest.world.hand.position
+          if (Math.hypot(actual[0] - expected[0], actual[1] - expected[1]) > 1)
+            errors.push(`${actor} ${east ? 'east' : 'west'} ${right}: ${actual} instead of ${expected}`)
+        }
+      }
+    }
+    return errors
+  }, actors)
+  expect(failures).toEqual([])
+})
+
 for (const actor of actors) test(`${actor} arms reconstruct the idle and move only the exposed parts`, async ({ page }) => {
   await page.goto('/marionette.html')
   await page.locator('canvas.cell').waitFor()

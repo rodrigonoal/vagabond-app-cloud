@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { clips, type Actor, type Motion } from '../apps/web/src/marionette/motion'
+import { clips, sample, type Actor, type Motion } from '../apps/web/src/marionette/motion'
 import { bind, human, joints, pose, skeletons, sub, type Joint } from '../apps/web/src/marionette/rig'
 
 const original = bind(human)
@@ -47,6 +47,21 @@ for (const actor of actors) {
       if (actor === 'orc') expect(Math.hypot(...sub(world.hand.position, idle.hand.position))).toBeLessThan(3)
       const [span, rise] = sub(sockets.secondary, sockets.primary)
       expect(Math.abs(rise)).toBeLessThan(span / 4)
+    }
+  })
+}
+
+for (const actor of actors) {
+  test(`${actor}: every braced two-hand pose keeps the lead wrist at its unarmed rest position`, () => {
+    const skeleton = skeletons[actor]
+    const span = [28, 12] as [number, number]
+    for (const motion of ['Rest', 'Great axe'] as const) for (const time of [0, .24, .4, .52, .64, .8, 1]) {
+      const channels = sample(clips[motion], time, 'snapped', actor, 'axe')
+      const expected = bind(skeleton, channels.chest, channels.tilt)
+      const actual = pose(skeleton, motion, 'axe', time, 'snapped', false, actor, undefined, { span, anchorPrimary: true })
+      const snappedHand = expected.hand.position.map(Math.round)
+      expect(actual.world.hand.position, `${motion} at ${time}`).toEqual(snappedHand)
+      expect(actual.sockets.primary).toEqual(snappedHand)
     }
   })
 }
