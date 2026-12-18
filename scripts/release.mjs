@@ -60,7 +60,10 @@ if (action === 'patch' || action === 'minor' || action === 'major') {
   const proposedName = action === 'major' ? majorNames[String(major + 1)] : names[String(minor + (action === 'minor' ? 1 : 0))] ?? name
   if (!proposedName) throw new Error(`No release name is configured for v${proposed}.`)
   execFileSync('git', ['fetch', 'origin', 'qa'], { stdio: 'inherit' })
-  execFileSync('git', ['merge-base', '--is-ancestor', 'develop', 'origin/qa'], { stdio: 'ignore' })
+  const lastPromotionParents = run('git', ['log', '-1', '--merges', '--format=%P', 'origin/qa']).split(' ')
+  const promotedDevelop = lastPromotionParents[1]
+  if (!promotedDevelop) throw new Error('QA has no recorded promotion merge. Promote develop to QA before preparing another version.')
+  execFileSync('git', ['merge-base', '--is-ancestor', promotedDevelop, 'develop'], { stdio: 'ignore' })
   const packageData = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   const lockData = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
   packageData.version = proposed
