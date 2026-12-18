@@ -165,7 +165,7 @@ try {
   execFileSync('git', ['switch', 'qa'], { stdio: 'inherit' })
   switched = true
   execFileSync('git', ['merge', '--ff-only', 'origin/qa'], { stdio: 'inherit' })
-  execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `merge(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
+  execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `ci(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
   execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', 'docs/sprite-studies', 'AGENTS.md'], { stdio: 'inherit' })
   if (run('git', ['status', '--porcelain'])) {
     execFileSync('git', ['commit', '-m', 'chore(repo): exclude development resources from qa'], { stdio: 'inherit' })
