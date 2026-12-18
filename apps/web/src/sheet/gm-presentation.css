@@ -98,12 +98,13 @@
   box-shadow: inset 0 0 0 1px var(--markerMagic);
   pointer-events: none;
 }
-.gm-public-map [data-color='green'] { --gm-public-color: #376448; }
-.gm-public-map [data-color='red'] { --gm-public-color: #934142; }
-.gm-public-map [data-color='blue'] { --gm-public-color: #385e86; }
-.gm-public-map [data-color='purple'] { --gm-public-color: #744f88; }
-.gm-public-map [data-color='amber'] { --gm-public-color: #876630; }
-.gm-public-map [data-color='ink'] { --gm-public-color: #4b453d; }
+:is(.gm-public-map, .live-tactics, .live-publication) [data-color='green'] { --gm-public-color: #376448; }
+:is(.gm-public-map, .live-tactics, .live-publication) [data-color='red'] { --gm-public-color: #934142; }
+:is(.gm-public-map, .live-tactics, .live-publication) [data-color='blue'] { --gm-public-color: #385e86; }
+:is(.gm-public-map, .live-tactics, .live-publication) [data-color='purple'] { --gm-public-color: #744f88; }
+:is(.gm-public-map, .live-tactics, .live-publication) [data-color='amber'] { --gm-public-color: #876630; }
+:is(.gm-public-map, .live-tactics, .live-publication) [data-color='ink'] { --gm-public-color: #4b453d; }
+.live-player-map .gm-map-area[data-color='teal'] { --gm-area-edge: var(--evergreen); --gm-area-fill: color-mix(in srgb, var(--evergreen) 33%, transparent); }
 .gm-public-marker { display: grid; justify-items: center; align-content: center; }
 .gm-public-marker-icon {
   position: absolute;

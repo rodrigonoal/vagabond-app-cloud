@@ -1,6 +1,7 @@
 import type { CampaignImage, ImageTicket } from '@vagabond/contracts/assets'
-import type { CampaignPartyHero, CampaignRole } from '@vagabond/contracts/campaigns'
+import type { CampaignDesk, CampaignPartyHero, CampaignRole } from '@vagabond/contracts/campaigns'
 import { diffCloudDesk, restoreCloudDesk, splitCloudDesk } from '@vagabond/domain/gm-cloud'
+import { rebaseGmLivePawns } from '@vagabond/domain/gm-live-rebase'
 import type { DeskSnapshot } from '@vagabond/domain/gm-cloud'
 import { isGmMapImage } from '@vagabond/domain/gm-table'
 import type { GmMapAsset, GmTable } from '@vagabond/domain/gm-table'
@@ -66,6 +67,8 @@ async function loadImages(path: string, account: string, snapshot: DeskSnapshot,
   return images
 }
 
+type CampaignSave = { table: GmTable; pawnsChanged: boolean }
+
 export type CampaignConnection = {
   id: string
   role: CampaignRole
@@ -75,7 +78,7 @@ export type CampaignConnection = {
   name: string
   owner: string
   initialTable: GmTable
-  cache: (table: GmTable) => Promise<unknown>
+  cache: (table: GmTable, basedOn?: number) => Promise<unknown>
   clearCache: () => Promise<unknown>
   discardDraft: () => Promise<void>
   sharedHeroes: () => Promise<CampaignPartyHero[]>
@@ -84,7 +87,9 @@ export type CampaignConnection = {
   stageOriginals: (originals: readonly GmOriginal[]) => Promise<void>
   stagedOriginals: (assetIds: readonly string[]) => Promise<GmOriginal[]>
   backupOriginals: (assetIds: readonly string[], signal?: AbortSignal) => Promise<GmOriginal[]>
-  save: (table: GmTable) => Promise<void>
+  save: (table: GmTable) => Promise<CampaignSave>
+  refreshLive: (table: GmTable, signal?: AbortSignal) => Promise<CampaignSave | undefined>
+  revision: () => number
 }
 
 const temporaryMapFailure = (error: unknown) => error instanceof TypeError
@@ -150,28 +155,85 @@ export async function connectCampaign(
     if (remote.some(({ id }) => !originals.has(id))) throw new Error('Incomplete original image download')
     return [...originals.values()]
   }
-  const save = async (table: GmTable): Promise<void> => {
+  const sourceImages = (table: GmTable) => new Map(table.mapLibrary?.map(({ id, src }) => [id, src]))
+  const normalized = (stored: DeskSnapshot, table: GmTable) => {
+    const restored = restoreCloudDesk(stored, sourceImages(table))
+    if (restored) return splitCloudDesk(restored)
+  }
+  const rebase = (base: DeskSnapshot, table: GmTable, remote: DeskSnapshot): CampaignSave | undefined => {
+    const merged = rebaseGmLivePawns(base, splitCloudDesk(table), remote)
+    if (!merged) return
+    if (!merged.pawnsChanged) return { table, pawnsChanged: false }
+    const restored = restoreCloudDesk(merged.desk, sourceImages(table))
+    if (restored) return { table: restored, pawnsChanged: true }
+  }
+  let saving = false
+  const refreshLive: CampaignConnection['refreshLive'] = async (table, signal) => {
+    if (recovery || saving || pending) return
+    const baseRevision = revision
+    const loaded = await loadCampaignDesk(path, owner, signal)
+    signal?.throwIfAborted()
+    if (saving || pending) throw new CloudError(409, { code: 'CONFLICT', message: 'Save in progress.', details: { reason: 'busy' } })
+    if (baseRevision !== revision || loaded.campaign.revision <= revision) return
+    const remote = normalized(loaded.desk, table)
+    const result = remote && rebase(snapshot, table, remote)
+    if (!remote || !result) throw new CloudError(409)
+    revision = loaded.campaign.revision
+    snapshot = remote
+    return result
+  }
+
+  const save: CampaignConnection['save'] = async (table) => {
     requireCloudBaseline()
-      // Replay a previously unacknowledged request with the same payload and identifier.
-      const attempt = pending ?? { id: crypto.randomUUID(), table, next: splitCloudDesk(table) }
-      const patch = diffCloudDesk(snapshot, attempt.next)
-      const maps = new Map(attempt.table.mapLibrary?.map((asset) => [asset.id, asset]))
-      const originals = await readGmOriginals([...maps.keys()], originalScope)
-      for (const original of originals) await prepareImage(maps.get(original.assetId)!, original.file)
-      await clearGmOriginals(originals, originalScope).catch(() => undefined)
-      if (!patch.head && !patch.sessions.length && !patch.encounters.length) return
-      await batches(attempt.table.mapLibrary ?? [], (image) => prepareImage(image))
-      pending = attempt
-      const result = await sendCampaignDesk(path, owner, revision, patch, attempt)
-      if (result.revision !== revision + 1) throw new CloudError(409)
-      revision = result.revision
-      snapshot = attempt.next
-      pending = undefined
-      if (attempt.table !== table) await save(table)
+    if (saving) throw new CloudError(409)
+    saving = true
+    let candidate = table
+    let pawnsChanged = false
+    try {
+      for (let retry = 0; retry < 5; retry++) {
+        // Replay an unacknowledged request with its original payload and key.
+        const attempt = pending ?? { id: crypto.randomUUID(), table: candidate, next: splitCloudDesk(candidate) }
+        const patch = diffCloudDesk(snapshot, attempt.next)
+        if (!patch.head && !patch.sessions.length && !patch.encounters.length) return { table: candidate, pawnsChanged }
+        const maps = new Map(attempt.table.mapLibrary?.map((asset) => [asset.id, asset]))
+        const originals = await readGmOriginals([...maps.keys()], originalScope)
+        for (const original of originals) await prepareImage(maps.get(original.assetId)!, original.file)
+        await clearGmOriginals(originals, originalScope).catch(() => undefined)
+        await batches(attempt.table.mapLibrary ?? [], (image) => prepareImage(image))
+        pending = attempt
+        let latest: CampaignDesk | undefined
+        try {
+          const result = await sendCampaignDesk(path, owner, revision, patch, attempt)
+          if (result.revision < revision + 1) throw new CloudError(409)
+          revision += 1
+          snapshot = attempt.next
+          pending = undefined
+          if (result.revision === revision) {
+            if (attempt.table === candidate) return { table: candidate, pawnsChanged }
+            continue
+          }
+          // An acknowledged replay may return a newer aggregate revision.
+          latest = await loadCampaignDesk(path, owner)
+        } catch (error) {
+          if (!(error instanceof CloudError && error.status === 409)) throw error
+          pending = undefined
+          latest = await loadCampaignDesk(path, owner)
+        }
+        if (latest.campaign.revision <= revision) throw new CloudError(409)
+        const remote = normalized(latest.desk, candidate)
+        const rebased = remote && rebase(snapshot, candidate, remote)
+        if (!remote || !rebased) throw new CloudError(409)
+        revision = latest.campaign.revision
+        snapshot = remote
+        candidate = rebased.table
+        pawnsChanged ||= rebased.pawnsChanged
+      }
+      throw new CloudError(409)
+    } finally { saving = false }
   }
   return {
     id, role: loaded.campaign.role, owner, initialTable, name: loaded.campaign.name, recovery, draft, instance: crypto.randomUUID(),
-    cache: (table) => writeCampaignDraft(owner, id, { table, revision: recovery && draft ? draft.revision : revision }),
+    cache: (table, basedOn) => writeCampaignDraft(owner, id, { table, revision: basedOn ?? (recovery && draft ? draft.revision : revision) }),
     clearCache: () => deleteCampaignDraft(owner, id),
     discardDraft: async () => {
       await deleteCampaignDraft(owner, id)
@@ -180,7 +242,7 @@ export async function connectCampaign(
     reload: (signal, retainDraft) => connectCampaign(owner, id, signal,
       retainDraft ? { table: retainDraft, revision: draft?.revision ?? revision } : null),
     sharedHeroes: () => cloud<CampaignPartyHero[]>(path + '/heroes', { account: owner }),
-    prepareImage, save, backupOriginals,
+    prepareImage, save, refreshLive, revision: () => revision, backupOriginals,
     stageOriginals: (originals) => saveGmImageAssets([], originals, originalScope),
     stagedOriginals: (assetIds) => readGmOriginals(assetIds, originalScope),
   }

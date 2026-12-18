@@ -35,6 +35,8 @@ export default defineConfig(({ mode }) => ({
   }, {
     name: 'vagabond-local-api',
     configureServer(server) {
+      // The local multiplayer runner proxies every frontend to its single API.
+      if (server.config.server.proxy?.['/api']) return
       const local = loadEnv(mode, fileURLToPath(new URL('../..', import.meta.url)), ['SUPABASE_', 'AUTH_', 'BETTER_AUTH_', 'DATABASE_', 'CAMPAIGN_IMAGE_'])
       server.middlewares.use((request, response, next) => {
         if (!request.url?.startsWith('/api/')) return next()

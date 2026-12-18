@@ -3,9 +3,11 @@ import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmActionCellDistance } from '@vagabond/domain/gm-action-range'
 import type { GmActionRange } from '@vagabond/domain/gm-action-range'
-import { canPlaceToken, gmOverlayTools } from '@vagabond/domain/gm-table'
+import { gmMarkerFits, gmOverlayTools } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { gmAreaBounds, gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
+import type { GmArea } from '@vagabond/domain/gm-area-geometry'
+export { gmMarkerFits } from '@vagabond/domain/gm-table'
 
 export const gmMapCells = (value: number) => `calc(var(--gm-cell) * ${value})`
 export const gmAreaTools = gmOverlayTools
@@ -13,7 +15,25 @@ export type GmAreaTool = typeof gmAreaTools[number]
 export { gmAreaBounds, gmAreaCoverage, gmHasDirection } from '@vagabond/domain/gm-area-geometry'
 export type { GmArea } from '@vagabond/domain/gm-area-geometry'
 
-export function gmActionField(board: Pick<GmEncounter, 'columns' | 'rows' | 'tokens'>, actor: GmToken, range: GmActionRange, aim?: GmPoint) {
+export function gmTouchFrame(points: Iterable<GmPoint>) {
+  const [start, finish] = points
+  if (!start || !finish) return
+  return { span: Math.hypot(finish.x - start.x, finish.y - start.y),
+    middle: { x: (start.x + finish.x) / 2, y: (start.y + finish.y) / 2 } }
+}
+
+export const gmDragThresholdReached = (start: GmPoint, end: GmPoint) =>
+  Math.hypot(end.x - start.x, end.y - start.y) >= 5
+
+type TacticalMarker = Pick<GmToken, 'x' | 'y' | 'width' | 'height' | 'footprint'> & { id: string | number; kind: string }
+
+export function gmAreaOverlaps<T extends TacticalMarker>(tokens: readonly T[], area: GmArea) {
+  const covers = gmAreaCoverage(area)
+  return covers ? tokens.filter((token) => gmFootprintCells(token).some(covers)) : []
+}
+
+export function gmActionField<T extends TacticalMarker>(board: Pick<GmEncounter, 'columns' | 'rows'> & { tokens: readonly T[] },
+  actor: TacticalMarker, range: GmActionRange, aim?: GmPoint) {
   const origins = gmFootprintCells(actor)
   const reachable = (cell: GmPoint) => range.feet === null || gmActionCellDistance(origins, cell) <= range.feet
   const chosenCenter = range.centered === 'chosen'
@@ -65,11 +85,6 @@ export function gmTranslatePoint(point: GmPoint, from: GmPoint, to: GmPoint, hex
 }
 
 type PositionedMarker = Pick<GmToken, 'id' | 'x' | 'y' | 'width' | 'height'>
-
-export function gmMarkerFits(encounter: GmEncounter, token: PositionedMarker) {
-  return canPlaceToken(encounter, token.x, token.y) &&
-    canPlaceToken(encounter, token.x + (token.width ?? 1) - 1, token.y + (token.height ?? 1) - 1)
-}
 
 export function gmTranslateMarkers(encounter: GmEncounter, tokens: readonly PositionedMarker[], from: GmPoint, to: GmPoint, hex: boolean) {
   const positions = tokens.map((token) => ({ ...token, ...gmTranslatePoint(token, from, to, hex) }))

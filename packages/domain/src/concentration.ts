@@ -43,6 +43,9 @@ export function hasActiveHarpyFlight(sheet: Character, active?: readonly string[
     && !concentrationBlocker(sheet, harpyFlight))
 }
 
+export const hasCombatFlight = (sheet: Character, active?: readonly string[]) =>
+  hasActiveHarpyFlight(sheet, active) || sheet.gear.relicFly
+
 export function concentrationOptions(sheet: Character, includePreparation = false) {
   const spells = sheet.heroClass?.id === 'wizard' && sheet.level >= 10 ? [...spellById.values()] : sheet.spells.map(({ entry }) => entry)
   const ids = [

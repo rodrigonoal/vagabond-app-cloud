@@ -51,6 +51,14 @@ export const gmFootprintMovementDistance = (from: GmPoint, to: GmPoint, footprin
 export const gmMovementFits = (cost: number, budget: number) =>
   Number.isFinite(cost) && cost - budget <= Number.EPSILON * 8 * Math.max(1, Math.abs(budget), cost)
 
+// Player movement uses the accepted displacement, with no intermediate waypoints or hidden terrain.
+export function gmDirectMovement(from: GmPoint & Footprint, to: GmPoint, prone = false, budget?: number) {
+  const distance = gmFootprintMovementDistance(from, to, from)
+  const cost = distance * (prone ? 2 : 1)
+  return { distance, cost, remaining: budget === undefined ? undefined : Math.max(0, budget - cost),
+    allowed: budget === undefined || gmMovementFits(cost, budget) }
+}
+
 const pt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 const en = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 export function gmFormatMovement(feet: number, english: boolean) {
@@ -135,10 +143,11 @@ export function gmDragWaypoints(trace: readonly GmPoint[]) {
 }
 
 type MovementCandidate = GmPoint & { cost: number; minimum: number; occupied: boolean; visited: boolean }
-export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect: InspectCell) {
+export function gmReachableMovement(from: GmPoint & Footprint, width: number, height: number, budget: number, inspect?: InspectCell) {
   if (budget <= 0) return []
   const board = new Map<number, GmMovementCell>()
-  const inspectOnce = (point: GmPoint) => {
+  const inspectOnce = (point: GmPoint): GmMovementCell => {
+    if (!inspect) return {}
     const key = point.y * width + point.x
     const existing = board.get(key)
     if (existing) return existing
@@ -155,7 +164,7 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
       if (!minimum || !gmMovementFits(minimum, budget)) continue
       const { blocked, occupied = false } = inspectOnce(point)
       if (blocked) continue
-      const { cost } = gmMovementLeg(from, point, inspectOnce)
+      const cost = inspect ? gmMovementLeg(from, point, inspectOnce).cost : minimum
       candidates.push({ ...point, cost, minimum, occupied, visited: false })
     }
   }

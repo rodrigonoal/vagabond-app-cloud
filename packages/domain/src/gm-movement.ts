@@ -4,7 +4,7 @@ import { gmFootprintsOverlap } from './gm-grid'
 import type { GmPoint } from './gm-grid'
 import type { GmCondition, GmDruidForm, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
 import { gmOpposingTokens, gmTokenSize } from './gm-size'
-import { gmFootprintCenter, gmReachableMovement, gmTraceMovement } from './gm-path'
+import { gmDirectMovement, gmFootprintCenter, gmReachableMovement, gmTraceMovement } from './gm-path'
 import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
 import { fatiguePreventsRush } from './sheet-tracking'
@@ -26,7 +26,8 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
-  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian')
+  const perks = hero?.combat?.perks ?? []
+  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian' || perks.includes('endless-stamina'))
   const unable = (hero ?? enemy)?.hp === 0 || (fatigue ?? 0) >= 5 || gmImmobile(conditions) || conditions.includes('restrained')
   const prone = conditions.includes('prone')
   const modes = gmMovementModes.filter((mode) => speeds[mode] !== undefined)
@@ -35,12 +36,16 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
     : prone ? (speeds.walk ?? 0) : speeds[chosen]
   const movementMode = prone ? 'walk' : chosen
   const tracking = token?.movement?.enabled ? token.movement : undefined
-  const remaining = effective === undefined ? undefined : unable ? 0 : effective + (tracking?.extra ?? 0) - (tracking?.spent ?? 0)
-  const perks = hero?.combat?.perks ?? []
-  return { speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
+  const allowance = effective === undefined ? undefined : effective + (unable ? 0 : (tracking?.extra ?? 0) + (tracking?.rush ?? 0))
+  const remaining = allowance === undefined ? undefined : unable ? 0 : allowance - (tracking?.spent ?? 0)
+  const dazed = conditions.includes('dazed')
+  const rushBlocked = unable || prone || dazed || fatigueBlocksRush || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad
+  const canDeclareRush = !!hero || !!enemy && token?.creatureRush === true
+  return { speeds, modes, chosen, movementMode, effective, allowance, prone, unable, dazed, remaining,
     treadsLightly: perks.includes('treads-lightly'),
-    passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush,
-    rushBlocked: unable || prone || fatigueBlocksRush || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad,
+    passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush, rushBlocked,
+    rush: !rushBlocked && canDeclareRush && effective !== undefined && effective > 0 ? effective : undefined,
+    rushDeclared: token?.movement?.rush,
     standCost: perks.includes('cat-like-reflexes') ? 5 : 10,
   }
 }
@@ -96,8 +101,32 @@ export function gmRecordManualMove(board: GmEncounterState, token: GmToken, poin
   const terrain = terrainMarkers(board)
   const { distance, cost } = gmTraceMovement(token, via, point,
     (point) => ({ difficult: gmTerrainAt(terrain, token, point, rules).difficult }))
-  if (!distance) return moved
-  return { ...moved, movement: { ...movement,
-    traveled: movement.traveled + distance,
-    spent: movement.spent + cost * (rules.prone ? 2 : 1) } }
+  return spendMovement(moved, movement, distance, cost * (rules.prone ? 2 : 1))
+}
+
+function spendMovement(token: GmToken, log: GmMovementLog, distance: number, cost: number): GmToken {
+  if (!distance) return token
+  return { ...token, movement: { ...log, traveled: log.traveled + distance, spent: log.spent + cost } }
+}
+
+export function gmMoveTrackedPawn(token: GmToken, point: GmPoint, rules: Movement): GmToken | undefined {
+  const moved = { ...token, ...point }
+  if (!token.movement?.enabled) return moved
+  // The player's range and expenditure use public geometry. Terrain and
+  // occupied cells are adjudicated at the table, independent of publication.
+  if (rules.remaining === undefined) return
+  const { distance, cost, allowed } = gmDirectMovement(token, point, rules.prone, Math.max(0, rules.remaining))
+  if (!allowed) return
+  return spendMovement(moved, token.movement, distance, cost)
+}
+
+export function gmDeclareRush(token: GmToken, { rush }: Movement): GmMovementLog | undefined {
+  const log = token.movement
+  if (!log?.enabled || log.rush !== undefined || rush === undefined) return
+  // Keep the declared amount when another mode, Speed or form is chosen.
+  return { ...log, rush }
+}
+
+export function gmResetMovement(token: GmToken): GmMovementLog {
+  return { ...newGmMovement(token), displacement: token.movement?.displacement ?? 'tactical' }
 }

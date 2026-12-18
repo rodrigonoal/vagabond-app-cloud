@@ -4,6 +4,7 @@ import { gmUnderlayLimits } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmGridStyle, GmMapAsset, GmUnderlay } from '@vagabond/domain/gm-table'
 import { gmGridSize } from '@vagabond/domain/gm-grid'
 import { GmHexLines } from './GmHexLines'
+import { GmMapImage } from './GmMapImage'
 import { encodeMapPreview } from './gm-map-preview'
 import type { MapPreview, MapPreviewRequest } from './gm-map-preview'
 import { PlayDialog } from './PlayDialog'
@@ -13,7 +14,6 @@ const formats = ['image/png', 'image/jpeg', 'image/webp']
 const maxFileSize = 20 * 1024 * 1024
 const arrows: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 
-const mapCells = (value: number) => `calc(var(--gm-cell) * ${value})`
 const scaled = (length: number, scale: number) => length * scale / 100
 
 async function encodeInWorker(request: MapPreviewRequest, signal: AbortSignal) {
@@ -74,13 +74,6 @@ function placeImage(image: GmUnderlay, x: number, y: number, { width, height }: 
   }
   return { ...image, x: position(x, scaled(image.width, image.scale), width),
     y: position(y, scaled(image.height, image.scale), height) }
-}
-
-export function GmMapUnderlayImage({ image }: { image: GmUnderlay }) {
-  return <img className="gm-map-underlay" src={image.src} alt="" draggable={false} style={{
-    left: mapCells(image.x), top: mapCells(image.y), width: mapCells(scaled(image.width, image.scale)),
-    height: mapCells(scaled(image.height, image.scale)),
-  }} />
 }
 
 export type SaveUnderlay = (image?: GmUnderlay, gridStyle?: GmGridStyle, fileName?: string, originalFile?: File) =>
@@ -268,7 +261,7 @@ export function GmMapUnderlayDialog({ encounter, close, save, mapLibrary = [], m
             const step = event.shiftKey ? 1 : .1
             setDraft(placeImage(draft, draft.x + direction[0] * step, draft.y + direction[1] * step, size))
           }}>
-          {draft && <GmMapUnderlayImage image={draft} />}
+          {draft && <GmMapImage image={draft} />}
           {hex && <GmHexLines columns={columns} rows={rows} />}
         </div>
       </div>

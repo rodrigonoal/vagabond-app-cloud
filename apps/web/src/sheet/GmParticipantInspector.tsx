@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from 'react'
 import { ChevronRight, Maximize2, Minimize2, ScanFace, X } from 'lucide-react'
 import { useT } from './language'
+import './gm-inspector-content.css'
 
 export const gmParticipantInspectorId = 'gm-participant-inspector'
 export type GmInspectorView = 'tactical' | 'profile' | 'manage'

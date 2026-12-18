@@ -72,6 +72,7 @@ export async function startIsolatedIdentity(db: PGlite, users: readonly string[]
 }
 
 const rpcArguments = new Map([
+  ['live_table_command', ['p_user', 'p_campaign', 'p_id', 'p_action', 'p_input']],
   ['stage_campaign_desk_chunk', ['p_user', 'p_campaign', 'p_upload', 'p_revision', 'p_index', 'p_total', 'p_body']],
   ['read_campaign_desk_upload', ['p_user', 'p_campaign', 'p_upload', 'p_revision']],
   ['apply_campaign_mutation', ['p_user', 'p_action', 'p_campaign', 'p_revision', 'p_request', 'p_fingerprint', 'p_payload']],
@@ -103,7 +104,7 @@ export async function queryCampaignDatabase(db: PGlite, request: Request,
     await connection.exec('set local role service_role')
     if (rpc) {
       const input = await request.json() as Record<string, unknown>
-      const args = rpc.map((key) => ['p_payload', 'p_summary', 'p_configuration', 'p_results'].includes(key) ? JSON.stringify(input[key]) : input[key])
+      const args = rpc.map((key) => ['p_payload', 'p_summary', 'p_configuration', 'p_results', 'p_input'].includes(key) ? JSON.stringify(input[key]) : input[key])
       const params = rpc.map((_, index) => '$' + (index + 1)).join(', ')
       const { rows } = await connection.query<{ result: unknown }>('select public.' + name + '(' + params + ') as result', args)
       return Response.json(rows[0].result)

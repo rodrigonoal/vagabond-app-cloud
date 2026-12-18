@@ -44,7 +44,7 @@ for (const gm of [false, true]) {
       await expect(navigation.locator('[aria-current=page]')).toHaveText(gm ? (english ? 'GM Reference' : 'Referência do Mestre') : (english ? 'Sheet' : 'Ficha'))
       const labels = gm
         ? (english
-          ? ['Sheet', 'GM Table', 'GM Guide', 'Reference', 'GM Reference', 'Heroes', 'About']
+          ? ['Sheet', 'Table', 'GM Guide', 'Reference', 'GM Reference', 'Heroes', 'About']
           : ['Ficha', 'Mesa', 'Guia do Mestre', 'Referência', 'Referência do Mestre', 'Heróis', 'Sobre'])
         : (english ? ['Sheet', 'Player Guide', 'Reference', 'About'] : ['Ficha', 'Guia do Jogador', 'Referência', 'Sobre'])
       await expect(navigation.getByRole('link')).toHaveText(labels)
