@@ -1,4 +1,5 @@
 import {interruptIdle} from '../art/idle'
+import { playMotion } from '../marionette/player'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import type { GmPublicScene } from '@vagabond/domain/gm-presentation'
@@ -223,6 +224,7 @@ export function useTravel(
           options,
         ),
       ]
+      playMotion(marker, scale, animations[0])
       for (const child of node.querySelectorAll('[data-held-by="' + t.id + '"],[data-grappled-by="' + t.id + '"]'))
         animations.push(child.animate(translations, options))
       for (const aura of node.querySelectorAll<HTMLElement>('[data-aura="' + t.id + '"]')) {

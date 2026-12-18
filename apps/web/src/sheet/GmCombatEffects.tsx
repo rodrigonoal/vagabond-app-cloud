@@ -1,5 +1,6 @@
 import {interruptIdle} from '../art/idle'
 import { performGesture } from './gm-gesture'
+import { playMotion } from '../marionette/player'
 import { launch } from './gm-projectile'
 import { throwPlate, tempo } from './gm-living'
 import { impactPose } from './gm-impact-pose'
@@ -167,6 +168,10 @@ export function showImpact(event: CombatEffect, selector = '.gm-public-map', ela
     }
     element.style.setProperty('--spell-delay', delay+'ms')
     if (event.guard && id !== event.attacker) performGesture(grid,target,event,delay)
+    if (!event.guard && id !== event.attacker && (event.result === 'damage' || event.result === 'weak'))
+      window.setTimeout(() => {
+        if (target.marker.isConnected && target.sprite?.isConnected) playMotion(target.marker, factor)
+      }, delay)
     if(event.delivery)element.dataset.delivery=event.delivery
     element.dataset.ends = String(performance.now() + delay + duration*.68)
     if(target.material)element.dataset.medium=target.material

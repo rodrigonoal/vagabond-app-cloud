@@ -1,0 +1,5 @@
+# Dwarf in heavy armor · compact rest
+
+The [brief](../brief.md) asks for three proportion alternatives while preserving the original face and stance. The [first pilot](../../pose-pilot/proof/dwarf-native.png) showed both the reference and the rejected proposal. In that proposal the raised grips took the space beside the eyes, and the wide round fists hid much of the belt and hip guards at rest. The enlarged fists are already present in the [original pose commission](../../pose-pilot/dwarf/master.png).
+
+The new [master](master.png) and [commission](master.md) use the [first Dwarf sheet](../../../source/dwarf.png), [approved style](../../../../v2/assets/C-art.png), [silver armor](../../../illustrated/dwarf.png) and [bearded heads](../../../illustrated/dwarf-clans.png). Columns show relaxed arms, a lower grip and a grip across the belt. The reference outfit is the masculine starter with copper braids, a forked beard and heavy plate. Its source is zero-based slot 8 of `armored.txt`. The two accent panels are the same ones labeled Dwarf slot 10 in `garment-accents.ts`.

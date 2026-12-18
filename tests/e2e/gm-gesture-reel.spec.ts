@@ -117,7 +117,7 @@ function board(actors: Set) {
   })
   return projectGmScene(
     { encounter, heroes },
-    { ...initialGmPresentationSettings, names: false, heroHealth: false, healthBars: false },
+    { ...initialGmPresentationSettings, idleAnimations: false, names: false, heroHealth: false, healthBars: false },
     'pt'
   )
 }
@@ -205,7 +205,8 @@ test('the public combat sequence keeps the right props, releases and returns to 
     if (n === 3) expect(seen).toEqual(expect.arrayContaining(['arrow', 'bolt', 'bullet']))
     if (n === 4) expect(seen).toEqual(expect.arrayContaining(['knife', 'spear', 'missile']))
     await expect(grid.locator('[data-gesture], .gm-projectile')).toHaveCount(0)
-    expect(await snapshots()).toEqual(initial)
+    const recovered = await snapshots()
+    expect(recovered.map((image, index) => image === initial[index]), `recovery in scene ${n}`).toEqual(initial.map(() => true))
   }
   const holding = board(scenes[1])
   for (const token of holding.tokens) {

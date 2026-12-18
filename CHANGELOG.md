@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.0 — Cleric
+### Added
+- integrate Marionette and GM rendering work
+### Fixed
+- attach two-handed melee grips to wrists
+- anchor two-handed grips across ancestries
+
 ## v1.1.4 — Bard
 ### Fixed
 - close identity pool after database outage

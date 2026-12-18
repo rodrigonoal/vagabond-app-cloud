@@ -24,6 +24,8 @@ const moves: [Loadout, Partial<CombatEffect>][] = [
   [{right:'sword', left:'shield'}, {gesture:'swing'}],
   [{left:'sword'}, {gesture:'swing',hand:'left'}],
   [{right:'sword',both:true}, {gesture:'two'}],
+  [{right:'hammer',both:true}, {gesture:'swing'}],
+  [{right:'spear',both:true}, {gesture:'swing'}],
   [{right:'sword',left:'shield'}, {gesture:'bash'}],
   [{right:'bow',both:true}, {gesture:'bow'}],
   [{right:'crossbow',both:true}, {gesture:'bolt'}],
@@ -88,6 +90,7 @@ test('discrete player gestures use existing silhouettes and recover at gameplay 
     }
     await expect(grid.locator('.gm-gesture-arm')).toHaveCount(moves.length,{timeout:2000})
     await expect(grid.locator('.gm-gesture-body')).toHaveCount(moves.length)
+    for (const index of [2,3,4]) await expect(grid.locator(`[data-token="${index + 1}"]`)).toHaveAttribute('data-motion','Great axe')
     await grid.screenshot({path:info.outputPath(ancestry+'-action.png')})
     await expect(grid.locator('[data-gesture]')).toHaveCount(0)
     const seen = await flights.evaluate(({observer, props}) => {

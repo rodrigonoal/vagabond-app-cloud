@@ -13,9 +13,10 @@ export const equipmentWidth = 128
 export function pixels(
   ctx: CanvasRenderingContext2D,
   observe?: (x: number, y: number, color: string) => void,
+  margin?: { top: number },
 ) {
   const { width, height } = ctx.canvas
-  const rise = height === portraitHeight && (width === 96 || width === flightWidth || width === equipmentWidth) ? headroom : 0
+  const rise = margin?.top ?? (height === portraitHeight && (width === 96 || width === flightWidth || width === equipmentWidth) ? headroom : 0)
   const inset = rise ? (width - 96) / 2 : 0
   const grid = Array<string>(width * height).fill('')
   function box(x: number, y: number, w: number, h: number, color: string) {

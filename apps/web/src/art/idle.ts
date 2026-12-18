@@ -1,6 +1,7 @@
 import { harpyStroke, idleClock, idleProfile, isBeat, variation, type Idle } from './idle-profile'
 import { idleFrame, beatFrame, type Anatomy } from './idle-frames'
 import { harpyBeat } from './harpy-beats'
+import type { PlayerRig } from '../marionette/player'
 
 // The study uses these same production poses. No alternate animation loop.
 let study: 'A' | 'B' | 'C' | 'D' = 'D'
@@ -110,7 +111,7 @@ const switches =
         schedule(0)
       })
 
-export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Anatomy = { eyes: [] }, pad = 0) {
+export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Anatomy = { eyes: [] }, pad = 0, player?: PlayerRig) {
   const canvas = ctx.canvas
   const marker = canvas.closest<HTMLElement>('.gm-grid .gm-marker')
   if (!marker || !marker.closest('.gm-workspace, .gm-public-map')) return
@@ -176,9 +177,15 @@ export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Ana
             base ??= ctx.getImageData(0, 0, canvas.width, canvas.height)
             let frame = frames.get(pose)
             if (!frame) {
-              frame = beats
+              if (player && !beats) {
+                if (up) player.paint(ctx, 'Breathe', .5)
+                frame = up ? ctx.getImageData(0, 0, canvas.width, canvas.height) : base
+                if (blink) frame = idleFrame(frame, profile, false, true, {
+                  ...meta, eyes: meta.eyes.map(index => index - (up ? 2 * canvas.width : 0)),
+                })
+              } else frame = beats
                 ? stroke && meta.wings
-                  ? stroke.pose === 2 ? base : harpyBeat(base, east, stroke.pose, meta.wings)
+                  ? player?.flight ? player.flight(stroke.pose) : harpyBeat(base, east, stroke.pose, meta.wings)
                   : beatFrame(base, id, art, east, up, pad)
                 : idleFrame(base, profile, up, blink, meta)
               frames.set(pose, frame)

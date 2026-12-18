@@ -55,20 +55,23 @@ const staleAfterMs = 10_000
 
 type LabelBox = { left: number; top: number; width: number; height: number }
 function positionPublicLabels(map: HTMLElement) {
-  const markerBoxes = [...map.querySelectorAll<HTMLElement>('.gm-public-marker')].map((marker) => {
+  if (!map.querySelector('.gm-public-marker-label')) return
+  const markerBoxes = [...map.querySelectorAll<HTMLElement>('.gm-public-marker')].flatMap((marker) => {
     const label = marker.querySelector<HTMLElement>('.gm-public-marker-label')
     const actor = marker.dataset.kind !== 'object'
+    if (!actor && !label) return []
     const canvas = actor && marker.querySelector('canvas')
     // A long vertical base can be much taller than its sideways sprite.
     // Keep the name and bar with the visible figure after a turn.
     const bounds = marker.getBoundingClientRect()
     const box = canvas ? canvas.getBoundingClientRect() : bounds
-    return {
-      originX: marker.offsetLeft, originY: marker.offsetTop,
-      left: marker.offsetLeft + box.left - bounds.left, top: marker.offsetTop + box.top - bounds.top,
+    const originX = marker.offsetLeft, originY = marker.offsetTop
+    return [{
+      originX, originY,
+      left: originX + box.left - bounds.left, top: originY + box.top - bounds.top,
       width: box.width, height: box.height,
       actor, label, labelWidth: label?.offsetWidth ?? 0, labelHeight: label?.offsetHeight ?? 0,
-    }
+    }]
   })
   const { clientWidth, clientHeight } = map
   const bounds = map.getBoundingClientRect()
@@ -82,6 +85,7 @@ function positionPublicLabels(map: HTMLElement) {
   const edge = (value: number, limit: number, length: number) => Math.max(0, Math.min(value, limit - length))
   // Place character names first, then fit terrain captions around them.
   markerBoxes.sort((a,b) => Number(b.actor)-Number(a.actor))
+  const obstacles = markerBoxes.filter(box => box.actor)
   for (const marker of markerBoxes) {
     const label = marker.label
     if (!label) continue
@@ -105,13 +109,17 @@ function positionPublicLabels(map: HTMLElement) {
         side < 0 ? marker.top - 2 * (height + gap) : marker.top + marker.height + height + 2 * gap,
       ])),
       [centered, marker.top + marker.height - height - gap],
-    ].map(([left, top]) => ({
-      left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height,
-    }))
-    const cost = (candidate: LabelBox) => labels.reduce((sum, box) => sum + overlap(candidate, box) * 12, 0)
-      + markerBoxes.reduce((sum, box) => sum + (box.actor ? overlap(candidate, box) * 7 : 0), 0)
-    const best = candidates.map(box => ({box, score:cost(box)}))
-      .reduce((a,b) => b.score < a.score ? b : a).box
+    ]
+    let best!: LabelBox, lowest = Infinity
+    for (const [left, top] of candidates) {
+      const candidate = { left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height }
+      const score = labels.reduce((sum, box) => sum + overlap(candidate, box) * 12, 0)
+        + obstacles.reduce((sum, box) => sum + overlap(candidate, box) * 7, 0)
+      if (score >= lowest) continue
+      best = candidate
+      lowest = score
+      if (!score) break
+    }
     label.style.left = `${best.left - marker.originX}px`
     label.style.top = `${best.top - marker.originY}px`
     if (!label.dataset.positioned) label.dataset.positioned = 'true'
@@ -381,15 +389,19 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
-  const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
+  const surroundings = useMemo(() => scene.neutral || scene.background || hex ? undefined : dioramaBackdrop(scene.surface, scene.lighting, scene.tokens),
+    [scene.neutral, scene.background, hex, scene.surface, scene.lighting, scene.tokens])
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
   const attachments = useMemo(() => new Map(scene.tokens.flatMap(t => t.attachment ? [[t.id, t.attachment] as const] : [])), [scene.tokens])
   const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(map, attachments, scene.tokens,
     id => scene.tokens.find(actor => actor.id === id)?.name || t('Marcador ', 'Marker ') + id)
   useTravel(map,scene.tokens,ground,scene.surface)
-  const { floor, piece, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
+  const { floor, prepare, clearance, gutter, contacts, panes, bodies } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
+  const piece = useMemo(() => prepare(light.emission, light.panels), [prepare, light.emission, light.panels])
+  const floorArt = useMemo(() => floor(columns, rows, !!surroundings, !!scene.background),
+    [floor, columns, rows, surroundings, scene.background])
   const threats=useMemo(()=>publicThreats(drawing),[drawing])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)
@@ -397,11 +409,30 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const multiplier = followed?.zoom ?? zoom
   const fit = Math.max(4, Math.min((viewportSize.width - 44) / (size.width + 2*gutter), (viewportSize.height - 70) / (size.height*pitch + clearance + .4)))
   const cell = fit * multiplier
+  const [settledZoom, setSettledZoom] = useState<number | undefined>(zoom)
+  const zooming = !followed && settledZoom !== zoom
+  const layoutCell = zooming ? Math.min(cell, fit) : cell
+  const scale = cell / layoutCell
+  useLayoutEffect(() => {
+    if (!zooming) return
+    setSettledZoom(undefined)
+    const timer = window.setTimeout(() => setSettledZoom(zoom), 110)
+    return () => window.clearTimeout(timer)
+  }, [zoom, zooming])
+  useLayoutEffect(() => {
+    if (settledZoom !== zoom) setSettledZoom(zoom)
+  }, [drawing, followed])
   useLayoutEffect(() => {
     const element = map.current
-    if (!element) return
+    if (!element || !element.querySelector('.gm-public-marker-label')) return
     positionPublicLabels(element)
-    const observer = new ResizeObserver(() => positionPublicLabels(element))
+    let pending = 0
+    const observer = new ResizeObserver(() => {
+      if (!pending) pending = requestAnimationFrame(() => {
+        pending = 0
+        positionPublicLabels(element)
+      })
+    })
     element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas.pixel-sprite').forEach(node=>observer.observe(node))
     const loaded = new MutationObserver(changes=>{
       // Only a marker's own canvas can change the label anchor. Transient
@@ -410,8 +441,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         if (node instanceof HTMLCanvasElement && node.matches('.gm-public-marker canvas.pixel-sprite')) observer.observe(node)
     })
     loaded.observe(element,{childList:true,subtree:true})
-    return () => { observer.disconnect();loaded.disconnect() }
-  }, [cell, scene.tokens, pitch])
+    return () => { observer.disconnect();loaded.disconnect();cancelAnimationFrame(pending) }
+  }, [layoutCell, scene.tokens, pitch])
   useEffect(() => {
     if (!viewport.current) return
     const observer = new ResizeObserver(([entry]) => setViewportSize({ width: entry.contentRect.width, height: entry.contentRect.height }))
@@ -420,7 +451,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   }, [])
   const centerX = followed?.centerX ?? .5
   const centerY = followed?.centerY ?? .5
-  useEffect(() => {
+  useLayoutEffect(() => {
     const surface = viewport.current
     const board = map.current
     if (surface && board) surface.scrollTo(board.offsetLeft + board.offsetWidth * centerX - surface.clientWidth / 2,
@@ -454,7 +485,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     <div className="gm-public-stage" data-diorama data-surroundings={surroundings}
       style={{paddingInline:20+cell*gutter,paddingTop:20+cell*clearance, paddingBottom:48+cell*.4}}>
       <section ref={map} className="gm-public-map gm-grid" data-idle-off={scene.noIdle} data-light-level={scene.lighting?.level} data-surface={scene.surface}
-        data-diorama data-grid={hex?'hex':'square'} data-dense={cell<34}
+        data-diorama data-grid={hex?'hex':'square'} data-dense={layoutCell<34}
         data-grid-hidden={true} data-show-relief-grid={visible||undefined} data-has-underlay={!!scene.background} onClick={(event) => {
         if (!inspectMode) return
         const participant = (event.target as Element).closest<HTMLElement>('.gm-marker[data-grip]')
@@ -472,14 +503,18 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         const found = mapItemsAt(scene.tokens, point, hex)
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
-      }} style={{ ...groundStyle({ surface: scene.surface }), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
+      }} style={{ ...groundStyle({ surface: scene.surface }), '--gm-cell': `${layoutCell}px`, '--gm-pitch':pitch,
+        width: mapCells(size.width), height: row(size.height),
+        ...(zooming && { transform: `scale(${scale})`, willChange: 'transform',
+          marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
+      } as CSSProperties}>
         {inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
           left: mapCells(gmCellCenter(inspection?.point ?? inspectionCursor, hex).x - .5),
           top: row(gmCellCenter(inspection?.point ?? inspectionCursor, hex).y - .5-ground.shift(inspection?.point??inspectionCursor)), height:row(1),
         }} />}
         {surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
-        {floor(columns,rows,!!surroundings,!!scene.background)}
+        {floorArt}
         <GmReliefFloor surface={scene.background?undefined:scene.surface} ground={ground}/>
         <FlankLayer threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
         {!hex&&!scene.background&&<GmLightingLayer attachments={attachments} surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
@@ -513,7 +548,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const east = parent ? scene.tokens.find(t => t.id === parent)?.east : gripFacing.get(id) ?? token.east
           const flying=token.hovering||gmFlying(token.movementMode,token.sprite && 'id' in token.sprite ? token.sprite.id : undefined)
           const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={carry} rage={token.rage} {...token.sprite} airborne={flying || ('airborne' in token.sprite && !!token.sprite.airborne)} surface={light.surfaces.get(id)} facing={parent || gripFacing.has(id) ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
-          const { structure, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
+          const { structure, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token, token, !!sprite)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
