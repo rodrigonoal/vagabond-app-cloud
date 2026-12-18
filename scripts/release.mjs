@@ -178,11 +178,12 @@ try {
   }
   writeFileSync(packagePath, `${JSON.stringify(packageData, null, 2)}\n`)
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-  const publicReadme = readme.split('\n## Desenvolvimento\n')[0]
+  const publicReadme = readme.split(/\r?\n## Desenvolvimento\r?\n/u)[0]
     .replace(/ Consulte os \[padrões de navegação e medições\]\(docs\/navigation-ux\/README\.md\)\./u, '')
-    .replace(/\n\[Escopo e decisões atuais\][^\n]*/u, '')
+    .replace(/\r?\n\[Escopo e decisões atuais\][^\r\n]*/u, '')
     .trimEnd()
   writeFileSync(new URL('../README.md', import.meta.url), `${publicReadme}\n\n[Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)\n`)
+  execFileSync('git', ['add', '--', 'README.md', 'package.json'], { stdio: 'inherit' })
   if (run('git', ['status', '--porcelain'])) {
     execFileSync('git', ['commit', '-m', 'chore(repo): keep release branches free of authoring tools'], { stdio: 'inherit' })
   }
