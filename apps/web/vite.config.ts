@@ -2,13 +2,25 @@ import { startupPortrait } from './startup-portrait'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type UserConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
 import { errorResponse } from '@vagabond/server/http'
 import { serveRequest } from '@vagabond/server/node-http'
 import { colorModeKey, legacyGmColorModeKey, nightRpgLightPalette, nightRpgPalette, paletteByMode } from './src/sheet/theme-colors'
 import { offlineApp } from './table-offline'
 
-export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
-  define: { __STARTING_PORTRAIT__: await startupPortrait() },
+export default defineConfig(async ({ mode }): Promise<UserConfig> => {
+  const packageInfo = JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')) as { version: string }
+  const releaseNames = JSON.parse(readFileSync(fileURLToPath(new URL('../../release-names.json', import.meta.url)), 'utf8')) as Record<string, string>
+  const minor = packageInfo.version.split('.')[1] ?? '0'
+  const branch = process.env.VERCEL_GIT_COMMIT_REF
+  const channel = branch === 'master' ? 'Production' : branch === 'qa' ? 'Preview' : 'Development'
+  return ({
+  define: {
+    __STARTING_PORTRAIT__: await startupPortrait(),
+    __APP_VERSION__: JSON.stringify(packageInfo.version),
+    __APP_RELEASE_NAME__: JSON.stringify(releaseNames[minor] ?? 'Vagabond'),
+    __APP_CHANNEL__: JSON.stringify(channel),
+  },
   base: '/',
   plugins: [react(), {
     name: 'vagabond-initial-color-mode',
@@ -76,4 +88,5 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
       output: { manualChunks: { react: ['react', 'react-dom/client'] } },
     },
   },
-}))
+  })
+})
