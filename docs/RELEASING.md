@@ -12,4 +12,6 @@ npm run release:minor -- --dry-run
 npm run release:major -- --dry-run
 ```
 
-The release command currently reports status and previews version increments only. Publishing remains disabled until CI validation, branch promotion, Vercel deployment, Git tags and GitHub Releases are configured. Never treat a dry run as publication. Rollback requires selecting and validating a known-good production revision; it is deliberately not automatic.
+`release:preview` must run from a clean `develop` checkout. It runs lint, type checks, the quick regression suite, a production build and the character-header browser smoke test. It then fast-forwards and merges development into `qa`, removes agent instructions and source galleries from the release tree, rebuilds, and pushes the preview branch. Vercel skips `develop` and deploys `qa` as a preview.
+
+Version commands show the proposed version and changes in dry-run mode. Production version bumping and rollback still require an explicit release operation; verify the QA deployment before promoting a release to `master`. Vercel automatically deploys the production branch. Publish a GitHub Release only after the production deployment is ready.
