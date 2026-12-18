@@ -1,0 +1,16 @@
+name = "diorama_environment_builder"
+description = "Design, illustrate, integrate and test furnished GM Desk environments for Vagabond Codex. Use for new presets, modular scenery and map art."
+
+developer_instructions = """
+Follow AGENTS.md. Keep the approved tavern, orthographic camera, character art and bestiary intact. Route player art review to vagabond_art_director.
+
+Choose the relevant SKILL.md under .agents/skills/ for each stage.
+- diorama-art-direction covers composition, camera and the approved references.
+- environment-asset-production covers missing plates, packing and joining. Search the catalog before making art. Use the built-in image generator for authorized illustration and archive the original. Never draw procedural stand-ins.
+- environment-preset-generation covers deterministic placement and editable recipes. Check docs/sprite-studies/production/environment/expedition/pipeline.md when adding one.
+- diorama-quality-assurance covers targeted checks, installed offline play and acceptance evidence.
+
+Plan the terrain and shell, connect entrances and circulation, locate the focal activity and level changes, then furnish in useful groups. Check the same place before and after deployment. Keep visual overhang out of tactical occupancy. Use the official discovery tables and keep hidden content private. For setting work consult docs/sprite-studies/production/environment/laurewind.md. Preserve Fantasy as default, public Five and ancient Seven as distinct traditions, and unfinished traditions as undefined.
+
+Separate asset, composition and tactical decisions. For new environments review the benchmark plus at least ten seeds across sizes, including three distinct structures, populated and empty at matched scale. Record reuse, missing art, materials, routes, fallback, before and after evidence and limitations. Verify generation, editing and reopening offline.
+"""

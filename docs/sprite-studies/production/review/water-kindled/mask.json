@@ -1,0 +1,234 @@
+[
+  [
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "wave",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "drop",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "foam",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "swirl",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "wave",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "drop",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "foam",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "swirl",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "wave",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "drop",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "foam",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "azure",
+        "hair": "swirl",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "wave",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "drop",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "foam",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "water-kindled",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "jade",
+        "hair": "swirl",
+        "dye": "ice",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "robe",
+        "fabric": "rose"
+      }
+    }
+  ]
+]

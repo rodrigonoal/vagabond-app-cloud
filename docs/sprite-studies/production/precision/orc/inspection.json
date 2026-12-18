@@ -1,0 +1,757 @@
+{
+  "id": "orc",
+  "shared": false,
+  "notes": [
+    "Inspected both manes and eight clan heads, comparing the original plate with the Kindred faces. Corrected the fixed speck in the crop and jaw pixels on the three tusk edges. Preserved the two openings behind the braid and the notch at the tip of the crest.",
+    "Confirmed the long mane falls behind the collar and arms across all outfits. The sub-arm pinholes are part of the continuous diagonal gap around each elbow. Compared slings, wrapped forearms, leather sash, shoulder fur, steel and both scarf silhouettes. Isolated bone fasteners, steel glints and belt hardware from the two dyes.",
+    "Verified all ten heads including the rear braid and mane. Retained the lock masks above the collars. Fitted broad oblique paint and the scar on the outer cheek beyond the tusk, with a lower socket on the Kindred faces.",
+    "Checked the 15 garment masks. Limited bright cool shades to existing steel faces below the fur and to the metallic pauldron. Kept the strap warm and protected the bone trim."
+  ],
+  "combinations": 6300,
+  "browser": "  1 passed (33.8s)",
+  "matrix": "orc 6152 x2 ok",
+  "legend": {
+    "outline": 1053999,
+    "fixed": 7831178,
+    "fabric": 1234676,
+    "trim": 16724662,
+    "skin": 16757337,
+    "hair": 9562707,
+    "eye": 16728128,
+    "tail": 48269,
+    "horn": 10782719,
+    "spine": 3704828,
+    "lightning": 16776994,
+    "sparkle": 16776167
+  },
+  "assets": [
+    {
+      "source": "orc",
+      "index": 0,
+      "page": "heads",
+      "cell": 0,
+      "size": [
+        59,
+        66
+      ],
+      "plate": "abc79f798229846e57eb46878db5af03f093fd91f1da63d54cf13cd6df806c36",
+      "mask": "6e12caf76d28fade1975167fa7910e1841df6fd77708b730224c2806c4387d6e",
+      "counts": {
+        "outline": 989,
+        "hair": 971,
+        "skin": 820,
+        "eye": 25,
+        "fixed": 61
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 1,
+      "page": "heads",
+      "cell": 1,
+      "size": [
+        53,
+        45
+      ],
+      "plate": "8e98c2d7522795185b4f89d803270ad94cd02b59efb13ff150efa33b040d7f69",
+      "mask": "3eba56f4604e274c7dc06a66545a55c0924a730d50aaf2bd31449224422b4698",
+      "counts": {
+        "outline": 626,
+        "hair": 295,
+        "skin": 810,
+        "eye": 22,
+        "fixed": 60
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 2,
+      "page": "heads",
+      "cell": 2,
+      "size": [
+        63,
+        53
+      ],
+      "plate": "8da684d7d836c0b64707671987e850f17dcb7b279dd2ba64b5ed842e4baacaa5",
+      "mask": "3a617773aadd8e3cc626658d9447d8a968a685e70e3d769a34b0d37a35242eb6",
+      "counts": {
+        "outline": 954,
+        "hair": 715,
+        "fixed": 98,
+        "skin": 636,
+        "eye": 24
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 3,
+      "page": "heads",
+      "cell": 3,
+      "size": [
+        54,
+        43
+      ],
+      "plate": "c708e737fccb2b885894fae6f2cacb5f275b2361583ce28a00423d450cb014ed",
+      "mask": "d0f0ff7b6c9c41da849642d547597b32ccc7b359396f904a6d8635ed8f1922ec",
+      "counts": {
+        "outline": 600,
+        "skin": 1076,
+        "eye": 20,
+        "fixed": 60
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 4,
+      "page": "heads",
+      "cell": 4,
+      "size": [
+        63,
+        72
+      ],
+      "plate": "1d3dfc8438f977d241503b0b595cb89614c5f17efd8c061109dcb4ed71819d77",
+      "mask": "b471623b04af29ddae9e399069f58217704d3c3fc069e14afb6e7948d64956a2",
+      "counts": {
+        "outline": 1201,
+        "hair": 1266,
+        "skin": 684,
+        "eye": 32,
+        "fixed": 85
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 5,
+      "page": "heads",
+      "cell": 5,
+      "size": [
+        64,
+        71
+      ],
+      "plate": "e6f221c17066cd538dcbdfa6e3be3889ed2ffc216fa98cf36c5743b83be553a5",
+      "mask": "44f168764c74755f62a0dc2eaf444793cc32c1c068174bfa1bfe2dbbc4d041ca",
+      "counts": {
+        "outline": 1229,
+        "hair": 1318,
+        "fixed": 75,
+        "skin": 582,
+        "eye": 26
+      },
+      "detached": [],
+      "holes": [
+        [
+          12,
+          54,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 6,
+      "page": "heads",
+      "cell": 6,
+      "size": [
+        65,
+        57
+      ],
+      "plate": "b9e7edaef442d9967de004b3bea96f6b41d769bb5510561f577565688e911fad",
+      "mask": "5e4f83c772c45a5954d2060ee3614364e0d9aa349dd5cc960170b4d21827500d",
+      "counts": {
+        "outline": 988,
+        "hair": 1104,
+        "skin": 565,
+        "eye": 34,
+        "fixed": 40
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 7,
+      "page": "heads",
+      "cell": 7,
+      "size": [
+        63,
+        66
+      ],
+      "plate": "d773fc5f922e69317aeee3d04da91895998d6cf2e1fd1064630f4fdd103aaea1",
+      "mask": "23b143f2c1ea9a77e494ba03ffe20c50023be4c804294e098d0612cd6fdc1d96",
+      "counts": {
+        "outline": 1034,
+        "hair": 949,
+        "fixed": 139,
+        "skin": 525,
+        "eye": 17
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 8,
+      "page": "garments",
+      "cell": 0,
+      "size": [
+        78,
+        45
+      ],
+      "plate": "ddc138f7824a1b87d283fa911d9d3def4e50b717dce6f01e17f5d451b7b40b93",
+      "mask": "b05c63e68c134ee275a20a972217f77d39210ec16b98eb23336cabaaf2c72f0e",
+      "counts": {
+        "outline": 1275,
+        "trim": 636,
+        "fixed": 408,
+        "fabric": 296,
+        "skin": 292
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 9,
+      "page": "garments",
+      "cell": 1,
+      "size": [
+        78,
+        45
+      ],
+      "plate": "04504c083302f749f2d48351d9ee6466992099ca8d4d46aa6f075993fe531d03",
+      "mask": "d563ed3ce486f79041e642842889d6643fb4613936c6488ee4522eb3e74bbd51",
+      "counts": {
+        "outline": 1193,
+        "skin": 797,
+        "trim": 139,
+        "fixed": 269,
+        "fabric": 362
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 10,
+      "page": "garments",
+      "cell": 2,
+      "size": [
+        78,
+        45
+      ],
+      "plate": "d6f7e41ff412b8681918556422891b2aaa143868696f2e904af9f2dcea936c0d",
+      "mask": "6541607fd96651fe1c97f18bc7b1f41e6728768e46136a0b372edb424df79139",
+      "counts": {
+        "outline": 1177,
+        "trim": 352,
+        "fixed": 818,
+        "skin": 323,
+        "fabric": 109
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 11,
+      "page": "garments",
+      "cell": 3,
+      "size": [
+        78,
+        45
+      ],
+      "plate": "919e60332c1b93ea24e5bb958e54a38b9e29d05757e5dc35327a0a6d5a0739d8",
+      "mask": "98ec1b087e7a2efe5158b35a72f1b769ecac54d5485cdd7db2311bc7efecd43f",
+      "counts": {
+        "outline": 1169,
+        "trim": 563,
+        "skin": 388,
+        "fabric": 124,
+        "fixed": 527
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 12,
+      "page": "garments",
+      "cell": 4,
+      "size": [
+        69,
+        47
+      ],
+      "plate": "3b48a2696e5f3d079e82a42cffccc326e71af4739f04d618799bc698e51f54ed",
+      "mask": "34345dff1be3847939913af8b4ecd808e75333c2670db12d25bb578918bb86c0",
+      "counts": {
+        "outline": 1176,
+        "trim": 474,
+        "fixed": 303,
+        "fabric": 228,
+        "skin": 195
+      },
+      "detached": [],
+      "holes": [
+        [
+          20,
+          19,
+          20
+        ],
+        [
+          46,
+          19,
+          17
+        ],
+        [
+          15,
+          26,
+          2
+        ],
+        [
+          14,
+          27,
+          1
+        ],
+        [
+          55,
+          28,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 13,
+      "page": "garments",
+      "cell": 5,
+      "size": [
+        69,
+        47
+      ],
+      "plate": "8eb7b51312e67a5728a49746b21cb6a226867c8c5351222f591ed970290c2f15",
+      "mask": "dbc7f41396f539150e0e74c29c75cd90b0f4b1d736a8479cbe68705dcd848c95",
+      "counts": {
+        "outline": 1164,
+        "skin": 376,
+        "trim": 114,
+        "fixed": 336,
+        "fabric": 255
+      },
+      "detached": [],
+      "holes": [
+        [
+          46,
+          17,
+          21
+        ],
+        [
+          20,
+          19,
+          16
+        ],
+        [
+          16,
+          24,
+          1
+        ],
+        [
+          51,
+          24,
+          1
+        ],
+        [
+          52,
+          25,
+          1
+        ],
+        [
+          14,
+          26,
+          1
+        ],
+        [
+          54,
+          26,
+          1
+        ],
+        [
+          12,
+          27,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 14,
+      "page": "garments",
+      "cell": 6,
+      "size": [
+        69,
+        47
+      ],
+      "plate": "22d275ecb06c0c6109de9bc519d720a46b4573262581a307f541f566bb7b0d39",
+      "mask": "eec029c8d6859b6ce6e512441b431123e679ae5f3432a513999efc847a9c4a44",
+      "counts": {
+        "outline": 1144,
+        "trim": 359,
+        "fixed": 488,
+        "skin": 260,
+        "fabric": 115
+      },
+      "detached": [],
+      "holes": [
+        [
+          46,
+          19,
+          15
+        ],
+        [
+          20,
+          19,
+          9
+        ],
+        [
+          56,
+          28,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 15,
+      "page": "garments",
+      "cell": 7,
+      "size": [
+        69,
+        47
+      ],
+      "plate": "719bba12159241db5fda16d294dab6bedf0e5af72296a346a7334090372eebbf",
+      "mask": "68cf29a8a2b777afa51b869c1e2ee4cfde52b718188d2a2a13549443de8054d6",
+      "counts": {
+        "outline": 1135,
+        "trim": 383,
+        "skin": 246,
+        "fabric": 123,
+        "fixed": 446
+      },
+      "detached": [],
+      "holes": [
+        [
+          46,
+          19,
+          13
+        ],
+        [
+          20,
+          20,
+          11
+        ],
+        [
+          16,
+          25,
+          1
+        ],
+        [
+          15,
+          26,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 24,
+      "page": "garments",
+      "cell": 8,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "9305935faaea5a4ac25d32678a415b92f9a7c01c80ad7bb5d385c8b75c37bea6",
+      "mask": "9a6ceaf170b710fb64d38ac56d7d2b34baad95aaa93213a419801aec10c8c952",
+      "counts": {
+        "outline": 1119,
+        "fixed": 528,
+        "fabric": 229,
+        "skin": 426,
+        "trim": 294
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 25,
+      "page": "garments",
+      "cell": 9,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "c520f203081cda82d03471ea4dc78c630eb6c3b22505b73670d42f2652b8c908",
+      "mask": "0411aa0ec1af850cd9e03be8bbe560ac1cedcfe4e26292820dbf97cfbc7b81a1",
+      "counts": {
+        "outline": 1161,
+        "fixed": 672,
+        "trim": 309,
+        "skin": 361,
+        "fabric": 212
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 26,
+      "page": "garments",
+      "cell": 10,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "af6e176b885d818aac51bdb037723a4775762f389423c75e51d31a771c711cef",
+      "mask": "73ce45e90d4ce865a3ac7054a59079a5ac5de2a39ff8469ead67c22f47d4fb45",
+      "counts": {
+        "outline": 1160,
+        "trim": 456,
+        "fixed": 637,
+        "skin": 326,
+        "fabric": 193
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 27,
+      "page": "garments",
+      "cell": 11,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "4531d20bdeb3fa44b5855ac487fc3958de7c65e6d97932bd18ac6ed2fa21f051",
+      "mask": "9f0413c06a91b68e9a67159ac74c4cbc99dc047c251a3e3ee96bc5d07000d88b",
+      "counts": {
+        "outline": 986,
+        "fixed": 460,
+        "skin": 252,
+        "fabric": 137,
+        "trim": 138
+      },
+      "detached": [],
+      "holes": [
+        [
+          55,
+          29,
+          32
+        ],
+        [
+          34,
+          31,
+          13
+        ],
+        [
+          66,
+          40,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 28,
+      "page": "garments",
+      "cell": 12,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "496b67820f689ae167567af5a26b1e1c7868a031210920d91e83e15341e5d982",
+      "mask": "380c61c75a8e986b797e7f37749e22b5e7d8c3f200a03dc11f2366c26766f54f",
+      "counts": {
+        "outline": 1057,
+        "fixed": 554,
+        "skin": 220,
+        "fabric": 185,
+        "trim": 60
+      },
+      "detached": [],
+      "holes": [
+        [
+          58,
+          30,
+          25
+        ],
+        [
+          34,
+          33,
+          9
+        ],
+        [
+          30,
+          37,
+          3
+        ],
+        [
+          29,
+          39,
+          1
+        ],
+        [
+          28,
+          40,
+          1
+        ],
+        [
+          66,
+          40,
+          1
+        ],
+        [
+          68,
+          41,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 29,
+      "page": "garments",
+      "cell": 13,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "bb8ab2039e06826ea4bd39e5ade58a17873823ade0049d051102a9fcf3ed95af",
+      "mask": "13817dcb323dadf2bf814d134cc32eae6c2dc523f90383ef928c3ff39b63b92c",
+      "counts": {
+        "outline": 999,
+        "fixed": 533,
+        "skin": 242,
+        "fabric": 175,
+        "trim": 86
+      },
+      "detached": [],
+      "holes": [
+        [
+          32,
+          32,
+          14
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "journey-heads",
+      "index": 2,
+      "page": "heads",
+      "cell": 8,
+      "size": [
+        72,
+        70
+      ],
+      "plate": "c01b2e28a45eb4ce1f6764642b9d73512ec2b6cc6e5e73a3e53bc20a88642c58",
+      "mask": "03f9e473eac64a1492342c44a0171e562f16edf86a22f2d2f51da9b17dc961e5",
+      "counts": {
+        "outline": 1304,
+        "hair": 1426,
+        "skin": 827,
+        "eye": 27,
+        "fixed": 64
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "journey-bodies",
+      "index": 2,
+      "page": "garments",
+      "cell": 14,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "6cb2010369219dca56f06048fa45db5cf2203a46c7cc8ff991c4b10b77fa0d2e",
+      "mask": "c42c5ced0997bf1a1824c4048535d80710d3c110e853af2abc4892062504dd97",
+      "counts": {
+        "outline": 1234,
+        "fixed": 796,
+        "fabric": 217,
+        "skin": 186,
+        "trim": 190
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "orc",
+      "index": 16,
+      "page": "heads",
+      "cell": 9,
+      "size": [
+        64,
+        75
+      ],
+      "plate": "6ad46c13700994b42dbf766947e6d5fdbdabb9a1fac8f55bae4c6912f03c75af",
+      "mask": "6cfc692b6ec3259cd4cb4928471d610e7836021cf4a37d07bf305de2023c017b",
+      "counts": {
+        "outline": 1197,
+        "hair": 608,
+        "fixed": 162,
+        "skin": 1081,
+        "eye": 29
+      },
+      "detached": [],
+      "holes": [
+        [
+          42,
+          23,
+          14
+        ],
+        [
+          46,
+          32,
+          9
+        ]
+      ],
+      "status": "reviewed"
+    }
+  ]
+}

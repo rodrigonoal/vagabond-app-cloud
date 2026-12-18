@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagabond Codex · Mãos e equipamento</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1280px;background:#15202e;color:#e8edf2;font:16px/1.45 system-ui}
+header{padding:16px 18px 4px}h1{font:600 1.65rem Georgia;margin:0 0 .4em}
+a{color:#ffd593;margin-right:1em}nav,section{display:flex;gap:.45em;flex-wrap:wrap;align-items:center}
+section{position:sticky;top:0;padding:12px 18px;background:#15202e;z-index:1}
+button,select{min-height:44px;background:#24354a;border:1px solid #6f879c;color:inherit;font:inherit;border-radius:6px;padding:.4em .65em;cursor:pointer}
+button[aria-pressed=true]{color:#102237;background:#f8cc85}
+p{margin:0 18px .8em;color:#d4e4f0}main{overflow:auto;max-height:68vh;background:#203449}
+img{image-rendering:pixelated;display:block;margin:auto} [hidden]{display:none}
+</style>
+<header><h1>Vagabond Codex · Mãos e equipamento</h1>
+<nav><a href="../matrix-final/index.html">Briga</a><a href="../gestures-final/mesa.webm">Combate</a>
+<a href="../gestures-final/steps.png">Quadros</a><a href="../surfaces-final/gm.png">Mesa</a>
+<a href="../matrix-final/matrix.csv">Matriz</a></nav></header>
+<section>
+<select id="view" aria-label="Estudo">
+<option value="accessories">Tarô e varinha</option><option value="seams">Ombros e mangas</option>
+<option value="lights">Tochas</option><option value="wardrobe">Trajes</option><option value="gear">Equipamentos</option>
+</select>
+<select id="body" aria-label="Ancestralidade"></select>
+<button id="old" aria-pressed="false">Antes</button><button id="now" aria-pressed="true">Depois</button>
+<select id="scale" aria-label="Escala da prancha"><option value="0">Ajustar à tela</option>
+<option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select>
+</section>
+<p id="caption"></p>
+<main><img id="image" alt="Comparação de miniaturas"></main>
+<script src="wardrobe/labels.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const {catalog,loads,cases}=wardrobe
+const body=$('body'),view=$('view'),image=$('image'),caption=$('caption')
+for(const id of Object.keys(catalog))body.add(new Option(id,id))
+const captions={
+ accessories:'Tarô como arma e como foco, seguido de varinha e frasco. Cada par troca os itens de mão. As linhas mostram as duas direções.',
+ seams:'Repouso, tocha em cada mão, lança, escudo e arco. Raijin, Goblin em duas roupas, Grimalkin, Kobold, Lepus e elemental de ácido.',
+ lights:'Tocha quente e fria. Cada bloco de quatro miniaturas mostra as duas mãos em ambos os corpos.',
+ wardrobe:'Cada linha corresponde a um traje. Selecione uma miniatura para identificar a roupa e os itens.',
+ gear:'Seis linhas por corpo. Selecione uma miniatura para identificar os itens.'
+}
+function resize(){
+ const k=Number($('scale').value)
+ image.style.width=k?image.naturalWidth*k+'px':'100%'
+ image.style.maxWidth=k?'none':image.naturalWidth+'px'
+}
+function render(before=false){
+ const kind=view.value,files=['wardrobe','gear'].includes(kind)
+ body.hidden=!files
+ $('old').hidden=$('now').hidden=files
+ $('old').setAttribute('aria-pressed',String(before))
+ $('now').setAttribute('aria-pressed',String(!before))
+ image.src=files?'wardrobe/'+body.value+(kind==='gear'?'-gear':'')+'.png':kind+(before?'-before':'-final')+'.png'
+ image.alt=caption.textContent=captions[kind]
+}
+image.onload=resize
+image.onclick=e=>{
+ const kind=view.value
+ if(body.hidden)return
+ const x=Math.floor(10*e.offsetX/image.width), rows=catalog[body.value]
+ const y=Math.floor((kind==='gear'?cases.length/5:rows.length)*e.offsetY/image.height)
+ const item=kind==='gear'?cases[(y*10+x)%cases.length]:loads[x]
+ const who=kind==='gear'?(y*10<cases.length?'feminine':'masculine'):rows[y].join(' · ')
+ caption.textContent=who+' · '+(item.both?'Duas mãos em '+item.right:'Esquerda '+(item.left||'—')+' · Direita '+(item.right||'—'))
+}
+$('scale').onchange=resize
+$('old').onclick=()=>render(true)
+$('now').onclick=view.onchange=body.onchange=()=>render()
+render()
+</script>
+</html>

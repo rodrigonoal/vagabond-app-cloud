@@ -1,0 +1,22 @@
+{
+  "ids": [
+    "snakeman",
+    "couatl",
+    "sea-serpent",
+    "beisht-kione-dhoo",
+    "chicken",
+    "phorusrhacos",
+    "pteranodon",
+    "quetzalcoatlus",
+    "achaierai",
+    "cockatrice",
+    "griffon",
+    "harpy",
+    "peryton",
+    "snallygaster",
+    "roc",
+    "phoenix"
+  ],
+  "prompt": "Create a transparent PNG BESTIARY ATLAS of 16 newly drawn DEFEATED versions of the exact 16 original RPG sprites attached. Keep each in the identical cell of a regular FOUR COLUMN by FOUR ROW grid. Exactly 16 illustrations. Square canvas, equal 25% by 25% cells, broad empty transparent padding on all four sides of each. No text, lines, shadows, background, decoration or borders. Each subject is a low, wide horizontal shape, dramatically slumped, sprawled completely flat, eyes shut, head resting directly ON THE GROUND to left, legs and tail tucked at right as if fast asleep. No gore or blood. No upright figures or simple rotations. Broken objects are a low pile of their parts. Spirits are flattened wispy puddles. Match source species, head shape, exact palette, hairstyle and costumes, distinctive horns, wings, tails. 16-bit pixel art, bold very dark midnight navy outlines, few chunky flat pixel clusters of shading, 3/4 overhead view. Keep it very simple, legible at 48 pixels wide, no gradients. Left to right, rows top to bottom:\nRow 1 snakeman, couatl, sea-serpent, beisht-kione-dhoo\nRow 2 chicken, phorusrhacos, pteranodon, quetzalcoatlus\nRow 3 achaierai, cockatrice, griffon, harpy\nRow 4 peryton, snallygaster, roc, phoenix\nFirst row third is a long thin blue & gold sea serpent collapsed in a coil, row 3 fourth a purple-haired harpy collapsed with wings flat. Make every bird very flat, head on floor.",
+  "source": "Living sprite references in row-major order from scripts/player-art/review-remains.mjs"
+}

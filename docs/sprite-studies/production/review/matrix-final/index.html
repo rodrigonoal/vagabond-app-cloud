@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Briga · Revisão das miniaturas</title>
+<style>
+  body{margin:0;background:#d7e0e5;color:#17233c;font:16px/1.4 system-ui}
+  header{position:sticky;top:0;left:0;z-index:1;background:#f7f8fb;box-shadow:0 1px 5px #17233c22;padding:.6rem 1rem}
+  nav{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+  button,select{color:inherit;background:white;border:1px solid #778392;border-radius:4px;padding:.4rem;font:inherit;min-height:42px}
+  figure{margin:0;width:var(--width);max-width:none;padding-inline:1rem}
+  figcaption{position:sticky;top:var(--top);display:grid;grid-template-columns:repeat(12,1fr);margin:0;background:#d7e0e5}
+  span{font-size:.84rem;text-align:center;padding:.5rem .1rem;border-bottom:1px solid #778392}
+  img{display:block;width:100%;image-rendering:pixelated}
+  a{color:#2b466e}
+</style>
+<header>
+  <nav>
+    <strong>Briga</strong>
+    <button id="back" aria-label="Anterior">←</button>
+    <select id="ancestry" aria-label="Ancestralidade"></select>
+    <button id="next" aria-label="Próxima">→</button>
+    <select id="side" aria-label="Orientação"><option value="west">Oeste</option><option value="east">Leste</option></select>
+    <select id="zoom" aria-label="Escala"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select>
+    <a href="matrix.csv">Ordem dos trajes</a>
+    <a href="README.md">Método</a>
+  </nav>
+  E = esquerda · D = direita · C = cesto de combate · K = katar
+</header>
+<figure>
+  <figcaption>
+    <span>Desarmado</span><span>C E</span><span>C D</span><span>C + C</span>
+    <span>K E</span><span>K D</span><span>K + K</span><span>K E + C D</span>
+    <span>C E + K D</span><span>Escudo E</span><span>Escudo + C</span><span>Escudo + K</span>
+  </figcaption>
+  <img alt="Comparação de todas as roupas em repouso">
+</figure>
+<script>
+  const id = name => document.getElementById(name)
+  const select = id('ancestry'), chart = document.querySelector('img')
+  for(const name of 'spark-kindled dwarf frost-kindled centaur draken changeling elf goblin golem grimalkin harpy halfling human flame-kindled fiend kobold lepus water-kindled orc air-kindled acid-kindled'.split(' '))select.add(new Option(name,name))
+  const display = (step=0) => {
+    select.selectedIndex = (select.selectedIndex + step + select.length) % select.length
+    const name=select.value
+    chart.src = name + '-' + id('side').value + '.png'
+    document.body.style.setProperty('--width',12*(name==='harpy'?120:96)*Number(id('zoom').value)+'px')
+  }
+  new ResizeObserver(([entry])=>document.body.style.setProperty('--top',entry.target.offsetHeight+'px')).observe(document.querySelector('header'))
+  id('next').onclick=()=>display(1)
+  id('back').onclick=()=>display(-1)
+  for(const field of document.querySelectorAll('select'))field.onchange=()=>display()
+  display()
+</script>
+</html>

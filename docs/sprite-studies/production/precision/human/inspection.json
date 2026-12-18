@@ -1,0 +1,2047 @@
+{
+  "id": "human",
+  "shared": true,
+  "notes": [
+    "Corrected dyed ponytail and tie, brow and curl tips. Inspected the shared accessory sheet and sixteen fitted beard pieces. Kept functional openings in the artwork.",
+    "Separated exposed forearms and the light armor hand from dark clothing dyes. Followed both scarves, lining, clasps, shoulder trim and the cloak tip while protecting buckle centers.",
+    "Preserved all sixteen successful cuts after measuring each lip against the four beard choices. Moved freckles and paired stripes to distinct sockets on both bases. The hanging jewel now sits on the ear. Preserved the intentionally quiet expression and every hair outline.",
+    "Matched the court embroidery and removed three stray fabric samples. Light leather and upper plate highlights use existing pigment clusters. Both scarves continue to change together with their trailing folds."
+  ],
+  "combinations": 5880,
+  "browser": "  1 passed (29.4s)",
+  "matrix": "human 6407 x2 ok",
+  "legend": {
+    "outline": 1053999,
+    "fixed": 7831178,
+    "fabric": 1234676,
+    "trim": 16724662,
+    "skin": 16757337,
+    "hair": 9562707,
+    "eye": 16728128,
+    "tail": 48269,
+    "horn": 10782719,
+    "spine": 3704828,
+    "lightning": 16776994,
+    "sparkle": 16776167
+  },
+  "assets": [
+    {
+      "source": "human",
+      "index": 0,
+      "page": "heads",
+      "cell": 0,
+      "size": [
+        59,
+        57
+      ],
+      "plate": "88e626a24466534cadce2481834b1d6bd4c09ca7050cbc2e805f6573d17fd473",
+      "mask": "72fd065db9d12b4c1b2a33dd480315cbe7eb97eaedd8f227fa30220bcdb19a2b",
+      "counts": {
+        "outline": 725,
+        "hair": 1047,
+        "skin": 363,
+        "eye": 8
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 1,
+      "page": "heads",
+      "cell": 1,
+      "size": [
+        59,
+        54
+      ],
+      "plate": "df1c484cfc3d1560285fa3289b6f4a6f41a787ba1df01ed9eef39c610ab2a156",
+      "mask": "7757d1d474ee858163a4e879a3653a5cb53b21a2b3a43ed8833147aee9ff57d7",
+      "counts": {
+        "outline": 794,
+        "hair": 965,
+        "skin": 536,
+        "fixed": 1,
+        "eye": 9
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 2,
+      "page": "heads",
+      "cell": 2,
+      "size": [
+        56,
+        56
+      ],
+      "plate": "ecf52daa910cc55adf67840d7c99b3e5b0905276848d9fbc9ccc5416162a5761",
+      "mask": "71b418926aa8d574ce9cb82902f6c8f43c6c71c2f20bd38db828f7ef576b23ef",
+      "counts": {
+        "outline": 793,
+        "hair": 874,
+        "skin": 591,
+        "eye": 10
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 3,
+      "page": "heads",
+      "cell": 3,
+      "size": [
+        46,
+        48
+      ],
+      "plate": "b86a88373c1922638bb4ae4ffae263f20451d8831a52934d6bd8e74033576ec6",
+      "mask": "5c452a343ece759994856a4e29c2e108b7eec7b8a8527540dd205906ec1fdaaa",
+      "counts": {
+        "outline": 548,
+        "skin": 1144,
+        "eye": 8
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 4,
+      "page": "heads",
+      "cell": 4,
+      "size": [
+        59,
+        54
+      ],
+      "plate": "42bd66f0465bbaa4b523645c8b8621b8bcfc2d855c50a8162d6d722ab67f8d07",
+      "mask": "a60dc2d773224f092cd88f5ab2b61aee693feaa434a54386b368fe69b0c9b66d",
+      "counts": {
+        "outline": 705,
+        "hair": 1097,
+        "skin": 254,
+        "eye": 7
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 5,
+      "page": "heads",
+      "cell": 5,
+      "size": [
+        60,
+        48
+      ],
+      "plate": "abdcc1c61ea5d5899cf4b84821309a0b8f0810d80b58b7dbd8fe9fca40a09f0b",
+      "mask": "62571571550694c0469cdc2591cdf9d39f5345883cbdd346070bf8e2d3737603",
+      "counts": {
+        "outline": 743,
+        "hair": 1085,
+        "skin": 379,
+        "fixed": 2,
+        "eye": 2
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 6,
+      "page": "heads",
+      "cell": 6,
+      "size": [
+        55,
+        48
+      ],
+      "plate": "7b5798c4dbd9ace5b0de6ba36b0ec191a8294d8cb74d26bfc217e1848d3326eb",
+      "mask": "d28a0aabfe1abb4f05c8afb513b500f54928e0e23705b73876ff440778b99836",
+      "counts": {
+        "outline": 753,
+        "hair": 885,
+        "fixed": 2,
+        "skin": 487,
+        "eye": 4
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 7,
+      "page": "heads",
+      "cell": 7,
+      "size": [
+        67,
+        56
+      ],
+      "plate": "a7b90848938e1e483b59f447073b32e197c6f5dc8f5351171fdec384c82f0078",
+      "mask": "82f5f0a700868ac2753c148badccfc096f6b117c7e3b7496455666ba1a0881cf",
+      "counts": {
+        "outline": 863,
+        "hair": 1331,
+        "fixed": 49,
+        "skin": 358,
+        "eye": 3
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 8,
+      "page": "garments",
+      "cell": 0,
+      "size": [
+        64,
+        56
+      ],
+      "plate": "aed8d0bae08273146da35bd771734f099d208ab9e38f5ad8515f7efda3f1765a",
+      "mask": "e2f42762f0fedc9621b59477658caea999f3279b2c12152ac597042aa32f5677",
+      "counts": {
+        "outline": 1021,
+        "trim": 629,
+        "fixed": 389,
+        "fabric": 395,
+        "skin": 193
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 9,
+      "page": "garments",
+      "cell": 1,
+      "size": [
+        64,
+        52
+      ],
+      "plate": "edfa3c721892bd87857dbd5ac7a3dbba4641200ab060b1bba3c38914292f062a",
+      "mask": "1b39685ac199792e73a0aeeda60e4c3c751c76b6c09cd2a0afa10bc6b563c756",
+      "counts": {
+        "outline": 1087,
+        "trim": 652,
+        "fixed": 397,
+        "fabric": 172,
+        "skin": 217
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 10,
+      "page": "garments",
+      "cell": 2,
+      "size": [
+        64,
+        53
+      ],
+      "plate": "aa09c567315bfd216d8ff05cb682b8e61380714e82abe2d4b6a20dd356caf52f",
+      "mask": "241324cffd533b726db362f70189604de42cc7b06d6d1797422e43544398d5f6",
+      "counts": {
+        "outline": 1060,
+        "trim": 413,
+        "fixed": 370,
+        "fabric": 458,
+        "skin": 211
+      },
+      "detached": [],
+      "holes": [
+        [
+          50,
+          38,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 11,
+      "page": "garments",
+      "cell": 3,
+      "size": [
+        64,
+        54
+      ],
+      "plate": "a43c10fbeff30b79ec7b84ed53814e3f7437addaf5a2469b952f67cbf8a5d3ed",
+      "mask": "c99cf1f798f189fd03e947c79b3a1a061a4b564040d6ac080f2e3a1a41903719",
+      "counts": {
+        "outline": 1016,
+        "fixed": 797,
+        "trim": 428,
+        "fabric": 216,
+        "skin": 152
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 12,
+      "page": "garments",
+      "cell": 4,
+      "size": [
+        64,
+        60
+      ],
+      "plate": "b7d70e7d2211bedb65864389f604bdf581b0bd4058ffcc2a5534f55db9341870",
+      "mask": "dae2169b98735855ef4314f8998b20c49e67a5194dcfedc871193c47069a6746",
+      "counts": {
+        "outline": 1020,
+        "trim": 460,
+        "fabric": 269,
+        "fixed": 494,
+        "skin": 85
+      },
+      "detached": [],
+      "holes": [
+        [
+          31,
+          24,
+          26
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 13,
+      "page": "garments",
+      "cell": 5,
+      "size": [
+        63,
+        64
+      ],
+      "plate": "bf6f986aff6fd95f682ecddd6f092193302c48f1c655331c688175c6607e1e5f",
+      "mask": "d74c3386f7ed51e7c77fce886ae8fb8c94e50625d17c1ff7f5cead46f64a23cc",
+      "counts": {
+        "outline": 1259,
+        "fixed": 673,
+        "trim": 311,
+        "fabric": 246,
+        "skin": 162
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 14,
+      "page": "garments",
+      "cell": 6,
+      "size": [
+        62,
+        64
+      ],
+      "plate": "42a43d9a76133da1185f1ac6a239f6956c01dff6dc08599b6598579fb6b56cb6",
+      "mask": "fbf71f216e54e4b2015ed1067983e2efd9ee484a5722e88e10df5a38a92555ab",
+      "counts": {
+        "outline": 1262,
+        "fixed": 410,
+        "trim": 550,
+        "fabric": 499,
+        "skin": 128
+      },
+      "detached": [],
+      "holes": [
+        [
+          39,
+          21,
+          28
+        ],
+        [
+          44,
+          29,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 15,
+      "page": "garments",
+      "cell": 7,
+      "size": [
+        60,
+        64
+      ],
+      "plate": "4a142f46259764f30bed977aa232a6d7a4d69fe77292ed97cf3dc0ebb5fb167d",
+      "mask": "7bc4d5896748f810095668eacc4223e6ffe8ad23365bf0b0ba06b0c9890259a0",
+      "counts": {
+        "outline": 1012,
+        "fixed": 910,
+        "fabric": 336,
+        "trim": 205,
+        "skin": 94
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 120,
+      "page": "garments",
+      "cell": 8,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "8196308eba740f6b5aeddabfd59ddaeec5aae6bdf4e3c7e36fd2dd40f34f6fe8",
+      "mask": "6a614a2354470dc484984745fb4b8080ee4f75fd532a228415d4889053281c54",
+      "counts": {
+        "outline": 1039,
+        "trim": 307,
+        "fabric": 196,
+        "fixed": 413,
+        "skin": 164
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 121,
+      "page": "garments",
+      "cell": 9,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "4a02f231503ea5840e4246599852fb4dd671e4d894ac45f0b9b506edee52a5eb",
+      "mask": "07da73528232cc260d3375671535bf98c99d118c691efb0bcb64b7ea8e3ae372",
+      "counts": {
+        "outline": 1055,
+        "trim": 266,
+        "fixed": 482,
+        "fabric": 144,
+        "skin": 105
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 122,
+      "page": "garments",
+      "cell": 10,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "5e5c3acde8b9f82ca9ec1a6d13882d602cad7ac583cbc281cf3154a4b269d95d",
+      "mask": "cb226674881e848a35cf61b6a7ec6db026c2d7afe33dd451428d19830586772a",
+      "counts": {
+        "outline": 1000,
+        "fixed": 673,
+        "trim": 172,
+        "fabric": 219,
+        "skin": 115
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 123,
+      "page": "garments",
+      "cell": 11,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "6d28b772a088f212874be99fdfde99b1722b9eddf0ef7dce4c2bd6b20464e8be",
+      "mask": "ac75448e7ca2288862dbddb9dfa76f7f5fc2c82bbbf2f16fee284858363d7364",
+      "counts": {
+        "outline": 963,
+        "trim": 89,
+        "fixed": 510,
+        "fabric": 152,
+        "skin": 97
+      },
+      "detached": [],
+      "holes": [
+        [
+          55,
+          31,
+          13
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 124,
+      "page": "garments",
+      "cell": 12,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "b72e38eced9880b0b0e5fdcc3c42b3e5be6969afc01362458b538bfb30920f6a",
+      "mask": "330c493336408df800253edd2ac899dd117d439bd62dcb5e776cc5977ce4181a",
+      "counts": {
+        "outline": 1059,
+        "trim": 172,
+        "fixed": 583,
+        "fabric": 155,
+        "skin": 94
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "armored",
+      "index": 125,
+      "page": "garments",
+      "cell": 13,
+      "size": [
+        96,
+        62
+      ],
+      "plate": "7c343b0238929ef92f281ea37c5b777933bef22d5052bca8331eb90c96a13e75",
+      "mask": "5eae8731a5161d0f35313ca6d81a16c7cd01957e6d2d7ecd5069985786b337a6",
+      "counts": {
+        "outline": 962,
+        "fixed": 557,
+        "trim": 198,
+        "fabric": 153,
+        "skin": 92
+      },
+      "detached": [],
+      "holes": [
+        [
+          55,
+          31,
+          2
+        ],
+        [
+          57,
+          35,
+          1
+        ],
+        [
+          58,
+          36,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "human",
+      "index": 16,
+      "page": "accessories",
+      "cell": 0,
+      "size": [
+        18,
+        14
+      ],
+      "plate": "218e933401c365589c65a25e707c5c7dea50b6fe2323e6e1743a84bcec9ccc21",
+      "mask": "992becd6943ace40e11fd8964fc985919d32601ebdd2ea52a728e5c0d4a673f9",
+      "counts": {
+        "trim": 250,
+        "outline": 2
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 80,
+      "page": "beards",
+      "cell": 0,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "55bd82ef7a830ad5bf18c1eb5fe1e79e917c5622ca09880d901064fe86a91b73",
+      "mask": "9029e816f5dfd1ff18b21ce9df49c4925c94b0a36d389b91e4e0de8fcb181b3c",
+      "counts": {
+        "outline": 58,
+        "hair": 51
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 81,
+      "page": "beards",
+      "cell": 1,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "bc724d50ec8f77a64b1a398705613ad00b3386dd6175c2592cb82d34d8ddce54",
+      "mask": "17519a5f567f2e50910a1de344fcdbfee1711e54cf0cbb7230071f56e47d4415",
+      "counts": {
+        "outline": 76,
+        "hair": 84
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 82,
+      "page": "beards",
+      "cell": 2,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "3db36513c5a3d430d444e740e40792006ad1a74fd43b99d629da4cfb90e0aab2",
+      "mask": "ab86dba0521808273a658d80845cca74c9a58d9d4e1e3d959caf19debbf171a1",
+      "counts": {
+        "outline": 125,
+        "hair": 187
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 83,
+      "page": "beards",
+      "cell": 3,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "eccbd7aed6a8dfc9df963fa202537ee58d445d7ea5174cce8963209ec0a7aa5f",
+      "mask": "04c6ff275554d9a1c5ba8150b300f3eb67e0506424c9079261e80415ae790b1e",
+      "counts": {
+        "outline": 35,
+        "hair": 39
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 84,
+      "page": "beards",
+      "cell": 4,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "8a52a80334bafa593c8e70ddf51b5ee09162692d15b4139e2c5b23395f5024c9",
+      "mask": "3921b50b691ebbfea82d0cf21a8c64bc8bf47c480d76e83da9d5fa187f6a3ced",
+      "counts": {
+        "outline": 75,
+        "hair": 82
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 85,
+      "page": "beards",
+      "cell": 5,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "d3a94099946f9ef32f34ff26c015fc5f97dc3a01e17b3695d87b3982e9ec8806",
+      "mask": "6510bf13f5947783a95433ee26ad8906dc20627a5cc6614b287b555f2d232168",
+      "counts": {
+        "outline": 105,
+        "hair": 144
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 86,
+      "page": "beards",
+      "cell": 6,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "732a03dfc3277743bf2cd97bd1b7699da97f8a67360d5b368c45fcfd03146b1e",
+      "mask": "784c1c5851d17d77c6175de7ca49a7233827b7c3e9ecf642f4b19dca3bb4491e",
+      "counts": {
+        "outline": 158,
+        "hair": 230
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 87,
+      "page": "beards",
+      "cell": 7,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "7223aedb2693f4f5171a00a53d798832215d4434c6cb7a2d9e7d79062d38690d",
+      "mask": "5857556592d5e1ba1a9df6829676d68c79f885060b4a4b77e591216a387681d3",
+      "counts": {
+        "outline": 43,
+        "hair": 44
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 88,
+      "page": "beards",
+      "cell": 8,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "a17d3fcbc70e894d0e3ca827da0c2c1968155512affd338ec64f9b62a7d3b0d8",
+      "mask": "fda59db4fedb37c7b903039f9228de5dc107b85cb5679f1b46e9d31eec9db06e",
+      "counts": {
+        "outline": 75,
+        "hair": 74
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 89,
+      "page": "beards",
+      "cell": 9,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "f6a766ce67e4b399a3bf8cab8788217c19fb4393729b9ffa7b6b214304773b68",
+      "mask": "a74a7938d572f91f0a5a7a972b09edd1f0972b91e3bc36414e698426843ad941",
+      "counts": {
+        "outline": 108,
+        "hair": 139
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 90,
+      "page": "beards",
+      "cell": 10,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "0712b7433b5543ed8d6ce20f4d8d1df7b279a4bf136246518864cdaec487887c",
+      "mask": "54689be2dceb80786ada8e29c2700a55fa3c9e240562e050d91f8a5ab26876ca",
+      "counts": {
+        "outline": 167,
+        "hair": 239
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 91,
+      "page": "beards",
+      "cell": 11,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "14f6ccc281b0369566e84b1ed21d70fd4ed1dcf1161b5a890311a9cba0d47ade",
+      "mask": "0b5a3cd010e33c179fb204a537f7fe22b62991537599a3659a7e391d62a44b9e",
+      "counts": {
+        "outline": 39,
+        "hair": 38
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 92,
+      "page": "beards",
+      "cell": 12,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "8ee06fdf4c505932ce41eb5d76b0bae3c0cf430bc946db7a41f2d387cbe5863a",
+      "mask": "472512222cf7c7dc3f01f136f7a4774ab41e421c0150ee78634a532ad254d6b7",
+      "counts": {
+        "outline": 76,
+        "hair": 94
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 93,
+      "page": "beards",
+      "cell": 13,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "0f834894ec3393b727436188da3a3fc0ee0056f0d9025be57755a953b5b418f7",
+      "mask": "f129a3e000e82d4c0e9105872deb42d93750b75e15cc1e7a174af5ad234dd66d",
+      "counts": {
+        "outline": 102,
+        "hair": 175
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 94,
+      "page": "beards",
+      "cell": 14,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "0d64dbb44752f9823f864a04b974cc0702eaadf9642dcb6ea89ef146f4229759",
+      "mask": "b0c1302758a3520fe479a9e212f8241746628dfb7625283fceb894014ada8893",
+      "counts": {
+        "outline": 176,
+        "hair": 294
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "beards",
+      "index": 95,
+      "page": "beards",
+      "cell": 15,
+      "size": [
+        40,
+        30
+      ],
+      "plate": "bd1e9d20da12d6cae6ddcbf1962c2433bf1cbedd3ce5c5c82286edfc7b3b8f16",
+      "mask": "784d5586ca6bcd56e22cc6dbe57f1dea1cf2339d006eed15ed4a01568dd79353",
+      "counts": {
+        "outline": 42,
+        "hair": 43
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 0,
+      "page": "shared",
+      "cell": 0,
+      "size": [
+        36,
+        76
+      ],
+      "plate": "9890d99157185d9d06192381d7239873ee5e4489b523cac3cc01aca3768e985c",
+      "mask": "78fae6cc3a9af44ad3a686474539fcadbb048b3c1eba37d9a0a55294bd2c0cba",
+      "counts": {
+        "outline": 559,
+        "fixed": 905
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 1,
+      "page": "shared",
+      "cell": 1,
+      "size": [
+        32,
+        76
+      ],
+      "plate": "298075b8c0569a5eae7ce07d9e7698dff502161e635776890aefd0c9533ff875",
+      "mask": "da0a33486408b957c2830fd739af35bf2c009c2a4c202edcd04de98174ae8b18",
+      "counts": {
+        "outline": 638,
+        "fixed": 871
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 2,
+      "page": "shared",
+      "cell": 2,
+      "size": [
+        64,
+        76
+      ],
+      "plate": "ba5377bf9094366eb9b4a704ddb51576fbe4558639a42b9256ad1dbd156523be",
+      "mask": "34358952fcf5598bd44dbe3485b5067948c8bd778f6f466bcbd7aaab96de9bee",
+      "counts": {
+        "outline": 889,
+        "fixed": 1533
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 3,
+      "page": "shared",
+      "cell": 3,
+      "size": [
+        56,
+        76
+      ],
+      "plate": "298ecd5f213c1c4637cbf04fb7527cb78053932070be4fe4280067988881a362",
+      "mask": "cd3b14e862dee78c20a54e5e4547c5d6d77acefdfa966ae996b3206b1ee4be81",
+      "counts": {
+        "fixed": 1348,
+        "outline": 844
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 4,
+      "page": "shared",
+      "cell": 4,
+      "size": [
+        29,
+        76
+      ],
+      "plate": "0cc294d035220996466c76b8d4c6b79caa057392c6d26211c9812b2eac491136",
+      "mask": "013987dbfe6454e930d2861720a4269c850fc3ac6ef457cae97ec322ee04bec4",
+      "counts": {
+        "outline": 535,
+        "fixed": 624
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 5,
+      "page": "shared",
+      "cell": 5,
+      "size": [
+        19,
+        76
+      ],
+      "plate": "0f7ff5daa4909f2bfa2f3c1bf5c6ac328ba3a10317d30ffa014e29bad2d74678",
+      "mask": "fcc2e89df11cb4e9ff92fb0fc89c86df47cf445aa668585efd9c070e6dee79cc",
+      "counts": {
+        "outline": 349,
+        "fixed": 463
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 6,
+      "page": "shared",
+      "cell": 6,
+      "size": [
+        33,
+        76
+      ],
+      "plate": "0decead7d86a493f0eaa564f4b1b9fbac4f0721304b4d17a422fc87ef1490284",
+      "mask": "70b00b448ad3107819998d74b6fe2653ccbbee20ae9b70cb034eea67dbfabb01",
+      "counts": {
+        "outline": 628,
+        "fixed": 675
+      },
+      "detached": [],
+      "holes": [
+        [
+          9,
+          18,
+          354
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 7,
+      "page": "shared",
+      "cell": 7,
+      "size": [
+        60,
+        76
+      ],
+      "plate": "14d01994206bfbb7ec577b7b09ff2734e4c005ce9eb08ebd425e147b82334a55",
+      "mask": "165bcd0e534f9d7534348694dee52b64d3d00ae4e2c190617f607abbcbc0132e",
+      "counts": {
+        "outline": 527,
+        "fixed": 2850
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 8,
+      "page": "shared",
+      "cell": 8,
+      "size": [
+        42,
+        76
+      ],
+      "plate": "614c82e2bc0cd7ba2d2acf7e5edbbf8a7c1bc9513afdf9dd530a84b4e7de0d04",
+      "mask": "e548630e9564391ea021381eb9c3013569cb0ae713e2af47e231e66a12feec54",
+      "counts": {
+        "outline": 609,
+        "fixed": 990
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 9,
+      "page": "shared",
+      "cell": 9,
+      "size": [
+        41,
+        76
+      ],
+      "plate": "879f5b1fa6b0b98c5677676b1d47370529b25f34cbe566f8c1d3b0eb140e805c",
+      "mask": "6079c9681dea3a7f57f9cb1c155463b603385a2a927f8597a7b5a86b1b7ab63a",
+      "counts": {
+        "outline": 505,
+        "fixed": 1147
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 10,
+      "page": "shared",
+      "cell": 10,
+      "size": [
+        76,
+        66
+      ],
+      "plate": "1589b1e2cc483cd3eec8d828efad03fb66430b490a787fe9a10b742539d7c359",
+      "mask": "53e7246e3b2045d8a63b32998551e5d0cc06fae4a39b5399ec053e1e8a163242",
+      "counts": {
+        "outline": 1081,
+        "fixed": 1280
+      },
+      "detached": [],
+      "holes": [
+        [
+          51,
+          38,
+          164
+        ],
+        [
+          40,
+          13,
+          151
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 11,
+      "page": "shared",
+      "cell": 11,
+      "size": [
+        76,
+        42
+      ],
+      "plate": "9d13872bd39cefaa0baeeb07b14eae17bc4e410a907c09b67f8ad204ac1ab6ca",
+      "mask": "b8f5c982d4438b57f9af54646a88f0e603b12e1be2d5b3c36e4c399526efec4e",
+      "counts": {
+        "outline": 760,
+        "fixed": 1029
+      },
+      "detached": [],
+      "holes": [
+        [
+          26,
+          28,
+          5
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 12,
+      "page": "shared",
+      "cell": 12,
+      "size": [
+        76,
+        63
+      ],
+      "plate": "5a7f1af8c044c713758c47b22a974ccd014507630255f555ab1f17234fd0e7d7",
+      "mask": "2d4635cffb21fdc0aebbf078661704df36767633c63593aa132645e87bc8f344",
+      "counts": {
+        "outline": 1493,
+        "fixed": 2294
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 13,
+      "page": "shared",
+      "cell": 13,
+      "size": [
+        76,
+        46
+      ],
+      "plate": "6dbaaf7c3eba94ef585e024e17cda0fc5e430c4feb0797e048eb95cb77dc6f34",
+      "mask": "5c7d21acb39f2a9caab65e8a2abcd3f41a23ef596e98aad14cc42358da338c9e",
+      "counts": {
+        "outline": 1013,
+        "fixed": 1757
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 14,
+      "page": "shared",
+      "cell": 14,
+      "size": [
+        76,
+        46
+      ],
+      "plate": "5e0b6a88de0cea2a382f99a1f2526e2bd2634e4d62de201c6d26b772f0cea8ad",
+      "mask": "a665e992ff52c9b7703f59966dbb36fdc29da9be7ac6625894b94f7e4681cfa3",
+      "counts": {
+        "outline": 882,
+        "fixed": 1663
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "props",
+      "index": 15,
+      "page": "shared",
+      "cell": 15,
+      "size": [
+        70,
+        76
+      ],
+      "plate": "eb58cf26a371b85ed375770d820a26758c29122e2b3dcbdf270d6b326c609569",
+      "mask": "c998f31741cdd430e4c592221370ad9b829e9ff8682b3690e465072787bbfc71",
+      "counts": {
+        "outline": 1039,
+        "fixed": 2371
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "extras",
+      "index": 0,
+      "page": "shared",
+      "cell": 16,
+      "size": [
+        64,
+        57
+      ],
+      "plate": "54726f11cd1e728f929e945080fd8ddb202502c0ba80f10aa8392f8c0f20b2c9",
+      "mask": "e6ae578e7f4e0d952c973237ae89756b137a23353afcd20d4ca5f0f30b913790",
+      "counts": {
+        "outline": 730,
+        "fixed": 2105
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "extras",
+      "index": 1,
+      "page": "shared",
+      "cell": 17,
+      "size": [
+        61,
+        64
+      ],
+      "plate": "0f916d53ce1d61e708b94d97c026d084b156fbbc0dd2ef161c119e3979d7b5fe",
+      "mask": "e80900e6f641ba825d82618467edc3117ada76115033e185622ad8db05d074d0",
+      "counts": {
+        "outline": 593,
+        "fixed": 1426
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "extras",
+      "index": 2,
+      "page": "shared",
+      "cell": 18,
+      "size": [
+        50,
+        64
+      ],
+      "plate": "b71b26eb2b0b8ab9cb3d479e8d2a40802e5c01739ef22ff2cf2fef40b84cfbd0",
+      "mask": "5088af468372b11868198c2773d5a728588d2f7e9482bffcd738071da0640b2f",
+      "counts": {
+        "outline": 597,
+        "fixed": 1710
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "extras",
+      "index": 3,
+      "page": "shared",
+      "cell": 19,
+      "size": [
+        64,
+        54
+      ],
+      "plate": "93383394f201a4d57a1e1ca9ac73c71f623c7622e32733140118f0141fe6e4b1",
+      "mask": "684acb23da098da57450702a4cfac299e11abca822a46b23649fab870bb70395",
+      "counts": {
+        "outline": 901,
+        "fixed": 921
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 0,
+      "page": "shared",
+      "cell": 20,
+      "size": [
+        20,
+        16
+      ],
+      "plate": "d1b4805083dd8d0358b21a735723202e66a50d5495ddb901b68e4e6a08f80d50",
+      "mask": "39bfe1ab3b27dcd51d5334776bd6549cd9ee8a761e2dfb2d84551557826bfa40",
+      "counts": {
+        "outline": 114,
+        "skin": 39,
+        "fabric": 54,
+        "fixed": 9
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 1,
+      "page": "shared",
+      "cell": 21,
+      "size": [
+        23,
+        19
+      ],
+      "plate": "3bbfd8eb1ee9038ede027966d69d27b71925b2c5deecafeffe42d818266255a7",
+      "mask": "bdef7ae2a878f42e59cfe51472a71f0af03eea72f5fc8a7110cacdf8f4b25297",
+      "counts": {
+        "outline": 119,
+        "fabric": 76,
+        "fixed": 16,
+        "skin": 42
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 2,
+      "page": "shared",
+      "cell": 22,
+      "size": [
+        24,
+        11
+      ],
+      "plate": "20b47b34ac232743f470aae50455670aecf146f1b57cc85828ee950a15b4e1cb",
+      "mask": "95f8540fab01a92c6c00614f39298814018732a1cb699e9e2e2050f255ff7d8f",
+      "counts": {
+        "outline": 104,
+        "fabric": 65,
+        "skin": 32,
+        "fixed": 10
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 3,
+      "page": "shared",
+      "cell": 23,
+      "size": [
+        21,
+        22
+      ],
+      "plate": "18f373a08b11c93a5210bc68da38fa6893bedbc934d03cb542ddbf98a8637893",
+      "mask": "715cbd742a4d9dd29a18154b1cc8b265bb45d35ba6fa89353d56ed8e176e5321",
+      "counts": {
+        "outline": 143,
+        "skin": 47,
+        "fixed": 10,
+        "fabric": 87
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 4,
+      "page": "shared",
+      "cell": 24,
+      "size": [
+        21,
+        18
+      ],
+      "plate": "7ab4aad6d5eb1efb95661cc96d7a8c909033d919f4e7967eb38b162aa4291161",
+      "mask": "275781daaa8dcee6009860c0d73f1ce31c51d559f59d5a16f4e3598b8abd9cb9",
+      "counts": {
+        "outline": 127,
+        "skin": 39,
+        "fabric": 73,
+        "fixed": 11
+      },
+      "detached": [],
+      "holes": [
+        [
+          10,
+          7,
+          2
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 5,
+      "page": "shared",
+      "cell": 25,
+      "size": [
+        21,
+        18
+      ],
+      "plate": "cf5cdd4913a2f1aba514facadfa6c1bfb8dd4f5d4dd50ade9f9fb7cf27d7d34f",
+      "mask": "75ee24b660bd4ed6013a3a9a0548d886e8635a289982760b2d6fe6218d8dae63",
+      "counts": {
+        "outline": 108,
+        "fabric": 56,
+        "fixed": 13,
+        "skin": 45
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 6,
+      "page": "shared",
+      "cell": 26,
+      "size": [
+        21,
+        16
+      ],
+      "plate": "66a7f2a182ce26ecdd49bc332a3f4d33698049b8d933ed00283149b84c6bc28d",
+      "mask": "4da837d6f31ddf8976107a5ccd393e477c4853b0f412cfb031a8a64638557326",
+      "counts": {
+        "outline": 114,
+        "skin": 32,
+        "fabric": 71,
+        "fixed": 10
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 7,
+      "page": "shared",
+      "cell": 27,
+      "size": [
+        20,
+        16
+      ],
+      "plate": "37ac42e03cf8fe7b8536032d5671e885ac9f6d2c3eb5215b0c0c3a58f767ad10",
+      "mask": "6e39ea850fb3e3d8ab918dd16954cffaba88faa0606b7912a0191988166ed7d9",
+      "counts": {
+        "outline": 112,
+        "skin": 37,
+        "fabric": 84,
+        "fixed": 13
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 8,
+      "page": "shared",
+      "cell": 28,
+      "size": [
+        28,
+        12
+      ],
+      "plate": "6cb47cbe3851379df27b22e76acb9cb760a2c9bdb82950a2324417cfe2f407fc",
+      "mask": "b86d1138d71a9fb4ea10b063414a53231d7ce43fa2bbded00e33038efe9f903a",
+      "counts": {
+        "outline": 135,
+        "fabric": 80,
+        "skin": 38,
+        "fixed": 16
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 9,
+      "page": "shared",
+      "cell": 29,
+      "size": [
+        27,
+        22
+      ],
+      "plate": "6159bc37ddab0cf96d95bfe7ab46ef491c3ee878b847d1a380706f92023bb1f3",
+      "mask": "d193ff93625601136dfc03b1cdd625f5386179f2eb129ba8787f2b603d64fb56",
+      "counts": {
+        "outline": 141,
+        "fabric": 92,
+        "fixed": 13,
+        "skin": 45
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 10,
+      "page": "shared",
+      "cell": 30,
+      "size": [
+        24,
+        20
+      ],
+      "plate": "803d262ea4b8320190a71cc066b39a067e95aec2f0f851ad1e4cea49f3d74ed5",
+      "mask": "c186151a484a734edd90b9b8b31840dfd6ba32f56aa9f82cf56559b06ba42006",
+      "counts": {
+        "outline": 149,
+        "fabric": 89,
+        "skin": 35,
+        "fixed": 11
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 11,
+      "page": "shared",
+      "cell": 31,
+      "size": [
+        23,
+        22
+      ],
+      "plate": "b192de74c8a57663be816c3bab16aeff15b867446be3c1ce2e2df4c1c6175c81",
+      "mask": "8dc5c6af3529ec4d17698399011634a98858bf43b45a423f03585d5ea258bd97",
+      "counts": {
+        "outline": 120,
+        "fabric": 86,
+        "fixed": 10,
+        "skin": 39
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 12,
+      "page": "shared",
+      "cell": 32,
+      "size": [
+        19,
+        16
+      ],
+      "plate": "ce6411661234a78b072ce73b5e6835c2ed0f6cc28fb8e9e2054cf592399f28e7",
+      "mask": "37e27175dce308597308de59ad8721ebd1b8d831a45150eda8cefcb97e3adb9b",
+      "counts": {
+        "outline": 102,
+        "fabric": 40,
+        "fixed": 13,
+        "skin": 47
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 13,
+      "page": "shared",
+      "cell": 33,
+      "size": [
+        19,
+        17
+      ],
+      "plate": "47ff5998cdffd8d3be6d710a9bc33d12251201663ffd6b758bfcc12c2558ba0f",
+      "mask": "da599a4682aa8334028ee46e1bba7fff67fe02c287dea2c289a0fcc6120b89f9",
+      "counts": {
+        "outline": 111,
+        "fabric": 36,
+        "fixed": 13,
+        "skin": 53
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 14,
+      "page": "shared",
+      "cell": 34,
+      "size": [
+        22,
+        15
+      ],
+      "plate": "7123b32de714b9dd411b1fc42e0991e55cffbd32e8aee0a2108e58b4bf428c24",
+      "mask": "fd8b8c6fa999f3a7238dc46dea02197af5d30169ab6c572b1007896118465c2f",
+      "counts": {
+        "outline": 109,
+        "fabric": 56,
+        "skin": 58,
+        "fixed": 17
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 15,
+      "page": "shared",
+      "cell": 35,
+      "size": [
+        14,
+        17
+      ],
+      "plate": "7e516dbba56c543163777ca30eeb43d69f7d45f8f26bc2ec0857c8e039376d9e",
+      "mask": "b4f11d888401fc25f2c4c7a90240f271c1b82a12eb7c284d426cbc7a95774c25",
+      "counts": {
+        "outline": 83,
+        "fabric": 33,
+        "fixed": 11,
+        "skin": 60
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 16,
+      "page": "shared",
+      "cell": 36,
+      "size": [
+        70,
+        43
+      ],
+      "plate": "23e2b650eb9ccbcf5848b6382519d26cd88ca7e7c1434cd468d0bd5b9c66eff4",
+      "mask": "5bc3d82fe8ed7f143f38120fc8b9dcc397691e7afcf11a29cd7875691f55d21e",
+      "counts": {
+        "outline": 320,
+        "fixed": 637
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 17,
+      "page": "shared",
+      "cell": 37,
+      "size": [
+        65,
+        41
+      ],
+      "plate": "268954df30c3f86be041408d5cbf6f49acf11a821117dd24737de371d8aacfa2",
+      "mask": "b8ebf510796175f3ca6b985881addf5896a077318f6639e3aa0a6b15fdb722dc",
+      "counts": {
+        "outline": 343,
+        "fixed": 570
+      },
+      "detached": [],
+      "holes": [
+        [
+          26,
+          14,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 18,
+      "page": "shared",
+      "cell": 38,
+      "size": [
+        65,
+        40
+      ],
+      "plate": "99452c419d7beeb3b2f83a57a0846fb7e84d232fb8d62ac993814e0de3920962",
+      "mask": "6983b86b4440985461e52e0f623a181ac477c3ab7cecb40ac5e943c63fe60745",
+      "counts": {
+        "outline": 316,
+        "fixed": 505
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 19,
+      "page": "shared",
+      "cell": 39,
+      "size": [
+        76,
+        43
+      ],
+      "plate": "3a0350fb1a3a85ebb0f434a2c0a9e3c0639b950561b5af1d85e011f3c9c8e751",
+      "mask": "4e630b7cfcde54a38be7043aef301b66c9f20100d67049b824503b89643ef967",
+      "counts": {
+        "outline": 415,
+        "fixed": 487
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 20,
+      "page": "shared",
+      "cell": 40,
+      "size": [
+        70,
+        42
+      ],
+      "plate": "7679c5c945f6b3baa4c239053295a760c7d8d21bbb2d69475f758701578ead5c",
+      "mask": "27ec06bcbc52388b6039816fa63eb5616b6421fbb19a0fc695048a51777a986e",
+      "counts": {
+        "outline": 332,
+        "fixed": 398
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 21,
+      "page": "shared",
+      "cell": 41,
+      "size": [
+        64,
+        37
+      ],
+      "plate": "9ab706e55334a12886a065f7c752946a58dc761332b3f561bfcfccc7f5931a6e",
+      "mask": "0c47c0b3a57b693452ad04c99c7768e1ba51f525e825924c403e1732d5fc3e93",
+      "counts": {
+        "outline": 286,
+        "fixed": 359
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 22,
+      "page": "shared",
+      "cell": 42,
+      "size": [
+        59,
+        40
+      ],
+      "plate": "9e0b453bb1cacb670d9ce2d7b2135b661b95e0d71e02740868c3a1c6c4e6030e",
+      "mask": "c0880c1af2a164f00d0c40cc01c76c816778d5f0fbe3249bad90449a70643eaf",
+      "counts": {
+        "outline": 386,
+        "fixed": 492
+      },
+      "detached": [],
+      "holes": [
+        [
+          26,
+          8,
+          143
+        ],
+        [
+          21,
+          22,
+          139
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 23,
+      "page": "shared",
+      "cell": 43,
+      "size": [
+        57,
+        35
+      ],
+      "plate": "578f2117c1fa78141ea518986f50d46b5586601ef4adfcd9418e7fd6ec170dad",
+      "mask": "5e970195b43188ff13ea8e986517d755cccfac11b3a5909db2a5331d40b6353b",
+      "counts": {
+        "outline": 376,
+        "fixed": 569
+      },
+      "detached": [],
+      "holes": [
+        [
+          23,
+          7,
+          35
+        ],
+        [
+          17,
+          23,
+          22
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 24,
+      "page": "shared",
+      "cell": 44,
+      "size": [
+        57,
+        21
+      ],
+      "plate": "f5282d94c7c69104d340991f93cca6ab2ed831d68c3788b6845cca57665e8d5f",
+      "mask": "3363bbaec6928dbc86895e8269b0b95cd6798aac87afd62ac42f8ab669ddc1ea",
+      "counts": {
+        "outline": 268,
+        "fixed": 462
+      },
+      "detached": [],
+      "holes": [
+        [
+          35,
+          14,
+          2
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 25,
+      "page": "shared",
+      "cell": 45,
+      "size": [
+        28,
+        10
+      ],
+      "plate": "e139e789940c29ef6145df5e8543edc28a2cf55da91046702a6adeda84797074",
+      "mask": "0413633a199616f2eb61b5b538dbf1dc44ac0e942e9f1aa9004451b39364d164",
+      "counts": {
+        "outline": 63,
+        "fixed": 122
+      },
+      "detached": [],
+      "holes": [
+        [
+          10,
+          3,
+          11
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 26,
+      "page": "shared",
+      "cell": 46,
+      "size": [
+        47,
+        27
+      ],
+      "plate": "e990d8cbea5696eb4da2b4d29afd1c6f64b466ad494c597431b6d088da35d499",
+      "mask": "081adc65b0fba3d481953bc4bc721df3bdf07bfc4edda46d2e4b755869d0bb4e",
+      "counts": {
+        "outline": 175,
+        "fixed": 453
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 27,
+      "page": "shared",
+      "cell": 47,
+      "size": [
+        29,
+        13
+      ],
+      "plate": "cb11f2dc8c7a1e4f8acbcc120836eb94ffe4432721bd0bb5364db72ff6617073",
+      "mask": "d50f4ed483c51f74497465a4d5f20734f81135555e7da2863cb96f60b9d17f06",
+      "counts": {
+        "outline": 62,
+        "fixed": 146
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 28,
+      "page": "shared",
+      "cell": 48,
+      "size": [
+        28,
+        51
+      ],
+      "plate": "2d488ebbe5851195689ba3ce16f82abd31cff280e80817351123010ec64a47c1",
+      "mask": "44ccac01417e6017f7ddd41b663a6ad9120c2fc931031f9af06145b24bf9ac37",
+      "counts": {
+        "outline": 293,
+        "fixed": 450
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 29,
+      "page": "shared",
+      "cell": 49,
+      "size": [
+        17,
+        33
+      ],
+      "plate": "026c89a4e28791f9f219c10cd3080df9e0404cd1d2a97e4f7f18ad7b71241eac",
+      "mask": "22eeb8878a3f69be8163cb1e06e5051d0635902befd891659864a8448982c7da",
+      "counts": {
+        "outline": 141,
+        "fixed": 170
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 30,
+      "page": "shared",
+      "cell": 50,
+      "size": [
+        34,
+        45
+      ],
+      "plate": "e42b8796bc23282090bec5c53d176349ab9fb2b8bd1276454c0375a60b608860",
+      "mask": "97fe5507bd206b3de23e0fab5868f1348fd2b5d374a12209ef402ebc48c08e14",
+      "counts": {
+        "outline": 327,
+        "fixed": 495
+      },
+      "detached": [],
+      "holes": [
+        [
+          24,
+          17,
+          1
+        ]
+      ],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 31,
+      "page": "shared",
+      "cell": 51,
+      "size": [
+        32,
+        44
+      ],
+      "plate": "0ac36b4274bebfbc8fe670894cfc6c8093bd405bff795495f3b861f3707655e1",
+      "mask": "6f1336e2952242a939b421b69b1c68724e10612f0c319c39edad9552f179ca97",
+      "counts": {
+        "outline": 294,
+        "fixed": 456
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 32,
+      "page": "shared",
+      "cell": 52,
+      "size": [
+        27,
+        45
+      ],
+      "plate": "319d835e2b426c031120a2c0ea8172da629f2385ce9f236f00852d75d5a39b1c",
+      "mask": "8bb8c7085211b6937208128af09b0ff1b075b62bd9b36d0e139d488c7174a1d4",
+      "counts": {
+        "outline": 239,
+        "fixed": 350
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 33,
+      "page": "shared",
+      "cell": 53,
+      "size": [
+        32,
+        75
+      ],
+      "plate": "31137d424d1710e6f6e8b024f4292ce9e7bbc6f31aefb579645552238f7eea49",
+      "mask": "5b2508856c9d587160100f3112be6e30338a1f1a623b888c43b815a986759a3a",
+      "counts": {
+        "outline": 507,
+        "fixed": 453
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 34,
+      "page": "shared",
+      "cell": 54,
+      "size": [
+        35,
+        73
+      ],
+      "plate": "d21c2fd9d9b118886cad22e6e6f1a1fff8361e83b5ae449350c9e6f55dd8a821",
+      "mask": "40948acb11ece2cf09af56a83f7bdb48b428c30a40ce7b6f0a14577020e50009",
+      "counts": {
+        "outline": 560,
+        "fixed": 551
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    },
+    {
+      "source": "gestures",
+      "index": 35,
+      "page": "shared",
+      "cell": 55,
+      "size": [
+        33,
+        42
+      ],
+      "plate": "614c4f1b9b46911e321611444bae8393c9842abf38ffca907ab102d5c2ffb1a2",
+      "mask": "00fd0496bc8007f86c911f6b8c0eae43ba1c2c35bef64a1f3588587d85ed6b52",
+      "counts": {
+        "outline": 212,
+        "fixed": 809
+      },
+      "detached": [],
+      "holes": [],
+      "status": "reviewed"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ Initial stable baseline for the Vagabond Codex application.
 - Bestiary, GM Desk, tactical maps, dioramas, player presentation and offline play.
 - Cloud accounts, persistence, import/export and Ruinous League content.
 
-## v1.0.1 — Barbarian
+## v1.1.0 — Bard
 
 ### Improved
 

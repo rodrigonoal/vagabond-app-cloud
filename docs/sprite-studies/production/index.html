@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagabond Codex · Miniaturas</title>
+<style>
+*{box-sizing:border-box}
+body{--paper:#16202d;--stage:#365159;--ink:#ffefcd;--accent:#ffbe72;color:var(--ink);background:var(--paper);font:16px/1.5 system-ui;margin:0}
+body.light{--paper:#f9f1df;--stage:#cbd9d5;--ink:#1b273a;--accent:#8b3519}
+main,nav{max-width:1100px;margin:auto;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+button,input,select{background:var(--paper);color:inherit;border:1px solid currentColor;border-radius:6px;padding:8px;font:inherit;max-width:100%}
+button,select{cursor:pointer}
+a{color:var(--accent);text-underline-offset:4px}
+h1,h2{font-family:Georgia,serif;line-height:1.15}
+h1{font-size:clamp(35px,6vw,65px);margin:18px 0}
+h2{font-size:31px;margin:40px 0 8px}
+img{display:block;max-width:100%;margin:auto}
+.stage{background:var(--stage);border-radius:14px;padding:10px;margin-top:12px}
+#examples{image-rendering:pixelated;width:100%}
+#cards,#roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:14px}
+article{border-radius:10px;background:var(--stage);text-align:center;padding:8px 4px;overflow-wrap:anywhere;font-size:14px}
+article button{border:0;background:transparent;padding:0;width:100%}
+article i{display:inline-block;width:64px;height:64px;image-rendering:pixelated;background:url(roster.png);background-size:384px 448px}
+#cards i{display:block;margin:auto;width:96px;height:96px;background:url(bestiary.png)}
+#cards.large{grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr))}
+#cards.large i{width:192px;height:192px;background-size:3072px 2880px}
+:focus-visible{outline:3px solid var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+</style>
+<nav><strong>VAGABOND CODEX</strong><a href="#povos">Povos</a><a href="#mesa">Mesa</a><a href="#criaturas">Bestiário</a><button id="theme">Alternar tema</button></nav>
+<main>
+<h1>Miniaturas de aventura</h1>
+<p>Selecione um povo para comparar as bases masculina e feminina, os equipamentos e as variações de aparência.</p>
+<div id="roster"></div>
+<h2 id="povos">Aparências</h2>
+<select id="people" aria-label="Povo"></select>
+<p>As duas primeiras miniaturas mostram a aparência padrão. As demais combinam opções do editor com diferentes equipamentos.</p>
+<div class="stage"><img id="examples" alt="Dezoito variações do povo selecionado"></div>
+<h2 id="mesa">Na mesa do mestre</h2>
+<select id="view" aria-label="Captura de jogo">
+<option value="grid">Grupo de cinco e os dois crocodilos</option>
+<option value="productionlight0">Mapa claro · normal</option>
+<option value="productiondark-2">Piso escuro · reduzido</option>
+<option value="productiondark2">Piso escuro · ampliado</option>
+<option value="productionlight-desk">Mesa completa · clara</option>
+<option value="productiondark-desk">Mesa completa · escura</option>
+<option value="productionmobile-desk">Mesa no celular</option>
+<option value="editor">Editor de aparência</option>
+<option value="mobile">Editor no celular</option>
+</select>
+<div class="stage"><a id="open"><img id="capture" alt="Captura do aplicativo"></a></div>
+<h2 id="criaturas">Bestiário</h2>
+<p>Os nomes reunidos na mesma imagem compartilham a miniatura. O tamanho em jogo segue o espaço ocupado no mapa.</p>
+<div class="controls"><input id="query" type="search" placeholder="Buscar por nome" aria-label="Buscar criatura"><button id="zoom">Alternar ampliação</button><output id="count"></output></div>
+<div id="cards"></div>
+</main>
+<script>
+const data={"enemies":[["Crocodilo"],["Crocodilo Gigante"],["Formiga gigante"],["Símio","Símio gigante","Agropelter"],["Texugo"],["Morcego","Morcego gigante","Morcego da morte"],["Urso"],["Abelha gigante"],["Besouro-bombardeiro"],["Besouro-de-fogo gigante"],["Besouro-tigre gigante"],["Javali","Javali gigante"],["Gato"],["Grande felino"],["Bovino"],["Centopeia gigante"],["Galinha"],["Caranguejo gigante","Lagostim gigante"],["Cervo"],["Cão","Cão saltador"],["Enguia elétrica"],["Elefante"],["Sapo","Sapo Gigante"],["Falcão","Roca"],["Hipopótamo","Hipopótamo colossal"],["Cavalo de tração","Cavalo de montaria"],["Cavalo de guerra"],["Sanguessuga gigante"],["Lagarto-dragão gigante","Basilisco"],["Lagartixa gigante"],["Louva-a-deus gigante"],["Mastodonte"],["Polvo gigante","Kraken"],["Coruja"],["Forusraco"],["Pteranodonte","Quetzalcoatlo"],["Coelho"],["Rato","Rato gigante"],["Rinoceronte"],["Tigre-dentes-de-sabre"],["Escorpião gigante"],["Tubarão-branco","Megalodonte"],["Lesma gigante"],["Naja","Serpente venenosa gigante"],["Víbora","Serpente constritora gigante"],["Viúva-negra gigante"],["Aranha-caranguejo gigante","Rhagodessa"],["Aranha-tarantela gigante","Aranha gigante"],["Pé-de-trovão"],["Tricerátopo"],["Tiranossauro rex"],["Velocirraptor"],["Doninha gigante"],["Baleia-azul"],["Orca"],["Lobo","Lobo atroz"],["Lobo do inverno","Cão da Geada","Cão da Geada líder"],["Acólito","Erudito"],["Boticário"],["Arqueiro","Batedor"],["Arquimago"],["Assassino","Espião"],["Bandido","Salteador","Capanga"],["Bardo","Bobo da corte"],["Furioso","Brigão"],["Caçador de recompensas","Gladiador","Mercenário"],["Comandante","Cavaleiro","Veterano"],["Plebeu"],["Cultista","Necromante"],["Druida"],["Guarda","Escudeiro","Vigia"],["Mago do fogo"],["Mago do gelo"],["Mago do choque"],["Nobre","Mercador"],["Armadura animada","Guardião da justa"],["Coração da masmorra"],["Grimório voador"],["Espada voadora"],["Gárgula"],["Golem de ossos"],["Golem de carne"],["Homúnculo"],["Estátua viva de cristal"],["Estátua viva de ferro","Golem de Ferro"],["Estátua viva de pedra","Golem de Pedra","Colosso de Pedra"],["Necrophidius"],["Potead pequeno","Potead médio","Potead grande"],["Verme perfurador","Verme Púrpura"],["Espantalho"],["Achaierai"],["Almiraj"],["Amikuk"],["Anfíptero"],["Ankheg"],["Aurumvorax"],["Bugbear"],["Bulette"],["Carbúnculo"],["Rastejador de carcaças"],["Catóblepa"],["Pescador de cavernas"],["Quimera"],["Estrangulador"],["Cocatriz"],["Manto sombrio","Rumptifusel","Manto vivo"],["Dobar-Chú"],["Dragão jovem","Filhote de dragão","Dragão Ancião","Dragão Venerável"],["Drake"],["Ettercap","Vigzud"],["Caracol mangual","Carcolh"],["Gigante"],["Goblin"],["Gremlin"],["Grifo","Hipogrifo"],["Jarjacha"],["Harpia"],["Hipocampo"],["Hobgoblin"],["Hodag"],["Hidra"],["Kobold"],["Lindworm"],["Mantícora"],["Medusa"],["Mímico"],["Minotauro"],["Nymit"],["Ogro"],["Orc"],["Urso-coruja"],["Peryton"],["Perfurador"],["Pseudodragão"],["Fera da demanda"],["Larva da podridão"],["Monstro da ferrugem"],["Leão marinho"],["Skeljaskrimsli"],["Homem-serpente"],["Snallygaster"],["Stirge"],["Troglodita"],["Troll"],["Fera distorciva"],["Rato transmorfo"],["Lobisomem","Lobisomem atroz"],["Yeti"],["Brollachan"],["Brownie"],["Doppelgänger"],["Bruxa verde","Bruxa do bosque"],["Bruxa do mar"],["Sereia"],["Ninfa"],["Fada"],["Sátiro"],["Unicórnio"],["Fogo-fátuo"],["Agnar"],["Chort","Diabrete"],["Couatl"],["Ser das profundezas"],["Arraia demoníaca"],["Rasgador dimensional"],["Falsa hidra"],["Olho flutuante","Ogler"],["Bocas balbuciantes"],["Cão infernal","Espectro do cemitério"],["Pesadelo"],["Oni"],["Otyugh"],["Thoom"],["Thulhan"],["Árvore-víbora"],["Viskyd","Lodo ectoplásmico"],["Lobo em pele de cordeiro"],["Bolha de ar"],["Cipó assassino"],["Pudim negro"],["Efreeti"],["Elemental menor do ar","Perseguidor invisível","Vórtice","Elemental do Ar","Elemental Maior do Ar"],["Elemental menor da terra","Elemental da Terra","Elemental Maior da Terra"],["Elemental menor do fogo","Elemental do Fogo","Elemental Maior do Fogo"],["Elemental menor da água","Elemental da Água","Elemental Maior da Água"],["Morcego de fogo"],["Cubo gelatinoso"],["Gosma agarradora","Limo verde"],["Lodo cinza","Lodo de mercúrio"],["Hortênsio"],["Kelpie"],["Lodo de sangue"],["Geleia ocre"],["Monte cambaleante"],["Magmot"],["Ent"],["Triffid"],["Fungo violeta"],["Bolor amarelo"],["Banshee"],["Massa de carniça"],["Garra rastejante"],["Fantasma"],["Carniçal","Assombração","Zumbi","Zumbi afogado"],["Múmia"],["Sombra","Espectro"],["Esqueleto","Esqueleto gigante"],["Esqueleto de ossos em chamas"],["Vampiro"],["Zumbi explosivo"],["Fauce de Gelo","Fauce de Gelo Ancestral"],["Rato da Geada","Matriarca dos Ratos da Geada"],["Rói-Ossos","Rói-Ossos líder"],["Rimehorn"],["Parede Rastejante"],["Golem de Argila"],["Tartaruga-Dragão"],["Froghemoth"],["Roper"],["Serpente Marinha","Beisht Kione Dhoo"],["Tarrasque"],["Serpe"],["Anjo"],["Byakhee"],["Fênix"],["Demônio do Fosso"],["Esfinge","Esfinge Arconte"],["Demônio Stolas"],["Demônio Zotz"],["Cavaleiro da Morte"],["Lich"],["Lorde Múmia"],["Dragão Zumbi"],["Ceifador"]],"heroes":[["dwarf","Anão"],["frost-kindled","Boreal"],["centaur","Centauro"],["draken","Draconato"],["changeling","Dúplice"],["elf","Elfo"],["goblin","Goblin"],["golem","Golem"],["grimalkin","Grimalkin"],["harpy","Harpia"],["halfling","Hobbit"],["human","Humano"],["flame-kindled","Ifrite"],["fiend","Infernal"],["kobold","Kobold"],["lepus","Lepus"],["water-kindled","Ondino"],["orc","Orc"],["spark-kindled","Raijin"],["air-kindled","Silfo"],["acid-kindled","Slime"]]}
+const get=id=>document.getElementById(id)
+get('theme').onclick=()=>document.body.classList.toggle('light')
+const people=get('people')
+function choose(id){
+  people.value=id
+  get('examples').src=id+'.png'
+}
+data.heroes.forEach(([id,name],index)=>{
+  people.add(new Option(name,id))
+  const item=document.createElement('article')
+  const button=document.createElement('button')
+  for(const n of [index*2,index*2+1]){
+    const icon=document.createElement('i')
+    icon.style.backgroundPosition=-(n%6)*64+'px '+-Math.floor(n/6)*64+'px'
+    button.append(icon)
+  }
+  button.append(document.createElement('br'),name)
+  button.onclick=()=>{choose(id);location.hash='povos'}
+  item.append(button)
+  get('roster').append(item)
+})
+people.onchange=()=>choose(people.value)
+choose('human')
+get('view').onchange=()=>{get('open').href=get('capture').src=get('view').value+'.png'}
+get('view').onchange()
+const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+function filter(){
+  const q=fold(get('query').value.trim())
+  const cards=get('cards')
+  cards.replaceChildren()
+  let count=0
+  data.enemies.forEach((names,i)=>{
+    const matches=names.filter(name=>fold(name).includes(q))
+    if(!matches.length)return
+    count+=matches.length
+    const item=document.createElement('article')
+    const icon=document.createElement('i')
+    icon.style.backgroundPosition=(i%16)*100/15+'% '+Math.floor(i/16)*100/14+'%'
+    item.append(icon,names.join(' · '))
+    cards.append(item)
+  })
+  get('count').textContent=count+' perfis'
+}
+get('query').oninput=filter
+get('zoom').onclick=()=>get('cards').classList.toggle('large')
+filter()
+</script>
+</html>

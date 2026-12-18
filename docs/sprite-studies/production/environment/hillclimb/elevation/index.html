@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagabond · Height study</title>
+<style>
+*{box-sizing:border-box}body{background:#1d1925;color:#eee8dd;font:16px/1.45 system-ui;margin:auto;max-width:1800px;padding:1rem}
+h1{font:2rem Georgia;margin:.4rem 0} header{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;position:sticky;top:0;padding:.6rem 0;background:#1d1925}
+button,select{font:inherit;border:1px solid #968aa5;border-radius:6px;color:inherit;background:#322b41;padding:.5rem;min-height:44px}
+button[aria-pressed=true]{color:#1d1925;background:#f6cb82}figure{margin:.5rem 0 1.25rem}figcaption{color:#f6cb82}img{width:100%;display:block}
+main[data-single] a{display:block;overflow:hidden}main[data-single] img{width:200%;max-width:none}main[data-single="player"] img{margin-left:-100%}
+</style>
+<h1>Height and depth</h1>
+<p>Inspect the same Fia behind the middle terrace, on the steps and inside both stone cuts. The harpy flies above a shaft. Choose a view or open any frame at full size.</p>
+<header>
+<select id="scene" aria-label="Scene"><option value="heights">Terraces and pits</option><option value="trenches">Narrow cuts</option></select>
+<select id="side" aria-label="View"><option value="gm">GM</option><option value="player">Player</option><option value="">Both</option></select>
+<select id="scale" aria-label="Zoom"><option>100</option><option>65</option><option>50</option></select>%
+<button id="grid" aria-pressed="false">Grid</button>
+<select id="light" aria-label="Lighting"><option value="32">Daylight · compare all</option><option value="49">Dim · selected</option><option value="106">Dark · selected</option></select>
+</header><main></main>
+<script>
+const q=s=>document.querySelector(s),root=q('main')
+function render(){
+  const view=q('#side').value,seed=q('#light').value
+  if(view) root.dataset.single=view
+  else delete root.dataset.single
+  root.replaceChildren()
+  for(const [id,title] of [['selected','Selected · compressed high steps'],['a','A · earlier displacement'],['b','B · +50%'],['c','C · +100%']]){
+    if(seed!=='32'&&id!=='selected')continue
+    const fig=document.createElement('figure'), caption=document.createElement('figcaption'), a=document.createElement('a'), im=new Image()
+    caption.textContent=title
+    a.href=im.src=id+'/'+q('#scene').value+'-'+seed+'-'+q('#scale').value+'-'+(q('#grid').ariaPressed==='true'?'grid':'bare')+'.jpg'
+    im.alt=title+' at '+q('#scale').value+'%'
+    a.append(im);fig.append(caption,a);root.append(fig)
+  }
+}
+q('#grid').onclick=e=>{e.target.ariaPressed=e.target.ariaPressed==='true'?'false':'true';render()}
+document.onchange=render;render()
+</script></html>

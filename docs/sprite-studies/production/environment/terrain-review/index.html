@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa do Mestre · Comparar dioramas</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:1rem;background:#111923;color:#f6eee1;font:16px/1.45 system-ui;max-width:1390px}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
+h1{font:600 1.65rem Georgia;margin:.4rem auto .4rem 0}a{color:#f9ca84}select,button{padding:.65rem;background:#243244;color:inherit;border:1px solid #72859c;border-radius:.32rem;font:inherit}
+figure{margin:1rem auto;position:relative;max-width:100%;width:fit-content}img{display:block;max-width:100%}#before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+figure::after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:#ffcd7a;pointer-events:none}
+input{flex:1;accent-color:#f6c361;min-height:44px}footer{position:sticky;bottom:0;background:#111923;padding:.3rem}
+</style>
+<header><h1>Mesa do Mestre · Antes e depois</h1><a href="../depth/index.html">Relevo A–D</a><a href="README.md">Caderno de revisão</a></header>
+<nav><label>Comparar <select id="scene"></select></label><button id="prev">Anterior</button><button id="next">Próxima</button></nav>
+<figure id="frame" style="--cut:50%"><img id="after" alt="Diorama revisado"><img id="before" alt="Versão anterior"></figure>
+<footer><button id="old">Antes</button><input id="slide" type="range" min="0" max="100" value="50" aria-label="Divisão entre as capturas"><button id="fresh">Depois</button></footer>
+<script>
+const scenes={depth:'Terraços e fosso',snowStreet:'Rua nevada',crossing:'Ponte sobre o rio',iceCave:'Gruta de gelo',ruinedKeep:'Fortaleza',forest:'Bosque',tavern:'Taverna',sailingShip:'Veleiro',naturalChamber:'Caverna',seaCave:'Gruta marinha',oneShrine:'Santuário',frozenCoast:'Litoral', 'lighting/1':'Noite, penumbra e dia'}
+for(let i=1;i<=7;i++)scenes['contact/'+i]='Catálogo · '+i+'/7'
+for(let i=1;i<=6;i++)scenes['zoom/'+i]='Zoom e grade · '+i+'/6'
+const byId=id=>document.getElementById(id)
+const select=byId('scene'), slide=byId('slide')
+for(const [id,title] of Object.entries(scenes))select.add(new Option(title,id))
+function show(step=0){
+  select.selectedIndex=(select.selectedIndex+step+select.length)%select.length
+  const [name,n]=select.value.split('/')
+  for(const phase of ['before','after'])byId(phase).src=name+'-'+phase+(n?'-'+n:'')+'.jpg'
+}
+function reveal(value){slide.value=value;byId('frame').style.setProperty('--cut',value+'%')}
+select.onchange=()=>show()
+byId('prev').onclick=()=>show(-1)
+byId('next').onclick=()=>show(1)
+byId('old').onclick=()=>reveal(100)
+byId('fresh').onclick=()=>reveal(0)
+slide.oninput=()=>reveal(slide.value)
+show()
+</script>
+</html>

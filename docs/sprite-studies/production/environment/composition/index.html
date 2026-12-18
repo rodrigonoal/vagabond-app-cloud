@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagabond Codex · Composição dos ambientes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:2.5vw;max-width:2100px;background:#1a1921;color:#f4ead6;font:16px/1.45 system-ui,sans-serif}
+header,form{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+h1{font:500 clamp(24px,3vw,40px) Georgia,serif;margin:.3em 0}
+a,small,figcaption{color:#eac18a}
+form{justify-content:flex-start;background:#2e2933;padding:1em;margin:1em 0;border-radius:8px}
+label{display:flex;align-items:center;gap:.65em}
+select,button{background:#211e27;color:inherit;border:1px solid #918478;border-radius:4px;font:inherit;padding:.45em;cursor:pointer}
+input{width:1.25em;height:1.25em;accent-color:#e6bc7e}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+figure{margin:0}img{width:100%;height:auto;display:block;margin-top:.4em}
+figcaption,small{font-size:.85em;font-weight:650;letter-spacing:.1em;text-transform:uppercase}
+p{max-width:85ch}
+@media (max-width:880px){main{grid-template-columns:1fr}}
+</style>
+<header><div><small>Vagabond Codex · Mesa do mestre</small><h1>Composição dos ambientes</h1></div>
+<a href="../refinement/seed-32.png">Taverna de referência ↗</a></header>
+<form>
+<label>Ambiente<select id="scene">
+<option value="woodlandCamp">Acampamento</option><option value="iceCave">Caverna de gelo</option>
+<option value="sailingShip">Navio</option><option value="frozenDocks">Porto congelado</option><option value="snowStreet">Rua nevada</option>
+</select></label>
+<label>Semente<select id="seed"><option>32</option><option>7</option><option>19</option><option>49</option><option>81</option><option>106</option></select></label>
+<label><input id="cast" type="checkbox" checked>Personagens</label>
+<button type="button" id="next">Próxima semente →</button>
+</form>
+<main>
+<figure><figcaption>Original</figcaption><a id="original"><img alt="Ambiente original"></a></figure>
+<figure><figcaption>Revisão</figcaption><a id="refined"><img alt="Ambiente revisado"></a></figure>
+</main>
+<p id="notes"></p>
+<small>Vista de diorama · 1720 × 1180 · Ajustar e centralizar mapa</small>
+<p>Abra uma das imagens para examinar a captura na resolução original. A semente 106 inclui um dragão jovem de 2 × 2 casas.</p>
+<script>
+const field=id=>document.getElementById(id)
+const notes=[
+  'O terreno batido liga as entradas à fogueira. Os troncos e as provisões servem às barracas, e a mata fecha as laterais.',
+  'Duas câmaras se estreitam na passagem. A rocha em primeiro plano fica baixa para manter as miniaturas visíveis.',
+  'O casco e a amurada acompanham o convés. A prancha interrompe a amurada no ponto de embarque.',
+  'As passarelas ligam o cais de pedra aos píeres. A água se abre para o mar e o bote fica junto ao desembarque.',
+  'O calçamento marca o cruzamento entre as fachadas. O mercado ocupa a calçada junto às lojas.'
+]
+function update(){
+  const file=field('scene').value+'-'+field('seed').value+(field('cast').checked?'':'-empty')+'.png'
+  for(const id of ['original','refined']){
+    const a=field(id)
+    a.href=id+'/'+file
+    a.firstChild.src=a.href
+  }
+  field('notes').textContent=notes[field('scene').selectedIndex]
+}
+document.querySelector('form').onchange=update
+field('next').onclick=()=>{
+  const seed=field('seed')
+  seed.selectedIndex=(seed.selectedIndex+1)%seed.length
+  update()
+}
+update()
+</script>
+</html>

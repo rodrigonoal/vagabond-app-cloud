@@ -1,0 +1,12 @@
+# human-heads
+
+Image 1 · `docs/sprite-studies/production/source/human.png`
+
+Image 2 · `docs/sprite-studies/v2/assets/C-art.png`
+
+Image 3 · `docs/sprite-studies/production/illustrated/dwarf-guilds.png`
+
+Produce one transparent landscape production sprite atlas for a fantasy RPG. Exactly six different floating HEADS, three across, two rows, no other parts. NO body, neck, clothes, beards, props, symbols or grid. One separated head per equally sized cell, substantial clear padding all sides. Image 1 top two rows are our original ancestry heads to match, image 2 is our approved art direction. Match original small proportions and perspective precisely. Compact chibi fantasy sprites for the same tiny heroes. Highly economical design, thick midnight navy pixel outlines. Three flat values per material with chunky deliberate angled highlights. NO gradients, speckling, texture or effects. Facing LEFT in three-quarter view. Show one open small expressive ink eye with a very clear tiny emerald green iris and only a hint of far eye. Minimal dash for smile. No anime features, makeup, blush, eyelashes, or realistic features. Show open faces, sweep hair up and away from face instead of side bangs across eye. Use varied foreheads, hairlines and jaw silhouettes.
+Human adventurers. Image 3 BOTTOM ROW only illustrates the eye and mouth style to match. Keep the angular human chin and soft round ears from image 1 and a much smaller nose than any dwarf. Peach pink skin, rich chestnut hair with amber highlights and dark sienna shade.
+Row 1 all adult MEN. LEFT: warm, compact curly afro cropped at temples. A few broad scalloped masses of curls swept back. CENTER: confident adventurer with a short swept BACK crest of hair and close SHAVED sides, a clear forehead. RIGHT: completely BALD hero clean smooth scalp with no speckles or stubble, determined angular brow over the green eye, clean shaven.
+Row 2 all adult WOMEN. LEFT: lovely open middle part curly chin-length bob, open forehead and loose short ringlets framing cheeks, not round bubble volume. CENTER: broad plaited crown pulled back with low twin braided buns at sides, no bands, clean hairline and sweet cheerful eye. RIGHT: energetic high bound ponytail swept fully off the face, one short lock by ear, graceful simple hair shape flying out to right, gold band. Readable at 48 pixels. Maintain human face angles like image 1. Transparent background.

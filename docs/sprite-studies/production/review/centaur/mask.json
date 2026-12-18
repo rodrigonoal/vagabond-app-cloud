@@ -1,0 +1,234 @@
+[
+  [
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "sweep",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "tied",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "braids",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "crop",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "sweep",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "tied",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "braids",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "masculine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crop",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "sweep",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "tied",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "braids",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "honey",
+        "hair": "crop",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    }
+  ],
+  [
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "sweep",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "tied",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "braids",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    },
+    {
+      "ancestry": "centaur",
+      "gender": "feminine",
+      "appearance": {
+        "skin": "ebony",
+        "hair": "crop",
+        "dye": "pearl",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "coat",
+        "fabric": "rose"
+      }
+    }
+  ]
+]
