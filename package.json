@@ -32,10 +32,12 @@
     "review:surfaces": "node --import tsx scripts/review-surfaces.mjs",
     "release:status": "node scripts/release.mjs status",
     "release:preview": "node scripts/release.mjs preview",
+    "release:publish": "node scripts/release.mjs publish",
     "release:patch": "node scripts/release.mjs patch",
     "release:minor": "node scripts/release.mjs minor",
     "release:major": "node scripts/release.mjs major",
-    "release:rollback": "node scripts/release.mjs rollback"
+    "release:rollback": "node scripts/release.mjs rollback",
+    "hooks:install": "node scripts/install-hooks.mjs"
   },
   "dependencies": {
     "@vagabond/server": "1.0.0"

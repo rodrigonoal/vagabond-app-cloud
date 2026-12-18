@@ -6,12 +6,17 @@ Commands:
 
 ```sh
 npm run release:status
-npm run release:preview -- --dry-run
-npm run release:patch -- --dry-run
 npm run release:minor -- --dry-run
-npm run release:major -- --dry-run
+npm run release:minor
+npm run release:preview
+npm run release:publish
+npm run release:rollback -- --dry-run
 ```
 
-`release:preview` must run from a clean `develop` checkout. It runs lint, type checks, the quick regression suite, a production build and the character-header browser smoke test. It then fast-forwards and merges development into `qa`, removes agent instructions and source galleries from the release tree, rebuilds, and pushes the preview branch. Vercel skips `develop` and deploys `qa` as a preview.
+Release preparation (`patch`, `minor`, or `major`) runs from a clean `develop` checkout, updates the application version and changelog, and pushes the version commit. It recommends the level from Conventional Commit subjects; the developer chooses the command explicitly. Minor releases receive a class name from `release-names.json`. Major releases use `major-release-names.json`.
 
-Version commands show the proposed version and changes in dry-run mode. Production version bumping and rollback still require an explicit release operation; verify the QA deployment before promoting a release to `master`. Vercel automatically deploys the production branch. Publish a GitHub Release only after the production deployment is ready.
+`release:preview` also runs lint, type checks, the quick regression suite, a production build and the character-header browser smoke test. It merges development into `qa`, removes agent instructions and source galleries from the QA tree, rebuilds, and pushes the preview branch. Vercel skips `develop` and deploys `qa` as a preview.
+
+`release:publish` verifies the protected QA site shows the candidate version, fast-forwards `master` to QA, then verifies that the production site shows the same version. Only after the production alias passes does it push the immutable version tag and create the GitHub Release. It requires a GitHub credential with repository Contents write access (`GITHUB_TOKEN` or `GH_TOKEN`; a stored Git Credential Manager credential also works), Node 24, and the Chromium browser installed with `npx playwright install chromium`. Create a Vercel **Protection Bypass for Automation** secret for the project and store it outside Git as `VERCEL_AUTOMATION_BYPASS_SECRET` in `.env.release.local` or the process environment. Keep preview deployment protection enabled.
+
+Rollback points production at the previous immutable stable tag using an explicit `--force-with-lease`, then waits for the production alias to show that version. It does not delete release tags or GitHub Releases. Dry runs print the target and proposed changes without mutating refs or files.
