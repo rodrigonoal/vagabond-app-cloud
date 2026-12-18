@@ -10,7 +10,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
 import pg from 'pg'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { identityAccount, identityResponse, invitationDigest, makeIdentity } from '../../packages/server/src/identity'
+import { closeIdentityServices, identityAccount, identityResponse, invitationDigest, makeIdentity } from '../../packages/server/src/identity'
 import { handleRequest } from '../../packages/server/src/router'
 
 const database = new PGlite()
@@ -194,9 +194,8 @@ test('preserves the session across a temporary PostgreSQL connection loss', asyn
   await once(proxy, 'listening')
   const proxied = new URL(upstream)
   proxied.port = String((proxy.address() as AddressInfo).port)
-  const getAccount = () => handleRequest(new Request(origin + '/api/v1/account', { headers: { cookie } }), {
-    DATABASE_URL: proxied.toString(), BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: secret,
-  })
+  const environment = { DATABASE_URL: proxied.toString(), BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: secret }
+  const getAccount = () => handleRequest(new Request(origin + '/api/v1/account', { headers: { cookie } }), environment)
   try {
     expect(await (await getAccount()).json()).toMatchObject({ username })
     online = false
@@ -209,5 +208,6 @@ test('preserves the session across a temporary PostgreSQL connection loss', asyn
   } finally {
     for (const socket of sockets) socket.destroy()
     await new Promise<void>((resolve) => proxy.close(() => resolve()))
+    await closeIdentityServices(environment)
   }
 }, 30_000)

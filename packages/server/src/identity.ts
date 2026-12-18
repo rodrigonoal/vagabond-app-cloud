@@ -120,6 +120,16 @@ export function identityServices(environment: IdentityEnvironment) {
   return { ...service, settings }
 }
 
+export async function closeIdentityServices(environment: IdentityEnvironment) {
+  const settings = identitySettings(environment)
+  if (!settings) return
+  const key = JSON.stringify(settings)
+  const service = instances.get(key)
+  if (!service) return
+  instances.delete(key)
+  await service.pool.end()
+}
+
 const writes = new Set(['sign-in/username', 'sign-out', 'register', 'change-password', 'reset-password', 'revoke-other-sessions'])
 const passwordFields = ['currentPassword', 'newPassword']
 
