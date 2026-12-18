@@ -1,3 +1,5 @@
+import { publicDiscoveries } from './gm-discovery-state'
+import type { GmPublicDiscovery } from './gm-discovery-state'
 import { statusRules } from '@vagabond/rulebook/status'
 import { defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
 import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
@@ -44,6 +46,7 @@ export type GmPublicScene = {
   grid: { columns: number; rows: number; hex: boolean; visible: boolean; color?: string; opacity?: number }
   background?: { src: string; x: number; y: number; width: number; height: number; scale: number }
   tokens: PublicToken[]
+  discoveries?: GmPublicDiscovery[]
   overlays: PublicOverlay[]
   previewArea?: GmAreaGeometry
   actionArea?: GmPoint[]
@@ -119,6 +122,7 @@ export function projectGmScene({ encounter, heroes, clocks = [], camera, actionA
     ...(settings.background && underlay && { background: { src: underlay.src, x: underlay.x, y: underlay.y,
       width: underlay.width, height: underlay.height, scale: underlay.scale } }),
     tokens,
+    ...(!hex && publicDiscoveries(encounter)),
     overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true ? [{
       ...publicAreaGeometry(overlay), id: overlay.id, color: overlay.color, opacity: overlay.opacity,
     }] : []) : [],
@@ -180,6 +184,9 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
     && Array.isArray(value.scene.tokens) && value.scene.tokens.every((token) => record(token) &&
       (token.terrain === undefined || token.kind === 'object' && gmTerrainTypes.some((type) => type === token.terrain)) &&
       (token.mapRole === undefined || token.kind === 'object' && gmMapRoles.some((role) => role === token.mapRole)))
+    && (value.scene.discoveries === undefined || Array.isArray(value.scene.discoveries) && value.scene.discoveries.every(d =>
+      record(d) && point(d) && nonNegativeInteger(d.width) && nonNegativeInteger(d.height) && typeof d.title === 'string'
+      && (d.kind === 'item' || d.kind === 'treasure' || d.kind === 'trap')))
     && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
     && (value.scene.previewArea === undefined || areaGeometry(value.scene.previewArea))
     && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))

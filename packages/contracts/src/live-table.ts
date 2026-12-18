@@ -57,6 +57,7 @@ export type LiveScene = LiveRoom & {
   grid: GmPublicScene['grid']
   background?: GmPublicScene['background']
   tokens: LivePawn[]
+  discoveries?: GmPublicScene['discoveries']
   overlays: GmPublicScene['overlays']
 }
 

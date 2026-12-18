@@ -1,3 +1,5 @@
+import { DiscoveryInspector, DiscoveryPins, TrapAlerts } from './GmDiscoveries'
+import { fitsDiscovery, triggerDiscoveries } from '@vagabond/domain/gm-discovery-state'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent, Ref } from 'react'
@@ -153,6 +155,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [cursor, setCursor] = useState<Square>({ x: 0, y: 0 })
   const [areaEditor, setAreaEditor] = useState<GmOverlay>()
   const [movingArea, setMovingArea] = useState<number>()
+  const [showFinds, setShowFinds] = useState(previewOnly)
   const [inspectMode, setInspectMode] = useState(false)
   const { inspection, setInspection } = useGmMapInspection()
   const [lastParticipant, setLastParticipant] = useState<number>()
@@ -278,14 +281,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     }
     const next = new Map(positions.map((position) => [position.id, position]))
     edit((current) => {
+      let committed = current
       const updated = current.tokens.map((token) => {
         const point = next.get(token.id)
         if (!point) return token
-        if (current.tacticalOff) return gmHasDirection(token, point) ? { ...token, x: point.x, y: point.y } : token
         const path = via.map((stop) => gmTranslatePoint(token, from, stop, false)).filter((stop) => gmMarkerFits(current, { ...token, ...stop }))
+        committed = triggerDiscoveries(committed, token, path, point)
+        if (current.tacticalOff) return gmHasDirection(token, point) ? { ...token, x: point.x, y: point.y } : token
         return gmRecordManualMove(current, token, point, heroes, path)
       })
-      return updated.some((token, index) => token !== current.tokens[index]) ? { ...current, tokens: updated } : current
+      return updated.some((token, index) => token !== current.tokens[index]) ? { ...committed, tokens: updated } : committed
     }, true, t('Movimento no mapa', 'Map move'))
     setMessage('')
   }
@@ -431,6 +436,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const form = new FormData(event.currentTarget)
     const columns = Number(form.get('columns'))
     const rows = Number(form.get('rows'))
+    if (encounter.discoveries?.some(d=>!fitsDiscovery(d,{columns,rows}))) {
+      setMessage(t('Há descobertas fora da nova grade.', 'The new grid would exclude discoveries.'))
+      return
+    }
     const hexKm = gridMode === 'hex' ? Number(form.get('hexKm')) : settings.hexKm
     if (gridMode === 'square' && encounter.tokens.some((token) => {
       const shape = gmCreatureFootprint(gmHeroForm(encounter, token.heroId))
@@ -855,6 +864,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           <button type="button" className="gm-button" aria-label={label.pan} aria-pressed={tool === 'pan'}
             onClick={() => changeTool(tool === 'pan' ? 'move' : 'pan')}><Hand size={16} aria-hidden="true" /></button>
         </HelperText>}
+        {!hex && (sizedParticipants || previewOnly) && <button className="gm-button" type="button" aria-pressed={showFinds}
+          onClick={()=>setShowFinds(!showFinds)}>{t('Descobertas','Discoveries')}</button>}
         {(previewOnly || sizedParticipants) && cameraControls}
         {!previewOnly && compact && <button type="button" className="gm-button gm-map-tools-toggle" ref={mapToolsToggle}
           aria-label={t('Ferramentas do mapa', 'Map tools')} aria-expanded={mapToolsOpen} aria-controls="gm-map-tool-panel"
@@ -939,6 +950,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       : t('Marque o quadrado onde ficará o glifo.', 'Choose the square where the glyph will sit.')}</p>
     {targeting && <button className="gm-button gm-target-cancel" type="button" onClick={() => onSelect(undefined)}>
       {t('Cancelar seleção de alvo', 'Cancel targeting')}</button>}
+    {!previewOnly && <TrapAlerts board={encounter} edit={edit} label={semanticLabel}
+      inspect={d=>{changeTool('move');setInspectMode(true);setInspection({point:{x:d.x,y:d.y}})}}/>}
     <div className="gm-map-scroll" ref={viewport} data-pan={tool === 'pan' && !targeting} data-targeting={targeting || undefined} role="region"
       aria-label={hex ? t('Grade de Jornada', 'Travel grid') : t('Grade de combate', 'Combat grid')} tabIndex={0}
       onScroll={reportCamera} onKeyDown={(event) => { if (tool === 'pan' && event.target === event.currentTarget) panByKey(event) }}
@@ -988,6 +1001,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
+        {!hex && showFinds && <DiscoveryPins list={encounter.discoveries}/>}
         {encounter.underlay && <GmMapImage image={encounter.underlay} />}
         {inspection && (() => {
           const point = inspected ?? inspection.point
@@ -1166,6 +1180,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       }} />
     </div>
     {inspection && <GmMapInspector tokens={encounter.tokens} inspection={inspection} hex={hex} areas={areas} onChange={setInspection}
+      discovery={!hex && (sizedParticipants || previewOnly) && <DiscoveryInspector key={[inspection.point.x,inspection.point.y,inspection.id].join('/')}
+        board={encounter} point={inspection.point} host={typeof inspection.id==='number'?markerById.get(inspection.id):undefined}
+        preview={previewOnly} edit={edit}/>}
+
       onClose={() => { setInspectMode(false); setInspection(undefined) }} getLabel={semanticLabel}
       rules={movement} reference={reference && tokenName(reference)} referenceModes={movement?.modes}
       onMode={reference && ((mode) => {

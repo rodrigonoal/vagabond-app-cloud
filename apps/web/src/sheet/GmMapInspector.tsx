@@ -87,11 +87,12 @@ export const GmMapLegend = memo(function GmMapLegend({ tokens, geometry, publicV
 })
 
 export function GmMapInspector<T extends GmMapItem>({ tokens, inspection, hex = false, onChange, onClose, rules, reference,
-  referenceModes, onMode, getLabel, onEdit, onRemove, onLock, locked, onParticipant, areas, publicView = false }: {
+  discovery, referenceModes, onMode, getLabel, onEdit, onRemove, onLock, locked, onParticipant, areas, publicView = false }: {
   tokens: readonly T[]; inspection: GmMapInspection; hex?: boolean; onChange: (selection: GmMapInspection) => void; onClose: () => void
   rules?: GmMapInspectorRules; reference?: string; referenceModes?: GmMapInspectorRules['movementMode'][]
   onMode?: (mode: GmMapInspectorRules['movementMode']) => void; getLabel?: (item: T) => string
   onEdit?: (item: T) => void; onRemove?: (item: T) => void; onLock?: (item: T) => void; locked?: (item: T) => boolean
+  discovery?: React.ReactNode
   onParticipant?: (item: T) => void; publicView?: boolean; areas?: readonly InspectionArea[]
 }) {
   const t = useT()
@@ -164,6 +165,7 @@ export function GmMapInspector<T extends GmMapItem>({ tokens, inspection, hex = 
       {['wall', 'barrier', 'obstacle', 'difficult', 'magical', 'water', 'climb'].includes(type) &&
         <small>{t('Regras · Velocidade, terreno e ocupação (Alpha 5)', 'Rules · Speed, terrain and spaces (Alpha 5)')}</small>}
     </div>
+    {discovery}
     {item && (onEdit || onRemove || onLock || onParticipant && type === 'creature') && <div className="gm-map-inspector-actions">
       {onEdit && <button className="gm-button" type="button" onClick={() => onEdit(item)}>{t('Editar elemento', 'Edit element')}</button>}
       {onRemove && <button className="gm-button" type="button" onClick={() => { onRemove(item); onChange({ point }) }}>{t('Retirar elemento', 'Remove element')}</button>}

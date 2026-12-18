@@ -1,3 +1,4 @@
+import { publicDiscoveries, triggerDiscoveries } from '@vagabond/domain/gm-discovery-state'
 
 import { createHash } from 'node:crypto'
 import { apiPrefix } from '@vagabond/contracts/api'
@@ -159,6 +160,7 @@ function scene(room: Room, account: string): LiveScene {
     ...summary(room), boardVersion: room.boardVersion,
     grid: { columns, rows, hex: false, visible: gridStyle?.visible !== false, color: gridStyle?.color, opacity: gridStyle?.opacity },
     ...(src && underlay && { background: { src, x: underlay.x, y: underlay.y, width: underlay.width, height: underlay.height, scale: underlay.scale } }),
+    ...publicDiscoveries(room.state),
     overlays: liveAreas(room).map((area) => ({ ...publicAreaGeometry(area), id: area.id, color: area.color, opacity: area.opacity })),
     tokens: room.publication.flatMap((pin) => {
       const pawn = byId.get(pin.identity[0])
@@ -314,7 +316,9 @@ function applyPawnAction(room: Room, token: GmToken, action: PawnAction) {
     next = { ...pawn, movement: gmResetMovement(pawn) }
   }
   const budget = publicMovement(pawnRules(room, next, hero, creature))
-  return { x: next.x, y: next.y, record: next.movement, mode: next.movementMode, budget,
+  const committed = action.type === 'move' ? triggerDiscoveries(room.state, token, [], next) : room.state
+  return { ...(committed !== room.state && { discoveries: committed.discoveries }),
+    x: next.x, y: next.y, record: next.movement, mode: next.movementMode, budget,
     moveVersion: moveVersion(terrainVersion(publicTerrain(room)), budget) }
 }
 

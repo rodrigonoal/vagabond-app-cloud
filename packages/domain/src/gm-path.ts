@@ -70,7 +70,7 @@ export function gmFormatMovementGrid(feet: number, english: boolean) {
   return gmFormatMovement(feet, english) + ' · ' + (english ? en : pt).format(cells) + ' ' + label
 }
 
-function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from) {
+function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectCell = () => ({}), footprint: Footprint = from, visit?: (point:GmPoint)=>void) {
   if (!Number.isSafeInteger(from.x) || !Number.isSafeInteger(from.y) ||
       !Number.isSafeInteger(to.x) || !Number.isSafeInteger(to.y)) {
     throw new RangeError('Movement requires integer grid anchors.')
@@ -93,6 +93,7 @@ function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectC
     if (advanceX) { x += Math.sign(dx); nextX += 1 / width }
     if (advanceY) { y += Math.sign(dy); nextY += 1 / height }
     if (inspect({ x, y }).blocked) return { distance, cost: Infinity }
+    visit?.({x,y})
   }
   let difficultSpans = 0
   for (let span = 1; span <= spans; span++) {
@@ -102,12 +103,12 @@ function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectC
   return { distance, cost: difficultSpans ? distance * (1 + difficultSpans / spans) : distance }
 }
 
-export function gmTraceMovement(from: GmPoint & Footprint, through: readonly GmPoint[], to: GmPoint, inspect?: InspectCell) {
+export function gmTraceMovement(from: GmPoint & Footprint, through: readonly GmPoint[], to: GmPoint, inspect?: InspectCell, visit?: (point:GmPoint)=>void) {
   let cost = 0
   let distance = 0
   let point = from
   for (const next of [...through, to]) {
-    const leg = gmMovementLeg(point, next, inspect, from)
+    const leg = gmMovementLeg(point, next, inspect, from, visit)
     cost += leg.cost
     distance += leg.distance
     point = next

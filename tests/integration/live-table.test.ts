@@ -66,6 +66,10 @@ test('projects, moves and preserves the canonical encounter across authorization
   })).status).toBe(401)
   const privateBefore = await desk()
   const privateAfter = structuredClone(privateBefore.desk)
+  privateAfter.encounters[0].state.discoveries = [
+    { id:1, x:3, y:6, width:1, height:1, kind:'trap', rule:1, title:'GM_SECRET: trap', state:'hidden' },
+    { id:2, x:4, y:1, width:1, height:1, kind:'treasure', title:'Offering', notes:'GM_SECRET: reward', state:'hidden' },
+  ]
   privateAfter.encounters[0].state.notes = 'GM_SECRET: nota revisada'
   expect((await call('gm', path, 'PATCH', {
     revision: privateBefore.campaign.revision, desk: diffCloudDesk(privateBefore.desk, privateAfter),
@@ -86,6 +90,8 @@ test('projects, moves and preserves the canonical encounter across authorization
   expect((await move({ ...valid, pawn: bruma.id, pawnVersion: bruma.control!, x: 11, y: 8 })).status).toBe(422)
 
   const before = await desk()
+  expect(before.desk.encounters[0].state.discoveries?.[0].state).toBe('hidden')
+  expect(await sceneFor('player')).not.toHaveProperty('discoveries')
   const gmChange = structuredClone(before.desk)
   gmChange.head.heroes[0].color = 'purple'
   gmChange.encounters[0].state.tokens[0].color = 'purple'
@@ -106,11 +112,17 @@ test('projects, moves and preserves the canonical encounter across authorization
   expect((await call('gm', path, 'PATCH', { revision: before.campaign.revision, desk: diffCloudDesk(before.desk, gmChange) })).status).toBe(409)
 
   const after = await desk()
+  expect(JSON.stringify(ack)).not.toMatch(/discoveries|GM_SECRET|Offering/)
+  expect(after.desk.encounters[0].state.discoveries?.[0]).toMatchObject({state:'triggered', pending:true, triggeredBy:1})
+  expect(await sceneFor('player')).not.toHaveProperty('discoveries')
   const rebased = rebaseGmLivePawns(before.desk, gmChange, after.desk)!
+  expect(rebased.desk.encounters[0].state.discoveries).toEqual(after.desk.encounters[0].state.discoveries)
+  rebased.desk.encounters[0].state.discoveries![1].revealed = true
   expect(rebased.pawnsChanged).toBe(true)
   expect((await call('gm', path, 'PATCH', {
     revision: after.campaign.revision, desk: diffCloudDesk(after.desk, rebased.desk),
   })).status).toBe(200)
+  expect((await sceneFor('player')).discoveries).toEqual([{ x:4, y:1, width:1, height:1, kind:'treasure', title:'Offering' }])
   expect((await sceneFor('player')).tokens[0]).toMatchObject({ color: 'purple', x: winner.data.x })
   const then = await desk()
   expect(then.desk.encounters[0].state.tokens[0]).toMatchObject({ movement: { enabled: true, displacement: 'reposition',

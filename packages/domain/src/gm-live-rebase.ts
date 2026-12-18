@@ -42,12 +42,25 @@ export function rebaseGmLivePawns(
       comparable.push({ ...token, ...position(was), movement: was.movement, movementMode: was.movementMode })
       if (!samePosition(was, token) || !equal(was.movement, token.movement) || was.movementMode !== token.movementMode) movements.set(token.id, token)
     }
-    if (!equal(prior, { ...entry.state, tokens: comparable })) return
+    // Only the trigger transition caused by accepted player movement can
+    // accompany a pawn rebase. Concurrent edits to a discovery need review.
+    const triggered = !equal(prior.discoveries, entry.state.discoveries)
+    if (triggered) {
+      const expected = prior.discoveries?.map((d,i) => {
+        const next = entry.state.discoveries?.[i]
+        return d.kind === 'trap' && (d.state === 'hidden' || d.state === 'found') &&
+          next?.triggeredBy && movements.has(next.triggeredBy)
+          ? { ...d, state:'triggered', pending:true, triggeredBy:next.triggeredBy } : d
+      })
+      if (!equal(expected,entry.state.discoveries)) return
+    }
+    if (!equal(prior, { ...entry.state, tokens: comparable, discoveries:prior.discoveries })) return
     if (!movements.size) continue
 
     pawnsChanged = true
     const candidate = proposed.get(id)
     if (!candidate) continue
+    if (triggered && !equal(candidate.state.discoveries,prior.discoveries)) return
     const tokens = []
     for (const token of candidate.state.tokens) {
       const moved = movements.get(token.id)
@@ -67,7 +80,7 @@ export function rebaseGmLivePawns(
       if (!gmMarkerFits(candidate.state, next)) return
       tokens.push(next)
     }
-    proposed.set(id, { ...candidate, state: { ...candidate.state, tokens } })
+    proposed.set(id, { ...candidate, state: { ...candidate.state, tokens, ...(triggered && { discoveries: entry.state.discoveries }) } })
   }
   return { desk: { ...local, encounters: [...proposed.values()] }, pawnsChanged }
 }

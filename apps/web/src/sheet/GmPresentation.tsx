@@ -1,3 +1,4 @@
+import { DiscoveryPins, PublicFinds } from './GmDiscoveries'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Focus, Maximize, Minus, MonitorUp, Plus, Search, Settings2 } from 'lucide-react'
@@ -592,6 +593,7 @@ export function PublicMap({ scene, zoom, centerRequest, interaction, initialCame
         {visible && <div className="gm-public-grid" data-hex={hex} style={{ color, opacity }} aria-hidden="true">
           {hex && <GmHexLines columns={columns} rows={rows} />}
         </div>}
+        <DiscoveryPins list={scene.discoveries}/>
         {scene.overlays.map((overlay) => <GmMapArea key={overlay.id} area={overlay}
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
         {interaction?.range && <GmMovementRange cells={interaction.range} />}
@@ -682,6 +684,7 @@ export function PublicMap({ scene, zoom, centerRequest, interaction, initialCame
       setInspection({ point, id: token?.id })
     }} />
     {inspection && <GmMapInspector tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
+      discovery={<PublicFinds list={scene.discoveries} point={inspection.point}/>}
       onClose={() => { setInspectMode(false); setInspection(undefined) }} publicView
       rules={interaction?.inspectionRules} reference={interaction?.inspectionReference} />}
   </div></>

@@ -1,3 +1,5 @@
+import { discoveryLimit, syncDiscoveryHosts, validDiscovery } from './gm-discovery-state'
+import type { GmDiscovery } from './gm-discovery-state'
 import { statusRules } from '@vagabond/rulebook/status'
 import { sessionCriteria } from '@vagabond/rulebook/session-xp'
 import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
@@ -158,6 +160,7 @@ export type GmEncounterState = {
   grid?: GmGrid
   gridStyle?: GmGridStyle
   overlays?: GmOverlay[]
+  discoveries?: GmDiscovery[]
   acted?: { heroIds: number[]; enemyIds: number[] }
   clocks?: GmClock[]
   counters?: GmCounter[]
@@ -226,7 +229,7 @@ export function patchGmEncounter(table: GmTable, sessionId: number, encounterId:
   return patchGmSession(table, sessionId, (session) => {
     const encounter = session.encounters.find(({ id }) => id === encounterId)
     if (!encounter) return session
-    const next = apply(encounter)
+    const next = syncDiscoveryHosts(apply(encounter))
     return next === encounter ? session : { ...session, encounters: session.encounters.map((item) => item === encounter ? next : item) }
   })
 }
@@ -467,6 +470,7 @@ function encounterState(value: unknown): value is GmEncounterState {
     !optional(value.underlay, underlay) || !optional(value.grid, grid) || !optional(value.gridStyle, gridStyle) ||
     !optional(value.counters, counters) || !optional(value.clocks, (items) => rows(items, gmLimits.clocks, clock))) return false
   const { columns, rows: height, enemies, tokens, time } = value
+  if (!optional(value.discoveries, (items) => rows(items, discoveryLimit, (item): item is GmDiscovery => validDiscovery(item, columns, height)))) return false
   if (!optional(value.overlays, (items) => rows(items, gmLimits.overlays, (item): item is GmOverlay => overlay(item, columns, height)))) return false
   const links = tokens.flatMap(({ enemyId }) => enemyId === undefined ? [] : [enemyId])
   const heroLinks = tokens.flatMap(({ heroId }) => heroId === undefined ? [] : [heroId])
