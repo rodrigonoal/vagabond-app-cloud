@@ -2,6 +2,10 @@ import type { PublicToken } from '@vagabond/domain/gm-presentation'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 
 export type Appearance = {
+  carry?: 'front' | 'grapple'
+  attachment?: PublicToken['attachment']
+  rage?: boolean
+  airborne?: boolean
   health?: number | null
   sprite?: PublicToken['sprite']
   remains?: PublicToken['remains']
@@ -9,7 +13,8 @@ export type Appearance = {
   facing?: GmFacing
 }
 
-export type ActorBox = { x: number; y: number; width: number; height: number }
+type Bounds = { x: number; y: number; width: number; height: number }
+export type ActorBox = Bounds & { ink?: Bounds; grip?: { x: number; y: number; parent: number; held: boolean } }
 export const actorBounds = new WeakMap<HTMLElement, Map<number, ActorBox>>()
 import type { useSceneArt } from '../sheet/GmSceneArt'
 import type { useIllumination } from '../sheet/GmLighting'

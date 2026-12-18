@@ -62,6 +62,15 @@ export function damageDicePool(roll: DamageRoll): QuickDieConfig[] {
     ...(from !== undefined && { explosion: { from: Math.max(1, Math.min(from, face)), to: face } }) }]
 }
 
+/** Vehement Magic triggers on exactly 1, unlike a weapon's inclusive explosion range. */
+export function spellDamageDicePool({ sides, count, bonus, bonusPerDie, explodesOnOne }: {
+  sides: number; count?: number; bonus?: number; bonusPerDie?: number; explodesOnOne?: boolean
+}): QuickDieConfig[] {
+  const pool = damageDicePool({ base: sides, die: true, count, bonus, bonusPerDie })
+  if (explodesOnOne && pool[0]?.count) pool[0].explosion = { from: 1, to: 1 }
+  return pool
+}
+
 export function structuredAttackPool(roll: DamageRoll, { favor = false, extra = [], check = true }: {
   favor?: boolean; extra?: readonly DamageRoll[]; check?: boolean
 } = {}): QuickDieConfig[] {

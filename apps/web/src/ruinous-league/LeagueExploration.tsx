@@ -1,6 +1,6 @@
+import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import { leagueDoorCanReach } from './doors'
-import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import { Trash2 } from 'lucide-react'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
@@ -270,7 +270,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
                 {t('Os participantes têm água para beber.', 'The participants have water to drink.')}</label>
             </> : <p>{t('Nenhum herói pode fazer uma Pausa agora. A Pausa exige uma ração na carga e está disponível uma vez por Jornada.',
               'No Hero can take a Breather now. It requires a carried ration and is available once per Shift.')}</p>}
-            {writeIssue && <Alert severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Alert>}
+            {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
           </PlayDialog>}
           {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={object.id} merchant={merchant} name={object.name}
             party={party} active={active.id} submit={submit} />}
@@ -331,7 +331,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
         </>}
       </div>
     </div>
-    {writeIssue && <Alert severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Alert>}
+    {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
     <Button className="league-delete" onClick={deleteSave} startIcon={<Trash2 size={16} aria-hidden="true" />}>
       {t('Excluir partida local', 'Delete local save')}</Button>
   </section>

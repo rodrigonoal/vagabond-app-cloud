@@ -1,7 +1,7 @@
+import { Toast } from '../sheet/Toast'
 import { routePath } from '../navigation'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import Button from '@mui/material/Button'
-import Alert from '@mui/material/Alert'
 import { ClipboardPlus, Trash2 } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { availableCatalogCrafts } from '@vagabond/domain/crafting'
@@ -118,9 +118,9 @@ export function RuinousLeague({ draft, title, offline }: {
   const heroEligibility = t('Use uma ficha completa de nível 1 a 4.', 'Use a completed Level 1–4 character sheet.')
   return <main className="library-page ruinous-league" id="liga-ruinosa" tabIndex={-1}>
     <h1>{title}</h1>
-    {offline && <p className="quiet" role="status">{offline === 'ready' ? t('Disponível offline.', 'Available offline.')
+    {offline && <Toast severity={offline === 'ready' ? 'success' : 'info'}>{offline === 'ready' ? t('Disponível offline.', 'Available offline.')
       : offline === 'pending' ? t('Preparando acesso offline…', 'Preparing offline access…')
-        : t('O acesso offline está indisponível neste navegador.', 'Offline access is unavailable in this browser.')}</p>}
+        : t('O acesso offline está indisponível neste navegador.', 'Offline access is unavailable in this browser.')}</Toast>}
     {conclusion && <section className="league-town" aria-labelledby="league-conclusion-heading">
       <h2 id="league-conclusion-heading">{t('Aventura concluída', 'Adventure complete')}</h2>
       <p>{t(`As ruínas se estabilizaram no dia ${completionDay}.`, `The ruins stabilized on day ${completionDay}.`)}</p>
@@ -143,7 +143,7 @@ export function RuinousLeague({ draft, title, offline }: {
           const settled = next && party.battle && settleExplorationBattle(next, party.battle)
           if (settled) commit(settled)
         }} />
-      {writeIssue && <Alert severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Alert>}
+      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
       <Button className="league-delete" onClick={() => setConfirmDelete(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
         {t('Excluir partida local', 'Delete local save')}
       </Button>
@@ -156,7 +156,7 @@ export function RuinousLeague({ draft, title, offline }: {
         const restored = returnFromCollapse(party)
         if (restored) commit(restored)
       }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
-      {writeIssue && <Alert severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Alert>}
+      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
     </section>}
     {inside && !inside.collapse && party && !party.battle && <Suspense fallback={<p role="status">{t('Carregando o mapa…', 'Loading the map…')}</p>}>
       <LeagueExploration key={inside.current} exploration={inside} party={party}
@@ -192,11 +192,11 @@ export function RuinousLeague({ draft, title, offline }: {
       <h2 id="league-party-heading">{atTown ? t('Preparar o grupo', 'Prepare the party') : t('Grupo', 'Party')}</h2>
       {atTown && <p>{t('Prepare um herói ou um grupo de nível 1 a 4. A Liga salva suas próprias cópias neste navegador.',
         'Prepare one Hero or a party at Levels 1–4. The League saves its own copies in this browser.')}</p>}
-      {saved.error === 'invalid' && <Alert severity="error">{t('A partida local está ilegível ou é de outra versão.',
-        'The local save is unreadable or uses a different version.')}</Alert>}
-      {saved.error === 'storage' && <Alert severity="error">{t('O armazenamento local está indisponível.', 'Local storage is unavailable.')}</Alert>}
-      {writeIssue && <Alert severity="error">{t('A alteração não foi salva. Confira o armazenamento e tente novamente.',
-        'The change was not saved. Check local storage and try again.')}</Alert>}
+      {saved.error === 'invalid' && <Toast severity="error">{t('A partida local está ilegível ou é de outra versão.',
+        'The local save is unreadable or uses a different version.')}</Toast>}
+      {saved.error === 'storage' && <Toast severity="error">{t('O armazenamento local está indisponível.', 'Local storage is unavailable.')}</Toast>}
+      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva. Confira o armazenamento e tente novamente.',
+        'The change was not saved. Check local storage and try again.')}</Toast>}
       {heroes?.length === 0 && <p className="quiet">{t('O grupo está vazio.', 'The party is empty.')}</p>}
       {party && !!heroes?.length && <ul className="league-party" aria-label={t('Heróis do grupo', 'Party Heroes')}>
         {heroes.map((hero) => {
@@ -275,9 +275,9 @@ export function RuinousLeague({ draft, title, offline }: {
         setAdvancingId(undefined)
       }} />}
     {equippedHero && <PlayDialog title={t('Equipamento do herói', 'Hero equipment')} open onClose={() => setEquipmentId(undefined)} wide>
-      {equipmentIssue && <Alert severity="error">{t('A troca deixou o equipamento ou a carga inválidos.',
-        'The change would leave the equipment or load invalid.')}</Alert>}
-      {writeIssue && <Alert severity="error">{t('A troca não foi salva.', 'The change was not saved.')}</Alert>}
+      {equipmentIssue && <Toast severity="error" onDismiss={() => setEquipmentIssue(false)}>{t('A troca deixou o equipamento ou a carga inválidos.',
+        'The change would leave the equipment or load invalid.')}</Toast>}
+      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A troca não foi salva.', 'The change was not saved.')}</Toast>}
       <InventoryItemGroups gear={equippedHero.sheet.gear} hideEmpty>{(line) => <InventoryItemRow key={line.key}
         state={equippedHero.choices} sheet={equippedHero.sheet} change={(patch) => {
           setEquipmentIssue(!reviseHero(equippedHero.id, patch))
@@ -291,7 +291,7 @@ export function RuinousLeague({ draft, title, offline }: {
       <Button variant="contained" onClick={() => { if (commit()) setConfirmDelete(false) }}>{t('Excluir partida', 'Delete save')}</Button>
     </>}>
       <p>{t('Isso exclui o grupo salvo na Liga neste navegador.', 'This deletes the party saved in the League in this browser.')}</p>
-      {writeIssue && <Alert severity="error">{t('Não foi possível excluir a partida.', 'The save could not be deleted.')}</Alert>}
+      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('Não foi possível excluir a partida.', 'The save could not be deleted.')}</Toast>}
     </PlayDialog>
   </main>
 }

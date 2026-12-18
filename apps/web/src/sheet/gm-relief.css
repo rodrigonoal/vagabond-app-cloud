@@ -245,10 +245,33 @@
 }
 .gm-relief-access {
   position: absolute;
-  display: block;
+  display: flex;
+  flex-direction: column;
   z-index: 3;
   background: center/100% 100% no-repeat;
-  filter: drop-shadow(0 2px 1px #17112598);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 calc(var(--gm-cell) * .04) 1px #17112598);
+}
+.gm-relief-access > b {
+  display: block;
+  flex: 1;
+  background-size: 100% 500%;
+  background-repeat: no-repeat;
+}
+/* Keep the illustrated end grain above the water and the posts below
+   the deck, with their own contact shadow. The wet footprint stays intact. */
+.gm-grid[data-diorama] :is(button.gm-marker, .gm-public-marker)[data-prop='wharf'] > .gm-edge-face {
+  top: -30%;
+  height: 141%;
+  filter: drop-shadow(0 calc(var(--gm-cell) * .06) calc(var(--gm-cell) * .03) #0c193ac2);
+}
+.gm-grid[data-diorama] .gm-material-edges img[src$='/wharf.png'] {
+  transform: scaleY(1.25);
+  transform-origin: center bottom;
+  filter: drop-shadow(0 calc(var(--gm-cell) * .05) 1px #0e193a96);
+}
+.gm-relief-access[data-rear] {
+  filter: brightness(.78) drop-shadow(0 1px 1px #171125ac);
 }
 .gm-cutaway {
   position: absolute;
@@ -280,13 +303,17 @@
     0 0 0 1px #351d29;
 }
 .gm-relief-access[data-path] {
-  clip-path: polygon(12% 0, 86% 0, 92% 20%, 87% 35%, 97% 48%, 93% 73%, 100% 100%, 0 100%, 8% 67%, 4% 38%, 15% 23%);
-  mask-image: linear-gradient(transparent, black 17% 81%, transparent), linear-gradient(90deg, transparent, black 28% 73%, transparent);
-  mask-composite: intersect;
-  filter: brightness(.9);
-  box-shadow:
-    inset 0 3px 4px #ffe4a484,
-    inset 0 -3px 4px #512f4a61;
+  clip-path: polygon(8% 0, 90% 0, 92% 20%, 90% 35%, 97% 48%, 93% 73%, 100% 100%, 0 100%, 6% 67%, 4% 38%, 11% 23%);
+  mask-image: linear-gradient(transparent, black 19% 73%, transparent);
+  filter: brightness(.93);
+}
+.gm-relief-access[data-path]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #2514138a 3%, #fff1be80 12%, transparent 20% 76%, #3523369c 91%, #e8ce987a),
+    linear-gradient(#fff0bd9e, transparent 37%, #2f1e454d 85%);
 }
 .gm-relief-lines {
   position: absolute;

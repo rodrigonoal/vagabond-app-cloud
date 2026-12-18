@@ -98,7 +98,7 @@ for (const mode of ['torch', 'dual', 'return', 'bow'] as const)
     for (const p of [page, player]) {
       await expect(p.locator('body')).toHaveAttribute(
         'data-playback',
-        (mode === 'bow' ? '' : 'knife ') + (miss ? 'miss' : 'damage'),
+        (mode === 'bow' ? 'arrow ' : 'knife ') + (miss ? 'miss' : 'damage'),
       )
       await expect(p.locator('.gm-projectile')).toHaveCount(0)
       await expect(marker(p).locator('[data-imbued-hand]')).toHaveCount(mode === 'dual' || mode === 'return' ? 1 : 0)
@@ -283,4 +283,48 @@ test('resolving a drawn sphere opens a review before the only damage commit', as
   await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters[0].enemies[0].hp).toBeLessThan(9)
   await button(page, 'Desfazer').click()
   await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters[0].enemies[0].hp).toBe(9)
+})
+
+test('atlas na apresentação · áreas livres e ocupadas',async({page},info)=>{
+  test.skip(!process.env.GM_ATLAS,'Revisão visual completa da apresentação')
+  test.setTimeout(280000)
+  const {player}=await load(page,'dual')
+  const grid=page.locator('.gm-grid')
+  const cell=async(x:number,y:number)=>{
+    const box=(await grid.boundingBox())!
+    await page.mouse.click(box.x+(x+.5)*box.width/14,box.y+(y+.5)*box.height/10)
+  }
+  const kinds=['fire','shock','cold','acid','poison','magic','slash','blunt','pierce']
+  for(const occupied of [true,false]){
+    const samples:string[]=[]
+    for(const shape of ['Esfera','Cone','Linha','Muralha','Aura']){
+      if(shape==='Muralha')await page.getByLabel('Muralha',{exact:true}).check()
+      else {
+        await page.getByRole('group',{name:'Ferramentas do mapa'}).getByRole('button',{name:shape,exact:true}).click()
+        await cell(shape==='Linha'||shape==='Cone'?2:occupied?5:10,occupied?4:8)
+        if(shape==='Linha'||shape==='Cone')await cell(10,occupied?4:8)
+      }
+      for(const type of kinds){
+        await page.getByLabel('Efeito visual').selectOption(type)
+        const wait=player.evaluate(({type})=>new Promise<string>(resolve=>{
+          const observer=new MutationObserver(records=>{
+            for(const r of records)for(const item of r.addedNodes)if(item instanceof HTMLCanvasElement&&item.classList.contains('gm-wave')&&item.dataset.hit===type){
+              observer.disconnect()
+              setTimeout(()=>resolve(item.toDataURL()),type==='shock'?244:322)
+            }
+          })
+          observer.observe(document.body,{subtree:true,childList:true})
+        }),{type})
+        await page.locator('.gm-field-controls').getByRole('button',{name:'Reproduzir efeito'}).click()
+        const result=await wait
+        expect(result.length).toBeGreaterThan(450)
+        samples.push(result)
+      }
+    }
+    const proof=await page.context().newPage()
+    await proof.setViewportSize({width:1350,height:670})
+    await proof.setContent('<style>body{margin:0;background:#3a424e;color:white;font:14px sans-serif;text-align:center}section{display:grid;grid-template-columns:repeat(9,150px)}img{width:150px;height:110px;object-fit:contain;display:block}</style><section>'+samples.map((url,i)=>'<div>'+kinds[i%9]+' · '+['esfera','cone','linha','muralha','aura'][Math.floor(i/9)]+'<img src="'+url+'"></div>').join('')+'</section>')
+    await proof.screenshot({path:info.outputPath(occupied?'ocupada.png':'livre.png')})
+    await proof.close()
+  }
 })

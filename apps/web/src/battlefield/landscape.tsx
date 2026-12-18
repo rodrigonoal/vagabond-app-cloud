@@ -177,7 +177,7 @@ export function terrainLayers(scene: BattlefieldScene, plates: Plate[]) {
       })
     })
   }
-  for (const { key, id, x, y, w, alpha, n } of weatherMarks({ layout, base: plan.base }).marks) {
+  for (const { key, id, x, y, w, alpha, n } of weatherMarks({ layout, base: plan.base, columns, rows }).marks) {
     if (layout.karst.has(Math.floor(x) + ',' + Math.floor(y))) continue
     plates.push({
       key: 'wear/' + key,

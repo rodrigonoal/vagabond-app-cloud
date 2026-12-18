@@ -10,7 +10,8 @@ import { coversFigure, sceneDepth } from './gm-environment'
 import { GmMaterialEdges, GmMasonry, masonryLayout, wallWindows } from './GmMasonry'
 import { GmSceneryArt } from './GmSceneryArt'
 import { furnishing } from './gm-furnishing'
-import { bodyContact, materialField } from './gm-contact'
+import { bodyContact, materialField, shadowTone, shadowInks } from './gm-contact'
+import { GmGrounding } from './GmGrounding'
 
 type Piece = Parameters<typeof masonryLayout>[0][number] &
   Pick<GmToken, 'mirrored' | 'facing' | 'movementMode'> & { remains?: string; sprite?: { id: string } | { portrait: unknown } }
@@ -96,12 +97,13 @@ export function useSceneArt(
         y: t.scenery === 'ledge' && height > 1 ? 1 - 0.1 / pitch : height * 0.91,
       })
     }
-    const actors = diorama ? positioned.filter((t) => t.kind !== 'object') : []
+    const figures = positioned.filter(t => t.kind !== 'object')
+    const actors = diorama ? figures : []
     const terrain=materialField(positioned,surface,ground?.at)
     const bodies=new Map(actors.map(a=>[a.id,hex||a.remains?undefined:bodyContact(a,profileOf(a),terrain,ground)]))
-    const focus = actors.flatMap((t) => {
+    const focus = figures.flatMap((t) => {
       const shift = ground?.base(t, t) ?? 0
-      return gmFootprintCells(t).map((p) => ({ ...p, y: p.y - shift }))
+      return gmFootprintCells(t).map((p) => ({ ...p, y: p.y - shift, id:t.id }))
     })
     const bar =
       diorama &&
@@ -121,11 +123,14 @@ export function useSceneArt(
           ),
         )
       : 0
+    const highlights = (selected?: number) => focus.map(cell => ({
+      ...cell, selected: cell.id === selected || !!moving?.has(cell.id),
+    }))
     function piece(
       token: Piece,
       point: GmPoint,
       sprite: boolean,
-      selected?: Piece,
+      highlighted: ReturnType<typeof highlights>,
       emission?: ReadonlyMap<number, Emission>,
       panels?: ReadonlyMap<string, string>,
     ) {
@@ -136,23 +141,12 @@ export function useSceneArt(
       const variant = variants.get(id)
       const lift = ground?.base(point, token) ?? 0
       const art = prop?.layer === 'floor' ? undefined : (variant ?? prop)
-      const faded =
-        art &&
-        (diorama
-          ? focus.some(
-              (cell) =>
-                // A grazing overlap at the side of a wide facade should
-                // not fade the whole building.
-                Math.abs(position.x + width / 2 + (variant?.offset ?? 0) - cell.x - 0.5) < art.width / 2 + 0.24 &&
-                coversFigure(
-                  { ...position, x: point.x + (variant?.offset ?? 0), y: point.y - lift },
-                  { width: art.width, height: art.height / pitch },
-                  cell,
-                ),
-            )
-          : selected &&
-            selected.kind !== 'object' &&
-            coversFigure(position, art, { ...selected, ...moving?.get(selected.id) }))
+      const foreground = art && highlighted.filter(cell =>
+        Math.abs(position.x + width / 2 + (variant?.offset ?? 0) - cell.x - .5) < art.width / 2 + .24 &&
+        coversFigure({ ...position, x: point.x + (variant?.offset ?? 0), y: point.y - lift },
+          { width: art.width, height: art.height / pitch }, cell))
+      const faded = foreground?.length ? foreground.some(cell => cell.selected) ? .35 : .52 : undefined
+      const sectionFocus = structure || (prop && (width > 1 || height > 1)) ? highlighted : focus
       const pose = poses.get(id)
       const anchor = sprite && !hex ? figureAnchor(token, pose, mountedHeight(profileOf(token))) : undefined
       // Retain a visible silhouette for a small neighbour behind an overhanging
@@ -173,24 +167,19 @@ export function useSceneArt(
             point.x <= other.x + (other.width ?? 1)
           )
         })
-      const depth =
-        diorama && faded
-          ? 3
-          : Math.round(
-              sceneDepth(
-                point.y - lift,
-                pose?.y ?? (anchor ? anchor.y + 0.5 : height),
-                token.kind === 'object' ? 'object' : 'hero',
-              ),
-            )
+      const depth = Math.round(sceneDepth(
+        point.y - lift,
+        pose?.y ?? (anchor ? anchor.y + 0.5 : height),
+        token.kind === 'object' ? 'object' : 'hero',
+      ))
       const drawing = structure ? (
-        <GmMasonry panels={panels} emission={emission} bar={bar} focus={focus} pitch={pitch} layout={masonry} id={id} point={point} />
+        <GmMasonry panels={panels} emission={emission} bar={bar} focus={sectionFocus} pitch={pitch} layout={masonry} id={id} point={point} />
       ) : prop && scenery ? (
         <GmSceneryArt
           emission={emission?.get(id)}
           woodland={surface === 'grass'}
           pitch={pitch}
-          focus={focus}
+          focus={sectionFocus}
           lift={lift}
           variant={variant}
           point={position}
@@ -200,13 +189,17 @@ export function useSceneArt(
           faded={faded}
         />
       ) : null
-      return { prop, structure, variant, drawing, anchor, depth, obscured, contact:sprite?bodies.get(id):undefined }
+      const ink = diorama && (sprite || prop) ? shadowInks[shadowTone(terrain(
+        point.x + Math.floor((width - 1) / 2), point.y + height - 1,
+      ))] : undefined
+      return { ink, prop, structure, variant, drawing, anchor, depth, obscured, contact:sprite?bodies.get(id):undefined }
     }
-    function floor(columns: number, rows: number, extended = false) {
+    function floor(columns: number, rows: number, extended = false, background = false) {
       return (
         <>
-          <GmMaterialEdges layout={masonry} board={{ columns, rows, surface, extended }} pitch={pitch} />
-          {bar && (
+          {diorama && !hex && <GmGrounding actors={actors} ground={ground} bodies={bodies} contacts={contacts} />}
+          {!background && <GmMaterialEdges layout={masonry} board={{ columns, rows, surface, extended }} pitch={pitch} />}
+          {!background && bar && (
             <img
               className="gm-tavern-rug"
               alt=""
@@ -222,6 +215,15 @@ export function useSceneArt(
       for (const t of furniture)
         if (variants.get(t.id)?.clutter)
           panes.push({ id: t.id, x: t.x + (t.width ?? 1) * 0.65, y: t.y + (t.height ?? 1) - 0.35, fixture: 'lantern' })
-    return { placement:{masonry,positioned,variants,bar,focus,poses}, actors, clearance, gutter, piece, floor, contacts, panes, bodies }
+    function prepare(emission: ReadonlyMap<number, Emission>, panels: ReadonlyMap<string, string>, selected?: number) {
+      const highlighted = highlights(selected)
+      const scenery = new Map<number, ReturnType<typeof piece>>()
+      for (const token of positioned) {
+        if (token.kind === 'object') scenery.set(token.id, piece(token, token, false, highlighted, emission, panels))
+      }
+      return (token: Piece, point: GmPoint, sprite: boolean) =>
+        (!sprite && scenery.get(token.id)) || piece(token, point, sprite, highlighted, emission, panels)
+    }
+    return { placement: { masonry, positioned, variants, bar, focus, poses }, actors, clearance, gutter, prepare, floor, contacts, panes, bodies }
   }, [tokens, hex, diorama, surface, moving, profiles, columns, ground, stoneWalls])
 }

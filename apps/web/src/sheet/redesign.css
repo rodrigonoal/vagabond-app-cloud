@@ -316,7 +316,6 @@
   gap: .2rem .45rem;
 }
 .character-heading-actions { display: flex; align-items: center; gap: .25rem .4rem; }
-.character-heading .sheet-sync-status { grid-column: 1 / -1; max-width: 21rem; text-align: end; }
 .character-heading .sheet-files-trigger { min-height: 44px; padding-inline: .55rem; white-space: nowrap; }
 .sheet-files-label-short { display: none; }
 .sheet-files-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
@@ -375,7 +374,6 @@
 .backup-file { display: grid; justify-items: center; text-align: center; gap: .45rem; }
 .backup-file span { overflow-wrap: anywhere; min-width: 0; }
 .backup-preview dd { overflow-wrap: anywhere; }
-.draft-warning { margin-block: .6rem; }
 .export-pending { margin: 0 0 .75rem; font-size: .9rem; }
 :is(.character-sheet, .library-page) button:disabled {
   border: 1px dashed var(--border);
@@ -846,7 +844,14 @@
 }
 .reference-card .reference-card-action:focus-visible { outline-offset: -3px; }
 .reference-card:is(:hover, :focus-within) .reference-card-action { color: var(--accent); }
-.reference-card-origin { position: absolute; inset-block-start: 2.25rem; inset-inline-end: .94rem; pointer-events: none; }
+.reference-card-origin { flex: none; display: inline-flex; }
+button.homebrew-info {
+  position: relative; z-index: 2; display: inline-flex; flex: none; align-items: center; justify-content: center;
+  inline-size: 24px; block-size: 24px; min-height: 0; padding: 0; border: 0; background: transparent;
+  color: color-mix(in oklab, var(--accent) 60%, var(--ink)); vertical-align: middle; cursor: help;
+}
+button.homebrew-info svg { width: 15px; height: 15px; }
+button.homebrew-info:hover, button.homebrew-info:focus-visible { color: var(--accent); }
 .reference-card-prerequisites { margin-block-start: .45rem; }
 .perk-requirement-chips { display: flex; flex-wrap: wrap; align-items: baseline; gap: .24rem .32rem; min-width: 0; }
 .perk-requirement-chip {
@@ -919,7 +924,6 @@
 @media (max-width: 49rem), (max-width: 64rem) and (pointer: coarse) {
   .character-heading { grid-template-columns: auto minmax(0, 1fr); }
   .character-heading-controls { grid-column: 1 / -1; justify-items: start; }
-  .character-heading .sheet-sync-status { text-align: start; }
   .sheet-mode { padding: 0; gap: .25rem; border: 0; background: transparent; }
   .sheet-mode button { min-height: 2.75rem; padding: .35rem .65rem; }
 }
@@ -1061,15 +1065,12 @@
   .character-heading .character-heading-actions:not(:has(.sheet-save-button:is(:enabled, [aria-busy='true']))) { display: none; }
   .character-heading .sheet-save-slot[data-account] { width: auto; }
   .character-heading .sheet-files-trigger { grid-column: 2 / -1; grid-row: 3; justify-self: end; }
-  .character-heading .sheet-sync-status { grid-column: 1 / -1; grid-row: 4; text-align: start; }
-  .character-heading .sheet-sync-status:not(:has([data-error])) { position: absolute; clip-path: inset(50%); }
   .character-sheet .creation-progress { gap: 0 .65rem; padding-block: .15rem; }
 }
 
 @media (34rem <= width <= 44rem), (34rem <= width <= 70rem) and (pointer: coarse) {
   .character-heading .character-heading-identity { grid-column: 2; }
   .character-heading .sheet-files-trigger { grid-column: 3 / -1; grid-row: 1; align-self: start; }
-  .character-heading .sheet-sync-status { grid-row: 3; }
 }
 
 @media (width < 34rem) {
@@ -1099,7 +1100,6 @@
   .character-heading .sheet-files-trigger { padding-inline: .45rem; }
   .sheet-files-label { display: none; }
   .sheet-files-label-short { display: inline; color: var(--ink); }
-  .character-heading .sheet-sync-status { flex: 1 0 100%; }
 }
 
 @media (28rem <= width < 34rem) {

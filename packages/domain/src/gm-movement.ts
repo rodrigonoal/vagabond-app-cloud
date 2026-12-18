@@ -1,3 +1,5 @@
+import { legacyIdentity } from './appearance'
+import { currentGrapple } from './gm-grapple'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmMoveTo } from './gm-facing'
 import { feetPerSquare, metersPerSquare } from './distance'
@@ -21,7 +23,14 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const heroSpeed = hero?.speed == null ? undefined : hero.speed * feetPerSquare / metersPerSquare
   const sheetModes = heroSpeed === undefined ? {} : Object.fromEntries(hero?.combat?.modes.map((mode) => [mode, heroSpeed]) ?? [])
   const shape = gmDruidProfile(form)
+  const harpy = !shape && (hero
+    ? (hero.combat?.sprite?.ancestry ?? legacyIdentity(hero.ancestry).ancestry) === 'harpy'
+    : enemy?.civilian ? !enemy.civilian.named && enemy.civilian.portrait.ancestry === 'harpy' : enemy?.profileId === 'harpy')
+  // A GM can start flight independently of the sheet. Until takeoff, route planning
+  // should still use only the modes on the sheet and any explicit speed overrides.
+  const flightSpeed = harpy && token?.movementMode === 'fly' ? token.speeds?.walk ?? heroSpeed ?? printed.walk : undefined
   const baseSpeeds = shape?.speeds ?? {
+    ...(flightSpeed !== undefined && { fly: flightSpeed }),
     ...printed,
     ...(heroSpeed !== undefined && { walk: heroSpeed }),
     ...sheetModes,
@@ -35,7 +44,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
-  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian')
+  const fatigueBlocksRush = fatiguePreventsRush(fatigue, hero?.combat?.classId === 'barbarian' || hero?.combat?.perks.includes('endless-stamina'))
   const unable = (hero ?? enemy)?.hp === 0 || (fatigue ?? 0) >= 5 || gmImmobile(conditions) || conditions.includes('restrained')
   const prone = conditions.includes('prone')
   const modes = gmMovementModes.filter((mode) => speeds[mode] !== undefined)
@@ -46,10 +55,10 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const tracking = token?.movement?.enabled ? token.movement : undefined
   const remaining = effective === undefined ? undefined : unable ? 0 : effective + (tracking?.extra ?? 0) - (tracking?.spent ?? 0)
   const perks = hero?.combat?.perks ?? []
-  return { speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
+  return { harpy, speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
     treadsLightly: perks.includes('treads-lightly'),
     passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush,
-    rushBlocked: unable || prone || fatigueBlocksRush || (!shape || !!form?.ownActions) && !!hero?.combat?.rushBlockedByLoad,
+    rushBlocked: unable || prone || fatigueBlocksRush || !!hero?.combat?.rushBlockedByLoad,
     standCost: perks.includes('cat-like-reflexes') ? 5 : 10,
   }
 }
@@ -68,9 +77,11 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
   return { wall, difficult }
 }
 
-type TerrainBoard = Pick<GmEncounterState, 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
+type TerrainBoard = Pick<GmEncounterState, 'spellZones' | 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
 function terrainMarkers(board:TerrainBoard){
  const markers=board.tokens.filter(t=>t.kind==='object'&&(t.terrain||t.symbol==='wall'))
+ for(const zone of board.spellZones ?? []) if(zone.kind==='water') for(const {x,y} of zone.cells)
+   markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain:'water',x,y})
  if(board.underlay||!board.relief?.some(c=>c.material==='bridge'))return markers
  const decks=new Set(board.relief.filter(c=>c.material==='bridge').map(c=>c.y*board.columns+c.x))
  return markers.flatMap((t):GmToken[]=>t.terrain!=='water'?[t]:gmFootprintCells(t)
@@ -107,8 +118,13 @@ const swimmingOnly = (token: GmToken, movement: Movement) =>
 
 // The desk highlights every cell a base can cover. A radius alone could paint
 // land or an isolated pool for a creature whose land speed has been disabled.
+function dragCost(board: GmEncounterState, token: GmToken, heroes: readonly GmHero[]) {
+  const pair = currentGrapple(board, heroes, token.id)
+  return pair && !pair.smaller ? 2 : 1
+}
+
 export function gmMovementGuide(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[]) {
-  const budget = (movement.remaining ?? 0) / (movement.prone ? 2 : 1)
+  const budget = (movement.remaining ?? 0) / (movement.prone ? 2 : 1) / dragCost(board, token, heroes)
   if (!board.trackTurns && !board.relief?.length && !swimmingOnly(token, movement)) return gmMovementOverlay(token, board.columns, board.rows, budget)
   if (budget <= 0) return []
   const area = new Map<number, GmPoint>()
@@ -131,7 +147,7 @@ function movementGeometry(board: GmEncounterState, token: GmToken, movement: Mov
   heroes: readonly GmHero[]) {
   const terrain = terrainMarkers(board)
   const size = gmTokenSize(token, board.enemies, heroes)
-  const beings = movement.occupyBeings ? [] : board.tokens.filter((other) => other.id !== token.id && other.kind !== 'object' &&
+  const beings = movement.occupyBeings ? [] : board.tokens.filter((other) => other.id !== token.id && other.grapple?.by !== token.id && other.kind !== 'object' &&
     board.enemies.find(({ id }) => id === other.enemyId)?.hp !== 0 && heroes.find(({ id }) => id === other.heroId)?.hp !== 0)
   const barriers = movement.passBeings || movement.movementMode === 'phase' ? [] : beings.filter((other) => {
     const otherSize = gmTokenSize(other, board.enemies, heroes)
@@ -174,7 +190,7 @@ export function gmMovementSearch(board: GmEncounterState, token: GmToken, moveme
   const {width,height,inspect,relief}=movementGeometry(board,token,movement,heroes)
   const cache = movementCache()
   return (from: GmPoint, allowance: number, route?: GmRouteRequest) => {
-    const budget = allowance / (movement.prone ? 2 : 1)
+    const budget = allowance / (movement.prone ? 2 : 1) / dragCost(board, token, heroes)
     if (board.grid?.mode === 'hex' || budget < 1) return []
     return gmReachableMovement({ ...token, x: from.x, y: from.y }, width, height, budget, inspect, route, relief?.step, cache)
   }
@@ -194,6 +210,7 @@ export function gmTrackTurns<T extends GmEncounterState>(board: T, enabled: bool
     ...(fresh && { acted: undefined }),
     tokens: board.tokens.map(token => {
       if (token.kind === 'object') return token
+      if (fresh && token.biteSpent) token = {...token,biteSpent:undefined}
       if (fresh || !token.movement) return enabled ? { ...token, movement: newGmMovement(token) } : token
       return { ...token, movement: { ...token.movement, enabled } }
     }),
@@ -226,7 +243,7 @@ export function gmReliefMove(board:GmEncounterState,token:GmToken,point:GmPoint,
   const price=(rules.effective??0)/2
   const failedJump=jump&&(!gap||!overGap||!price||price>(rules.remaining??0)||path.distance>price||board.tokens.some(other=>other.id!==token.id&&other.kind!=='object'&&gmFootprintsOverlap({...token,x:point.x,y:point.y},other)))
   const blocked=!landing||!Number.isFinite(path.cost)||failedJump
-  const cost = jump ? price : path.cost * (rules.prone ? 2 : 1)
+  const cost = (jump ? price : path.cost * (rules.prone ? 2 : 1)) * dragCost(board, token, heroes)
   const overBudget = !!board.trackTurns && token.movement?.enabled !== false && rules.remaining !== undefined && cost > rules.remaining + 1e-8
   return {blocked,gap,climbing,levelChange,distance:path.distance,cost,overBudget}
 }

@@ -9,12 +9,15 @@ export const portraitHeight = 96 + headroom
 // Lateral room for the banked pose. The center 96 pixels still represent
 // the same cell in the editor and on both maps.
 export const flightWidth = 120
+export const equipmentWidth = 128
+export const bracedWidth = 192
 export function pixels(
   ctx: CanvasRenderingContext2D,
   observe?: (x: number, y: number, color: string) => void,
+  margin?: { top: number },
 ) {
   const { width, height } = ctx.canvas
-  const rise = height === portraitHeight && (width === 96 || width === flightWidth) ? headroom : 0
+  const rise = margin?.top ?? (height === portraitHeight && (width === 96 || width === flightWidth || width === equipmentWidth || width === bracedWidth) ? headroom : 0)
   const inset = rise ? (width - 96) / 2 : 0
   const grid = Array<string>(width * height).fill('')
   function box(x: number, y: number, w: number, h: number, color: string) {
@@ -69,8 +72,19 @@ export function pixels(
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
 export type WeaponPlate = { item: import('@vagabond/domain/sprite').Prop; right: boolean; braced?: boolean }
 export type Brush = ReturnType<typeof pixels> & {
+  flightParts?: (moving: boolean) => void
   weapon?: (plate: WeaponPlate, x: number, y: number, tx: number, ty: number, pigment: number) => void
+  concealedWeapon?: (x: number, y: number, color: string) => void
+  foreground?: (visible: (x: number, y: number) => boolean) => void
+  aimLeft?: boolean
+  punch?: 'left' | 'right'
   handLight?: import('@vagabond/domain/gm-lights').HandLight
+  shieldSlot?: (x: number, y: number, width: number, height: number) => void
+  onHand?: (right: boolean) => void
+  bestiary?: boolean
+  wristMask?: (test: (x: number, y: number, pigment: number) => boolean) => void
+  bareHand?: 'left' | 'right'
+  grapple?: boolean
   pose?: (value: import('./registration').Pose) => void
   litHands?: import('@vagabond/domain/gm-lights').LitHands
   emitter?: (source: number, x: number, y: number, gripX: number, gripY: number) => void
@@ -78,4 +92,5 @@ export type Brush = ReturnType<typeof pixels> & {
   grips?: (points: number[][]) => void
   layer?: (name: Layer) => void
   index?: (value: number) => void
+  eye?: (x: number, y: number) => void
 }

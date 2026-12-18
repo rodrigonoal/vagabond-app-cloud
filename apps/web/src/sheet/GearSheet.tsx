@@ -1,6 +1,9 @@
+import { Toast } from './Toast'
+import { PlayTurn } from './TurnReference'
 import { ItemUse } from './ItemUse'
 import { alchemicalWeapon } from '@vagabond/domain/gear'
-import { useEffect, useId, useRef, useState } from 'react'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { useEffect, useMemo, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { ChevronDown, Crosshair, Droplet, Eye, EyeOff, RotateCcw, Sparkles, Sword, Swords, ThumbsUp, X } from 'lucide-react'
@@ -39,7 +42,7 @@ import { CardDeck, packIdentityMarker, usePackMarkers, weaponArchetype } from '.
 import { damageTypes, RuleMarkers } from './RuleMarker'
 import { RollTrigger } from './RollTrigger'
 import { openQuickDice } from './QuickDiceRoller'
-import { attackDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
+import { attackDicePool, spellDamageDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import { formatDistance } from '@vagabond/domain/distance'
 import { continualImbueFeature, PlayDragonBreathButton } from './PlayAttackAbilities'
@@ -218,7 +221,7 @@ function CastingEquipment({ sheet, change, showStatus = false, focusPurchase }: 
         setBondError(!!result.error)
         if (!result.error) change(result.patch)
       }} />}
-    {ritual && bondError && <p className="warning" role="status">{t('Limite de 3 Relíquias vinculadas.', 'Limit of 3 Bound Relics.')}</p>}
+    {ritual && bondError && <Toast severity="warning" role="status" onDismiss={() => setBondError(false)}>{t('Limite de 3 Relíquias vinculadas.', 'Limit of 3 Bound Relics.')}</Toast>}
     {(showMessage || focusPurchase) && <div id="held-focus" className="casting-equipment-actions">
       {showMessage && <p role="status" className="quiet">
         {warning ? <HelperText text={warning} toggle>
@@ -235,6 +238,17 @@ export function castingEquipmentWarning({ castingEquipment, hands }: SheetProps[
   if (!castingEquipment || castingEquipment.ready) return undefined
   return hands > 2 ? t('O equipamento em mãos excede o limite de duas mãos.', 'Held equipment exceeds the two-hand limit.')
     : t('Para Conjurar, libere as duas mãos ou segure um Foco válido.', 'To cast, free both hands or hold a valid Trinket.')
+}
+
+// Compare the displayed die, explosion and flat bonus separately, including capped dice.
+function rageDamage(text: string, resting?: string | null) {
+  if (!resting || text === resting) return text
+  const [die, bonus] = text.split(' + ')
+  const [base, prior] = resting.split(' + ')
+  const term = (value: string, changed: boolean) => changed ? <span className="rage-delta">{value}</span> : value
+  const sameDie = die.replace('!', '') === base.replace('!', '')
+  return <span>{sameDie && die.endsWith('!') && !base.endsWith('!') ? <>{base}{term('!', true)}</> : term(die, die !== base)}
+    {bonus && term(' + ' + bonus, bonus !== prior)}</span>
 }
 
 export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, onEquipmentChange, shape }: Pick<SheetProps, 'state' | 'sheet'> & {
@@ -266,14 +280,15 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const breathMarker = breathElement && { ...damageTypes[breathElement], label: `${t('Dano', 'Damage')}: ${t(breathElement, damageTypes[breathElement].name)}` }
   // In Play the breath can only be rolled once prepared; rolling it spends the preparation.
   const breathPrepared = Boolean(tracking?.counters?.['dragon-breath'])
-  const breathLocked = Boolean(play && onTrackingChange && !breathPrepared)
   const latestTracking = useRef(tracking)
   useEffect(() => { latestTracking.current = tracking }, [tracking])
-  const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && (() => {
+  const prepareBreath = () => onTrackingChange?.({ ...tracking, counters: { ...tracking?.counters, 'dragon-breath': 1 } })
+  const clearBreath = () => {
     const counters = { ...latestTracking.current?.counters }
     delete counters['dragon-breath']
-    onTrackingChange({ ...latestTracking.current, counters })
-  }))
+    onTrackingChange?.({ ...latestTracking.current, counters })
+  }
+  const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && clearBreath)
   const [breathSave] = (play ? trackedStatistics(sheet, tracking).saves : sheet.saves)
     .filter(({ id }) => id === 'endure' || id === 'will')
     .sort((a, b) => (a.difficulty ?? Number.MAX_SAFE_INTEGER) - (b.difficulty ?? Number.MAX_SAFE_INTEGER))
@@ -283,7 +298,13 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const { gear } = sheet
   const effects = play ? sheetConditionEffects(sheet, tracking, shape) : undefined
   const conditions = effects?.active
+  const breathLocked = Boolean(play && onTrackingChange && (!breathPrepared || conditions?.has('incapacitated')))
   const raging = play && sheet.heroClass?.id === 'barbarian' && conditions?.has('berserk') && !conditions.has('incapacitated')
+  const restingAttacks = useMemo(() => {
+    if (!raging) return
+    const normal = deriveCharacter({ ...state, tracking: { ...tracking, conditions: tracking?.conditions?.filter(c => c.id !== 'berserk') } })
+    return new Map(normal.gear.attacks.map(a => [a.id, a]))
+  }, [raging, state, tracking])
   const markedTarget = play && sheet.features.some(({ id }) => id === 'hunters-mark')
     ? tracking?.details?.['hunters-mark'] : undefined
   const markedBonus = Math.floor(sheet.level / 4)
@@ -295,6 +316,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const attackName = (attack: GearAttack) => {
     if (attack.ritualDagger) return t('Adaga Ritual', 'Athame')
     if (!english) return titleCase(attack.name)
+    if (attack.id === 'filthy-bite') return 'Filthy Bite'
     if (attack.id === 'unarmed') return 'Unarmed'
     if (attack.id === organicMaulId) return 'Organic Sledgehammer'
     const weapon = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
@@ -330,9 +352,10 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const castDamageSides = spellDamageSides(sheet)
   const castDamage = `d${castDamageSides}${gear.relicSpellDamage ? ` + ${gear.relicSpellDamage}` : ''}`
   const castDice = (damage?: string) => {
-    if (!damage || !gear.relicSpellDamage) return attackDicePool(damage ?? '')
-    const pool = structuredAttackPool({ base: castDamageSides, die: true, bonus: gear.relicSpellDamage })
-    if (spellDamageExplodesOnOne(sheet)) pool[0].explosion = { from: 1, to: 1 }
+    const pool = damage ? spellDamageDicePool({ sides: castDamageSides, bonus: gear.relicSpellDamage, explodesOnOne: explosiveDamage }) : []
+    // The shortcut shows individual dice unless a relic adds a damage modifier.
+    if (pool.length && !gear.relicSpellDamage) delete pool[0].damage
+    pool.push({ sides: 20, count: 1 })
     return pool
   }
   const classDamage = sheet.spells.some(({ entry, casts }) => entry.damageBase && casts.some(({ id }) => id === classCastingSkill))
@@ -454,7 +477,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             </span>
           </RollTrigger></h3>
           <span className="play-attack-damage"><RollTrigger secondary roll={play && rollLabel(name)}
-            onRoll={rollAttack}><strong>{attack.damage}</strong></RollTrigger></span>
+            onRoll={rollAttack}><strong>{rageDamage(attack.damage, restingAttacks?.get(attack.id)?.damage)}</strong></RollTrigger></span>
           <div className="play-attack-checks"><RollTrigger secondary roll={play && rollLabel(name)}
             onRoll={rollAttack}>
             <AttackChecks attack={attack} compact />
@@ -484,7 +507,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             </span>)}
             {attack.alternativeDamage && attack.mechanics.alternative && <button type="button" className="text-button"
               onClick={() => openQuickDice(structuredAttackPool(attack.mechanics.alternative!))}>
-              {t('Dano alternativo', 'Alternate damage')}: {attack.alternativeDamage}
+              {t('Dano alternativo', 'Alternate damage')}: {rageDamage(attack.alternativeDamage, restingAttacks?.get(attack.id)?.alternativeDamage)}
             </button>}
             {focusedSpells.map(({ spell }) => <span key={spell.id} role="status" className="play-attack-imbue">
               <Sparkles size={13} aria-hidden="true" />{t('Imbuída', 'Imbued')}: {displayName(language, spell)}
@@ -552,24 +575,28 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         </li>
       })}
       {naturalName && (visible('natural-breath') || breathPrepared) && <li className="play-breath-attack" data-locked={breathLocked || undefined}
-        aria-description={breathLocked ? t('Prepare o sopro em Habilidades para usá-lo.', 'Prepare the breath in Perks to use it.') : undefined}>
+        aria-description={breathLocked && !breathPrepared ? t('Prepare o sopro com uma Ação.', 'Prepare the breath with an Action.') : undefined}>
         <h3><span className="marked-title play-breath-title">
           {breathMarker && <RuleMarkers markers={[breathMarker]} full />}
-          <RollTrigger roll={play && !breathLocked && rollLabel(naturalName)} onRoll={rollBreath}><span>{naturalName}</span></RollTrigger>
+          <RollTrigger roll={play && rollLabel(naturalName)} disabled={breathLocked} onRoll={rollBreath}><span>{naturalName}</span></RollTrigger>
         </span></h3>
-        <span className="play-attack-damage"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
+        <span className="play-attack-damage"><RollTrigger secondary roll={play && rollLabel(naturalName)} disabled={breathLocked}
           onRoll={rollBreath}><strong>2d6!</strong></RollTrigger></span>
-        <div className="play-attack-checks"><RollTrigger secondary roll={play && !breathLocked && rollLabel(naturalName)}
+        <div className="play-attack-checks"><RollTrigger secondary roll={play && rollLabel(naturalName)} disabled={breathLocked}
           onRoll={rollBreath}>{breathCheck}</RollTrigger></div>
         {onTrackingChange && expandAttack('natural-breath', naturalName)}
-        <p className="play-attack-tags">{breathRange}
-          {breathLocked && <span className="play-breath-status">{t(' · Sopro por preparar', ' · Breath unprepared')}</span>}
-        </p>
+        <div className="play-attack-tags">
+          <RollTrigger secondary roll={play && rollLabel(naturalName)} disabled={breathLocked} onRoll={rollBreath}>
+            <span>{breathRange}</span>{onTrackingChange && <span>{t('Ação ou pular o Movimento', 'Action or skip Move')}</span>}
+          </RollTrigger>
+        </div>
         {onTrackingChange && <div className="play-attack-details" id={detailsId('natural-breath')} hidden={!expanded.includes('natural-breath')}>
           <p>{t('Use uma Ação para preparar. Para exalar num turno posterior da mesma Cena, use sua Ação ou abra mão do Movimento.',
             'Use an Action to prepare. To exhale on a later Turn in the same Scene, use your Action or skip your Move.')}</p>
           <p>{t('Use um Teste de Resistência de Fortitude ou de Vontade.', 'Use an Endure or Will Save for the Check.')}</p>
-          <PlayDragonBreathButton tracking={tracking} onChange={onTrackingChange} clear />
+          {breathPrepared && <button type="button" className="text-button" onClick={clearBreath}>
+            {t('Limpar preparo', 'Clear preparation')}
+          </button>}
         </div>}
       </li>}
       {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks, notes, damage }, index) => <li className="play-attack-magic" key={id}
@@ -605,7 +632,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
               <span>{attackName(attack)}</span>
               <small>
                 {attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}
-                {' · '}{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}
+                {attack.grip && <> · {attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</>}
               </small>
               {attack.properties.map(({ id, active }) => <small key={id}>
                 {properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}
@@ -630,7 +657,14 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
     </div>}
   </>
   return <Section id="combate" title={play ? t('Ataques', 'Attacks') : t('Combate', 'Combat')}
-    lead={shape ? displayName(language, shape) : ownLead} active={raging}>
+    lead={play ? <>
+      {shape ? displayName(language, shape) : ownLead}
+      <span className="play-heading-actions play-turn-actions">
+        {naturalName && onTrackingChange && <PlayDragonBreathButton prepared={breathPrepared}
+          onClick={breathPrepared ? rollBreath : prepareBreath} element={sheet.draconicElement} disabled={conditions?.has('incapacitated')} />}
+        <PlayTurn sheet={sheet} state={state} shape={shape} />
+      </span>
+    </> : ownLead}>
     {changeHands && onEquipmentChange && <PlayHandEquipment state={state} sheet={sheet} change={onEquipmentChange}
       close={() => setChangeHands(false)} />}
     {conditions?.has('incapacitated') ? <p className="quiet play-attack-tags">

@@ -130,10 +130,11 @@ function stock(p: Plan, shop = false) {
 }
 
 function village(p: Plan) {
-  const { w, axis, m, range, place, shape, full, region, flank } = site(p)
+  const { w, axis, m, range, place, shape, full, region, protect } = site(p)
   const cross = range(m - 1, m + 1)
   const lane = axis - 1
   const fair = shape() < 0.5
+  const walks: { x:number; y:number }[] = []
   for (const [x, end] of [
     [0, lane - 1],
     [lane + 4, w],
@@ -141,9 +142,15 @@ function village(p: Plan) {
     const inset = range(0, 1)
     for (let i = x + inset; i <= end - 3; i += range(4, 5)) {
       const y = range(0, 2)
-      place('cottage', i, y)
-      flank(i, y + 2, 'garden', 'bush')
-      if (full()) place('fence', i, y + 3)
+      if (!place('cottage', i, y)) continue
+      // A gap through each vegetable plot links the house to the village green.
+      const walk = i + 1
+      protect(walk, y + 2, 1, 2)
+      walks.push({ x:walk, y:y + 2 })
+      const outer = i > x ? i - 1 : i + 2
+      if (!place('garden', outer, y + 2)) place('bush', i, y + 2)
+      if (full()) place('bush', outer < i ? i + 2 : i, y + 2)
+      if (full()) place('fence', outer < i ? i : i + 2, y + 3)
     }
     if (end - x > 7 && full()) place('oak', end - 1, 1)
     const byRoad = x ? x : end - 3
@@ -163,7 +170,8 @@ function village(p: Plan) {
     if (full()) place('garden', x + 1, cross + 4)
     if (full()) place('firewood', x, cross - 3)
   }
-  region((x, y) => Math.abs(x - lane - 1 - Number(y > cross)) < 3 || Math.abs(y - cross) <= 1, 'dirt', undefined)
+  region((x, y) => Math.abs(x - lane - 1 - Number(y > cross)) < 3 || Math.abs(y - cross) <= 1 ||
+    (y < cross && walks.some(walk=>walk.x===x && y>=walk.y)), 'dirt', undefined)
 }
 
 function cemetery(p: Plan) {

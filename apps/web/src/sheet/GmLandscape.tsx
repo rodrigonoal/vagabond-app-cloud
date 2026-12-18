@@ -19,6 +19,7 @@ export function outline(
   soft = false,
   extension?: 'straight' | 'organic',
   broken = false,
+  bank = false,
 ) {
   const edges = new Map<number, number[]>()
   function edge(a: number, b: number) {
@@ -57,7 +58,7 @@ export function outline(
         const [a, b] = corners[(i + 2) % points.length]
         const [c, d] = corners[(i - 2 + points.length) % points.length]
         // Keep the centre of each bank cell on its actual support.
-        const weight = broken ? 0.095 : 0.25
+        const weight = bank ? 0.16 : broken ? 0.095 : 0.25
         points[i] = [x + weight * (a + c - 2*x), y + weight * (b + d - 2*y)]
       }
     }
@@ -93,8 +94,12 @@ function erodedRing(points: Point[]) {
       const h=(1-t)**2*.5, k=t*t*.5
       const px=x+(a-x)*h+(u-x)*k, py=y+(b-y)*h+(v-y)*k
       const grain=(Math.imul(Math.round(px*23),73856093)^Math.imul(Math.round(py*19),19349663))>>>0
-      const rx=Math.round(px*32+(grain%3-1))/32
-      const ry=Math.round(py*20+((grain>>>6)%3-1))/20
+      // Use a common displacement field on both sides of a seam. The
+      // broad deviations break up long runs, while the grain keeps the ink crisp.
+      const bendX=.082*Math.sin(py*2.7+px*1.6)+.041*Math.cos(py*6.4-px)
+      const bendY=.093*Math.cos(px*2.35-py)+.062*Math.sin(px*6+py*3.1)
+      const rx=Math.round((px+bendX)*32+(grain%3-1))/32
+      const ry=Math.round((py+bendY)*20+((grain>>>6)%3-1))/20
       d+=d?'H'+rx+'V'+ry:'M'+rx+','+ry
     }
   }
@@ -208,13 +213,13 @@ export function landscape(
     if (rail) return { base: 'sea', layers: ['wood'], rail, vertical }
   }
   const cliffs = layers.has('stone') && layout.cutaway
-  const road = layers.has('cobblestone') && surface === 'frost'
+  const road = layers.has('cobblestone') && (surface === 'frost' || surface === 'snow')
   const track = layers.has('dirt') && (surface === 'grass' || surface === 'snow')
   const coastal = layers.has('sea') && ['snow', 'ice', 'frost', 'planks'].includes(surface)
   const shore = layers.has('water') && (surface === 'sand' || surface === 'grass' || surface === 'dirt')
   if (!road && !track && !cliffs && !coastal && !shore)
     return board.extended ? { base: surface, layers: [...layers], plain: true } : undefined
-  return { base: surface, layers: [...layers].sort((a, b) => Number(a === 'stone') - Number(b === 'stone')) }
+  return { base: surface, layers: [...layers].sort((a, b) => road ? Number(b === 'snow') - Number(a === 'snow') : Number(a === 'stone') - Number(b === 'stone')) }
 }
 // Use a common origin, repeat length and wash on both sides of the grid.
 export function TerrainPatterns({
@@ -381,8 +386,12 @@ export function GmLandscape({
           </g>
         ) : (
           layers.map((s) => {
-            const beach = s==='water' && ['sand','grass','dirt'].includes(base)
-            const track = s==='dirt' && ['grass','snow','sand'].includes(base)
+            const beach = s==='water' && ['sand','grass','dirt','stone','ice','snow'].includes(base)
+            const snowRoad = (s==='cobblestone'||s==='dirt'||s==='stone') && (base==='frost'||base==='snow')
+            const snowBed = s==='snow' && base==='frost' && layers.includes('cobblestone')
+            const thaw = (s==='ice' && ['snow','frost'].includes(base)) || (s==='grass' && base==='dirt')
+            const rim = snowRoad || snowBed || thaw
+            const track = s==='dirt' && ['grass','sand','stone'].includes(base)
             const worn = (s==='cobblestone'||s==='stone') && (base==='grass'||base==='dirt'||base==='sand')
             const edge =
               s === 'sea' || s === 'water'
@@ -415,42 +424,52 @@ export function GmLandscape({
                   return (at(x - 1, y) === s && at(x + 1, y) === s) || (at(x, y - 1) === s && at(x, y + 1) === s)
                 return s === 'frost' && base === 'planks' && y < (layout.props.get('gangway')?.y ?? 0) + 1
               },
-              worn || s === 'dirt' || s === 'water',
+              rim || worn || s === 'dirt' || s === 'water',
               board.extended
                 ? layers.includes('cobblestone') ||
                   (layers.includes('planks') && !layers.includes('sea') && !layers.includes('water'))
                   ? 'straight'
                   : 'organic'
                 : undefined,
-              beach || track || worn,
+              rim || beach || track || worn,
+              beach,
             )
             return (
               <g key={s} opacity={s === 'ice' ? 0.32 : 1}>
                 {worn && <path d={d} fill="none" stroke="#655340" strokeWidth=".42" opacity=".39" strokeLinejoin="round"/>}
                 {beach && <path d={d} fill="none" stroke={base==='sand'?'#9d724d':'#395649'}
                   strokeWidth=".52" strokeLinejoin="round" opacity=".34" />}
-                {edge && !worn && !plan.plain && !beach && (
+                {edge && !rim && !worn && !track && !plan.plain && !beach && (
                   <path d={d} fill="none" stroke={edge} strokeWidth={s === 'dirt' ? 0.48 : 0.23} opacity={0.75} />
                 )}
+                {track && <path d={d} stroke={paint(s)} strokeWidth=".66" fill="none" strokeLinejoin="round" opacity=".23"/>}
                 <path d={d} fill={paint(s)} fillRule="evenodd" />
+                {snowRoad && <g fill="none" strokeLinejoin="round">
+                  <path d={d} stroke="#b6c3e2" strokeWidth=".84" opacity=".24"/>
+                  <path d={d} stroke="#d6e5fc" strokeWidth=".46" opacity=".46"/>
+                  <path d={d} stroke={paint(base)} strokeWidth=".24" opacity=".86"/>
+                  <path d={d} stroke="#f6f7ff" strokeWidth=".115" strokeDasharray=".19 .28 .38 1.23 .26 .96" opacity=".5"/>
+                </g>}
+                {thaw && <path d={d} fill="none" stroke={paint(base)} strokeWidth=".42" strokeLinejoin="round" opacity=".52"/>}
                 {beach && <>
                   <clipPath id={prefix+'-shallows'}><path d={d} clipRule="evenodd"/></clipPath>
-                  <g clipPath={'url(#'+prefix+'-shallows)'} fill="none">
-                    <path d={d} stroke="#235473" strokeWidth="5" opacity=".13" />
-                    <path d={d} stroke="#8fd3be" strokeWidth="1.75" opacity=".38" />
-                    <path d={d} stroke="#c5e0bb" strokeWidth=".53" opacity=".48" />
-                    <path d={d} stroke="#e5f6df" strokeWidth=".15" opacity=".83" strokeDasharray=".31 .8 .19 .16 .46 1.15"/>
+                  <g clipPath={'url(#'+prefix+'-shallows)'} fill="none" strokeLinejoin="round">
+                    <path d={d} stroke="#235473" strokeWidth="4.3" opacity=".09" />
+                    <path d={d} stroke="#8fd3be" strokeWidth="2.32" opacity=".125" />
+                    <path d={d} stroke="#8fd3be" strokeWidth="1.2" opacity=".18" />
+                    <path d={d} stroke="#c5e0bb" strokeWidth=".48" opacity=".33" />
+                    <path d={d} stroke="#e5f6df" strokeWidth=".1" opacity=".68" strokeDasharray=".31 .8 .19 .16 .46 1.15"/>
                   </g>
                 </>}
                 {worn && <path d={d} fill="none" stroke={paint(base)} strokeWidth=".3" strokeDasharray=".09 .32 .18 .6 .26 .06" opacity=".72"/>}
                 {track && <path d={d} fill="none" stroke={base==='snow'?'#f4fcff':'#acb66a'}
-                  strokeDasharray=".34 .19 .23 .72 .12 .16" strokeWidth=".16" opacity=".55"/>}
+                  strokeDasharray=".34 .19 .23 .72 .12 .16" strokeWidth=".22" opacity=".42"/>}
               </g>
             )
           })
         )}
       </g>
-      {weather&&<GmWeathering layout={layout} base={base}/>}
+      {weather&&<GmWeathering layout={layout} base={base} columns={w} rows={h}/>}
       {returns}
       {bare && <GmKarst rock={layout.karst} w={w} h={h} pitch={pitch} extended={board.extended}/>}
     </svg>

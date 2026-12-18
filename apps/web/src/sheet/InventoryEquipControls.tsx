@@ -65,8 +65,8 @@ export function PlayHandEquipment({ state, sheet, change, close, reason }: Sheet
     (handChoices(gear, emptyHands, 'left', key).length > 0 || handIds.some((hand) => handItemMatches(gear, loadout[hand], key))))
   return <PlayDialog title={t('Equipamento em mãos', 'Held equipment')} open onClose={close}>
     {reason && <p className="warning">{reason}</p>}
-    <p>{t('Trocar as armas equipadas usa uma Ação ou abre mão do Movimento.',
-      'Swap equipped weapons by using an Action or skipping your Move.')}</p>
+    {gear.flyingHarpy ? <p role="status">{t('Pouse antes de equipar itens nas mãos.', 'Land before equipping handheld items.')}</p> : <p>{t('Trocar as armas equipadas usa uma Ação ou abre mão do Movimento.',
+      'Swap equipped weapons by using an Action or skipping your Move.')}</p>}
     <ul className="play-hand-equipment">{lines.map((line) => <li key={line.key}>
       <span>{displayName(language, line.item)}{line.metal && ' · ' + displayName(language, line.metal)}</span>
       <InventoryEquipControls {...{ state, sheet, change, line }} handsOnly />
@@ -121,7 +121,7 @@ function InventoryEquipControls({ state, sheet, change, line, handsOnly }: Sheet
       const short = hand === 'left' ? t('E', 'L') : t('D', 'R')
       const patch = toggleHandItem(gear, loadout, hand, key)
       const name = `${label} · ${handLabel}`
-      return <label key={hand} className="inventory-equip-check" title={patch ? name
+      return <label key={hand} className="inventory-equip-check" title={gear.flyingHarpy ? t('Pouse antes de equipar itens nas mãos.', 'Land before equipping handheld items.') : patch ? name
         : `${name} · ${t('Confira o limite de espaços de armas e o foco em uso.', 'Check the equipped weapon slot limit and held focus.')}`}>
         <span aria-hidden="true">{short}</span>
         <input type="checkbox" aria-label={name} checked={handItemMatches(gear, loadout[hand], key)} disabled={!patch}

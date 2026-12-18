@@ -54,19 +54,19 @@ const groves: Record<Region, Grove> = {
   mountain: { density: 1.06, canopy: ['ridge', 'ridge', 'boulder'], ground: ['boulder', 'rubble', 'broken'] },
   village: {
     density: 0.77,
-    canopy: ['oak', 'pine', 'oak', 'fence', 'bush'],
-    ground: ['bush', 'boulder', 'fence', 'garden', 'firewood', 'well', 'bush'],
+    canopy: ['oak', 'pine', 'oak', 'bush'],
+    ground: ['bush', 'boulder', 'garden', 'firewood', 'bush'],
   },
   snow: { density: 0.91, canopy: ['snow-pine', 'snow-pine', 'snowRock'], ground: ['snowRock', 'scree', 'snow-pine'] },
   desert: { density: 0.23, canopy: ['butte', 'cactus'], ground: ['cactus', 'rubble'] },
   sea: { density: 0.05, canopy: ['skiff'], ground: ['skiff'] },
   winterStreet: {
     density: 0.71,
-    canopy: ['snow-pine', 'snow-pine', 'snow-wall', 'snow-stall'],
-    ground: ['snowRock', 'firewood', 'barrel', 'snow-pine', 'snowRock'],
+    canopy: ['snow-pine', 'snow-pine', 'snowRock'],
+    ground: ['snowRock', 'drift', 'snow-pine', 'snowRock'],
   },
   station: { density: 0.4, canopy: ['luggage', 'trolley', 'crate'], ground: ['luggage', 'sacks', 'barrel', 'cargo'] },
-  street: { density: 0.46, canopy: ['fence', 'garden', 'fruitCart'], ground: ['garden', 'cart', 'crate', 'barrel'] },
+  street: { density: 0.46, canopy: ['oak', 'garden', 'hibiscus'], ground: ['garden', 'bush', 'hibiscus'] },
   shore: { density: 0.33, canopy: ['boulder', 'reeds'], ground: ['boulder', 'reeds', 'log'] },
 }
 function clusters({ columns: w, rows: h, surface, tokens, kind, lighting, pitch }: Props) {
@@ -118,6 +118,7 @@ function clusters({ columns: w, rows: h, surface, tokens, kind, lighting, pitch 
   }
   for (const [key, value] of scene.materials) {
     for (const c of key + value) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
+    if (region === 'street' && value === 'stone') clear.add(key)
     if (
       region !== 'sea' &&
       (['water', 'sea', 'planks', 'cobblestone'].includes(value) || (value === 'dirt' && surface !== 'dirt'))
@@ -138,6 +139,48 @@ function clusters({ columns: w, rows: h, surface, tokens, kind, lighting, pitch 
         if (clear.has(clamp(i, w) + ',' + clamp(j, h))) return true
     return false
   }
+  // Continue the inhabited side of a street with actual building plates.
+  // Keep the entire roof outside the board and leave the street open past
+  // both corners. The remaining small scenery gathers around these lots.
+  const houses: GmSceneryId[] = region === 'village' ? ['cottage']
+    : region === 'street' && scene.props.has('townhouse') ? ['townhouse']
+    : region === 'winterStreet' && (scene.props.has('bakery') || scene.props.has('lodge')) ? ['lodge','warehouse','bakery']
+    : []
+  if (houses.length) {
+    if (surface === 'cobblestone' && !scene.props.has('fruitCart')) {
+      // The pavement is the base here. Extend its crossings, not just
+      // material patches laid on top of it.
+      for (let x = 0; x < w; x++) for (const y of [0,h-1]) {
+        if (!scene.materials.has(x+','+y) && !scene.materials.has(x+','+(y ? y-1 : 1))) clear.add(x+','+y)
+      }
+      for (let y = 0; y < h; y++) for (const x of [0,w-1]) {
+        if (!scene.materials.has(x+','+y) && !scene.materials.has((x ? x-1 : 1)+','+y)) clear.add(x+','+y)
+      }
+    }
+    const build = (edge: 'west'|'east'|'north'|'south', at:number) => {
+      const id = houses[Math.floor(random()*houses.length)]
+      const art = gmScenery[id]
+      const scale = 0.9 + random() * 0.09
+      const width = art.width * scale, height = art.height * scale / pitch
+      const gap = 0.36 + random() * 0.62
+      const x = edge === 'west' ? -width - gap : edge === 'east' ? w + gap : at
+      const y = edge === 'north' ? -height - gap : edge === 'south' ? h + gap : at - height
+      const lot = {id,x,y,width,height}
+      if (blocksPath(lot) || obstacles.some(b=>intersects(b,lot))) return
+      plates.push(lot)
+      obstacles.push(lot)
+    }
+    for (const edge of ['west','east'] as const) {
+      for (let y=2 + random(); y<h+2; y+=6 + random()*1.8) {
+        if (houses.length > 1 || random() < .72) build(edge,y)
+      }
+    }
+    for (const edge of ['north','south'] as const) {
+      for (let x=random()*3; x<w-2; x+=4 + random()*3) {
+        if (random() < (houses.length === 1 ? .35 : edge==='north' ? .85 : .55)) build(edge,x)
+      }
+    }
+  }
   // Start irregular patches along all four sides. Scatter companions
   // around a real root in projected space. Crowns may cross but trunks
   // keep their own ground contact. No placement samples a boundary row.
@@ -149,14 +192,15 @@ function clusters({ columns: w, rows: h, surface, tokens, kind, lighting, pitch 
     const high = random() < (region === 'mountain' ? 0.75 : region === 'swamp' ? 0.46 : 0.6)
     const list = high ? canopy : ground
     const id = list[Math.floor(random() * list.length)]
-    if ((id === 'well' || id === 'skiff' || id === 'snow-stall') && plates.some((p) => p.id === id)) continue
+    if (id === 'skiff' && plates.some((p) => p.id === id)) continue
     const art = gmScenery[id]
     const scale = 0.81 + random() * 0.31
     const width = art.width * scale,
       height = (art.height * scale) / pitch
     const horizontal = random() < (w + 4) / (w + h * pitch + 8)
     const side = random() < 0.5
-    const d = 0.08 + random() ** 1.45 * Math.max(0.5, 5 - (horizontal ? height * pitch : width))
+    const forest = region === 'forest' || region === 'jungle' || region === 'swamp'
+    const d = 0.08 + random() ** (forest && high ? 0.68 : 1.45) * Math.max(0.5, 5 - (horizontal ? height * pitch : width))
     let x = horizontal ? random() * (w + 7) - 3.5 : side ? -width - d : w + d
     let y = horizontal ? (side ? -height - d / pitch : h + d / pitch) : random() * (h + 12) - 6
     if (neighbour) {
@@ -166,6 +210,7 @@ function clusters({ columns: w, rows: h, surface, tokens, kind, lighting, pitch 
       y = neighbour.y + neighbour.height - height + (Math.sin(theta) * spread) / pitch
     }
     const p = { id, x, y, width, height }
+    if (forest && high && Math.max(-x - width,x - w,(-y - height)*pitch,(y-h)*pitch) < .6 && random() < .46) continue
     if (x < -marginX || x + width > w + marginX || y < -marginY || y + height > h + marginY) continue
     if (x + width > -0.04 && x < w + 0.04 && y + height > -0.08 && y < h + 0.08) continue
     if (blocksPath(p) || obstacles.some((b) => intersects(b, p))) continue
@@ -234,7 +279,7 @@ export function distantScenery(props: Props) {
     )
   }
   const span = w + h * pitch
-  const count = Math.min(Math.ceil(span * 0.51), Math.ceil(fixtures.length * 0.78))
+  const count = Math.min(Math.ceil(span * .78), Math.ceil(fixtures.length * 1.2))
   for (let i = 0; i < 96 * count && plates.length < count; i++) {
     const id = species[Math.floor(random() * species.length)]
     const art = gmScenery[id]
@@ -243,13 +288,19 @@ export function distantScenery(props: Props) {
       height = (art.height * scale) / pitch
     // Mix clearings and small groups, with an independent offset and species
     // for every neighbouring plate.
-    const nearby = plates.length && random() < 0.47 ? plates[Math.floor(random() * plates.length)] : undefined
-    const cx = nearby ? nearby.x + nearby.width / 2 + (random() - 0.5) * 5.8 : random() * (w + 8) - 4,
-      cy = nearby ? nearby.y + nearby.height / 2 + ((random() - 0.5) * 5.8) / pitch : random() * (h + 13) - 6.5
+    // Join neighbouring slabs by their edges, allowing a small overlap
+    // of ink at the join but no intrusion onto the playable rectangle.
+    const nearby = plates.length && random() < .86 ? plates[Math.floor(random() * plates.length)] : undefined
+    const cx = nearby
+      ? nearby.x + nearby.width / 2 + (random() < .5 ? -1 : 1) * (width + nearby.width) * .43
+      : random() * (w + 8) - 4
+    const cy = nearby
+      ? nearby.y + nearby.height - height / 2 + (random() - .5) * 1.25
+      : random() * (h + 13) - 6.5
     const distance = Math.hypot(Math.max(-cx, cx - w, 0), pitch * Math.max(-cy, cy - h, 0))
-    if (distance < 0.45 || distance > 3.8) continue
+    if (distance < 0.45 || distance > 4.7) continue
     const plate = { id, x: cx - width / 2, y: cy - height / 2, width, height }
-    if (occupied.some((b) => intersects(b, plate))) continue
+    if (occupied.some((b) => b !== nearby && intersects(b, plate))) continue
     if (
       plates.some(
         (b) =>
@@ -263,7 +314,7 @@ export function distantScenery(props: Props) {
     occupied.push(plate)
     plates.push(plate)
   }
-  return plates
+  return plates.sort((a,b)=>a.y+a.height-b.y-b.height)
 }
 
 // A smoothstep on each axis gives a flat derivative at both ends. Composite
@@ -273,13 +324,13 @@ function fadeStops(size: number, margin: number, outdoor: boolean) {
   for (let i = 0; i <= 12; i++) {
     const t = i / 12
     // Cover the last antialiased pixel of all underlying SVGs.
-    const offset = (1 + (1 - t) * margin * 0.85 + 0.15 * margin) / (size + 2 * (margin + 1))
-    const alpha = (t * t * (3 - 2 * t)) ** (outdoor ? 1.38 : 1)
+    const offset = (1 + margin * (1 - t)) / (size + 2 * (margin + 1))
+    const alpha = (t * t * (3 - 2 * t)) ** (outdoor ? 1.25 : 1)
     stops.push({ offset, alpha }, { offset: 1 - offset, alpha })
   }
   return stops
     .sort((a, b) => a.offset - b.offset)
-    .map(({ offset, alpha }) => <stop key={offset} offset={offset} stopOpacity={alpha} stopColor="#191822" />)
+    .map(({ offset, alpha }) => <stop key={offset} offset={offset} stopOpacity={alpha} stopColor="var(--gm-horizon, #565166)" />)
 }
 
 export const GmSurroundings = memo(function GmSurroundings(props: Props) {
@@ -347,9 +398,9 @@ export const GmSurroundings = memo(function GmSurroundings(props: Props) {
               key={i}
               opacity={
                 kind === 'cavern'
-                  ? 1
+                  ? .82
                   : 1 -
-                    0.26 *
+                    0.38 *
                       Math.min(
                         1,
                         Math.hypot(

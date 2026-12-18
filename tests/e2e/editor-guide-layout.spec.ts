@@ -246,6 +246,33 @@ test('mostra Escalada e Natação em cartões no resumo da ficha', async ({ page
   }
 })
 
+test('sorteia o retrato da ficha vazia por carregamento e preserva a escolha real', async ({page}) => {
+  await page.addInitScript(() => {
+    const draw = Number(sessionStorage.getItem('test-portrait-draw') ?? .1)
+    Math.random = () => draw
+  })
+  await page.goto('/#ficha')
+  const canvas = page.locator('.character-portrait-display canvas')
+  const pixels = () => canvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
+  const first = await pixels()
+  await page.getByRole('button', {name:'Adicionar retrato'}).click()
+  const dialog = page.getByRole('dialog', {name:'Retrato do Personagem'})
+  await expect(dialog).toBeVisible()
+  expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(640)
+  await dialog.getByRole('button', {name:'Fechar',exact:true}).click()
+  expect(await pixels()).toBe(first)
+  expect(await page.evaluate(() => localStorage.getItem('vagabond-character-draft'))).toBeNull()
+  await page.evaluate(() => sessionStorage.setItem('test-portrait-draw','.9'))
+  await page.reload()
+  expect(await pixels()).not.toBe(first)
+  await chooseCatalog(page,'ancestry','orc')
+  await expect(page.locator('.character-portrait-display canvas[data-miniature]')).toBeVisible()
+  const orc = await pixels()
+  await page.evaluate(() => sessionStorage.setItem('test-portrait-draw','.4'))
+  await page.reload()
+  expect(await pixels()).toBe(orc)
+})
+
 test('mantém o seletor de retrato compacto no celular', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/#ficha')
@@ -256,8 +283,9 @@ test('mantém o seletor de retrato compacto no celular', async ({ page }) => {
     await page.setViewportSize({ width, height })
     await expect.poll(async () => (await image.boundingBox())?.width).toBeGreaterThanOrEqual(minimum)
     const bounds = (await image.boundingBox())!
-    expect(bounds.width).toBeLessThanOrEqual(maximum)
-    expect(bounds.height).toBeCloseTo(bounds.width * 1.25, 0)
+    const nativeWidth=Number(await image.getAttribute('data-padded'))||96
+    expect(bounds.width).toBeLessThanOrEqual(maximum*nativeWidth/96)
+    expect(bounds.height).toBeCloseTo(bounds.width*120/nativeWidth, 0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
   await portraitTrigger.click()

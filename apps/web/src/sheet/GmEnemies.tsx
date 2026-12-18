@@ -1,6 +1,11 @@
+import {CivilianInspector} from './GmCitizens'
+import {civilianPortrait,jobs} from '@vagabond/domain/gm-civilian'
+import { gmProtectedArmor } from '@vagabond/domain/gm-resolution'
+import { Toast } from './Toast'
 import { resolveEnemyDeath, type DeathStyle } from '@vagabond/domain/gm-remains'
 import { GmWinterFacts } from './GmWinterFacts'
 import { winterById } from '@vagabond/rulebook/gm-titio'
+import { gmHarpyFlight } from '@vagabond/domain/gm-visual-status'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { memo, useId, useMemo, useRef, useState } from 'react'
@@ -42,12 +47,13 @@ function GmEnemyFacts({ enemy, onMorale }: { enemy: GmEnemy; onMorale: () => voi
   const creature = enemy.profileId ? gmEncounterCreatureById.get(enemy.profileId) : undefined
   return <dl className="gm-enemy-stats">
     {creature?.hd != null && <div><dt>{t('DV', 'HD')}</dt><dd>{creature.hd}</dd></div>}
-    <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor ?? '—'}</dd></div>
+    <div><dt>{t('Armadura', 'Armor')}</dt><dd>{enemy.armor == null && !gmProtectedArmor(enemy) ? '—' : gmProtectedArmor(enemy)}</dd></div>
     <div><dt><button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button></dt><dd>{enemy.morale ?? '—'}</dd></div>
   </dl>
 }
 
 function GmEnemyAvatar({ enemy, npc }: { enemy: GmEnemy; npc: boolean }) {
+  if(enemy.civilian)return <Sprite portrait={civilianPortrait(enemy.civilian)}/>
   return <GmAvatar name={enemy.name} color={enemy.color ?? (npc ? 'green' : 'red')}
     symbol={enemy.symbol ?? (npc ? 'person' : 'skull')} />
 }
@@ -74,14 +80,15 @@ const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, token, acted
   enemy: GmEnemy; npc: boolean; active: boolean; token?: GmToken; acted: boolean; integrated: boolean; expanded: boolean
   edit: EncounterEdit; onSelect: (id?: number, fromRoster?: boolean) => void; onMorale: () => void; onActedChange?: (id: number) => void; details?: ReactNode
 }) {
+  const lang=useLanguage()==='en'?1:0
   return <article className="gm-enemy" data-participant={`creature-${enemy.id}`} data-roster-id={enemy.id}
     data-selected={active} data-defeated={enemy.hp === 0 || undefined} aria-label={enemy.name}>
     <div className="gm-roster-card-heading">
       <button type="button" className="gm-enemy-title" aria-controls={integrated ? gmParticipantInspectorId : undefined}
         aria-label={enemy.name} aria-expanded={expanded} onClick={() => onSelect(!integrated && active ? undefined : enemy.id, true)}>
-        {integrated && enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />}
+        {integrated && enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} airborne={gmHarpyFlight(enemy.profileId, token?.movementMode)} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />}
         <span>{enemy.name}
-          {integrated && <GmRosterStatus hp={enemy.hp} maxHp={enemy.maxHp} conditions={enemy.conditions} acted={acted} token={token} />}
+          {enemy.civilian?<small className="gm-job">{jobs[enemy.civilian.job][lang]}</small>:integrated && <GmRosterStatus hp={enemy.hp} maxHp={enemy.maxHp} conditions={enemy.conditions} acted={acted} token={token} />}
         </span>
       </button>
       <div className="gm-roster-card-status">
@@ -267,6 +274,10 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       onClick={() => onPlace(enemy.id)}><Flag size={14} aria-hidden="true" />
       {hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}
     </button>
+    if(enemy.civilian)return <CivilianInspector key={enemy.id} enemy={enemy} edit={edit} encounter={encounter} token={placed.get(enemy.id)} place={mapAction} remove={()=>remove(enemy)}>
+      <GmEnemyConditions enemy={enemy} edit={edit} inspector />
+      {manage&&<details><summary>{t('Pontos de vida','Hit points')}</summary><GmEnemyHealth enemy={enemy} edit={edit}/></details>}
+    </CivilianInspector>
     const editAction = <button className="gm-button" type="button" onClick={() => {
         setEditing(enemy); setDialog('custom')
       }}><PencilLine size={15} aria-hidden="true" />{npc ? t('Editar NPC', 'Edit NPC') : t('Editar inimigo', 'Edit enemy')}
@@ -290,7 +301,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
         </GmInspectorGroup>
     return <div key={enemy.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={enemy.profileId ? <Sprite id={enemy.profileId} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
+        <GmInspectorIdentity avatar={enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} airborne={gmHarpyFlight(enemy.profileId, placed.get(enemy.id)?.movementMode)} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />} name={enemy.name} hostile={!npc}
           subtitle={[npc ? t('NPC ou aliado', 'NPC or ally') : t('Inimigo', 'Enemy'), enemy.group].filter(Boolean).join(' · ')}
           status={<>
             <GmPresence placed={hasMarker} onSelect={tactical ? () => onPlace(enemy.id) : undefined} />
@@ -303,7 +314,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
               <div className="gm-hero-resource"><span>{t('PV', 'HP')}</span><GmEnemyHealth enemy={enemy} edit={edit} /></div>
             </div>
             <GmInspectorFacts items={[
-              [t('Armadura', 'Armor'), enemy.armor ?? '—'],
+              [t('Armadura', 'Armor'), enemy.armor == null && !gmProtectedArmor(enemy) ? '—' : gmProtectedArmor(enemy)],
               [t('DV', 'HD'), creature?.hd ?? '—'],
               [<button type="button" className="text-button" onClick={onMorale}>{t('Moral', 'Morale')}</button>, enemy.morale ?? '—'],
             ]} />
@@ -443,7 +454,7 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
             <GmVariantSelect profile={profile} value={variant} onChange={setVariant} />
             <GmCreatureActions profileId={profile.id} />
             {profile.hp === null && <GmSummonerHpField />}
-            {profileError && <p className="warning" role="alert">{t('Não foi possível adicionar a criatura. Revise os valores informados.', 'Could not add the creature. Check the entered values.')}</p>}
+            {profileError && <Toast severity="error" onDismiss={() => setProfileError(false)}>{t('Não foi possível adicionar a criatura. Revise os valores informados.', 'Could not add the creature. Check the entered values.')}</Toast>}
             <label className="field">{t('Cópias', 'Copies')}<input name="copies" type="number" min="1" required
               max={gmLimits.enemies - encounter.enemies.length} defaultValue="1" /></label>
             <label className="gm-map-check"><input type="checkbox" name="ally" />{t('Adicionar como aliado ou invocação', 'Add as an ally or summon')}</label>

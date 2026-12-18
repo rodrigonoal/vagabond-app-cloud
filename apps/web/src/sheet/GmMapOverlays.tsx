@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -14,10 +15,11 @@ import { useLanguage, useT } from './language'
 const areaNames = { aura: ['Aura', 'Aura'], cone: ['Cone', 'Cone'], line: ['Linha', 'Line'],
   cube: ['Cubo', 'Cube'], sphere: ['Esfera', 'Sphere'], glyph: ['Glifo', 'Glyph'] } as const
 
-export function GmAreaDimensions({ tool, steps, widthSteps, heightSteps }: Pick<GmOverlay, 'tool' | 'steps' | 'widthSteps' | 'heightSteps'>) {
+export function GmAreaDimensions({ wall, origin, end, tool, steps, widthSteps, heightSteps }: Partial<Pick<GmOverlay, 'wall' | 'origin' | 'end'>> & Pick<GmOverlay, 'tool' | 'steps' | 'widthSteps' | 'heightSteps'>) {
   const t = useT()
   const english = useLanguage() === 'en'
   const { size, width, height } = spellDeliveryDimensions(tool, steps, widthSteps, heightSteps)
+  if (wall) return <span>{t('Muro', 'Wall')} · {origin && end ? formatGridDistance(Math.round(Math.hypot(end.x-origin.x,end.y-origin.y)*feetPerSquare), english) : t('Marque as extremidades', 'Pick endpoints')}</span>
   const distance = (feet: number) => formatGridDistance(feet, english)
   if (tool === 'cube') {
     const side = formatDistance(feetPerSquare, english, true)
@@ -96,7 +98,7 @@ export function GmAreaEditor({ initial, columns, rows, close, save }: {
         onChange={(event) => patch({ name: event.currentTarget.value })} /></label>
       <div className="gm-fields">
         <ChoiceField className="field" label={t('Forma', 'Shape')}><Selection value={area.tool}
-          onChange={(selectedValue) => patch({ tool: selectedValue as GmAreaTool })}>
+          onChange={(selectedValue) => patch({ tool: selectedValue as GmAreaTool, wall:undefined, sourceToken:undefined })}>
           {gmAreaTools.map((tool) => <ChoiceOption key={tool} value={tool}>{areaNames[tool][language]}</ChoiceOption>)}
         </Selection></ChoiceField>
         <ChoiceField className="field" label={t('Cor', 'Color')}><Selection value={area.color}
@@ -109,8 +111,8 @@ export function GmAreaEditor({ initial, columns, rows, close, save }: {
         <input type="range" min="0" max="100" step="1" value={Math.round(area.opacity * 100)}
           onChange={(event) => patch({ opacity: event.currentTarget.valueAsNumber / 100 })} /></label>
       {area.tool !== 'glyph' && <div className="gm-fields">
-        <label className="field"><GmAreaIncrement tool={area.tool} /><input type="number" min="0" max="30" required
-          value={area.steps} onChange={(event) => patch({ steps: Number(event.currentTarget.value) })} /></label>
+        {!area.wall && <label className="field"><GmAreaIncrement tool={area.tool} /><input type="number" min="0" max="30" required
+          value={area.steps} onChange={(event) => patch({ steps: Number(event.currentTarget.value) })} /></label>}
         {area.tool === 'line' && <>
           <label className="field">{t('Aumentos de largura', 'Width increments')}<input type="number" min="0" max="30" required
             value={area.widthSteps} onChange={(event) => patch({ widthSteps: Number(event.currentTarget.value) })} /></label>
@@ -129,7 +131,7 @@ export function GmAreaEditor({ initial, columns, rows, close, save }: {
         onChange={(event) => patch({ notes: event.currentTarget.value })} /></label>
       <label className="gm-map-check"><input type="checkbox" checked={area.public ?? false}
         onChange={(event) => patch({ public: event.currentTarget.checked })} />{t('Exibir aos jogadores', 'Show to players')}</label>
-      {message && <p className="warning" role="alert">{message}</p>}
+      {message && <Toast severity="error" onDismiss={() => setMessage('')}>{message}</Toast>}
     </form>
   </PlayDialog>
 }

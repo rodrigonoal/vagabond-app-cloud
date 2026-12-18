@@ -1,3 +1,4 @@
+import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { Coins } from 'lucide-react'
@@ -49,7 +50,7 @@ export function TownMarket({ state, sheet, change }: Omit<SheetProps, 'change'> 
           </ChoiceOption>)}
         </Selection>
       </ChoiceField> : <p className="quiet">{t('Nenhum item disponível para venda.', 'No items available to sell.')}</p>}
-      {error && <p className="warning" role="alert">{t('A venda não foi registrada.', 'The sale was not recorded.')}</p>}
+      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('A venda não foi registrada.', 'The sale was not recorded.')}</Toast>}
     </PlayDialog>}
   </>
 }

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
+import { enableGmAccount } from '../../tests/e2e/account-navigation'
 import { gmEncounterCreatures, creatureVariants } from '@vagabond/rulebook/gm-creatures'
 import { gmPlaceSizedParticipant } from '@vagabond/domain/gm-size'
 import { initialGmTable, gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
@@ -169,7 +170,8 @@ async function main() {
       })
       if (batch.props) board.tokens.push(...batch.props)
       table.sessions[0].encounters[0] = board
-      const context = await browser.newContext({ viewport: { width: 2320, height: 1550 } })
+      const context = await browser.newContext({ viewport: { width: 2320, height: 1550 }, reducedMotion: 'reduce' })
+      if (['localhost', '127.0.0.1'].includes(new URL(root).hostname)) await enableGmAccount(context)
       // tsx annotates local functions in page.evaluate with this esbuild helper.
       await context.addInitScript('window.__name = fn => fn')
       const desk = await context.newPage()
@@ -201,7 +203,7 @@ async function main() {
                       .art === r.key,
                 ),
               spec,
-              { timeout: 15000 },
+              { timeout: 40000 },
             )
             .catch(async (e) => {
               const keys = await page
@@ -217,6 +219,7 @@ async function main() {
           const stats = []
           for (const cell of [28, 48]) {
             const style = await page.addStyleTag({ content: '.gm-grid{--gm-cell:' + cell + 'px!important;}' })
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
             const sample = await grid.evaluate(
               (el, { spec, cell, tag }) => {
                 const out = []
@@ -238,7 +241,8 @@ async function main() {
                     Math.abs(box.left - board.left - r.x * cell) > 2 ||
                     Math.abs(box.top - board.top - r.y * cell * 0.58) > 2
                   )
-                    fail('geometry')
+                    fail('geometry ' + JSON.stringify({ width: box.width, height: box.height,
+                      x: box.left - board.left, y: box.top - board.top, expected: [r.w, r.h, r.x, r.y] }))
                   if (!a.width || Math.abs(a.height - (a.width * h) / w) > 0.12) fail('distortion')
                   const key = r.key === 'indexed' ? r.id + '/' + r.variant : r.key
                   if (!refs.has(key)) {
@@ -262,8 +266,11 @@ async function main() {
                   }
                   const [l, t, right, b, count] = refs.get(key)!
                   if (!count) fail('blank')
-                  const top = a.top - box.top + (t * a.height) / h,
-                    bottom = a.top - box.top + (b * a.height) / h
+                  // Snow and mud shift and clip the body by the same amount.
+                  // Compare the support before immersion, not the buried pixels.
+                  const sink = Number(m.dataset.immersed || 0) * cell
+                  const top = a.top - box.top + (t * a.height) / h - sink,
+                    bottom = a.top - box.top + (b * a.height) / h - sink
                   const shadow = getComputedStyle(m, '::before')
                   const ground = parseFloat(shadow.top)
                   if ((r.profile === 'aquatic' || r.id === 'sea-serpent') && !c.hasAttribute('data-waterline'))

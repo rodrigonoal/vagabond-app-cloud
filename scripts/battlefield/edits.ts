@@ -35,6 +35,8 @@ export async function edits(gm: Page, player: Page, f: ReturnType<typeof fixture
   await expect.poll(publicActors).not.toContain(duplicate)
   const participantRemoveMs = now() - begin
 
+  const lock = gm.locator('.gm-scenery-lock[aria-pressed="true"]')
+  if (await lock.isVisible()) await lock.click()
   await button(gm, 'Objetos do mapa').click()
   const catalog = gm.getByRole('dialog', { name: 'Objetos do mapa' })
   await catalog.getByLabel('Buscar objeto').fill('barril')

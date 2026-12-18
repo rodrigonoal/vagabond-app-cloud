@@ -58,7 +58,7 @@ export function stageArea(events: CombatEffect[], cue?: Cue, type?: CombatEffect
   if (!cue || !events.length) return events
   const attacker = events[0].attacker
   return [
-    { attacker, targets: [], damageType: type ?? events[0]?.damageType ?? 'magic', result: 'contact', ...cue },
+    { attacker, ...(events[0].visual && {visual:events[0].visual}), ...(events[0].gesture && {gesture: events[0].gesture, hand: events[0].hand}), targets: [], damageType: type ?? events[0]?.damageType ?? 'magic', result: 'contact', ...cue },
     ...events.map((e) => ({ ...e, delivery: 'wave' as const })),
   ]
 }

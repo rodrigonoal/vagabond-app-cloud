@@ -2,6 +2,8 @@ import type { PerkDecision } from './choices'
 const natural = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 
 export type FeatureLocation =
+  | { kind: 'jester-path'; slot: 'jester' }
+  | { kind: 'jester-finale'; level: 10 }
   | { kind: 'spell' | 'perk' | 'secret'; slot: string }
   | { kind: 'formula'; index: number }
   | { kind: 'advance-spell' | 'advance-formula' | 'advance-style' | 'advance-secret'; level: number }
@@ -28,6 +30,8 @@ const isPerkLocation = (location: FeatureLocation) => location.kind === 'perk' |
 function isLocation(value: unknown): value is FeatureLocation {
   if (!isRecord(value)) return false
   if (value.kind === 'spell' || value.kind === 'perk' || value.kind === 'secret') return token(value.slot)
+  if (value.kind === 'jester-path') return value.slot === 'jester'
+  if (value.kind === 'jester-finale') return value.level === 10
   if (value.kind === 'formula') return natural(value.index)
   return ['advance-spell', 'advance-formula', 'advance-style', 'advance-secret'].includes(value.kind as string)
     && levelNumber(value.level) && value.level >= 2
@@ -46,6 +50,12 @@ export function isFeatureRevision(value: unknown): value is FeatureRevision {
   if (!isRecord(value) || !isLocation(value.location) || !levelNumber(value.level) || !token(value.heroClass)
     || value.method !== 'study' && value.method !== 'recall') return false
   if ('level' in value.location && value.location.level > value.level) return false
+  if (value.location.kind === 'jester-path' || value.location.kind === 'jester-finale') {
+    const path = value.location.kind === 'jester-path'
+    const pair = path ? ['virtuoso', 'sneak-attack'] : ['climax', 'lethal-weapon']
+    return value.heroClass === 'jester' && value.method === 'study' && (!path || value.level < 6)
+      && pair.includes(value.before as string) && pair.includes(value.after as string) && value.before !== value.after
+  }
   if (isPerkLocation(value.location)) return value.method === 'study' && perkValue(value.before) && perkValue(value.after)
     && !sameFeatureValue(value.before, value.after)
   return token(value.before) && token(value.after) && value.before !== value.after

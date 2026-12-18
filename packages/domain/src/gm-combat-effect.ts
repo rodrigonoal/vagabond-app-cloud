@@ -8,7 +8,14 @@ import type { GmResolutionDraft, gmResolutionPreview } from './gm-resolution'
 export const impactResults = ['damage', 'miss', 'resist', 'weak', 'immune', 'absorb', 'contact'] as const
 export type WeaponFlight = { prop:Prop; hand:'left'|'right'; element?:GmDruidDamageType; returning:boolean }
 export type SpatialEffect = { shape:GmOverlay['tool']|'wall'; origin:GmPoint; cells:GmPoint[] }
+export const gestures = ['swing', 'two', 'bash', 'fist', 'bow', 'bolt', 'bullet', 'cast', 'missile', 'throw', 'card', 'bully', 'breath'] as const
+export type Gesture = typeof gestures[number]
+export const spellVisuals = ['frostburn','cure','leech','gas','ward','raise','aqua','polymorph'] as const
 export type CombatEffect = {
+  visual?: typeof spellVisuals[number]
+  gesture?: Gesture
+  hand?: 'left' | 'right'
+  guard?: true
   attacker: number
   flight?:WeaponFlight
   field?:SpatialEffect
@@ -42,6 +49,22 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
   const targets = [...new Set(effect.targets.filter(id => visible.has(id)))]
   if(!targets.length&&!effect.field)return
   const projected:CombatEffect={attacker,result,damageType,targets}
+  if (effect.visual !== undefined) {
+    if (!spellVisuals.includes(effect.visual)) return
+    projected.visual = effect.visual
+  }
+  if (effect.gesture !== undefined) {
+    if (!gestures.includes(effect.gesture)) return
+    projected.gesture = effect.gesture
+  }
+  if (effect.hand !== undefined) {
+    if (effect.hand !== 'left' && effect.hand !== 'right') return
+    projected.hand = effect.hand
+  }
+  if (effect.guard !== undefined) {
+    if (effect.guard !== true) return
+    projected.guard = true
+  }
   if(effect.delivery) {
     if(!['touch','remote','wave'].includes(effect.delivery))return
     projected.delivery=effect.delivery

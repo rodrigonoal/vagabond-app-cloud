@@ -1,3 +1,5 @@
+.gm-grid .gm-marker[data-gesture]:is(:not([data-carry]), [data-motion]) > :is(canvas.pixel-sprite, .gm-hand-emission) { opacity: 0 !important; }
+.gm-gesture-arm, .gm-gesture-body, .gm-gesture-front { filter: var(--gm-shade,none); }
 .gm-impact-picker { min-width: 0; border-top: 1px solid var(--rule); padding: .35rem .25rem; }
 .gm-impact-picker summary { cursor: pointer; font-weight: 650; }
 .gm-impact-picker label, .gm-impact-picker small { display: block; margin-block: .3rem; }

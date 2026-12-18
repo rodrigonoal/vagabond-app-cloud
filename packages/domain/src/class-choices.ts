@@ -8,12 +8,12 @@ import { beingTypes, skillIds, statIds } from './choices'
 import type { Decisions, Issue, PerkDecision } from './choices'
 import { featureKey, isFeatureRevision, sameFeatureValue } from './feature-revision'
 import type { FeatureLocation, FeatureRevision, FeatureValue, ResearchMethod } from './feature-revision'
-import { initialProgress } from './progress'
+import { initialProgress, jesterPaths, jesterFinales } from './progress'
 import type { LevelChoices } from './progress'
 
 type ClassChoiceChange = { method: ResearchMethod; location: FeatureLocation; before: FeatureValue; after: FeatureValue }
 type ClassChoiceSource = { location: FeatureLocation; current: FeatureValue; perk?: PerkSlot }
-type ClassChoiceOption = { entry: Spell | AlchemyItem | Perk; variants: string[] }
+type ClassChoiceOption = { entry: Spell | AlchemyItem | Perk | { id: string; name: string; original: string }; variants: string[] }
 
 const isFormula = ({ kind }: FeatureLocation) => kind === 'formula' || kind === 'advance-formula'
 const isClassSpell = (location: FeatureLocation) => location.kind === 'spell' && location.slot.startsWith('class-')
@@ -34,9 +34,16 @@ export function classChoiceSources(state: Decisions, sheet: Character, method: R
     state.formulas.forEach((current, index) => {
       if (learned.has(current)) result.push({ location: { kind: 'formula', index }, current })
     })
-    const perk = sheet.perkSlots.find(({ id }) => id === `class-${state.heroClass}`)
-    const current = perk && sheet.perks.find(({ slot }) => slot === perk.id)?.decision
-    if (perk && current) result.push({ location: { kind: 'perk', slot: perk.id }, current, perk })
+    for (const perk of sheet.perkSlots) {
+      if (perk.id !== `class-${state.heroClass}` && !perk.id.startsWith('replace-class-')) continue
+      const current = sheet.perks.find(({ slot }) => slot === perk.id)?.decision
+      if (current) result.push({ location: { kind: 'perk', slot: perk.id }, current, perk })
+    }
+    if (state.heroClass === 'jester') {
+      if (sheet.level < 6 && state.jesterPath) result.push({ location: { kind: 'jester-path', slot: 'jester' }, current: state.jesterPath })
+      const finale = state.progress?.advances?.[8]?.choices.jesterFinale
+      if (sheet.level >= 10 && finale) result.push({ location: { kind: 'jester-finale', level: 10 }, current: finale })
+    }
   } else {
     for (const { slot, entry, decision } of sheet.perks) {
       if (entry.id !== 'magical-secret' || !decision?.variant || !canReplace(decision.variant)) continue
@@ -69,6 +76,8 @@ function patchAdvance(state: Decisions, level: number, patch: (choices: LevelCho
 
 function withClassChoice(state: Decisions, location: FeatureLocation, value: FeatureValue): Decisions {
   switch (location.kind) {
+    case 'jester-path': return { ...state, jesterPath: jesterPaths.find(id => id === value) }
+    case 'jester-finale': return patchAdvance(state, 10, choices => ({ ...choices, jesterFinale: jesterFinales.find(id => id === value) }))
     case 'spell': return { ...state, spells: { ...state.spells, [location.slot]: value as string } }
     case 'formula': return { ...state, formulas: state.formulas.map((formula, index) => index === location.index ? value as string : formula) }
     case 'perk': return { ...state, perks: { ...state.perks, [location.slot]: value as PerkDecision } }
@@ -89,6 +98,8 @@ export function rewindClassChoices(state: Decisions, level: number) {
     const advance = 'level' in location && updated.progress?.advances?.[location.level - 2]?.choices
     const current = (() => {
       switch (location.kind) {
+        case 'jester-path': return updated.jesterPath
+        case 'jester-finale': return advance && advance.jesterFinale
         case 'spell': return updated.spells[location.slot]
         case 'formula': return updated.formulas[location.index]
         case 'perk': return updated.perks[location.slot]
@@ -120,15 +131,26 @@ function variantIds(sheet: Character, perk: Perk) {
   switch (perk.choice) {
     case 'attribute': return statIds.filter((id) => (sheet.attributes[id] ?? 7) < 7)
     case 'training': return skillIds.filter((id) => !sheet.trainings.has(id))
-    case 'spell': return [...spellById.keys()].filter((id) => !sheet.spells.some(({ entry, temporary }) => entry.id === id && !temporary))
+    case 'spell': return [...spellById.keys()].filter((id) => !sheet.spells.some(({ entry }) => entry.id === id))
     case 'being-type': return Object.keys(beingTypes).filter((id) => !sheet.perks.some(({ entry, decision }) =>
       entry.id === perk.id && decision?.variant === id))
     default: return []
   }
 }
 
+export const jesterChoices = {
+  virtuoso: { name: 'Virtuoso', original: 'Virtuoso' },
+  'sneak-attack': { name: 'Ataque Furtivo', original: 'Sneak Attack' },
+  climax: { name: 'Clímax', original: 'Climax' },
+  'lethal-weapon': { name: 'Arma Letal', original: 'Lethal Weapon' },
+}
+
 export function classChoiceOptions(state: Decisions, sheet: Character, method: ResearchMethod, source: ClassChoiceSource): ClassChoiceOption[] {
   const { location, current, perk: perkSlot } = source
+  if (location.kind === 'jester-path' || location.kind === 'jester-finale') {
+    const pair = location.kind === 'jester-path' ? jesterPaths : jesterFinales
+    return pair.filter(id => id !== current).map(id => ({ entry: { id, ...jesterChoices[id] }, variants: [] }))
+  }
   if (perkSlot) {
     const remaining = removePerk(state, source)
     if (!remaining) return []
@@ -149,10 +171,13 @@ export function classChoiceOptions(state: Decisions, sheet: Character, method: R
   if (isFormula(location)) {
     return sheet.eligible.filter(({ id }) => !sheet.formulas.some((formula) => formula.id === id)).map((entry) => ({ entry, variants: [] }))
   }
-  const known = new Set(sheet.spells.filter(({ temporary }) => method === 'recall' || !temporary).map(({ entry }) => entry.id))
+  const known = new Set(sheet.spells.map(({ entry }) => entry.id))
+  const allowed = method === 'recall' && location.kind === 'spell'
+    ? sheet.spellSlots.find(({ id }) => id === location.slot)?.allowed : undefined
   const needsDamage = sheet.heroClass?.casting?.damageBase && location.kind === 'spell' && isClassSpell(location)
     && !sheet.spellSlots.some(({ id }) => id !== location.slot && id.startsWith('class-') && spellById.get(state.spells[id])?.damageBase)
-  return [...spellById.values()].filter((entry) => !known.has(entry.id) && (!needsDamage || entry.damageBase))
+  return [...spellById.values()].filter((entry) => !known.has(entry.id)
+    && (!allowed || allowed.includes(entry.id)) && (!needsDamage || entry.damageBase))
     .map((entry) => ({ entry, variants: [] }))
 }
 

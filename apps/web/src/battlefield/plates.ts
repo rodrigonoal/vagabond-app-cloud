@@ -55,12 +55,47 @@ function samePlate(a: Plate, b: Plate) {
 }
 
 export class Plates extends Container {
-  private sprites = new Map<string, { art: string; sprite: Sprite; plate: Plate; bound: boolean }>()
+  private sprites = new Map<string, { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture }>()
   waterlines = new Waterlines()
   private fading = new Set<Sprite>()
 
   actor(id: number) {
     return this.sprites.get('actor' + id)?.sprite
+  }
+
+  private movingCuts = new Map<number, number>()
+  pose(id: number, texture?: Texture) {
+    const item = this.sprites.get('actor' + id)
+    if (!item?.base) return
+    const { sprite, plate, base } = item
+    const target = texture ?? base
+    const mirror = sprite.scale.x < 0
+    const anchor = .5 + ((plate.ax ?? .5) - .5) * base.width / target.width
+    sprite.anchor.x = mirror ? 1 - anchor : anchor
+    sprite.texture = target
+    this.waterlines.crop(sprite, plate, this.movingCuts.get(id) ?? plate.cut ?? 0, target)
+  }
+
+  showMask(id: number, name: string | number, visible: boolean) {
+    const mask = this.sprites.get(`actor${id}/${name}`)
+    if (mask) mask.sprite.visible = visible
+  }
+
+  hold(id: number, delta: { x: number; y: number; angle: number }) {
+    for (const { sprite, plate } of this.sprites.values()) {
+      if (plate.key !== 'actor' + id && !plate.key.startsWith('actor' + id + '/')) continue
+      sprite.position.set(plate.x + delta.x, plate.y + delta.y)
+      sprite.rotation = (plate.angle ?? 0) * Math.PI / 180 + delta.angle
+    }
+  }
+
+  idle(id: number, texture: Texture | undefined, lift: number) {
+    const item = this.sprites.get('actor' + id)
+    if (!item?.base) return
+    const { sprite, plate } = item
+    sprite.texture = texture ?? item.base
+    this.waterlines.crop(sprite, plate, plate.cut ?? 0, sprite.texture)
+    sprite.y = plate.y + lift * (plate.h ?? 0)
   }
 
   release(id: number, hand: string, hidden: boolean) {
@@ -69,6 +104,12 @@ export class Plates extends Container {
   }
 
   travel(offsets: Map<number, Motion>, scene: BattlefieldScene) {
+    this.movingCuts.clear()
+    for (const [id, { attachment }] of scene.appearances) {
+      if (!attachment || attachment.pose === 'reach') continue
+      const parent = offsets.get(attachment.parent)
+      if (parent) offsets.set(id, { ...parent, direction: 0 })
+    }
     for (const [id, m] of offsets) {
       const look = scene.appearances.get(id)
       const mirror =
@@ -85,7 +126,9 @@ export class Plates extends Container {
           continue
         sprite.position.set(p.x + m.x, p.y + m.y + (actor ? m.depth : 0))
         if (actor) {
-          this.waterlines.crop(sprite, p, Math.max(0, (p.cut ?? 0) + m.depth + m.lip))
+          const cut = Math.max(0, (p.cut ?? 0) + m.depth + m.lip)
+          if (p.key === 'actor' + id) this.movingCuts.set(id, cut)
+          this.waterlines.crop(sprite, p, cut)
           sprite.zIndex = p.z + (2 * m.y) / scene.pitch
           sprite.scale.x = Math.abs(sprite.scale.x) * (mirror ? -1 : 1)
           sprite.anchor.x = mirror ? 1 - (p.ax ?? 0) : (p.ax ?? 0)
@@ -128,11 +171,12 @@ export class Plates extends Container {
       // any in-flight image, even if the original request is superseded.
       if (current && current.bound && samePlate(current.plate, p) && textures.retain(p.art)) continue
       const sprite = current?.sprite ?? this.addChild(new Sprite(Texture.EMPTY))
-      const item = { art: p.art, sprite, plate: p, bound: false }
+      const item = { art: p.art, sprite, plate: p, bound: false, base: undefined as Texture | undefined }
       this.sprites.set(p.key, item)
       const update = (texture: Texture) => {
         if (this.destroyed || this.sprites.get(p.key) !== item) return
         item.bound = true
+        item.base = texture
         sprite.texture = texture
         sprite.anchor.set(p.ax ?? 0, p.ay ?? 1)
         sprite.position.set(p.x + (p.flip ? p.w * (1 - 2 * (p.ax ?? 0)) : 0), p.y)

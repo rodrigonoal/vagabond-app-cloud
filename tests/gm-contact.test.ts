@@ -22,7 +22,8 @@ it('keeps actors on supported surfaces regardless of material paint order', () =
 it('uses actual travel posture, preserving the silhouette of a swimmer and the feet of a flying creature', () => {
   const body = (id: string) => bodyContact(figure, id, field)!
   const wading = body('bandit').depth
-  expect(body('harpy').depth).toBe(0)
+  expect(body('harpy').depth).toBe(wading)
+  expect(bodyContact({ ...figure, movementMode: 'fly' }, 'harpy', field)?.depth).toBe(0)
   expect(bodyContact({ ...figure, movementMode: 'fly' }, undefined, field)?.depth).toBe(0)
   expect(bodyContact({ ...figure, movementMode: 'swim' }, undefined, field)!.depth).toBeGreaterThan(wading)
   expect(bodyContact({ ...figure, width: 2, height: 2 }, 'dragon-young', field)!.depth).toBeLessThan(wading)

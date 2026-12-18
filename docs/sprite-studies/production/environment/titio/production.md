@@ -4,6 +4,22 @@
 
 See the [current furnishing and terrain review](../furnishing/README.md) for updated recipes, props, comparison sheets and verification.
 
+## Revisão da quarta edição
+
+Os 32 encontros são plantas fixas e editáveis. O guia em português traz os mapas da [igreja](map-2-8.png), da [taverna dos pescadores](map-2-7.png) e do [cais](map-2-9.png). A composição do cais usa a planta regional da p. 3, com os três píeres voltados a oeste e duas passagens sobre o rio. As fachadas de inverno, o sino, os peixes, os caixotes e o mobiliário vêm do catálogo. A igreja usa o templo genérico com um corredor central entre os bancos. A taverna usa a receita aprovada com entrada oeste, balcão ao norte e uma mesa reservada a leste. O cais recebeu duas pontes de madeira e iluminação nas pontas dos píeres após a primeira revisão. As plantas internas são interpretações. A ilustração da válvula existente representa a alavanca da bomba.
+
+Em [Fonte dos Desejos na edição anterior](map-1-11.png), a água cobria o piso inteiro. Na [quarta edição](v4-fonte.png) o mestre pode secar as oficinas e restaurar a água. A grade mantém trechos secos sobre as tábuas e terreno difícil no restante do piso alagado. Na [vista pública alagada](v4-jogadores-fonte.png) e na [vista pública drenada](v4-jogadores-fonte-seca.png), a armadilha continua oculta. O navio, a festa e a passagem norte são abrigos visíveis nas duas vistas gerais da área 17. O controle da parede oeste preserva os participantes e só posiciona Rodolpho se houver nove células aquáticas livres em uma base de 3 × 3. Se a parede foi editada manualmente, o mapa independente de abertura serve como referência.
+
+Foram inspecionadas as receitas existentes de taverna, templo e porto congelado nas sementes 32, 7, 19, 49, 81, 106, 113, 122, 137, 156 e 207, alternando os quatro tamanhos. A revisão usou a mesma câmera ajustada para cada par, com os seis participantes visíveis e depois ocultos. As cozinhas e os altares permanecem legíveis nas salas menores. Os píeres estreitos concentram a ocupação junto aos postes e pedem atenção ao posicionar bases grandes. A coleção usa os mapas fixos para preservar as rotas da aventura. O gerador e a arte da taverna aprovada permanecem intactos.
+
+| Referência de composição | Sem participantes | Com participantes |
+| --- | --- | --- |
+| Taverna, semente 32 | [Vazia](v4-taverna-empty.png) | [Grupo](v4-taverna-full.png) |
+| Templo, semente 32 | [Vazio](v4-templo-empty.png) | [Grupo](v4-templo-full.png) |
+| Porto, semente 32 | [Vazio](v4-porto-empty.png) | [Grupo](v4-porto-full.png) |
+
+O teste de instalação abriu os mapas sem conexão, espelhou o armário no Marinheiro Salgado, recarregou a mesa, drenou as oficinas e confirmou a privacidade da armadilha em uma segunda janela. A verificação a 390 × 844 cobre o [menu de sessões](v4-celular.png). A suíte de importação percorre as três sessões em Diorama. O avanço dos relógios, a decisão de abrir a parede após a explosão e o tempo de inundação permanecem sob controle do mestre.
+
 ## Seeded environments
 
 The shared [registry](../../../../../packages/domain/src/gm-environment-recipes.ts) supplies the five v2 presets to **Gerar encontro tático**. Each row opens the benchmark followed by five variations in the 1720 × 1180 desktop viewport at fit zoom. The party faces a bandit, archer and thug. A young dragon takes the last slot for seed 106.

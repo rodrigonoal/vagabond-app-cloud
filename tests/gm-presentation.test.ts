@@ -45,6 +45,35 @@ describe('projeção pública da Mesa', () => {
     expect(project().tokens.some(t=>t.sprite && 'id' in t.sprite && t.sprite.id==='bandit')).toBe(false)
   })
 
+  it('projects Harpy flight independently for heroes and creatures without storing it on their portraits', () => {
+    const heroes = party()
+    const encounter = tavernEncounter(1, heroes, false)
+    const hero = encounter.tokens.find(t => t.heroId === 3)!
+    const actor = encounter.tokens.find(t => t.enemyId)!
+    const portrait = { ancestry: 'harpy', right: 'axe', left: 'shield' } as const
+    heroes[2].combat!.sprite = portrait
+    encounter.enemies.find(t => t.id === actor.enemyId)!.profileId = 'harpy'
+    for (const movement of [undefined, 'fly', 'glide', 'walk'] as const) {
+      hero.movementMode = actor.movementMode = movement
+      const flying = movement === 'fly' || movement === 'glide'
+      // The neutral projection omits movement metadata but still shows the current pose.
+      const scene = projectGmScene({ encounter, heroes }, { ...initialGmPresentationSettings, background: false }, 'pt')
+      const player = scene.tokens.find(t => t.id === hero.id)!
+      const monster = scene.tokens.find(t => t.id === actor.id)!
+      expect(player.movementMode).toBeUndefined()
+      expect(player.sprite).toMatchObject({ portrait: flying ? { ancestry: 'harpy', airborne: true } : portrait })
+      if (flying && player.sprite && 'portrait' in player.sprite) {
+        expect(player.sprite.portrait.left).toBeUndefined()
+        expect(player.sprite.portrait.right).toBeUndefined()
+      }
+      expect(monster.sprite).toMatchObject({ id: 'harpy' })
+      expect(player.sprite && 'portrait' in player.sprite && player.sprite.portrait.airborne).toBe(flying || undefined)
+      expect(monster.sprite && 'id' in monster.sprite && monster.sprite.airborne).toBe(flying || undefined)
+      expect(isPresentationMessage({ type: 'scene', revision: 1, scene })).toBe(true)
+      expect(portrait).not.toHaveProperty('airborne')
+    }
+  })
+
   it('uses only disclosed scenery for the player backdrop and respects the neutral preference', () => {
     const heroes = party()
     const encounter = tavernEncounter(1, heroes, false)

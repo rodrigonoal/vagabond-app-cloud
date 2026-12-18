@@ -56,7 +56,7 @@ test('every player plate is inspected exactly once, including shared accessories
       .map((_, index) => name.slice(0, -4) + '/' + index))
   const counts = {}
   let combinations = 0
-  const actual = Object.entries(ledger.ancestries).flatMap(([id, entry]) => {
+  const actual = Object.entries({ ...ledger.ancestries, ...ledger.extensions }).flatMap(([id, entry]) => {
     assert.equal(entry.precision, 'precision/' + id + '/inspection.json')
     const file = join(sources, '..', entry.precision)
     const inspection = JSON.parse(readFileSync(file))
@@ -75,6 +75,22 @@ test('every player plate is inspected exactly once, including shared accessories
   assert.equal(precision.assets, expected.length)
   assert.deepEqual(precision.byPage, counts)
   assert.equal(precision.fabricTrimRenders, combinations)
+})
+
+test('Ratman plates, registered hand poses and the two shared magic implements replay exactly', () => {
+  const entry = ledger.extensions.ratman
+  for (const script of [entry.packer, ledger.weaponArms.packer, 'scripts/player-art/cards.mjs'])
+    execFileSync(process.execPath, [join(root, script)], { cwd: root })
+  const output = join(root, 'test-results-art', 'verify-precision')
+  execFileSync(process.execPath, [join(root, 'scripts/player-art/precision.mjs'), 'ratman', '--plates', '--cards'],
+    { cwd: root, env: { ...process.env, ART_REVIEW: output } })
+  const inspection = JSON.parse(readFileSync(join(sources, '..', entry.precision)))
+  const current = JSON.parse(readFileSync(join(output, 'ratman/plates.json')))
+  assert.deepEqual(inspection.assets.map(({ status, ...asset }) => {
+    assert.equal(status, 'reviewed')
+    return asset
+  }), current.assets)
+  assert.deepEqual(inspection.legend, current.legend)
 })
 
 for (const [id, entry] of Object.entries(ledger.ancestries)) {

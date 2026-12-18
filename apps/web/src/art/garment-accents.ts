@@ -144,6 +144,9 @@ type Material = keyof typeof inks
 type Selection = Material | [Material, ...Box[]]
 // Unlisted plates use the illustrated trim (gold, plus ochre on older coats).
 const materials: Slots<Selection> = {
+  // The dockworker's waistcoat has four tiny brass buttons. Dye the two
+  // leather panels, leaving the buttons, shirt and boots independent.
+  ratman: { 1: 'leather' },
   elf: {
     // The cloak panels fold behind the shirt, then meet below the elbow.
     0: ['cloth', [0, 0, 63, 15], [0, 16, 29, 16], [0, 17, 26, 17], [0, 18, 24, 18], [0, 19, 20, 21],

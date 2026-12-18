@@ -508,10 +508,17 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
     if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
   }
   const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
+  // Rage on attack lives on the pending hero until the player confirms or cancels.
+  const mapHeroes = useMemo(() => {
+    const pending = battle.pending
+    if (pending?.kind !== 'weapon' || !pending.attack.request.rage) return heroes
+    const acting = pending.attack.hero
+    return leagueBattleHeroes({ ...battle, heroes: battle.heroes.map(h => h.id === acting.id ? acting : h) })
+  }, [battle, heroes])
   useEffect(()=>{
-    for(const outcome of [battle.lastAttack,battle.lastCast])
+    for(const outcome of [battle.lastAttack,battle.lastCast,battle.lastDefense])
       for(const effect of takeLeagueInk(outcome))showImpact(effect,'.gm-grid:not(.gm-public-map)')
-  },[battle.lastAttack,battle.lastCast])
+  },[battle.lastAttack,battle.lastCast,battle.lastDefense])
   const mustDouse = heroes.some(({ effects }) => leagueBurns(effects).length)
   let leaveLabel = mustDouse ? t('Abafar chamas e voltar ao exterior', 'Douse flames and return to the exterior')
     : t('Voltar ao exterior', 'Return to the exterior')
@@ -732,7 +739,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
       }} />
     <div className="league-combat-layout">
 
-      <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={heroes} outdoors={!inRoom}
+      <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={mapHeroes} outdoors={!inRoom}
         selected={marker?.id}
         movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),

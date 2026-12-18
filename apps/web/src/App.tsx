@@ -1,3 +1,4 @@
+import { Toast } from './sheet/Toast'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { itemCastingSource, storedCastingKind, updateEquipmentState } from '@vagabond/domain/relic-equipment'
@@ -12,7 +13,6 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import Snackbar from '@mui/material/Snackbar'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, Cloud, FolderOpen, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
 import { SiteHeader } from './sheet/SiteHeader'
@@ -26,7 +26,7 @@ import { advanceLevel } from '@vagabond/domain/advance'
 import { rewindClassChoices } from '@vagabond/domain/class-choices'
 import { sameFeatureValue } from '@vagabond/domain/feature-revision'
 import { initialProgress, recordProgress, resizeCreationProgress } from '@vagabond/domain/progress'
-import type { LevelChoices } from '@vagabond/domain/progress'
+import type { LevelChoices, SessionProgress } from '@vagabond/domain/progress'
 import { ancestryTrainingSkills, perkById, spellById } from '@vagabond/domain/abilities'
 import { arrays, statIds, stats } from '@vagabond/domain/choices'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -42,7 +42,6 @@ import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import type { Decisions, Issue } from '@vagabond/domain/choices'
 import { BackupSizeError, canBackUpCharacter } from '@vagabond/domain/backup'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
-import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
 import { ClickOnlyHelp, HelperText } from './sheet/HelperText'
@@ -54,12 +53,10 @@ import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet
 import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
 import { castingEquipmentWarning, Combat, Gear } from './sheet/GearSheet'
-import { PlayerGuide } from './sheet/PlayerGuide'
 import { CardDrawer } from './sheet/CardDrawer'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { PlayGuideTopics } from './sheet/PlayGuideTopics'
 import { PlayCapabilityNotes } from './sheet/PlayCapabilityNotes'
-import { RulesReference } from './sheet/RulesReference'
 import { catalogForPage, gmLibraryHref, gmLibraryRoute, referenceLabels, referencePages } from './sheet/reference-routes'
 import { CharacterHeader } from './sheet/CharacterHeader'
 import { EditorSummary } from './sheet/EditorSummary'
@@ -90,8 +87,8 @@ import { ManualInventory } from './sheet/ManualInventory'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { characterRecord, initialDraft, loadDraft, writeDraft } from './sheet/draft'
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
-import { About } from './sheet/About'
 import { sheetHandMagic } from '@vagabond/domain/weapon-magic'
+import { FormChange } from './art/FormChange'
 import { SheetSprite } from './art/SheetSprite'
 import { HeroPortrait } from './cloud/HeroPortrait'
 import { readLocalPortrait, writeLocalPortrait } from './cloud/portrait-draft'
@@ -108,6 +105,9 @@ const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
 const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
+const PlayerGuide = lazy(() => import('./sheet/PlayerGuide').then(({ PlayerGuide }) => ({ default: PlayerGuide })))
+const RulesReference = lazy(() => import('./sheet/RulesReference').then(({ RulesReference }) => ({ default: RulesReference })))
+const About = lazy(() => import('./sheet/About').then(({ About }) => ({ default: About })))
 
 function currentPage() {
   const hash = routeName()
@@ -129,7 +129,7 @@ type Editor = {
   // Session-only. Saves contain just the active character's selected look.
   looks?: Record<string, Decisions['appearance']>
 }
-type Edit = { patch: Partial<Decisions> } | { xp: number } | { import: Decisions }
+type Edit = { patch: Partial<Decisions> } | { xp: number; session?: SessionProgress; apply?: boolean } | { import: Decisions }
   | { advance: { level: number; choices: LevelChoices } } | { creationLevel: number } | 'undo' | 'reset' | 'dismiss-removal-notice'
 
 const resourceKeys = new Set<keyof SheetTracking>(['hp', 'mana', 'luck', 'counters'])
@@ -157,7 +157,7 @@ function editCharacter(editor: Editor, action: Edit): Editor {
   if ('import' in action) return { state: restoreSheetConditions(action.import), removed: [] }
   if ('xp' in action) {
     const current = editor.state.progress ?? initialProgress
-    const progress = recordProgress(current, { type: 'xp', total: action.xp })
+    const progress = recordProgress(current, { type: 'xp', total: action.xp, session: action.session, apply: action.apply })
     return progress === current ? editor : { state: { ...editor.state, progress }, removed: [], looks: editor.looks }
   }
   if ('advance' in action) {
@@ -489,7 +489,7 @@ function Resources({ sheet, play = false, tracking, shape, part }: Pick<SheetPro
   const blocked = fatigueBlocked || !!effects?.movementBlocked
   const dazed = !blocked && effects?.active.has('dazed')
   const prone = !blocked && effects?.active.has('prone')
-  const fatigueNote = play && !blocked && !prone && fatiguePreventsRush(tracking?.fatigue, sheet.features.some(({ id }) => id === 'wrath'))
+  const fatigueNote = play && !blocked && !prone && fatiguePreventsRush(tracking?.fatigue, sheet.features.some(({ id }) => id === 'wrath') || sheet.countPerk('endless-stamina') > 0)
   const { speed: trackedSpeed, saves } = trackedStatistics(sheet, tracking)
   const speed = blocked ? 0 : trackedSpeed
   const crawl = blocked ? 0 : sheet.crawl
@@ -832,7 +832,6 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [filesOpen, setFilesOpen] = useState(false)
   const [sheetSaveSlot, setSheetSaveSlot] = useState<HTMLSpanElement | null>(null)
-  const [sheetSyncSlot, setSheetSyncSlot] = useState<HTMLDivElement | null>(null)
   const [playSaveRequest, setPlaySaveRequest] = useState(0)
   const gmWorkspace = useRef<GmWorkspaceHandle>(null)
   const openCampaign = useCallback((campaign: CampaignConnection) => {
@@ -1136,6 +1135,12 @@ export default function App() {
   const portraitHero = cloudHero ? { ...cloudHero.record, name: portraitName } : { id: 'local-draft', name: portraitName, deletedAt: null }
   const localSource = cloudHero ? undefined : localPortrait?.preview
   const hasPortrait = !!(cloudHero?.record.portraitVersion || localSource)
+  const portraitForm = mode === 'play' ? activeDruidForm(sheet, state.tracking) : undefined
+  const portraitStates = mode === 'play' && sheet.heroClass?.id === 'barbarian' && !portraitForm
+    ? sheetConditionEffects(sheet, state.tracking).active : undefined
+  const harpyInFlight = mode === 'play' && sheet.sprite.ancestry === 'harpy' &&
+    (hasActiveHarpyFlight(sheet, state.tracking?.concentration) || sheet.gear.bootsInFlight)
+  const portraitRage = portraitStates?.has('berserk') && !portraitStates.has('incapacitated')
   const portraitLabel = hasPortrait ? t('Editar retrato', 'Edit portrait') : t('Adicionar retrato', 'Add portrait')
   const editorSummary = mode === 'create' && <EditorSummary sheet={sheet} tracking={state.tracking} compact={narrowSheet}
     progress={progress} issues={issueLinks}>
@@ -1179,7 +1184,7 @@ export default function App() {
       </>} />
     {!localTable && <Suspense fallback={null}><CloudLibrary campaignsOpen={cloudOpen && (!!gmView || heroesVisible)} heroesVisible={heroesVisible} sheetVisible={editing}
       onClose={() => setCloudOpen(false)} accountDialog={accountDialog} closeAccountDialog={() => setAccountDialog(false)}
-      onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} sheetSyncSlot={sheetSyncSlot} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
+      onSessionChange={setAccess} sheetSaveSlot={mode === 'play' ? sheetSaveSlot : null} playSaveRequest={playSaveRequest} renderHero={(hero) => <ViewHeroSheet state={hero.estado} />}
       portraitSheet={props} editingSheetPortrait={editing && !!portraitEditorId && portraitEditorId === cloudHero?.record.id}
       onCloseSheetPortrait={() => setPortraitEditorId(undefined)} onPortraitChange={updatePortrait}
       localPortrait={localPortrait}
@@ -1192,9 +1197,9 @@ export default function App() {
     </Suspense>}
     {(guide || guideVisited) && (gm ? <Suspense fallback={null}>
       <GmGuide hidden={!guide} entry={legacyGmGuide ? requestedLibrary?.entry : undefined} />
-    </Suspense> : <PlayerGuide hidden={!guide} />)}
-    {reference && <RulesReference catalog={reference} gender={state.gender} />}
-    {about && <About title={aboutTitle} />}
+    </Suspense> : <Suspense fallback={null}><PlayerGuide hidden={!guide} /></Suspense>)}
+    {reference && <Suspense fallback={null}><RulesReference catalog={reference} gender={state.gender} /></Suspense>}
+    {about && <Suspense fallback={null}><About title={aboutTitle} /></Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
         account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
@@ -1204,7 +1209,7 @@ export default function App() {
       <GmLibrary route={gmLibrary} />
     </Suspense>}
     {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
-        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot} syncSlot={setSheetSyncSlot}
+        <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot}
           compactSaveAndPlay={compactSheetHeader && mode === 'create' && backupReady && creationChanged()}
           filesButton={<Button type="button" className="sheet-files-trigger" variant="text" aria-haspopup="dialog" aria-label={filesLabel}
             onClick={() => setFilesOpen(true)} startIcon={<FolderOpen size={17} aria-hidden="true" />}>
@@ -1212,8 +1217,11 @@ export default function App() {
             <span className="sheet-files-label-short">{t('Arquivos', 'Files')}</span>
           </Button>}
           portrait={<div className="character-portrait-display">
-            {hasPortrait ? <HeroPortrait hero={portraitHero} source={localSource} /> :
-              <SheetSprite imbuements={sheetHandMagic(sheet,rulesInput)} portrait={sheet.sprite} />}
+            <FormChange form={portraitForm?.id}>
+              {hasPortrait && !portraitForm && !portraitRage ? <HeroPortrait hero={portraitHero} source={localSource} /> :
+                <SheetSprite form={portraitForm?.id} rage={portraitRage} imbuements={sheetHandMagic(sheet,rulesInput)}
+                  portrait={harpyInFlight ? { ...sheet.sprite, airborne: true } : sheet.sprite} blank={state === initialDraft} />}
+            </FormChange>
             <HelperText text={portraitLabel}>
               <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
                 onClick={() => setPortraitEditorId(portraitHero.id)}>
@@ -1223,45 +1231,35 @@ export default function App() {
           </div>}
           progressActions={editing && <PlayProgress state={state} sheet={sheet}
             onSetCreationLevel={mode === 'create' ? (creationLevel) => dispatch({ creationLevel }) : undefined}
-            onXp={(xp) => dispatch({ xp })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />} />
+            onXp={(xp, session, apply) => dispatch({ xp, session, apply })} onAdvance={(level, choices) => dispatch({ advance: { level, choices } })} />} />
         {mode === 'play' && !sheet.ready && <p className="quiet export-pending">
           {backupReady ? t('Você pode salvar uma cópia JSON agora. Ajuste a carga para exportar PDF ou Markdown.',
             'You can save a JSON backup now. Adjust the load to export PDF or Markdown.')
             : t('Conclua a ficha em Editar para exportar.', 'Complete the sheet in Edit to export it.')}
         </p>}
-        {importNotice && <Alert severity="success" role="status" onClose={() => setImportNotice(false)} sx={{ mb: 2 }}>
+        {importNotice && <Toast severity="success" onDismiss={() => setImportNotice(false)}>
           {t('Ficha importada e salva neste navegador.', 'Character imported and saved in this browser.')}
-        </Alert>}
-        {removed.length > 0 && <Snackbar key={editor.removalNoticeVersion} open autoHideDuration={5000}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-          onClose={(_, reason) => { if (reason !== 'clickaway') dispatch('dismiss-removal-notice') }}
-          sx={{ bottom: mode === 'play' ? 'calc(5rem + env(safe-area-inset-bottom))' : 'max(1rem, env(safe-area-inset-bottom))',
-            maxWidth: 'min(38rem, calc(100% - 2rem))', mx: 'auto' }}>
-          <Alert severity="info" role="status" sx={{ '@media (max-width: 24rem)': {
-            px: 1, py: .5, alignItems: 'center',
-            '& .MuiAlert-icon': { marginInlineEnd: '6px', py: 0 },
-            '& .MuiAlert-message': { py: '3px', lineHeight: 1.28 },
-            '& .MuiAlert-action': { p: 0, paddingInlineStart: .5, m: 0 },
-            '& .MuiAlert-action button': { minHeight: 44, minWidth: 44, px: '5px' },
-          } }} action={
-            <Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>
-          }>{t('Escolhas retiradas após a alteração', 'Choices removed after the change')} · {removed.map((entry) => t(entry.pt, entry.en)).join(', ')}.</Alert>
-        </Snackbar>}
-        {draftIssue && <Alert severity="warning" sx={{ mb: 2 }}>
+        </Toast>}
+        {removed.length > 0 && <Toast key={editor.removalNoticeVersion}
+          onDismiss={() => dispatch('dismiss-removal-notice')}
+          action={<Button size="small" onClick={undoChanges}>{t('Desfazer', 'Undo')}</Button>}>
+          {t('Escolhas retiradas após a alteração', 'Choices removed after the change') + ' · ' + removed.map((entry) => t(entry.pt, entry.en)).join(', ') + '.'}
+        </Toast>}
+        {draftIssue && <Toast severity="warning">
           {preserveDraft ? t('Há um rascunho incompatível ou ilegível neste navegador. Ele será preservado até você confirmar uma importação ou usar Resetar ficha.',
             'This browser has an incompatible or unreadable draft. It will be kept until you confirm an import or use Reset sheet.')
             : t('O armazenamento local está indisponível neste navegador.', 'Local storage is unavailable in this browser.')}
-        </Alert>}
-        {!saved && state !== initialDraft && !draftIssue && <p className="warning draft-warning" role="status">
+        </Toast>}
+        {!saved && state !== initialDraft && !draftIssue && <Toast severity="warning" role="status">
           {!cloudHero && draftRecord.conflict
             ? t('Outra janela alterou a ficha. Exporte suas mudanças antes de recarregar.', 'Another window changed the sheet. Export your changes before reloading.')
             : t('O rascunho não pôde ser salvo neste navegador.', 'The draft could not be saved in this browser.')}
-        </p>}
-        {downloadError && <Alert severity="error" sx={{ mb: 2 }}>{downloadError === 'pdf'
+        </Toast>}
+        {downloadError && <Toast severity="error" onDismiss={() => setDownloadError(undefined)}>{downloadError === 'pdf'
           ? t('Não foi possível gerar o PDF. Tente novamente.', 'Could not generate the PDF. Try again.')
           : downloadError === 'size' ? t('A cópia passa de 1 MB. Reduza as anotações ou remova registros dispensáveis.',
             'The backup exceeds 1 MB. Shorten notes or remove records you no longer need.')
-            : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Alert>}
+            : t('O navegador não conseguiu baixar a ficha. Tente novamente.', 'The browser could not download the sheet. Try again.')}</Toast>}
         {mode === 'create' ? <div className="editor-grid" data-editing={state.tracking ? 'established' : 'new'}
           data-current-area={(issueLinks.find(({ severity }) => severity === 'error') ?? issueLinks[0])?.area}>
           {narrowSheet && editorSummary}
@@ -1389,15 +1387,18 @@ export default function App() {
               'Keep editing and resolve the remaining issues in the Sheet Summary. Discarding changes returns you to the saved version.')}</div>
           </Alert>}
       </div>
-      {creationSaveError && <Alert severity="error">{t('Não foi possível salvar neste navegador. Tente novamente.',
-        'Could not save in this browser. Try again.')}</Alert>}
+      {creationSaveError && <Toast severity="error" onDismiss={() => setCreationSaveError(false)}>{t('Não foi possível salvar neste navegador. Tente novamente.',
+        'Could not save in this browser. Try again.')}</Toast>}
     </PlayDialog>
     {editing && <PlayDialog title={filesLabel} open={filesOpen} onClose={() => setFilesOpen(false)} className="sheet-files-dialog">
       <div className="sheet-files-actions">
         <ImportBackup replace={state !== initialDraft || preserveDraft} onImport={importCharacter} />
         <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
           setDownloadError(undefined)
-          try { await downloadSheet(state, english, format) }
+          try {
+            const { downloadSheet } = await import('./export/sheet')
+            await downloadSheet(state, english, format)
+          }
           catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
           finally { setFilesOpen(false) }
         }} />
@@ -1416,8 +1417,8 @@ export default function App() {
       <DialogContent>
         <p id="reset-draft-description">{t('A ficha salva será apagada deste navegador. Você voltará a uma ficha em branco.',
           'The saved sheet will be cleared from this browser. You will return to a blank sheet.')}</p>
-        {resetError && <Alert severity="error">{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
-          'Could not clear the sheet saved in this browser. Try again.')}</Alert>}
+        {resetError && <Toast severity="error" onDismiss={() => setResetError(false)}>{t('Não foi possível apagar a ficha salva neste navegador. Tente novamente.',
+          'Could not clear the sheet saved in this browser. Try again.')}</Toast>}
       </DialogContent>
       <DialogActions>
         <Button autoFocus onClick={() => setResetOpen(false)}>{t('Cancelar', 'Cancel')}</Button>

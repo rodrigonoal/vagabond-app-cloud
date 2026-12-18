@@ -109,7 +109,7 @@
 }
 .heroes-toolbar :is(.heroes-trash, .heroes-save) { min-height: 2.75rem; }
 .heroes-toolbar .heroes-save { justify-content: center; gap: .45rem; margin-inline-start: auto; }
-.heroes-draft-actions, .heroes-status { margin: 0 0 .75rem; }
+.heroes-draft-actions { margin: 0 0 .75rem; }
 
 .hero-grid {
   display: grid;
@@ -214,9 +214,10 @@
 .hero-inspection-meta { display: flex; flex-wrap: wrap; gap: .3rem .6rem; margin: .3rem 0 0; color: var(--muted); }
 .hero-inspection-meta span { color: var(--accent); font-weight: 650; }
 .hero-sheet-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
-.portrait-dialog .MuiDialog-paper:not(.MuiDialog-paperFullScreen) { max-inline-size: 53rem; }
+.portrait-dialog .MuiDialog-paper:not(.MuiDialog-paperFullScreen) { max-inline-size: 39rem; }
+.portrait-dialog.portrait-miniature .MuiDialog-paper:not(.MuiDialog-paperFullScreen) { max-inline-size: 44rem; }
 .portrait-dialog.play-dialog .play-dialog-heading { padding-block: .4rem; gap: .8rem; }
-.portrait-dialog .play-dialog-heading h2 { flex: 1; font-size: clamp(1.35rem, 3vw, 1.7rem); }
+.portrait-dialog .play-dialog-heading h2 { flex: 1; font-size: clamp(1.25rem, 3vw, 1.45rem); }
 .portrait-modes { display: flex; gap: .35rem; }
 .portrait-history { display: flex; gap: .25rem; margin-inline-end: auto; }
 .portrait-miniature .portrait-history .icon-action { flex: none; width: 44px; height: 44px; }
@@ -314,7 +315,7 @@
 .character-heading .character-portrait-display { width: 5.75rem; }
 .character-heading .hero-portrait { width: 100%; border-color: var(--border); }
 .character-portrait-display > .pixel-sprite { display: block; width: 100%; height: auto; }
-.character-portrait-display > .pixel-sprite[data-flight] {
+.character-portrait-display > .pixel-sprite:is([data-flight],[data-padded]) {
   width: calc(100% * var(--portrait-span));
   margin-inline: calc(50% * (1 - var(--portrait-span)));
 }
@@ -358,6 +359,3 @@
 .sheet-save-slot:empty { display: none; }
 .sheet-save-button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.4rem; width: 100%; padding-inline: .55rem; }
 .sheet-save-button:disabled { opacity: .6; }
-.sheet-sync-status:empty { display: none; }
-.sheet-sync-message { display: block; color: var(--muted); font-size: .8rem; }
-.sheet-sync-message[data-error] { color: var(--error); }

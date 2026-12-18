@@ -40,7 +40,7 @@ function offensiveActions(board: GmEncounter, token: GmToken, hero?: GmHero, ene
   const form = gmHeroForm(board, token.heroId)
   const weapons = gmHeroActions(hero, 'touch', form).filter((action) => !action.id.startsWith('spell-'))
     .filter(actionWithRange).map((action) => ({ action }))
-  if (hero?.conditions.includes('berserk') || form && !form.ownActions) return weapons
+  if (hero?.conditions.includes('berserk')) return weapons
   const casting = gmSpellDeliveries.flatMap(({ id, cost }): Attack[] => {
     const delivery = id as DeliveryId
     if (delivery === 'glyph' || delivery === 'imbue') return []

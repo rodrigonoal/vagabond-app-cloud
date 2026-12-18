@@ -116,24 +116,26 @@ export type CastLamp = {
   radius: number
   level: number
   lift: number
-  covered: Set<number>
+  covered?: Set<number>
+  transmission?: (x:number,y:number,level:number)=>number
 }
 export function castShadow(lamps: CastLamp[], cells: number[], x: number, y: number, level: number, tall: number) {
   let total = 0
   let best: { angle: number; strength: number; length: number; id: number } | undefined
   for (const lamp of lamps) {
-    if (!cells.some((i) => lamp.covered.has(i))) continue
+    if (lamp.covered && !cells.some((i) => lamp.covered!.has(i))) continue
     const dx = x - lamp.x,
       dy = y - lamp.y
     const distance = Math.hypot(dx, dy)
     const drop = lamp.level - level
-    const strength = falloff(lightDistance(distance * distance, lamp.lift, drop), lamp.radius)
+    const strength = falloff(lightDistance(distance * distance, lamp.lift, drop*.4), lamp.radius)
+      * (lamp.transmission?.(x,y,level) ?? 1)
     if (strength <= 0) continue
     total += strength
     if (distance < 0.08 || strength < 0.045 || strength <= (best?.strength ?? 0)) continue
     // A higher lamp shortens the projection. Bound grazing rays from
     // low flames so they can't cover an entire corridor.
-    const slope = distance / Math.max(0.55, 1 + lamp.lift + drop)
+    const slope = distance / Math.max(0.55, 1 + lamp.lift + drop*.4)
     const length = (1.48 * tall * slope) / (1 + slope)
     best = { angle: (Math.atan2(dy, dx) * 180) / Math.PI, strength, length, id: lamp.id }
   }

@@ -1,0 +1,22 @@
+.gm-grid .gm-marker > .form-smoke, .character-portrait-display > .form-smoke {
+  display:block;
+  position:absolute;
+  pointer-events:none;
+  width:140%;
+  aspect-ratio:1;
+  background:url('../assets/form-smoke.svg') 0 0 / 500% 100% no-repeat;
+  left:50%;
+  top:44%;
+  translate:-50% -50%;
+  z-index:2;
+  animation:form-smoke 500ms steps(5,end) forwards;
+}
+.gm-grid .gm-marker > .form-smoke {
+  /* Selected miniatures rise to 69. Keep smoke above them and below labels at 75. */
+  z-index:71;
+  width:calc(max(var(--gm-marker-size-x),var(--gm-marker-size-y)) * 1.45);
+}
+@keyframes form-smoke { to { background-position:125% 0; } }
+@media (prefers-reduced-motion:reduce) {
+  .gm-grid .gm-marker > .form-smoke, .character-portrait-display > .form-smoke { display:none; }
+}

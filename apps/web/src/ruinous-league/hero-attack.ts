@@ -15,7 +15,7 @@ import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { contextualDamageTotal, damageDicePool, edgedTotal, structuredAttackPool } from '@vagabond/domain/quick-roll'
+import { contextualDamageTotal, edgedTotal, spellDamageDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
 import type { PartyHero } from './party-save'
 import { leagueDice } from './league-dice'
@@ -247,10 +247,9 @@ function triggeredImbue(state: LeagueWeaponAttack, profile: NonNullable<ReturnTy
   const passed = !leagueHeroInAntimagic(state.encounter, state.hero.id) && total >= prepared.difficulty + ward
   const matches = (entry?: string) => entry?.toLowerCase().split(/[,;]\s*/).includes(prepared.type!) ?? false
   const weak = matches(foe?.stats.Weak)
-  const { count, sides, bonus, explodesOnOne } = prepared.damageDice
-  const dice = passed && (weak || !matches(foe?.stats.Immune)) ? damageDicePool({ base: sides, die: true,
-    count: count + Number(weak), bonus, ...(explodesOnOne && { explosionFrom: 1 }) }) : []
-  if (explodesOnOne && dice[0]?.explosion) dice[0].explosion.to = 1
+  const dice = passed && (weak || !matches(foe?.stats.Immune)) ? spellDamageDicePool({
+    ...prepared.damageDice, count: prepared.damageDice.count + Number(weak),
+  }) : []
   return { ...prepared, passed, dice, weak }
 }
 

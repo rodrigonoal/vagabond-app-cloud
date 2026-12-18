@@ -1,10 +1,14 @@
+import { HomebrewIcon } from './RuleMarker'
+import { gmProtectedArmor } from '@vagabond/domain/gm-resolution'
+import { Toast } from './Toast'
 import { handMagic } from '@vagabond/domain/weapon-magic'
 import { legacyIdentity } from '@vagabond/domain/appearance'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
+import { barbarianRage, gmBarbarian, gmHarpyFlight, gmPortraitPose, gmRageBlocked } from '@vagabond/domain/gm-visual-status'
+import { Angry, Archive, ArrowDown, ArrowUp, Flag, MapPin, MapPinOff, Minus, PencilLine, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react'
 import type { CampaignPartyHero } from '@vagabond/contracts/campaigns'
 import type { Page } from '@vagabond/contracts/api'
 import type { HeroRecord, HeroSummary } from '@vagabond/contracts/heroes'
@@ -15,7 +19,7 @@ import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { characterName, currentAncestryName } from '@vagabond/rulebook/character-names'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmHeroAppearance, linkedToken, gmLimits, tokenColors, tokenSymbols } from '@vagabond/domain/gm-table'
-import type { GmCondition, GmEncounter, GmHero, GmLink, GmSession } from '@vagabond/domain/gm-table'
+import type { GmCondition, GmEncounter, GmHero, GmLink, GmSession, GmToken } from '@vagabond/domain/gm-table'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -56,6 +60,12 @@ export const symbolNames = { initials: ['Iniciais', 'Initials'], shield: ['Escud
 } as const satisfies Record<GmHero['symbol'], readonly [string, string]>
 export const heroLabel = (hero: GmHero, roster: readonly GmHero[]) => roster.some((item) => item.id !== hero.id && item.name === hero.name)
   ? `${hero.name} · #${hero.id}` : hero.name
+
+function HeroAvatar({ hero, mode }: { hero: GmHero; mode?: GmToken['movementMode'] }) {
+  const rage = barbarianRage(hero, hero.conditions)
+  const sprite = <Sprite rage={rage} imbuements={handMagic(hero.combat)} portrait={gmPortraitPose(hero.combat?.sprite ?? legacyIdentity(hero.ancestry), mode)} />
+  return rage ? <span className="gm-rage-portrait">{sprite}</span> : sprite
+}
 
 export function GmAvatar({ name, color, symbol }: { name: string; color: GmHero['color']; symbol: GmHero['symbol'] }) {
   const Icon = markerIcons[symbol]
@@ -213,7 +223,7 @@ export type GmRosterXp = {
 
 export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place, toggle, save, change, remove, inspectorHost,
   inspectorOpen, onActedChange, onMove, listShared, account, tacticalPreview, tacticalEvents, inspectorView, profilePreview, markerControls, renderHeroSheet,
-  formControl }: {
+  classControl }: {
   heroes: GmHero[]; encounter: GmEncounter; selected?: number; select: (id: number) => void; place: (link: GmLink) => void
   sessionXp: GmRosterXp
   toggle: (id: number) => void; save: (draft: HeroDraft, existing?: number) => void
@@ -221,7 +231,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   inspectorHost?: HTMLElement | null; inspectorOpen?: boolean; onActedChange?: (id: number) => void
   tacticalPreview?: ReactNode
   tacticalEvents?: ReactNode
-  formControl?: ReactNode
+  classControl?: ReactNode
   inspectorView?: GmInspectorView
   profilePreview?: ReactNode
   markerControls?: ReactNode
@@ -381,7 +391,6 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   }, key === 'mana' ? t('Mana de protagonista', 'Hero Mana') : t('PV de protagonista', 'Hero HP'))
   const visibleHeroes = heroes.filter((hero) => !hero.archived || showArchived || encounter.heroIds.includes(hero.id))
   const participant = heroes.find((hero) => hero.id === selected)
-  const placement = (hero: GmHero) => !!linkedToken(encounter, { type: 'hero', id: hero.id })
   const conditions = (hero: GmHero) => (values: GmCondition[]) =>
     change(hero.id, (item) => gmTacticalConditions(item, values), t('Estado de protagonista', 'Hero condition'))
   const heroResources = (hero: GmHero) => <>
@@ -396,18 +405,23 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   </>
   const heroDetails = (hero: GmHero) => {
     const present = encounter.heroIds.includes(hero.id)
-    const placed = placement(hero)
+    const token = linkedToken(encounter, { type: 'hero', id: hero.id })
+    const placed = !!token
     const form = gmHeroForm(encounter, hero.id)
     const shape = gmDruidProfile(form)
     const activeConditions = gmFormConditions(hero.conditions, form)
     const journeySpeed = hero.travelSpeed == null ? null : distance(hero.travelSpeed, 'km')
-    const identity = [currentAncestryName(hero.ancestry), hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
+    const ancestry = currentAncestryName(hero.ancestry)
+    const homebrew = ancestry && ancestries.some(a => a.homebrew && [a.id, a.name, a.original].includes(ancestry))
+    const details = [hero.heroClass, hero.level && t(`Nível ${hero.level}`, `Level ${hero.level}`), hero.group]
       .filter(Boolean).join(' · ')
+    const identity = homebrew ? <>{ancestry}<HomebrewIcon />{details && ' · '}{details}</> : [ancestry, details].filter(Boolean).join(' · ')
     const members = visibleHeroes.filter((item) => (item.group ?? '') === (hero.group ?? ''))
     const index = members.findIndex(({ id }) => id === hero.id)
     const previous = index < 0 ? undefined : members[index - 1]
     const next = index < 0 ? undefined : members[index + 1]
     const showProfile = !inspectorView || inspectorView === 'profile'
+    const raging = hero.conditions.includes('berserk')
     const manage = !inspectorView || inspectorView === 'manage'
     const tactical = integrated && (!inspectorView || inspectorView === 'tactical')
     const participation = <button type="button" className="gm-button" onClick={() => toggle(hero.id)}>
@@ -419,7 +433,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
     </button>
     return <div key={hero.id} className="gm-enemy-detail">
       {integrated && <>
-        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} /> : <Sprite imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />}
+        <GmInspectorIdentity avatar={form ? <Sprite id={form.profileId} airborne={gmHarpyFlight(form.profileId, token?.movementMode)} /> : <HeroAvatar hero={hero} mode={token?.movementMode} />}
           name={heroLabel(hero, heroes)} subtitle={identity} status={<>
             <GmPresence placed={placed} onSelect={tactical ? () => place({ type: 'hero', id: hero.id }) : undefined} />
             {tactical && present && onActedChange && <GmActedButton acted={encounter.acted?.heroIds.includes(hero.id) ?? false}
@@ -431,13 +445,18 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
           <div className="gm-inspector-combat">
             <div className="gm-inspector-resources">{heroResources(hero)}</div>
             <GmInspectorFacts items={[
-              [t('Armadura', 'Armor'), (shape ? shape.profile.armor : hero.armor) ?? '—'],
+              [t('Armadura', 'Armor'), gmProtectedArmor(shape ? {...hero,armor:shape.profile.armor} : hero)],
               [t('Velocidade de Jornada', 'Travel speed'), travelMap ? journeySpeed : null],
             ]} />
           </div>
           {tacticalPreview}
           <div className="gm-inspector-buttons">
-            {formControl}
+            {present && gmBarbarian(hero) && <button type="button" className="gm-button gm-rage-toggle" aria-pressed={raging}
+              disabled={!raging && (hero.hp === 0 || gmRageBlocked(hero.conditions))}
+              onClick={() => conditions(hero)(raging ? hero.conditions.filter(id => id !== 'berserk') : [...hero.conditions, 'berserk'])}>
+              <Angry size={15} aria-hidden="true" />{raging ? t('Encerrar Fúria', 'End Rage') : t('Entrar em Fúria', 'Enter Rage')}
+            </button>}
+            {classControl}
             <button type="button" className="gm-button" onClick={() => setKitId(hero.id)}>{t('Equipar', 'Equip')}</button>
           </div>
           <GmInspectorConditions values={activeConditions} immune={shape?.immunities} change={(values) =>
@@ -504,7 +523,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   const libraryOptions = sources?.library.filter((hero) => !taken(hero)) ?? []
   const sharedOptions = sources?.shared.filter((hero) => !taken(hero) && !libraryOptions.some((item) => item.id === hero.id)) ?? []
   return <section className="gm-panel" aria-labelledby="gm-heroes-heading" data-roster="hero">
-    {kitHero && <GmEquipment key={kitHero.id} hero={kitHero} close={() => setKitId(undefined)}
+    {kitHero && <GmEquipment key={kitHero.id} hero={kitHero} mode={linkedToken(encounter, { type: 'hero', id: kitHero.id })?.movementMode} close={() => setKitId(undefined)}
       save={apply => change(kitHero.id, apply, t('Equipamento da mesa', 'Table equipment'))} />}
     {readingHero && <PlayDialog title={readingHero.name} open onClose={() => setReadingHero(undefined)} wide
       className="gm-refined-dialog gm-linked-sheet-dialog">
@@ -536,7 +555,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
         <div className="gm-roster-card-heading">
           <button className="gm-enemy-title" type="button" aria-label={label} onClick={() => select(hero.id)}
             aria-controls={integrated ? gmParticipantInspectorId : undefined} aria-expanded={active && (!integrated || inspectorOpen === true)}>
-            {integrated ? form ? <Sprite id={form.profileId} /> : <Sprite imbuements={handMagic(hero.combat)} portrait={hero.combat?.sprite ?? legacyIdentity(hero.ancestry)} />
+            {integrated ? form ? <Sprite id={form.profileId} airborne={gmHarpyFlight(form.profileId, token?.movementMode)} /> : <HeroAvatar hero={hero} mode={token?.movementMode} />
               : <GmAvatar name={hero.name} color={hero.color} symbol={hero.symbol} />}
             <span>{label}
               {integrated && <GmRosterStatus hp={hero.hp} maxHp={hero.maxHp} conditions={gmFormConditions(hero.conditions, form)}
@@ -609,8 +628,8 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
         </details>
         {draft.cloudHeroId && <p className="quiet">{t('Este protagonista é uma cópia independente da ficha.', 'This hero is an independent copy of the sheet.')}</p>}
       </div>}
-      {adding && sharingFailed && <p role="alert" className="warning">{t('Algumas fichas na nuvem não puderam ser carregadas.', 'Some cloud sheets could not be loaded.')}</p>}
-      {error && <p role="alert" className="warning">{t('Escolha uma ficha válida com nome.', 'Choose a valid character with a name.')}</p>}
+      {adding && sharingFailed && <Toast severity="error">{t('Algumas fichas na nuvem não puderam ser carregadas.', 'Some cloud sheets could not be loaded.')}</Toast>}
+      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('Escolha uma ficha válida com nome.', 'Choose a valid character with a name.')}</Toast>}
       <form className="gm-form" id={formId} key={dialog.revision} onSubmit={submit}>
         <label className="field">{t('Nome', 'Name')}<input name="name" required maxLength={gmLimits.name} defaultValue={draft.name} /></label>
         <div className="gm-hero-fields"><GmAppearance entry={adding && dialog.revision === 0 ? undefined : draft} heroDefaults /></div>

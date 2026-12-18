@@ -7,8 +7,8 @@ import { serveRequest } from '@vagabond/server/node-http'
 import { colorModeKey, legacyGmColorModeKey, nightRpgLightPalette, nightRpgPalette, paletteByMode } from './src/sheet/theme-colors'
 import { offlineApp } from './table-offline'
 
-export default defineConfig(async ({ mode, command }): Promise<UserConfig> => ({
-  define: { __STARTING_PORTRAIT__: command === 'build' ? await startupPortrait() : 'null' },
+export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
+  define: { __STARTING_PORTRAIT__: await startupPortrait() },
   base: '/',
   plugins: [react(), {
     name: 'vagabond-initial-color-mode',

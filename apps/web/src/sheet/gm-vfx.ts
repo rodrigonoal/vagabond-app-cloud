@@ -1,3 +1,5 @@
+import { discharge } from './gm-discharge'
+import { fieldInk } from './gm-field-ink'
 import { sourcePlate } from '../art/map-fit'
 import { impactPose, waveContacts, type Pose } from './gm-impact-pose'
 import type { CombatEffect, SpatialEffect } from '@vagabond/domain/gm-combat-effect'
@@ -37,6 +39,15 @@ const cuts: Record<Kind, number[]> = {
 }
 const atlas = typeof Image === 'undefined' ? undefined : new Image()
 if (atlas) atlas.src = sheet
+export function magicFrame(c: HTMLCanvasElement, type: Kind, flash = false) {
+  // Use the centered travelling details. The first atlas columns are ground impacts.
+  const [col, row] = flash ? [6, rows.slash] : type === 'fire' ? [8, rows.fire]
+    : type === 'cold' ? [6, rows.cold] : type === 'acid' ? [7, rows.acid]
+    : type === 'magic' ? [8, rows.magic] : [1, rows[type]]
+  c.width = c.height = 96
+  if (atlas?.naturalWidth) c.getContext('2d')!.drawImage(inkAtlas(), col * 96, row * 96, 96, 96, 0, 0, 96, 96)
+}
+
 function frame(type: Kind, elapsed: number) {
   const k = cuts[type].findIndex((t) => elapsed < t)
   return k < 0 ? 5 : k
@@ -116,7 +127,8 @@ export function strike(
   canvas.style.translate = dx + 'px ' + dy + 'px'
   if (grid.hasAttribute('data-diorama') && target.depth) element.style.zIndex = String(target.depth)
   if (result !== 'miss' && event.delivery !== 'wave') {
-    glimmer(grid, target, type, delay, duration)
+    const lighting = event.visual === 'frostburn' ? 'cold' : type
+    glimmer(grid, target, lighting, delay, duration)
     if (type === 'magic' || type === 'fire' || type === 'shock' || type === 'cold') {
       const view = grid.getBoundingClientRect()
       const around = grid.querySelectorAll<HTMLElement>('.gm-marker[data-token]:not([data-fallen])')
@@ -132,11 +144,11 @@ export function strike(
           ) > 2
         )
           continue
-        edgeLight(grid, impactPose(m, view, type), target.chest.x, target.chest.y, type, delay, duration)
+        edgeLight(grid, impactPose(m, view, type), target.chest.x, target.chest.y, lighting, delay, duration)
         lit++
       }
     }
-    edgeLight(grid, target, target.x, target.foot, type, delay, duration)
+    edgeLight(grid, target, target.x, target.foot, lighting, delay, duration)
     if (type === 'acid' || type === 'cold') {
       const side = target.size * 1.52
       const c = layer(
@@ -568,11 +580,12 @@ function suspendGuide(grid: HTMLElement, { origin, shape }: SpatialEffect, durat
   }
 }
 
-export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, actor: number) {
+export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, actor: number, socket?: Pose['cast'], visual?: CombatEffect['visual']) {
   const ground = projectedGround.get(grid)
   if (!ground || !field.cells.length) return
   const layout = wavePlan(field, ground)
   const poses = waveContacts(grid, field, type, actor)
+  if (socket && poses.origin) poses.origin.cast = socket
   if (poses.origin && (field.shape === 'line' || field.shape === 'cone')) {
     const { cast } = poses.origin
     // Include airborne sockets in the canvas without modifying the stencil.
@@ -591,6 +604,7 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
   const canvas = document.createElement('canvas')
   canvas.className = 'gm-wave'
   canvas.dataset.shape = field.shape
+  if(visual)canvas.dataset.visual=visual
   canvas.dataset.cells = String(field.cells.length)
   canvas.dataset.hit = type
   if (grid.hasAttribute('data-diorama')) {
@@ -614,7 +628,13 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
   const end = lastStart + life + echo
   // Schedule redraws only at a change of pose. The falling drop and
   // settling film need their own motion and opacity between poses.
-  const beats = film
+  const storm=type==='shock' && ['sphere','cone','aura'].includes(field.shape) ? discharge(field,layout,ground,q) : undefined
+  const ink=fieldInk(field.cells,ground,field.shape==='line'?1.5:type==='fire'||type==='cold'?1.1:.42)
+  const ctx=canvas.getContext('2d')!
+  const tones={fire:'#ff8a0a',cold:'#88e5ff',acid:'#cbed4b',poison:'#98b532',magic:'#cf91ff',shock:'#70b8ff'}
+  const tone=tones[type as keyof typeof tones]
+  const radius=Math.max(...field.cells.map(c=>Math.hypot(c.x-field.origin.x,c.y-field.origin.y)))+.68
+  const beats = film || storm || field.shape==='cone'
     ? undefined
     : [...plan, ...spans]
         .flatMap((c) => {
@@ -690,14 +710,53 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
     0,
     beats,
   )((progress, draw) => {
-    waveFrame(field,type,layout,poses,(progress*duration)/factor,q,draw)
+    const now = (progress * duration) / factor
+    if(tone && !line && !storm && now<end){
+      const size=Math.max(.24,radius*(1-Math.pow(1-Math.min(1,now/380),2)))
+      ctx.save()
+      ctx.translate((layout.ox-left)*q,(layout.oy-top)*q)
+      ctx.scale(q,q*ground.pitch)
+      const glow=ctx.createRadialGradient(0,0,0,0,0,size)
+      glow.addColorStop(0,tone+(aura?'00':'6b'))
+      glow.addColorStop(.64,tone+(aura?'15':'53'))
+      glow.addColorStop(.85,tone+'9a')
+      glow.addColorStop(1,tone+'00')
+      ctx.globalAlpha=Math.min(1,(end-now)/440)
+      ctx.fillStyle=glow
+      ctx.fillRect(-size,-size,size*2,size*2)
+      ctx.restore()
+    }
+    if(tone && field.shape==='cone' && !storm && now<life) {
+      // A widening front carries the illustrated tips from the source out.
+      const speed=1-Math.pow(1-Math.min(1,now/470),2)
+      const direction=Math.atan2(Math.sin(angle)/ground.pitch,Math.cos(angle))
+      const alpha=Math.min(1,now/80,(life-now)/330)
+      for(let j=-3;j<=3;j++){
+        const a=direction+j*.13
+        const reach=radius*speed*(.74+.12*Math.cos(j*2.7))
+        const x=(layout.ox-left+Math.cos(a)*reach)*q
+        const y=(layout.oy-top+Math.sin(a)*ground.pitch*reach)*q
+        const rotation=Math.atan2(Math.sin(a)*ground.pitch,Math.cos(a))
+        const size=Math.max(1,reach*.63)*q
+        const slot=type==='fire'?7:type==='cold'?6:type==='acid'?7:type==='magic'?6:3
+        draw(rows[type],slot,x,y,size*1.25,size*.72,rotation+(type==='cold'?.86:type==='poison'?1.57:0),false,alpha*.85)
+      }
+    }
+    waveFrame(field, type, layout, poses, now, q, draw, ctx, tone, !!storm)
+    storm?.(ctx,now)
+    ctx.save()
+    ctx.globalCompositeOperation='destination-in'
+    ctx.imageSmoothingEnabled=true
+    ctx.drawImage(ink.mask,(ink.left-left)*q,(ink.top-top)*q,ink.width*q,ink.height*q)
+    ctx.restore()
   })
 }
 
-export function waveFrame(field:SpatialEffect,type:Kind,layout:ReturnType<typeof wavePlan>,
-  poses:{u:number;origin?:{cast:{x:number;y:number}}},now:number,q:number,draw:Stamp){
+export function waveFrame(field: SpatialEffect, type: Kind, layout: ReturnType<typeof wavePlan>,
+  poses: { u: number; origin?: { cast: { x: number; y: number } } }, now: number, q: number,
+  draw: Stamp, ctx?: CanvasRenderingContext2D, tone?: string, storm = false) {
     const { left, top, plan, spans, aura, line, angle } = layout
-    const film=type==='acid'||type==='cold',life=rhythm[type],echo=aura?Math.max(800,life):0,row=rows[type]
+    const film = type === 'acid' || type === 'cold', life = rhythm[type], echo = aura ? Math.max(800, life) : 0, row = rows[type]
     for (const [i, s] of spans.entries()) {
       const t = now - s.start
       if (t < 0 || t >= life) continue
@@ -705,6 +764,26 @@ export function waveFrame(field:SpatialEffect,type:Kind,layout:ReturnType<typeof
       const x = (s.x - left) * q,
         y = (s.y - top) * q
       const length = s.length * q * (type === 'shock' ? (i === 0 ? 1.06 : 1.28) : 1.17)
+      if(ctx && tone && t<life*.79){
+        ctx.save()
+        ctx.translate(x,y)
+        ctx.rotate(s.angle)
+        ctx.scale(length*.83,q*(field.shape==='wall'?.64:.42))
+        const light=ctx.createRadialGradient(0,0,0,0,0,1)
+        light.addColorStop(0,tone+'ad')
+        light.addColorStop(1,tone+'00')
+        ctx.fillStyle=light
+        ctx.globalAlpha=Math.min(1,t/80,(life*.79-t)/180)
+        ctx.fillRect(-1,-1,2,2)
+        ctx.restore()
+      }
+      if (field.shape==='wall' && slot>0 && slot<5) {
+        const n=Math.max(2,Math.ceil(length/q*1.6))
+        for(let j=0;j<n;j++){
+          const d=((j+.5)/n-.5)*length
+          draw(row,slot,x+d*Math.cos(s.angle),y+d*Math.sin(s.angle)-.38*q,q*1.12,q*1.58,type==='shock'?-Math.PI/2:0,!!(j%2),.73)
+        }
+      }
       if (type === 'shock') {
         if (i && slot > 0 && slot < 5) {
           draw(
@@ -776,9 +855,9 @@ export function waveFrame(field:SpatialEffect,type:Kind,layout:ReturnType<typeof
           drift * 0.31 +
           turn -
           top +
-          launch * ((poses.origin?.cast.y ?? 0) / poses.u - layout.oy + 0.36)) *
+          launch * ((poses.origin?.cast.y ?? 0) / poses.u - layout.oy)) *
         q
-      const w = q * c.size * (lobe ? 1.38 : 1)
+      const w = q * c.size * (lobe ? 1.38 : field.shape==='sphere' && main ? 1.32 : 1)
       if (film && !aura && slot >= 2) {
         const age = Math.max(0, t - life)
         const alpha = Math.max(0, 0.84 - age / (main ? 570 : 370 + v * 60))
@@ -810,7 +889,9 @@ export function waveFrame(field:SpatialEffect,type:Kind,layout:ReturnType<typeof
         draw(row, k, x, y - w * (k === 8 ? 0.82 : slot === 5 ? 0.73 : 0.45), w, w, 0, mirror)
         if (main && !aura && slot >= 2 && slot <= 4) draw(row, 8, x, y - w * 0.78, w * 1.15, w, 0, !mirror)
       } else if (type === 'shock') {
-        if (line) {
+        if (storm) {
+          if(t>120 && t<450 && (v===1 || main))draw(row,8,x,y,q*.78,q*.78,angle,mirror,.65)
+        } else if (line) {
           if (t < 400) draw(row, slot < 4 && (c.primary || v === 0) ? 6 : 8, x, y, w, w, angle, mirror)
         } else {
           draw(row, main ? slot : v === 1 ? 7 : 6, x, y, w, w, Math.atan2(c.y - layout.oy, c.x - layout.ox), false)

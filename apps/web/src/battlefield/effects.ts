@@ -1,7 +1,12 @@
 import { Rectangle, Sprite, Texture } from 'pixi.js'
+import smokeUrl from '../assets/form-smoke.svg'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { weaponCanvas } from '../art/weapon-light'
+import { playerGesture } from '../sheet/gm-gesture'
+import { projectile } from '../sheet/gm-projectile'
+import { headroom } from '../art/pixels'
+import { clips } from '../marionette/motion'
 import { impactDuration } from '../sheet/GmCombatEffects'
 import { castSocket } from '../sheet/gm-impact-pose'
 import { tempo } from '../sheet/gm-travel'
@@ -9,7 +14,7 @@ import { combatAtlas, lights, rhythm, rows, strikeFrame, waveFrame } from '../sh
 import { wavePlan } from '../sheet/gm-wave'
 import { compose, type Actors } from './actors'
 import { paint, type Plates } from './plates'
-import type { BattlefieldScene } from './scene'
+import { actorBounds, type ActorBox, type BattlefieldScene } from './scene'
 
 type Point = { x: number; y: number }
 type Animation = {
@@ -35,6 +40,9 @@ export class Effects {
   private used = 0
   private dead = false
   private scene?: BattlefieldScene
+  private priorArt?: Actors['art']
+  private smoke?: Promise<Texture[]>
+  private swaps = new Map<number, object>()
   private board: HTMLElement
   private pieces: Plates
   private actors: Actors
@@ -128,14 +136,70 @@ export class Effects {
     }
   }
 
+  private async smokeFrames() {
+    const image = new Image()
+    image.src = smokeUrl
+    await image.decode()
+    if (this.dead) return []
+    return Array.from({ length: 5 }, (_, index) => {
+      const ctx = paint(128, 128)
+      ctx.drawImage(image, -index * 128, 0, 640, 128)
+      return Texture.from(ctx.canvas, true)
+    })
+  }
+
+  private transform(id: number, previous: HTMLCanvasElement, bounds: ActorBox) {
+    const source = this.actors.art.get(id)
+    const sprite = this.pieces.actor(id)
+    if (!sprite || !source) return
+    const swap = {}
+    this.swaps.set(id, swap)
+    const before = Texture.from(previous, true)
+    before.source.scaleMode = 'nearest'
+    let frames: Texture[] = []
+    void (this.smoke ??= this.smokeFrames()).then(result => { frames = result }).catch(() => {})
+    this.actors.interrupt(id, 550)
+    const show = (visible: boolean) => {
+      sprite.visible = visible
+      for (const name of source.masks?.keys() ?? []) this.pieces.showMask(id, name, visible)
+    }
+    this.jobs.push({ start: performance.now(), scale: 1, duration: 500, ids: [id], draw: age => {
+      if (this.swaps.get(id) !== swap || sprite.destroyed) return
+      show(age >= 220)
+      if (age < 220) {
+        const old = this.stamp(before, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2,
+          sprite.zIndex, bounds.width, bounds.height)
+        old.tint = sprite.tint
+      }
+      const cel = frames[Math.floor(age / 100)]
+      if (cel) this.stamp(cel, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, sprite.zIndex + .12, 1.45)
+    }, finish: () => {
+      if (this.swaps.get(id) === swap) {
+        if (!sprite.destroyed) show(true)
+        this.swaps.delete(id)
+      }
+      before.destroy(true)
+    } })
+    this.invalidate()
+  }
+
   sync(scene: BattlefieldScene) {
     const prior = this.scene
+    const art = this.priorArt
+    this.priorArt = this.actors.art
     this.scene = scene
     if (!prior) return
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     for (const [id, look] of scene.appearances) {
-      const before = prior.appearances.get(id)?.health
+      const previous = prior.appearances.get(id)
+      const old = art?.get(id)
+        const bounds = actorBounds.get(this.board)?.get(id)
+        if (!reduced && bounds && old && previous?.sprite && look.sprite &&
+          ('id' in look.sprite ? look.sprite.id : undefined) !== ('id' in previous.sprite ? previous.sprite.id : undefined) &&
+          this.board.querySelector(`[data-kind="hero"][data-token="${id}"]`)) this.transform(id, old.canvas, bounds)
+      const before = previous?.health
       if (before == null || look.health == null || look.health <= before || look.remains) continue
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) continue
+      if (reduced) continue
       void this.play({ attacker: id, targets: [id], damageType: 'magic', result: 'absorb' }, true)
     }
   }
@@ -159,6 +223,62 @@ export class Effects {
     const queue = (duration: number, ids: number[], draw: Animation['draw'], finish?: () => void) => {
       this.jobs.push({ start, scale, duration, ids, draw, finish })
     }
+    const gesture = (id: number, blockAt?: number) => {
+      const rig = this.actors.art.get(id)?.player
+      const kind = blockAt !== undefined ? 'block' : event.gesture ?? (flight && 'throw')
+      if (!rig || !kind || heal || event.delivery === 'wave' && blockAt === undefined) return
+      const action = playerGesture(rig, event, kind)
+      if (!action) return
+      const { player, motion, hand, tip } = action
+      const release = blockAt ?? 100
+      const held = player.carry === 'front' ? [...scene.appearances].find(([, look]) =>
+        look.attachment?.parent === id && look.attachment.pose === 'two-handed')?.[0] : undefined
+      const source = this.actors.art.get(id)!
+      this.actors.interrupt(id, (release + 220) * scale)
+      queue(release + 160, held === undefined ? [id] : [id, held], age => {
+        if (this.actors.art.get(id) !== source) return
+        const phase = age < release * .55 ? 0 : age < release ? motion === 'Great axe' ? .4 : .28
+          : age < release + 80 ? .52 : age < release + 120 ? .76 : .9
+        const delta = this.actors.animate(this.board, this.pieces, id, player, motion, phase, hand, kind)
+        if (delta && held !== undefined) this.pieces.hold(held, delta)
+      }, () => {
+        if (held !== undefined && this.scene?.appearances.get(held)?.attachment?.parent === id)
+          this.pieces.hold(held, { x: 0, y: 0, angle: 0 })
+      })
+      if (blockAt === undefined && origin) {
+        const [across, down] = player.grip(player.frame(motion, .52, hand).rig, hand, tip)
+        const pixel = Math.abs(origin.sprite.scale.x)
+        origin.cast = {
+          x: origin.sprite.x + ((.5 - origin.sprite.anchor.x) * source.canvas.width + (player.east ? -1 : 1) * (across - 48)) * pixel,
+          y: origin.sprite.y + (down + headroom - origin.sprite.anchor.y * source.canvas.height) * pixel,
+        }
+      }
+      return release
+    }
+    const release = gesture(attacker) ?? 0
+    const launch = (target: NonNullable<ReturnType<Effects['pose']>>) => {
+      if (!origin || !release) return release
+      const shot = projectile(event, origin, target, 1)
+      if (!shot) return release
+      const texture = Texture.from(shot.canvas, true)
+      texture.source.scaleMode = 'nearest'
+      const flash = shot.flash && Texture.from(shot.flash, true)
+      const z = Math.max(origin.z, target.z) + .2
+      queue(release + shot.duration, [attacker, target.id], age => {
+        if (age < release) return
+        const progress = (age - release) / shot.duration
+        const distance = shot.touch ? 0 : progress
+        this.stamp(texture, origin.cast.x + shot.dx * distance, origin.cast.y + shot.dy * distance, z,
+          shot.span, shot.span * texture.height / texture.width, shot.angle + shot.spin * progress)
+        if (flash) this.stamp(flash, origin.cast.x, origin.cast.y, z, .4, .4, 0, false,
+          Math.min(progress / .12, (1 - progress) / .88))
+      }, () => {
+        texture.destroy(true)
+        flash?.destroy(true)
+      })
+      return shot.touch ? release : release + shot.duration
+    }
+    if (origin && !field && !targets.length && event.gesture === 'cast') launch(origin)
     const light =
       type in lights && this.board.dataset.lightLevel !== 'off' ? lights[type as keyof typeof lights] : undefined
     const pulse = (p: Point, t: number, r: number) => {
@@ -195,9 +315,11 @@ export class Effects {
       const guide = [field.shape === 'wall' ? 'line' : field.shape, field.origin.x, field.origin.y].join(',')
       this.paused = guide
       queue(
-        duration,
+        duration + release,
         attacker ? [attacker] : [],
-        (age) => {
+        (elapsed) => {
+          const age = elapsed - release
+          if (age < 0) return
           for (const c of layout.plan) if (age >= c.start && c.primary) pulse(c, (age - c.start) / life, 3 * c.size)
           waveFrame(
             field,
@@ -235,7 +357,10 @@ export class Effects {
         : event.delivery === 'remote'
           ? 155
           : 0
-      if (flight && origin && id === targets[0]) {
+      if (field) delay += release
+      else if (event.delivery === 'wave') delay = 530
+      else if (release && (!flight || event.gesture === 'card')) delay = launch(target)
+      if (flight && event.gesture !== 'card' && origin && id === targets[0]) {
         const east = dx > 0
         const blade = weaponCanvas(flight.prop, flight.element, east)
         if (blade) {
@@ -243,17 +368,19 @@ export class Effects {
           texture.source.scaleMode = 'nearest'
           const look = scene.appearances.get(attacker)!
           const sign = (flight.hand === 'left' ? 1 : -1) * (look.east ? -1 : 1)
-          const a = { x: origin.chest.x + sign * origin.size * 0.39, y: origin.chest.y + 0.06 }
+          const a = release ? origin.cast : { x: origin.chest.x + sign * origin.size * 0.39, y: origin.chest.y + 0.06 }
           const u = chest.x - a.x,
             v = chest.y - a.y - (result === 'miss' ? size * 0.62 : 0)
-          const travel = Math.min(500, 180 + Math.hypot(u, v) * 37)
+          const travel = Math.min(335, 150 + Math.hypot(u, v) * 28)
           const spin = ['knife', 'spear'].includes(flight.prop) ? 0 : Math.PI * 2
-          const end = 126 + travel + (flight.returning ? 88 + travel : 0)
-          delay = 126 + travel
+          const windup = release || 126
+          delay = windup + travel
+          const end = delay + (flight.returning ? 88 + travel : 0)
           let unarmed: Texture | undefined
           let hidden = false
-          const body = origin.sprite,
-            held = body.texture
+          const body = origin.sprite
+          const source = this.actors.art.get(attacker)
+          this.actors.interrupt(attacker, (end + 60) * scale)
           if (
             flight.returning &&
             look.sprite &&
@@ -276,14 +403,18 @@ export class Effects {
             end,
             ids,
             (age) => {
-              if (age < 126) return
-              if (unarmed && !body.destroyed && body.texture === held) {
+              if (age < windup) return
+              if (unarmed && !body.destroyed && this.actors.art.get(attacker) === source && (!release || age >= release + 160)) {
                 hidden = true
                 this.pieces.release(attacker, flight.hand, true)
-                this.stamp(unarmed, body.x, body.y, body.zIndex, body.width, body.height).anchor.copyFrom(body.anchor)
+                this.stamp(unarmed, body.x, body.y, body.zIndex, unarmed.width * Math.abs(body.scale.x),
+                  unarmed.height * body.scale.y).anchor.copyFrom(body.anchor)
+              } else if (hidden) {
+                hidden = false
+                this.pieces.release(attacker, flight.hand, false)
               }
               const back = age > delay + 88,
-                p = Math.min(1, back ? (end - age) / travel : (age - 126) / travel)
+                p = Math.min(1, back ? (end - age) / travel : (age - windup) / travel)
               const w = Math.min(0.86, blade.width / 70)
               this.stamp(
                 texture,
@@ -305,9 +436,32 @@ export class Effects {
           )
         }
       }
-      if (!field && !flight && type === 'shock' && result !== 'miss' && event.delivery !== 'touch' && distance > 0.55) {
+      if (!heal && actual && id !== attacker) {
+        if (event.guard) gesture(id, delay)
+        else if (result === 'damage' || result === 'weak') {
+          const motion = scene.appearances.get(id)?.health === 0 ? 'Defeat' : 'Hit'
+          const duration = clips[motion].duration
+          this.actors.interrupt(id, (delay + duration + 60) * scale)
+          queue(delay + duration, [id], age => {
+            const rig = this.actors.art.get(id)?.player
+            if (age >= delay && rig) this.actors.animate(this.board, this.pieces, id, rig, motion, Math.floor((age - delay) / duration * 12) / 12)
+          })
+        }
+      }
+      if (origin && event.visual === 'leech' && result !== 'miss' && result !== 'immune') {
+        queue(delay + 640, ids, age => {
+          const progress = (age - delay - 100) / 540
+          if (progress < 0) return
+          this.stamp(this.glow!, chest.x + (origin.chest.x - chest.x) * progress,
+            chest.y + (origin.chest.y - chest.y) * progress - Math.sin(Math.PI * progress) * size * .5,
+            Math.max(z, origin.z) + .2, .46, .46, 0, false, Math.sin(progress * Math.PI), '#74ffc0')
+        })
+      }
+      if (!field && !flight && type === 'shock' && result !== 'miss' && event.delivery !== 'touch' && event.delivery !== 'wave' && distance > 0.55) {
         const n = Math.ceil(distance / 2.6)
-        queue(380, ids, (age) => {
+        queue(380 + release, ids, (elapsed) => {
+          const age = elapsed - release
+          if (age < 0) return
           const slot = age < 68 || age > 316 ? 7 : age < 138 ? 2 : age < 248 ? 3 : 4
           for (let i = 0; i < n; i++) {
             if (i && age < 68) break
@@ -396,5 +550,6 @@ export class Effects {
     for (const frame of this.frames.values()) frame.destroy()
     this.sheet?.destroy(true)
     this.glow?.destroy(true)
+    void this.smoke?.then(frames => frames.forEach(frame => frame.destroy(true))).catch(() => {})
   }
 }

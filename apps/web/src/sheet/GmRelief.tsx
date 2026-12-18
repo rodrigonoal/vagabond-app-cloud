@@ -26,34 +26,33 @@ const drawHeight = (cell?: GmReliefCell) =>
   cell?.level || (cell?.trim === 'rise' ? 0.55 : cell?.trim === 'dip' ? -0.55 : 0)
 const unit = (n: number) => 'calc(var(--gm-cell) * ' + n + ')'
 
-// Draw in projected rows. Compress tall banks and deep cuts so that a
-// single-cell trench still exposes its floor. Movement always uses level.
-const lifts = [-0.69, -0.42, 0, 0.54, 0.86, 1.18]
+// One mechanical level shows 40% of a cell's width on the vertical face.
+// The near lip hides part of a hollow. Reserve visible floor in a one-row cut.
+export const levelWidth = .4
 export function projectGround(relief: GmRelief | undefined, pitch: number) {
     const at = reliefIndex(relief)
-
+    const levelRows = levelWidth / pitch
+    const reach = Math.ceil(3 * levelRows)
 
     const shift = (p: GmPoint) => {
       if (!relief?.length || pitch === 1) return 0
       const cell = at(p.x, p.y)
-      if (cell?.trim) return cell.trim === 'rise' ? 0.2 : -0.17
-      return lifts[(cell?.level ?? 0)+2] ?? 0
+      if (cell?.trim) return cell.trim === 'rise' ? .29 : -.17
+      if (!cell) return 0
+      return cell.level < 0 ? cell.level === -2 ? -.69 : -.42 : levelRows * cell.level
     }
     function inverse(p: GmPoint) {
       if (!relief?.length || pitch === 1) return p
       const x = Math.floor(p.x),
         row = Math.floor(p.y)
-      // Resolve the frontmost top, then the visible face under it.
-      for (const y of [row+2, row + 1, row, row - 1, row-2]) {
-        const local = p.y - y + shift({ x, y })
+      // Check each visible face before the floor behind it. A two-level
+      // wall projects across more than one row and hides that rear floor.
+      for (let y = row + reach; y >= row - 1; y--) {
+        const lift = shift({ x, y })
+        const local = p.y - y + lift
         if (local >= 0 && local < 1) return { x: p.x, y: y + local }
-      }
-      // Exposed vertical faces belong to the crest. At the rear of a pit,
-      // select its interior instead of an unrelated square at grade.
-      for (const y of [row+2, row + 1, row, row-1]) {
-        const top = y - shift({ x, y: y - 1 })
-        const foot = y - shift({ x, y })
-        if (p.y >= top && p.y < foot) return { x: p.x, y: at(x, y - 1) ? y - 0.01 : y + 0.01 }
+        if (lift > 0 && local >= 1 && p.y < y + 1) return { x: p.x, y: y + .99 }
+        if (lift < 0 && local < 0 && p.y >= y) return { x: p.x, y: y + .01 }
       }
       return p
     }
@@ -143,18 +142,23 @@ export function reliefAccess(ground: Ground,cell:GmReliefCell,dx:number,dy:numbe
               ? 'ice'
               : cell.material === 'sand' ? 'sand' : 'dirt'
           : 'gangway'
-  const interior = !side && !near && Math.min(a, b) < 0
-  const span = side ? 0.92 : (delta + (near ? 0.72 : 0.28)) * pitch
-  const width = via === 'ladder' ? 0.42 : side ? 0.72 * pitch : 0.88
+  const edgeY = y + .5 + dy * .5
+  const crest = edgeY - Math.max(a, b)
+  const foot = edgeY - Math.min(a, b)
+  const reach = via === 'ladder' ? .14 : via === 'stairs' ? .26 : .34
+  const run = Math.min(1.1, .77 + delta * .26)
+  const span = side ? run : (near ? foot - crest + 2 * reach : .52 + reach) * pitch
+  const width = via === 'ladder' ? .42 : side ? .72 * pitch : .94
   // Upright risers have an illustrated profile. Only flat paths
   // and the ladder rungs can pivot in the plane of the grid.
   const profile = side && via === 'stairs'
   const facing = -dx * Math.sign(a - b)
   const turn = via === 'stairs' ? 0 : side ? 90 * facing : near ? 0 : 180
-  const cx = x + 0.5 + dx * 0.5
-  const cy = y + 0.5 + dy * 0.5 - (interior ? delta / 2 - 0.06 : (a + b) / 2)
+  const cx = x + .5 + dx * .5 - facing * .08
+  const cy = side || near ? (crest + foot) / 2 : crest + (Math.min(a,b)<0 ? -.16 : .18)
   const tilt = side ? dx * (a - b) * pitch / span : 0
-  return {x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate}
+  const extra = via === 'stairs' && near ? Math.max(0, Math.round(delta * pitch / levelWidth) - 1) : 0
+  return {x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate,extra,delta,side,near}
 }
 
 export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surface, guidesOnly }: { guidesOnly?:boolean; ground: Ground; overlay?: boolean; surface?: import('@vagabond/domain/gm-table').GmSurface }) {
@@ -227,25 +231,33 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surf
             reliefVectors.map(([dx, dy], i) => {
               const access = reliefAccess(ground,cell,dx,dy,i)
               if(!access)return null
-              const { x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate }=access
+              const { x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate,extra,delta,side,near }=access
+              const image = 'url("/environment/' + plate + (profile ? '-side' : '') + '.png")'
               return (
                 <i
                   key={x + ',' + y + ':' + i}
                   className="gm-relief-access"
                   data-side={reliefDirections[i]}
                   data-access={via}
+                  data-rise={delta}
+                  data-rear={!side && !near || undefined}
                   data-path={(natural && via === 'ramp') || undefined}
                   style={{
                     left: unit(cx),
                     top: unit(cy * pitch),
                     width: unit(profile ? span : width),
-                    height: unit(profile ? width : span),
+                    height: unit(profile ? (delta + .38) * pitch : span),
                     transform: profile
-                      ? 'translate(-50%, -50%) skewY(' + Math.atan(tilt * 0.5) + 'rad) scaleX(' + facing + ')'
+                      ? 'translate(-50%, -50%) scaleX(' + facing + ')'
                       : 'translate(-50%, -50%) skewY(' + Math.atan(tilt) + 'rad) rotate(' + turn + 'deg)',
-                    backgroundImage: 'url("/environment/' + plate + (profile ? '-side' : '') + '.png")',
+                    backgroundImage: extra ? undefined : image,
                   }}
-                />
+                >
+                  {extra > 0 && Array.from({ length: 5 + extra * 2 }, (_, index) => {
+                    const band = index < 3 ? index : index <= 2 + extra * 2 ? 2 : index - extra * 2
+                    return <b key={index} style={{ backgroundImage:image, backgroundPositionY: band * 25 + '%' }} />
+                  })}
+                </i>
               )
             }),
           )}

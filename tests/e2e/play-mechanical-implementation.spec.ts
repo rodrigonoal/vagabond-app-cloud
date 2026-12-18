@@ -135,6 +135,7 @@ test('Mestre dos Grimórios ensina e Disciplina Extracurricular registra outro e
     counters: { study: 0 }, lastSupplementalCast: { primary: 'tempo', extra: 'ward' }, temporarySpells: ['tempo'],
   })
   await page.getByRole('button', { name: 'Encerrar feitiços da Jornada' }).click()
+  await page.getByRole('dialog',{name:'Encerrar feitiços da Jornada'}).getByRole('button',{name:'Confirmar'}).click()
   await expect(page.locator('#magia-jogo')).not.toContainText('(Des)Acelerar')
 })
 

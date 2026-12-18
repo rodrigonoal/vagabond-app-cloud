@@ -11,6 +11,7 @@ import './sheet/redesign.css'
 import './sheet/night-rpg.css'
 import './sheet/editorial.css'
 import { SheetTheme } from './sheet/theme'
+import { ToastRegion } from './sheet/Toast'
 import { gmPresentationId } from '@vagabond/domain/gm-presentation-route'
 import { colorMode, subscribeColorMode } from './sheet/color-mode'
 import { nightRpgLightPalette, nightRpgPalette } from './sheet/theme-colors'
@@ -41,7 +42,7 @@ function LocalApplication({ App = DeferredApp, failed }: { App?: ComponentType; 
       : failed ? <main className="library-page" role="alert">
         <p>A ficha não pôde ser carregada.</p>
         <button className="button" type="button" onClick={() => window.location.reload()}>Recarregar</button>
-      </main> : <Suspense fallback={null}><App /></Suspense>}
+      </main> : <Suspense fallback={null}><ToastRegion><App /></ToastRegion></Suspense>}
   </SheetTheme>
 }
 

@@ -5,15 +5,15 @@ import { draconicName } from '@vagabond/rulebook/draconic'
 import type { SheetProps } from './PeopleSheet'
 import { displayName, useLanguage, useT } from './language'
 import { useClassMarkers } from './ClassIndicators'
-import { ancestryMarker, RuleMarkers } from './RuleMarker'
+import { ancestryMarker, HomebrewIcon, RuleMarkers } from './RuleMarker'
 
 export type SheetMode = 'create' | 'play'
 
 export function CharacterHeader({
-  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, filesButton, hasAccount, saveSlot, syncSlot, compactSaveAndPlay,
+  state, sheet, change, mode, canPlay, switchMode, progressActions, portrait, filesButton, hasAccount, saveSlot, compactSaveAndPlay,
 }: SheetProps & {
   mode: SheetMode; canPlay: boolean; switchMode: (mode: SheetMode) => void; progressActions: ReactNode;
-  portrait: ReactNode; filesButton: ReactNode; hasAccount: boolean; saveSlot?: Ref<HTMLSpanElement>; syncSlot?: Ref<HTMLDivElement>
+  portrait: ReactNode; filesButton: ReactNode; hasAccount: boolean; saveSlot?: Ref<HTMLSpanElement>
   compactSaveAndPlay?: boolean
 }) {
   const t = useT()
@@ -47,7 +47,7 @@ export function CharacterHeader({
             <RuleMarkers markers={identityMarkers} />
           </span>}
         </div>
-        {(ancestry || characterClass) && <p className="character-identity-line">{[ancestry, characterClass].filter(Boolean).join(' · ')}</p>}
+        {(ancestry || characterClass) && <p className="character-identity-line">{ancestry}{sheet.ancestry?.homebrew && <HomebrewIcon />}{ancestry && characterClass && ' · '}{characterClass}</p>}
       </div>
       {progressActions}
     </div>
@@ -65,7 +65,6 @@ export function CharacterHeader({
         <span className="sheet-save-slot" data-account={hasAccount || undefined} ref={saveSlot} />
       </div>
       {filesButton}
-      <div className="sheet-sync-status" ref={syncSlot} />
     </div>
   </header>
 }

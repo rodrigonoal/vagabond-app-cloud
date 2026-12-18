@@ -1,4 +1,4 @@
-import { api, render, sheet, out } from './sprite-render.mjs'
+import { api, render, renderFrame, sheet, out } from './sprite-render.mjs'
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
@@ -92,11 +92,12 @@ function rows(id) {
 }
 if (ids.length) {
   for (const id of ids) {
-    const r = rows(id)
-    mkdirSync(out + '/' + id, { recursive: true })
-    for (const [key, grid] of Object.entries(r))
-      sheet(id + '/' + key, grid, key === 'faces' || key === 'outfits' ? 2 : 1)
-    if (process.env.UPDATE_REGISTRATION) {
+    if (!process.env.UPDATE_REGISTRATION) {
+      const r = rows(id)
+      mkdirSync(out + '/' + id, { recursive: true })
+      for (const [key, grid] of Object.entries(r))
+        sheet(id + '/' + key, grid, key === 'faces' || key === 'outfits' ? 2 : 1)
+    } else {
       const file = 'docs/registration/cases/' + id + '.json'
       const legacy = JSON.parse(readFileSync(file))
       const inputs = JSON.parse(gunzipSync(readFileSync(file + '.gz')))
@@ -104,7 +105,7 @@ if (ids.length) {
         throw Error('Legacy cases changed')
       for (const [key, list] of Object.entries(inputs))
         legacy.selection[key] = list.map((p) =>
-          createHash('sha256').update(render(p)).update(render(p, true)).digest('hex').slice(0, 20)
+          createHash('sha256').update(renderFrame(p)).update(renderFrame(p, true)).digest('hex').slice(0, 20)
         )
       writeFileSync(file, JSON.stringify(legacy, null, 2) + '\n')
     }

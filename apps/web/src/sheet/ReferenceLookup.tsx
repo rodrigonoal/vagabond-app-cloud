@@ -53,7 +53,7 @@ function lookupEntries(language: Language, gender: CharacterGender, includePlaye
     ...classes.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Classe', 'Class'),
       () => <ClassReference entry={entry} description={describeClass(entry, gender, english)} gender={gender} />)),
     ...ancestries.map((entry) => named({ ...entry, name: characterName(entry, gender, false) }, label('Ancestralidade', 'Ancestry'),
-      () => <AncestryReference entry={entry} />)),
+      () => <>{entry.homebrew && <HomebrewPerkMarker />}<AncestryReference entry={entry} /></>)),
     ...alchemyItems.map((entry) => named(entry, label('Alquimia', 'Alchemy'), () => <FormulaText entry={entry} />)),
     ...equipment.filter(({ id }) => !formulas.has(id)).map((item) =>
       named(item, label('Equipamento', 'Equipment'), () => <EquipmentReference item={item} />)),

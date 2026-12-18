@@ -56,7 +56,9 @@ function replay(scope: string, before: GmTable, after: GmTable): EditTable {
     }
   }
 
-  return (current) => patchGmSession(current, sessionId, (live) => {
+  return (current) => patchGmSession(before.heroes === after.heroes ? current : {
+    ...current, heroes: changedRows(current.heroes, before.heroes, after.heroes),
+  }, sessionId, (live) => {
     const encounters = changedRows(live.encounters, priorSession.encounters, nextSession.encounters)
     if (!encounters.length) return live
     const activeEncounter = encounters.some(({ id }) => id === live.activeEncounter) ? live.activeEncounter : encounters[0].id

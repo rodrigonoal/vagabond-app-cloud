@@ -1,3 +1,5 @@
+import {civilianPortrait} from './gm-civilian'
+import { actorAttachments, type ActorAttachment } from './gm-grapple'
 import {gmBattleFlanks,gmFlankVulnerable} from './gm-size'
 import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
 import { handMagic, type HandMagic } from './weapon-magic'
@@ -9,6 +11,7 @@ import { publicDiscoveries } from './gm-discovery-state'
 import type { GmPublicDiscovery } from './gm-discovery-state'
 import { statusRules } from '@vagabond/rulebook/status'
 import { isScenery } from './gm-scenery'
+import { barbarianRage, gmHarpyFlight, gmPortraitPose, hexedTokens } from './gm-visual-status'
 import { gmBackdrop, gmLimits, gmSurfaces, defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
 import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
 import type { GmPoint } from './gm-grid'
@@ -26,24 +29,32 @@ export type GmPresentationSettings = {
   heroHealth: boolean
   healthBars: boolean
   overlays: boolean
+  idleAnimations: boolean
   combatEffects: boolean
   followCamera: boolean
 }
 
 export const initialGmPresentationSettings: GmPresentationSettings = {
   background: true, grid: true, names: true, conditions: true, heroHealth: true,
-  healthBars: true, overlays: true, combatEffects: true, followCamera: false,
+  healthBars: true, overlays: true, idleAnimations: true, combatEffects: true, followCamera: false,
 }
 
 import {activeLights,litHands,type LitHands,handLight,type HandLight} from './gm-lights'
 import {validSources,type GmLightSource} from './light-items'
 export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
+  hexed?: true
+  shroud?: 'darkness'|'ink'
+  warded?: true
+  frostburn?: true
+  rage?: true
+  attachment?: ActorAttachment
   kind: 'hero' | 'object' | 'marker'
+  hovering?: true
   movementMode?: 'fly' | 'glide' | 'swim' | 'walk'
   door?: 'open'
   flank?: {by:number[]; protected?:true}
   remains?: RemainsPlate
-  sprite?: { portrait: Portrait; imbuements?: HandMagic; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number }
+  sprite?: { portrait: Portrait; imbuements?: HandMagic; handLight?:HandLight; litHands?:LitHands } | { id: string; variant?: number; airborne?: true }
   east?: boolean
   label: boolean
   name?: string
@@ -54,13 +65,14 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
 
 type PublicOverlay = GmAreaGeometry & Pick<GmOverlay, 'id' | 'color' | 'opacity'>
 
-function publicAreaGeometry({ tool, origin, end, steps, widthSteps, heightSteps }: GmAreaGeometry): GmAreaGeometry {
-  return { tool, origin: { x: origin.x, y: origin.y }, end: end && { x: end.x, y: end.y }, steps, widthSteps, heightSteps }
+function publicAreaGeometry({ wall, tool, origin, end, steps, widthSteps, heightSteps }: GmAreaGeometry): GmAreaGeometry {
+  return { ...(wall === true && {wall}), tool, origin: { x: origin.x, y: origin.y }, end: end && { x: end.x, y: end.y }, steps, widthSteps, heightSteps }
 }
 
 export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
 export type GmPublicScene = {
+  noIdle?: true
   neutral?: boolean
   diorama?: boolean
   language: 'pt' | 'en'
@@ -73,6 +85,8 @@ export type GmPublicScene = {
   discoveries?: GmPublicDiscovery[]
   overlays: PublicOverlay[]
   previewArea?: GmAreaGeometry
+  weather?: { snow?:boolean; rain?:boolean; fog?:boolean; sheltered?:GmPoint[] }
+  spellZones?: { kind:'gas'|'water'; cells:GmPoint[] }[]
   actionArea?: GmPoint[]
   clocks: { id: string; name: string; segments: number; filled: number }[]
   camera?: GmPresentationCamera
@@ -105,7 +119,7 @@ function portraitFor(hero?: GmHero): Portrait {
   return { ancestry, gender, element, left, right, both, armor,
     appearance:a && { skin:a.skin, dye:a.dye, eyes:a.eyes, fabric:a.fabric, hair:a.hair, outfit:a.outfit, beard:a.beard,
       detail:a.detail, wingColor:a.wingColor, secondaryColor:a.secondaryColor, spineColor:a.spineColor, trimColor:a.trimColor, lightningColor:a.lightningColor,
-      hornShape:a.hornShape, tailStyle:a.tailStyle, hornColor:a.hornColor, tailColor:a.tailColor } }
+      earShape:a.earShape, hornShape:a.hornShape, tailStyle:a.tailStyle, hornColor:a.hornColor, tailColor:a.tailColor } }
 }
 
 import { defaultGmLighting } from './gm-relief'
@@ -121,6 +135,8 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
   const lighting = encounter.lighting ?? defaultGmLighting(encounter.surface)
   const heroById = new Map(heroes.map((hero) => [hero.id, hero]))
   const creatureById = new Map(encounter.enemies.map((creature) => [creature.id, creature]))
+  const disclosed = (t: GmToken) => gmMarkerIsPublic(t) && t.publication?.showEffects !== false && t.publication?.showConditions !== false
+  const hexed = settings.conditions && hexedTokens(encounter, heroes, disclosed)
   const tokens = encounter.tokens.flatMap<PublicToken>((token) => {
     const hero = token.heroId === undefined ? undefined : heroById.get(token.heroId)
     const backdrop = !hex && settings.background && gmBackdrop(token, encounter)
@@ -138,15 +154,17 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     const participant = hero ?? creature
     const current = participant?.hp
     const max = participant?.maxHp
+    const remains = remainsFor(creature)
+    const conditions = !remains && settings.conditions && gmMarkerSharesConditions(token) && participant
+      ? gmFormConditions(participant.conditions, form).slice() : undefined
     const profile = form ?? creature
     const lights = activeLights(token.lights, hero?.combat?.heldLights)
     const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights,hero?.combat?.sprite)
-    const remains = remainsFor(creature)
-    const sprite = remains ? undefined : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
-      ? { id: profile.profileId, variant:profile.variant }
-      : hero || token.kind === 'hero' ? {portrait:portraitFor(hero), imbuements:handMagic(hero?.combat), ...(hands && { litHands: hands })} : undefined
+    const sprite = remains ? undefined : creature?.civilian ? {portrait:gmPortraitPose(civilianPortrait(creature.civilian),token.movementMode)} : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
+      ? { id: profile.profileId, variant:profile.variant, ...(gmHarpyFlight(profile.profileId, token.movementMode) && { airborne: true as const }) }
+      : hero || token.kind === 'hero' ? {portrait:gmPortraitPose(portraitFor(hero), token.movementMode), imbuements:handMagic(hero?.combat), ...(hands && { litHands: hands })} : undefined
     const points = !!hero && settings.heroHealth
-    const health = gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
+    const health = !creature?.civilian && gmMarkerSharesHealth(token, settings.heroHealth) && current != null && max != null && max > 0 && (settings.healthBars || points)
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
         ...(points && { points: { current, max } }) } : undefined
     const effects = settings.conditions && publication?.showEffects !== false ? participant?.effects?.flatMap((effect) => {
@@ -163,6 +181,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       ...(token.footprint && {footprint:{archetype:token.footprint.archetype,count:token.footprint.count,
         cells:token.footprint.cells.map(({x,y})=>({x,y}))}}),
       ...(remains ? { remains } : kind !== 'object' && { facing:gmTokenFacing(token) }),
+      ...(sprite && (!settings.background||encounter.underlay||hex) && (token.movementMode==='fly'||token.movementMode==='glide') && {hovering:true as const}),
       ...(sprite && settings.background && !encounter.underlay && !hex &&
         (token.movementMode==='fly'||token.movementMode==='glide'||token.movementMode==='swim'||token.movementMode==='walk') &&
         {movementMode:token.movementMode}),
@@ -184,11 +203,22 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
         ...(token.surface && !encounter.underlay && settings.background && { surface: token.surface }),
       }),
       ...(name && { name }),
-      ...(!remains && settings.conditions && gmMarkerSharesConditions(token) && participant && { conditions: gmFormConditions(participant.conditions, form).slice() }),
+      ...(!remains && hexed && hexed.has(token.id) && disclosed(token) && gmMarkerSharesConditions(token) && !participant?.conditions.includes('invisible') && { hexed: true as const }),
+      ...(conditions && !conditions.includes('invisible') && publication?.showEffects!==false && creature?.hp && (creature.winter?.darkness||creature.winter?.ink)
+        ? {shroud:creature.winter.darkness?'darkness' as const:'ink' as const}:{}),
+      ...(conditions?.includes('burning') && !conditions.includes('invisible') && publication?.showEffects !== false && participant?.effects?.some(e=>e.frostburn) && {frostburn:true as const}),
+      ...(conditions && !conditions.includes('invisible') && publication?.showEffects !== false && participant?.effects?.some(e=>e.wardCaster) && {warded:true as const}),
+      ...(conditions && { conditions, ...(!form && barbarianRage(hero, conditions) && { rage: true as const }) }),
       ...(!remains && effects?.length && { effects }),
       ...(!remains && health && { health }),
     }]
   })
+  // Only link two already disclosed actors. A hidden captive must not change the wielder's pose.
+  for (const [id, attachment] of actorAttachments(encounter, heroes)) {
+    const child = tokens.find(t => t.id === id)
+    const parent = tokens.find(t => t.id === attachment.parent)
+    if (child?.sprite && parent?.sprite && (attachment.pose !== 'two-handed' || 'portrait' in parent.sprite)) child.attachment = attachment
+  }
   if (settings.conditions && !hex && !encounter.tacticalOff) {
     // Rebuild using disclosed participants only. Never publish a private
     // flanker, its direction, or the fact that an undisclosed pair exists.
@@ -202,10 +232,13 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       shown.get(t.id)!.flank = { by: by.map((p) => p.id), ...(!gmFlankVulnerable(hero) && { protected: true }) }
     }
   }
+  const sourceVisible = (area: GmAreaGeometry) => area.sourceToken === undefined ||
+    tokens.some(token => token.id === area.sourceToken)
   const { columns, rows, underlay, gridStyle } = encounter
   return {
     language,
     diorama: true,
+    ...(settings.idleAnimations===false && {noIdle:true as const}),
     ...(view?.neutral && {neutral:true}),
     ...(settings.background && !underlay && !hex && encounter.relief?.length && {relief:encounter.relief.map(({x,y,level,trim,walkable,rim,material,edges})=>({x,y,level,...(trim&&{trim}),walkable,rim,material,...(edges&&{edges:{...edges}})}))}),
     ...(settings.background && !underlay && !hex && {lighting:{...(lighting.points?.some(p=>p.light.on)&&{points:lighting.points.filter(p=>p.light.on).map(({x,y,light})=>({x,y,light:publicLight(light)}))}),...(lighting.windows&&{windows:lighting.windows}),...(lighting.dim&&{dim:lighting.dim.map(({x,y})=>({x,y}))}),profile:lighting.profile,level:lighting.level,...(lighting.ambient&&{ambient:lighting.ambient})}}),
@@ -216,10 +249,22 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       width: underlay.width, height: underlay.height, scale: underlay.scale } }),
     tokens,
     ...(!hex && publicDiscoveries(encounter)),
-    overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true ? [{
+    overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true && sourceVisible(overlay) ? [{
       ...publicAreaGeometry(overlay), id: overlay.id, color: overlay.color, opacity: overlay.opacity,
     }] : []) : [],
-    ...(!hex && settings.overlays && previewArea ? { previewArea: publicAreaGeometry(previewArea) } : {}),
+    ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog || encounter.weather?.rain) &&
+      {weather:{snow:!!encounter.weather.snow,fog:!!encounter.weather.fog,...(encounter.weather.rain && {rain:true}),
+        ...((encounter.weather.snow || encounter.weather.rain) && encounter.weather.publicShelter && encounter.weather.sheltered && {
+          sheltered:encounter.weather.sheltered.map(({x,y})=>({x,y})),
+        })}}),
+    ...(!hex && settings.overlays && encounter.spellZones?.length && {
+      spellZones: encounter.spellZones.flatMap(zone => {
+        const caster = encounter.tokens.find(t => t.heroId === zone.caster)
+        if (!caster || !disclosed(caster) || heroById.get(zone.caster)?.conditions.includes('invisible')) return []
+        return [{ kind: zone.kind, cells: (zone.visibleCells ?? zone.cells).map(({x,y})=>({x,y})) }]
+      }),
+    }),
+    ...(!hex && settings.overlays && previewArea && sourceVisible(previewArea) ? { previewArea: publicAreaGeometry(previewArea) } : {}),
     ...(!hex && settings.overlays && actionArea?.length ? { actionArea: actionArea.map(({ x, y }) => ({ x, y })) } : {}),
     clocks: clocks.flatMap((clock, index) => clock.public === true && !clock.archived ? [{ id: `${index}-${clock.id}`,
       name: clock.name, segments: clock.segments, filled: clock.filled }] : []),
@@ -292,7 +337,8 @@ export function applyPresentationUpdate(previous: GmPublicScene | undefined, see
     changes.delete(token.id)
     return sameValue(token.sprite, replacement.sprite) && token.sprite ? { ...replacement, sprite: token.sprite } : replacement
   }) : previous.tokens
-  if (changes.size) return
+  if (changes.size || !validAttachments(tokens) || update.scene.tokens.some(t => t.flank?.by.some(id =>
+    !tokens.some(other => other.id === id && other.kind !== 'object' && !other.remains)))) return
   return { ...previous, tokens, camera: update.scene.camera }
 }
 
@@ -306,6 +352,7 @@ const record = (value: unknown): value is Record<string, unknown> => value !== n
 const nonNegativeInteger = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 const point = (value: unknown) => record(value) && nonNegativeInteger(value.x) && nonNegativeInteger(value.y)
 const areaGeometry = (value: unknown) => record(value) && gmOverlayTools.some((tool) => tool === value.tool) && point(value.origin)
+  && (value.wall === undefined || value.wall === true && value.tool === 'line')
   && (value.end === undefined || point(value.end)) && [value.steps, value.widthSteps, value.heightSteps].every(nonNegativeInteger)
 
 export function isPresentationRequest(value: unknown): value is PresentationRequest {
@@ -313,13 +360,35 @@ export function isPresentationRequest(value: unknown): value is PresentationRequ
 }
 
 import {validRelief,validLighting} from './gm-relief'
-function validPublicTokens(tokens: unknown) {
+// References can point to unchanged tokens omitted from an incremental update.
+// Check the complete relationship after merging, before exposing a new frame.
+function validAttachments(tokens: PublicToken[]) {
+  const occupied = new Set<number>()
+  for (const token of tokens) {
+    if (!token.attachment) continue
+    const id = token.attachment.parent
+    const carrier = tokens.find(t => t.id === id)
+    if (occupied.has(id) || !carrier?.sprite || token.attachment.pose === 'two-handed' && !('portrait' in carrier.sprite) || carrier.attachment) return false
+    occupied.add(id)
+  }
+  return true
+}
+
+function validPublicTokens(tokens: unknown, partial = false): tokens is PublicToken[] {
   return Array.isArray(tokens) && tokens.length <= gmLimits.tokens && tokens.every((token) => record(token) &&
       nonNegativeInteger(token.id) && point(token) && typeof token.label === 'boolean' &&
       (token.kind === 'hero' || token.kind === 'marker' || token.kind === 'object') &&
-      (token.flank===undefined||record(token.flank)&&Array.isArray(token.flank.by)&&token.flank.by.length>=2&&token.flank.by.length<=tokens.length&&
+      (token.frostburn === undefined || token.frostburn === true && Array.isArray(token.conditions) && token.conditions.includes('burning')) &&
+      (token.shroud===undefined || ['darkness','ink'].includes(String(token.shroud)) && !token.remains) &&
+      (token.warded === undefined || token.warded === true && !token.remains) &&
+      (token.rage === undefined || token.rage === true && token.kind === 'hero' && Array.isArray(token.conditions) && token.conditions.includes('berserk')) &&
+      (token.hexed === undefined || token.hexed === true && token.kind === 'marker' && !token.remains) &&
+      (token.attachment === undefined || record(token.attachment) && (token.attachment.pose === 'two-handed' || token.attachment.pose === 'grapple' || token.attachment.pose === 'reach') &&
+        nonNegativeInteger(token.attachment.parent) && token.attachment.parent !== token.id && !!token.sprite && token.kind !== 'object') &&
+      (token.flank===undefined||record(token.flank)&&Array.isArray(token.flank.by)&&token.flank.by.length>=2&&token.flank.by.length<=(partial ? gmLimits.tokens : tokens.length)&&
         (token.flank.protected===undefined||token.flank.protected===true)&&new Set(token.flank.by).size===token.flank.by.length&&
-        token.flank.by.every((id:unknown)=>nonNegativeInteger(id)&&id!==token.id&&tokens.some(t=>record(t)&&t.id===id&&t.kind!=='object'&&!t.remains))) &&
+        token.flank.by.every((id:unknown)=>nonNegativeInteger(id)&&id!==token.id&&(partial||tokens.some(t=>record(t)&&t.id===id&&t.kind!=='object'&&!t.remains)))) &&
+      (token.hovering===undefined||token.sprite!==undefined&&token.hovering===true) &&
       (token.movementMode===undefined||token.sprite!==undefined&&['fly','glide','swim','walk'].some(mode=>mode===token.movementMode)) &&
       (token.remains === undefined || token.kind === 'marker' && remainsPlates.some(p => p === token.remains)
         && token.sprite === undefined && token.health === undefined && token.facing === undefined) &&
@@ -328,8 +397,10 @@ function validPublicTokens(tokens: unknown) {
       [token.width, token.height].every(side => side === undefined || nonNegativeInteger(side) && side >= 1 && side <= gmLimits.maxGrid) &&
       (token.kind === 'hero' || !record(token.health) || token.health.points === undefined) &&
       (token.sprite === undefined || record(token.sprite) &&
-        (typeof token.sprite.id === 'string' && gmReferenceProfileById.has(token.sprite.id) ||
+        (typeof token.sprite.id === 'string' && gmReferenceProfileById.has(token.sprite.id) &&
+          (token.sprite.airborne === undefined || token.sprite.id === 'harpy' && token.sprite.airborne === true) ||
         record(token.sprite.portrait) && typeof token.sprite.portrait.ancestry === 'string' &&
+        (token.sprite.portrait.airborne === undefined || token.sprite.portrait.ancestry === 'harpy' && token.sprite.portrait.airborne === true) &&
         (token.sprite.imbuements===undefined || record(token.sprite.imbuements) && Object.entries(token.sprite.imbuements)
           .every(([k,v])=>['left','right'].includes(k)&&gmDruidDamageTypes.some(type=>type===v))) &&
         (token.sprite.handLight===undefined||record(token.sprite.handLight)&&Object.entries(token.sprite.handLight).every(([k,v])=>['left','right'].includes(k)&&(v==='warm'||v==='cold'||v==='off'))))) &&
@@ -354,21 +425,27 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   if (value.type === 'alive' || value.type === 'closed') return true
   if (!record(value.scene) || !validCamera(value.scene.camera)) return false
   if (value.type === 'patch') return nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision
-    && validPublicTokens(value.scene.tokens)
+    && validPublicTokens(value.scene.tokens, true)
   return value.type === 'scene' && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
+    && (value.scene.noIdle === undefined || value.scene.noIdle === true)
     && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')
     && (value.scene.diorama === undefined || typeof value.scene.diorama === 'boolean')
     && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))
     && (value.scene.relief===undefined||validRelief(value.scene.relief,value.scene.grid.columns,value.scene.grid.rows))
     && (value.scene.surface === undefined || gmSurfaces.includes(value.scene.surface as NonNullable<GmEncounter['surface']>))
-    && validPublicTokens(value.scene.tokens)
+    && validPublicTokens(value.scene.tokens) && validAttachments(value.scene.tokens)
     && (value.scene.discoveries === undefined || Array.isArray(value.scene.discoveries) && value.scene.discoveries.every(d =>
       record(d) && point(d) && nonNegativeInteger(d.width) && nonNegativeInteger(d.height) && typeof d.title === 'string'
       && (d.kind === 'item' || d.kind === 'treasure' || d.kind === 'trap')))
     && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
     && (value.scene.previewArea === undefined || areaGeometry(value.scene.previewArea))
+    && (value.scene.weather===undefined || record(value.scene.weather) && typeof value.scene.weather.snow==='boolean' && typeof value.scene.weather.fog==='boolean'
+      && (value.scene.weather.rain===undefined || typeof value.scene.weather.rain==='boolean')
+      && (value.scene.weather.sheltered===undefined || Array.isArray(value.scene.weather.sheltered) && value.scene.weather.sheltered.every(point)))
+    && (value.scene.spellZones === undefined || Array.isArray(value.scene.spellZones) && value.scene.spellZones.every(z=>
+      record(z) && (z.kind==='gas'||z.kind==='water') && Array.isArray(z.cells) && z.cells.every(point)))
     && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))
 }
 

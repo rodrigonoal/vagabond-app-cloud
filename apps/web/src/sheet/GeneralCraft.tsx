@@ -1,3 +1,4 @@
+import { Toast } from './Toast'
 import { useRef, useState } from 'react'
 import { Hammer } from 'lucide-react'
 import Button from '@mui/material/Button'
@@ -79,7 +80,7 @@ export function GeneralCraft({ state, sheet, change, items, schedule }: Omit<She
           {t('Cumpri o tempo e os requisitos especiais acordados', 'I met the agreed time and special requirements')}</label>}
         {materialCost !== undefined && materialCost > carried && <p className="warning" role="status">{t('Materiais insuficientes na carga.', 'Not enough carried materials.')}</p>}
       </>}
-      {saveError && <p className="warning" role="alert">{t('A fabricação não foi salva.', 'The craft was not saved.')}</p>}
+      {saveError && <Toast severity="error" onDismiss={() => setSaveError(false)}>{t('A fabricação não foi salva.', 'The craft was not saved.')}</Toast>}
     </PlayDialog>}
   </>
 }

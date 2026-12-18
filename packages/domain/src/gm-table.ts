@@ -1,3 +1,5 @@
+import {validCivilian,type Civilian} from './gm-civilian'
+import { winterProtection } from './gm-winter'
 import { deathStyles, resolveEnemyDeath, type DeathStyle } from './gm-remains'
 import { discoveryLimit, syncDiscoveryHosts, validDiscovery } from './gm-discovery-state'
 import type { GmDiscovery } from './gm-discovery-state'
@@ -9,13 +11,14 @@ import { sessionCriteria } from '@vagabond/rulebook/session-xp'
 import type { SessionCriterion } from '@vagabond/rulebook/session-xp'
 import { ancestryAppearances } from './ancestry-appearance'
 import { itemById } from './gear'
+import { heldProp } from './sprite'
 import type { GmHeroCombat } from './gm-hero-combat'
 import type { GmResolutionDraft, GmResolutionReceipt } from './gm-resolution'
 import { gmFacings, gmMoveTo } from './gm-facing'
 import type { GmFacing } from './gm-facing'
 import { gmValidFootprint } from './gm-footprint'
 import type { GmFootprintDefinition } from './gm-footprint'
-import { gmMovementModes } from './gm-speed'
+import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
 import { gmDruidDamageTypes, gmDruidProfile } from './gm-druid'
 import type { GmMovementMode } from './gm-speed'
 export { gmMovementModes } from './gm-speed'
@@ -48,10 +51,10 @@ type GmPublication = { visible?: boolean; name?: string; showName?: boolean; sho
 export const gmOverlayTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 export type GmOverlay = {
   id: number; tool: typeof gmOverlayTools[number]; origin: { x: number; y: number }; end?: { x: number; y: number }
-  steps: number; widthSteps: number; heightSteps: number; name: string; color: typeof tokenColors[number]
+  sourceToken?: number; wall?: true; steps: number; widthSteps: number; heightSteps: number; name: string; color: typeof tokenColors[number]
   opacity: number; notes?: string; public?: boolean
 }
-export type GmAreaGeometry = Pick<GmOverlay, 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'>
+export type GmAreaGeometry = Pick<GmOverlay, 'sourceToken' | 'wall' | 'tool' | 'origin' | 'end' | 'steps' | 'widthSteps' | 'heightSteps'>
 export type GmGridStyle = { visible?: boolean; color?: string; opacity?: number }
 export type GmEnemy = {
   remains?: DeathStyle
@@ -71,6 +74,7 @@ export type GmEnemy = {
   attacks: string
   conditions: GmCondition[]
   notes?: string
+  civilian?: Civilian
   kind?: 'enemy' | 'npc'
   color?: GmToken['color']
   symbol?: GmToken['symbol']
@@ -80,6 +84,9 @@ export type GmEnemy = {
   dailyUses?: { action: string; spent: number }[]
   reinforcementTable?: string[]
   effects?: GmTimedEffect[]
+  winter?: { occupied?: boolean; covered?: boolean; sunlight?: boolean; arms?: number[]; song?: boolean; darkness?: boolean; ink?: boolean }
+  raisedBy?: number
+  morphed?: Pick<GmEnemy, 'profileId' | 'variant' | 'armor' | 'goblinRole' | 'split' | 'attacks'> & { marker?: GmDruidMarker }
   moraleLeader?: boolean
   pendingResolution?: GmResolutionDraft
   lastResolution?: GmResolutionReceipt
@@ -108,10 +115,12 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
+export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'water'; duration: 'round' | 'hour' | 'focus' | 'permanent';
+  cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
-  immunities?: GmCondition[]; speedPenalty?: number;
+  immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number;
   restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
   last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
@@ -123,6 +132,7 @@ export type GmMovementLog = {
 import {validSources,isLightId} from './light-items'
 import type {GmLightSource} from './light-items'
 export type GmToken = {
+  grapple?: { by: number; wielded?: true; imposed?: true }
   windowLight?: boolean
   lights?: GmLightSource[]
   id: number
@@ -156,6 +166,7 @@ export type GmToken = {
   facing?: GmFacing
   movementSpeed?: number
   speeds?: Partial<Record<GmMovementMode, number>>
+  biteSpent?: true
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -179,13 +190,14 @@ export type GmUnderlay = { src: string; x: number; y: number; width: number; hei
 export const gmUnderlayLimits = { dataLength: 640_000, minScale: 10, maxScale: 500, extent: 31 }
 export type GmGrid = { mode: 'square' | 'hex'; hexKm: number }
 export const defaultGmGrid: GmGrid = { mode: 'square', hexKm: 10 }
-export type GmDruidMarker = Pick<GmToken, 'width' | 'height' | 'footprint' | 'size' | 'shape' | 'facing'>
+export type GmDruidMarker = Pick<GmToken, 'width' | 'height' | 'footprint' | 'size' | 'shape' | 'facing' | 'movementMode'>
 export type GmDruidForm = {
   heroId: number; profileId: string; variant: number; ownActions?: boolean; continual?: boolean
   originalMarker?: GmDruidMarker
   centerOffset?: { x: number; y: number }
 }
 export type GmDruidChoice = Omit<GmDruidForm, 'heroId' | 'originalMarker' | 'centerOffset'> & { upcast?: number }
+import { hexTargetMaxLength } from './hex'
 import { validRelief,validLighting,upgradeRelief } from './gm-relief'
 import type { GmLighting,GmRelief } from './gm-relief'
 export type GmEncounterState = {
@@ -209,7 +221,10 @@ export type GmEncounterState = {
   enemies: GmEnemy[]
   tokens: GmToken[]
   heroIds: number[]
+  weather?: { publicShelter?:boolean; snow?: boolean; rain?: boolean; fog?: boolean; sheltered?: GmOverlay['origin'][] }
+  spellZones?: GmSpellZone[]
   druidForms?: GmDruidForm[]
+  hexes?: { heroId: number; enemyId: number | null; spells: string[] }[]
 }
 export type GmEncounter = GmEncounterState & { id: number; name: string; notes: string; prepared?: GmEncounterState }
 type GmHeroXp = { id: number; answers: SessionCriterion[] }
@@ -264,11 +279,27 @@ export function patchGmSession(table: GmTable, id: number, apply: (session: GmSe
   return next === session ? table : { ...table, sessions: table.sessions.map((item) => item === session ? next : item) }
 }
 
+// A saved aura belongs to its source. Drop it on removal so a reused
+// marker ID can never inherit a different participant's effect.
+function followAuras(board: GmEncounter) {
+  if (!board.overlays?.some(area => area.sourceToken !== undefined)) return board
+  const markers = new Map(board.tokens.map(token => [token.id, token]))
+  const overlays = board.overlays.flatMap(area => {
+    if (area.sourceToken === undefined) return [area]
+    const source = markers.get(area.sourceToken)
+    if (!source || source.kind === 'object') return []
+    if (area.origin.x === source.x && area.origin.y === source.y) return [area]
+    return [{ ...area, origin: { x:source.x, y:source.y } }]
+  })
+  return overlays.length === board.overlays.length && overlays.every((area,i) => area === board.overlays![i])
+    ? board : { ...board, overlays }
+}
+
 export function patchGmEncounter(table: GmTable, sessionId: number, encounterId: number, apply: (encounter: GmEncounter) => GmEncounter) {
   return patchGmSession(table, sessionId, (session) => {
     const encounter = session.encounters.find(({ id }) => id === encounterId)
     if (!encounter) return session
-    const next = syncDiscoveryHosts(apply(encounter))
+    const next = followAuras(syncDiscoveryHosts(apply(encounter)))
     return next === encounter ? session : { ...session, encounters: session.encounters.map((item) => item === encounter ? next : item) }
   })
 }
@@ -276,7 +307,8 @@ export function patchGmEncounter(table: GmTable, sessionId: number, encounterId:
 export function patchGmEnemy(encounter: GmEncounter, id: number, apply: (enemy: GmEnemy) => GmEnemy) {
   const enemy = encounter.enemies.find((item) => item.id === id)
   if (!enemy) return encounter
-  const changed = apply(enemy)
+  const updated = apply(enemy)
+  const changed = updated.hp===0 && winterProtection(encounter,enemy) ? {...updated,hp:1,remains:undefined} : updated
   const next = changed.hp > 0 && changed.remains ? { ...changed, remains: undefined } : changed
   return next === enemy ? encounter : { ...encounter, enemies: encounter.enemies.map((item) => item === enemy ? next : item) }
 }
@@ -284,13 +316,15 @@ export function patchGmEnemy(encounter: GmEncounter, id: number, apply: (enemy: 
 export function removeGmEnemy(encounter: GmEncounter, id: number): GmEncounter {
   return { ...encounter, enemies: encounter.enemies.filter(enemy => enemy.id !== id),
     tokens: encounter.tokens.filter(token => token.enemyId !== id),
+    hexes: encounter.hexes?.map(hex => hex.enemyId === id ? { ...hex, enemyId: null, spells: [] } : hex),
     acted: encounter.acted && { ...encounter.acted, enemyIds: encounter.acted.enemyIds.filter(enemy => enemy !== id) } }
 }
 
 export function changeEnemyHp(encounter: GmEncounter, id: number, change: number) {
   if (!Number.isSafeInteger(change)) return encounter
   return patchGmEnemy(encounter, id, (enemy) => {
-    const hp = Math.min(enemy.maxHp, Math.max(0, enemy.hp + change))
+    const floor = enemy.profileId==='titio-quebra-nozes' && enemy.hp>0 && !enemy.winter?.sunlight ? 1 : 0
+    const hp = Math.min(enemy.maxHp, Math.max(floor, enemy.hp + change))
     return enemy.hp === hp ? enemy : resolveEnemyDeath(enemy, { ...enemy, hp })
   })
 }
@@ -330,14 +364,20 @@ export function gmInitialFacing(kind: GmToken['kind'], profileId?: string): GmTo
   return kind === 'enemy' && profileId !== 'grim-reaper' ? 'west' : 'east'
 }
 
+export function gmInitialMovement(profile?: Pick<GmEnemy, 'profileId' | 'variant'>) {
+  const speed = gmEncounterCreatureById.get(profile?.profileId ?? '')?.stats.Speed
+  return speed && gmCreatureSpeeds(speed, profile?.variant).fly ? 'fly' as const : undefined
+}
+
 export function placeParticipant(encounter: GmEncounter, link: GmLink, x: number, y: number): GmEncounter {
   if (!canPlaceToken(encounter, x, y) || encounter.tokens.length >= gmLimits.tokens || linkedToken(encounter, link)) return encounter
   const hero = link.type === 'hero'
   const creature = hero ? undefined : encounter.enemies.find(({ id }) => id === link.id)
   if (hero ? !encounter.heroIds.includes(link.id) : !creature) return encounter
   const kind = hero ? 'hero' : creature?.kind ?? 'enemy'
+  const movementMode = gmInitialMovement(creature ?? encounter.druidForms?.find(form => form.heroId === link.id))
   const references = hero ? { heroId: link.id } : { enemyId: link.id }
-  return { ...encounter, tokens: [...encounter.tokens, { id: nextGmId(encounter.tokens), ...references, x, y,
+  return { ...encounter, tokens: [...encounter.tokens, { id: nextGmId(encounter.tokens), ...references, x, y, ...(movementMode && { movementMode }),
     name: '', kind, facing: gmInitialFacing(kind, creature?.profileId), color: hero ? 'blue' : 'red', symbol: hero ? 'initials' : 'skull' }] }
 }
 
@@ -388,6 +428,7 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
     && contains(gmCountdownFaces, value.die) && value.remaining === undefined && optional(schedule.poison, (poison) => poison === true)
     && optional(schedule.countdownOnly, (flag) => flag === true && schedule.poison === true)
     && optional(schedule.paralysis, (flag) => bool(flag) && schedule.countdownOnly === true)) &&
+  optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
   optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
   optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
     value.remaining === 1 && value.die === undefined && value.condition === undefined)
@@ -400,10 +441,15 @@ const morale = (value: unknown) => Array.isArray(value) && value.length <= gmLim
       integer(last.target) && integer(last.round) && bool(last.passed))) && new Set(value.map((item) => item.group)).size === value.length
 const signed = (value: unknown) => integer(value, -gmLimits.number)
 const resolution = (value: unknown, receipt: boolean) => record(value) && text(value.key) && !!value.key &&
+  optional(value.combo, c => record(c) && text(c.source) && !!c.source && Array.isArray(c.steps) &&
+    c.steps.length > 0 && c.steps.length <= 33 && c.steps.every(step=>text(step) && !!step) &&
+    integer(c.index,0,c.steps.length-1) && c.steps[c.index] === value.action &&
+    optional(c.hits, n=>integer(n,0,33)) && optional(c.victim, key=>text(key))) &&
   text(value.action) && !!value.action && contains(gmDefenses, value.defense) && signed(value.modifier) &&
   integer(value.reduction) && text(value.special, gmLimits.description) &&
   optional(value.target, (item) => record(item) && contains(['hero', 'creature', 'marker'], item.type) && id(item.id) && text(item.name)) &&
   [value.outcome, value.secondary].every((item) => optional(item, (outcome) => contains(gmOutcomes, outcome))) &&
+  optional(value.bullyGuard, id) &&
   optional(value.roll, (item) => integer(item, 1, 20)) && optional(value.difficulty, signed) && optional(value.guardCrit, (item) => integer(item, 1, 20)) &&
   [value.rawDamage, value.armor, value.damage, value.weakRoll].every((item) => optional(item, integer)) &&
   optional(value.damageType, (item) => contains(gmDruidDamageTypes, item)) && optional(value.damageSpell, (item) => text(item)) && optional(value.relicDamage, bool) &&
@@ -417,16 +463,18 @@ const combat = (value: unknown) => record(value) &&
   optional(value.released, rows=>boundedList(rows,200,k=>text(k,256))) &&
   optional(value.weaponMagic, rows=>boundedList(rows,200,w=>record(w)&&text(w.weapon,256)&&
     optional(w.spell,v=>text(v,128))&&optional(w.recall,v=>v==='automatic'||v==='willed'))) &&
+  optional(value.brawl, signed) &&
   Array.isArray(value.attacks) && value.attacks.length <= 20 && value.attacks.every((item) => record(item) &&
     Array.isArray(item.names) && item.names.length === 2 && item.names.every((name) => text(name)) &&
-    (item.range === null || distance(item.range)) && [item.thrown, item.cone, item.cleave].every((flag) => optional(flag, (flag) => flag === true)) &&
+    (item.range === null || distance(item.range)) && [item.bite, item.thrown, item.cone, item.cleave, item.grapple].every((flag) => optional(flag, (flag) => flag === true)) &&
     optional(item.weapon,k=>text(k,256)) && optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
     optional(item.metal, v => text(v, 120)) && optional(item.relic, bool) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
-    optional(item.notes, bilingualNotes) && text(item.damage)) &&
+    optional(item.notes, bilingualNotes) && optional(item.restingDamage, damage => text(damage)) && text(item.damage)) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
   optional(value.castMax, integer) && optional(value.spellBonus, signed) &&
-  optional(value.handsReady, bool) && optional(value.instrument, bool) &&
+  optional(value.might, integer) && optional(value.studiedDice, count => integer(count, 0, Number.MAX_SAFE_INTEGER)) &&
+  optional(value.breathPrepared, bool) && optional(value.handsReady, bool) && optional(value.instrument, bool) &&
   optional(value.heldLights, a=>Array.isArray(a)&&a.length<=6&&a.every(l=>record(l)&&isLightId(l.id)&&['left','right','gear'].some(s=>s===l.slot))) &&
   optional(value.loadout, (slots) => record(slots) && Object.entries(slots).every(([key, item]) =>
     ['left', 'right', 'armor', 'clothing', 'backpack'].includes(key) && optional(item, name => text(name, 256)))) &&
@@ -452,6 +500,7 @@ const combat = (value: unknown) => record(value) &&
     boundedList(item.checks, 20, (check) => record(check) && pairedText(check.names) &&
       (check.difficulty === null || signed(check.difficulty)) && optional(check.discount, integer))))
   && optional(value.classId, (item) => text(item))
+  && optional(value.hexTarget, item => text(item, hexTargetMaxLength))
   && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&
   (value.remains === undefined || value.hp === 0 && deathStyles.some(style => style === value.remains)) &&
@@ -464,7 +513,15 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   optional(value.split, (item) => item === true && value.profileId === 'ochre-jelly') &&
   integer(value.maxHp, 1) && integer(value.hp, 0, value.maxHp) &&
   (value.armor === null || integer(value.armor)) && (value.morale === null || integer(value.morale)) &&
-  text(value.attacks, gmLimits.description) && conditions(value.conditions) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
+  optional(value.civilian,c=>value.kind==='npc' && !value.profileId && validCivilian(c)) &&
+  optional(value.winter, w => record(w) && [w.occupied,w.covered,w.sunlight,w.song,w.darkness,w.ink].every(flag=>optional(flag,bool)) &&
+    optional(w.arms, arms=>Array.isArray(arms) && arms.every(n=>integer(n,1,value.profileId==='titio-boneco'?4:8)) && new Set(arms).size===arms.length)) &&
+  optional(value.morphed, form => record(form) && text(form.profileId,120) && optional(form.variant,n=>integer(n,0,1)) &&
+    (form.armor===null || integer(form.armor)) && text(form.attacks,gmLimits.description) &&
+    optional(form.goblinRole,r=>form.profileId==='goblin'&&(r==='mage'||r==='warrior')) &&
+    optional(form.split,flag=>flag===true&&form.profileId==='ochre-jelly') &&
+    optional(form.marker,marker=>record(marker)&&token({...marker,id:1,name:'',kind:'enemy',color:'red',symbol:'skull',x:0,y:0}))) &&
+  optional(value.raisedBy, id) && text(value.attacks, gmLimits.description) && conditions(value.conditions) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.kind, (kind) => kind === 'enemy' || kind === 'npc') && optional(value.color, (item) => contains(tokenColors, item)) &&
   optional(value.symbol, (item) => contains(tokenSymbols, item)) && optional(value.group, group) && optional(value.counters, counters) &&
   optional(value.recharges, (items) => Array.isArray(items) && items.length <= 60 &&
@@ -503,6 +560,7 @@ const movement = (value: unknown) => record(value) && record(value.origin) &&
   contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
+  optional(value.grapple, g => record(g) && id(g.by) && g.by !== value.id && optional(g.wielded, flag => flag === true) && optional(g.imposed, flag => flag === true)) &&
   optional(value.enemyId, id) && optional(value.heroId, id) && !(value.enemyId !== undefined && value.heroId !== undefined) &&
   optional(value.width, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) &&
   optional(value.height, (dimension) => integer(dimension, 1, gmLimits.maxGrid)) && integer(value.x) && integer(value.y) &&
@@ -535,7 +593,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.windowLight, item => value.kind === 'object' && bool(item)) &&
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
-  optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
+  optional(value.biteSpent, flag => flag === true) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 export const isGmMapImage = (value: unknown): value is string => text(value, gmUnderlayLimits.dataLength) &&
@@ -553,6 +611,8 @@ function overlay(value: unknown, columns: number, height: number): value is GmOv
   const point = (entry: unknown): entry is GmOverlay['origin'] => record(entry) && integer(entry.x, 0, columns - 1) && integer(entry.y, 0, height - 1)
   if (!record(value) || !id(value.id) || !contains(gmOverlayTools, value.tool) || !point(value.origin) || !optional(value.end, point) ||
     ![value.steps, value.widthSteps, value.heightSteps].every((steps) => integer(steps, 0, 30))) return false
+  if (value.sourceToken !== undefined && (value.tool !== 'aura' || !id(value.sourceToken))) return false
+  if (value.wall !== undefined && (value.wall !== true || value.tool !== 'line')) return false
   if ((value.tool === 'cone' || value.tool === 'line') &&
     (!point(value.end) || (value.origin.x === value.end.x && value.origin.y === value.end.y))) return false
   return text(value.name) && contains(tokenColors, value.color) && ratio(value.opacity) && optional(value.public, bool) &&
@@ -570,17 +630,30 @@ function encounterState(value: unknown): value is GmEncounterState {
   const { columns, rows: height, enemies, tokens, time } = value
   if (!optional(value.discoveries, (items) => rows(items, discoveryLimit, (item): item is GmDiscovery => validDiscovery(item, columns, height)))) return false
   if (!optional(value.overlays, (items) => rows(items, gmLimits.overlays, (item): item is GmOverlay => overlay(item, columns, height)))) return false
+  const validCells = (cells: unknown) => boundedList(cells, columns * height, p => record(p) && integer(p.x,0,columns-1) && integer(p.y,0,height-1))
+  if (!optional(value.weather,w=>record(w) && optional(w.publicShelter,bool) && optional(w.snow,bool) && optional(w.rain,bool) && optional(w.fog,bool) && optional(w.sheltered,validCells))) return false
+  if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
+    record(zone) && id(zone.id) && id(zone.caster) && (zone.kind === 'gas' || zone.kind === 'water') &&
+    ['round','hour','focus','permanent'].includes(String(zone.duration)) && validCells(zone.cells) && optional(zone.visibleCells, validCells)))) return false
   const links = tokens.flatMap(({ enemyId }) => enemyId === undefined ? [] : [enemyId])
   const heroLinks = tokens.flatMap(({ heroId }) => heroId === undefined ? [] : [heroId])
   const heroIds = value.heroIds ?? []
   const linkedIds = (entries: unknown, allowed: unknown) => Array.isArray(entries) && Array.isArray(allowed) &&
     entries.every((entry) => allowed.includes(entry)) && new Set(entries).size === entries.length
+  const grips = tokens.flatMap(t => t.grapple ? [t.grapple.by] : [])
+  if (new Set(grips).size !== grips.length || tokens.some(t => t.grapple && (
+    t.enemyId === undefined && t.heroId === undefined || !tokens.some(p => p.id === t.grapple?.by && (p.heroId !== undefined || !t.grapple?.wielded && p.enemyId !== undefined) && !p.grapple)))) return false
   return tokens.every((item) => item.x + (item.width ?? 1) <= columns && item.y + (item.height ?? 1) <= height) &&
     tokens.every((item) => item.heroId !== undefined ? item.kind === 'hero' : item.enemyId === undefined ||
       enemies.some((entry) => entry.id === item.enemyId && (entry.kind ?? 'enemy') === item.kind)) &&
     new Set(links).size === links.length && links.every((link) => enemies.some(({ id }) => id === link)) &&
     Array.isArray(heroIds) && heroIds.length <= gmLimits.heroes && heroIds.every(id) && new Set(heroIds).size === heroIds.length &&
     new Set(heroLinks).size === heroLinks.length && heroLinks.every((link) => heroIds.includes(link)) &&
+    optional(value.hexes, (rows) => Array.isArray(rows) && rows.length <= gmLimits.heroes &&
+      new Set(rows.map(row => record(row) && row.heroId)).size === rows.length &&
+      rows.every(row => record(row) && id(row.heroId) && heroIds.includes(row.heroId) &&
+        (row.enemyId === null || enemies.some(enemy => enemy.id === row.enemyId)) &&
+        boundedList(row.spells, 200, spell => text(spell, 128)))) &&
     optional(value.druidForms, (forms) => Array.isArray(forms) && forms.length <= gmLimits.heroes &&
       new Set(forms.map((form) => record(form) && form.heroId)).size === forms.length &&
       forms.every((form) => record(form) && id(form.heroId) && heroIds.includes(form.heroId) && typeof form.profileId === 'string' &&
@@ -649,6 +722,26 @@ export function readGmBackup(content: string, storedImages?: ReadonlyMap<string,
   return decodeGmArchive(parseGmArchive(content), storedImages)
 }
 
+// Older desks cached the fallback sword, book or dagger on the sprite.
+// Only repair identified slots, without restoring an empty or released hand.
+function refreshHeldArt(hero: GmHero): GmHero {
+  const combat = hero.combat
+  if (!combat?.sprite || !combat.loadout) return hero
+  const sprite = combat.sprite
+  let next = sprite
+  for (const hand of ['left', 'right'] as const) {
+    const saved = sprite[hand]
+    if (saved !== 'sword' && saved !== 'focus' && saved !== 'knife') continue
+    const slot = combat.loadout[hand]
+    const match = slot?.match(/^(weapon|focus):([^|@:#]+)/)
+    const item = match && itemById.get(match[2])
+    if (!item) continue
+    const prop = heldProp(item, match[1] === 'focus' ? 'focus' : 'weapon')
+    if (prop === 'cards' || prop === 'wand' || prop === 'bottle') next = { ...next, [hand]: prop }
+  }
+  return next === sprite ? hero : { ...hero, combat: { ...combat, sprite: next } }
+}
+
 export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<string, string>): GmTable | undefined {
   try {
     if (!record(value) || value.format !== 'vagabond-gm-table' || ![1, 2, 3].includes(value.version as number) || !record(value.table)) return
@@ -692,7 +785,7 @@ export function decodeGmArchive(value: unknown, storedImages?: ReadonlyMap<strin
       const images = new Set(mapLibrary?.map(({ id }) => id))
       const validImage = (item: GmEncounterState) => !item.underlay?.assetId || images.has(item.underlay.assetId)
       if (sessions.some((session) => session.encounters.some((item) => !validImage(item) || item.prepared && !validImage(item.prepared)))) return
-      return { activeSession, heroes, clocks, notes, ...(mapLibrary && { mapLibrary }), ...(favorites && { favorites }), sessions: sessions.map((session) => {
+      return { activeSession, heroes: heroes.map(refreshHeldArt), clocks, notes, ...(mapLibrary && { mapLibrary }), ...(favorites && { favorites }), sessions: sessions.map((session) => {
         const time = { ...currentGmEncounter(session).time, ...session.time }
         return { ...session, time, nextEncounterId: session.nextEncounterId ?? Math.max(...session.encounters.map(({ id }) => id)) + 1,
           encounters: session.encounters.map((item) => ({

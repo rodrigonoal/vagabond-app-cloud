@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 48">
+  <defs>
+    <g id="puff" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#aba5bd" stroke="#413953" stroke-width="1.4" d="M-6 6Q-12 5-10 0Q-10-4-6-4C-6-10 3-10 4-6Q10-6 9-1Q13 4 6 6Q4 10-1 7Q-5 9-6 6Z"/>
+      <path fill="#eee7df" d="M-8 3Q-11-3-5-3Q-5-9 2-7Q5-5 3-3Q7-6 8-2Q10 1 6 3Q3 2 3 4Q0 7-3 3Q-6 1-8 3Z"/>
+      <path fill="#fffbed" d="M-4-3Q-3-8 2-5L0-5Q-2-4-2-2ZM-9 1Q-8-3-5-2Z"/>
+      <path fill="none" stroke="#776e91" stroke-width=".9" d="M-8 5Q-5 6-5 3M5 6Q6 4 4 3"/>
+    </g>
+    <path id="curl" fill="#efe9e2" stroke="#615777" stroke-width=".8" d="M-3 3Q-7-2-2-4Q3-5 2-1Q1 1-1 0Q-1-2 0-2Q-4-2-3 3Z"/>
+  </defs>
+  <g transform="translate(24 31)">
+    <use xlink:href="#puff" transform="translate(-7 0) scale(.63)"/>
+    <use xlink:href="#puff" transform="translate(7 -3) scale(.52)"/>
+    <use xlink:href="#puff" transform="translate(1 2) scale(.77)"/>
+  </g>
+  <g transform="translate(72 25)">
+    <use xlink:href="#puff" transform="translate(6 -7) scale(.85)"/>
+    <use xlink:href="#puff" transform="translate(-9 -3) scale(.96)"/>
+    <use xlink:href="#puff" transform="translate(10 5) scale(.8)"/>
+    <use xlink:href="#puff" transform="translate(-3 6) scale(1.22)"/>
+    <use xlink:href="#curl" transform="translate(-15 10) scale(.75)"/>
+  </g>
+  <g transform="translate(120 24)">
+    <use xlink:href="#puff" transform="translate(-3 -12) scale(1.26)"/>
+    <use xlink:href="#puff" transform="translate(11 -6) scale(1.05)"/>
+    <use xlink:href="#puff" transform="translate(-11 4) scale(1.1)"/>
+    <use xlink:href="#puff" transform="translate(10 9) scale(1.17)"/>
+    <use xlink:href="#puff" transform="translate(-5 13) scale(1.1)"/>
+    <use xlink:href="#puff" transform="scale(1.39)"/>
+    <path fill="#fff5ce" stroke="#6b5675" d="M3-21L5-15L10-14L5-13L3-8L2-13L-2-14L2-15ZM-21-10L-17-8L-14-10L-15-6L-19-6Z"/>
+  </g>
+  <g transform="translate(168 23)">
+    <use xlink:href="#puff" transform="translate(-12 -10) scale(.83)"/>
+    <use xlink:href="#puff" transform="translate(10 -14) scale(.7)"/>
+    <use xlink:href="#puff" transform="translate(-14 5) scale(.73)"/>
+    <use xlink:href="#puff" transform="translate(15 3) scale(.72)"/>
+    <use xlink:href="#curl" transform="translate(-6 12) rotate(110)"/>
+    <use xlink:href="#curl" transform="translate(9 12)"/>
+  </g>
+  <g transform="translate(216 22)" opacity=".72">
+    <use xlink:href="#curl" transform="translate(-15 -11) scale(.84)"/>
+    <use xlink:href="#curl" transform="translate(13 -15) scale(-.82 .82)"/>
+    <use xlink:href="#curl" transform="translate(-17 7) rotate(-60) scale(.68)"/>
+    <use xlink:href="#curl" transform="translate(17 5) rotate(70) scale(.65)"/>
+  </g>
+</svg>

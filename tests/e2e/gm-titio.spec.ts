@@ -9,6 +9,80 @@ import { savedGmTable } from './gm-workspace-navigation'
 
 const path='docs/sprite-studies/production/environment/titio/titio-do-doce.json'
 
+test('mobile session menu exposes the full winter adventure without clipping',async({context,page},info)=>{
+  await enableGmAccount(context)
+  await page.setViewportSize({width:390,height:844})
+  const table=readGmBackup(readFileSync(path,'utf8'))!
+  table.sessions[0].activeEncounter=18
+  await page.addInitScript(({key,value})=>localStorage.setItem(key,value),{key:gmStorageKey,value:gmBackup(table)})
+  await page.goto('/#gm')
+  await page.getByRole('button',{name:'Ferramentas da mesa',exact:true}).click()
+  await page.locator('summary[aria-label="Sessões"]').click()
+  const tools=page.locator('.gm-table-tools')
+  const menu=tools.locator('.gm-session-control:first-child .gm-toolbar-menu[open] > div')
+  await expect(menu.getByRole('button')).toHaveCount(5)
+  await page.screenshot({path:info.outputPath('mobile-sessions.png')})
+  expect(await menu.evaluate(element=>{
+    const box=element.getBoundingClientRect()
+    const panel=element.closest('.gm-table-tools')!.getBoundingClientRect()
+    return box.bottom<=panel.bottom && box.left>=panel.left && box.right<=panel.right && box.width>panel.width*.8
+  })).toBe(true)
+  await menu.getByRole('button',{name:'Titio do Doce'}).click()
+  await expect(page.getByRole('button',{name:'Adicionar aventura'})).toBeEnabled()
+})
+
+test('add the winter adventure to an existing campaign, drain the workshops and check player privacy',async({context,page},info)=>{
+  test.setTimeout(120000)
+  await enableGmAccount(context)
+  await page.setViewportSize({width:1440,height:1040})
+  const table=initialGmTable()
+  table.heroes=readGmBackup(readFileSync(path,'utf8'))!.heroes.slice(0,2)
+  table.sessions[0].name='Sessão anterior'
+  await page.addInitScript(({key,value})=>{ if(!localStorage.getItem(key)) localStorage.setItem(key,value) },
+    {key:gmStorageKey,value:gmBackup(table)})
+  await page.goto('/#gm')
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  const choose=(name:string,label:string)=>selectChoice(page.getByRole('combobox',{name,exact:true}),{label})
+  const sessions=page.locator('.gm-toolbar').getByText('Sessões',{exact:true})
+  await sessions.click()
+  await button('Titio do Doce').click()
+  await choose('Mapa inicial','10 · Fonte dos Desejos')
+  await button('Adicionar aventura').click()
+  await expect.poll(async()=> (await savedGmTable(page))?.sessions.length).toBe(4)
+  const grid=page.locator('.gm-grid')
+  await expect(grid).toHaveAttribute('data-surface','water')
+  await button('Diorama').click()
+  await button('Ajustar e centralizar mapa').click()
+  const [player]=await Promise.all([context.waitForEvent('page'),button('Exibir aos jogadores').click()])
+  const map=player.locator('.gm-public-map')
+  await expect(map.locator('canvas.pixel-sprite')).toHaveCount(2)
+  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6)
+  await expect(player.locator('body')).not.toContainText(/Bengala|armadilha|Plano do Titio/)
+  await map.screenshot({path:info.outputPath('player-fonte.png')})
+  await sessions.click()
+  await button('Bomba das oficinas').click()
+  await button('Drenar áreas 10–13').click()
+  await expect(grid).toHaveAttribute('data-surface','stone')
+  await expect(map).toHaveAttribute('data-surface','stone')
+  await map.screenshot({path:info.outputPath('player-fonte-seca.png')})
+  await choose('Encontro','17 · Salão da Grande Festa · chegada')
+  await expect(map.locator('canvas[data-art^="titio/"]')).toHaveCount(19)
+  await sessions.click()
+  await button('Abrir passagem da baía').click()
+  await button('Abrir passagem').click()
+  await expect(map.locator('canvas[data-art^="titio/"]')).toHaveCount(20)
+  await expect(player.locator('body')).not.toContainText(/crianças|abertura|tripulação|rodadas/i)
+  await map.screenshot({path:info.outputPath('player-salao.png')})
+  await player.close()
+  await page.reload()
+  await expect(grid).toHaveAttribute('data-surface','planks')
+  const save=(await savedGmTable(page))!
+  expect(save.sessions[0]).toEqual(table.sessions[0])
+  expect(save.heroes).toEqual(table.heroes)
+  expect(save.sessions[1].encounters[10].surface).toBe('stone')
+  expect(save.sessions[1].encounters[17].enemies.at(-1)?.profileId).toBe('titio-rodolpho')
+})
+
 test('import Titio do Doce into an empty GM Desk and inspect every encounter',async({context,page},info)=>{
   test.setTimeout(300000)
   const archive=readGmBackup(readFileSync(path,'utf8'))!

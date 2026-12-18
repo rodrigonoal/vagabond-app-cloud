@@ -1,6 +1,13 @@
 import { actorBounds } from '../battlefield/scene'
 import { useBattlefield, wantsBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
+import {idleBlocked} from '../art/idle-profile'
+import {gmFlying} from './gm-contact'
+import { GmWeather } from './GmWeather'
+import { FieldMist, GmSpellZones } from './GmSpellZones'
+import { FormChange } from '../art/FormChange'
+import { BattleIndicators } from './BattleIndicators'
+import { useAttachments } from './gm-attachments'
 import { acceptsImpact, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
 import { GmRemains } from './GmRemains'
@@ -51,44 +58,53 @@ const staleAfterMs = 10_000
 
 type LabelBox = { left: number; top: number; width: number; height: number }
 function positionPublicLabels(map: HTMLElement) {
-  const nativeBoxes=actorBounds.get(map)
-  const cell=parseFloat(map.style.getPropertyValue('--gm-cell'))
-  const markerBoxes = [...map.querySelectorAll<HTMLElement>('.gm-public-marker')].map((marker) => {
-    const compact=marker.hasAttribute('data-small-caption')
+  if (!map.querySelector('.gm-public-marker-label')) return
+  const nativeBoxes = actorBounds.get(map)
+  const cell = parseFloat(map.style.getPropertyValue('--gm-cell'))
+  const markerBoxes = [...map.querySelectorAll<HTMLElement>('.gm-public-marker')].flatMap((marker) => {
     const label = marker.querySelector<HTMLElement>('.gm-public-marker-label')
     const actor = marker.dataset.kind !== 'object'
+    if (!actor && !label) return []
+    const compact = marker.hasAttribute('data-small-caption')
+    const native = nativeBoxes?.get(Number(marker.dataset.token))
+    const ink = native?.ink ?? native
+    if (native && ink) return [{
+      originX: compact ? 0 : marker.offsetLeft, originY: compact ? 0 : marker.offsetTop,
+      center: (native.x + native.width / 2) * cell,
+      left: ink.x * cell, top: ink.y * cell, width: ink.width * cell, height: ink.height * cell,
+      compact, actor, label, labelWidth: compact ? 0 : label?.offsetWidth ?? 0, labelHeight: compact ? 0 : label?.offsetHeight ?? 0,
+    }]
     const canvas = actor && marker.querySelector('canvas')
     // A long vertical base can be much taller than its sideways sprite.
     // Keep the name and bar with the visible figure after a turn.
-    const native=nativeBoxes?.get(Number(marker.dataset.token))
-    if(native) return {
-      originX: compact?0:marker.offsetLeft,originY:compact?0:marker.offsetTop,
-      left:native.x*cell,top:native.y*cell,width:native.width*cell,height:native.height*cell,
-      compact,actor,label,labelWidth:compact?0:label?.offsetWidth??0,labelHeight:compact?0:label?.offsetHeight??0,
-    }
-    const bounds=marker.getBoundingClientRect()
-    const box=canvas ? canvas.getBoundingClientRect() : bounds
-    return {
-      originX: marker.offsetLeft, originY: marker.offsetTop,
-      left: marker.offsetLeft + box.left - bounds.left,
-      top: marker.offsetTop + box.top - bounds.top,
+    const bounds = marker.getBoundingClientRect()
+    const box = canvas ? canvas.getBoundingClientRect() : bounds
+    const originX = marker.offsetLeft, originY = marker.offsetTop
+    return [{
+      originX, originY, center: originX + box.left - bounds.left + box.width / 2,
+      left: originX + box.left - bounds.left, top: originY + box.top - bounds.top,
       width: box.width, height: box.height,
       compact, actor, label, labelWidth: label?.offsetWidth ?? 0, labelHeight: label?.offsetHeight ?? 0,
-    }
+    }]
   })
   const { clientWidth, clientHeight } = map
-  const labels: LabelBox[] = []
+  const bounds = map.getBoundingClientRect()
+  const labels: LabelBox[] = Array.from(map.querySelectorAll('.gm-map-conditions, .gm-hex'), node => {
+    const r = node.getBoundingClientRect()
+    return { left: r.left - bounds.left, top: r.top - bounds.top, width:r.width, height:r.height }
+  })
   const overlap = (a: LabelBox, b: LabelBox) =>
     Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
     Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top))
   const edge = (value: number, limit: number, length: number) => Math.max(0, Math.min(value, limit - length))
   // Place character names first, then fit terrain captions around them.
   markerBoxes.sort((a,b) => Number(b.actor)-Number(a.actor))
+  const obstacles = markerBoxes.filter(box => box.actor)
   for (const marker of markerBoxes) {
     const label = marker.label
     if (!label || marker.compact) continue
     const { labelWidth: width, labelHeight: height } = marker
-    const centered = marker.left + (marker.width - width) / 2
+    const centered = marker.center - width / 2
     const middle = marker.top + (marker.height - height) / 2
     const gap = 3
     const candidates = [
@@ -101,17 +117,25 @@ function positionPublicLabels(map: HTMLElement) {
       [marker.left - width, marker.top - height],
       [marker.left + marker.width, marker.top + marker.height],
       [marker.left - width, marker.top + marker.height],
+      // Dense ranks may need a second row. Try the nearest alternatives
+      // before allowing text to intersect a neighbour's label.
+      ...[-1, 1].flatMap(side => [-.45,0,.45].map(dx => [
+        centered + dx * width,
+        side < 0 ? marker.top - 2 * (height + gap) : marker.top + marker.height + height + 2 * gap,
+      ])),
       [centered, marker.top + marker.height - height - gap],
-    ].map(([left, top]) => ({
-      left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height,
-    }))
-    // Native boxes include transparent bleed. Prefer centered captions over
-    // a sideways jump to avoid a few pixels of overlap with that margin.
-    const cost = (candidate: LabelBox) => (nativeBoxes ? (candidate.left-centered)**2*.2 + (candidate.top-middle)**2*.08 : 0)
-      + labels.reduce((sum, box) => sum + overlap(candidate, box) * 4, 0)
-      + markerBoxes.reduce((sum, box) => sum + (box.actor ? overlap(candidate, box) * 7 : 0), 0)
-    const best = candidates.map(box => ({box, score:cost(box)}))
-      .reduce((a,b) => b.score < a.score ? b : a).box
+    ]
+    let best!: LabelBox, lowest = Infinity
+    for (const [left, top] of candidates) {
+      const candidate = { left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height }
+      const score = (nativeBoxes ? (candidate.left-centered)**2*.2 + (candidate.top-middle)**2*.08 : 0)
+        + labels.reduce((sum, box) => sum + overlap(candidate, box) * (nativeBoxes ? 4 : 12), 0)
+        + obstacles.reduce((sum, box) => sum + overlap(candidate, box) * 7, 0)
+      if (score >= lowest) continue
+      best = candidate
+      lowest = score
+      if (!score) break
+    }
     label.style.left = `${best.left - marker.originX}px`
     label.style.top = `${best.top - marker.originY}px`
     if (!label.dataset.positioned) label.dataset.positioned = 'true'
@@ -124,18 +148,40 @@ function getSettings() {
   catch { return initialGmPresentationSettings }
 }
 
-export function useGmPresentation({ encounter, heroes, clocks, actionArea, previewArea }: Omit<GmPresentationSource, 'camera'>) {
+// A reload loses the WindowProxy, but the display still has its window.name.
+// Keep only the channel nonce in this GM tab, scoped to the current desk.
+function resumeChannel(key: string) {
+  try {
+    const id = sessionStorage.getItem(key)
+    if (id && /^[a-f0-9]{24}$/.test(id)) return id
+  } catch { /* Live connections also work with browser storage disabled. */ }
+}
+
+function onResume(callback: () => void) {
+  const events = ['pageshow', 'focus', 'online', 'visibilitychange', 'fullscreenchange']
+  for (const name of events) window.addEventListener(name, callback)
+  return () => { for (const name of events) window.removeEventListener(name, callback) }
+}
+
+export function useGmPresentation({ encounter, heroes, clocks, actionArea, previewArea }: Omit<GmPresentationSource, 'camera'>,
+  scope: string, ready: boolean) {
   const language = useLanguage()
-  const [id] = useState(createGmPresentationId)
+  const key = 'gm-display/' + scope
+  const [resume] = useState(() => resumeChannel(key))
+  const [id] = useState(() => resume ?? createGmPresentationId())
+  const [connection, setConnection] = useState<'connected' | 'retry' | 'offline'>(resume ? 'retry' : 'offline')
+  const [attempt, retry] = useState(0)
   const [settings, setSettings] = useState(getSettings)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!resume)
   const [view, reportView] = useState<GmVisualView>()
   const [canFollow, setCanFollow] = useState(false)
   const [issue, setIssue] = useState<'popup' | 'channel' | 'preferences'>()
   const channel = useRef<BroadcastChannel>(undefined)
   const viewer = useRef<Window>(undefined)
   const latest = useRef<PresentationFrame>(undefined)
-  const revision = useRef(0)
+  // Leave room for bursts within a millisecond and keep late packets from
+  // the previous document below the new scene and impact sequences.
+  const revision = useRef(Date.now() * 1000)
   const camera = useRef<GmPresentationCamera>(undefined)
   const scene = useMemo(() => open ? projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea }, settings, language) : undefined,
     [encounter, heroes, clocks, actionArea, previewArea, language, open, settings, view])
@@ -159,41 +205,64 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   }, [publish])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !ready) return
     let active: BroadcastChannel
     try { active = new BroadcastChannel(gmPresentationChannel(id)) }
     catch { setIssue('channel'); return }
     channel.current = active
+    let lastAck = Date.now()
+    const reconnect = () => {
+      if (Date.now() - lastAck > staleAfterMs) setConnection('retry')
+      if (latest.current) active.postMessage(latest.current)
+    }
+    const unsubscribe = onResume(reconnect)
+    active.onmessageerror = reconnect
     active.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (!isPresentationRequest(data) || !latest.current) return
       const { revision } = latest.current
-      active.postMessage(data.revision === revision ? { type: 'alive', revision } satisfies PresentationMessage : latest.current)
+      if (data.revision === revision) {
+        lastAck = Date.now()
+        setConnection('connected')
+        active.postMessage({ type: 'alive', revision } satisfies PresentationMessage)
+      } else active.postMessage(latest.current)
     }
     const timer = window.setInterval(() => {
-      if (viewer.current?.closed) { viewer.current = undefined; setOpen(false) }
+      const silence = Date.now() - lastAck
+      if (silence <= staleAfterMs) return
+      // Detached windows can lose their proxy. Only the receiver can
+      // acknowledge a frame. Keep listening even after a long suspension.
+      setConnection(silence > 3 * staleAfterMs ? 'offline' : 'retry')
+      if (latest.current) active.postMessage({ type: 'alive', revision: latest.current.revision })
     }, requestEveryMs)
     return () => {
+      unsubscribe()
       window.clearInterval(timer)
       active.postMessage({ type: 'closed', revision: revision.current } satisfies PresentationMessage)
       active.close()
       channel.current = undefined
       latest.current = undefined
     }
-  }, [open, id])
+  }, [open, id, ready, attempt])
 
   useEffect(() => {
     if (scene) publish(canFollow && settings.followCamera ? { ...scene, camera: camera.current } : scene,false,encounter.tokens)
-  }, [scene, canFollow, settings.followCamera, publish,encounter.tokens])
+  }, [scene, canFollow, settings.followCamera, publish, encounter.tokens, ready, attempt])
 
   const present = () => {
     if (typeof BroadcastChannel !== 'function') { setIssue('channel'); return }
-    if (viewer.current && !viewer.current.closed) { viewer.current.focus(); return }
+    if (viewer.current && !viewer.current.closed) {
+      viewer.current.focus()
+      if (connection !== 'connected') retry(n => n + 1)
+      return
+    }
     // Keep the channel nonce out of server request paths and referrers.
     const next = window.open(routePath('gm-apresentacao') + (wantsBattlefield() ? '?battlefield=pixi' : import.meta.env.MODE==='pixi'?'?battlefield=legacy':''), `vagabond-player-view-${id}`)
     if (!next) { setIssue('popup'); return }
     next.opener = null
     viewer.current = next
     setIssue(undefined)
+    try { sessionStorage.setItem(key, id) } catch { /* The current connection remains usable. */ }
+    setConnection('retry')
     setOpen(true)
   }
 
@@ -205,7 +274,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
       setIssue((previous) => previous === 'preferences' ? undefined : previous)
     } catch { setIssue('preferences') }
   }
-  const sequence = useRef(0)
+  const sequence = useRef(Date.now() * 1000)
   const send = (effect: import('./gm-effect-field').StagedEffect) => {
     const frame = latest.current
     if (!settings.combatEffects) return
@@ -217,7 +286,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     }
     showImpact(effect, '.gm-grid:not(.gm-public-map)')
   }
-  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, scene }
+  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, scene, connection }
 }
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {
@@ -229,6 +298,7 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
     { key: 'conditions', label: t('Estados e efeitos autorizados', 'Revealed conditions and effects') },
     { key: 'heroHealth', label: t('PV dos protagonistas', 'Hero hit points') },
     { key: 'healthBars', label: t('Barras de vida autorizadas', 'Revealed health bars') },
+    { key: 'idleAnimations', label: t('Animações em repouso', 'Idle animations') },
     { key: 'combatEffects', label: t('Efeitos de combate', 'Combat effects') },
     { key: 'overlays', label: t('Áreas de magia públicas', 'Public spell areas') },
     ...(presentation.canFollow ? [{ key: 'followCamera' as const, label: t('Acompanhar a câmera do mestre', 'Follow the GM camera') }] : []),
@@ -240,10 +310,12 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
   }
   const openLabel = t('Exibir aos jogadores', 'Show to players')
   const settingsLabel = t('Visibilidade da apresentação', 'Presentation visibility')
+  const status = { connected: t('Conectado', 'Connected'), retry: t('Reconectando', 'Reconnecting'), offline: t('Desconectado', 'Disconnected') }[presentation.connection]
   return <div className="gm-presentation-admin">
     <button className="gm-button" type="button" aria-label={openLabel} onClick={presentation.present}>
       <MonitorUp size={16} aria-hidden="true" /><span className="gm-presentation-label">{openLabel}</span>
       <span className="gm-presentation-short-label">{t('Exibir', 'Show')}</span>
+      <span className="gm-link-status" data-state={presentation.connection} title={status} role="status"><span className="sr-only">{status}</span></span>
     </button>
     <details className="gm-presentation-settings">
       <summary className="gm-button" aria-label={settingsLabel}
@@ -273,6 +345,8 @@ function usePublicScene(id: string) {
     setFrame(undefined)
     setLive(false)
     const ask = () => channel.postMessage({ type: 'request', revision: seen } satisfies PresentationRequest)
+    const unsubscribe = onResume(ask)
+    channel.onmessageerror = ask
     let lastImpact = 0
     channel.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (displayed && acceptsImpact(data, displayed, seen, lastImpact)) {
@@ -282,12 +356,15 @@ function usePublicScene(id: string) {
       }
       if (!isPresentationMessage(data) || data.revision < seen) return
       if (data.type === 'closed') { setLive(false); return }
+      if (data.type === 'alive' && data.revision > seen) { ask(); return }
       if ((data.type === 'scene' || data.type === 'patch') && data.revision > seen) {
         const scene = applyPresentationUpdate(displayed, seen, data)
         if (!scene) { ask(); return }
         if('travel' in data)receiveTravel(data.travel,displayed,scene)
         displayed = scene
+        const first = seen === -1 || !heartbeat || Date.now() - heartbeat > staleAfterMs
         seen = data.revision
+        if (first) ask()
         setFrame(previous => ({
           scene,
           drawing: previous && samePublicDrawing(previous.drawing, scene.tokens) ? previous.drawing : scene.tokens,
@@ -299,10 +376,17 @@ function usePublicScene(id: string) {
     }
     ask()
     const timer = window.setInterval(() => {
-      if (heartbeat && Date.now() - heartbeat > staleAfterMs) setLive(false)
+      if (heartbeat && Date.now() - heartbeat > staleAfterMs) {
+        setLive(false)
+        const replacement = new BroadcastChannel(gmPresentationChannel(id))
+        replacement.onmessage = channel.onmessage
+        replacement.onmessageerror = ask
+        channel.close()
+        channel = replacement
+      }
       ask()
     }, requestEveryMs)
-    return () => { window.clearInterval(timer); channel.close() }
+    return () => { unsubscribe(); window.clearInterval(timer); channel.close() }
   }, [id])
   return { ...frame, live }
 }
@@ -321,18 +405,29 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   // Players stay in the diorama even for an older frame or a tactical
   // Desk. Hex outlines and underlays share the projected floor transform.
   const pitch = scenePitch(true)
-  const native = useBattlefield(!hex)
-  const surroundings = scene.neutral||scene.background||hex ? undefined : dioramaBackdrop(scene.surface,scene.lighting,scene.tokens)
+  const surroundings = useMemo(() => scene.neutral || scene.background || hex ? undefined : dioramaBackdrop(scene.surface, scene.lighting, scene.tokens),
+    [scene.neutral, scene.background, hex, scene.surface, scene.lighting, scene.tokens])
   const row = (y:number) => mapCells(y*pitch)
   const ground=useGround(scene.relief,pitch)
+  const attachments = useMemo(() => new Map(scene.tokens.flatMap(t => t.attachment ? [[t.id, t.attachment] as const] : [])), [scene.tokens])
+  const native = useBattlefield(!hex)
+  const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(map, attachments, scene.tokens,
+    id => scene.tokens.find(actor => actor.id === id)?.name || t('Marcador ', 'Marker ') + id)
   useTravel(map,scene.tokens,ground,scene.surface)
-  const { floor, piece, clearance, gutter, contacts, panes, bodies, placement:layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
+  const { floor, prepare, clearance, gutter, contacts, panes, bodies, placement: layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
+  const appearances = useMemo(() => new Map(scene.tokens.filter(token => token.sprite || token.remains)
+    .map(({id, sprite, remains, east, facing, health, attachment, rage, movementMode, hovering}) => {
+      const held = attachment?.pose === 'two-handed'
+      const mirrored = held ? scene.tokens.find(token => token.id === attachment.parent)?.east : gripFacing.get(id) ?? east
+      return [id, { sprite, remains, east: mirrored, attachment, carry: carries.get(id), rage, health: health?.fraction,
+        airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
+        facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]
+    })), [scene.tokens, carries, gripFacing])
+  const crowded = !!native && appearances.size >= 20
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
-  // Geometry can be shared across health-only presentation patches.
-  // Restorative effects still need the latest authorized health fraction.
-  const appearances=useMemo(()=>new Map(scene.tokens.filter(t=>t.sprite||t.remains).map(({id,sprite,remains,east,facing,health})=>
-    [id,{sprite,remains,east,facing,health:health?.fraction}])),[scene.tokens])
-  const crowded=!!native && appearances.size>=20
+  const piece = useMemo(() => prepare(light.emission, light.panels), [prepare, light.emission, light.panels])
+  const floorArt = useMemo(() => floor(columns, rows, !!surroundings, !!scene.background),
+    [floor, columns, rows, surroundings, scene.background])
   const threats=useMemo(()=>publicThreats(drawing),[drawing])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)
@@ -340,25 +435,45 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const multiplier = followed?.zoom ?? zoom
   const fit = Math.max(4, Math.min((viewportSize.width - 44) / (size.width + 2*gutter), (viewportSize.height - 70) / (size.height*pitch + clearance + .4)))
   const cell = fit * multiplier
+  const [settledZoom, setSettledZoom] = useState<number | undefined>(zoom)
+  const zooming = !native && !followed && settledZoom !== zoom
+  const layoutCell = zooming ? Math.min(cell, fit) : cell
+  const scale = cell / layoutCell
+  useLayoutEffect(() => {
+    if (!zooming) return
+    setSettledZoom(undefined)
+    const timer = window.setTimeout(() => setSettledZoom(zoom), 110)
+    return () => window.clearTimeout(timer)
+  }, [zoom, zooming])
+  useLayoutEffect(() => {
+    if (settledZoom !== zoom) setSettledZoom(zoom)
+  }, [drawing, followed])
   useLayoutEffect(() => {
     const element = map.current
-    if (!element) return
-    const refresh=()=>positionPublicLabels(element)
-    element.addEventListener('battlefield-actors',refresh)
-    const observer = new ResizeObserver(refresh)
-    element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas').forEach(node=>observer.observe(node))
+    if (!element || !element.querySelector('.gm-public-marker-label')) return
+    positionPublicLabels(element)
+    let pending = 0
+    const observer = new ResizeObserver(() => {
+      if (!pending) pending = requestAnimationFrame(() => {
+        pending = 0
+        positionPublicLabels(element)
+      })
+    })
+    element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas.pixel-sprite').forEach(node=>observer.observe(node))
     const loaded = new MutationObserver(changes=>{
       // Only a marker's own canvas can change the label anchor. Transient
       // lighting and impact planes must never trigger a board-wide layout.
       for (const change of changes) for (const node of change.addedNodes)
-        if (node instanceof HTMLCanvasElement && node.closest('.gm-public-marker')) observer.observe(node)
+        if (node instanceof HTMLCanvasElement && node.matches('.gm-public-marker canvas.pixel-sprite')) observer.observe(node)
     })
     loaded.observe(element,{childList:true,subtree:true})
-    return () => { observer.disconnect();loaded.disconnect();element.removeEventListener('battlefield-actors',refresh) }
-  }, [scene.tokens, !!native])
-  useLayoutEffect(()=>{
-    if(map.current)positionPublicLabels(map.current)
-  }, [cell, scene.tokens, pitch, inspection?.id, !!native])
+    const refresh = () => positionPublicLabels(element)
+    element.addEventListener('battlefield-actors', refresh)
+    return () => {
+      observer.disconnect();loaded.disconnect();cancelAnimationFrame(pending)
+      element.removeEventListener('battlefield-actors', refresh)
+    }
+  }, [layoutCell, scene.tokens, pitch, inspection?.id, !!native])
   useEffect(() => {
     if (!viewport.current) return
     const observer = new ResizeObserver(([entry]) => setViewportSize({ width: entry.contentRect.width, height: entry.contentRect.height }))
@@ -367,7 +482,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   }, [])
   const centerX = followed?.centerX ?? .5
   const centerY = followed?.centerY ?? .5
-  useEffect(() => {
+  useLayoutEffect(() => {
     const surface = viewport.current
     const board = map.current
     if (surface && board) surface.scrollTo(board.offsetLeft + board.offsetWidth * centerX - surface.clientWidth / 2,
@@ -400,10 +515,18 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     }} onLostPointerCapture={() => { pan.current = undefined }}>
     <div className="gm-public-stage" data-diorama data-surroundings={surroundings}
       style={{paddingInline:20+cell*gutter,paddingTop:20+cell*clearance, paddingBottom:48+cell*.4}}>
-      <section ref={map} className="gm-public-map gm-grid" data-light-level={scene.lighting?.level} data-surface={scene.surface}
-        data-diorama data-grid={hex?'hex':'square'} data-dense={cell<34}
+      <section ref={map} className="gm-public-map gm-grid" data-idle-off={scene.noIdle} data-light-level={scene.lighting?.level} data-surface={scene.surface}
+        data-diorama data-grid={hex?'hex':'square'} data-dense={layoutCell<34}
         data-grid-hidden={true} data-show-relief-grid={visible||undefined} data-has-underlay={!!scene.background} onClick={(event) => {
         if (!inspectMode) return
+        const participant = (event.target as Element).closest<HTMLElement>('.gm-marker[data-grip]')
+        const actor = participant && scene.tokens.find(actor => actor.id === Number(participant.dataset.token))
+        if (actor) {
+          const point = { x: actor.x, y: actor.y }
+          setInspectionCursor(point)
+          setInspection({ point, id: actor.id })
+          return
+        }
         const rect = event.currentTarget.getBoundingClientRect()
         const point = gmCellAt(ground.inverse(unproject({left:rect.left,top:rect.top,cell,pitch},{x:event.clientX,y:event.clientY})), hex)
         if (point.x < 0 || point.x >= columns || point.y < 0 || point.y >= rows) return
@@ -411,7 +534,11 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         const found = mapItemsAt(scene.tokens, point, hex)
         const token = found.find((item) => item.kind !== 'object') ?? found.at(-1)
         setInspection({ point, id: token?.id ?? (!hex ? gmInspectableAreas(scene.overlays, point)[0]?.id : undefined) })
-      }} style={{ outline:native?"none":undefined, ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${cell}px`, '--gm-pitch':pitch, width: mapCells(size.width), height: row(size.height) } as CSSProperties}>
+      }} style={{ outline:native?"none":undefined, ...(!native && groundStyle({ surface: scene.surface })), '--gm-cell': `${layoutCell}px`, '--gm-pitch':pitch,
+        width: mapCells(size.width), height: row(size.height),
+        ...(zooming && { transform: `scale(${scale})`, willChange: 'transform',
+          marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
+      } as CSSProperties}>
         {native?.({placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
           guides:{threats,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
@@ -422,10 +549,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         }} />}
         {!native && surroundings && scene.surface && <GmSurroundings columns={columns} rows={rows}
           surface={scene.surface} pitch={pitch} lighting={scene.lighting} tokens={scene.tokens} kind={surroundings}/>}
-        {!native && !scene.background && floor(columns,rows,!!surroundings)}
+        {!native && floorArt}
         <GmReliefFloor guidesOnly={!!native} surface={scene.background?undefined:scene.surface} ground={ground}/>
         <FlankLayer controlsOnly={!!native} threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
-        {!native&&!hex&&!scene.background&&<GmLightingLayer surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
+        {!native&&!hex&&!scene.background&&<GmLightingLayer attachments={attachments} surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
         {!native && scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),
@@ -440,19 +567,23 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           variant="public" color={overlay.color} opacity={overlay.opacity} />)}
         {scene.previewArea && <GmMapArea
           ground={ground} area={scene.previewArea} variant="public" color="amber" />}
-        {scene.actionArea && <div className="gm-public-action-area" aria-hidden="true">
-          {scene.actionArea.map(({ x, y }) => <span key={`${x},${y}`} data-x={x} data-y={y}
-            style={{ left: mapCells(x), top: mapCells(y-ground.shift({x,y})) }} />)}
+        {scene.actionArea && <FieldMist kind="preview" cells={scene.actionArea} pitch={1} shift={ground.shift}/>}
         </div>}
-        </div>}
+        {!hex && <GmWeather weather={scene.weather} columns={columns} rows={rows}/>}
+        {!hex && <GmSpellZones zones={scene.spellZones} pitch={pitch} shift={ground.shift} />}
         {scene.tokens.map((token) => {
           const { id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing,
             label, name, conditions, effects, health } = token
           const semantic = gmMapSemantic(token)
           const prop = !hex ? token.scenery : undefined
           const paving = !hex ? token.surface : undefined
-          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite {...token.sprite} surface={light.surfaces.get(id)} facing={hex?undefined:facing} east={token.east}/>
-          const { structure, variant, drawing, anchor, depth, obscured, contact } = piece(token, token, !!sprite, undefined, light.emission, light.panels)
+          const parent = token.attachment?.pose === 'two-handed' ? token.attachment.parent : undefined
+          const relation = gripLabels.get(id)
+          const carry = carries.get(id)
+          const east = parent ? scene.tokens.find(t => t.id === parent)?.east : gripFacing.get(id) ?? token.east
+          const flying=token.hovering||gmFlying(token.movementMode,token.sprite && 'id' in token.sprite ? token.sprite.id : undefined)
+          const sprite = token.remains ? <GmRemains plate={token.remains} /> : token.sprite && <Sprite carry={carry} rage={token.rage} {...token.sprite} airborne={flying || ('airborne' in token.sprite && !!token.sprite.airborne)} surface={light.surfaces.get(id)} facing={parent || gripFacing.has(id) ? (east ? 'east' : 'west') : hex?undefined:facing} east={east}/>
+          const { structure, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token, token, !!sprite)
           const artName = prop ? t(...gmScenery[prop].name) : paving ? t(...groundNames[paving]) : undefined
           const tokenName = name || artName || (semantic !== 'marker' && semantic !== 'creature' ? semanticName(semantic) : undefined) || t(`Marcador ${id}`, `Marker ${id}`)
           const Icon = markerIcons[symbol]
@@ -472,22 +603,23 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           const direction = !hex && facing && gmFacingLabel(facing, scene.language === 'en')
           const healthIndicator = health?.fraction !== undefined && <span className="gm-public-health" aria-hidden="true">
             <span style={{ width: `${health.fraction * 100}%` }} /></span>
-          const compact=crowded && sprite && kind!=='hero' && inspection?.id!==id && !conditionNames.length && !effectLabels.length
+          const compact=crowded && sprite && kind!=='hero' && inspection?.id!==id && !conditionNames?.length && !effectLabels.length
           const short=tokenName.match(/\d+$/)?.[0]??initials(tokenName)
           const drawn = !!(sprite || drawing || paving)
           const Wrapper = drawn ? 'button' : 'div'
-          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
+          return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, relation, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
             hitPoints ?? healthBar].filter(Boolean).join(' · ')}
             aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
             className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
-            data-small-caption={compact?(cell<38?'bar':'short'):undefined} data-token={id} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
-            data-view-art={variant?.name} data-world-actor={native&&sprite?true:undefined} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-airborne={contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
+            data-token={id} data-held-by={parent} data-grappled-by={!parent ? token.attachment?.parent : undefined} data-reach={token.attachment?.pose === 'reach' || undefined} data-grip={relation || undefined} title={relation} data-grappling={carry === 'grapple' || undefined} data-carry={carry === 'front' ? carry : undefined} data-flanked={token.flank?true:undefined} data-x={x} data-y={y} data-facing={direction?facing:undefined}
+            data-view-art={variant?.name} data-frostburn={token.frostburn} data-fallen={token.remains} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-idle-stop={idleBlocked(conditions,health?.points?.current ?? health?.fraction)||undefined} data-airborne={flying||contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor||undefined} data-prop={prop} data-paving={paving} data-structure={structure?.type}
             data-semantic={semantic} data-map-inspected={inspection?.id === id || undefined} data-color={tokenColor} data-kind={kind} data-shape={silhouette ? undefined : shape} data-start={x === 0 || undefined}
             data-span-x={width} data-span-y={height} data-mask={token.footprint?.cells.map(p=>p.x+','+p.y).join(' ')}
             data-footprint={width > 1 || height > 1 ? 'large' : undefined}
             data-silhouette={silhouette ? true : undefined}
             data-end={x + width >= columns || undefined} data-bottom={y + height >= rows || undefined}
-            style={{ ...(!native&&groundStyle({surface:paving})), ...anchor?.style, ...contact?.style, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
+            data-small-caption={compact?(cell<38?'bar':'short'):undefined} data-world-actor={native&&sprite?true:undefined}
+            style={{ ...(!native && groundStyle({surface: paving})), ...anchor?.style, ...contact?.style, '--support-color':ink, '--gm-shade':light.shades.get(id), '--scene-depth': depth,
               '--gm-marker-size-x':mapCells(markerWidth), '--gm-marker-size-y':mapCells(markerHeight),
               backgroundPosition: paving && `${mapCells(-x)} ${row(-y)}`,
               left: mapCells(point.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
@@ -497,11 +629,14 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
                   {Icon ? <Icon aria-hidden="true" /> : <b aria-hidden="true">{name ? initials(name) : id}</b>}
                   {healthIndicator}
                 </div>)}
-            {!native && sprite}
-            {!native && contact && <GmContact contact={contact}/>}
-            {(label && (name || !prop && !paving && !structure) || conditionNames.length > 0 || effectLabels.length > 0 || hitPoints || sprite && healthIndicator) && <div className="gm-public-marker-label" aria-hidden="true">
-              {label && <strong>{compact?short:tokenName}</strong>}
-              {conditionNames.length > 0 && <small>{conditionNames.join(' · ')}</small>}
+            {!native && (kind === 'hero' ? <FormChange form={token.sprite && 'id' in token.sprite ? token.sprite.id : undefined}>{sprite}</FormChange> : sprite)}
+            {token.shroud && <span aria-hidden="true" className="gm-shroud" data-effect={token.shroud}/>}
+            {token.warded && <span aria-hidden="true" className="gm-ward-ring" />}
+            {conditions && !conditions.includes('invisible') && <BattleIndicators conditions={token.rage ? conditions.filter(id => id !== 'berserk') : conditions} hexed={token.hexed} language={scene.language} />}
+            {token.attachment?.pose === 'grapple' && <span className="gm-grapple-hit" data-east={east} aria-hidden="true" />}
+            {!native && !parent && contact && <GmContact contact={contact}/>}
+            {(label && (name || !prop && !paving && !structure) || effectLabels.length > 0 || hitPoints || sprite && healthIndicator) && <div className="gm-public-marker-label" aria-hidden="true">
+              {label && <strong>{compact ? short : tokenName}</strong>}
               {effectLabels.map(({ id, text }) => <small className="gm-public-effect" key={id}>{text}</small>)}
               {hitPoints && <small>{hitPoints}</small>}
               {sprite && healthIndicator}
@@ -526,7 +661,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
       const token = scene.tokens.find((item) => gmMapSemantic(item) === type)
       setInspection({ point: token ?? { x: 0, y: 0 }, id: token?.id })
     }} />
-    {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} ground={<>{inspectedFlank&&<FlankNote names={inspectedFlank.by.map(p=>p.name||t('Marcador ','Marker ')+p.id)} protected={inspectedFlank.target.flank?.protected}/>}{!hex&&!scene.background&&<><LightInspector cell={light.field.at(inspection.point)}/><GroundInspector ground={ground} columns={columns} rows={rows} point={inspection.point}/></>}</>} tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
+    {inspection && <GmMapInspector surface={ground.at(inspection.point.x,inspection.point.y)} ground={<>{gripLabels.has(Number(inspection.id)) && <strong>{gripLabels.get(Number(inspection.id))}</strong>}{inspectedFlank&&<FlankNote names={inspectedFlank.by.map(p=>p.name||t('Marcador ','Marker ')+p.id)} protected={inspectedFlank.target.flank?.protected}/>}{!hex&&!scene.background&&<><LightInspector cell={light.field.at(inspection.point)}/><GroundInspector ground={ground} columns={columns} rows={rows} point={inspection.point}/></>}</>} tokens={scene.tokens} inspection={inspection} hex={hex} areas={scene.overlays} onChange={setInspection}
       discovery={<PublicFinds list={scene.discoveries} point={inspection.point}/>}
       onClose={() => { setInspectMode(false); setInspection(undefined) }} publicView />}
   </div></>
@@ -564,8 +699,8 @@ export default function GmPresentation({ id }: { id: string }) {
     </aside>}
     <div className="gm-public-controls" role="group" aria-label={t('Controles de apresentação', 'Presentation controls')}>
       {scene && !scene.camera && <>
-        <button type="button" aria-label={t('Diminuir zoom', 'Zoom out')} disabled={zoom <= 1}
-          onClick={() => setZoom((value) => Math.max(1, value - .25))}><Minus size={18} aria-hidden="true" /></button>
+        <button type="button" aria-label={t('Diminuir zoom', 'Zoom out')} disabled={zoom <= .5}
+          onClick={() => setZoom((value) => Math.max(.5, value - .25))}><Minus size={18} aria-hidden="true" /></button>
         <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
         <button type="button" aria-label={t('Aumentar zoom', 'Zoom in')} disabled={zoom >= 3}
           onClick={() => setZoom((value) => Math.min(3, value + .25))}><Plus size={18} aria-hidden="true" /></button>

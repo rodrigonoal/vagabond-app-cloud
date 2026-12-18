@@ -1,3 +1,4 @@
+import { hasActiveHarpyFlight } from './concentration'
 import type { Decisions } from './choices'
 import { printedDamageRoll } from './attack-dice'
 import { handLoadout } from './gear-actions'
@@ -76,13 +77,18 @@ type GmCastCheck = { names: [string, string]; difficulty: number }
 type GmCombatRule = { names: [string, string]; text: [string, string] }
 
 export type GmHeroCombat = {
+  brawl?: number
   sprite?: Character['sprite']
   classId?: string
+  hexTarget?: string
+  might?: number
+  studiedDice?: number
+  breathPrepared?: boolean
   castCheck?: GmCastCheck
   castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
   weaponMagic?: WeaponMagic[]
   released?: string[]
-  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; ranged?: boolean; damage: string;
+  attacks: { bite?: true; weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string; restingDamage?: string;
     defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
@@ -112,11 +118,12 @@ export type GmHeroCombat = {
 export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
   const attacks: GmHeroCombat['attacks'] = gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes, mechanics }) => {
     const equipment = gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
-    const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
-    return { ...(includeKeys && equipment && {weapon:id}), names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
+    const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : id === 'filthy-bite' ? 'Filthy Bite' : name)]
+    return { ...(id === "filthy-bite" && {bite:true as const}), ...(includeKeys && equipment && {weapon:id}), names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
       piercing: mechanics.damage.armorIgnored, metal: notes.some(n => n.id === 'silver' || n.id === 'blessed-weapon') ? 'silver' : equipment?.line.metal?.id,
       relic: !!equipment?.line.item.relic || notes.some(n=>n.id==='weapon-bonus'), bonus: printedDamageRoll(damage)?.bonus,
       ...(properties.some(({ id, active }) => id === 'cleave' && active) && { cleave: true as const }),
+      ...(properties.some(({id,active}) => id === 'grapple' && active) && { grapple:true as const }),
       thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
       defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
@@ -144,6 +151,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
   const { attacks, equipment, heldLights } = gmCombatGear(sheet.gear, includeKeys)
   if (sheet.natural) attacks.push({ names: [sheet.natural.name, 'Breath Attack'], range: 15, damage: '2d6!', cone: true })
   const modes: GmMovementMode[] = []
+  if (hasActiveHarpyFlight(sheet, tracking?.concentration) || sheet.gear.bootsInFlight) modes.push('fly')
   if (sheet.modes.some(({ name }) => name === 'Escalada')) modes.push('climb')
   if (sheet.modes.some(({ name }) => name === 'Natação')) modes.push('swim')
   const reduction = sheet.damageReduction
@@ -165,9 +173,13 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
   }
   const focus = sheet.gear.castingEquipment?.focus?.item
   const magic = weaponMagic(sheet,tracking)
-  return { ...(magic.length&&{weaponMagic:magic}), castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
+  return { might: sheet.attributes.might, studiedDice: tracking?.counters?.study ?? 0,
+    ...(sheet.heroClass?.id === 'witch' && tracking?.hex?.effects.length && { hexTarget: tracking.hex.target }),
+    ...(sheet.natural && {breathPrepared: !!tracking?.counters?.['dragon-breath']}),
+    ...(magic.length&&{weaponMagic:magic}), castMax: trackedStatistics(sheet, tracking).castMax ?? undefined,
     spellBonus: sheet.gear.relicSpellDamage, instrument: !!focus && isMusicalInstrument(focus),
     handsReady: sheet.gear.castingEquipment?.ready !== false, sprite: sheet.sprite, classId: sheet.heroClass?.id, castCheck, spellCasting, attacks, equipment, ...(heldLights.length&&{heldLights}), modes, luck, fatigue: Math.min(5, tracking?.fatigue ?? 0),
+    ...(sheet.countPerk('bully') && { brawl: sheet.skillList.find(s => s.id === 'brawl')?.difficulty ?? undefined }),
     size: sheet.ancestry ? sheet.ancestry.size === 'Pequeno' ? 0 : 1 : undefined, rushBlockedByLoad: sheet.gear.rushBlockedByLoad,
     immunities: sheet.immunities, damageReduction, halfDamageType: sheet.draconicElement || undefined,
     ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),

@@ -3,6 +3,7 @@ import { Wakes } from './immersion'
 import { Effects } from './effects'
 import { LightField } from './light-field'
 import { Movement, type Trip } from './motion'
+import { tempo } from '../sheet/gm-living'
 import { Actors } from './actors'
 import { actorBounds } from './scene'
 import { Plates, type Plate } from './plates'
@@ -192,6 +193,7 @@ export class World {
         await this.pieces.reconcile(plates, this.textures)
         if (this.stopped || rev !== this.revision) return
         this.effects.sync(scene)
+        this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
         actorBounds.set(this.board, boxes)
         this.canvas.dataset.actorIds = [...boxes.keys()].sort((a, b) => a - b).join(',')
         this.board.dispatchEvent(new Event('battlefield-actors'))
@@ -287,10 +289,13 @@ export class World {
         offsets.set(id, { x, y, row: 0, lip: 0, depth: 0, direction: 0, progress: end ? 1 : 0 })
         if (end) this.dragOffset = undefined
       }
+      this.actors.begin()
       this.pieces.travel(offsets, this.scene)
+      if (this.movement.moving) this.actors.walk(this.board, this.pieces, this.movement.trips, tempo(this.board))
       if (this.wakes.update(this.scene)) this.invalidate()
       this.field.update()
       const effects = this.effects.update()
+      this.actors.end(this.pieces)
       this.tactical.update(this.scene.guides, this.scene.light.ground, cell, this.effects.paused, this.hover)
       if (effects) {
         this.invalidate()
@@ -321,6 +326,9 @@ export class World {
     this.resize.disconnect()
     this.board.removeEventListener('battlefield-impact', this.effects.handle)
     this.wakes.destroy()
+    this.actors.begin()
+    this.actors.end(this.pieces)
+    this.actors.destroy()
     this.pieces.waterlines.destroy()
     this.effects.destroy()
     this.field.destroy()

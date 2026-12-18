@@ -13,6 +13,16 @@ export type Head = [
   sideY: number
 ]
 export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, Head]> = {
+  ratman: [
+    [21.5,32,43,32,22,16,30,11],
+    [22,39,44,39,22,23,32,17],
+    [23.5,43,47,43,24,27,34,20],
+    [22.5,41,45,41,21,23,31,17],
+    [23,37,46,37,25,21,34,15],
+    [22,34,44,34,21,18,30,12],
+    [22.5,45,45,45,22,26,31,20],
+    [23,39,46,39,20,19,29,13],
+  ],
   dwarf: [
     [46, 81, 62, 75, 45, 42, 65, 48],
     [44, 81, 56, 65, 44, 41, 62, 47],
@@ -229,6 +239,10 @@ export const heads: Record<Origin, [Head, Head, Head, Head, Head, Head, Head, He
 // horizontal neck position for each of the four outfit slots, in catalog order.
 type Body = [width: number, height: number, center: number, number, number, number, number]
 export const bodies: Record<Origin, [Body, Body]> = {
+  ratman: [
+    [56, 40, 52, 0, 0, 0, 0],
+    [56, 43, 52, 0, 0, 0, 0],
+  ],
   dwarf: [
     [74, 37, 48, 0, 0, 0, 0],
     [67, 40, 48, 0, 0, 0, 0],
@@ -254,12 +268,12 @@ export const bodies: Record<Origin, [Body, Body]> = {
     [70, 46, 45, 0, 0, 0, 0],
   ],
   kobold: [
-    [65, 36, 45, 0, 0, 0, 0],
-    [63, 37, 45, 0, 0, 0, 0],
+    [65, 40, 45, 0, 0, 0, 0],
+    [63, 41, 45, 0, 0, 0, 0],
   ],
   grimalkin: [
-    [72, 40, 45, 0, 0, 0, 0],
-    [70, 41, 45, 0, 0, 0, 0],
+    [72, 46, 45, 0, 0, 0, 0],
+    [70, 48, 45, 0, 0, 0, 0],
   ],
   lepus: [
     [55, 36, 48, 0, 0, 0, 0],

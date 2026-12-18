@@ -61,7 +61,10 @@ export function Battlefield({ scene, failed }: { scene: BattlefieldScene; failed
 
 export function useBattlefield(enabled: boolean) {
   const [unavailable, fail] = useState(false)
-  const [failed] = useState(() => () => fail(true))
+  const [render] = useState(() => {
+    const failed = () => fail(true)
+    return (scene: BattlefieldScene): ReactNode => <Battlefield scene={scene} failed={failed} />
+  })
   if (!enabled || unavailable || !wantsBattlefield()) return
-  return (scene: BattlefieldScene): ReactNode => <Battlefield scene={scene} failed={failed} />
+  return render
 }

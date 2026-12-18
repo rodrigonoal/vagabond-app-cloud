@@ -8,7 +8,7 @@ import { gmCompactQuery } from './gm-compact'
 import { useLanguage, useT } from './language'
 import { PlayDialog } from './PlayDialog'
 import type { RuleMarker } from './RuleMarker'
-import { damageTypes, RuleMarkers } from './RuleMarker'
+import { damageTypes, HomebrewIcon, RuleMarkers } from './RuleMarker'
 import { ReferenceCard, ReferenceDetailMarkers } from './RulesReference'
 import type { ReferenceCatalog } from './reference-routes'
 import './catalog-chooser.css'
@@ -198,7 +198,7 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
 
   return <div className="catalog-chooser" id={`${id}-chooser`} data-chosen={current ? true : undefined}>
     <div className={showLabel || current && clearLabel ? 'catalog-chooser-head' : 'sr-only'}>
-      <span className="catalog-chooser-label" id={`${id}-label`}>{label}</span>
+      <span className="catalog-chooser-label" id={`${id}-label`}>{label}{showLabel && current?.markers.some(m => m.tone === 'homebrew') && <HomebrewIcon />}</span>
       {current && clearLabel && <button type="button" className="text-button catalog-chooser-clear" disabled={disabled}
         onClick={() => onChange('')}>{clearLabel}</button>}
     </div>
@@ -245,7 +245,7 @@ function CatalogDetail({ id, choice, current, onChoose, onBack }: {
     <p>{t('Clique numa opção para ler as regras completas aqui, sem escolhê-la.', 'Click an option to read its full rules here without choosing it.')}</p>
   </aside>
   const lead = choice.markers.filter(({ lead }) => lead)
-  const characteristics = choice.markers.filter(({ lead }) => !lead)
+  const characteristics = choice.markers.filter(({ lead, tone }) => !lead && tone !== 'homebrew')
   const assigned = choice.id === current
   return <article className="catalog-detail" id={id} aria-labelledby={`${id}-title`} data-assigned={assigned || undefined}
     data-unavailable={choice.unavailable ? true : undefined}>
@@ -255,7 +255,7 @@ function CatalogDetail({ id, choice, current, onChoose, onBack }: {
     <header className="catalog-detail-head">
       {lead.length > 0 && <span className="catalog-detail-icon"><RuleMarkers markers={lead} /></span>}
       <div className="catalog-detail-heading">
-        <h3 id={`${id}-title`}>{choice.name}</h3>
+        <h3 id={`${id}-title`}>{choice.name}{choice.markers.some(m => m.tone === 'homebrew') && <HomebrewIcon />}</h3>
         <span className="catalog-detail-state">{assigned ? <><Check size={14} aria-hidden="true" />{t('Escolha atual', 'Current choice')}</>
           : choice.unavailable ? <><Lock size={13} aria-hidden="true" />{t('Indisponível', 'Unavailable')}</>
             : current ? t('Comparando com a escolha atual', 'Comparing with your current choice') : t('Em análise', 'Inspecting')}</span>

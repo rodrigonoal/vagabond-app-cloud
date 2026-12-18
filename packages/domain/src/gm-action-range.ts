@@ -1,3 +1,5 @@
+import { winterArms, winterSequence } from './gm-winter'
+import { gmBreath } from './gm-breath'
 import { heldKey } from './weapon-magic'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmProfileActionsPt } from '@vagabond/rulebook/gm-reference-profile-pt'
@@ -36,15 +38,20 @@ function spellRange(delivery: DeliveryId): GmActionRange | undefined {
 export function gmHeroActions(hero: GmHero | undefined, delivery: DeliveryId, form?: GmDruidForm): GmTacticalAction[] {
   const shape = gmDruidProfile(form)
   const formActions = hero && shape ? gmDruidActions(hero, shape.profile.id) : []
-  if (shape && !form?.ownActions) return formActions
+  const breath = hero?.combat?.breathPrepared && !hero.conditions.includes('incapacitated') && gmBreath(hero)
   const attacks = hero?.combat?.attacks ?? []
   return [
     ...formActions,
+    ...(breath ? [{
+      id: 'draken-breath', kind: 'other', names: breath.names,
+      range: { feet: 15, area: 'cone', size: 15, centered: 'actor' },
+    } satisfies GmTacticalAction] : []),
     ...attacks.flatMap(({ names, range, damage, thrown, cone, ranged, notes, weapon }, index): GmTacticalAction[] => {
+      if (cone) return []
       const left=weapon && heldKey(hero?.combat?.loadout?.left)===weapon
       const label=weapon&&attacks.filter(a=>a.names[1]===names[1]).length>1 ? left?[' · Esq.',' · Left']:[' · Dir.',' · Right']:['','']
-      const base: GmTacticalAction = { weapon, id: `weapon-${index}`, kind: cone ? 'other' : (ranged ?? range === null) ? 'ranged' : 'melee', names,
-        range: cone ? { feet: range, area: 'cone', size: range ?? undefined, centered: 'actor' } : { feet: range },
+      const base: GmTacticalAction = { weapon, id: `weapon-${index}`, kind: (ranged ?? range === null) ? 'ranged' : 'melee', names,
+        range: { feet: range },
         detail: [damage, damage], notes }
       return thrown ? [base, { ...base, id: `throw-${index}`, kind: 'ranged',
         names: [`${names[0]} (Arremesso)${label[0]}`, `${names[1]} (Throw)${label[1]}`], range: { feet: null },
@@ -158,7 +165,7 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
     const localizedName = pt?.split(/\s*\[|:/)[0].trim()
     const kind = name === 'Ataque múltiplo' || /^Combo(?::|\s|$)/i.test(name) ? 'combo'
       : /\[Melee\b/i.test(tags) ? 'melee' : /\[Ranged\b/i.test(tags) ? 'ranged' : /\bCast\b/i.test(tags) ? 'cast' : 'other'
-    const explicit = /\|\s*(Endure|Reflex|Will)\b/i.exec(header)?.[1]?.toLowerCase()
+    const explicit = /[\[|]\s*(Endure|Reflex|Will)\b/i.exec(header)?.[1]?.toLowerCase()
     const save = explicit === 'endure' ? 'fortitude' : explicit === 'will' ? 'will' : explicit === 'reflex'
       || kind === 'melee' || kind === 'ranged' || /\bAttack\b/i.test(header) ? 'reflex' : undefined
     const recharge = /\bRecharge\s+([^)]*)/i.exec(header)?.[1]?.trim()
@@ -170,7 +177,16 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
 
 export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[] {
   if (!enemy) return []
-  return [...gmProfileActions(enemy.profileId ?? '', enemy.goblinRole), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
+  const actions = gmProfileActions(enemy.profileId ?? '', enemy.goblinRole)
+  // Numbered results inherit delivery from the action that rolled them.
+  if (enemy.profileId==='ogler' || enemy.profileId==='sphinx-archon') {
+    const parent = actions.find(a=>/^Roll d[48]\b/i.test(a.procedure ?? ''))
+    for (const effect of actions) {
+      if (/^\d+\s/.test(effect.header ?? '')) effect.range ??= parent?.range
+    }
+  }
+  const winter = enemy.profileId==='titio-embrulhadora' || enemy.profileId==='titio-boneco'
+  return [...actions.filter(a=>!winter || (a.kind==='combo' ? winterSequence(enemy).length>0 : a.id!=='creature-2'||winterArms(enemy).length>0)), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
 }
 
 type Heights=import('./gm-relief').ReliefIndex

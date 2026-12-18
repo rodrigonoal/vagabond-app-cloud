@@ -110,9 +110,13 @@ try {
       )!
       for (const area of [true, false]) {
         await player.evaluate(
-          async ({ area, attacker, id }) => {
+          async ({ area, attacker, id, native }) => {
             const url = '/src/sheet/GmCombatEffects.tsx'
-            const { showImpact } = await import(url)
+            const showImpact = native
+              ? (detail: unknown) => document.querySelector('.gm-public-map')!.dispatchEvent(
+                  new CustomEvent('battlefield-impact', { cancelable: true, detail }),
+                )
+              : (await import(url)).showImpact
             showImpact(
               area
                 ? {
@@ -141,7 +145,7 @@ try {
                   },
             )
           },
-          { area, attacker: f.paths[0].id, id: { id: id.id, x: id.x, y: id.y } },
+          { area, native, attacker: f.paths[0].id, id: { id: id.id, x: id.x, y: id.y } },
         )
         const playing = player.locator(native ? 'canvas[data-effects]' : area ? '.gm-wave' : '.gm-projectile')
         await playing.waitFor({ state: 'attached' })
@@ -168,6 +172,8 @@ try {
         await player.screenshot({ path: out + '/light-' + value + '.png' })
       }
       await menu.click()
+      const lock = gm.locator('.gm-scenery-lock[aria-pressed="true"]')
+      if (await lock.isVisible()) await lock.click()
       const door = gm.locator('.gm-grid > [data-token="' + f.door.id + '"]')
       for (const option of f.door.door === 'open' ? ['closed', 'open'] : ['open', 'closed']) {
         await door.press('Shift+F10')

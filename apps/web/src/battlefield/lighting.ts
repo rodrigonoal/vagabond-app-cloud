@@ -1,6 +1,7 @@
 import { marginX, marginY } from '../sheet/gm-perimeter'
 import { fixturePosition } from '../sheet/gm-light-model'
 import { grades, lightLayout, shadowLayout } from '../sheet/GmLighting'
+import { shadowLamps, surfaceField } from '../sheet/gm-surface-light'
 import { density, paintLightFilm, type Film } from '../sheet/gm-light-film'
 import { paint, type Plate } from './plates'
 import type { BattlefieldScene } from './scene'
@@ -19,14 +20,26 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
   const { light, lighting, surface, columns, rows, pitch, panes } = scene
   if (!lighting) return
   const { actors, optical: field, ground } = light
-  const { lamps, windows, blooms, smooth } = lightLayout(light, lighting, panes)
+  const { windows, blooms, smooth } = lightLayout(light, lighting, panes)
+  const cold = new Set<number>()
+  field.emitters.forEach((emitter, index) => {
+    const host = actors.find(actor => actor.id === emitter.carrier)
+    if (['monolith', 'crystal', 'amethyst', 'stormShard', 'orrery', 'starOwl'].includes(host?.scenery ?? '') ||
+      ['moon', 'torch-frigidflame', 'moonlit-blade'].includes(emitter.source.id)) cold.add(index)
+  })
+  const minerals = actors.flatMap(actor =>
+    actor.scenery === 'amethyst' || actor.scenery === 'crystal' ? (mineral(scene, actor.id) ?? []) : [],
+  )
+  const film: Film = { field, ground, lighting, surface, columns, rows, actors, cold, offsets: light.offsets,
+    lights: light.lights, windows, decorations: [...blooms, ...minerals] }
+  const lamps = lighting.dim?.length || (lighting.ambient ?? 'lit') !== 'lit' ? shadowLamps(surfaceField(film)) : []
   const sun =
     (lighting.ambient ?? 'lit') === 'lit' &&
     !lighting.dim?.length &&
     ['desert', 'forest', 'snow', 'jungle', 'swamp', 'station'].includes(lighting.profile)
   if (lighting.level !== 'off')
-    for (const cast of shadowLayout(light, scene.contacts, lamps, sun, lighting.level === 'soft')) {
-      if (!cast) continue
+    for (const cast of shadowLayout({ data: light, contacts: scene.contacts, lamps, sun, soft: lighting.level === 'soft' })) {
+      if (!cast?.source) continue
       const { x, y, length, radius, source, a, opacity } = cast
       const theta = (source.angle * Math.PI) / 180
       const tilt = Math.atan2(Math.sin(theta) * pitch, Math.cos(theta))
@@ -53,36 +66,10 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
         w: length * stretch,
         h: (2 * radius * pitch) / stretch,
         angle: (tilt * 180) / Math.PI,
-        alpha: opacity,
+        alpha: opacity * source.opacity,
         smooth: true,
       })
     }
-  const cold = new Set<number>()
-  field.emitters.forEach((e, i) => {
-    const host = actors.find((a) => a.id === e.carrier)
-    if (
-      ['monolith', 'crystal', 'amethyst', 'stormShard', 'orrery', 'starOwl'].includes(host?.scenery ?? '') ||
-      ['moon', 'torch-frigidflame', 'moonlit-blade'].includes(e.source.id)
-    )
-      cold.add(i)
-  })
-  const minerals = actors.flatMap((a) =>
-    a.scenery === 'amethyst' || a.scenery === 'crystal' ? (mineral(scene, a.id) ?? []) : [],
-  )
-  const film: Film = {
-    field,
-    ground,
-    lighting,
-    surface,
-    columns,
-    rows,
-    actors,
-    cold,
-    offsets: light.offsets,
-    lights: light.lights,
-    windows,
-    decorations: [...blooms, ...minerals],
-  }
   return { film, smooth: smooth || minerals.length > 0, extended: !!scene.surroundings }
 }
 

@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { Play, Sparkles, Sword, X } from 'lucide-react'
-import { concentrationEntry, concentrationOptions, isSpellFocus, planConcentration, spellConcentrationLimit } from '@vagabond/domain/concentration'
+import { concentrationEntry, concentrationOptions, isSpellFocus, planConcentration, planHarpyTakeoff, spellConcentrationLimit } from '@vagabond/domain/concentration'
 import { summonFocus } from '@vagabond/domain/play-creatures'
 import { deliveries } from '@vagabond/rulebook/magic'
 import { englishDeliveries, englishSpells } from '@vagabond/rulebook/magic-en'
@@ -49,7 +49,10 @@ export function PlayConcentration({ sheet, state, change, blocker, children, req
   const options = concentrationOptions(sheet, true)
   const abilities = options.filter(({ id, kind }) => kind !== 'spell' && id !== summonFocus)
   const candidates = abilities.filter(({ id }) => !active.includes(id))
-  const blocked = candidates.find(({ blocker }) => blocker)
+  const hands = candidates.find(({ blocker }) => blocker === 'hands-occupied')
+  const takeoff = hands && request && planHarpyTakeoff(state, sheet)
+  const blocked = candidates.find(({ blocker }) => blocker && !takeoff)
+    ?? (hands && takeoff?.blocker ? { ...hands, blocker: takeoff.blocker } : undefined)
   const unavailable = blocked && `${focusLabel(language, blocked.id)}: ${blocked.blocker === 'hands-occupied'
     ? t('libere as duas mãos.', 'free both hands.')
     : blocked.blocker === 'load-unknown'
@@ -125,14 +128,15 @@ export function PlayConcentration({ sheet, state, change, blocker, children, req
   return <>
     {children(focusAction, entries)}
     {request && <ConcentrationEditor sheet={sheet} state={state} change={change} blocker={blocker}
-      request={request} onClose={onClose} unavailable={request.kind === 'ability' ? unavailable || undefined : undefined}
-      choices={request.kind === 'ability' ? candidates.filter(({ blocker }) => !blocker)
+      request={request} onClose={onClose} takeoffPlan={takeoff} unavailable={request.kind === 'ability' ? unavailable || undefined : undefined}
+      choices={request.kind === 'ability' ? candidates.filter(option => !option.blocker || option === hands && takeoff?.stow)
         : options.filter(({ id, kind }) => kind === 'spell' && id === request.spellId && active.includes(id))} />}
   </>
 }
 
-function ConcentrationEditor({ sheet, state, change, blocker, request, choices, unavailable, onClose }: SheetProps & {
+function ConcentrationEditor({ sheet, state, change, blocker, request, choices, takeoffPlan, unavailable, onClose }: SheetProps & {
   blocker?: SheetConditionId; request: FocusRequest; choices: ReturnType<typeof concentrationOptions>
+  takeoffPlan?: ReturnType<typeof planHarpyTakeoff>
   unavailable?: string; onClose: () => void
 }) {
   const t = useT()
@@ -158,7 +162,8 @@ function ConcentrationEditor({ sheet, state, change, blocker, request, choices, 
   const imbueTarget: ImbueTarget | undefined = !preparation ? undefined : weapon === otherWeapon
     ? description && description.length <= imbueTargetMaxLength ? { description } : undefined
     : ownedWeapon && Number.isSafeInteger(copy) && copy >= 1 && copy <= ownedWeapon.carried ? { item: ownedWeapon.key, copy } : undefined
-  const plan = choice && planConcentration(sheet, state.tracking?.concentration ?? [], choice.id)
+  const takeoff = choice?.blocker === 'hands-occupied' ? takeoffPlan : undefined
+  const plan = takeoff?.stow ? takeoff : choice && planConcentration(sheet, state.tracking?.concentration ?? [], choice.id)
   const full = !!plan && !plan.next
   const replace = plan?.replaces
   const rules = choice && (choice.kind === 'spell'
@@ -166,17 +171,19 @@ function ConcentrationEditor({ sheet, state, change, blocker, request, choices, 
     : (language === 'en' ? choice.entry.englishText ?? englishPeopleText[`${choice.entry.page}:${choice.entry.original}`] ?? choice.entry.text : choice.entry.text))
   const title = preparation ? t('Vincular arma imbuída', 'Link imbued weapon') : t('Concentrar', 'Focus')
   const next = !blocker && (!preparation || imbueTarget) ? plan?.next : undefined
-  return <PlayDialog title={title} mechanic="focus" open onClose={onClose} footer={
+  return <PlayDialog title={title} mechanic="focus" open onClose={onClose} footer={<>
+      {takeoff?.stow && <Button onClick={onClose}>{t('Cancelar', 'Cancel')}</Button>}
       <Button variant="contained" disabled={!next} onClick={() => {
         if (!next) return
-        change({ tracking: trackConcentration(state.tracking, next, choice?.kind === 'spell'
+        change({ ...takeoff?.stow, tracking: trackConcentration(state.tracking, next, choice?.kind === 'spell'
           ? { spellId: choice.id, delivery: 'imbue', imbueTarget } : undefined) })
         onClose()
-      }}>{replace ? t('Trocar concentração', 'Replace Focus') : preparation ? t('Vincular arma', 'Link weapon') : title}</Button>
-    }>
+      }}>{takeoff?.stow ? t('Guardar equipamentos e voar', 'Stow equipment and fly') : replace ? t('Trocar concentração', 'Replace Focus') : preparation ? t('Vincular arma', 'Link weapon') : title}</Button>
+    </>}>
       {preparation ? <p>{focusLabel(language, request.spellId)}</p>
         : <SelectField id={field} label={t('Em que você vai concentrar?', 'What will you Focus on?')}
           options={options} value={choice?.id ?? ''} disabled={!options.length} onChange={setSelected} />}
+      {takeoff?.stow && <p role="status">{t('Para voar, você precisa das duas mãos livres.', 'You need both hands free to fly.')}</p>}
       {unavailable && <p className="quiet" role="status">{unavailable}</p>}
       {preparation && <>
         <SelectField id={`${field}-weapon`} label={t('Arma a imbuir', 'Weapon to imbue')} value={weapon}

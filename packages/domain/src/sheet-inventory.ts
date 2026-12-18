@@ -1,6 +1,7 @@
 import { namedRelicById, updateEquipmentState } from './relic-equipment'
 import { deriveCharacter } from './character'
 import type { Character } from './character'
+import { initialProgress } from './progress'
 import { coin } from './choices'
 import type { Decisions, Purchase } from './choices'
 import { defaultPurchaseMaterialValue, isValuedSupply, itemById, itemKey, metalById, outsideInventory, purchasePrice, weaponCoatingIds, stackSlots } from './gear'
@@ -165,6 +166,20 @@ export function planInventoryPurchase(state: Decisions, sheet: Character, choice
   return { patch: {
     ...result.patch, tracking: { ...result.patch.tracking, currency: currency - cost },
   } } as const
+}
+
+// Only the Play sheet's free Add action records loot. Purchase, crafting,
+// transfers and transmutation share planInventoryReceipt without this step.
+export function planLootReceipt(state: Decisions, sheet: Character, choice: Purchase) {
+  const result = planInventoryReceipt(state, sheet, choice)
+  if (result.error) return result
+  const unit = purchasePrice({ ...choice, materialValue: defaultPurchaseMaterialValue(choice.id) ?? choice.materialValue }, state.rulings)
+  if (!unit) return result
+  const progress = state.progress ?? initialProgress
+  const session = progress.session ?? { answers: [], treasure: 0 }
+  const treasure = session.treasure + unit * choice.quantity
+  if (!Number.isSafeInteger(treasure)) return { error: 'invalid' } as const
+  return { patch: { ...result.patch, progress: { ...progress, session: { ...session, treasure } } } } as const
 }
 
 export function planInventoryReceipt(state: Decisions, sheet: Character, choice: Purchase) {

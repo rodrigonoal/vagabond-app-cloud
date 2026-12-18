@@ -1,6 +1,6 @@
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import type { GmSurface } from '@vagabond/domain/gm-table'
-import { emissionFor, facades, type Emission, type PaneLight } from './gm-emission'
+import { emissionFor, facades, glazing, type Emission, type PaneLight } from './gm-emission'
 import { material, reflective } from './gm-environment-materials'
 import { smooth, falloff, visualLights, lightDistance } from './gm-light-model'
 import { gmAreaBounds } from '@vagabond/domain/gm-area-geometry'
@@ -29,10 +29,10 @@ export function windowLights(
   emission?: ReadonlyMap<number, Emission>,
 ) {
   const panes: Pane[] = []
-  function add(id: number, x: number, y: number, nx: number, ny: number, radius: number, mode?: PaneLight) {
+  function add(id: number, x: number, y: number, nx: number, ny: number, radius: number, mode?: PaneLight, lift = .6) {
     if (mode === 'closed') return
     const warm = mode === 'warm'
-    panes.push({ id, x, y, nx, ny, radius, warm, color: warm ? '#ffbf63' : '#b9dcff' })
+    panes.push({ id, x, y, lift, nx, ny, radius, warm, color: warm ? '#ffbf63' : '#b9dcff' })
   }
   for (const bay of bays) {
     const wall = fixtures.find((a) => a.id === bay.id)
@@ -57,13 +57,20 @@ export function windowLights(
     const span = nx ? h : w
     const light = emission?.get(a.id) ?? emissionFor(a, { profile: 'station', level: 'atmospheric' }, false)
     for (let i = 0; i < (facade ? facade.length : span); i++) {
-      const box = facade?.[i]
-      const anchor = box ? (box[0] + box[2] + 1) / (2 * gmScenery[a.scenery!].native[0]) : (i + 0.5) / span
-      const offset = span * (a.mirrored ? 1 - anchor : anchor)
+      const panes = window && a.scenery ? glazing[a.scenery] : undefined
+      const box = facade?.[i] ?? (panes && panes[i % panes.length])
+      const anchor = box && facade ? (box[0] + box[2] + 1) / (2 * gmScenery[a.scenery!].native[0]) : (i + 0.5) / span
+      const prop = a.scenery && gmScenery[a.scenery]
+      const offset = prop && facade && !nx
+        ? span/2+(anchor-prop.anchor[0])*prop.width*(a.mirrored?-1:1)
+        : span * (a.mirrored ? 1 - anchor : anchor)
       const x = a.x + (nx ? (nx > 0 ? w - 0.22 : 0.22) : offset)
       const y = a.y + (ny ? (ny > 0 ? h - 0.22 : 0.22) : offset)
+      const lift = prop && box
+        ? Math.max(.12, (prop.anchor[1] - (box[1]+box[3]+1)/(2*prop.native[1])) * prop.height)
+        : .6
       const mode = window || facade ? light.panes[i % light.panes.length] : undefined
-      add(a.id, x, y, nx, ny, a.scenery === 'carWindow' ? 2.15 : 2.65, mode)
+      add(a.id, x, y, nx, ny, a.scenery === 'carWindow' ? 2.15 : 2.65, mode, lift)
     }
   }
   return panes
@@ -139,7 +146,7 @@ function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: num
 // A short span across the emitter gives narrow openings a soft penumbra.
 // Return early in clear space. Opaque geometry is shared with the grid
 // service, while visibility here is evaluated at sub-cell coordinates.
-function transmission(
+export function transmission(
   w: number,
   blocks: Float32Array,
   level: number,
@@ -164,7 +171,7 @@ function transmission(
   }
   return sum / 16
 }
-function aperture(actor: LightCarrier, e: LightField['emitters'][number]) {
+export function aperture(actor: LightCarrier, e: LightField['emitters'][number]) {
   const { source, origin, feet } = e
   if (!source.beam) return
   const facing = source.id === 'bullseye-lantern' ? gmTokenFacing(actor) : (source.direction ?? gmTokenFacing(actor))
@@ -213,7 +220,7 @@ function materialResponse(name: string) {
   switch (name) {
     case 'snow':
     case 'frost':
-      return { gain: 1.04, neutral: 39, gloss: 0 }
+      return { gain: 1.10, neutral: 48, gloss: 0 }
     case 'water':
     case 'sea':
     case 'eddy':
@@ -247,12 +254,12 @@ function materialResponse(name: string) {
 
 // The raster may extend past the board. Sample the same falloff and
 // occlusion there, without adding any cells to the mechanical light field.
-export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 0, marginY = 0) {
+export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 0, marginY = 0, crop?: {x:number;y:number;width:number;height:number}) {
   const { columns, rows, actors, lighting, field, ground, cold, decorations } = film
-  const padX = marginX * density,
-    padY = marginY * density
-  const w = columns * density + 2 * padX,
-    h = rows * density + 2 * padY,
+  const padX = marginX * density - (crop?.x ?? 0),
+    padY = marginY * density - (crop?.y ?? 0)
+  const w = crop?.width ?? columns * density + 2 * padX,
+    h = crop?.height ?? rows * density + 2 * padY,
     n = w * h
   const soft = lighting.level === 'soft',
     day = (lighting.ambient ?? 'lit') === 'lit'
@@ -288,7 +295,6 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
   for (const i of walls) obstacles[i] = Infinity
   const yAt = floorSamples(film)
   const pixel = (u: number, v: number) => (v + padY) * w + u + padX
-  const columnAt = (u: number) => Math.max(0, Math.min(columns - 1, Math.floor(u / density)))
   // Interpolate projected columns and receiver heights only for the film.
   // Terrain art, the aperture mask and GM-painted regions keep their geometry.
   const raised = !!ground.relief?.length || height.some(Boolean)
@@ -374,12 +380,13 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
         : aperture(actor, field.emitters[index])
     const rgb = parseInt(color.slice(1), 16)
     const body = gmFootprintCells(actor).map((p) => p.y * columns + p.x)
-    for (const i of body) obstacles[i] = -Infinity
     const limit = decorative ? r : r === 1 ? 1.82 : r + 0.8
     const left = Math.max(-padX, Math.floor((sx - limit) * density)),
       right = Math.min(w - padX, Math.ceil((sx + limit) * density))
     const top = Math.max(-padY, Math.floor((sy - limit - 0.5) * density)),
       bottom = Math.min(h - padY, Math.ceil((sy + limit + 0.5) * density))
+    if(right<=left||bottom<=top) continue
+    for (const i of body) obstacles[i] = -Infinity
     let blocked = false
     for (
       let j = Math.max(0, Math.floor(top / density));
@@ -447,7 +454,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
             open *
             (soft ? 0.68 : 1) *
             (pane
-              ? (pane.warm ? (day ? 0.11 : dark ? 0.31 : 0.22) : day ? 0.16 : 0.11) * smooth(r * 0.84, 0, d)
+              ? (pane.warm ? (day ? 0.14 : dark ? 0.36 : 0.27) : day ? 0.16 : 0.11) * smooth(r * (pane.warm ? 1 : 0.84), 0, d)
               : (day ? 0.14 : dark ? 0.35 : 0.25) * smooth(r, 0, d))
           const weight = a
           glow[i] += weight
@@ -501,14 +508,24 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     if (sum > 0) {
       const u = (i % w) - padX,
         v = Math.floor(i / w) - padY
-      const col = columnAt(u),
-        row = Math.max(0, Math.min(rows - 1, Math.floor(worldY(v, u))))
-      const material = response[row * columns + col]
-      gain = material.gain
-      neutral = material.neutral
-      if (material.gloss) {
-        const grain = Math.imul(v + Math.floor(u / 4) * 631, 1597334677) >>> 0
-        gain += material.gloss * smooth(0.055, 0.27, sum) * (grain % 11 < 3 ? 1 : 0.42)
+      // Interpolate the response, not the illustrated terrain. Abrupt
+      // changes in the reflected intensity otherwise outline whole cells.
+      const x = Math.min(columns-1,Math.max(0,(u+.5)/density-.5))
+      const y = Math.min(rows-1,Math.max(0,worldY(v,u)-.5))
+      const a = Math.floor(y)*columns, b = Math.ceil(y)*columns
+      const l = Math.floor(x), r = Math.ceil(x)
+      const tx = smooth(0,1,x-l), ty = smooth(0,1,y-Math.floor(y))
+      const mix = (key: 'gain'|'gloss'|'neutral') =>
+        (1-ty)*((1-tx)*response[a+l][key]+tx*response[a+r][key])+
+        ty*((1-tx)*response[b+l][key]+tx*response[b+r][key])
+      gain=mix('gain')
+      neutral=mix('neutral')
+      const gloss=mix('gloss')
+      if (gloss) {
+        // Short, staggered reflections, with no animated noise on static terrain.
+        const band = Math.imul(v, 1597334677) >>> 0
+        const grain = Math.imul(band ^ Math.floor((u + band % 5) / 5), 2246822519) >>> 0
+        gain += gloss * smooth(0.055, 0.27, sum) * (grain % 11 < 3 ? 1.45 : 0.31)
       }
     }
     const a = Math.min(soft ? 0.36 : 0.48, sum * gain)
