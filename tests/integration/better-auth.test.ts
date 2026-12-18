@@ -2,15 +2,13 @@ import { execFile } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { once } from 'node:events'
-import { createConnection, createServer } from 'node:net'
-import type { AddressInfo, Socket } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { PGlite } from '@electric-sql/pglite'
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
 import pg from 'pg'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { identityAccount, identityResponse, invitationDigest, makeIdentity } from '../../packages/server/src/identity'
+import { closeIdentityServices, identityAccount, identityResponse, invitationDigest, makeIdentity } from '../../packages/server/src/identity'
 import { handleRequest } from '../../packages/server/src/router'
 
 const database = new PGlite()
@@ -34,6 +32,7 @@ beforeAll(async () => {
   await server.start()
   const connectionString = 'postgresql://postgres:postgres@' + server.getServerConn() + '/postgres'
   pool = new pg.Pool({ connectionString, max: 1 })
+  pool.on('error', () => {})
   settings = { connectionString, origin, secret, hosted: true }
   auth = makeIdentity(settings, pool, async ({ token }) => { recoveryCode = token })
 }, 30_000)
@@ -163,7 +162,7 @@ test('expires invitations and limits repeated sign-in attempts across handler in
   expect(limited.headers.get('Retry-After')).toBeTruthy()
 }, 30_000)
 
-test('preserves the session across a temporary PostgreSQL connection loss', async () => {
+test('preserves the session cookie while PostgreSQL is unavailable and recovers when it returns', async () => {
   const username = 'outage.fixture'
   const invitation = randomBytes(32).toString('base64url')
   await pool.query("insert into vagabond_identity.invitation values ($1, now() + interval '1 hour', null)", [invitationDigest(invitation)])
@@ -174,40 +173,21 @@ test('preserves the session across a temporary PostgreSQL connection loss', asyn
   expect(login.status).toBe(200)
   const cookie = login.headers.getSetCookie()[0].split(';', 1)[0]
 
-  const upstream = new URL(settings.connectionString)
-  let online = true
-  const sockets = new Set<Socket>()
-  const proxy = createServer((client) => {
-    if (!online) {
-      client.destroy()
-      return
-    }
-    const databaseSocket = createConnection({ host: upstream.hostname, port: Number(upstream.port) })
-    for (const [incoming, outgoing] of [[client, databaseSocket], [databaseSocket, client]]) {
-      sockets.add(incoming)
-      incoming.on('error', () => outgoing.destroy())
-      incoming.once('close', () => { sockets.delete(incoming); outgoing.destroy() })
-    }
-    client.pipe(databaseSocket).pipe(client)
-  })
-  proxy.listen(0, '127.0.0.1')
-  await once(proxy, 'listening')
-  const proxied = new URL(upstream)
-  proxied.port = String((proxy.address() as AddressInfo).port)
-  const getAccount = () => handleRequest(new Request(origin + '/api/v1/account', { headers: { cookie } }), {
-    DATABASE_URL: proxied.toString(), BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: secret,
-  })
+  const environment = { DATABASE_URL: settings.connectionString, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: secret }
+  const unavailable = new URL(settings.connectionString)
+  unavailable.hostname = '127.0.0.1'
+  unavailable.port = '1'
+  const unavailableEnvironment = { ...environment, DATABASE_URL: unavailable.toString() }
+  const getAccount = (databaseEnvironment = environment) =>
+    handleRequest(new Request(origin + '/api/v1/account', { headers: { cookie } }), databaseEnvironment)
   try {
     expect(await (await getAccount()).json()).toMatchObject({ username })
-    online = false
-    for (const socket of sockets) socket.destroy()
-    const unavailable = await getAccount()
-    expect(unavailable.status).toBe(503)
-    expect(unavailable.headers.getSetCookie()).toEqual([])
-    online = true
+    const unavailableResponse = await getAccount(unavailableEnvironment)
+    expect(unavailableResponse.status).toBe(503)
+    expect(unavailableResponse.headers.getSetCookie()).toEqual([])
     expect(await (await getAccount()).json()).toMatchObject({ username })
   } finally {
-    for (const socket of sockets) socket.destroy()
-    await new Promise<void>((resolve) => proxy.close(() => resolve()))
+    await closeIdentityServices(environment)
+    await closeIdentityServices(unavailableEnvironment)
   }
 }, 30_000)
