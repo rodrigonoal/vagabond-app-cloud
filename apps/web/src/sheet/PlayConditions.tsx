@@ -159,7 +159,7 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
               const checked = event.currentTarget.checked
               setSelection((prior) => checked ? [...(prior ?? []), id] : prior?.filter((value) => value !== id))
             }} />
-            <HelperText text={rule.text}>
+            <HelperText text={rule.text} interactive={false}>
               <span className="play-condition-option-name"><Icon size={16} aria-hidden="true" />{rule.name}</span>
             </HelperText>
           </label>

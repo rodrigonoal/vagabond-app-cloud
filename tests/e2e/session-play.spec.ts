@@ -1866,13 +1866,13 @@ test('reorganiza blocos de Jogar por título, guarda a posição local e restaur
   await resources.hover()
   await expect(resources).toHaveCSS('cursor', 'grab')
   await resources.dragTo(speeds, { targetPosition: { x: 24, y: 10 } })
-  await expect.poll(() => order(1)).toEqual(['resources', 'speeds', 'saves', 'skills', 'attributes'])
-  await expect.poll(() => order(0)).toEqual(['attacks', 'conditions', 'creatures', 'inventory'])
+  await expect.poll(() => order(1)).toEqual(['resources', 'speeds', 'saves', 'skills', 'attributes', 'conditions'])
+  await expect.poll(() => order(0)).toEqual(['attacks', 'creatures', 'inventory'])
 
   await resources.focus()
   await resources.press('ArrowDown')
   await expect(resources).toBeFocused()
-  const customizedColumn = ['speeds', 'resources', 'saves', 'skills', 'attributes']
+  const customizedColumn = ['speeds', 'resources', 'saves', 'skills', 'attributes', 'conditions']
   await expect.poll(() => order(1)).toEqual(customizedColumn)
   await page.reload()
   await expect.poll(() => order(1)).toEqual(customizedColumn)
@@ -1887,7 +1887,8 @@ test('reorganiza blocos de Jogar por título, guarda a posição local e restaur
   await expect.poll(() => order(1)).toEqual(customizedColumn)
   await board.getByRole('button', { name: 'Restaurar layout padrão' }).click()
   await page.reload()
-  await expect.poll(() => order(0)).toEqual(['resources', 'attacks', 'conditions', 'creatures', 'inventory'])
+  await expect.poll(() => order(0)).toEqual(['resources', 'attacks', 'creatures', 'inventory'])
+  await expect.poll(() => order(1)).toEqual(['speeds', 'saves', 'skills', 'attributes', 'conditions'])
   await expect(board.getByRole('button', { name: 'Restaurar layout padrão' })).toHaveCount(0)
   await columns.nth(2).locator('#forma-selvagem-jogo h2').press('ArrowLeft')
   await expect(columns.nth(1).locator('#forma-selvagem-jogo')).toBeVisible()
@@ -1924,6 +1925,10 @@ for (const { width, height, touch } of layouts) {
       })
       const skillsList = sheet.locator('.play-skill-list')
       const stats = sheet.locator('#atributos-jogo')
+      const attributes = await position('atributos-jogo')
+      const conditions = await position('estados-jogo')
+      expect(conditions.left).toBe(attributes.left)
+      expect(conditions.top).toBeGreaterThan(attributes.bottom)
       await expect(stats.locator('dl')).toBeHidden()
       if (touch) {
         const positions = await Promise.all(['recursos-jogo', 'combate', 'magia-jogo', 'habilidades-jogo',

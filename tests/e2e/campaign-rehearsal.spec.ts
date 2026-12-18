@@ -501,6 +501,7 @@ test('rehearses a legacy campaign restore through the browser, API, database and
     await playerPage.getByRole('button', { name: 'Editar', exact: true }).click()
     await playerPage.getByRole('button', { name: 'Adicionar retrato', exact: true }).click()
     const portrait = playerPage.getByRole('dialog', { name: /^Retrato do personagem$/i })
+    await portrait.getByRole('button', { name: 'Imagem', exact: true }).click()
     await portrait.getByLabel('Arquivo de retrato').setInputFiles({ name: 'Retrato.png', mimeType: 'image/png', buffer: portraitFile })
     await expect(portrait.getByRole('img', { name: 'Prévia do retrato' })).toBeVisible()
     await portrait.getByRole('button', { name: 'Salvar retrato', exact: true }).click()

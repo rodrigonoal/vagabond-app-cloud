@@ -92,7 +92,7 @@
     scroll-margin-block-start: calc(7rem + env(safe-area-inset-top));
   }
 }
-.play-resource-stack { grid-area: resources; display: grid; gap: .45rem; }
+.play-column > #recursos-jogo { grid-area: resources; }
 .play-column > .play-saves { grid-area: saves; display: grid; gap: .45rem; align-content: start; }
 .play-saves > #resistencias-jogo .save-grid { margin-top: 0; }
 .play-column > #combate { grid-area: attacks; }

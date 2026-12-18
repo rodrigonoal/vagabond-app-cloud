@@ -1046,7 +1046,7 @@
     gap: .3rem .4rem;
   }
   .character-heading .character-portrait-display { grid-row: 1; }
-  .character-heading .character-portrait-display .hero-portrait { width: clamp(4.25rem, 17vw, 4.75rem); }
+  .character-sheet .character-heading .character-portrait-display { width: clamp(4.25rem, 17vw, 4.75rem); }
   .character-heading .character-progress { grid-column: 1 / 3; }
   .character-heading .character-heading-controls {
     display: flex;

@@ -21,17 +21,20 @@ import './gm-encounter-generator.css'
 
 type OptionLabels = Record<string, readonly [string, string]>
 const environments = {
-  room: ['Sala simples', 'Simple room'], hall: ['Salão', 'Hall'], corridor: ['Corredor', 'Corridor'],
+  room: ['Sala simples', 'Simple room'], dungeon: ['Câmara de masmorra', 'Dungeon chamber'], crypt: ['Cripta', 'Crypt'],
+  forest: ['Floresta', 'Forest'], camp: ['Acampamento', 'Camp'], tavern: ['Taverna', 'Tavern'],
+  warehouse: ['Armazém', 'Warehouse'], market: ['Mercado', 'Market'], hall: ['Salão', 'Hall'], corridor: ['Corredor', 'Corridor'],
   irregularRoom: ['Câmara irregular', 'Irregular room'], columns: ['Sala com colunas', 'Pillared hall'],
   connectedRooms: ['Áreas interconectadas', 'Connected rooms'], field: ['Campo aberto', 'Open field'],
   clearing: ['Clareira', 'Clearing'], woods: ['Floresta esparsa', 'Sparse woods'], road: ['Estrada', 'Road'],
-  rocky: ['Terreno rochoso', 'Rocky ground'], ruins: ['Ruínas abertas', 'Open ruins'],
-  cave: ['Caverna', 'Cave'], tunnel: ['Túnel', 'Tunnel'], naturalChamber: ['Câmara natural', 'Natural chamber'],
+  rocky: ['Terreno rochoso', 'Rocky ground'], ruins: ['Ruínas', 'Ruins'],
+  cave: ['Cavernas', 'Caves'], tunnel: ['Túnel', 'Tunnel'], naturalChamber: ['Câmara natural', 'Natural chamber'],
   choke: ['Passagem estreita', 'Chokepoint'], connectedCaves: ['Cavernas interconectadas', 'Connected caves'],
   partialFlood: ['Área parcialmente inundada', 'Partly flooded'], flooded: ['Área completamente inundada', 'Fully flooded'],
-  bank: ['Margem', 'Water bank'], crossing: ['Travessia', 'Water crossing'], islands: ['Ilhas ou plataformas', 'Islands or platforms'],
+  bank: ['Margem', 'Water bank'], crossing: ['Travessia de rio', 'River crossing'], islands: ['Ilhas ou plataformas', 'Islands or platforms'],
 } satisfies Record<GmLayoutControls['environment'], readonly [string, string]>
 const auto = ['Automático', 'Automatic'] as const
+const decorations = { none: ['Nenhuma', 'None'], light: ['Discreta', 'Light'], normal: ['Normal', 'Normal'], dense: ['Densa', 'Dense'] } as const
 const sizes = { small: ['Pequeno', 'Small'], medium: ['Médio', 'Medium'], large: ['Grande', 'Large'], veryLarge: ['Muito grande', 'Very large'] } as const
 const distances = { auto, close: ['Perto', 'Close start'], standard: ['Padrão', 'Standard'], distant: ['Distante', 'Distant'] } as const
 const modes = { full: ['Encontro completo', 'Full encounter'], geometry: ['Só mapa', 'Map only'], enemies: ['Só inimigos', 'Creatures only'] } as const
@@ -192,7 +195,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     setRunning(true)
     setFailure(undefined)
     const iteration = regenerate ? revision + 1 : 0
-    const previous = regenerate ? preview?.board : useExisting ? source : undefined
+    const previous = regenerate ? preview?.board : useExisting || mode === 'enemies' || mode === 'geometry' && source.enemies.length ? source : undefined
     const snapshot = previous ? serializable(previous) : undefined
     try {
       const draft = await cloud<GmTacticalDraftResult>('/tactics/generate', { method: 'POST', signal: job.signal, data: {
@@ -203,7 +206,7 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
       if ('board' in draft && draft.board) {
         setResult(draft)
         setGeneratedFrom(configuration)
-        if (!regenerate) setCopiedMap(useExisting)
+        if (!regenerate) setCopiedMap(useExisting || mode === 'enemies')
         setRevision(iteration)
         if (!regenerate) setLocked(new Set())
         const pawn = draft.board.tokens.find(({ id }) => id === reference && regenerate)
@@ -365,7 +368,12 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
           <span>{t('Tamanho', 'Size')}</span>
           <Segments label={t('Tamanho', 'Size')} labels={sizes} value={size} onChange={setSize} />
         </div>}
-        <label className="gm-generation-copy"><input type="checkbox" checked={useExisting} onChange={(event) => setUseExisting(event.currentTarget.checked)} />
+        {mode !== 'enemies' && !useExisting && <div className="field">
+          <span>{t('Ambientação', 'Decoration')}</span>
+          <Segments label={t('Ambientação', 'Decoration')} labels={decorations} value={layout.decoration ?? 'normal'}
+            onChange={(decoration) => change({ decoration })} />
+        </div>}
+        <label className="gm-generation-copy"><input type="checkbox" checked={useExisting || mode === 'enemies'} disabled={mode === 'enemies'} onChange={(event) => setUseExisting(event.currentTarget.checked)} />
           {t('Copiar o mapa atual para o novo encontro', 'Copy the current map into the new encounter')}</label>
         {mode !== 'enemies' && <details className="gm-generation-disclosure">
           <summary>{t('Geometria e terreno', 'Geometry and terrain')}</summary>
@@ -429,6 +437,12 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
       <h3 ref={previewHeading} tabIndex={-1} className="sr-only">{t('Prévia tática', 'Tactical preview')}</h3>
       {outOfDate && <p className="gm-generation-notice" role="status">{t('A configuração mudou. Gere uma nova prévia ou regenere a camada ajustada.',
         'Settings changed. Generate a new preview or regenerate the layer you adjusted.')}</p>}
+      {preview.diagnostics?.fallback && <p className="gm-generation-notice" role="status">{t(
+        'Para acomodar o grupo e manter as passagens livres, a prévia usa uma planta mais ampla e simples.',
+        'This preview uses a wider, simpler layout to fit the group and keep passages clear.')}</p>}
+      {preview.diagnostics?.reduced && <p className="gm-generation-notice" role="status">{t(
+        'Alguns móveis ou objetos foram omitidos para liberar as áreas de passagem e posicionamento.',
+        'Some furnishings were omitted to keep routes and deployment areas clear.')}</p>}
       {preview.status === 'review' && <p className="gm-generation-notice warning" role="alert">{t(
         'Revise a mobilidade. Ajuste o mapa ou regenere as posições antes de criar o encontro.',
         'Review mobility. Adjust the map or regenerate positions before creating the encounter.')}</p>}

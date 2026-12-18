@@ -1,5 +1,5 @@
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
-import { gmBarrierDistributions, gmDensity, gmEntrySides, gmEnvironments, gmFormations, gmMapShapes } from '@vagabond/domain/gm-encounter-layout'
+import { gmBarrierDistributions, gmDecoration, gmDensity, gmEntrySides, gmEnvironments, gmFormations, gmMapShapes } from '@vagabond/domain/gm-encounter-layout'
 import { gmCompositionFamilies, gmCompositionLimit, gmCompositionPatterns, gmEncounterHabitats } from '@vagabond/domain/gm-enemy-composition'
 import { gmLimits, isGmEncounter, isGmHero } from '@vagabond/domain/gm-table'
 import { generateGmTacticalDraft, gmDraftDistances, gmDraftModes, gmDraftPartyLimit, gmDraftSizes, gmRegenerationLayers } from '@vagabond/domain/gm-tactical-draft'
@@ -23,7 +23,7 @@ function profile(value: unknown, optional = false) {
 export function parseTacticalDraftRequest(value: unknown): GmTacticalDraftRequest {
   const input = exactObject(value, ['seed', 'heroes', 'size', 'distance', 'mode', 'layout', 'manual', 'composition',
     'locale', 'source', 'useExisting', 'locked', 'regenerate', 'revision'])
-  const layout = exactObject(input.layout, ['environment', 'shape', 'sections', 'obstacles', 'terrainDensity', 'terrainType',
+  const layout = exactObject(input.layout, ['environment', 'decoration', 'shape', 'sections', 'obstacles', 'terrainDensity', 'terrainType',
     'outerWalls', 'entrances', 'barriers', 'formation', 'arrival'])
   oneOf(input.size, gmDraftSizes, 'size')
   oneOf(input.distance, gmDraftDistances, 'distance')
@@ -31,6 +31,7 @@ export function parseTacticalDraftRequest(value: unknown): GmTacticalDraftReques
   oneOf(input.locale, ['pt', 'en'], 'locale', true)
   oneOf(input.regenerate, gmRegenerationLayers, 'regeneration layer', true)
   oneOf(layout.environment, gmEnvironments, 'environment')
+  oneOf(layout.decoration, gmDecoration, 'decoration density', true)
   oneOf(layout.shape, gmMapShapes, 'shape', true)
   oneOf(layout.obstacles, gmDensity, 'obstacle density', true)
   oneOf(layout.terrainDensity, gmDensity, 'terrain density', true)

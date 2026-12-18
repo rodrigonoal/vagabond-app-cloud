@@ -27,6 +27,10 @@ async function saveMiniature(page: Page) {
   await expect(page.locator('.look-editor')).toHaveCount(0)
 }
 
+async function openCategory(editor: Locator, name: string) {
+  await editor.getByRole('tab', { name, exact: true }).click()
+}
+
 // The canvas may be intact while the button clips the horn tips.
 async function checkHornSamples(editor: Locator) {
   const samples = editor.locator('[data-crop="hornShape"] canvas')
@@ -262,11 +266,14 @@ test('legacy import through customization, export and GM snapshot', async ({ pag
   await page.locator('.sheet-mode').getByText('Editar').click()
   const editor = page.locator('.look-editor')
   await openMiniature(page)
+  await expect(editor.getByTitle('Cheia', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   await editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade').click()
+  await openCategory(editor, 'Roupa')
   await editor.getByTitle('Túnica').click()
+  await expect(editor.getByTitle('Túnica', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await openCategory(editor, 'Cabeça')
   await expect(editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade')).toHaveAttribute('aria-pressed', 'true')
-  for (const name of ['Curto', 'Cheia', 'Túnica'])
-    await expect(editor.getByTitle(name, { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(editor.getByTitle('Curto', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   const saved = await raster(editor.locator('.look-preview canvas'))
   expect(saved).not.toEqual(original)
   await page.setViewportSize({ width: 1440, height: 1200 })
@@ -305,15 +312,19 @@ test('pixel art editor applies base compatibility and keeps compatible fields', 
   await openMiniature(page)
   const beard = editor.getByRole('group', { name: 'Barba', exact: true })
   await beard.getByTitle('Cheia').click()
+  await openCategory(editor, 'Roupa')
   await editor.getByTitle('Casaco').click()
+  await openCategory(editor, 'Cabeça')
   await editor.getByTitle('Curto').click()
   await saveMiniature(page)
   await page.locator('.gender-choice').getByText('Feminino').click()
   await chooseCatalog(page, 'ancestry', 'elf')
   await openMiniature(page)
   await expect(beard).toHaveCount(0)
-  for (const name of ['Casaco', 'Curto'])
-    await expect(editor.getByTitle(name)).toHaveAttribute('aria-pressed', 'true')
+  await openCategory(editor, 'Roupa')
+  await expect(editor.getByTitle('Casaco')).toHaveAttribute('aria-pressed', 'true')
+  await openCategory(editor, 'Cabeça')
+  await expect(editor.getByTitle('Curto')).toHaveAttribute('aria-pressed', 'true')
   await page.setViewportSize({ width: 390, height: 850 })
   await editor.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
   await page.screenshot({ path: info.outputPath('elf-mobile.png') })
@@ -328,8 +339,92 @@ test('pixel art editor applies base compatibility and keeps compatible fields', 
   await expect(beard).toHaveCount(0)
   await expect(editor.getByRole('group', { name: /cabelo/i })).toHaveCount(0)
   await editor.getByText('Sortear').click()
-  await expect(editor.getByRole('group', { name: 'Material' })).toBeVisible()
   await expect(editor.getByRole('group', { name: /cabelo/i })).toHaveCount(0)
+  await expect(editor.getByRole('group', { name: 'Material' })).toBeVisible()
+})
+
+for (const ancestry of ['centaur', 'dwarf', 'draken', 'fiend', 'orc']) {
+  test(`miniature tabs fit the viewport for ${ancestry}`, async ({ page }) => {
+    await page.goto('/#ficha')
+    await chooseCatalog(page, 'ancestry', ancestry)
+    // The feminine Draken has an extra hairstyle and coat. The other bases have facial hair.
+    if (ancestry === 'draken') await page.locator('.gender-choice').getByText('Feminino').click()
+    await openMiniature(page)
+    const dialog = page.getByRole('dialog')
+    const editor = dialog.locator('.look-editor')
+    const tabs = editor.getByRole('tablist')
+    const categories = ['Cabeça', 'Roupa']
+    if (ancestry === 'draken' || ancestry === 'fiend') categories.push('Detalhes')
+    await expect(tabs.getByRole('tab')).toHaveText(categories)
+    await expect(editor.getByRole('group', { name: 'Marcas' })).toBeVisible()
+    await openCategory(editor, 'Roupa')
+    const activeTab = tabs.getByRole('tab', { selected: true })
+    await expect(activeTab).toHaveCSS('outline-style', 'none')
+    await activeTab.press('ArrowLeft')
+    await expect(activeTab).toHaveAccessibleName('Cabeça')
+    await expect(activeTab).toHaveCSS('outline-style', 'dashed')
+    await page.evaluate(() => document.fonts.ready)
+    const save = dialog.getByRole('button', { name: 'Salvar retrato' })
+    await expect(save).toBeDisabled()
+    await editor.getByRole('group', { name: 'Olhos' }).locator('button[aria-pressed=false]').first().click()
+    if (ancestry === 'dwarf') await editor.getByTitle('Curta e densa').click()
+    await expect(save).toBeEnabled()
+    await expect(save).toContainClass('MuiButton-contained MuiButton-colorPrimary')
+    for (const [width, height] of [[1280, 720], [768, 1024], [390, 844], [360, 640], [320, 568], [844, 390], [640, 360]]) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(() => editor.evaluate((el) => {
+        const preview = el.querySelector('.look-preview')!.getBoundingClientRect()
+        const tabs = el.querySelector('[role=tablist]')!.getBoundingClientRect()
+        if (preview.right <= tabs.left + 1) return 'beside'
+        if (preview.bottom <= tabs.top + 1 && Math.abs(tabs.width - el.clientWidth) <= 1) return 'above'
+      })).toBe(width <= 390 ? 'above' : 'beside')
+      const dialogHeight = await dialog.evaluate(el => el.clientHeight)
+      for (const category of categories) {
+        await openCategory(editor, category)
+        const panel = editor.getByRole('tabpanel', { name: category })
+        await expect(panel).toBeVisible()
+        await expect(dialog).toHaveJSProperty('clientHeight', dialogHeight)
+        if (category === 'Cabeça') {
+          const groups = panel.getByRole('group')
+          await expect(groups.first()).toHaveAccessibleName('Cabelo')
+          await expect(groups.nth(1)).toHaveAccessibleName(ancestry === 'centaur' ? 'Crina e pelagem' : 'Cor do cabelo')
+          const hair = (await groups.first().boundingBox())!
+          const dye = (await groups.nth(1).boundingBox())!
+          expect(dye.x).toBeCloseTo(hair.x, 0)
+          expect(dye.y).toBeGreaterThan(hair.y)
+        }
+        if (category === 'Roupa') await expect(panel.getByRole('button', { name: 'Original' })).toBeVisible()
+        if (category === 'Detalhes' && ancestry === 'fiend') await checkHornSamples(editor)
+        const overflow = await dialog.evaluate((root) =>
+          [root, ...root.querySelectorAll('.MuiDialogContent-root, .look-editor, .look-preview, .look-controls, .look-options, .look-row')]
+            .filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+            .map(el => el.className)
+        )
+        expect(overflow, `${width} × ${height} / ${category}`).toEqual([])
+      }
+      await expect(editor.locator('.look-preview canvas')).toBeInViewport({ ratio: 1 })
+      for (const name of ['Sortear', 'Restaurar padrão', 'Salvar retrato'])
+        await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
+    }
+  })
+}
+
+test('only miniature choices scroll on a very short screen and keyboard tabs keep the draft', async ({ page }) => {
+  await page.goto('/#ficha')
+  await chooseCatalog(page, 'ancestry', 'dwarf')
+  await openMiniature(page)
+  await page.setViewportSize({ width: 320, height: 480 })
+  const editor = page.locator('.look-editor')
+  await editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade').click()
+  await editor.getByRole('tab', { name: 'Cabeça' }).press('ArrowRight')
+  const panel = editor.getByRole('tabpanel', { name: 'Roupa' })
+  await panel.getByRole('button', { name: 'Original' }).click()
+  expect(await panel.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+  await expect(editor.locator('.look-preview canvas')).toBeInViewport({ ratio: 1 })
+  await expect(editor.locator('.look-actions')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Salvar retrato' })).toBeInViewport({ ratio: 1 })
+  await editor.getByRole('tab', { name: 'Roupa' }).press('ArrowLeft')
+  await expect(editor.getByRole('group', { name: 'Cor do cabelo' }).getByTitle('Jade')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Draken horn and tail swatches independently update the miniature', async ({ page }, info) => {
@@ -341,11 +436,14 @@ test('Draken horn and tail swatches independently update the miniature', async (
   const original = await raster(preview)
   const horns = editor.getByRole('group', { name: 'Cor dos chifres' })
   const tail = editor.getByRole('group', { name: 'Cor da cauda' })
+  await openCategory(editor, 'Detalhes')
   await horns.getByTitle('Ameixa').click()
   const tinted = await raster(preview)
   expect(tinted).not.toEqual(original)
   await tail.getByTitle('Gelo').click()
   expect(await raster(preview)).not.toEqual(tinted)
+  await openCategory(editor, 'Cabeça')
+  await openCategory(editor, 'Detalhes')
   await expect(horns.getByTitle('Ameixa')).toHaveAttribute('aria-pressed', 'true')
   await page.setViewportSize({ width: 1440, height: 1280 })
   await editor.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -370,6 +468,7 @@ test('Kobold and Human scarf accents persist after saving the miniature', async 
     await chooseCatalog(page, 'ancestry', ancestry)
     await openMiniature(page)
     await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
+    await openCategory(editor, 'Roupa')
     await editor.getByRole('group', { name: 'Roupa', exact: true }).getByTitle('Lenço', { exact: true }).click()
     await accent.getByTitle('Carmesim').click()
     const red = await raster(preview)
@@ -380,6 +479,7 @@ test('Kobold and Human scarf accents persist after saving the miniature', async 
     await saveMiniature(page)
     await page.reload()
     await openMiniature(page)
+    await openCategory(editor, 'Roupa')
     await expect(accent.getByTitle('Gelo')).toHaveAttribute('aria-pressed', 'true')
     expect(await raster(preview)).toEqual(ice)
     await page.keyboard.press('Escape')
@@ -391,20 +491,21 @@ test('Infernal colors, horn styles and Raijin lightning persist independently', 
   const editor = page.locator('.look-editor')
   for (const { ancestry, choices } of [
     { ancestry: 'fiend', choices: [
-      ['Formato dos chifres', 'Altos'], ['Cor dos chifres', 'Gelo'], ['Pele', 'Ameixa'],
-      ['Olhos', 'Preto'], ['Acabamento', 'Jade'],
+      ['Detalhes', 'Formato dos chifres', 'Altos'], ['Detalhes', 'Cor dos chifres', 'Gelo'], ['Cabeça', 'Pele', 'Ameixa'],
+      ['Cabeça', 'Olhos', 'Preto'], ['Roupa', 'Acabamento', 'Jade'],
     ] },
     { ancestry: 'spark-kindled', choices: [
-      ['Cor dos raios', 'Carmesim'], ['Acabamento', 'Gelo'],
+      ['Detalhes', 'Cor dos raios', 'Carmesim'], ['Roupa', 'Acabamento', 'Gelo'],
     ] },
   ]) {
     await chooseCatalog(page, 'ancestry', ancestry)
     await openMiniature(page)
     await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
     const preview = editor.locator('.look-preview canvas')
-    if (ancestry === 'fiend') await checkHornSamples(editor)
     let last = await raster(preview)
-    for (const [name, title] of choices) {
+    for (const [category, name, title] of choices) {
+      await openCategory(editor, category)
+      if (name === 'Formato dos chifres') await checkHornSamples(editor)
       await editor.getByRole('group', { name, exact: true }).getByTitle(title, { exact: true }).click()
       const current = await raster(preview)
       expect(current).not.toEqual(last)
@@ -413,8 +514,10 @@ test('Infernal colors, horn styles and Raijin lightning persist independently', 
     await saveMiniature(page)
     await openMiniature(page)
     expect(await raster(preview)).toEqual(last)
-    for (const [name, title] of choices)
+    for (const [category, name, title] of choices) {
+      await openCategory(editor, category)
       await expect(editor.getByRole('group', { name, exact: true }).getByTitle(title)).toHaveAttribute('aria-pressed', 'true')
+    }
     await page.keyboard.press('Escape')
   }
 })
@@ -530,6 +633,29 @@ for (const theme of ['light', 'dark'])
       )
       const bars = grid.locator('.gm-marker-health')
       await expect(bars).toHaveCount(14)
+      const contacts = grid.locator('.gm-contact')
+      await expect(contacts).toHaveCount(14)
+      const shadows = await contacts.evaluateAll(els => Object.fromEntries(els.map(el => {
+        const marker = el.nextElementSibling!
+        const shadow = getComputedStyle(el, '::before')
+        const style = getComputedStyle(el)
+        const box = el.getBoundingClientRect()
+        const token = marker.getBoundingClientRect()
+        return [marker.getAttribute('data-token'), {
+          aligned: box.x === token.x && box.y === token.y && box.width === token.width && box.height === token.height,
+          behind: style.zIndex === '-1' && style.pointerEvents === 'none',
+          width: parseFloat(shadow.width), height: parseFloat(shadow.height), opacity: Number(shadow.opacity),
+        }]
+      })))
+      for (const shadow of Object.values(shadows)) {
+        expect(shadow.aligned && shadow.behind).toBe(true)
+        expect(shadow.width).toBeGreaterThan(shadow.height)
+        expect(shadow.opacity).toBeGreaterThanOrEqual(.15)
+        expect(shadow.opacity).toBeLessThanOrEqual(.2)
+      }
+      expect(shadows[3].width).toBeGreaterThan(shadows[10].width)
+      expect(shadows[4].opacity).toBeLessThan(shadows[10].opacity)
+      expect(shadows[8].width).toBeGreaterThan(shadows[9].width)
       const offsets = await bars.evaluateAll((els) =>
         els.map((el) => ({
           id: el.closest('.gm-marker')!.getAttribute('data-token'),
@@ -549,6 +675,7 @@ for (const theme of ['light', 'dark'])
       await grid.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       await grid.screenshot({ path: info.outputPath(theme + '-' + width + '.png') })
+      if (width === 1520) await grid.screenshot({ path: info.outputPath(theme + '-unshaded.png'), style: '.gm-contact { visibility: hidden }' })
       if (width === 390) await page.screenshot({ path: info.outputPath(theme + '-mobile.png') })
     }
   })
@@ -686,11 +813,13 @@ test('pixel art saves the long orc braid, cosmetic armor and independent kobold 
   const pick = async (name: string) => editor.getByTitle(name, { exact: true }).click()
   await chooseCatalog(page, 'ancestry', 'orc')
   await openMiniature(page)
+  await openCategory(editor, 'Cabeça')
   await pick('Raspado')
   const before = await raster(preview)
   await pick('Tranças')
   const braid = await raster(preview)
   expect(braid).not.toEqual(before)
+  await openCategory(editor, 'Roupa')
   await pick('Armadura pesada')
   const armored = await raster(preview)
   expect(armored).not.toEqual(braid)
@@ -698,12 +827,15 @@ test('pixel art saves the long orc braid, cosmetic armor and independent kobold 
   await saveMiniature(page)
   await page.reload()
   await openMiniature(page)
+  await openCategory(editor, 'Roupa')
   await expect(editor.getByTitle('Armadura pesada', { exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await openCategory(editor, 'Cabeça')
   await expect(editor.getByTitle('Tranças', { exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await raster(preview)).toEqual(armored)
   await page.keyboard.press('Escape')
   await chooseCatalog(page, 'ancestry', 'kobold')
   await openMiniature(page)
+  await openCategory(editor, 'Detalhes')
   const tail = editor.getByRole('group', { name: 'Cor da cauda' })
   await tail.getByTitle('Seguir escamas').click()
   const same = await raster(preview)
@@ -817,11 +949,14 @@ for (const ancestry of reviewAncestry?.split(',') ?? [])
         const hair = editor.getByRole('group', { name: 'Cabelo', exact: true })
         for (const button of await hair.getByRole('button').all()) {
           await button.click()
+          await openCategory(editor, 'Detalhes')
           await checkHornSamples(editor)
+          await openCategory(editor, 'Cabeça')
         }
         await editor.getByRole('button', { name: 'Restaurar padrão' }).click()
       }
       const poses = new Set<string>()
+      await openCategory(editor, 'Roupa')
       for (const label of ['Armadura leve', 'Armadura média', 'Armadura pesada']) {
         await outfit.getByTitle(label, { exact: true }).click()
         poses.add(await raster(preview))
@@ -901,25 +1036,28 @@ test('builds the five travelers in the portrait editor and places their saved mi
     await expect(editor).toHaveCount(0)
     await openMiniature(page)
     const groups = [
-      'Pele',
-      ancestry === 'goblin' ? 'Capuz e cabelo' : 'Cabelo',
-      'Cor do cabelo',
-      'Marcas',
-      'Roupa',
-      'Tecido',
-      'Olhos',
-      'Cor dos chifres',
-      'Cor da cauda',
+      ['Cabeça', 'Pele'],
+      ['Cabeça', ancestry === 'goblin' ? 'Capuz e cabelo' : 'Cabelo'],
+      ['Cabeça', 'Cor do cabelo'],
+      ['Cabeça', 'Marcas'],
+      ['Roupa', 'Roupa'],
+      ['Roupa', 'Tecido'],
+      ['Cabeça', 'Olhos'],
+      ['Detalhes', 'Cor dos chifres'],
+      ['Detalhes', 'Cor da cauda'],
     ]
     for (const [index, name] of choices.entries()) {
+      const [category, group] = groups[index]
+      await openCategory(editor, category)
       const button = editor
-        .getByRole('group', { name: groups[index], exact: true })
+        .getByRole('group', { name: group, exact: true })
         .getByTitle(name, { exact: true })
       await button.click()
       await expect(button).toHaveAttribute('aria-pressed', 'true')
     }
     const preview = editor.locator('.look-preview canvas')
     // These five portraits use the original illustrated garment pigments.
+    await openCategory(editor, 'Roupa')
     await editor.getByRole('group', { name: 'Acabamento' }).getByRole('button', { name: 'Original' }).click()
     await preview.screenshot({ path: info.outputPath(ancestry + '.png') })
     const saved = await raster(preview)

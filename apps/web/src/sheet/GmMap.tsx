@@ -2,7 +2,7 @@ import { legacyIdentity } from '@vagabond/domain/appearance'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
-import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent, Ref } from 'react'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
@@ -1116,9 +1116,19 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           const hero = token.heroId === undefined ? undefined : heroesById.get(token.heroId)
           const creature = form ?? (token.enemyId ? enemiesById.get(token.enemyId) : undefined)
           const profile = creature?.profileId
-          const sprite = profile && gmReferenceProfileById.has(profile) ? <Sprite east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
-            ? <Sprite east={east.has(token.id)} portrait={(hero && heroSprites.get(hero.id)) ?? legacyIdentity('')} />
+          const reference = profile ? gmReferenceProfileById.get(profile) : undefined
+          const portrait = hero && heroSprites.get(hero.id)
+          const sprite = reference ? <Sprite east={east.has(token.id)} id={profile} variant={creature?.variant} /> : hero || token.kind === 'hero'
+            ? <Sprite east={east.has(token.id)} portrait={portrait ?? legacyIdentity('')} />
             : null
+          const flying = reference ? reference.moves.some(move => move === 'Fly' || move === 'Glide') : portrait?.ancestry === 'harpy'
+          const wide = reference ? reference.types.includes('Beast') || reference.types.includes('Wyrm') : portrait?.ancestry === 'centaur'
+          const contact = flying ? 'flying' : profile?.startsWith('alligator-crocodile') ? 'long' : wide ? 'wide' : 'standing'
+          const placement = {
+            left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)),
+            top: cells(center.y - (hex ? hexRowStep / 2 : .5)),
+            '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight),
+          } as CSSProperties
           const structure = masonry.pieces.get(token.id)
           const prop = !hex && token.scenery ? gmScenery[token.scenery] : undefined
           const paving = !hex && !encounter.underlay ? token.surface : undefined
@@ -1144,7 +1154,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             footprint && t(`${footprint.count} quadrados ocupados`, `${footprint.count} occupied squares`)].filter(Boolean).join(' · ')
           const healthBar = health && <span className="gm-marker-health" aria-hidden="true" title={health.text}>
             <i style={{ width: `${Math.min(1, health.current / health.max) * 100}%` }} /></span>
-          return <button type="button" key={token.id} className="gm-marker" data-token={token.id}
+          return <Fragment key={token.id}>
+            {sprite && <span className="gm-contact" data-contact={contact} aria-hidden="true" style={placement} />}
+            <button type="button" className="gm-marker" data-token={token.id}
             data-muted-floor={!hex && encounter.underlay && token.surface || undefined}
             data-structure={structure?.type} data-prop={prop && token.scenery} data-paving={paving}
             data-facing={facing} aria-description={description || undefined}
@@ -1165,8 +1177,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             aria-pressed={selectedIds.has(token.id)} aria-haspopup="menu" aria-keyshortcuts="Shift+F10"
             aria-label={accessibleName}
             aria-describedby={helpId} title={label}
-            style={{ '--scene-depth': sceneDepth(point.y, height, token.kind), left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: cells(center.y - (hex ? hexRowStep / 2 : .5)),
-              '--gm-marker-size-x': cells(markerWidth), '--gm-marker-size-y': cells(markerHeight),
+            style={{ ...placement, '--scene-depth': sceneDepth(point.y, height, token.kind),
               ...groundStyle({ surface: paving }),
               backgroundPosition: paving && `${cells(-point.x)} ${cells(-point.y)}`,
             } as CSSProperties}
@@ -1228,6 +1239,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               {conditions && <small className="gm-map-conditions" aria-hidden="true" title={conditions}>{entry?.conditions.length}</small>}
               {!publicMarker && active?.id === token.id && <EyeOff className="gm-hidden-marker" size={13} aria-hidden="true" />}
             </button>
+          </Fragment>
         })}
       </div>
     </div>

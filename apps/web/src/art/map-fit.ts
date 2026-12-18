@@ -1,10 +1,21 @@
 import { headroom, portraitHeight } from './pixels'
 
+// The ground plane is a sibling so even selected markers stack above every
+// shadow. Reuse the canvas fit when a creature's full-size artwork loads.
+function contactStyle(canvas: HTMLCanvasElement) {
+  const shadow = canvas.closest('.gm-marker')?.previousElementSibling
+  if (shadow instanceof HTMLElement && shadow.classList.contains('gm-contact')) return shadow.style
+}
+
 // Ground level in the original registration space, including one contour pixel.
 // Cell size supplies one common pixels-to-CSS ratio. Ink extent never enters it.
 export function fitCharacter(canvas: HTMLCanvasElement) {
   canvas.dataset.grounded = 'true'
   canvas.style.setProperty('--ground-offset', (-100 * (92 + headroom)) / portraitHeight + '%')
+  const contact = contactStyle(canvas)
+  contact?.removeProperty('--contact-x')
+  contact?.removeProperty('--contact-y')
+  contact?.removeProperty('--contact-width')
 }
 
 // The canvas is never warped to the token. These ratios constrain its one
@@ -34,4 +45,13 @@ export function fitMiniature(
   style.setProperty('--label-offset', swimming ? '.5' : '1')
   style.setProperty('--fit-left', 50 + 100 * (east ? -x : x) + '%')
   style.setProperty('--fit-top', (swimming ? 50 + 100 * y : 100 * ground) + '%')
+  const contact = contactStyle(canvas)
+  if (contact) {
+    const aspect = (right - left) / (bottom - top)
+    contact.setProperty('--contact-width', `calc(min(var(--gm-marker-size-x), var(--art-height) * ${aspect}) * ${scale})`)
+    contact.setProperty('--contact-x', style.getPropertyValue('--fit-left'))
+    contact.setProperty('--contact-y', swimming
+      ? `calc(${50 + 100 * y}% - var(--label-space, 0px) / 2 + var(--contact-width) / ${2 * aspect})`
+      : `calc(${100 * ground}% - var(--label-space, 0px))`)
+  }
 }

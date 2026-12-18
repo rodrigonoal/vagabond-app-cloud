@@ -260,6 +260,7 @@ test('frames and keeps a local portrait before adding the hero to the cloud', as
     return canvas.toDataURL('image/png').split(',')[1]
   })
   const editor = page.getByRole('dialog', { name: /^Retrato do personagem$/i })
+  await editor.getByRole('button', { name: 'Imagem', exact: true }).click()
   await editor.getByLabel('Arquivo de retrato').setInputFiles({ name: 'Retrato.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   const zoom = editor.getByRole('slider', { name: /^Zoom/ })
   await zoom.press('End')
@@ -271,6 +272,7 @@ test('frames and keeps a local portrait before adding the hero to the cloud', as
   await page.mouse.move(box.x + box.width / 2 + 25, box.y + box.height / 2 + 35)
   await page.mouse.up()
   await editor.getByRole('button', { name: 'Editar miniatura' }).click()
+  await editor.getByRole('tab', { name: 'Roupa' }).click()
   await editor.getByRole('group', { name: 'Tecido' }).getByTitle('Pinho').click()
   await editor.getByRole('button', { name: 'Imagem', exact: true }).click()
   await expect(zoom).toHaveValue('4')
@@ -291,6 +293,7 @@ test('frames and keeps a local portrait before adding the hero to the cloud', as
   await header.getByRole('button', { name: 'Jogar', exact: true }).click()
   await expect(header.getByRole('button', { name: 'Jogar', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await header.getByRole('button', { name: 'Editar retrato', exact: true }).click()
+  await editor.getByRole('button', { name: 'Imagem', exact: true }).click()
   await expect(zoom).toHaveValue('4')
   await expect(editor.getByRole('button', { name: 'Trocar imagem' })).toBeVisible()
   const replacement = await page.evaluate(() => {

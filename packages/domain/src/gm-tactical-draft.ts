@@ -7,6 +7,7 @@ import { buildGmGeometry, gmEnvironmentPresets, gmLayoutDimensions, judgeGmEnvir
 import type { GmLayoutControls } from './gm-encounter-layout'
 import { addProfileEnemies } from './gm-enemy-factory'
 import { gmRepresentativeHeroes } from './gm-generation-party'
+import { furnishGmDraft } from './gm-furnishing'
 import { gmSeededRandom } from './gm-generation-random'
 import { gmFootprintCells, gmFootprintHasCell, gmFootprintsOverlap } from './gm-grid'
 import { gmMapSemantic } from './gm-map-semantics'
@@ -36,6 +37,7 @@ type Environment = ReturnType<typeof judgeGmEnvironment>
 type BoardSettings = ReturnType<typeof gmLayoutDimensions>
 type Diagnostics = {
   shape: BoardSettings['shape']; formation: string; connected: boolean; floors: number; waterRatio: number
+  fallback?: boolean; reduced?: boolean
   obstacles: number; score: number; eligibleCandidates: number; testedCandidates: number
 }
 type PerformancePhase = 'composition' | 'geometry' | 'positioning' | 'movement'
@@ -76,7 +78,7 @@ function transformScenery(spec: BoardSettings, tokens: GmToken[]) {
     const { width = 1, height = 1 } = token
     const x = spec.reverse ? spec.columns - token.x - width : token.x
     const y = spec.mirrored ? spec.rows - token.y - height : token.y
-    return spec.rotated ? { ...token, x: y, y: x, width: height, height: width } : { ...token, x, y }
+    return spec.rotated ? { ...token, scenery: token.scenery === 'bridge' ? 'footbridge' as const : token.scenery, x: y, y: x, width: height, height: width } : { ...token, x, y }
   })
 }
 
@@ -93,7 +95,7 @@ function totalThreat(enemies: GmEncounter['enemies']) {
 function sourceDraft(source: GmEncounter) {
   // A preparation is a new encounter. Session counters, combat state and imported assets stay with their existing owners.
   return { ...newEncounter(1), columns: source.columns, rows: source.rows, grid: source.grid,
-    gridStyle: source.gridStyle, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays }
+    surface: source.surface, gridStyle: source.gridStyle, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays }
 }
 
 function bits(seed: number, revision: number, layer: number) {
@@ -114,6 +116,7 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
   const random = gmSeededRandom(seed)
   const tokens = [...board.tokens]
   const walls = tokens.filter((token) => ['wall', 'barrier', 'obstacle'].includes(gmMapSemantic(token)))
+  const props = tokens.filter(token => token.scenery && !['bridge','footbridge','deck'].includes(token.scenery))
   const water = tokens.filter((token) => token.terrain === 'water')
   const entries = tokens.filter((token) => token.mapRole === 'opening')
   const length = spec.rotated ? board.rows : board.columns
@@ -166,7 +169,8 @@ function layoutRoster(board: GmEncounter, actors: ReturnType<typeof actorsFor>, 
     for (let y = 0; y <= board.rows - height; y++) {
       for (let x = 0; x <= board.columns - width; x++) {
         const candidate = { ...footprint, x, y }
-        if (walls.some((token) => gmFootprintsOverlap(token, candidate)) ||
+        if (props.some((token) => gmFootprintsOverlap(token, candidate)) ||
+          walls.some((token) => gmFootprintsOverlap(token, candidate)) ||
           pawns.some((token) => gmFootprintsOverlap(token, candidate))) continue
         if (aquatic && !gmFootprintCells(candidate).every((point) => water.some((token) => gmFootprintHasCell(token, point)))) continue
         const center = { x: x + (width - 1) / 2, y: y + (height - 1) / 2 }
@@ -237,7 +241,7 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     return result
   }
   const actual = request.heroes.filter((hero) => !hero.archived && hero.hp !== 0)
-  const source = request.source && (request.useExisting || request.regenerate) ? sourceDraft(request.source) : undefined
+  const source = request.source && (request.useExisting || request.regenerate || request.mode === 'enemies') ? sourceDraft(request.source) : undefined
   const preservePlaced = request.useExisting && source?.tokens.some(({ heroId }) => heroId !== undefined)
   const representative = actual.length === 0 && !preservePlaced
   const heroes = representative ? gmRepresentativeHeroes() : actual
@@ -250,6 +254,7 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   const compositionChanges = request.mode !== 'geometry' && (!regenerate || regenerate === 'composition')
   const remap = request.useExisting && !regenerate
   let base = source ?? newEncounter(1)
+  if (!source && request.mode === 'geometry' && request.source) base.enemies = request.source.enemies
   if (compositionChanges) {
     const kept = base.tokens.filter((token) => !token.enemyId || locked.has(token.id))
     base = { ...base, tokens: kept, enemies: base.enemies.filter((enemy) => kept.some((token) => token.enemyId === enemy.id)) }
@@ -294,16 +299,17 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       ? base.tokens.filter((token) => token.mapRole !== 'start' || locked.has(token.id)) : base.tokens }
   }
 
-  const actors = request.mode === 'full' ? actorsFor(base, heroes) : []
+  const roster = actorsFor(request.mode === 'full' ? base : { ...base, heroIds: heroes.map(hero => hero.id) }, heroes)
+  const actors = request.mode === 'full' ? roster : []
   if (!wet && actors.some(({ aquatic }) => aquatic)) return { status: 'needs-water' } as const
   const speeds = heroes.map((hero) => gmParticipantMovement(undefined, hero).effective ?? 0).filter((speed) => speed > 0)
   const length = (speeds.length ? median(speeds) : median(gmRepresentativeHeroes().map((hero) => gmParticipantMovement(undefined, hero).effective ?? 0)))
     * movementLengths[request.size] / feetPerSquare
-  const footprint = Math.max(1, ...actors.map(({ footprint: body }) => Math.max(body?.height ?? 1, body?.width ?? 1)))
-  const bodies = actors.reduce((n, { footprint: body }) => n + (body?.footprint?.count ?? (body?.width ?? 1) * (body?.height ?? 1)), 0)
-  const dimensionFloor = Math.max(footprint + 3, Math.sqrt(bodies * 2.6))
+  const footprint = Math.max(1, ...roster.map(({ footprint: body }) => Math.max(body?.height ?? 1, body?.width ?? 1)))
+  const bodies = roster.reduce((n, { footprint: body }) => n + (body?.footprint?.count ?? (body?.width ?? 1) * (body?.height ?? 1)), 0)
+  const dimensionFloor = Math.max(footprint + 3, 2 * footprint + 3, Math.sqrt(bodies * 2.6))
   const formation = formFor(request)
-  const candidates: { board: GmEncounter; shape: BoardSettings['shape']; environment: Environment; score: number }[] = []
+  const candidates: { board: GmEncounter; rotated: boolean; shape: BoardSettings['shape']; environment: Environment; score: number }[] = []
   const observed = new Set<string>()
   // A geometric incumbent guides the next small mutations. The movement judge ranks
   // a fixed shortlist, which bounds work and makes the winner independent of runtime load.
@@ -342,7 +348,8 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       return kept
     })
     if (geometry.length > gmLimits.tokens - actors.length) continue
-    const board = { ...base, columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
+    const board = { ...base, surface: source ? source.surface : gmEnvironmentPresets[request.layout.environment].dressing.ground,
+      columns: spec.rotated ? spec.rows : spec.columns, rows: spec.rotated ? spec.columns : spec.rows, tokens: geometry }
     const separation = request.distance === 'close' ? Math.max(2, spec.columns * .25) : request.distance === 'distant'
       ? Math.max(2, spec.columns * .62) : Math.max(2, Math.min(spec.columns * .52, length / movementLengths[request.size] * 1.24))
     const tiles = tileAt(board)
@@ -365,7 +372,7 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     const key = JSON.stringify([board.columns, board.rows, placement.board.tokens])
     if (observed.has(key)) continue
     observed.add(key)
-    candidates.push({ board: placement.board, shape: spec.shape, environment, score })
+    candidates.push({ board: placement.board, rotated: spec.rotated, shape: spec.shape, environment, score })
   }
   if (!candidates.length) return { status: 'no-layout' } as const
   candidates.sort((a, b) => b.score - a.score)
@@ -383,8 +390,10 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       best = { ...candidate, metrics, accepted, score }
     }
   }
-  const { board, metrics, accepted, environment, shape, score } = best!
-  const diagnostics: Diagnostics = { shape, formation, score, testedCandidates: tested,
+  const { board: reserved, metrics, accepted, environment, shape, score, rotated } = best!
+  const { board, reduced } = source ? { board: reserved, reduced: false } :
+    furnishGmDraft(reserved, request.layout, rotated, bits(request.seed, 0, 8))
+  const diagnostics: Diagnostics = { shape, reduced, formation, score, testedCandidates: tested,
     eligibleCandidates: candidates.length, connected: environment.connected, floors: environment.floors,
     waterRatio: environment.waterRatio, obstacles: environment.obstacles }
   return { status: accepted ? 'ready' : 'review', board, representative: representative && request.mode === 'full',

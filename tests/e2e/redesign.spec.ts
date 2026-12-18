@@ -52,7 +52,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		await attribute.scrollIntoViewIfNeeded();
 		await expect(attribute).toBeInViewport({ ratio: 1 });
 	}
-	await expect(page.locator('.character-heading .hero-portrait')).toHaveText('H');
+	await expect(page.locator('.character-portrait-display canvas')).toBeVisible();
 	await expect(
 		page.locator('.character-heading img, input[type="file"]'),
 	).toHaveCount(0);
@@ -141,7 +141,7 @@ test('ficha marcial passa de Criar a Editar, preserva JSON e sinaliza perícias 
 		'ambusher',
 	);
 	await page.reload();
-	await expect(page.locator('.character-heading .hero-portrait')).toHaveText('H');
+	await expect(page.locator('.character-portrait-display canvas')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Hazel', exact: true })).toBeVisible();
 	expect(JSON.parse(await exportSheet(page))).toEqual(enteredPlay);
 	await page.getByRole('button', { name: 'Jogar', exact: true }).click();

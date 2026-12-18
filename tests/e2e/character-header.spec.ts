@@ -103,7 +103,7 @@ for (const profile of profiles) {
       await expect(header.locator('.hero-portrait img')).toHaveCount(profile.portrait ? 1 : 0)
       await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
-      const permanent = ['.hero-portrait', '#hero-title', '.character-identity-icons', '.character-identity-line',
+      const permanent = ['.character-portrait-display', '#hero-title', '.character-identity-icons', '.character-identity-line',
         '.character-edition', '.character-xp', '.sheet-mode', '.sheet-files-trigger']
       const layout = () => header.evaluate((element, selectors) => {
         const rect = (node: Element) => {

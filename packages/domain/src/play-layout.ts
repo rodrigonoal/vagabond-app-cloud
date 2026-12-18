@@ -1,11 +1,11 @@
 export const desktopPlayColumns = {
   compact: [
-    ['resources', 'attacks', 'conditions', 'creatures', 'inventory'],
-    ['speeds', 'saves', 'skills', 'hex', 'wild-shape', 'focus', 'spells', 'formulas', 'attributes', 'virtuoso', 'hunter-mark', 'traits'],
+    ['resources', 'attacks', 'creatures', 'inventory'],
+    ['speeds', 'saves', 'skills', 'hex', 'wild-shape', 'focus', 'spells', 'formulas', 'attributes', 'conditions', 'virtuoso', 'hunter-mark', 'traits'],
   ],
   wide: [
-    ['resources', 'attacks', 'conditions', 'creatures', 'inventory'],
-    ['speeds', 'saves', 'skills', 'attributes'],
+    ['resources', 'attacks', 'creatures', 'inventory'],
+    ['speeds', 'saves', 'skills', 'attributes', 'conditions'],
     ['hex', 'wild-shape', 'focus', 'spells', 'formulas', 'virtuoso', 'hunter-mark', 'traits'],
   ],
 } as const

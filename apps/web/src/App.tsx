@@ -586,11 +586,11 @@ function SaveCards({ saves, showModifiers = true, failReflex }: {
 
 const playColumns = {
   solo: [
-    ['conditions', 'attacks', 'skills', 'inventory'],
-    ['saves', 'traits', 'spells', 'attributes', 'formulas'],
+    ['attacks', 'skills', 'inventory'],
+    ['saves', 'traits', 'spells', 'attributes', 'conditions', 'formulas'],
   ],
   mobile: [
-    ['resources', 'attacks', 'spells', 'traits', 'formulas', 'saves', 'skills', 'creatures', 'inventory', 'attributes'],
+    ['resources', 'attacks', 'spells', 'traits', 'formulas', 'saves', 'skills', 'creatures', 'inventory', 'attributes', 'conditions'],
   ],
 } as const
 
@@ -636,7 +636,6 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
   const layout = stacked ? 'solo' : desktop ? desktopSize : 'mobile'
   const sectionLinks: [string, string][] = [
     [playTitleIds.resources, t('Recursos', 'Resources')],
-    [playTitleIds.conditions, t('Estados', 'Conditions')],
     [playTitleIds.attacks, t('Ataques', 'Attacks')],
   ]
   if (hasMagic) sectionLinks.push([playTitleIds.spells, t('Feitiços', 'Spells')])
@@ -650,6 +649,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
     [playTitleIds.skills, t('Perícias', 'Skills')],
     [playTitleIds.inventory, t('Inventário', 'Inventory')],
     [playTitleIds.attributes, t('Atributos', 'Attributes')],
+    [playTitleIds.conditions, t('Estados', 'Conditions')],
   )
   const props = { state, sheet, change }
   const shape = stacked ? undefined : activeDruidForm(sheet, state.tracking)
@@ -671,7 +671,7 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
     change?.({ tracking: { ...state.tracking, playLayout: Object.keys(playLayout).length ? playLayout : undefined } })
   }
   const baseSections = {
-    resources: desktop ? resources : <div className="play-resource-stack">{resources}{conditions}</div>,
+    resources,
     conditions,
     speeds: <Resources sheet={sheet} tracking={state.tracking} play shape={shape} part="speeds" />,
     saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play shape={shape}
@@ -1186,7 +1186,7 @@ export default function App() {
           </Button>}
           portrait={<div className="character-portrait-display">
             {hasPortrait ? <HeroPortrait hero={portraitHero} source={localSource} /> :
-              <span className="hero-portrait" aria-hidden="true"><Sprite portrait={sheet.sprite} /></span>}
+              <Sprite portrait={sheet.sprite} />}
             <HelperText text={portraitLabel}>
               <button type="button" className="character-portrait-button" aria-label={portraitLabel} aria-haspopup="dialog"
                 onClick={() => setPortraitEditorId(portraitHero.id)}>
