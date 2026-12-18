@@ -42,7 +42,6 @@ import type { CreatureProfile } from '@vagabond/rulebook/creature-profiles'
 import type { Decisions, Issue } from '@vagabond/domain/choices'
 import { BackupSizeError, canBackUpCharacter } from '@vagabond/domain/backup'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
-import { downloadSheet } from './export/sheet'
 import type { SheetFormat } from './export/sheet'
 import { ExportActions } from './sheet/ExportActions'
 import { ClickOnlyHelp, HelperText } from './sheet/HelperText'
@@ -54,12 +53,10 @@ import { Abilities, Attributes, englishIssue, Identity, Training } from './sheet
 import type { SheetProps } from './sheet/PeopleSheet'
 import { Alchemy, Magic } from './sheet/MagicSheet'
 import { castingEquipmentWarning, Combat, Gear } from './sheet/GearSheet'
-import { PlayerGuide } from './sheet/PlayerGuide'
 import { CardDrawer } from './sheet/CardDrawer'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { PlayGuideTopics } from './sheet/PlayGuideTopics'
 import { PlayCapabilityNotes } from './sheet/PlayCapabilityNotes'
-import { RulesReference } from './sheet/RulesReference'
 import { catalogForPage, gmLibraryHref, gmLibraryRoute, referenceLabels, referencePages } from './sheet/reference-routes'
 import { CharacterHeader } from './sheet/CharacterHeader'
 import { EditorSummary } from './sheet/EditorSummary'
@@ -90,7 +87,6 @@ import { ManualInventory } from './sheet/ManualInventory'
 import { feetPerSquare, formatDistance, formatSquares, formatTravelDistance } from '@vagabond/domain/distance'
 import { characterRecord, initialDraft, loadDraft, writeDraft } from './sheet/draft'
 import { removeCloudHeroDraft, storeCloudHeroDraft } from './cloud/hero-draft'
-import { About } from './sheet/About'
 import { sheetHandMagic } from '@vagabond/domain/weapon-magic'
 import { FormChange } from './art/FormChange'
 import { SheetSprite } from './art/SheetSprite'
@@ -109,6 +105,9 @@ const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
 const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
+const PlayerGuide = lazy(() => import('./sheet/PlayerGuide').then(({ PlayerGuide }) => ({ default: PlayerGuide })))
+const RulesReference = lazy(() => import('./sheet/RulesReference').then(({ RulesReference }) => ({ default: RulesReference })))
+const About = lazy(() => import('./sheet/About').then(({ About }) => ({ default: About })))
 
 function currentPage() {
   const hash = routeName()
@@ -1198,9 +1197,9 @@ export default function App() {
     </Suspense>}
     {(guide || guideVisited) && (gm ? <Suspense fallback={null}>
       <GmGuide hidden={!guide} entry={legacyGmGuide ? requestedLibrary?.entry : undefined} />
-    </Suspense> : <PlayerGuide hidden={!guide} />)}
-    {reference && <RulesReference catalog={reference} gender={state.gender} />}
-    {about && <About title={aboutTitle} />}
+    </Suspense> : <Suspense fallback={null}><PlayerGuide hidden={!guide} /></Suspense>)}
+    {reference && <Suspense fallback={null}><RulesReference catalog={reference} gender={state.gender} /></Suspense>}
+    {about && <Suspense fallback={null}><About title={aboutTitle} /></Suspense>}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
         account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}
@@ -1396,7 +1395,10 @@ export default function App() {
         <ImportBackup replace={state !== initialDraft || preserveDraft} onImport={importCharacter} />
         <ExportActions ready={sheet.ready} backupReady={backupReady} onExport={async (format) => {
           setDownloadError(undefined)
-          try { await downloadSheet(state, english, format) }
+          try {
+            const { downloadSheet } = await import('./export/sheet')
+            await downloadSheet(state, english, format)
+          }
           catch (error) { setDownloadError(error instanceof BackupSizeError ? 'size' : format) }
           finally { setFilesOpen(false) }
         }} />

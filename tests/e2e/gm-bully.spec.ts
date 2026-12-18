@@ -3,6 +3,20 @@ import { gmStorageKey, gmBackup } from '@vagabond/domain/gm-table'
 import { bullyTable } from '../fixtures/gm-bully'
 import { selectChoice } from './selection'
 
+test('the grappling hand stays planted while the free wrist punches or casts', async ({ page }) => {
+  await page.goto('/mesa-local/gm')
+  const frames = await page.evaluate(async () => {
+    const module = '/src/marionette/player.ts'
+    const { playerRig } = await import(module) as typeof import('../../apps/web/src/marionette/player')
+    const actor = playerRig({ ancestry: 'human' }, false, 'grapple')
+    return [actor.rest.sockets, actor.frame('Punch', .52, 'left').rig.sockets, actor.frame('Cast', .52, 'left').rig.sockets]
+  })
+  const [rest, punch, cast] = frames
+  expect(punch).toEqual(cast)
+  expect(punch.primary).toEqual(rest.primary)
+  expect(punch.secondary[1]).toBeLessThan(rest.secondary[1] - 5)
+})
+
 test('Bully keeps the two actors selectable and in sync in both views', async ({ page, context }, info) => {
   test.setTimeout(65000)
   page.setDefaultTimeout(15000)
@@ -30,6 +44,7 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   await expect(marker(2)).not.toHaveAttribute('data-held-by')
   for (const view of [page, publicPage]) {
     await expect(marker(2, view)).toHaveAttribute('data-grappled-by','1')
+    await expect(marker(1, view).locator('canvas.pixel-sprite')).toHaveAttribute('data-marionette', 'grapple')
     await expect(marker(2, view)).toHaveCSS('transform', /matrix/)
     await expect(marker(1, view)).toHaveAttribute('title', /Agarrando /)
     await expect(marker(2, view)).toHaveAttribute('title', /Agarrado por /)
@@ -43,6 +58,7 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
     const held = marker(2, view), carrier = marker(1, view)
     await expect(held).toHaveAttribute('data-held-by', '1')
     await expect(carrier).toHaveAttribute('data-carry', 'front')
+    await expect(carrier.locator('canvas.pixel-sprite')).toHaveAttribute('data-marionette', 'front')
     await expect(held.locator('.pixel-sprite')).toHaveCount(1)
     await expect.poll(() => held.evaluate(el => (el as HTMLElement).style.getPropertyValue('--hold-left'))).not.toBe('')
     await expect(held).toHaveAttribute('data-x', '4')
@@ -71,7 +87,11 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   await expect(marker(2)).toHaveAttribute('data-held-by', '1')
   for (const view of [page, publicPage]) {
     await expect(marker(1,view)).toHaveAttribute('data-gesture','bully')
-    await expect(marker(2,view)).toHaveCSS('transform', /matrix/)
+    await expect(marker(1,view)).toHaveAttribute('data-motion','Great axe')
+    await expect.poll(() => marker(2,view).evaluate(element => {
+      const matrix = new DOMMatrix(getComputedStyle(element).transform === 'none' ? undefined : getComputedStyle(element).transform)
+      return !matrix.isIdentity && Math.abs(matrix.b) > .01
+    })).toBe(true)
     await expect(view.locator('body')).toHaveAttribute('data-events', /3\/blunt\/damage/)
     await expect(view.locator('body')).toHaveAttribute('data-events', /2\/blunt\/damage/)
   }
@@ -97,5 +117,6 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   for (const view of [page, publicPage]) {
     await expect(marker(2, view)).not.toHaveAttribute('data-held-by')
     await expect(marker(1, view)).not.toHaveAttribute('data-carry')
+    await expect(marker(1, view).locator('canvas.pixel-sprite')).toHaveAttribute('data-marionette', 'player')
   }
 })

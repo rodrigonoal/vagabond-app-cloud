@@ -1,26 +1,67 @@
 import { expect, test } from 'vitest'
-import { clips, type Motion } from '../apps/web/src/marionette/motion'
-import { bind, human, joints, pose, sub, type Joint } from '../apps/web/src/marionette/rig'
+import { clips, type Actor, type Motion } from '../apps/web/src/marionette/motion'
+import { bind, human, joints, pose, skeletons, sub, type Joint } from '../apps/web/src/marionette/rig'
 
 const original = bind(human)
-for (const motion of Object.keys(clips) as Motion[]) {
-  test(`Marionette: ${motion} respects rigid bones, grounded contacts and grip constraints`, () => {
+const actors = Object.keys(skeletons) as Actor[]
+for (const actor of actors) for (const motion of Object.keys(clips) as Motion[]) {
+  test(`${actor}: ${motion} respects rigid bones, grounded contacts and grip constraints`, () => {
+    const skeleton = skeletons[actor]
+    const idle = bind(skeleton)
     const clip = clips[motion]
     for (let frame = 0; frame <= 40; frame++) {
       const time = frame / 40
-      const { world, sockets } = pose(human, motion, clip.gear, time, 'smooth')
+      const { world, sockets } = pose(skeleton, motion, clip.gear, time, 'smooth', false, actor)
       for (const name of joints) {
-        const { parent, local } = human[name]
+        const { parent, local } = skeleton[name]
         if (!parent || name === 'torso') continue
         const length = Math.hypot(...sub(world[name].position, world[parent as Joint].position))
         expect(length).toBeCloseTo(Math.hypot(...local))
       }
       if (motion !== 'Walk') for (const foot of ['foot', 'offFoot'] as const)
-        expect(world[foot].position).toEqual(original[foot].position)
+        expect(world[foot].position).toEqual(idle[foot].position)
       if (sockets.support) expect(Math.hypot(...sub(sockets.support, sockets.secondary))).toBeLessThan(.001)
     }
   })
 }
+
+test('Marionette: axe pivots around the lower arm at its idle position', () => {
+  for (let frame = 0; frame <= 40; frame++) {
+    const { world } = pose(human, 'Great axe', 'axe', frame / 40, 'snapped')
+    for (const name of ['offElbow', 'offHand'] as const) {
+      const idle = sub(original[name].position, original.offShoulder.position)
+      const current = sub(world[name].position, world.offShoulder.position)
+      expect(Math.hypot(...sub(current, idle))).toBeLessThanOrEqual(2)
+    }
+  }
+})
+
+for (const actor of actors) {
+  test(`${actor} axe rests on the unarmed lower hand before and after the swing`, () => {
+    const skeleton = skeletons[actor]
+    const idle = bind(skeleton)
+    for (const time of [0, .24, .8, 1]) {
+      const { world, sockets } = pose(skeleton, 'Great axe', 'axe', time, 'snapped', false, actor)
+      expect(world.offHand).toEqual(idle.offHand)
+      expect(world.offElbow.position).toEqual(idle.offElbow.position)
+      if (actor === 'orc') expect(Math.hypot(...sub(world.hand.position, idle.hand.position))).toBeLessThan(3)
+      const [span, rise] = sub(sockets.secondary, sockets.primary)
+      expect(Math.abs(rise)).toBeLessThan(span / 4)
+    }
+  })
+}
+
+test('Cast reaches exactly like Punch but signals a spell', () => {
+  expect(clips.Cast.duration).toBe(clips.Punch.duration)
+  expect(clips.Cast.events).toEqual([[.52, 'cast']])
+  expect(clips.Punch.events).toEqual([[.52, 'contact']])
+  for (const actor of actors) {
+    for (const time of [0, .14, .28, .4, .52, .64, .8, 1]) {
+      const cast = pose(skeletons[actor], 'Cast', 'empty', time, 'smooth', false, actor)
+      expect(cast).toEqual(pose(skeletons[actor], 'Punch', 'empty', time, 'smooth', false, actor))
+    }
+  }
+})
 
 test('Marionette: stride covers 16 pixels per cycle and the planted foot cancels travel', () => {
   for (let frame = 0; frame < 20; frame++) {

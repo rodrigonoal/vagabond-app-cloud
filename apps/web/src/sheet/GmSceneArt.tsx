@@ -123,11 +123,14 @@ export function useSceneArt(
           ),
         )
       : 0
+    const highlights = (selected?: number) => focus.map(cell => ({
+      ...cell, selected: cell.id === selected || !!moving?.has(cell.id),
+    }))
     function piece(
       token: Piece,
       point: GmPoint,
       sprite: boolean,
-      selected?: Piece,
+      highlighted: ReturnType<typeof highlights>,
       emission?: ReadonlyMap<number, Emission>,
       panels?: ReadonlyMap<string, string>,
     ) {
@@ -138,14 +141,12 @@ export function useSceneArt(
       const variant = variants.get(id)
       const lift = ground?.base(point, token) ?? 0
       const art = prop?.layer === 'floor' ? undefined : (variant ?? prop)
-      const attention = (cell: typeof focus[number]) => cell.id === selected?.id || !!moving?.has(cell.id)
-      const foreground = art && focus.filter(cell =>
+      const foreground = art && highlighted.filter(cell =>
         Math.abs(position.x + width / 2 + (variant?.offset ?? 0) - cell.x - .5) < art.width / 2 + .24 &&
         coversFigure({ ...position, x: point.x + (variant?.offset ?? 0), y: point.y - lift },
           { width: art.width, height: art.height / pitch }, cell))
-      const faded = foreground?.length ? foreground.some(attention) ? .35 : .52 : undefined
-      const sectionFocus = structure || (prop && (width > 1 || height > 1))
-        ? focus.map(cell => ({...cell, selected: attention(cell)})) : focus
+      const faded = foreground?.length ? foreground.some(cell => cell.selected) ? .35 : .52 : undefined
+      const sectionFocus = structure || (prop && (width > 1 || height > 1)) ? highlighted : focus
       const pose = poses.get(id)
       const anchor = sprite && !hex ? figureAnchor(token, pose, mountedHeight(profileOf(token))) : undefined
       // Retain a visible silhouette for a small neighbour behind an overhanging
@@ -214,6 +215,15 @@ export function useSceneArt(
       for (const t of furniture)
         if (variants.get(t.id)?.clutter)
           panes.push({ id: t.id, x: t.x + (t.width ?? 1) * 0.65, y: t.y + (t.height ?? 1) - 0.35, fixture: 'lantern' })
-    return { actors, clearance, gutter, piece, floor, contacts, panes, bodies }
+    function prepare(emission: ReadonlyMap<number, Emission>, panels: ReadonlyMap<string, string>, selected?: number) {
+      const highlighted = highlights(selected)
+      const scenery = new Map<number, ReturnType<typeof piece>>()
+      for (const token of positioned) {
+        if (token.kind === 'object') scenery.set(token.id, piece(token, token, false, highlighted, emission, panels))
+      }
+      return (token: Piece, point: GmPoint, sprite: boolean) =>
+        (!sprite && scenery.get(token.id)) || piece(token, point, sprite, highlighted, emission, panels)
+    }
+    return { actors, clearance, gutter, prepare, floor, contacts, panes, bodies }
   }, [tokens, hex, diorama, surface, moving, profiles, columns, ground, stoneWalls])
 }

@@ -8,8 +8,7 @@ export const GmLightFalloff = memo(function GmLightFalloff(film: LitScene) {
   const painted = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null)
   // One reversible change (lamp on/off or previous scene). At the largest
   // supported grid with margins the two RGBA buffers total under 2.4 MiB.
-  const platesById = useRef<PlateCache>(new Map())
-  const rasters = useRef(new Map<string, ImageData>())
+  const rasters = useRef(new Map<string, { image: ImageData; plates: PlateCache }>())
   const { columns, rows, extended } = film
   const w = columns * density,
     h = rows * density
@@ -18,17 +17,17 @@ export const GmLightFalloff = memo(function GmLightFalloff(film: LitScene) {
     if (!ctx) return
     const key = (extended ? 'extended:' : 'local:') + floorLightKey(film)
     if (painted.current?.canvas === ctx.canvas && painted.current.key === key) return
-    platesById.current.clear()
     const cache = rasters.current
-    let image = cache.get(key)
-    if (image) cache.delete(key)
+    let entry = cache.get(key)
+    if (entry) cache.delete(key)
     else {
-      image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height)
+      const image = ctx.createImageData(ctx.canvas.width, ctx.canvas.height)
       paintLightFilm(film, image.data, extended ? marginX : 0, extended ? marginY : 0)
+      entry = { image, plates: new Map() }
       if (cache.size === 2) cache.delete(cache.keys().next().value!)
     }
-    cache.set(key, image)
-    ctx.putImageData(image, 0, 0)
+    cache.set(key, entry)
+    ctx.putImageData(entry.image, 0, 0)
     painted.current = { canvas: ctx.canvas, key }
   }, [film, w, h, extended])
   // Animate both the receivers and the source. Only moving lamps affect the floor.
@@ -36,8 +35,9 @@ export const GmLightFalloff = memo(function GmLightFalloff(film: LitScene) {
   useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
     const grid = ctx?.canvas.closest('.gm-grid')
-    const endpoint = painted.current && rasters.current.get(painted.current.key)
-    if (!ctx || !grid || !endpoint) return
+    const entry = painted.current && rasters.current.get(painted.current.key)
+    if (!ctx || !grid || !entry) return
+    const { image: endpoint, plates: platesById } = entry
     type Trip = {
       id: number
       samples: ReturnType<typeof import('./gm-travel').travelFrames>['samples']
@@ -46,13 +46,13 @@ export const GmLightFalloff = memo(function GmLightFalloff(film: LitScene) {
     const moving = new Map<number, Trip>()
     let frame = 0,
       last = -Infinity
-    let plates = plateFilm(grid, film, platesById.current)
+    let plates = plateFilm(grid, film, platesById)
     let layout = 0
     const refresh = (event: Event) => {
       if (layout || (event.type === 'load' && !(event.target instanceof HTMLImageElement))) return
       layout = requestAnimationFrame(() => {
         layout = 0
-        if (!moving.size) plates = plateFilm(grid, film, platesById.current)
+        if (!moving.size) plates = plateFilm(grid, film, platesById)
       })
     }
     grid.addEventListener('load', refresh, true)

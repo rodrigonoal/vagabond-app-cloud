@@ -39,5 +39,15 @@ fieldset select{min-width:150px}
 .coords label{font-size:12px;gap:3px}
 .coords input{width:100%;cursor:text}
 [role=alert]{color:#ffafa5}
+.review header{position:sticky;top:0;z-index:2;background:var(--ink);margin:0}
+.review header strong{margin-left:auto}
+.review h2{font-size:16px;margin:14px 0 6px}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.strip button{padding:0 0 6px;justify-content:center;align-content:start;gap:5px;overflow:hidden}
+.strip canvas{width:100%;height:auto;image-rendering:pixelated;background:#c6cfcb}
+.strip strong{display:flex;align-items:center;gap:4px;font-size:12px}
+.strip button:has(strong){border-color:var(--accent)}
+@media(max-width:850px){.strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.review header{padding:8px 0}.review h1{font-size:19px}}
 @media(max-width:1000px){.workspace{grid-template-columns:1fr}aside{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}figure{min-height:320px}}
 @media(max-width:640px){main{padding:0 10px 12px}.views{grid-template-columns:1fr}figure{min-height:224px}figcaption{top:5px;left:8px}nav{gap:5px}button{padding:4px 7px}header{margin-bottom:6px}output{width:116px}}

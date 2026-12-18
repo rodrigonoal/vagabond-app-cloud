@@ -79,12 +79,14 @@ test('committed traversal follows the same route in both windows and respects re
   for (const p of [page, pub]) {
     await expect(p.locator(selector)).toHaveAttribute('data-x', '9')
     await expect.poll(() => count(p)).toHaveLength(1)
+    await expect(p.locator(selector + ' canvas[data-marionette]')).toHaveAttribute('data-motion', 'Walk')
     const [[ms, keys]] = await count(p)
     expect(ms).toBeGreaterThan(650 * tempo)
     expect(keys).toBe(8)
   }
   expect(await count(pub)).toEqual(await count(page))
   await page.waitForTimeout(1250 * tempo)
+  for (const view of [page, pub]) await expect(view.locator(selector + ' canvas[data-marionette]')).not.toHaveAttribute('data-motion')
   await marker.press('ArrowDown')
   for (const p of [page, pub]) await expect.poll(() => count(p)).toHaveLength(2)
   await page.waitForTimeout(200)

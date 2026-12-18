@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowDown, ArrowUp, Download, FlipHorizontal2, Pause, Play, RotateCcw, Undo2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, FlipHorizontal2, GalleryHorizontalEnd, Pause, Play, RotateCcw, Undo2, Upload } from 'lucide-react'
 import { catalog, normalizeAppearance, palette } from '@vagabond/domain/appearance'
 import type { Gesture } from '@vagabond/domain/gm-combat-effect'
 import { registerGesture } from '../art/gesture'
@@ -11,13 +11,14 @@ import { pixels, portraitHeight } from '../art/pixels'
 import { impactPose } from '../sheet/gm-impact-pose'
 import { performGesture } from '../sheet/gm-gesture'
 import { clips, type Loadout, type Motion, type Point, type Sampling } from './motion'
-import { bind, grips, human, joints, pose, rotate, sub, type Joint } from './rig'
-import { height, initial, inset, layers, loadSkin, portrait, render, top, width, type Layer, type Project } from './skin'
+import { bind, grips, human, joints, rotate, sub, type Joint } from './rig'
+import { height, initial, inset, layers, loadSkin, pilotGender, pilots, portrait, projectPose, render, top, width, type Gender, type Layer, type Project } from './skin'
 import './workshop.css'
+import { Review } from './review'
 
 const actions: Partial<Record<Motion, Gesture>> = { Slash: 'swing', Thrust: 'swing', 'Great axe': 'two', Punch: 'fist',
   Block: 'bash', Bow: 'bow', Crossbow: 'bolt', Firearm: 'bullet', Cast: 'cast', Throw: 'throw' }
-const looks = catalog({ ancestry: 'human', gender: 'masculine' }).options
+const looksFor = ({ actor, gender }: Project) => catalog({ ancestry: actor, gender }).options
 const images = new Map<string, HTMLImageElement>()
 async function decodeImage(source: string) {
   if (images.has(source)) return
@@ -32,8 +33,12 @@ const validPoint = (point: Point) => Array.isArray(point) && point.length === 2 
 async function readProject(file: File) {
   if (file.size > 20000000) throw Error('Project too large.')
   const project: Project = JSON.parse(await file.text())
+  if (project.actor === undefined) project.actor = 'human'
   if (project.version !== 1 || !Array.isArray(project.order) || project.order.length !== layers.length ||
-    !layers.every(name => project.order.includes(name))) throw Error('Invalid Human project.')
+    !layers.every(name => project.order.includes(name)) || !Object.hasOwn(pilots, project.actor))
+    throw Error('Invalid workshop project.')
+  if (project.gender === undefined) project.gender = pilotGender(project.actor)
+  if (project.gender !== 'masculine' && project.gender !== 'feminine') throw Error('Invalid gender.')
   for (const name of joints) {
     const bone = project.skeleton[name]
     if (bone.parent !== human[name].parent || !validPoint(bone.local) || !Number.isFinite(bone.rotation)) throw Error('Invalid bone: ' + name)
@@ -43,37 +48,56 @@ async function readProject(file: File) {
     if (!validPoint(part.pivot) || !Number.isFinite(part.rotation) || typeof part.hidden !== 'boolean') throw Error('Invalid part: ' + name)
     for (const source of [part.png, ...Object.values(part.keys)]) if (source) await decodeImage(source)
   }
-  project.appearance = normalizeAppearance(portrait(project.appearance, 'empty'))
+  if (!looksFor(project).outfit.includes(project.appearance.outfit)) throw Error('Unsupported outfit for this body.')
+  project.appearance = normalizeAppearance(portrait(project.appearance, 'empty', project.actor, project.gender))
   return project
 }
 function download(project: Project) {
   const link = document.createElement('a')
-  link.download = 'marionette-human.json'
+  link.download = `marionette-${project.actor}.json`
   link.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }))
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
 function Workshop() {
-  const [project, setProject] = useState(initial)
+  const [review, showReview] = useState(() => new URLSearchParams(location.search).has('review'))
+  const [project, setProject] = useState(() => initial())
+  const projects = useRef<Project[]>([])
+  const looks = looksFor(project)
   const [history, setHistory] = useState<Project[]>([])
   const [motion, setMotion] = useState<Motion>('Slash')
   const [gear, setGear] = useState<Loadout>('guard')
   const [mode, setMode] = useState<Sampling>('snapped')
   const [playing, play] = useState(false), [speed, setSpeed] = useState(1)
-  const [setup, setSetup] = useState(false), [bones, showBones] = useState(true), [sockets, showSockets] = useState(false)
+  const [setup, setSetup] = useState(false), [bones, showBones] = useState(false), [sockets, showSockets] = useState(false)
   const [east, face] = useState(false), [zoom, scale] = useState(3)
   const [joint, selectJoint] = useState<Joint>('shoulder'), [layer, selectLayer] = useState<Layer>('hand')
   const [error, setError] = useState('')
-  const progress = useRef(.52), stage = useRef<HTMLCanvasElement>(null), reference = useRef<HTMLDivElement>(null)
+  const progress = useRef(0), stage = useRef<HTMLCanvasElement>(null), reference = useRef<HTMLDivElement>(null)
   const scrub = useRef<HTMLInputElement>(null), clock = useRef<HTMLOutputElement>(null)
   const redraw = useRef(() => {})
   const drag = useRef<{ name: Joint; start: Point; base: Project } | null>(null)
   const clip = clips[motion], slot = project.slots[layer], bone = project.skeleton[joint]
+  function remember() {
+    projects.current = [project, ...projects.current.filter(saved => saved.actor !== project.actor || saved.gender !== project.gender ||
+      saved.appearance.outfit !== project.appearance.outfit)]
+  }
   function save(next: Project) {
+    if (next.actor !== project.actor || next.gender !== project.gender || next.appearance.outfit !== project.appearance.outfit) {
+      remember()
+      progress.current = 0
+      setSetup(false)
+    }
     setHistory(previous => [...previous.slice(-29), project])
     setProject(next)
     setError('')
+  }
+  function switchFit(actor: Project['actor'], gender: Gender, outfit?: Project['appearance']['outfit']) {
+    const saved = projects.current.find(item => item.actor === actor && item.gender === gender && (!outfit || item.appearance.outfit === outfit))
+    const next = saved ?? initial(actor, gender, outfit)
+    if (!saved && outfit) next.appearance = { ...project.appearance, outfit }
+    save(next)
   }
   function edit(change: (next: Project) => void) {
     const next = structuredClone(project)
@@ -88,7 +112,7 @@ function Workshop() {
   function begin(event: PointerEvent<HTMLCanvasElement>) {
     if (!bones) return
     const start = position(event)
-    const { world } = pose(project.skeleton, motion, gear, progress.current, mode, setup)
+    const { world } = projectPose(project, motion, gear, progress.current, mode, setup)
     const distance = (name: Joint) => Math.hypot(...sub(world[name].position, start))
     const name = [...joints].sort((first, second) => distance(first) - distance(second))[0]
     if (distance(name) > 5) return
@@ -136,8 +160,9 @@ function Workshop() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Invalid file.') }
   }
   useEffect(() => {
+    if (review) return
     const marker = reference.current!, canvas = stage.current!, context = canvas.getContext('2d')!
-    const look = portrait(project.appearance, gear), skin = loadSkin(project.appearance)
+    const look = portrait(project.appearance, gear, project.actor, project.gender), skin = loadSkin(project.appearance, project.actor, project.gender)
     const before = document.createElement('canvas')
     before.className = 'pixel-sprite'
     before.width = nativeSize(look)
@@ -150,7 +175,7 @@ function Workshop() {
     miniature(brush, look)
     brush.finish(east)
     const base = motion === 'Breathe' ? referenceContext.getImageData(0, 0, before.width, before.height) : undefined
-    const breath = base && idleFrame(base, idleProfile('human', false, true), true, false, anatomy)
+    const breath = base && idleFrame(base, idleProfile(project.actor, false, true), true, false, anatomy)
     registerGesture(before, { portrait: look, east })
     marker.replaceChildren(before)
     const gesture = actions[motion]
@@ -163,7 +188,7 @@ function Workshop() {
     function paint() {
       const time = progress.current
       if (base && breath) referenceContext.putImageData(time < .32 ? breath : base, 0, 0)
-      const rig = pose(project.skeleton, motion, gear, time, mode, setup)
+      const rig = projectPose(project, motion, gear, time, mode, setup)
       render(context, project, skin, images, rig, gear, motion, mode, east, bones, sockets, joint, !setup && time >= .52 && time < .64)
       scrub.current!.value = String(time)
       const cue = clip.events.find(([at]) => time >= at && time < at + .12)
@@ -178,7 +203,7 @@ function Workshop() {
       last = now
       if (previous < .28 && time >= .28) original()
       for (const [at, event] of clip.events) if (previous < at && time >= at || at === 0 && time >= 1) {
-        const { sockets } = pose(project.skeleton, motion, gear, at, mode)
+        const { sockets } = projectPose(project, motion, gear, at, mode)
         canvas.dispatchEvent(new CustomEvent('marionette', { detail: { event, motion, sockets } }))
       }
       progress.current = time % 1
@@ -187,7 +212,7 @@ function Workshop() {
     }
     if (playing) frame = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(frame); registerGesture(before); marker.replaceChildren(); delete marker.dataset.gesture }
-  }, [project, motion, gear, mode, playing, speed, setup, east, zoom, bones, sockets, joint, clip])
+  }, [project, motion, gear, mode, playing, speed, setup, east, zoom, bones, sockets, joint, clip, review])
   const dimensions = mode === 'smooth' ? zoom : 1
   function numeric(label: string, value: number, apply: (next: Project, value: number) => void) {
     return <label>{label}<input type="number" min="-180" max="180" value={value} onChange={event => {
@@ -202,10 +227,28 @@ function Workshop() {
       event.target.value = ''
     }}/></label>
   }
+  if (review) return <Review projects={[project, ...projects.current]} images={images} gear={gear} action={motion} east={east} face={face}
+    close={() => showReview(false)} inspect={(next, action, equipment, time) => {
+      if (next !== project) save(next)
+      setMotion(action); setGear(equipment); setMode('snapped'); setSetup(false); showBones(false); showSockets(false)
+      progress.current = time
+      showReview(false)
+      window.scrollTo(0, 0)
+    }}/>
   return <main>
-    <header><h1>Marionette</h1><strong>Human 01</strong><span className="grow"/>
-      <button title="Undo" disabled={!history.length} onClick={() => { setProject(history.at(-1)!); setHistory(history.slice(0, -1)) }}><Undo2/></button>
-      <button title="Reset project" onClick={() => save(initial())}><RotateCcw/></button>
+    <header><h1>Marionette</h1><select aria-label="Ancestry" value={project.actor} onChange={event => {
+      const actor = event.target.value as Project['actor']
+      switchFit(actor, project.gender)
+    }}>{Object.entries(pilots).map(([actor, pilot]) => <option key={actor} value={actor}>{pilot.label}</option>)}</select>
+      <select aria-label="Gender" value={project.gender} onChange={event => switchFit(project.actor, event.target.value as Gender)}>
+        <option value="masculine">Male</option><option value="feminine">Female</option>
+      </select><span className="grow"/>
+      <button onClick={() => { play(false); showReview(true) }}><GalleryHorizontalEnd/>Review</button>
+      <button title="Undo" disabled={!history.length} onClick={() => {
+        remember()
+        setProject(history.at(-1)!); setHistory(history.slice(0, -1))
+      }}><Undo2/></button>
+      <button title="Reset project" onClick={() => save(initial(project.actor, project.gender, project.appearance.outfit))}><RotateCcw/></button>
       {fileInput('project', 'Import')}<button onClick={() => download(project)}><Download/>Export</button>
     </header>
     {error && <p role="alert">{error}</p>}
@@ -216,14 +259,14 @@ function Workshop() {
       </nav>
       <div className="views" style={{ '--span': width * zoom + 'px' } as React.CSSProperties}>
         <figure><figcaption>Original</figcaption><div ref={reference} className="cell" data-kind="hero" data-token="1"/></figure>
-        <figure><figcaption>Rig <small>Fit reference</small></figcaption><canvas ref={stage} className="cell" aria-label="Human rig" width={width * dimensions} height={height * dimensions}
+        <figure><figcaption>Rig <small>Fit reference</small></figcaption><canvas ref={stage} className="cell" aria-label={`${pilots[project.actor].label} rig`} width={width * dimensions} height={height * dimensions}
           onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={end}/></figure>
       </div>
       <nav><label>Motion<select value={motion} onChange={event => {
         const next = event.target.value as Motion
-        setMotion(next); setGear(clips[next].gear); setSetup(false); progress.current = playing ? 0 : .52
+        setMotion(next); setGear(clips[next].gear); setSetup(false); progress.current = 0
       }}>{Object.keys(clips).map(name => <option key={name}>{name}</option>)}</select></label>
-        <label>Equipment<select value={gear} onChange={event => setGear(event.target.value as Loadout)}>{Object.keys(grips).map(name => <option key={name}>{name}</option>)}</select></label>
+        <label>Equipment<select value={gear} onChange={event => { progress.current = 0; setGear(event.target.value as Loadout) }}>{Object.keys(grips).map(name => <option key={name}>{name}</option>)}</select></label>
         <span className="grow"/><label><input type="checkbox" checked={bones} onChange={() => showBones(!bones)}/>Bones</label>
         <label><input type="checkbox" checked={sockets} onChange={() => showSockets(!sockets)}/>Sockets</label>
         <label><input type="checkbox" checked={setup} onChange={() => { play(false); setSetup(!setup); showBones(true) }}/>Bind pose</label>
@@ -235,8 +278,10 @@ function Workshop() {
           {[.25, .5, 1].map(value => <option key={value} value={value}>{value}×</option>)}</select></nav>
     </section><aside>
       <fieldset><legend>Appearance</legend>
-        {(['hair', 'outfit'] as const).map(key => <label key={key}>{key}<select value={project.appearance[key]} onChange={event => edit(next => Object.assign(next.appearance, { [key]: event.target.value }))}>
-          {looks[key].map(name => <option key={name}>{name}</option>)}</select></label>)}
+        {(['hair', 'outfit'] as const).map(key => <label key={key}>{key}<select aria-label={key} value={project.appearance[key]} onChange={event => {
+          if (key === 'outfit') switchFit(project.actor, project.gender, event.target.value as Project['appearance']['outfit'])
+          else edit(next => { next.appearance.hair = event.target.value as Project['appearance']['hair'] })
+        }}>{looks[key].map(name => <option key={name}>{name}</option>)}</select></label>)}
         {(['fabric', 'trimColor', 'dye'] as const).map(key => <div className="colors" key={key}>{key === 'trimColor' ? 'Trim' : key}
           {(key === 'dye' ? ['umber','copper','sun','coal','pearl','jade'] as const : ['teal','crimson','moss','indigo','gold','coal'] as const).map(color =>
             <button title={key + ' ' + color} key={color} style={{ background: palette[color][1] }} aria-pressed={project.appearance[key] === color} onClick={() => edit(next => { next.appearance[key] = color })}/>)}</div>)}
