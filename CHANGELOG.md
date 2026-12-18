@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.4 — Bard
+### Fixed
+- close identity pool after database outage
+
 ## v1.1.3 — Bard
 ### Fixed
 - support shallow checkout tracking
