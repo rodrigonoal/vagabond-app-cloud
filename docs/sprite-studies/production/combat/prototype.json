@@ -1,9 +1,0 @@
-{
-  "refs": [
-    "docs/sprite-studies/v2/assets/C-art.png",
-    "apps/web/public/miniatures/skeleton.webp",
-    "apps/web/public/miniatures/wolf.webp",
-    "apps/web/public/miniatures/ghost.webp"
-  ],
-  "prompt": "Illustrate four brand-new isolated fantasy bestiary defeat-state sprites on a fully transparent landscape sheet, carefully matching the supplied monster references. EXACTLY two columns by two rows of equal cells. Center one complete sprite in each cell, clear empty gutters, no text, no lines, no background, no ground, no shadow. These are small, quiet, charming classic 16-bit pixel-art assets with hard square pixel clusters, broad continuous midnight navy outline, simple large shapes and two flat shading steps. Orthographic camera looking slightly down on the floor. All four silhouettes must be broad, very low and horizontal with weight on the floor (roughly 2.5 times wider than tall). Top left: a collapsed adult fantasy bandit lying still on their side, face and dark brown tousled hair resting on one forearm at left, muted teal tunic, red scarf, two brown boots to the right, no weapon. Top right: a small toppled pile of loose ivory bones with ONE recognizable cream cartoon skull tilted on its side half nestled in the middle, dark empty sockets. Bottom left: a low glossy puddle of ghostly translucent pearly lavender ectoplasm with two little curling wisp tips and subtle lilac highlights, no face. Bottom right: a fallen wolf in dusty periwinkle gray with a cream mane and tail tip like the reference, muzzle lying flat on the floor towards the left, eye closed, paws extended limply, lowered tail. No gore, no blood. Give every object generous transparent margins on all sides. Retain the simplicity of the bottom row in the style sheet."
-}
