@@ -12,6 +12,6 @@ Initial stable baseline for the Vagabond Codex application.
 
 ## v1.1.0 — Bard
 
-### Improved
+### Added
 
 - Added the version, release name and deployment channel to the existing About section.
