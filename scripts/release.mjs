@@ -67,11 +67,11 @@ if (action === 'patch' || action === 'minor' || action === 'major') {
   lockData.version = proposed
   lockData.packages[''].version = proposed
   const subjects = run('git', ['log', 'origin/master..develop', '--pretty=format:%s']).split('\n')
-  const groups = new Map([['Added', []], ['Improved', []], ['Fixed', []], ['Artwork', []], ['Performance', []], ['Breaking changes', []]])
+  const groups = new Map([['Added', []], ['Improved', []], ['Fixed', []], ['Artwork', []], ['Performance', []], ['Breaking changes', []], ['Maintenance', []]])
   for (const subject of subjects) {
-    const match = /^(feat|fix|art|perf|refactor|style|BREAKING CHANGE)(?:\([^)]*\))?!?: (.+)$/u.exec(subject)
+    const match = /^(feat|fix|art|perf|refactor|style|BREAKING CHANGE|chore)(?:\([^)]*\))?!?: (.+)$/u.exec(subject)
     if (!match) continue
-    const section = match[1] === 'feat' ? 'Added' : match[1] === 'fix' ? 'Fixed' : match[1] === 'art' ? 'Artwork' : match[1] === 'perf' ? 'Performance' : match[1] === 'BREAKING CHANGE' || /!:/u.test(subject) ? 'Breaking changes' : 'Improved'
+    const section = match[1] === 'feat' ? 'Added' : match[1] === 'fix' ? 'Fixed' : match[1] === 'art' ? 'Artwork' : match[1] === 'perf' ? 'Performance' : match[1] === 'chore' ? 'Maintenance' : match[1] === 'BREAKING CHANGE' || /!:/u.test(subject) ? 'Breaking changes' : 'Improved'
     groups.get(section).push(match[2])
   }
   const entry = [`## v${proposed} — ${proposedName}`, ...[...groups].filter(([, items]) => items.length).flatMap(([heading, items]) => [`### ${heading}`, ...items.map((item) => `- ${item}`)]), ''].join('\n')
