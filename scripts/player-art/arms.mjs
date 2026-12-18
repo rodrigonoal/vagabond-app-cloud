@@ -1,4 +1,4 @@
-// Run with --install to pack the three illustrated arm masters. The first
+// Run with --install to pack the illustrated arm masters. The first
 // two columns have raised fists, the last two have lowered hands.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { deepStrictEqual, ok } from 'node:assert'
@@ -51,7 +51,7 @@ function pack(tile, id) {
 
 const atlas = {}
 const folder = 'docs/sprite-studies/production/'
-const { weaponArms, ancestries } = JSON.parse(readFileSync(folder + 'manifest.json'))
+const { weaponArms, ancestries, extensions } = JSON.parse(readFileSync(folder + 'manifest.json'))
 for (const [sheet, sizes] of masters.entries()) {
   const entries = Object.entries(sizes)
   const file = `illustrated/arms-${sheet + 1}.png`
@@ -65,8 +65,15 @@ for (const [sheet, sizes] of masters.entries()) {
     atlas[id] = { plates: poses.map(p => p.plate).join('\n\n'), sockets: poses.map(p => p.socket) }
   })
 }
+// The wharf master keeps the same grip order across two shorter rows.
+const ratman = readFileSync(folder + 'illustrated/ratman-arms.png')
+deepStrictEqual(createHash('sha256').update(ratman).digest('hex'), weaponArms.masters['illustrated/ratman-arms.png'])
+const grips = extract(ratman, {
+  columns: 2, rows: 2, material: material.bind(null, 2), ratio: (_, w) => 19 / w,
+}).map(tile => pack(tile, 'ratman'))
+atlas.ratman = { plates: grips.map(p => p.plate).join('\n\n'), sockets: grips.map(p => p.socket) }
 const file = 'apps/web/src/art/atlas/arms.json'
-deepStrictEqual(Object.keys(atlas).sort(), Object.keys(ancestries).sort())
+deepStrictEqual(Object.keys(atlas).sort(), Object.keys({ ...ancestries, ...extensions }).sort())
 if (process.argv.includes('--install')) writeFileSync(file, JSON.stringify(atlas, null, 2) + '\n')
 deepStrictEqual(JSON.parse(readFileSync(file)), atlas)
 console.log('Verified', Object.keys(atlas).length * 4, 'arm plates and grip sockets')

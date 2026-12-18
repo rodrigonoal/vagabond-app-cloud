@@ -182,7 +182,9 @@ export function audit(p) {
       )
     )
       errors.add('mouth gap')
-    if (grips.length !== (carried ? 1 : p.both ? 2 : Number(!!p.right) + Number(!!p.left))) errors.add('unsupported grip')
+    // A resting Brawl hand is already painted into the garment.
+    const held = [p.right,p.left].filter(item=>item && item!=='fist').length
+    if (grips.length !== (carried ? 1 : p.both && p.right!=='fist' ? 2 : held)) errors.add('unsupported grip')
     const expected = { ...api.catalog(p).defaults, ...p.appearance }
     // Frozen portraits without a trim selection must still reproduce their original pigments.
     if ('outfit' in p.appearance && !('trimColor' in p.appearance)) delete expected.trimColor

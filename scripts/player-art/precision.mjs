@@ -8,7 +8,8 @@ import { alphabet, check } from './indices.mjs'
 import { raster } from './view.mjs'
 
 const id = process.argv[2]
-assert(ancestryIds.includes(id), 'Choose one playable ancestry')
+const ledger = JSON.parse(read('docs/sprite-studies/production/manifest.json'))
+assert(ancestryIds.includes(id) || Object.hasOwn(ledger.extensions, id), 'Choose one playable ancestry')
 const recipe = JSON.parse(read('docs/sprite-studies/production/illustrated/' + id + '.json'))
 const dir = out + '/' + id
 mkdirSync(dir, { recursive: true })
@@ -157,6 +158,9 @@ if (id === 'spark-kindled')
 if (id === 'dwarf') for (let n = 36; n < 52; n++) add('gestures', 'gestures', n)
 if (id === 'golem') for (let n = 52; n < 68; n++) add('gestures', 'gestures', n)
 if (id === 'kobold') for (const n of [0,1]) add('lights', 'angled-torch', n)
+// The two shared magic implements arrived after the original atlas review.
+if (process.argv.includes('--cards'))
+  for (const n of tiles('cards').keys()) add('shared', 'cards', n)
 if (process.argv.includes('--shared'))
   for (const name of ['props', 'extras', 'gestures']) for (let n = 0; n < (name === 'gestures' ? 36 : tiles(name).length); n++) add('shared', name, n)
 
@@ -167,6 +171,12 @@ if (process.argv.includes('--expanded')) {
   check(cache[name])
   for (const n of cache[name].keys()) add('additions', name, n,
     n === 4 || n === 5 ? n + 11 : undefined)
+  if (id === 'ratman') {
+    const ears = 'ratman-ears'
+    cache[ears] = JSON.parse(read('apps/web/src/art/atlas/ratman-ears.json')).plates.split('\n\n')
+    check(cache[ears])
+    for (const n of cache[ears].keys()) add('ears', ears, n)
+  }
 }
 
 const blank = new Uint32Array(96 * 96)

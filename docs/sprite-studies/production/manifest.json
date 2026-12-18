@@ -3,6 +3,44 @@
   "source": "source/manifest.json",
   "audit": "source-comparison.html",
   "reference": "../v2/assets/C-art.png",
+  "extensions": {
+    "ratman": {
+      "source": "source/ratman.png",
+      "recipe": "illustrated/ratman.json",
+      "faces": "illustrated/ratman-faces.png",
+      "ears": "illustrated/ratman-ears.png",
+      "comparison": "scripts/player-art/ratman-review.mjs",
+      "packer": "scripts/player-art/ratman.mjs",
+      "precision": "precision/ratman/inspection.json",
+      "review": "review/ratman/README.md"
+    }
+  },
+  "lepusRanger": {
+    "source": "illustrated/lepus-ranger.png",
+    "sha256": "25b0c4d582fe9529e48f79ca3e6c0f8ae602da5c9eb99d846796ae1a136a1377",
+    "brief": "illustrated/lepus-ranger.md",
+    "packer": "review/lepus-hood/pack.mjs",
+    "review": "review/lepus-hood/README.md",
+    "checks": "review/lepus-hood/checks.json",
+    "hair": "hood",
+    "slots": [6, 7]
+  },
+  "orcSkin": {
+    "review": "review/orc-skin/README.md",
+    "added": ["honey", "sand", "bronze", "ebony"]
+  },
+  "harpyWingbeat": {
+    "masters": {
+      "illustrated/harpy-wingbeat.png": "fba880080bb450b3fd1c4546d461f737ee75239453012d421e0442e3ae1b0b4a",
+      "illustrated/harpy-recovery.png": "4b3acaf5b7e3551deb6e45cb77c6638730518a4fb32d2904e0844e41e8d77033",
+      "illustrated/harpy-hover-masculine.png": "0675d045e195e107715b3a7e3e6b9acad66d15ee6b5c3d63d20d116375d174e7",
+      "illustrated/harpy-hover-feminine.png": "df95d211a9c214ed9e430ed99f39793b93fadcec9a320e667729bb6e88125927"
+    },
+    "packer": "ancestry-idle/harpy/five/pack.mjs",
+    "review": "ancestry-idle/harpy/README.md",
+    "audit": "ancestry-idle/harpy/five/audit.csv",
+    "poses": ["raised", "opening", "power", "lowered", "recovery"]
+  },
   "wideEquipment": {
     "baseline": "62dadd84",
     "poses": "review/wide-comparison/index.html",
@@ -26,7 +64,8 @@
     "masters": {
       "illustrated/arms-1.png": "7e8250c7ec79b2386efdccb82fb21f4ea81fc12d50d02b86f835a8274b5dfb62",
       "illustrated/arms-2.png": "8cd58e17dfa80d0c39a86cc462b30146db7e01327eb8b52b27a2269a25e56b6f",
-      "illustrated/arms-3.png": "f5b2b815bac94b0bea14712d622e942a5fe7b51a6e86873b05e1c36c71779217"
+      "illustrated/arms-3.png": "f5b2b815bac94b0bea14712d622e942a5fe7b51a6e86873b05e1c36c71779217",
+      "illustrated/ratman-arms.png": "612e5ca81a504ec7292562f8ee96a8262e714df72e6b02cca7e263fc9c258891"
     }
   },
   "reviewPasses": [
@@ -909,17 +948,17 @@
     },
     "precision": {
       "guide": "precision/README.md",
-      "assets": 767,
+      "assets": 795,
       "byPage": {
-        "heads": 232,
-        "garments": 314,
-        "accessories": 35,
+        "heads": 240,
+        "garments": 328,
+        "accessories": 39,
         "gestures": 32,
         "beards": 96,
-        "shared": 56,
+        "shared": 58,
         "lights": 2
       },
-      "fabricTrimRenders": 131880
+      "fabricTrimRenders": 139440
     }
   }
 }

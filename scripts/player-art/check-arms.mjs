@@ -1,14 +1,18 @@
 // Point at a local Vite server. Render the actual GM gesture at release time.
 import { chromium } from 'playwright'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { strictEqual } from 'node:assert'
+import { deepStrictEqual, strictEqual } from 'node:assert'
 
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage()
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
   await page.goto(process.argv[2] || 'http://127.0.0.1:5192/mesa-local/ficha')
-  const ids = Object.keys(JSON.parse(readFileSync('apps/web/src/art/atlas/arms.json')))
+  const { ancestries, extensions } = JSON.parse(readFileSync('docs/sprite-studies/production/manifest.json'))
+  const available = Object.keys(JSON.parse(readFileSync('apps/web/src/art/atlas/arms.json')))
+  deepStrictEqual([...available].sort(), Object.keys({ ...ancestries, ...extensions }).sort())
+  const ids = available.filter(id => !process.env.ARM_CASE || id === process.env.ARM_CASE)
+  strictEqual(ids.length, process.env.ARM_CASE ? 1 : available.length)
   await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
   const names = ['west', 'east']
   const samples = await page.evaluate(async () => {
@@ -102,7 +106,7 @@ try {
       await page.clock.runFor(160)
       console.log(name, ancestry, samples * 2)
     }
-    strictEqual(rows.length, 21)
+    strictEqual(rows.length, ids.length)
     if (process.argv.includes('--record')) {
       const sheet = await page.evaluate(async rows => {
         const out = document.createElement('canvas')
@@ -115,7 +119,10 @@ try {
         }
         return out.toDataURL()
       }, rows)
-      writeFileSync('docs/sprite-studies/production/review/arms/action-' + name + '.png',
+      const path = process.env.ARM_REVIEW || (process.env.ARM_CASE
+        ? 'docs/sprite-studies/production/review/' + process.env.ARM_CASE
+        : 'docs/sprite-studies/production/review/arms')
+      writeFileSync(path + '/action-' + name + '.png',
         Buffer.from(sheet.split(',')[1], 'base64'))
     }
   }
