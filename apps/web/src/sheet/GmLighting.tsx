@@ -266,6 +266,13 @@ export function useIllumination(
 }
 type SceneLight = ReturnType<typeof useIllumination>
 
+const SurfaceFilter = memo(function SurfaceFilter({ id, actor }: { id: string; actor: number }) {
+  return <filter id={id} data-surface-lit={actor} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+    <feImage preserveAspectRatio="none" result="wash" />
+    <feComposite in="SourceGraphic" in2="wash" operator="arithmetic" k1="1" />
+  </filter>
+})
+
 export const GmLightingLayer = memo(function GmLightingLayer({
   data,
   contacts,
@@ -311,6 +318,21 @@ export const GmLightingLayer = memo(function GmLightingLayer({
       ),
     [actors, field],
   )
+  const { film, scene, lamps, fixtures, blooms } = useMemo(() => {
+    const fixtures = actors.filter((token) => token.kind === 'object')
+    const visible = fixtures.filter(
+      (token) => token.scenery && lampColors[token.scenery] && !token.controlled && data.emission.get(token.id)?.panes[0] === 'warm',
+    )
+    const windows = atmosphere ? windowLights(columns, rows, fixtures, panes, data.emission) : []
+    const smooth = atmosphere && (windows.length > 0 || visible.length > 0 || field.emitters.length > 0 || muted)
+    const decorations = visible.map(actor => ({
+      id: actor.id, ...fixturePosition(actor), radius: actor.scenery === 'retort' ? 1.65 : 2.55, color: lampColors[actor.scenery!],
+    }))
+    const film = smooth ? { ...data, field, surface, windows, lighting, cold, decorations } : undefined
+    const scene = film && surfaceField(film)
+    return { film, scene, fixtures, blooms: decorations, lamps: scene && muted ? shadowLamps(scene) : [] }
+  }, [actors, atmosphere, cold, columns, data, field, lighting, muted, panes, rows, surface])
+  const smooth = !!film
   if (!overlay && !atmosphere && !muted && !field.emitters.length) return null
   const [tone, shade, shadow] = grades[lighting?.profile ?? 'dungeon']
   const ceremonial: Record<string, string> = {
@@ -336,23 +358,12 @@ export const GmLightingLayer = memo(function GmLightingLayer({
     const bottom = y + 1 - ground.shift({ x, y: y + 1 })
     return 'M' + x + ' ' + top + 'h1V' + bottom + 'h-1z'
   }
-  const region = (kind: string) => data.field.cells.map((c, i) => (c.condition === kind ? path(i) : '')).join('')
-  const lit = region('lit'),
-    dim = region('dim'),
-    dark = region('dark')
-  const fixtures = actors.filter((t) => t.kind === 'object')
-  const visible = fixtures.filter(
-    (t) => t.scenery && lampColors[t.scenery] && !t.controlled && data.emission.get(t.id)?.panes[0] === 'warm',
-  )
-  const windows = atmosphere ? windowLights(columns, rows, fixtures, panes, data.emission) : []
-  const smooth = atmosphere && (windows.length > 0 || visible.length > 0 || field.emitters.length > 0 || muted)
+  const regions = { lit: '', dim: '', dark: '' }
+  if (overlay || muted) data.field.cells.forEach(({ condition }, index) => {
+    if (overlay || condition !== 'lit') regions[condition] += path(index)
+  })
+  const { lit, dim, dark } = regions
   const area = extent(columns, rows)
-  const blooms = visible.map(a=>({
-    id:a.id,...fixturePosition(a),radius:a.scenery==='retort'?1.65:2.55,color:lampColors[a.scenery!]
-  }))
-  const film=smooth?{...data,field,surface,windows,lighting,cold,decorations:blooms}:undefined
-  const scene=film && surfaceField(film)
-  const lamps=scene && muted ? shadowLamps(scene) : []
   const halo = (c: string, key: string) => (
     <radialGradient id={id + key} key={key}>
       <stop stopColor={c} stopOpacity=".96" />
@@ -374,12 +385,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
         height="100%"
       >
         <defs>
-          {smooth && [...data.filters].map(([key, actor]) => (
-            <filter key={key} id={key} data-surface-lit={actor.id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-              <feImage preserveAspectRatio="none" result="wash" />
-              <feComposite in="SourceGraphic" in2="wash" operator="arithmetic" k1="1" />
-            </filter>
-          ))}
+          {smooth && [...data.filters].map(([key, actor]) => <SurfaceFilter key={key} id={key} actor={actor.id} />)}
           {Object.entries(shadowInks).map(([name, ink]) => (
             <radialGradient key={name} id={id + 'cast-' + name} fx=".16" fy=".5">
               <stop stopColor={'rgb(' + ink + ')'} stopOpacity=".94" />

@@ -742,7 +742,7 @@ function material(outfit: Appearance['outfit'], id: Origin) {
         : cloth
   }
 }
-function sleeve(tile: Tile, fabric: number[], grip?: number[], glove = skin) {
+export function sleeve(tile: Tile, fabric: number[], grip?: number[], glove = skin) {
   // Extract the knuckles and their contour from the SAME indexed drawing.
   // Leave the palm behind the handle and the closing fingers in front.
   const flesh = (v: number) => v >= 55 && v <= 57

@@ -7,6 +7,17 @@ import { battleFixture } from '../fixtures/gm-battle'
 import { selectChoice } from './selection'
 
 const key = 'c'.repeat(24)
+function paintedCenter(element: Element) {
+  const canvas = element as HTMLCanvasElement
+  const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+  let sum = 0, count = 0
+  for (let index = 0; index < pixels.length / 4; index++) {
+    if (!pixels[index * 4 + 3]) continue
+    sum += index % canvas.width
+    count++
+  }
+  return sum / count
+}
 const examples: [Portrait, Partial<CombatEffect>][] = [
   [{ ancestry: 'orc' }, { gesture: 'fist' }],
   [{ ancestry: 'orc', left: 'axe', right: 'axe' }, { gesture: 'swing', hand: 'left' }],
@@ -93,11 +104,14 @@ for (const facing of ['east', 'west'] as const) {
     await button('Confirmar ataque').click()
     await Promise.all(actors.map(actor => expect(actor.locator('.gm-gesture-arm')).toBeVisible()))
     await shot('prep')
-    await Promise.all(actors.map(actor => expect.poll(() => actor.locator('.gm-gesture-arm').evaluate(arm =>
-      Math.sign(new DOMMatrix(getComputedStyle(arm).transform).b))).toBe(facing === 'west' ? -1 : 1)))
+    const prep = await image('.gm-gesture-arm')
+    await Promise.all(actors.map(actor => expect(actor.locator('.gm-gesture-arm')).toHaveAttribute('data-phase', '0.52')))
     await shot('action')
     const strike = await image('.gm-gesture-arm')
+    expect(strike[0] === prep[0]).toBe(false)
     expect(strike[0] === strike[1]).toBe(true)
+    const bodies = await image('.gm-gesture-body')
+    expect(bodies[0] === bodies[1]).toBe(true)
     await Promise.all(actors.map(actor => expect(actor.locator('.gm-gesture-arm')).toHaveCount(0)))
     expect(await image('canvas.pixel-sprite')).toEqual(original)
     await player.close()
@@ -142,6 +156,8 @@ for (const facing of ['east', 'west'] as const) {
       }
     }, ms)
     await seek(0)
+    const offHand = grid.locator('[data-token="2"] .gm-gesture-arm')
+    const resting = await offHand.evaluate(paintedCenter)
     await grid.screenshot({ path: info.outputPath(facing + '-prep.png') })
     const spent = await grid.locator('[data-gesture=throw]').evaluate(marker => {
       const source = marker.querySelector<HTMLCanvasElement>('.pixel-sprite')!
@@ -155,8 +171,7 @@ for (const facing of ['east', 'west'] as const) {
     await expect(grid.locator('.gm-gesture-arm')).toHaveCount(examples.length)
     await seek(120)
     await grid.screenshot({ path: info.outputPath(facing + '-action.png') })
-    const swing = await grid.locator('[data-token="2"] .gm-gesture-arm').evaluate(arm =>
-      new DOMMatrix(getComputedStyle(arm).transform).b)
+    const swing = await offHand.evaluate(paintedCenter) - resting
     expect(swing * (facing === 'west' ? 1 : -1)).toBeGreaterThan(0)
     const errors = await grid.locator('.gm-gesture-body').evaluateAll(planes => planes.flatMap(el => {
       const base = el as HTMLCanvasElement

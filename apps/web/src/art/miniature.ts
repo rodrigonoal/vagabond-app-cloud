@@ -310,7 +310,7 @@ export const nativeSize = (p: Portrait, carrying = false) => {
 
 // The anchor is specified in source-local fractions. Inverse mapping keeps
 // rotated equipment solid and preserves nearest-neighbour pixel edges.
-function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number, y: number, value: number) => boolean) {
+export function painter(brush: Brush, colors: Record<number, string>, skip?: (x: number, y: number, value: number) => boolean) {
   return (
     tile: Tile,
     x: number,
@@ -362,6 +362,9 @@ const upright = [...uprightEquipment(props, kit, arms, birds.lights), ...plate(c
 export const weaponPlate = (item: Prop) => upright[singleSlot(item)]
 const carry = wardrobe(upright, arms, birds, plate(angledTorch), plate)
 export type Paint = ReturnType<typeof painter>
+// A complete illustrated body owns both grips. It sits between trailing hair
+// and the face and bypasses the resting cuff masks and replacement sleeves.
+export type BodyPose = (brush: Brush, draw: Paint) => () => void
 type Hand = Pose['near']
 
 // Painted details are constrained to the selected cheek and its indexed
@@ -466,7 +469,7 @@ function features(
     return mark
   }
 }
-export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean | 'outfit' = false) {
+export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean | 'outfit' = false, bodyPose?: BodyPose) {
   // Track only visible iris pigment. Patches, hair and equipment drawn later
   // can cover part or all of an eye, including on mirrored characters.
   if (b.eye) {
@@ -481,7 +484,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
         else if (iris.size) iris.delete(key)
         b.box(x, y, w, h, color)
       },
-    }, p, helmet, sample)
+    }, p, helmet, sample, bodyPose)
     for (const [x, y] of iris.values()) b.eye(x, y)
     return
   }
@@ -766,7 +769,8 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     draw(headTile, x, bottom, w, H, 0, 0.5, 1, false, (u, v) => !back(u, v))
   }
   b.layer?.('body')
-  if (!headOnly && avian) {
+  const completePose = !headOnly && !avian?.lift && bodyPose?.(b, birdPaint)
+  if (!completePose && !headOnly && avian) {
     // Flight feathers trail the forearm behind the legs. The cuffs and
     // fingers are painted over the coat, using the same two grip sockets.
     if (!avian.lift && sample !== 'outfit' && (p.left || p.right))
@@ -774,7 +778,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
     avian.draw(pose, birdPaint)
     if (sample === 'outfit') return
   }
-  else if (!headOnly) {
+  else if (!completePose && !headOnly) {
     // Ratman tails run behind the entire arm, including the resting cuff.
     if (id === 'ratman') {
       const tail = tiles[16 + slot % 4]
@@ -872,7 +876,10 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   }
   b.foreground?.(behindFace)
   equipmentPass = true
-  if (!headOnly && !avian?.lift) {
+  if (completePose) {
+    equipmentPass = false
+    completePose()
+  } else if (!headOnly && !avian?.lift) {
     const stance = stances[id]
     // An outboard weapon can pass in front of trailing locks or an ear
     // without covering the eyes, cheek or earrings.

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#191e2a">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vagabond Codex · Proportions</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:#171d29;color:#f8edda;font:15px/1.35 system-ui,sans-serif}
+    main{padding:18px 20px;width:fit-content;max-width:100%;margin:auto}
+    h1{font:600 27px Georgia,serif;margin:3px 0}
+    header,aside,nav,fieldset{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    header{justify-content:space-between;margin-bottom:12px}
+    small{color:#d8b576;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:bold}
+    button{border:1px solid #525b6e;color:#f6f1e7;background:#272f41;border-radius:6px;font:inherit;cursor:pointer;padding:6px 12px}
+    button[aria-pressed=true]{color:#252231;background:#e6c482;border-color:#f6d794}
+    button:hover{border-color:white}
+    button:focus-visible{outline:2px solid #f6d794;outline-offset:2px}
+    aside{margin:0 0 16px;justify-content:space-between;gap:12px}
+    fieldset{margin:0;border:none;padding:0}
+    fieldset span{color:#bac2ce;font-size:13px;margin-right:3px}
+    .scroll{overflow:auto;max-width:100%}
+    #proof{--scale:1;--count:3;--cell:calc(208px * var(--scale));width:max-content;display:grid;grid-template-columns:125px repeat(var(--count),calc(2 * var(--cell)));gap:2px 9px}
+    h2,h3{margin:0;font:600 14px system-ui}
+    h2{color:#e6c482;display:flex;align-items:center}
+    h3{display:flex;align-items:center;color:#dddfe3}
+    section{display:grid;grid-template-columns:1fr 1fr}
+    .heading{background:#2b3547;border-radius:7px 7px 0 0;color:#d4d8e0;font-size:13px;padding:8px 0;text-align:center}
+    .heading b{color:#f3d9a6}
+    .pair{background:#ccd1d4}
+    figure{position:relative;margin:0;width:var(--cell);height:calc(120px * var(--scale));overflow:hidden;display:grid;place-items:center}
+    figure+figure{box-shadow:inset 1px 0 #b5bdc4}
+    canvas{position:absolute;image-rendering:pixelated;bottom:0}
+    [data-gesture]>.pixel-sprite{visibility:hidden}
+    p{margin:12px 0 0;color:#bec6d9;font-size:14px}
+    @media(max-width:720px){
+      main{padding:10px}button{padding:6px 9px;font-size:14px}
+      #proof{grid-template-columns:repeat(var(--count),calc(2 * var(--cell)))}
+      h2,h3{grid-column:1/-1;padding:5px 0}
+    }
+  </style>
+</head>
+<body>
+  <template id="pair">
+    <section class="pair">
+      <figure data-kind="hero" data-token="1" aria-label="Original"></figure>
+      <figure aria-label="Alternative"></figure>
+    </section>
+  </template>
+  <main>
+    <header>
+      <div><small>Vagabond Codex &nbsp; / &nbsp; Art review</small><h1>Compact proportions</h1></div>
+      <nav aria-label="Character"></nav>
+    </header>
+    <aside aria-label="Comparison controls"></aside>
+    <div class="scroll" tabindex="0" aria-label="Pose comparison">
+      <div id="proof"></div>
+    </div>
+    <p>A keeps the original unarmed body. B and C lower the head by two and four native pixels. All three keep the original head size and foot position.</p>
+  </main>
+  <script type="module" src="/src/art/pose-review.ts"></script>
+</body>
+</html>

@@ -258,16 +258,17 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const heroesById = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes])
   // Retain the last horizontal pose on vertical turns.
   // Discard removed tokens. Only the finished canvas receives this flag.
-  const [lastEast, setLastEast] = useState<Set<number>>(() => new Set())
+  const committedEast = useRef(new Set<number>())
   const east = useMemo(() => {
+    const lastEast = committedEast.current
     const next = new Set<number>()
     for (const token of encounter.tokens) {
       const facing = gmTokenFacing(token)
       if (facing === 'east' || (facing !== 'west' && lastEast.has(token.id))) next.add(token.id)
     }
     return next.size === lastEast.size && [...next].every(id => lastEast.has(id)) ? lastEast : next
-  }, [encounter.tokens, lastEast])
-  useLayoutEffect(() => { if (east !== lastEast) setLastEast(east) }, [east, lastEast])
+  }, [encounter.tokens])
+  useLayoutEffect(() => { committedEast.current = east }, [east])
   const neutral = mapLabels.neutral
   const exterior = useMemo(() => encounter.tokens.filter(token => {
     if (token.kind !== 'object') return false
@@ -279,9 +280,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     }
     return gmMarkerIsPublic(token, backdrop) &&
       (!token.terrain || token.publication?.showTerrain || (backdrop && token.publication?.showTerrain !== false))
-  }), [encounter, hex])
-  const surroundings = diorama && !hex && !neutral && !encounter.underlay
-    ? dioramaBackdrop(encounter.surface, encounter.lighting, exterior) : undefined
+  }), [encounter.tokens, encounter.surface, encounter.underlay, hex])
+  const surroundings = useMemo(() => diorama && !hex && !neutral && !encounter.underlay
+    ? dioramaBackdrop(encounter.surface, encounter.lighting, exterior) : undefined,
+    [diorama, hex, neutral, encounter.underlay, encounter.surface, encounter.lighting, exterior])
   useLayoutEffect(() => { onViewChange?.({diorama,east,neutral}) }, [onViewChange, diorama, east,neutral])
   const heroSprites = useMemo(() => new Map(heroes.map(hero =>
     [hero.id, hero.combat?.sprite ?? legacyIdentity(hero.ancestry)])), [heroes])
@@ -305,8 +307,20 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     !protectedObject(token) && gmFootprintsOverlap(token, active, hex)) : []
   const selectedIds = new Set(active ? group?.anchor === active.id ? group.ids.filter((id) => markerById.has(id) && !protectedObject(markerById.get(id))) : [active.id] : [])
   const previewById = useMemo(() => preview && new Map(preview.map((position) => [position.id, position])), [preview])
-  const mapProfiles = useMemo(() => new Map(encounter.tokens.map(token => [token.id,
-    gmHeroForm(encounter,token.heroId)?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)])),[encounter,enemiesById])
+  const committedProfiles = useRef(new Map<number, string | undefined>())
+  const mapProfiles = useMemo(() => {
+    const previous = committedProfiles.current
+    const profiles = new Map<number, string | undefined>()
+    let same = true
+    for (const token of encounter.tokens) {
+      const profile = gmHeroForm(encounter, token.heroId)?.profileId ?? (token.enemyId ? enemiesById.get(token.enemyId)?.profileId : undefined)
+      if (profile === undefined) continue
+      profiles.set(token.id, profile)
+      if (previous.get(token.id) !== profile) same = false
+    }
+    return same && previous.size === profiles.size ? previous : profiles
+  }, [encounter.tokens, encounter.druidForms, enemiesById])
+  useLayoutEffect(() => { committedProfiles.current = mapProfiles }, [mapProfiles])
   const visualTokens = useMemo(() => {
     const burning = !previewOnly && (heroes.some(h => h.conditions.includes('burning')) || encounter.enemies.some(e => e.conditions.includes('burning')))
     if (!burning && !encounter.enemies.some(enemy => enemy.remains)) return encounter.tokens
@@ -321,8 +335,38 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [coverage,setCoverage]=useState(false)
   const lighting = useMemo(() => encounter.lighting ?? (diorama && !encounter.underlay ? defaultGmLighting(encounter.surface) : undefined),
     [encounter.lighting, diorama, encounter.underlay, encounter.surface])
-  const { actors, clearance, gutter, floor, piece, contacts, panes, bodies } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
+  const { actors, clearance, gutter, floor, prepare, contacts, panes, bodies } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
   const light=useIllumination(encounter.columns,encounter.rows,visualTokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,previewById,east,mapProfiles,bodies)
+  const piece = useMemo(() => prepare(light.emission, light.panels, active?.id), [prepare, light.emission, light.panels, active?.id])
+  const captions = useMemo(() => {
+    if (!actors.length) return
+    const captions = new Map<number, { liftCaption: boolean; crowded: boolean; sideCaption?: 'right' | 'left'; tight: boolean }>()
+    for (const point of actors) {
+      const { width = 1, height = 1 } = point
+      const bottom = point.y + height
+      let above = false, liftCaption = false, tight = false
+      for (const other of actors) {
+        if (other.id === point.id) continue
+        const right = other.x + (other.width ?? 1)
+        const foot = other.y + (other.height ?? 1)
+        if (foot === bottom && (other.x === point.x + width || right === point.x)) tight = true
+        if (other.x >= point.x + width || right <= point.x) continue
+        if (other.y >= bottom && other.y < bottom + 2) liftCaption = true
+        if (other.y < point.y && foot >= point.y - 2) above = true
+      }
+      const crowded = liftCaption && above
+      const sideCaption = !crowded ? undefined : (['right', 'left'] as const).find(side => {
+        const x = side === 'right' ? point.x + width : point.x - 2
+        return x >= 0 && x + 2 <= encounter.columns && !actors.some(other =>
+          other.x < x + 2 && other.x + (other.width ?? 1) > x &&
+          other.y <= bottom + 1 && other.y + (other.height ?? 1) >= point.y)
+      })
+      captions.set(point.id, { liftCaption, crowded, sideCaption, tight })
+    }
+    return captions
+  }, [actors, encounter.columns])
+  const floorArt = useMemo(() => floor(encounter.columns, encounter.rows, !!surroundings, !!encounter.underlay),
+    [floor, encounter.columns, encounter.rows, surroundings, encounter.underlay])
   const hexed = useMemo(() => hexedTokens(encounter, heroes), [encounter, heroes])
   const attachments = useMemo(() => {
     const links = actorAttachments(encounter, heroes)
@@ -1534,7 +1578,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {encounter.underlay && plane(<GmMapUnderlayImage image={encounter.underlay} />, 'floor')}
         {surroundings && encounter.surface && <GmSurroundings columns={encounter.columns} rows={encounter.rows}
           surface={encounter.surface} pitch={pitch} lighting={lighting} tokens={exterior} kind={surroundings}/>}
-        {floor(encounter.columns,encounter.rows,!!surroundings,!!encounter.underlay)}
+        {floorArt}
         <GmReliefFloor surface={encounter.underlay?undefined:encounter.surface} ground={ground} overlay={elevationOverlay}/>
         {pathPreview}
         <FlankLayer threats={flank.threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:selected}/>
@@ -1647,22 +1691,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             ? <Sprite carry={carry} rage={rage} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
                 east={looksEast} portrait={gmPortraitPose((hero && heroSprites.get(hero.id)) ?? legacyIdentity(''), token.movementMode)} />
             : null
-          const { structure, prop, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token,point,!!sprite,active,light.emission, light.panels)
+          const { structure, prop, variant, drawing, anchor, depth, obscured, contact, ink } = piece(token,point,!!sprite)
           const paving = !hex && !encounter.underlay ? token.surface : undefined
-          const neighbors = sprite ? actors.filter(other => other.id !== token.id &&
-            other.x < point.x + width && other.x + (other.width ?? 1) > point.x) : []
-          const liftCaption = neighbors.some(other => other.y >= point.y + height && other.y < point.y + height + 2)
-          const crowded = liftCaption && neighbors.some(other => other.y < point.y && other.y + (other.height ?? 1) >= point.y-2)
-          // In a column of figures use a free shoulder before collapsing to a focus label.
-          const sideCaption = crowded && (['right','left'] as const).find(side => {
-            const x = side === 'right' ? point.x + width : point.x - 2
-            return x >= 0 && x + 2 <= encounter.columns && !actors.some(other =>
-              other.x < x + 2 && other.x + (other.width ?? 1) > x &&
-              other.y <= point.y + height + 1 && other.y + (other.height ?? 1) >= point.y)
-          })
-          const tight = sprite && actors.some(other => other.id !== token.id &&
-            other.y + (other.height ?? 1) === point.y + height &&
-            (other.x === point.x + width || other.x + (other.width ?? 1) === point.x))
+          const { liftCaption, crowded, sideCaption, tight } = (sprite && captions?.get(token.id)) ?? {}
           const caption = civilian ? token.publication?.showName || active?.id===token.id : prop || paving ? !!token.name.trim() || active?.id === token.id
             : semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
           const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
