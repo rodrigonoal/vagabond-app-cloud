@@ -1,0 +1,33 @@
+name: Validate
+
+on:
+  push:
+    branches: [develop, full-stack, master]
+  pull_request:
+    branches: [develop, full-stack, master]
+  workflow_dispatch:
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --maxWorkers=1
+      - run: npm run build
+      - name: Browser smoke tests for release branches
+        if: github.ref_name == 'full-stack' || github.ref_name == 'master'
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test tests/e2e/character-header.spec.ts
