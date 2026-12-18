@@ -13,7 +13,7 @@ type Row = {
   native?: number[]
   fit: { key?: string }
 }
-const inventory: Row[] = JSON.parse(readFileSync('docs/bestiary/manifest.json', 'utf8'))
+const inventory: Row[] = JSON.parse(readFileSync('tests/fixtures/bestiary-manifest.json', 'utf8'))
 const dark = process.env.ART_DARK === '1'
 const filter = process.env.ART_BATCH?.split(',') ?? []
 const groups = [...new Set(inventory.map((r) => r.batch))].filter((b) => filter.includes('all') || filter.includes(b))
@@ -216,7 +216,7 @@ for (const batch of groups)
       expect(issues).toEqual([])
       const path =
         process.env.ART_SAVE && zoom === 100
-          ? 'docs/bestiary/' + batch + '.png'
+          ? 'test-results-art/bestiary/' + batch + '.png'
           : info.outputPath(batch + '-' + zoom + '.png')
       await grid.screenshot({ path })
     }

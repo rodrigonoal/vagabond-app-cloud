@@ -140,6 +140,6 @@ for (const [layout, width, height] of [['desktop', 1440, 940], ['mobile', 390, 8
     else await expect(metrics).toBeHidden()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0) })
-    await page.screenshot({ path: `docs/ui-review/${reviewCycle}-${layout}-light.png`, animations: 'disabled' })
+    await page.screenshot({ path: `test-results-art/ui-review/${reviewCycle}-${layout}-light.png`, animations: 'disabled' })
   })
 }

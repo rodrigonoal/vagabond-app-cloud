@@ -122,7 +122,7 @@ test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue
   await expect(dialog.getByRole('alert')).toContainText('JSON está incompleto ou ilegível')
   await expect(confirm).toBeDisabled()
   expect(await stored(page)).toBe(saved)
-  await input.setInputFiles('docs/example-hazel.json')
+  await input.setInputFiles('tests/fixtures/example-hazel.json')
   await expect(dialog.locator('.backup-preview')).toContainText('Hazel')
   await expect(dialog.getByText(/Cópia no formato anterior/)).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click()
@@ -130,7 +130,7 @@ test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue
   expect(await stored(page)).toBe(saved)
 
   await importButton.click()
-  await input.setInputFiles('docs/example-hazel.json')
+  await input.setInputFiles('tests/fixtures/example-hazel.json')
   await page.evaluate(() => {
     document.documentElement.dataset.blockBackupWrite = 'true'
     const original = Storage.prototype.setItem
@@ -194,7 +194,7 @@ test('preserva um rascunho de versão desconhecida até confirmar a substituiç�
   expect(await stored(page)).toBe(future)
   await page.getByRole('button', { name: 'Importar ficha', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Importar Ficha' })
-  await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles('docs/example-hazel.json')
+  await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles('tests/fixtures/example-hazel.json')
   await expect(dialog.locator('.backup-preview')).toContainText('Hazel')
   expect(await stored(page)).toBe(future)
   await dialog.getByRole('button', { name: 'Substituir ficha' }).click()

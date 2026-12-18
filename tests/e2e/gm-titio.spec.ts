@@ -7,7 +7,7 @@ import { enableGmAccount } from './account-navigation'
 import { selectChoice } from './selection'
 import { savedGmTable } from './gm-workspace-navigation'
 
-const path='docs/sprite-studies/production/environment/titio/titio-do-doce.json'
+const path='apps/web/src/data/titio-do-doce.json'
 
 test('mobile session menu exposes the full winter adventure without clipping',async({context,page},info)=>{
   await enableGmAccount(context)

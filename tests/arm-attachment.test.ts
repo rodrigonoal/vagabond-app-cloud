@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { ancestries } from '@vagabond/rulebook/people'
 import { catalog } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
-import { probe, raster } from '../scripts/player-art/arm-contact'
+import { probe, raster } from './fixtures/arm-contact'
 
 test('torch and lantern sleeves touch the garment directly on both shoulders', { timeout: 60000 }, () => {
   const failures: string[] = []

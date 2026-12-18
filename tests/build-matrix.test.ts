@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import reference from '../docs/source-people.json';
+import reference from './fixtures/source-people.json';
 import classReference from '@vagabond/rulebook/class-reference.json';
 import { ancestries, classes, perks } from '@vagabond/rulebook/people';
 import { spells, alchemyItems } from '@vagabond/rulebook/magic';

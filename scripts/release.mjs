@@ -166,9 +166,22 @@ try {
   switched = true
   execFileSync('git', ['merge', '--ff-only', 'origin/qa'], { stdio: 'inherit' })
   execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `ci(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
-  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', 'docs/sprite-studies', 'AGENTS.md'], { stdio: 'inherit' })
+  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts', 'release-config.json', 'release-names.json', 'major-release-names.json'], { stdio: 'inherit' })
+  execFileSync('git', ['checkout', 'develop', '--', 'scripts/build-api.mjs', 'scripts/check-boundaries.mjs', 'scripts/check-commit-message.mjs', 'scripts/manage-accounts.ts', 'scripts/vercel-ignore.mjs'], { stdio: 'inherit' })
+  const packagePath = new URL('../package.json', import.meta.url)
+  const packageData = JSON.parse(readFileSync(packagePath, 'utf8'))
+  for (const command of Object.keys(packageData.scripts)) {
+    if (/^(measure(?::|$)|review:surfaces$|release:|hooks:install$)/u.test(command)) delete packageData.scripts[command]
+  }
+  writeFileSync(packagePath, `${JSON.stringify(packageData, null, 2)}\n`)
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+  const publicReadme = readme.split('\n## Desenvolvimento\n')[0]
+    .replace(/ Consulte os \[padrões de navegação e medições\]\(docs\/navigation-ux\/README\.md\)\./u, '')
+    .replace(/\n\[Escopo e decisões atuais\][^\n]*/u, '')
+    .trimEnd()
+  writeFileSync(new URL('../README.md', import.meta.url), `${publicReadme}\n\n[Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)\n`)
   if (run('git', ['status', '--porcelain'])) {
-    execFileSync('git', ['commit', '-m', 'chore(repo): exclude development resources from qa'], { stdio: 'inherit' })
+    execFileSync('git', ['commit', '-m', 'chore(repo): keep release branches free of authoring tools'], { stdio: 'inherit' })
   }
   validate('build')
   execFileSync('git', ['push', 'origin', 'qa'], { stdio: 'inherit' })

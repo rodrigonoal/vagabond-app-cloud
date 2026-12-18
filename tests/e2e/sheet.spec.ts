@@ -587,7 +587,7 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	await expect(page.getByPlaceholder('Novo personagem')).toBeVisible();
 	await expectExportAvailability(page, false);
 	await fit(page);
-	await page.screenshot({ path: 'docs/desktop-initial.png' });
+	await page.screenshot({ path: 'test-results-art/desktop-initial.png' });
 	await base(page, 'dwarf', 'rogue');
 	await page.getByLabel('Nome do personagem').fill('Hazel');
 	await training(page, 'detect', 'survival');
@@ -661,7 +661,7 @@ test('Hazel no desktop, compra pesquisável, armadura, armas e download', async 
 	await expect(endure).toBeFocused();
 	await fit(page);
 	await page.evaluate(() => window.scrollTo(0, 0));
-	await page.screenshot({ path: 'docs/desktop-final.png', fullPage: true });
+	await page.screenshot({ path: 'test-results-art/desktop-final.png', fullPage: true });
 });
 
 test('Humano ganha duas escolhas de talento e recálculo de Razão', async ({
@@ -740,7 +740,7 @@ test.describe('Ficha com toque', () => {
 		page,
 	}) => {
 		await fit(page);
-		await page.screenshot({ path: 'docs/mobile-initial.png' });
+		await page.screenshot({ path: 'test-results-art/mobile-initial.png' });
 		await base(page, 'halfling', 'dancer');
 		await training(page, 'arcana', 'detect');
 		await pick(page, 'perk-initial', 'new-training');
@@ -791,7 +791,7 @@ test.describe('Ficha com toque', () => {
 		await fit(page);
 		await page.evaluate(() => window.scrollTo(0, 0));
 		await page.screenshot({
-			path: 'docs/mobile-final.png',
+			path: 'test-results-art/mobile-final.png',
 			fullPage: true,
 		});
 		await page.getByRole('button', { name: 'Jogar', exact: true }).click();
