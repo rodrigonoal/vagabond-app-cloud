@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Miniaturas · Vagabond Codex</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      background: #141622;
+      color: #eee8db;
+    }
+    body {
+      margin: auto;
+      max-width: 1280px;
+      padding: 2rem clamp(1rem, 3vw, 3rem);
+    }
+    h1 {
+      font:
+        bold clamp(1.7rem, 5vw, 2.6rem) Georgia,
+        serif;
+      margin: 0.55rem 0;
+    }
+    a {
+      color: #99dcda;
+      text-underline-offset: 0.25em;
+    }
+    nav,
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 0.75rem 1rem;
+    }
+    form {
+      position: sticky;
+      top: 0;
+      padding: 1rem 0;
+      background: #141622;
+      border-bottom: 1px solid #525065;
+    }
+    [hidden] {
+      display: none;
+    }
+    select,
+    button {
+      display: block;
+      padding: 0.5em 0.7em;
+      color: #fff;
+      background: #282b42;
+      border: 1px solid #686d87;
+      border-radius: 0.35rem;
+      font: inherit;
+      max-width: 100%;
+    }
+    label {
+      color: #eeb86f;
+      font-size: 0.9rem;
+      max-width: 100%;
+    }
+    p {
+      max-width: 85ch;
+    }
+    figure {
+      margin: 0;
+      padding: 1rem 0;
+      background: #1e2231;
+      overflow: auto;
+    }
+    img {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      image-rendering: pixelated;
+    }
+    #key {
+      font-size: 0.88rem;
+      color: #c5c6db;
+    }
+  </style>
+  <nav>
+    <a href="precision/README.md">Inspeção</a><a href="review.md">Revisão</a><a href="source-comparison.html">Investigação</a
+    ><a href="workflow.md">Produção</a><a href="manifest.json">Registro</a
+    ><a href="../v2/assets/C-art.png">Estudo C</a>
+  </nav>
+  <h1>Miniaturas de Vagabond Codex</h1>
+  <form>
+    <label>Conjunto<select id="group"></select></label>
+    <label>Prancha<select id="page"></select></label>
+    <label
+      >Escala<select id="zoom">
+        <option value="0">Encaixar</option>
+        <option value="1">1×</option>
+        <option value="2">2×</option>
+        <option value="3">3×</option>
+      </select></label
+    >
+    <button id="swap" type="button" hidden>Ver anterior</button>
+    <a id="open">Abrir PNG</a>
+  </form>
+  <p id="caption"></p>
+  <figure tabindex="0"><img id="image" alt="Miniaturas" /></figure>
+  <p id="key"></p>
+  <script>
+    const names = {
+      elf: 'Elfo',
+      dwarf: 'Anão',
+      goblin: 'Goblin',
+      halfling: 'Hobbit',
+      orc: 'Orc',
+      fiend: 'Infernal',
+      draken: 'Draconato',
+      kobold: 'Kobold',
+      grimalkin: 'Grimalkin',
+      lepus: 'Lepus',
+      centaur: 'Centauro',
+      harpy: 'Harpia',
+      changeling: 'Dúplice',
+      golem: 'Golem',
+      'flame-kindled': 'Ifrite',
+      'water-kindled': 'Ondino',
+      'acid-kindled': 'Slime',
+      'air-kindled': 'Silfo e Sílfide',
+      'frost-kindled': 'Boreal',
+      'spark-kindled': 'Raijin',
+      human: 'Humano',
+    }
+    const files = {
+      'acid-kindled': [
+        'all',
+        'armor-equipped',
+        'before',
+        'civil-adjusted',
+        'civil-equipped',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'review',
+        'staff-after',
+        'staff-before',
+      ],
+      'air-kindled': [
+        'all',
+        'before',
+        'crops-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'mantle-after',
+        'mantle-before',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      centaur: [
+        'all',
+        'beards-before',
+        'beards',
+        'before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      changeling: [
+        'all',
+        'beards-before',
+        'beards',
+        'before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'locks-after',
+        'locks-before',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      draken: [
+        'all',
+        'before',
+        'ears-after',
+        'ears-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+        'spines-before',
+        'spines',
+      ],
+      dwarf: [
+        'all',
+        'beards-before',
+        'beards',
+        'before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      elf: [
+        'all',
+        'before',
+        'braid',
+        'ear-after',
+        'ear-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'mantles-after',
+        'mantles-before',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'pre-benchmark-all',
+        'pre-benchmark',
+        'review',
+      ],
+      fiend: [
+        'all',
+        'beards-before',
+        'beards',
+        'before',
+        'ears',
+        'edging-after',
+        'edging-before',
+        'feminine-editor',
+        'gm',
+        'horns',
+        'inspect',
+        'locks-after',
+        'locks-before',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'ram-before',
+        'review',
+        'selector-before',
+      ],
+      'flame-kindled': [
+        'all',
+        'before',
+        'crests-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'review',
+      ],
+      'frost-kindled': [
+        'all',
+        'before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'mantle-after',
+        'mantle-before',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'ranger-after',
+        'ranger',
+        'review',
+      ],
+      goblin: [
+        'all',
+        'before',
+        'cowl-poses',
+        'cuffs-after',
+        'cuffs-before',
+        'ears',
+        'feminine-editor',
+        'gm',
+        'hood-after',
+        'hood-before',
+        'inspect',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      golem: [
+        'all',
+        'before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'medium-after',
+        'medium',
+        'outfits',
+        'plates',
+        'review',
+      ],
+      grimalkin: [
+        'all',
+        'armor-after',
+        'armor-before',
+        'before',
+        'court-after',
+        'court-before',
+        'feminine-editor',
+        'gm',
+        'gown-after',
+        'gown-before',
+        'inspect',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      halfling: [
+        'all',
+        'beards-before',
+        'beards',
+        'before',
+        'crops-before',
+        'ears-after',
+        'ears-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      harpy: [
+        'all',
+        'beards-before',
+        'beards',
+        'before',
+        'crops-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+        'talons-after',
+        'talons-before',
+        'tuft-trial',
+      ],
+      human: [
+        'all',
+        'beards-before',
+        'beards',
+        'before',
+        'coat-gap',
+        'coat-proof',
+        'crops-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      kobold: [
+        'all',
+        'armor-after',
+        'armor-before',
+        'armor-draft',
+        'before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'review',
+        'scarf-after',
+        'scarf-before',
+      ],
+      lepus: [
+        'all',
+        'armor-after',
+        'armor-before',
+        'before',
+        'civil-after',
+        'civil-before',
+        'ears-after',
+        'ears-before',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+      orc: ['all', 'feminine-editor', 'gm', 'inspect', 'masculine-editor', 'outfits', 'plates', 'review'],
+      'spark-kindled': [
+        'all',
+        'before',
+        'cloak-after',
+        'cloak-before',
+        'feminine-editor',
+        'gm',
+        'grips-after',
+        'grips-before',
+        'inspect',
+        'lightning',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'old-parts',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+        'tempest-before',
+      ],
+      'water-kindled': [
+        'all',
+        'armor-adjusted',
+        'armor-equipped',
+        'before',
+        'civil-adjusted',
+        'civil-equipped',
+        'feminine-editor',
+        'gm',
+        'inspect',
+        'masculine-editor',
+        'mask-after',
+        'mask-before',
+        'outfits',
+        'plates',
+        'pre-benchmark',
+        'review',
+      ],
+    }
+
+    // The first sheet in each row is paired at the same scale with before.png.
+    const revised = {
+      human: ['beards', 'coal', 'copper'],
+      changeling: ['beards', 'coal', 'jade'],
+      fiend: ['beards', 'upright', 'swept', 'gm-upright', 'gm-swept', 'copper'],
+      centaur: ['faces', 'beards', 'beards-before', 'copper', 'pearl', 'mask-after'],
+      orc: ['faces', 'collars', 'kin', 'braids', 'crest', 'crop', 'tied', 'mask-after', 'sockets-feminine'],
+      harpy: ['all', 'flight-test', 'faces', 'beards', 'pearl', 'mask-after'],
+      draken: ['all', 'faces', 'tails', 'tails-before', 'mask-before', 'mask-after', 'sockets-feminine'],
+      kobold: ['all', 'eyes', 'eyes-before', 'faces', 'tails', 'tails-before', 'mask-before', 'mask-after', 'sockets-feminine'],
+      elf: ['faces', 'mask-after'],
+      halfling: ['faces', 'mask-after', 'beards', 'copper'],
+      'frost-kindled': ['faces', 'mask-after'],
+    }
+    const labels = {
+      faces: 'Rostos',
+      kin: 'Orcs lado a lado',
+      braids: 'Tranças',
+      crest: 'Crista',
+      crop: 'Corte curto',
+      tied: 'Cabelo preso',
+      copper: 'Barbas em cobre',
+      jade: 'Barbas em jade',
+      coal: 'Barbas em carvão',
+      pearl: 'Barbas em pérola',
+      upright: 'Barbas e chifres altos',
+      swept: 'Barbas e chifres para trás',
+      'gm-upright': 'Chifres altos na mesa',
+      'gm-swept': 'Chifres para trás na mesa',
+      collars: 'Juba e trança · antes e depois em cada par',
+      'flight-test': 'Asas e punhos',
+      tails: 'Caudas e equipamento',
+      'tails-before': 'Caudas anteriores',
+      eyes: 'Íris e cristas',
+      'eyes-before': 'Íris e cristas anteriores',
+      'sockets-feminine': 'Detalhes femininos',
+      accents: 'Visuais iniciais',
+      defaults: 'Visuais iniciais',
+      horns: 'Chifres',
+      trim: 'Acabamentos',
+      'crops-before': 'Detalhes anteriores',
+      heads: 'Cabeças',
+      armor: 'Armaduras',
+      outfits: 'Trajes civis',
+      trials: 'Combinações',
+      extra: 'Variações adicionais',
+      beards: 'Barbas',
+      'beards-before': 'Barbas anteriores',
+      plates: 'Peças isoladas',
+      gm: 'Mesa do mestre',
+      all: 'Todos os trajes e penteados',
+      'masculine-editor': 'Editor masculino',
+      'feminine-editor': 'Editor feminino',
+      'mask-before': 'Cores antes',
+      'mask-after': 'Cores depois',
+      'pre-benchmark': 'Antes da revisão',
+      review: 'Visão geral',
+      before: 'Versão anterior',
+      inspect: 'Detalhes',
+    }
+    const group = document.querySelector('#group'),
+      page = document.querySelector('#page')
+    const zoom = document.querySelector('#zoom'),
+      image = document.querySelector('#image')
+    const entries = {
+      west: 'Coleção · Oeste',
+      east: 'Coleção · Leste',
+      compare: 'Comparação histórica',
+      scarves: 'Lenços de Kobolds e humanos',
+      travelers: 'Os cinco viajantes',
+      ...names,
+    }
+    for (const [id, label] of Object.entries(entries)) group.add(new Option(label, id))
+    const swap = document.querySelector('#swap')
+    function options() {
+      const id = group.value
+      const previous = page.value
+      page.replaceChildren()
+      const add = (file, title) => page.add(new Option(title, file))
+      const catalog = ['west', 'east', 'compare'].includes(id)
+      if (catalog) {
+        for (const part of [
+          id === 'compare' ? 'accents' : 'defaults',
+          'heads',
+          'outfits',
+          'armor',
+          'beards',
+          ...(id === 'compare' ? [] : ['extra', 'horns', 'trim', 'trials']),
+        ])
+          add('refinement/catalog/' + id + '-' + part, labels[part])
+      } else if (id === 'scarves') {
+        add('refinement/catalog/scarves', 'Carmesim, gelo, jade e ameixa')
+      } else if (id === 'travelers') {
+        add('refinement/travelers/travelers', 'Na mesa')
+        for (const part of ['spark-kindled', 'draken', 'orc', 'goblin', 'elf'])
+          add('refinement/travelers/' + part, names[part])
+      } else {
+        const main = [
+          'review',
+          'plates',
+          'all',
+          'outfits',
+          'beards',
+          'gm',
+          'masculine-editor',
+          'feminine-editor',
+          'before',
+          'beards-before',
+          'pre-benchmark',
+          'crops-before',
+          'mask-before',
+          'mask-after',
+          'inspect',
+        ]
+        const archive = 'Arquivo · '
+        const currentPage = (part, title = labels[part]) => add('precision/' + id + '/' + part, title)
+        currentPage('all')
+        currentPage('compare', 'Antes e depois · mesma escala')
+        currentPage('contrast', 'Cores e poses')
+        currentPage('heads-masks', 'Máscaras das cabeças')
+        currentPage('garments-masks', 'Máscaras dos trajes')
+        if (['centaur', 'changeling', 'fiend', 'halfling', 'harpy', 'human'].includes(id))
+          currentPage('beards-masks', 'Máscaras das barbas')
+        if (['grimalkin', 'harpy', 'human', 'kobold', 'spark-kindled'].includes(id))
+          currentPage('accessories-masks', 'Máscaras dos acessórios')
+        if (id === 'human') currentPage('shared-masks', 'Acessórios comuns')
+        if (id === 'spark-kindled') currentPage('patch', 'Tapa-olho · todos os penteados')
+        if (id === 'harpy') currentPage('flight-test')
+        if (id === 'fiend') currentPage('crowns', 'Chifres e penteados')
+        if (id === 'draken') {
+          currentPage('all-crowns', 'Chifres e penteados')
+          currentPage('absent', 'Sem cauda')
+        }
+        if (['draken', 'kobold'].includes(id)) currentPage('tails')
+        for (const part of ['masculine-editor', 'feminine-editor', 'gm']) currentPage(part)
+        if (id === 'fiend') {
+          currentPage('upright-gm', 'Chifres altos na mesa')
+          currentPage('swept-gm', 'Chifres para trás na mesa')
+          add('illustrated/fiend-crowns', 'Originais · cabelo preso e crista')
+        }
+        if (id === 'draken') {
+          currentPage('ram-gm', 'Chifres enrolados na mesa')
+          currentPage('forked-gm', 'Chifres bifurcados na mesa')
+          add('illustrated/draken-ram', 'Originais · chifres enrolados')
+          add('illustrated/draken-fork', 'Originais · chifres bifurcados')
+        }
+        if (id === 'harpy') {
+          add('illustrated/harpy-aerie', 'Referência · trajes civis')
+          add('illustrated/harpy-aegis', 'Originais · seis armaduras')
+        }
+        const title = (part) => part === 'outfits' ? 'Equipamentos' : labels[part]
+        if (revised[id]) {
+          const [current, ...others] = revised[id]
+          const pages = new Set([current, 'before', ...others, ...main.slice(0, 8).filter((key) => key !== 'beards')])
+          for (const part of pages) add('refinement/' + id + '/' + part, archive + title(part))
+        }
+        for (const part of main) {
+          if (files[id].includes(part)) add('review/' + id + '/' + part, archive + title(part))
+        }
+        add('source/' + id, 'Original')
+        add('illustrated/' + id, (id === 'harpy' ? archive : '') + 'Ilustração de armadura')
+        const details = {
+          'selector-before': 'Botões de chifres antes',
+          'pre-benchmark-all': 'Conjunto anterior',
+          'old-parts': 'Peças antigas',
+          'armor-equipped': 'Armadura com equipamento',
+          'civil-equipped': 'Traje com equipamento',
+          'armor-adjusted': 'Armadura ajustada',
+          'armor-draft': 'Estudo de armadura',
+          'civil-adjusted': 'Traje ajustado',
+          'tuft-trial': 'Estudo dos tufos',
+          'coat-gap': 'Abertura do casaco',
+          'coat-proof': 'Casaco corrigido',
+          'cowl-poses': 'Poses com capuz',
+          armor: 'Armaduras',
+          braid: 'Trança',
+          civil: 'Trajes civis',
+          cloak: 'Capa',
+          court: 'Gala',
+          crests: 'Cristas',
+          cuffs: 'Punhos',
+          ear: 'Orelha',
+          ears: 'Orelhas',
+          edging: 'Bordas',
+          gown: 'Vestido',
+          grips: 'Empunhaduras',
+          hood: 'Capuz',
+          lightning: 'Raios',
+          locks: 'Mechas',
+          mantle: 'Manto',
+          mantles: 'Mantos',
+          medium: 'Armadura média',
+          ram: 'Chifres enrolados',
+          ranger: 'Viajante',
+          scarf: 'Lenço',
+          spines: 'Espinhos',
+          staff: 'Cajado',
+          talons: 'Garras',
+          tempest: 'Tempestade',
+          horns: 'Chifres',
+        }
+        for (const part of files[id].filter((key) => !main.includes(key))) {
+          const key = part.replace(/-(before|after)$/, '')
+          const suffix = part.endsWith('-before') ? ' · antes' : part.endsWith('-after') ? ' · depois' : ''
+          add('review/' + id + '/' + part, archive + (details[part] ?? (details[key] ?? key) + suffix))
+        }
+      }
+      const same = catalog
+        ? previous.replace(/^refinement\/catalog\/\w+-/, 'refinement/catalog/' + id + '-')
+        : previous.replace(/^(precision|review|refinement)\/[^/]+\//, '$1/' + id + '/')
+      if (Array.from(page.options).some((option) => option.value === same)) page.value = same
+      show()
+    }
+    function resize() {
+      const factor = Number(zoom.value)
+      image.style.maxWidth = factor ? 'none' : '100%'
+      image.style.width = factor ? image.naturalWidth * factor + 'px' : 'auto'
+    }
+    function show(keepPosition = false) {
+      const id = group.value
+      const part = page.selectedOptions[0].text
+      const key = document.querySelector('#key')
+      const caption = document.querySelector('#caption')
+      const url = page.value + '.png'
+      const earlier = page.value.endsWith('-before') || page.value.endsWith('/before')
+      const target = earlier
+        ? page.value.replace(/-before$/, '').replace(/\/before$/, '/' + revised[id]?.[0])
+        : page.value.endsWith('/' + revised[id]?.[0]) ? 'refinement/' + id + '/before' : page.value + '-before'
+      swap.hidden = !page.value.startsWith('refinement/') || !Array.from(page.options).some((o) => o.value === target)
+      swap.textContent = earlier ? 'Ver atual' : 'Ver anterior'
+      swap.onclick = () => {
+        page.value = target
+        show(true)
+      }
+      image.src = url
+      image.alt = entries[id] + ' · ' + part
+      document.querySelector('#open').href = url
+      key.textContent = ''
+      if (['west', 'east', 'compare'].includes(id)) {
+        caption.textContent =
+          id === 'compare'
+            ? 'Cada par de linhas mostra primeiro a versão anterior (1ce387f) e depois a revisão na mesma escala. As colunas seguem as opções disponíveis em cada versão.'
+            : id === 'west'
+              ? 'Vista oeste. Confira os traços, as silhuetas e o encaixe das peças em repouso. As combinações incluem equipamento.'
+              : 'Vista leste. A figura inteira é espelhada. As pranchas de peças usam cores de contraste e equipamento.'
+        if (part === labels.accents && id === 'compare') {
+          caption.textContent =
+            'Cada grupo de quatro mostra a dupla anterior à esquerda e as novas cores de acabamento à direita.'
+          key.textContent = Object.values(names).join(' · ')
+        } else if (part === labels.horns)
+          key.textContent =
+            'Três fileiras de Infernais e três de Draconatos. Cada coluna mantém o mesmo penteado dentro de cada ancestralidade.'
+        else if (part === labels.extra)
+          key.textContent = 'Na ordem da prancha, Elfo, Goblin, Orc, Draconato e Raijin.'
+        else if (part === labels.beards)
+          key.textContent =
+            'Cada grupo traz quatro penteados e começa à esquerda com o rosto sem barba. De cima para baixo aparecem Anão, Hobbit, Infernal, Centauro, Harpia, Dúplice e Humano.'
+        else
+          key.textContent =
+            (part === labels.defaults || part === labels.accents
+              ? 'Cada par reúne os dois visuais iniciais. '
+              : 'Cada linha reúne as duas bases. ') + Object.values(names).join(' · ')
+      } else {
+        caption.textContent = entries[id] + ' · ' + part
+      }
+      if (!keepPosition) image.closest('figure').scrollTo(0, 0)
+    }
+    image.addEventListener('load', resize)
+    zoom.addEventListener('change', resize)
+    group.addEventListener('change', options)
+    page.addEventListener('change', () => show())
+    const start = location.hash.slice(1)
+    if (Object.hasOwn(entries, start)) group.value = start
+    options()
+  </script>
+</html>

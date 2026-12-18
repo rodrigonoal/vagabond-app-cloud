@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagabond Codex · Gestos de combate</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.45 system-ui, sans-serif; background: #142332; color: #eef6fa }
+  body { margin: 0 auto; padding: 1rem; max-width: 1220px }
+  h1, h2 { font-family: Georgia, serif; margin-bottom: .35em }
+  h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-top: 0 }
+  p, figure { margin: .25em 0 .75em; color: #ccdae5 }
+  header, nav, .controls { display: flex; flex-wrap: wrap; align-items: baseline; gap: .75rem }
+  header { justify-content: space-between }
+  select { font: inherit; min-height: 44px; color: inherit; background: #25394f; cursor: pointer; padding: .45rem; border: 1px solid #53697d; border-radius: 5px }
+  label, figcaption, .legend { font-weight: 600 }
+  figcaption { margin: .35em 0 }
+  a { color: #ffd290 }
+  section { border-top: 1px solid #53697d; margin-top: 1.25rem }
+  .scroll { overflow-x: auto }
+  .orc { display: grid; grid-template-columns: repeat(2, 400px); gap: 0 1rem; width: max-content }
+  .legend { display: grid; grid-template-columns: repeat(6, 320px); width: max-content; text-align: center; padding: .5em 0 }
+  img { display: block }
+</style>
+<header>
+  <h1>Gestos de combate</h1>
+  <nav><a href="#poses">Pares por ancestralidade</a><a href="../wide-comparison/index.html">Empunhaduras</a><a href="cases.json">Casos</a><a href="pairs/matrix.csv">Matriz</a></nav>
+</header>
+<div class="controls">
+  <label>Vista <select id="side"><option value="west">Oeste</option><option value="east">Leste</option></select></label>
+  <label>Momento <select id="stage"><option value="rest">Repouso</option><option value="prep">Preparo</option><option value="action" selected>Golpe</option></select></label>
+  <label>Versão <select id="version"><option value="all">Comparar</option><option value="before">Anterior</option><option value="after">Revisada</option></select></label>
+</div>
+<section>
+  <h2>Orc com martelo de duas mãos</h2>
+  <p>Mesmo ataque nas duas janelas, na escala de cada mapa.</p>
+  <div class="scroll"><div class="orc" id="desk"></div></div>
+  <h2>Doze gestos na projeção</h2>
+  <p>Punho, machados e escudo. Espada, cajado, lança e martelo. Arco, besta, disparo e arremesso.</p>
+  <div id="board" class="scroll"></div>
+</section>
+<section id="poses">
+  <h2>Repouso e golpe</h2>
+  <select id="ancestry" aria-label="Ancestralidade"></select>
+  <p>Em cada par, o repouso à esquerda e o golpe à direita. Feminino e masculino a oeste, depois a leste. Role para ver a prancha inteira em escala nativa.</p>
+  <div class="scroll">
+    <div class="legend"><span>Punho</span><span>Dois machados</span><span>Martelo</span><span>Espada</span><span>Arco</span><span>Disparo com lanterna</span></div>
+    <img id="pair" width="1920" height="608" alt="">
+  </div>
+</section>
+<script>
+  const get = id => document.getElementById(id)
+  const ancestry = get('ancestry')
+  const names = {
+    orc: 'Orc', goblin: 'Goblin', elf: 'Elfo', human: 'Humano', dwarf: 'Anão',
+    harpy: 'Harpia em solo', 'harpy-flying': 'Harpia em voo', centaur: 'Centauro',
+    halfling: 'Halfling', lepus: 'Lepus', grimalkin: 'Grimalkin', fiend: 'Fiend',
+    draken: 'Draconato', kobold: 'Kobold', 'air-kindled': 'Air Kindled', 'acid-kindled': 'Acid Kindled',
+    'spark-kindled': 'Raijin', 'frost-kindled': 'Frost Kindled', 'flame-kindled': 'Flame Kindled',
+    'water-kindled': 'Water Kindled', changeling: 'Changeling', golem: 'Golem'
+  }
+  for (const [id, name] of Object.entries(names)) ancestry.add(new Option(name, id))
+  function showPairs() {
+    get('pair').src = 'pairs/' + ancestry.value + '.png'
+    get('pair').alt = 'Repouso e golpe · ' + names[ancestry.value]
+  }
+  function showDesk() {
+    get('desk').replaceChildren()
+    get('board').replaceChildren()
+    for (const [id, name] of [['before', 'Anterior'], ['after', 'Revisada']]) {
+      if (!['all', id].includes(get('version').value)) continue
+      for (const [view, label] of [['gm', 'Mestre'], ['player', 'Jogadores'], ['', 'Projeção']]) {
+        const figure = document.createElement('figure')
+        const caption = document.createElement('figcaption')
+        caption.textContent = name + ' · ' + label
+        const image = new Image()
+        image.src = id + '/' + [get('side').value, view, get('stage').value].filter(Boolean).join('-') + '.png'
+        image.alt = caption.textContent
+        figure.append(caption, image)
+        get(view ? 'desk' : 'board').append(figure)
+      }
+    }
+  }
+  ancestry.addEventListener('change', showPairs)
+  for (const id of ['stage', 'side', 'version']) get(id).addEventListener('change', showDesk)
+  showDesk()
+  showPairs()
+</script>
+</html>

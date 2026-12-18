@@ -1,0 +1,22 @@
+{
+  "ids": [
+    "mastodon",
+    "hippopotamus",
+    "thunderfoot",
+    "triceratops",
+    "cattle",
+    "titio-rodolpho",
+    "rimehorn",
+    "questing-beast",
+    "almiraj",
+    "stolas-demon",
+    "gibbering-mouther",
+    "dungeonheart",
+    "golem-clay",
+    "slug-giant",
+    "centipede-giant",
+    "leech-giant"
+  ],
+  "prompt": "Create a transparent PNG BESTIARY ATLAS of 16 newly drawn DEFEATED versions of the exact 16 original RPG sprites attached. Keep each in the identical cell of a regular FOUR COLUMN by FOUR ROW grid. Exactly 16 illustrations. Square canvas, equal 25% by 25% cells, broad empty transparent padding on all four sides of each. No text, lines, shadows, background, decoration or borders. Each subject is a low, wide horizontal shape, dramatically slumped, sprawled completely flat, eyes shut, head resting directly ON THE GROUND to left, legs and tail tucked at right as if fast asleep. No gore or blood. No upright figures or simple rotations. Broken objects are a low pile of their parts. Spirits are flattened wispy puddles. Match source species, head shape, exact palette, hairstyle and costumes, distinctive horns, wings, tails. 16-bit pixel art, bold very dark midnight navy outlines, few chunky flat pixel clusters of shading, 3/4 overhead view. Keep it very simple, legible at 48 pixels wide, no gradients. Left to right, rows top to bottom:\nRow 1 mastodon, hippopotamus, thunderfoot, triceratops\nRow 2 cattle, titio-rodolpho, rimehorn, questing-beast\nRow 3 almiraj, stolas-demon, gibbering-mouther, dungeonheart\nRow 4 golem-clay, slug-giant, centipede-giant, leech-giant\nThe red nose reindeer has antlers and a blue fish tail. Row 3 col 4 cracked heart crystal surrounded by stones, row 4 col 2 is a long flat yellow spotted slug.",
+  "source": "Living sprite references in row-major order from scripts/player-art/review-remains.mjs"
+}
