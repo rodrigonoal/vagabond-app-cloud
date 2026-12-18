@@ -111,7 +111,7 @@ function sheetPayload(state: Decisions, english: boolean, backup = false) {
     schemaVersion, rulesetVersion, idioma: english ? 'en' : 'pt-BR', escolhas: choices,
     identidade: {
       nome: state.name.trim(), genero: state.gender ?? 'masculine', nivel: sheet.level, xp: state.progress?.xp ?? 0,
-      ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size, spellbookPreview: ancestry?.spellbookPreview },
+      ancestralidade: { id: ancestry?.id, nome: ancestry && draconicName(english ? ancestry.original : ancestry.name, sheet.draconicElement, english) + (ancestry.homebrew ? ' (Homebrew)' : ''), tipo: english && ancestry ? englishTypes[ancestry.type] : ancestry?.type, tamanho: english && ancestry ? 'Medium' : ancestry?.size, ...(ancestry?.homebrew && { homebrew: true }), spellbookPreview: ancestry?.spellbookPreview },
       classe: { id: heroClass?.id, nome: shownName(heroClass), spellbookPreview: heroClass?.spellbookPreview },
       tamanhoEfetivo: english && sheet.effectiveSize ? 'Large for grappling and shoving' : sheet.effectiveSize,
       notas: state.notes,
@@ -269,7 +269,8 @@ function localizeSave(save: Sheet['saves'][number]) {
 
 function localizeAttack(attack: AttackSummary, gear: Sheet['gear']) {
   const equipped = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
-  const name = attack.ritualDagger ? 'Athame' : attack.id === 'unarmed' ? 'Unarmed' : equipped?.line.item.original ?? attack.name
+  const name = attack.ritualDagger ? 'Athame' : attack.id === 'unarmed' ? 'Unarmed'
+    : attack.id === 'filthy-bite' ? 'Filthy Bite' : equipped?.line.item.original ?? attack.name
   return {
     ...attack, name, range: ({ Imediato: 'Close', Próximo: 'Near', Distante: 'Far' } as Record<string, string>)[attack.range],
     grip: attack.grip === null ? null : attack.grip === 'Uma mão' ? 'One-handed' : 'Two-handed',

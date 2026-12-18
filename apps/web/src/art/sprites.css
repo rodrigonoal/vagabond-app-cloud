@@ -421,6 +421,10 @@
 .look-options .look-row:is([data-field=hair], [data-field=detail]):has(button:nth-of-type(6)) { --samples: 6; }
 .look-options .look-row[data-field=hair]:has(button:nth-of-type(7)) { --samples: 7; }
 .look-options .look-row[data-field=hair]:has(button:nth-of-type(8)) { --samples: 8; }
+/* Match each Ratazana expression to the scale of its ear preview. */
+.look-editor[data-ancestry=ratman] .look-options .look-row:is([data-field=hair], [data-field=earShape]) {
+  --samples: 4;
+}
 .look-options .look-row[data-field=beard]:has(button:nth-of-type(7)) { --samples: 7; }
 @container (height < 17rem) and (width > 25rem) {
   .look-options[data-category=head] { grid-template-columns: 1fr 1.16fr; gap: .25rem .5rem; padding: .2rem .5rem; }

@@ -65,6 +65,7 @@ export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; d
           {skill.trained && ` · ${skill.base} → ${skill.difficulty}`}</p>}
         {conditions.has('confused') && <p>{t('Confuso · Desvantagem no Teste.', 'Confused · Hinder on the Check.')}</p>}
         {skill.socialCrit !== undefined && <p><MechanicalText interactive={false} text={t('Crítico em testes sociais de Influência', 'Critical on social Influence Checks')} /> · {skill.socialCrit}+</p>}
+        {skill.id === 'detect' && sheet.ancestry?.id === 'ratman' && <p>{t('Vantagem pelo olfato. Reconheça cheiros familiares e siga rastros de odor.', 'Favor when using smell. Recognize familiar scents and follow scent trails.')}</p>}
         {skill.id === 'craft' && <p><MechanicalText interactive={false} text={t('Valor que pode fabricar por Jornada', 'Value you can craft per Shift')} /> · {sheet.craftLimit === null ? '—' : money(sheet.craftLimit, english)}</p>}
         {skill.sources.length > 0 && <small className="quiet">{skill.sources.map((source) => english ? englishSource(source) : source).join(' · ')}</small>}
         <PlayCapabilityNotes sheet={sheet} surface={skill.id} />
@@ -277,7 +278,7 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
   const [transmuting, setTransmuting] = useState(false)
   const [transmuted, setTransmuted] = useState('')
   const canRage = change && sheet.heroClass?.id === 'barbarian'
-  const canGrab = change && !shape && sheet.countPerk('bully') > 0
+  const canGrab = change && !sheet.gear.flyingHarpy && !shape && sheet.countPerk('bully') > 0
   const grabbed = sheet.gear.organicMaul
   const canTransmute = change && sheet.features.some(({ id }) => id === 'gold-sink')
   const companionAction = registerCompanion && sheet.countPerk(creaturePerks.companion) > 0

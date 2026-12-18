@@ -1,0 +1,111 @@
+.gm-enemy-title .gm-job {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.gm-roster-controls .gm-add-citizen {
+  justify-content: center;
+  width: 100%;
+  font-weight: 700;
+}
+.gm-citizen-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.gm-citizen-form .wide,
+.gm-citizen-look {
+  grid-column: 1/-1;
+}
+.gm-citizen-form label:not(.gm-neutral),
+.gm-citizen-look label {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.gm-citizen-form :is(select, input:not([type='checkbox'])),
+.gm-citizen-look input {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.3rem;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.gm-citizen-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.gm-citizen-form legend {
+  font-weight: 600;
+  font-size: 0.86rem;
+  margin-bottom: 0.35rem;
+}
+.gm-citizen-form button[aria-pressed='true'] {
+  background: var(--ink, #253d52);
+  color: var(--paper, #fff);
+}
+.gm-citizen-form .gm-neutral,
+.gm-citizen-detail > label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.91rem;
+}
+.gm-quick-dialog .MuiDialogActions-root {
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.gm-citizen-look {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.gm-citizen-look label {
+  flex: 1;
+}
+.gm-citizen-look canvas.pixel-sprite {
+  width: 5.25rem;
+  height: auto;
+  image-rendering: pixelated;
+}
+.gm-citizen-detail {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.5rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gm-citizen-detail canvas.pixel-sprite {
+  width: 3.9rem;
+}
+.gm-grid .gm-marker canvas.pixel-sprite[data-child] {
+  scale: 0.72;
+  transform-origin: 50% 96.67%;
+}
+.gm-grid .gm-population-preview {
+  position: absolute;
+  pointer-events: none;
+  background: #49bd9938;
+  outline: 2px dashed #b1ffed;
+  z-index: 90;
+}
+@media (max-width: 440px) {
+  .gm-citizen-form {
+    gap: 0.55rem;
+  }
+  .gm-quick-dialog .MuiDialogActions-root button {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+}

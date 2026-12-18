@@ -1,3 +1,4 @@
+import { emptyHands, equipInHand } from '@vagabond/domain/gear-actions'
 import { alchemyItems } from '@vagabond/rulebook/magic'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
@@ -24,6 +25,7 @@ export function EquipmentInstanceDetails({ line, state, sheet, change, cast, cap
   const [lastChargeResult, setLastChargeResult] = useState<number>()
   const [recovery, setRecovery] = useState<number>()
   const definitions = equipmentResources[line.item.id]
+  const blockedFlight = line.item.id === 'winged-boots' && sheet.ancestry?.id === 'harpy' && sheet.gear.hands > 0
   const orb = line.item.id === 'orb-of-many-energies'
   const book = line.item.id === 'spellbook'
   const assignSpell = line.item.id === 'wand-of-apprentices'
@@ -53,6 +55,7 @@ export function EquipmentInstanceDetails({ line, state, sheet, change, cast, cap
         const cleared = removed.reduce((tracking, record) => updateEquipmentState(tracking, record, { worn: undefined }), state.tracking)
         change({ tracking: updateEquipmentState(cleared, target, { worn: event.target.checked ? true : undefined }) })
       }} />{t('Vestir esta cópia', 'Wear this copy')}</label>}
+    {blockedFlight && <p role="status">{t('Para voar, você precisa das duas mãos livres.', 'You need both hands free to fly.')}</p>}
     {definitions?.map((resource) => {
       const beakerIndex = resource.id.startsWith('beaker-') ? Number(resource.id.slice(-1)) - 1 : undefined
       if (beakerIndex !== undefined && !tracked?.provisions?.[beakerIndex]) return null
@@ -74,7 +77,7 @@ export function EquipmentInstanceDetails({ line, state, sheet, change, cast, cap
         <p><strong>{beakerIndex !== undefined ? displayName(language, alchemyItems.find(({ id }) => id === tracked?.provisions?.[beakerIndex])!)
           : resource.label[locale]} · {current}/{resource.max}</strong></p>
         <div className="casting-modes">
-          <button type="button" className="text-button" disabled={!current || !!namedRelicById.get(line.item.id)?.traits.includes('bound') && !bound}
+          <button type="button" className="text-button" disabled={blockedFlight && sheet.gear.organicMaul || !current || !!namedRelicById.get(line.item.id)?.traits.includes('bound') && !bound}
             onClick={() => {
               if (line.item.id === 'pearl-mox') {
                 const { mana, maxMana } = currentResources(sheet, state.tracking)
@@ -82,10 +85,16 @@ export function EquipmentInstanceDetails({ line, state, sheet, change, cast, cap
                 change({ tracking: { ...updateEquipmentState(state.tracking, target, { resources: { ...tracked?.resources, [resource.id]: current - 1 } }),
                   mana: Math.min(maxMana, mana + 10) } })
               } else if (line.item.id === 'winged-boots') {
-                if (!tracked?.worn) return
-                update({ resources: { ...tracked?.resources, [resource.id]: current - 1 }, flight: true })
+                if (!tracked?.worn || sheet.gear.organicMaul && blockedFlight) return
+                change({
+                  ...(blockedFlight && equipInHand(emptyHands, 'left')),
+                  tracking: updateEquipmentState(state.tracking, target, {
+                    resources: { ...tracked?.resources, [resource.id]: current - 1 }, flight: true,
+                  }),
+                })
               } else set(current - 1)
             }}>{line.item.id === 'pearl-mox' ? t('Ativar · recuperar até 10 Mana', 'Activate · recover up to 10 Mana')
+              : blockedFlight ? t('Guardar equipamentos e voar · 1 carga', 'Stow equipment and fly · 1 charge')
               : line.item.id === 'winged-boots' ? t('Ativar Voo · 1 hora', 'Activate Fly · 1 Hour')
                 : t('Registrar gasto de 1', 'Record spending 1')}</button>
           {resource.recovery && !diceRecovery && <button type="button" className="text-button" disabled={current === resource.max}

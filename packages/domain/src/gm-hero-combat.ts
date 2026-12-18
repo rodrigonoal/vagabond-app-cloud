@@ -88,7 +88,7 @@ export type GmHeroCombat = {
   castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
   weaponMagic?: WeaponMagic[]
   released?: string[]
-  attacks: { weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string; restingDamage?: string;
+  attacks: { bite?: true; weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string; restingDamage?: string;
     defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
@@ -118,8 +118,8 @@ export type GmHeroCombat = {
 export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
   const attacks: GmHeroCombat['attacks'] = gear.attacks.map(({ id, name, rangeFeet, properties, damage, skills, critic, notes, mechanics }) => {
     const equipment = gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === id)
-    const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : name)]
-    return { ...(includeKeys && equipment && {weapon:id}), names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
+    const names: [string, string] = [name, equipment?.line.item.original ?? (id === 'unarmed' ? 'Unarmed' : id === 'filthy-bite' ? 'Filthy Bite' : name)]
+    return { ...(id === "filthy-bite" && {bite:true as const}), ...(includeKeys && equipment && {weapon:id}), names, range: rangeFeet, difficulty: preferredAttackSkill(skills)?.difficulty ?? undefined,
       piercing: mechanics.damage.armorIgnored, metal: notes.some(n => n.id === 'silver' || n.id === 'blessed-weapon') ? 'silver' : equipment?.line.metal?.id,
       relic: !!equipment?.line.item.relic || notes.some(n=>n.id==='weapon-bonus'), bonus: printedDamageRoll(damage)?.bonus,
       ...(properties.some(({ id, active }) => id === 'cleave' && active) && { cleave: true as const }),

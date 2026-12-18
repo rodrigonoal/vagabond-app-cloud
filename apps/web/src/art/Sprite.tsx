@@ -1,3 +1,7 @@
+import {harborPortrait} from './harbor-portraits'
+import type {Anatomy} from './idle-frames'
+import {installIdle} from './idle'
+import {watchAnatomy} from './idle-frames'
 import type { LitHands } from '@vagabond/domain/gm-lights'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { emissionFilter, lightSurface, paintMask, type HandSurface } from './light-surface'
@@ -51,15 +55,16 @@ export const Sprite = memo(function Sprite({
   sample?: Sample
   east?: boolean
 }) {
+  const flying = portrait?.ancestry === 'harpy' && portrait.airborne
   if (portrait)
     return (
       <HeroSprite
-        imbuements={carry ? undefined : imbuements}
+        imbuements={carry || flying ? undefined : imbuements}
         carry={carry}
         rage={rage}
-        surface={carry ? undefined : surface}
-        litHands={carry ? undefined : litHands}
-        handLight={carry ? undefined : handLight}
+        surface={carry || flying ? undefined : surface}
+        litHands={carry || flying ? undefined : litHands}
+        handLight={carry || flying ? undefined : handLight}
         east={east}
         portrait={portrait}
         sample={sample}
@@ -72,6 +77,7 @@ export const Sprite = memo(function Sprite({
   )
 })
 
+const citizenTextures=new Map<string,{pixels:ImageData;bounds:ReturnType<Brush['finish']>;anatomy?:Anatomy}>()
 const gripProperties = ['--grip-x', '--grip-y', '--grip-width', '--grip-height']
 
 function HeroSprite({
@@ -123,7 +129,12 @@ function HeroSprite({
     ctx.canvas.dataset.mirrored = String(east)
     if (sample) return drawSample(ctx, portrait, sample)
     const map = ctx.canvas.closest<HTMLElement>('.gm-marker')
-    const brush: Brush = { ...pixels(ctx), handLight, litHands }
+    const cacheKey=portrait.civilian && !carry && !litHands && !handLight && !rage && !left && !right
+      ? JSON.stringify([portrait,east,size,!!map]) : ''
+    const saved=cacheKey && citizenTextures.get(cacheKey)
+    const base: Brush = { ...pixels(ctx), handLight, litHands }
+    const watch=map && !saved && !carry ? watchAnatomy(base,size,portraitHeight,east,portrait.ancestry==='harpy' && !!portrait.airborne) : undefined
+    const brush=watch?.brush ?? base
     const eyes: number[] = []
     if (rage) brush.eye = (x, y) => eyes.push((y + brush.rise) * size + (east ? size - 1 - x - brush.inset : x + brush.inset))
     if (carry === 'front') brush.shieldSlot = (x, y, width, height) => {
@@ -131,7 +142,7 @@ function HeroSprite({
       const values = [(x + width / 2 - 48) * (east ? -1 : 1), y + height / 2 - 92, width, height]
       gripProperties.forEach((name, i) => map?.style.setProperty(name, String(values[i])))
     }
-    const staff = !carry && map && (portrait.left === 'staff' || portrait.right === 'staff')
+    const staff = !portrait.civilian && !carry && map && (portrait.left === 'staff' || portrait.right === 'staff')
     const trace =
       left || right || staff
         ? traceWeapons(brush, size, east, {
@@ -139,11 +150,20 @@ function HeroSprite({
             right: right ?? (staff && portrait.right === 'staff' ? 'magic' : undefined),
           })
         : undefined
-    if (carry === 'grapple') {
+    if(saved)ctx.putImageData(saved.pixels,0,0)
+    else if(portrait.harbor){
+      harborPortrait(brush,portrait.harbor)
+      if(watch)watch.anatomy.waist=brush.rise+72
+    }else if (carry === 'grapple') {
       // Draw the complete holder behind the captive. Neither equipped hand sets the contact point.
       adventurer({ ...brush, bareHand: 'right', grapple: true }, { ...portrait, right: 'fist', left: undefined, both: false })
     } else adventurer(trace?.brush ?? brush, portrait)
-    const bounds = brush.finish(east)
+    const bounds = saved?saved.bounds:brush.finish(east)
+    const anatomy=saved?saved.anatomy:watch?.anatomy
+    if(cacheKey && !saved){
+      if(citizenTextures.size>=240)citizenTextures.delete(citizenTextures.keys().next().value!)
+      citizenTextures.set(cacheKey,{pixels:ctx.getImageData(0,0,size,portraitHeight),bounds,anatomy})
+    }
     if (map) {
       castingTips.delete(ctx.canvas)
       if (trace)
@@ -192,9 +212,10 @@ function HeroSprite({
     }
     if (rage && aura.current) paintRage(aura.current, ctx, eyes)
     if (map) {
-      registerGesture(ctx.canvas, carry ? undefined : { portrait, east, handLight, litHands })
+      registerGesture(ctx.canvas, carry || (portrait.ancestry === 'harpy' && portrait.airborne) ? undefined : { portrait, east, handLight, litHands })
       fitCharacter(ctx.canvas, bounds)
     }
+    if(anatomy)return installIdle(ctx,portrait.ancestry??'',anatomy)
     if (carry === 'front' && map) return () => {
       for (const key of gripProperties) map.style.removeProperty(key)
     }
@@ -231,6 +252,8 @@ function HeroSprite({
         ref={ref}
         width={size}
         height={portraitHeight}
+        data-child={portrait.child||undefined}
+        data-harbor={portrait.harbor}
         data-miniature
         data-flight={(!sample && portrait.ancestry === 'harpy' && portrait.airborne) || undefined}
         data-padded={!sample && size > 96 ? size : undefined}

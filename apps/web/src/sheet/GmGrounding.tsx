@@ -112,6 +112,11 @@ export function GmGrounding(props: Props) {
         layers.filter(a => a.marker.matches('[aria-pressed=true],[data-chosen-target],:focus-visible'))
       for (const front of layers) {
         const { marker, family, style } = front
+        // A neighbouring base can be completely under a larger silhouette.
+        // Leave its drawing in place and expose a small GM-only pick handle.
+        if (marker.tagName === 'BUTTON' && marker.dataset.spanX === '1' && marker.dataset.spanY === '1') {
+          marker.toggleAttribute('data-covered', layers.some(other => obscures(other, front, .55)))
+        } else marker.removeAttribute('data-covered')
         marker.dataset.support = family
         for (const [k,v] of Object.entries(style)) marker.style.setProperty(k, v)
         marker.toggleAttribute('data-stand-aside', !marker.dataset.grip && !marker.dataset.fallen &&

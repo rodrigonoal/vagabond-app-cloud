@@ -165,7 +165,7 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
     const localizedName = pt?.split(/\s*\[|:/)[0].trim()
     const kind = name === 'Ataque múltiplo' || /^Combo(?::|\s|$)/i.test(name) ? 'combo'
       : /\[Melee\b/i.test(tags) ? 'melee' : /\[Ranged\b/i.test(tags) ? 'ranged' : /\bCast\b/i.test(tags) ? 'cast' : 'other'
-    const explicit = /\|\s*(Endure|Reflex|Will)\b/i.exec(header)?.[1]?.toLowerCase()
+    const explicit = /[\[|]\s*(Endure|Reflex|Will)\b/i.exec(header)?.[1]?.toLowerCase()
     const save = explicit === 'endure' ? 'fortitude' : explicit === 'will' ? 'will' : explicit === 'reflex'
       || kind === 'melee' || kind === 'ranged' || /\bAttack\b/i.test(header) ? 'reflex' : undefined
     const recharge = /\bRecharge\s+([^)]*)/i.exec(header)?.[1]?.trim()
@@ -178,6 +178,13 @@ function gmProfileActions(id: string, goblinRole?: GmEnemy['goblinRole']): GmTac
 export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[] {
   if (!enemy) return []
   const actions = gmProfileActions(enemy.profileId ?? '', enemy.goblinRole)
+  // Numbered results inherit delivery from the action that rolled them.
+  if (enemy.profileId==='ogler' || enemy.profileId==='sphinx-archon') {
+    const parent = actions.find(a=>/^Roll d[48]\b/i.test(a.procedure ?? ''))
+    for (const effect of actions) {
+      if (/^\d+\s/.test(effect.header ?? '')) effect.range ??= parent?.range
+    }
+  }
   const winter = enemy.profileId==='titio-embrulhadora' || enemy.profileId==='titio-boneco'
   return [...actions.filter(a=>!winter || (a.kind==='combo' ? winterSequence(enemy).length>0 : a.id!=='creature-2'||winterArms(enemy).length>0)), { ...gmManualAction, detail: enemy.attacks.trim() ? [enemy.attacks, enemy.attacks] : undefined }]
 }

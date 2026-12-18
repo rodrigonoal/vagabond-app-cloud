@@ -127,6 +127,7 @@ export function GroundControls({
 }
 
 export function GroundInspector({
+  readOnly,
   ground,
   point,
   columns,
@@ -139,6 +140,7 @@ export function GroundInspector({
   columns: number
   rows: number
   edit?: EncounterEdit
+  readOnly?: boolean
   lighting?: GmLighting
 }) {
   const t = useT()
@@ -276,7 +278,7 @@ export function GroundInspector({
               ))}
             </div>
           )}
-          <details>
+          {!readOnly && <details>
             <summary>{t('Editar relevo e ambiente', 'Edit relief and ambience')}</summary>
             <div className="gm-relief-fields">
               <label>
@@ -435,7 +437,7 @@ export function GroundInspector({
                 ))}
               </select>
             </label>
-          </details>
+          </details>}
         </>
       )}
     </div>

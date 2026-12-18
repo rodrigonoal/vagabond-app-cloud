@@ -61,7 +61,11 @@ describe('projeção pública da Mesa', () => {
       const player = scene.tokens.find(t => t.id === hero.id)!
       const monster = scene.tokens.find(t => t.id === actor.id)!
       expect(player.movementMode).toBeUndefined()
-      expect(player.sprite).toMatchObject({ portrait })
+      expect(player.sprite).toMatchObject({ portrait: flying ? { ancestry: 'harpy', airborne: true } : portrait })
+      if (flying && player.sprite && 'portrait' in player.sprite) {
+        expect(player.sprite.portrait.left).toBeUndefined()
+        expect(player.sprite.portrait.right).toBeUndefined()
+      }
       expect(monster.sprite).toMatchObject({ id: 'harpy' })
       expect(player.sprite && 'portrait' in player.sprite && player.sprite.portrait.airborne).toBe(flying || undefined)
       expect(monster.sprite && 'id' in monster.sprite && monster.sprite.airborne).toBe(flying || undefined)

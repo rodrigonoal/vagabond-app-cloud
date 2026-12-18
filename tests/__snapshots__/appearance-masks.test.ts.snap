@@ -28,10 +28,10 @@ exports[`reviewed recolor masks for armored 1`] = `
 {
   "dye": "b5129040bd314d1e9e5d",
   "eyes": "e3b0c44298fc1c149afb",
-  "fabric": "4dd2818ff1ef9cdfa68f",
+  "fabric": "3073ef14d08359dc95d7",
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "f5d7167020565ee76e38",
-  "skin": "76e1f43a929d6847462b",
+  "skin": "d903b8eadfe80b047978",
   "spines": "35510323f8f1efd93f90",
 }
 `;
@@ -311,6 +311,18 @@ exports[`reviewed recolor masks for props 1`] = `
   "lightning": "e3b0c44298fc1c149afb",
   "scales": "e3b0c44298fc1c149afb",
   "skin": "e3b0c44298fc1c149afb",
+  "spines": "e3b0c44298fc1c149afb",
+}
+`;
+
+exports[`reviewed recolor masks for ratman 1`] = `
+{
+  "dye": "abb5c4fdcac1bd3b2b09",
+  "eyes": "1ba93eb6c46a620cf9c5",
+  "fabric": "da6166fb8ba3cb5bf7eb",
+  "lightning": "e3b0c44298fc1c149afb",
+  "scales": "e3b0c44298fc1c149afb",
+  "skin": "ac3e09a1ea211370c829",
   "spines": "e3b0c44298fc1c149afb",
 }
 `;

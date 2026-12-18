@@ -5,14 +5,14 @@ import type { GmArea } from './gm-map-geometry'
 import type { GmOverlay } from '@vagabond/domain/gm-table'
 import './gm-map-area.css'
 
-export const GmMapArea = memo(function GmMapArea({ area, color, opacity, variant, ground }: {
-  ground?:Ground;
+export const GmMapArea = memo(function GmMapArea({ area, color, opacity, variant, ground, liftAt }: {
+  ground?:Ground; liftAt?: GmArea['origin']
   area: GmArea; color?: GmOverlay['color']; opacity?: number; variant: 'preview' | 'saved' | 'public'
 }) {
   const bounds = gmAreaBounds(area)
   if (!bounds) return null
   const prefix = variant === 'public' ? 'gm-public-shape' : 'gm-shape'
-  const shift=ground?.shift(area.origin)??0
+  const shift=ground?.shift(liftAt ?? area.origin)??0
   const contains=ground?.relief?.length&&ground.pitch!==1?gmAreaCoverage(area):undefined
   return <><span className={`gm-map-area ${prefix} ${prefix}-${area.tool} ${variant === 'saved' ? 'gm-saved-shape' : ''}`}
     data-tool={area.tool} data-cast={area.tool+','+area.origin.x+','+area.origin.y} data-color={color} data-variant={variant} aria-hidden="true"

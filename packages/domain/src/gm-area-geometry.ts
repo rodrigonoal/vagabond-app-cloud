@@ -10,7 +10,7 @@ export function gmHasDirection(start: GmPoint, end: GmPoint) {
   return start.x !== end.x || start.y !== end.y
 }
 
-export function gmAreaBounds({ tool, origin, end, steps, widthSteps, heightSteps, sizeFeet }: GmArea): (GmPoint & {
+export function gmAreaBounds({ wall, tool, origin, end, steps, widthSteps, heightSteps, sizeFeet }: GmArea): (GmPoint & {
   width: number; height: number; angle?: number; forward?: number; cubes?: number
 }) | undefined {
   const { size, width } = spellDeliveryDimensions(tool, steps, widthSteps, heightSteps)
@@ -24,6 +24,8 @@ export function gmAreaBounds({ tool, origin, end, steps, widthSteps, heightSteps
   if (tool === 'cone' || tool === 'line') {
     if (!end || !gmHasDirection(origin, end)) return
     const angle = Math.atan2(end.y - origin.y, end.x - origin.x)
+    if (wall && tool === 'line') return { ...point, width: Math.hypot(end.x-origin.x,end.y-origin.y),
+      height:(width ?? feetPerSquare)/feetPerSquare, angle, forward:0 }
     const forward = .5 / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)))
     return { ...point, width: units, height: width === undefined ? units : width / feetPerSquare, angle, forward }
   }

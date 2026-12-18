@@ -96,6 +96,16 @@ async function audit() {
           seeded = 0
         function check(p, tone) {
           const { seams, outside, gripCount, region, weapon } = probe(p, tone)
+          if (airborne) {
+            if (gripCount || region || weapon || seams.length || outside)
+              throw Error('Airborne equipment overlay ' + JSON.stringify(p))
+            const { west } = raster(p)
+            const clean = raster({ ...p, left: undefined, right: undefined, both: false })
+            if (west.length !== clean.west.length || !west.every((c, i) => c === clean.west[i]))
+              throw Error('Airborne silhouette changed with loadout ' + JSON.stringify(p))
+            count++
+            return
+          }
           const held = [p.left, p.right].filter((v) => v && v !== 'fist')
           if (gripCount < held.length || (held.length && !region) || (!weapon && held.some((h) => !light(h))))
             throw Error('Missing equipment ' + JSON.stringify(p))
@@ -144,7 +154,7 @@ async function audit() {
             slots.length,
             options.hair.length * (cells.length + 2),
             seeded,
-            min,
+            airborne ? 'n/a' : min,
             spilled,
             loose,
           ].join(',')

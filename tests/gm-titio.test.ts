@@ -18,12 +18,50 @@ import { environmentRecipes } from '@vagabond/domain/gm-environment-recipes'
 import { winterTable } from './fixtures/gm-titio'
 import { addWinterAdventure, openWinterBay, setWorkshopWater, workshopWater } from '../apps/web/src/sheet/gm-winter-adventure'
 import { winterProtection } from '@vagabond/domain/gm-winter'
+import { reliefIndex, reliefNeighbours } from '@vagabond/domain/gm-relief'
 import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
 
 const raw=readFileSync('docs/sprite-studies/production/environment/titio/titio-do-doce.json','utf8')
 const table=readGmBackup(raw)!
 const [adventure,extras]=table.sessions
 const boards=adventure.encounters
+
+test('the v4 search sites stay on their props and out of the public map',()=>{
+  const all=table.sessions.flatMap(s=>s.encounters)
+  expect(all.flatMap(b=>b.discoveries??[])).toHaveLength(21)
+  for(const encounter of all) {
+    const projection=projectGmScene({encounter,heroes:table.heroes},initialGmPresentationSettings,'pt')
+    expect(projection.discoveries).toBeUndefined()
+    expect(projection.lighting?.ambient).toBeDefined()
+    expect(projection.relief).toEqual(encounter.relief)
+    for (const d of encounter.discoveries??[]) {
+      expect(d.state).toBe('hidden')
+      expect(encounter.tokens.find(t=>t.id===d.host)).toMatchObject({kind:'object',x:d.x,y:d.y})
+      expect(JSON.stringify(projection)).not.toContain(d.title)
+    }
+  }
+  expect(boards[16].lighting?.ambient).toBe('dark')
+  expect(boards[16].tokens.flatMap(t=>t.lights??[]).some(l=>l.on)).toBe(false)
+})
+
+test('tower locks, elevated landings and the spiral follow the printed plan',()=>{
+  for(const b of [boards[4],boards[5]]) expect(b.tokens.find(t=>t.door==='locked')).toMatchObject({terrain:'wall',y:0})
+  const hangar=boards[14], spiral=boards[16]
+  const at=reliefIndex(hangar.relief)
+  for(const x of [9,14]){
+    expect(at(x,6)?.level).toBe(3)
+    expect(reliefNeighbours(at,{x,y:6},hangar.columns,hangar.rows)).toContainEqual({x,y:7,dir:'south',level:0,via:'ladder'})
+    for(const y of [6,7])expect(hangar.tokens.some(t=>t.terrain==='wall'&&gmFootprintHasCell(t,{x,y}))).toBe(false)
+  }
+  const steps=reliefIndex(spiral.relief)
+  for(const [x,y,level] of [[7,2,3],[4,3,2],[4,9,1],[13,12,0],[15,9,-1]]){
+    expect(steps(x,y)?.level).toBe(level)
+    expect(reliefNeighbours(steps,{x,y},spiral.columns,spiral.rows)).toContainEqual(
+      expect.objectContaining({via:'ramp',level:level-1}))
+  }
+  const c=table.sessions[2].encounters[2]
+  expect(c.tokens.find(t=>t.scenery==='tether')!.x).toBeGreaterThan(c.tokens.find(t=>t.scenery==='winch')!.x)
+})
 
 test('the portable GM archive matches the authored layouts, with no external maps',()=>{
   expect(JSON.parse(raw)).toEqual(JSON.parse(gmBackup(winterTable())))

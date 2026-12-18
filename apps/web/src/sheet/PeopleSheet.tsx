@@ -28,7 +28,7 @@ import { Complexity, useClassMarkers } from './ClassIndicators'
 import { ClassReference } from './ClassReference'
 import { AncestryReference } from './AdditionalReferences'
 import { useAncestryTraitMarkers } from './identity-icons'
-import { PerkPurposeIcons, usePerkCatalogChoices } from './PerkIndicators'
+import { homebrewMarker, PerkPurposeIcons, usePerkCatalogChoices } from './PerkIndicators'
 import { AttributeHint, ruleHintHoverDelay, SkillLabel, skillAttributeTag, skillHelpText } from './SheetLabels'
 import { CatalogChooser } from './CatalogChooser'
 
@@ -116,7 +116,8 @@ export function Identity({ state, sheet, change, selectClass }: SheetProps & { s
             randomLabel={t(`Rolar ${ancestryDie} · Ancestralidade`, `Roll ${ancestryDie} · Ancestry`)} draw={() => rolledAncestry(rollAncestry())}
             choices={ancestries.map((entry) => {
               const marker = ancestryMarker(entry, language)
-              return { id: entry.id, name: titleCase(characterName(entry, gender, english)), markers: [...marker ? [marker] : [], ...ancestryTraitsFor(entry)],
+              return { id: entry.id, name: titleCase(characterName(entry, gender, english)),
+                markers: [...marker ? [marker] : [], ...ancestryTraitsFor(entry), ...entry.homebrew ? [homebrewMarker] : []],
                 preview: describeAncestry(entry, english), keywords: [entry.name, entry.original],
                 metadata: english ? englishTypes[entry.type] ?? entry.type : entry.type, rules: <AncestryReference entry={entry} /> }
             })}

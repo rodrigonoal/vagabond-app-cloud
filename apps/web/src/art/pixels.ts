@@ -13,9 +13,10 @@ export const equipmentWidth = 128
 export function pixels(
   ctx: CanvasRenderingContext2D,
   observe?: (x: number, y: number, color: string) => void,
+  margin?: { top: number },
 ) {
   const { width, height } = ctx.canvas
-  const rise = height === portraitHeight && (width === 96 || width === flightWidth || width === equipmentWidth) ? headroom : 0
+  const rise = margin?.top ?? (height === portraitHeight && (width === 96 || width === flightWidth || width === equipmentWidth) ? headroom : 0)
   const inset = rise ? (width - 96) / 2 : 0
   const grid = Array<string>(width * height).fill('')
   function box(x: number, y: number, w: number, h: number, color: string) {
@@ -70,6 +71,7 @@ export function pixels(
 export type Layer = 'body' | 'head' | 'eye' | 'beard' | 'detail' | 'equipment' | 'sleeve'
 export type WeaponPlate = { item: import('@vagabond/domain/sprite').Prop; right: boolean; braced?: boolean }
 export type Brush = ReturnType<typeof pixels> & {
+  flightParts?: (moving: boolean) => void
   weapon?: (plate: WeaponPlate, x: number, y: number, tx: number, ty: number, pigment: number) => void
   concealedWeapon?: (x: number, y: number, color: string) => void
   foreground?: (visible: (x: number, y: number) => boolean) => void

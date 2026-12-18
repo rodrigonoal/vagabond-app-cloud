@@ -8,7 +8,7 @@ export const gmParticipantInspectorId = 'gm-participant-inspector'
 export type GmInspectorView = 'tactical' | 'profile' | 'manage'
 
 export function GmInspectorIdentity({ avatar, name, subtitle, status, hostile }: {
-  avatar: ReactNode; name: string; subtitle?: string; status: ReactNode; hostile?: boolean
+  avatar: ReactNode; name: string; subtitle?: ReactNode; status: ReactNode; hostile?: boolean
 }) {
   return <div className="gm-inspector-identity">
     {avatar}

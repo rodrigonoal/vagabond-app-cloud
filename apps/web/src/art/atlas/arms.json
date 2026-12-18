@@ -439,5 +439,26 @@
         15
       ]
     ]
+  },
+  "ratman": {
+    "plates": "...000.......0000..\n..00v00.....0rrr00.\n.0vvuu00...0rrrrr00\n.0vvu0vv0.00rrrrrr0\n0vvv0uut0..00rrrrr0\n0vvvu00t0.0rr00rrr0\n0uuuu0t000rrrrr0qq0\n0uuuutt0h0000rrr00.\n.0000t0hhh0uu0rr0..\n...000ghFh0uut0r0..\n....00gg00uutt000..\n.....00gg0ttt000...\n......000ttt00.....\n........00000......\n\n..00000............\n.00rrr00.....00000.\n00rrrrr0....0vvvv00\n0rrrrrq0...0vvvvuu0\n0rrrr0000..0uuu0uu0\n0qqr0rrr0000uu0uuu0\n0qq0rr0000h0u0tuuu0\n.00rr0uuhhh000ttt00\n..0rruu0hhFgg00000.\n..0r0uuuhhgg00.....\n...000uu0g00.......\n......0000.........\n\n.............0000..\n............0rrrr0.\n...........0rrrrr00\n..........00rrrrrr0\n.........0rrr0rrqq0\n........00rrrrrrqq0\n........00h00rr0q00\n........0hhhh0rr00.\n......00hh0hg0rr0..\n.000000hhFh0g0r0...\n00vvuuu0hhg0000....\n0vvuuuuu0hg0.......\n0uuuuuuu0g0........\n0u0uuuuut0.........\n000uu0ut00.........\n..0tt0tt0..........\n...00000...........\n\n...0000............\n..0rrrr0...........\n.0rrrrr00..........\n0rrrrrqq0..........\n0rqrrr000..........\n0qqr0rrr00.........\n00q0rrrrr0.........\n.00rrr0hh0.........\n..0rr0hhh00.0000...\n..0r0ghhhhh00vv000.\n...000g0hFh0uuvv000\n.....00hhh0uuuuu0v0\n......00hh0uu000uu0\n.......0000t0tuuu00\n.........00t0ttuu0.\n...........00ttt00.\n............00000..",
+    "sockets": [
+      [
+        4,
+        5
+      ],
+      [
+        15,
+        4
+      ],
+      [
+        4,
+        12
+      ],
+      [
+        14,
+        12
+      ]
+    ]
   }
 }

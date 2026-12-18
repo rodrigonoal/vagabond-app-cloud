@@ -77,6 +77,16 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     const value = Math.min(Number.MAX_SAFE_INTEGER, quantity * (adjustment.materialValue ?? coin.gold))
     return (adjustment.materialSpent ?? 0) <= value
   })
+  // Old airborne saves can still list equipment in their hand slots. Check
+  // ownership and the actual assignments as they will resolve on landing.
+  if (character.gear.flyingHarpy && (state.weapons.length || state.heldLights || state.heldInstrument || state.heldFocus)) {
+    const landed = deriveCharacter({ ...state, tracking: { ...tracking,
+      concentration: tracking?.concentration?.filter(id => id !== 'ability-harpy-flight'),
+      equipmentState: tracking?.equipmentState?.map(row => row.flight ? { ...row, flight: undefined } : row),
+    } })
+    if (landed.issues.some(issue => issue.area === 'equipamento' && issue.severity === 'error')) return false
+    character = landed
+  }
   const explicitHands = [...state.weapons.map(({ hand }) => hand), state.focusHand, state.instrumentHand, ...Object.keys(state.heldLights ?? {})].filter(Boolean)
   return validItems && new Set(inventory.map(itemKey)).size === inventory.length
     && (tracking?.boundRelics?.length ?? 0) === character.gear.boundRelics.length

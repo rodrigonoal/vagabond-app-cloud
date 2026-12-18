@@ -4,7 +4,7 @@ import { gmDruidProfile } from './gm-druid'
 import { gmCenterAnchor } from './gm-path'
 import { gmCreatureFootprint, gmProfileSize, gmSetDruidForm } from './gm-size'
 import type { GmDruidMarker, GmEncounter, GmEnemy, GmHero, GmToken } from './gm-table'
-import { gmInitialMovement, linkedToken } from './gm-table'
+import { gmInitialMovement, gmMarkerIsPublic, linkedToken } from './gm-table'
 import type { Strike } from './gm-offense'
 
 const shape = ({width,height,footprint,size,shape,facing,movementMode}:GmDruidMarker) =>
@@ -18,16 +18,34 @@ function replace(board:GmEncounter, enemy:GmEnemy, marker?:GmDruidMarker):GmEnco
   if (token && (width>board.columns || height>board.rows)) return
   const moved:GmToken|undefined = token && { ...token,...next,kind:enemy.kind ?? 'enemy',
     ...gmCenterAnchor({x:token.x+((token.width??1)-1)/2,y:token.y+((token.height??1)-1)/2},{width,height},board),
-    ...(enemy.raisedBy && { side:'party' as const, color:'green' as const, symbol:'person' as const }) }
+    ...(enemy.raisedBy && { side:'party' as const, color:'green' as const, symbol:'person' as const,
+      publication:{...token.publication, visible:gmMarkerIsPublic(token)} }) }
   return {...board, enemies:board.enemies.map(e=>e.id===enemy.id?enemy:e),
     tokens:board.tokens.map(t=>t===token && moved ? moved : t)}
 }
 
+// The bestiary druid shifts itself regardless of the caster's own HD.
+export function feralShift(board:GmEncounter,id:number,profileId:string) {
+  const enemy = board.enemies.find(e=>e.id===id)
+  const beast = gmDruidProfile({profileId,variant:0})?.profile
+  if (enemy?.profileId!=='druid' || enemy.pendingResolution || !enemy.hp || !beast || beast.hd>2) return
+  const marker = board.tokens.find(t=>t.enemyId===id)
+  const {variant,armor,goblinRole,split,attacks}=enemy
+  const morphed = {profileId:enemy.profileId,variant,armor,goblinRole,split,attacks,marker:marker&&shape(marker)}
+  return replace(board,{...enemy,morphed,profileId,variant:0,armor:beast.armor,
+    goblinRole:undefined,split:undefined,attacks:''})
+}
+
 export function endEnemyForm(board:GmEncounter,id:number) {
   const enemy = board.enemies.find(e=>e.id===id)
-  if (!enemy?.morphed) return board
+  if (!enemy?.morphed || enemy.pendingResolution) return board
   const {profileId,variant,armor,goblinRole,split,attacks,marker}=enemy.morphed
   return replace(board,{...enemy,profileId,variant,armor,goblinRole,split,attacks,morphed:undefined},marker) ?? board
+}
+
+export function raiseProfile(enemy: GmEnemy) {
+  const profile = gmCreatureById.get(enemy.profileId ?? '')
+  if (enemy.hp === 0 && !enemy.undead && profile && eligibleCreature(profile, 'raise', Infinity)) return profile
 }
 
 export function spellBodies(board:GmEncounter, heroes:readonly GmHero[], caster:GmHero, strike:Strike) {

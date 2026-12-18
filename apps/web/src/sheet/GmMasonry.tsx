@@ -178,7 +178,7 @@ export function wallWindows(layout:ReturnType<typeof masonryLayout>,tokens:Mason
 export function GmMasonry({ panels, emission, layout, id, point, pitch = 1, focus = [], bar }: {
   panels?: ReadonlyMap<string, string>
   emission?:ReadonlyMap<number,Emission>
-  layout: ReturnType<typeof masonryLayout>; id: number; point: GmPoint; pitch?: number; focus?: GmPoint[]; bar?: GmPoint
+  layout: ReturnType<typeof masonryLayout>; id: number; point: GmPoint; pitch?: number; focus?: (GmPoint & { selected?:boolean })[]; bar?: GmPoint
 }) {
   const panel = (x: number, y: number) => ({
     '--gm-shade': panels?.get(Math.floor(x) + ',' + Math.floor(y)),
@@ -195,8 +195,10 @@ export function GmMasonry({ panels, emission, layout, id, point, pitch = 1, focu
     const corner = across && along && (!joins(-1,0) || !joins(1,0) || returnAt(-1) || returnAt(1))
     const side = piece.type!=='wall' && piece.points.length>1 ? piece.points.some(p=>p.y>0) : along && !across
     const style = { left: cells(x), top: cells(y*pitch), zIndex: sceneDepth(row, 1, 'object') }
-    const obscures = (width: number, rows: number, offset = 0) => focus.some(p =>
-      p.x + 1 > col + offset && p.x < col + offset + width && p.y < row && row-p.y <= rows) || undefined
+    const obscures = (width: number, rows: number, offset = 0) => {
+      const covered = focus.filter(p => p.x + 1 > col + offset && p.x < col + offset + width && p.y < row && row-p.y <= rows)
+      return covered.length ? covered.some(p => p.selected) ? 'selected' : true : undefined
+    }
     if (piece.type !== 'wall') {
       if (x || y) return null
       const length = piece.points.length
@@ -248,7 +250,7 @@ export function GmMasonry({ panels, emission, layout, id, point, pitch = 1, focu
         return [
           <img key={i} alt="" data-obscures={faded} src={`/environment/${image(i)}.png`} style={paneStyle} />,
           (image(i)==='lancet'||image(i)==='oak-window')&&
-            <GmEmission key={'mask'+i} name={image(i)} style={paneStyle} obscures={faded} emission={emission?.get(owner)}/>
+            <GmEmission key={'mask'+i} name={image(i)} style={paneStyle} obscures={!!faded} emission={emission?.get(owner)}/>
         ]
       })}
       {first && sign >= 0 &&

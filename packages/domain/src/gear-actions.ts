@@ -160,6 +160,7 @@ export function startingPackLoadout(gear: Gear, hasAthame: boolean): HandAssignm
 }
 
 export function toggleHandItem(gear: Gear, loadout: Loadout, hand: Hand, key: string) {
+  if (gear.flyingHarpy) return
   const other = otherHand(hand)
   const current = loadout[hand]
   const opposite = loadout[other]

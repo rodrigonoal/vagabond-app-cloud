@@ -1,3 +1,4 @@
+import {interruptIdle} from '../art/idle'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import type { GmPublicScene } from '@vagabond/domain/gm-presentation'
@@ -213,6 +214,7 @@ export function useTravel(
       }))
       const scale = tempo(node)
       const options = { duration: duration * scale, easing: 'linear', id: 'gm-traversal' }
+      interruptIdle(marker, duration*scale+240)
       const animations = [
         marker.animate(
           ground.pitch === 1

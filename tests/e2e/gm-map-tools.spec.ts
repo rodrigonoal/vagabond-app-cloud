@@ -273,6 +273,7 @@ test('salva, move e duplica a direção de uma sobreposição e consulta a nota 
   await page.getByRole('menuitem', { name: 'Mostrar aos jogadores' }).click()
   await page.reload()
   await expect(grid(page).locator('.gm-saved-shape')).toHaveCount(1)
+  await page.getByRole('button',{name:'Cenário bloqueado'}).click()
   await altar.click()
   await page.getByText('Nota do marcador', { exact: true }).click()
   await expect(page.getByText('Chave sob a base.', { exact: true })).toBeVisible()

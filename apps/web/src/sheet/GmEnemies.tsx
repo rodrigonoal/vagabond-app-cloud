@@ -1,3 +1,5 @@
+import {CivilianInspector} from './GmCitizens'
+import {civilianPortrait,jobs} from '@vagabond/domain/gm-civilian'
 import { gmProtectedArmor } from '@vagabond/domain/gm-resolution'
 import { Toast } from './Toast'
 import { resolveEnemyDeath, type DeathStyle } from '@vagabond/domain/gm-remains'
@@ -51,6 +53,7 @@ function GmEnemyFacts({ enemy, onMorale }: { enemy: GmEnemy; onMorale: () => voi
 }
 
 function GmEnemyAvatar({ enemy, npc }: { enemy: GmEnemy; npc: boolean }) {
+  if(enemy.civilian)return <Sprite portrait={civilianPortrait(enemy.civilian)}/>
   return <GmAvatar name={enemy.name} color={enemy.color ?? (npc ? 'green' : 'red')}
     symbol={enemy.symbol ?? (npc ? 'person' : 'skull')} />
 }
@@ -77,6 +80,7 @@ const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, token, acted
   enemy: GmEnemy; npc: boolean; active: boolean; token?: GmToken; acted: boolean; integrated: boolean; expanded: boolean
   edit: EncounterEdit; onSelect: (id?: number, fromRoster?: boolean) => void; onMorale: () => void; onActedChange?: (id: number) => void; details?: ReactNode
 }) {
+  const lang=useLanguage()==='en'?1:0
   return <article className="gm-enemy" data-participant={`creature-${enemy.id}`} data-roster-id={enemy.id}
     data-selected={active} data-defeated={enemy.hp === 0 || undefined} aria-label={enemy.name}>
     <div className="gm-roster-card-heading">
@@ -84,7 +88,7 @@ const GmEnemyCard = memo(function GmEnemyCard({ enemy, npc, active, token, acted
         aria-label={enemy.name} aria-expanded={expanded} onClick={() => onSelect(!integrated && active ? undefined : enemy.id, true)}>
         {integrated && enemy.profileId ? <Sprite id={enemy.profileId} variant={enemy.variant} airborne={gmHarpyFlight(enemy.profileId, token?.movementMode)} /> : <GmEnemyAvatar enemy={enemy} npc={npc} />}
         <span>{enemy.name}
-          {integrated && <GmRosterStatus hp={enemy.hp} maxHp={enemy.maxHp} conditions={enemy.conditions} acted={acted} token={token} />}
+          {enemy.civilian?<small className="gm-job">{jobs[enemy.civilian.job][lang]}</small>:integrated && <GmRosterStatus hp={enemy.hp} maxHp={enemy.maxHp} conditions={enemy.conditions} acted={acted} token={token} />}
         </span>
       </button>
       <div className="gm-roster-card-status">
@@ -270,6 +274,10 @@ export function GmEnemies({ encounter, edit, selected, onSelect, onPlace, onMora
       onClick={() => onPlace(enemy.id)}><Flag size={14} aria-hidden="true" />
       {hasMarker ? t('Selecionar no mapa', 'Select on map') : t('Colocar no mapa', 'Place on map')}
     </button>
+    if(enemy.civilian)return <CivilianInspector key={enemy.id} enemy={enemy} edit={edit} encounter={encounter} token={placed.get(enemy.id)} place={mapAction} remove={()=>remove(enemy)}>
+      <GmEnemyConditions enemy={enemy} edit={edit} inspector />
+      {manage&&<details><summary>{t('Pontos de vida','Hit points')}</summary><GmEnemyHealth enemy={enemy} edit={edit}/></details>}
+    </CivilianInspector>
     const editAction = <button className="gm-button" type="button" onClick={() => {
         setEditing(enemy); setDialog('custom')
       }}><PencilLine size={15} aria-hidden="true" />{npc ? t('Editar NPC', 'Edit NPC') : t('Editar inimigo', 'Edit enemy')}

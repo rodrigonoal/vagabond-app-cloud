@@ -316,6 +316,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const attackName = (attack: GearAttack) => {
     if (attack.ritualDagger) return t('Adaga Ritual', 'Athame')
     if (!english) return titleCase(attack.name)
+    if (attack.id === 'filthy-bite') return 'Filthy Bite'
     if (attack.id === 'unarmed') return 'Unarmed'
     if (attack.id === organicMaulId) return 'Organic Sledgehammer'
     const weapon = gear.equipped.find(({ line, copy }) => attack.id === `${line.key}-${copy}`)
@@ -631,7 +632,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
               <span>{attackName(attack)}</span>
               <small>
                 {attack.rangeFeet === null ? t('Distante, à vista', 'Far, within sight') : formatDistance(attack.rangeFeet, english)}
-                {' · '}{attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}
+                {attack.grip && <> · {attack.grip === 'Uma mão' ? t('Uma mão', 'One hand') : t('Duas mãos', 'Two hands')}</>}
               </small>
               {attack.properties.map(({ id, active }) => <small key={id}>
                 {properties[id].name}{!active && ` (${t('inativa', 'inactive')})`}

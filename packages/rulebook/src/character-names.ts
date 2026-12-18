@@ -52,7 +52,7 @@ const formerAncestryNames = new Map([
   ['Cambiante', 'Dúplice'],
 ])
 
-export const currentAncestryName = (name: string) => formerAncestryNames.get(name) ?? name
+export const currentAncestryName = (name: string) => /^homem[- ]rato$/i.test(name.trim()) ? 'Ratazana' : formerAncestryNames.get(name) ?? name
 
 export const englishPeopleNames = new Map([
   ...[...ancestries, ...classes].flatMap((entry) => [entry.name, characterName(entry, 'masculine'), characterName(entry, 'feminine')]

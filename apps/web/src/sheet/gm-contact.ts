@@ -18,6 +18,9 @@ export type Contact = {
 }
 const aquatic = /^(shark-|whale-|sea-serpent|electric-eel|octopus-|kraken|demon-ray)/
 const airborne = /^(will-o-wisp|ghost|specter|elemental-(lesser-|greater-)?air|bat|bat-giant|dethbat|firebat|flying-spellbook|wyvern|quetzalcoatlus|roc)$/
+export function gmFlying(mode:string|undefined,profile?:string){
+  return mode==='fly'||mode==='glide'||(!mode && airborne.test(profile??''))
+}
 const platforms = new Set([
   'bridge',
   'footbridge',
@@ -88,8 +91,7 @@ export function bodyContact(
   const parts = gmFootprintCells(t)
   const floors = parts.map((p) => materialAt(p.x, p.y))
   const wet = floors.every((f) => f === 'water' || f === 'sea' || f === 'shallow')
-  const flight =
-    t.movementMode === 'fly' || t.movementMode === 'glide' || (!t.movementMode && airborne.test(profile ?? ''))
+  const flight = gmFlying(t.movementMode,profile)
   const fish = aquatic.test(profile ?? '')
   const material = wet
     ? 'water'

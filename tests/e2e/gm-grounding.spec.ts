@@ -82,6 +82,7 @@ test('grounding and crowded silhouettes in the snow', async ({ page, context }, 
       await view.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
       await expect(rat).toHaveAttribute('data-map-inspected', 'true')
     } else {
+      await expect(rat.locator('.gm-covered-handle')).toBeVisible()
       await rat.hover()
       await expect(giant).toHaveCSS('opacity', '1')
       await rat.click()

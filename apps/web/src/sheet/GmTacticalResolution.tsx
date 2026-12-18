@@ -50,6 +50,7 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
   const ancestry = target?.form ? undefined : hero?.combat
   const typeMatters = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
     || !!ancestry?.damageImmunities?.length || !!ancestry?.damageReduction || !!ancestry?.halfDamageType
+  const automatic = draft?.defense==='save' && !!(review?.autoHit || review?.hints.unable)
   const recordDamage = !!review?.requiresDamageRoll || !!draft?.bullyGuard
   const overrides = !!draft && (draft.defense !== 'save' || draft.modifier !== 0 || draft.difficulty !== undefined
     || draft.guardCrit !== undefined || draft.usedLuck || draft.armor !== undefined || draft.reduction !== 0
@@ -84,7 +85,7 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
   }
   if (!draft && !receipt) return null
   const discard = <button type="button" className="text-button" onClick={() => update(() => undefined)}
-    aria-label={t('Descartar resolução', 'Discard resolution')}>{t('Descartar', 'Discard')}</button>
+    aria-label={t('Descartar resolução', 'Discard resolution')}>{draft?.combo ? t('Encerrar combo','End combo') : t('Descartar', 'Discard')}</button>
   return <div className="gm-resolution-flow">
       {!draft && receipt && <small className="gm-resolution-receipt" aria-live="polite">
         {t('Último resultado', 'Last result')} · {receipt.target?.name} · {outcomeNames[receipt.confirmedOutcome]} · {receipt.confirmedDamage} {t('de dano', 'damage')}
@@ -111,8 +112,8 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
           {!manualProcedure&&flank&&!hero?.combat?.perks.includes('situational-awareness')&&!hints.ignoresReflexHinder&&<small>{t('Desvantagem na resistência contra o ataque.','Hinder on the save against the attack.')}</small>}
           {lineBlocked && <small className="warning">{t('Linha de visão bloqueada no mapa.', 'Line of sight blocked on the map.')}</small>}
           {outsideRange && <small className="warning">{t('Alvo fora do alcance geométrico.', 'Target outside geometric range.')}</small>}
-          {draft.defense === 'save' && pendingAction?.alwaysHits && <small>{t('Este ataque acerta automaticamente.', 'This attack hits automatically.')}</small>}
-          {(manualProcedure || draft.defense !== 'save' || !pendingAction?.alwaysHits) && <div className="gm-player-prompt">
+          {review?.autoHit && <small>{t('Este ataque acerta automaticamente.', 'This attack hits automatically.')}</small>}
+          {!automatic && <div className="gm-player-prompt">
             <span>{manualProcedure ? t('Adjudicação do mestre', 'GM adjudication') : t('Peça ao jogador', 'Ask the player for')}</span>
             <strong>{manualProcedure ? t('Registre o resultado', 'Record the outcome') : draft.defense === 'save' && pendingAction?.save ? saveNames[pendingAction.save] : defenseNames[draft.defense]}
               {!manualProcedure && <> · {review?.difficulty ?? t('dificuldade em aberto', 'difficulty unknown')}</>}</strong>
@@ -120,14 +121,15 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
           {draft.defense === 'save' && hints.unable && <small className="warning">
             {t('Os Estados atuais determinam falha em Reflexo.', 'Current conditions cause Reflex to fail.')}
           </small>}
-          <div className="gm-resolution-result">
+          {!automatic && <div className="gm-resolution-result">
             <div className="gm-resolution-outcomes" role="group" aria-label={t('Resultado informado pelo jogador', 'Player-reported outcome')}>
               {gmOutcomes.map((id) => <button key={id} type="button" className="gm-button" aria-pressed={draft.outcome === id}
                 onClick={() => patch({ outcome: draft.outcome === id ? undefined : id })}>{outcomeNames[id]}</button>)}
             </div>
             {!draft.outcome && !manualProcedure && !(draft.defense === 'save' && (pendingAction?.alwaysHits || hints.unable)) &&
               numberField(t('Valor d20 informado', 'Reported d20 face'), 'roll', { min: 1, max: 20, short: 'd20' })}
-          </div>
+          </div>}
+          {!!review?.extra && <small>{t('Duas garras acertaram','Both claws hit')} · +{review.extra}</small>}
           {rules.secondary && (review?.outcome === 'fail' || draft.defense === 'guard' && (review?.damage ?? 0) > 0) && <>
             <ChoiceField className="field" label={<>{t('Resultado secundário', 'Secondary outcome')} · {saveNames[rules.secondary]}</>}>
               <Selection value={draft.secondary ?? ''} onChange={(selectedValue) => patch({ secondary: outcome(selectedValue) })}>
@@ -151,7 +153,7 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
           {recordDamage && <div className="gm-resolution-damage">
             {numberField(t('Dano bruto informado', 'Reported raw damage'), 'rawDamage',
               { short: t('Dano', 'Damage') + (dice ? ' · ' + dice : '') })}
-            {rules.average !== undefined && <button type="button" className="gm-button" onClick={() => patch({ rawDamage: rules.average })}
+            {rules.average !== undefined && rules.average !== draft.rawDamage && <button type="button" className="gm-button" onClick={() => patch({ rawDamage: rules.average })}
               aria-label={t(`Usar média do perfil · ${rules.average}`, `Use statblock average · ${rules.average}`)}>
               {t('Média', 'Average')} · {rules.average}</button>}
             {rules.pool && pendingAction && <button type="button" className="gm-button"
@@ -169,7 +171,7 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
             meta={overrides ? t('Ajustado', 'Adjusted') : undefined}>
           {overrides && pendingAction && <button type="button" className="text-button" onClick={() => {
             const defaults = newGmResolution(pendingAction, draft.key)
-            update(() => ({ ...defaults, target: draft.target, roll: draft.roll, outcome: draft.outcome,
+            update(() => ({ ...defaults, combo:draft.combo, target: draft.target, roll: draft.roll, outcome: draft.outcome,
               rawDamage: draft.rawDamage, secondary: draft.secondary }))
           }}>{t('Restaurar ajustes calculados', 'Restore calculated adjustments')}</button>}
           <div className="gm-resolution-options">

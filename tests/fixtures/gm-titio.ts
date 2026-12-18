@@ -9,6 +9,7 @@ import { gmCreatureSpeeds } from '../../packages/domain/src/gm-speed'
 import { environmentRecipes, recipeFor, towerShell } from '../../packages/domain/src/gm-environment-recipes'
 import type { GmSceneryId } from '../../packages/domain/src/gm-scenery'
 import { furnishTavern } from '../../packages/domain/src/gm-tavern-layout'
+import { finishWinterMaps } from './gm-titio-details'
 
 const cast = {
   stag:'rodolpho', elf:'duende', iron:'homem-de-ferro', wrapper:'embrulhadora', snow:'boneco',
@@ -20,9 +21,23 @@ type Scene = Plan & { foes:(actor:keyof typeof cast,...spots:Point[])=>void }
 const south = (x:number,y:number):Point[]=>[[x-1,y],[x,y-1],[x+1,y]]
 const west = (x:number,y:number):Point[]=>[[x,y-2],[x+1,y],[x,y+2]]
 
-function hall({columns:w,rows:h,place}:Plan,door:GmSceneryId='portal') {
-  for(let x=0;x<w;x+=2) place(x===w/2-1?door:x%6===2?'lancet':'rampart',x,0)
-  for(const x of [0,w-1]) for(const y of [2,h-3]) place('pillar',x,y)
+// Keep the low wall in the foreground. Doorways are editable on both views.
+function hall(p:Plan, exits:{ north?:number; south?:number; west?:number[]; east?:number[] }) {
+  const {columns:w,rows:h}=p
+  function run(length:number,doors:number[],section:(start:number,n:number,opening:boolean)=>boolean) {
+    let start=0
+    for (const end of [...doors,length]) {
+      if(end>start && !section(start,end-start,false)) throw Error('Wall overlap')
+      if(end<length && !section(end,2,true)) throw Error('Door overlap')
+      start=end+2
+    }
+  }
+  for(const [y,x] of [[0,exits.north],[h-1,exits.south]] as const) {
+    run(w,x===undefined?[]:[x],(start,n,door)=>door?p.door(start,y,n):p.wall(start,y,n))
+  }
+  for(const [x,doors] of [[0,exits.west],[w-1,exits.east]] as const) {
+    run(h-2,doors?.map(y=>y-1)??[],(start,n,door)=>door?p.door(x,start+1,1,n):p.wall(x,start+1,1,n))
+  }
 }
 // A continuous underlay spans the occupied squares too, e.g. water under a raised bunk.
 function patch(p:Plan,surface:GmSurface,x:number,y:number,width:number,height:number,terrain?:'water') {
@@ -53,11 +68,22 @@ function shipWater({region,columns:w,rows:h}:Plan,beam:number) {
   },'sea','water',()=> 'hull')
 }
 
-function brokenIce({columns:w,place}:Plan) {
+function brokenIce({columns:w,place,door}:Plan, entry?:'door'|'ramp') {
   for(let x=0;x<w;x+=5){
-    place(x%2?'grotto':'glacier',x,0)
+    if(entry && x===10) {
+      if(entry==='door') door(x,0,2)
+    }
+    else place(x%2?'grotto':'glacier',x,0)
     place('crag',x+2,0,'solid',x%2===0,[3,2])
   }
+}
+
+function lockPortal(p:Plan) {
+  const portal=p.tokens.find(t=>t.scenery==='portal')
+  if(!portal) throw Error('Missing tower doorway')
+  delete portal.scenery
+  delete portal.mirrored
+  Object.assign(portal,{symbol:'door',doorway:'gate',door:'locked',mapRole:'opening'})
 }
 
 export function winterTable() {
@@ -139,7 +165,8 @@ export function winterTable() {
     })
   scene('03 · Casa dos Sinos',16,12,'wood',south(8,10),
     'Norte para o farol (4), sul para o sumidouro (2). O alarme leva os duendes de 10–14 ao descarte (8). Ver o efeito da porta à luz do dia.',p=>{
-      hall(p)
+      hall(p,{north:7,south:7})
+      Object.assign(p.tokens.find(t=>t.door&&t.y===11)!,{door:'closed',terrain:'wall',doorway:'timber'})
       const {place,foes}=p
       for(const x of [4,7,10]) place('belfry',x,3)
       place('winch',2,5)
@@ -159,20 +186,33 @@ export function winterTable() {
       place('letters',3,10)
       place('trolley',11,8)
       place('firewood',13,9)
-      place('bench',11,10)
+      place('bench',10,10)
       foes('elf',[3,4],[6,5],[9,4],[12,6])
     })
   scene('04 · Farol Afundado',20,15,'frost',south(10,10),
     'A lanterna e a varanda estão à vista. Na costa noroeste há um mago morto junto a um presente aberto. Desça pela lanterna até a porta trancada da cabine (5).',p=>{
       p.tokens.push(...composeEnvironment(environmentRecipes.snowyLight,20,15,32,39,3).tokens)
+      p.place('openTrunk',2,5)
+      p.place('letters',3,5)
     })
   scene('04B · Lanterna do farol',16,13,'stone',south(8,11),
     'Detalhe da área 4. A escada desce até a porta trancada da cabine (5).',p=>{
       p.tokens.push(...composeEnvironment(environmentRecipes.lightRoom,16,13,32,39,3).tokens)
+      // The landing at the foot of the stairs is locked, not the balcony.
+      lockPortal(p)
+      Object.assign(p.tokens.find(t=>t.scenery==='stoneSteps')!,{x:8,y:1})
     })
   scene('05 · Cabine do Trenó',18,14,'stone',[[4,4],[3,6],[5,5]],
     'Escada para 4. Despensa (7) ao norte, trancada. Marcenaria (6) ao sul. Escadas de mão a oeste para o hangar (14). Os duendes pregam cadeiras no piso.',p=>{
       towerShell(p)
+      lockPortal(p)
+      // Cut through both ranks of the west wall to the ladders in 14.
+      const westExit=p.tokens.find(t=>t.x===0&&t.y===7)!
+      Object.assign(westExit,{scenery:undefined,mirrored:undefined,symbol:'door',doorway:'arch',door:'open',
+        terrain:undefined,mapRole:'opening',width:1,height:2})
+      p.tokens.splice(p.tokens.findIndex(t=>t.x===0&&t.y===8),1)
+      p.tokens.forEach((t,i)=>t.id=i+1)
+      p.door(8,13,2)
       const {place,foes}=p
       place('stoneSteps',8,4,'free')
       place('stairs',2,7,'free')
@@ -189,6 +229,8 @@ export function winterTable() {
       place('ledger',8,7)
       place('scree',7,8,'free')
       place('toyHeap',12,10,'difficult')
+      place('pierLamp',5,3)
+      place('pierLamp',12,11)
       place('firewood',4,11)
       place('slush',3,8)
       place('openTrunk',15,9)
@@ -196,9 +238,11 @@ export function winterTable() {
     })
   scene('06 · Marcenaria',16,12,'wood',[[7,2],[8,3],[9,2]],
     'Ao norte, cabine (5). Duas camas em desmontagem e uma cômoda. O sino de prata de Delfim está aqui.',p=>{
-      hall(p)
+      hall(p,{north:7})
       const {place,foes}=p
       place('belfry',12,3)
+      place('pierLamp',5,3)
+      place('pierLamp',13,8)
       place('cabinet',2,3)
       place('bed',4,5)
       place('bed',10,7)
@@ -224,9 +268,10 @@ export function winterTable() {
       foes('elf',[3,5],[6,6],[9,7],[12,8],[6,9])
     })
   scene('07 · Despensa de Natal',14,10,'stone',south(7,8),'Ao sul, cabine (5).',p=>{
-      hall(p,'rampart')
+      hall(p,{south:6})
       for(const x of [1,4,9,11]) p.place(x<6?'pantry':'bookshelf',x,2)
       p.place('barrel',2,6)
+      p.place('pierLamp',9,4)
       p.place('kettle',9,5)
       p.place('sacks',11,6)
       p.place('crate',3,6)
@@ -248,10 +293,12 @@ export function winterTable() {
 
 scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
     'Entrada pelo redemoinho (2). Ao norte, câmara (9). A grade dá para a descida (16). Veja a alavanca em 15.',p=>{
-      brokenIce(p)
+      brokenIce(p,'door')
       p.place('grate',7,4,'free',false,[8,8])
       p.place('eddy',3,6,'free')
       p.place('broken',2,3)
+      p.place('crystal',2,10)
+      p.place('amethyst',15,3)
       p.place('yuleGoat',16,4)
       p.place('firGifts',15,4)
       p.place('rubble',17,10,'difficult')
@@ -271,7 +318,7 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
     })
   scene('09 · Câmara Superior de Propulsão',16,12,'stone',south(8,10),
     'Ao sul, descarte (8). A oeste, fonte (10). Acima, hangar (14), abaixo, caldeiras (15). Barulho alerta o dormitório (11). A válvula na parede oeste controla a bomba das oficinas. Em DRENAR, as áreas 10–13 secam após uma Cena. Em NORMAL, recuperam os 30 cm de água após uma Cena. Use Sessões → Bomba das oficinas ao fim da Cena. O vertedouro, o redemoinho e o salão têm controles independentes.',p=>{
-      hall(p,'lancet')
+      hall(p,{west:[5],south:7})
       p.place('grate',4,2,'free',false,[8,8])
       for(const x of [2,12]) {
         p.place('boiler',x,3)
@@ -285,15 +332,17 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('gauge',12,7)
       p.place('puddle',13,9)
       p.place('ledger',2,10)
-      p.place('chair',3,11)
+      p.place('chair',4,10)
       p.place('reel',1,8)
       p.region((x,y)=>x<7&&y>=5&&y<=6,'water','water')
     })
   scene('10 · Fonte dos Desejos',18,13,'water',west(15,6),
     'Leste para 9, noroeste para 13, sudoeste para 11. Revele as quatro bengalas quando o peso da tigela diminuir. O compartimento guarda água mesmo com o piso seco. As bengalas ficam sujeitas à limitação Aquático fora dele. Barulho alerta 11.',p=>{
-      hall(p,'lancet')
+      hall(p,{west:[3,8],east:[5]})
       p.place('fountain',6,3)
       p.place('fountain',6,10)
+      p.place('pierLamp',3,3)
+      p.place('pierLamp',15,10)
       p.place('firGifts',5,3)
       p.place('candySack',8,3)
       p.place('firGifts',8,10)
@@ -317,12 +366,14 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
     })
   scene('11 · Dormitório dos Duendes',18,13,'water',west(15,6),
     'Cinco duendes dormem nos beliches elevados. Os marcadores junto a cada leito indicam sua posição sobre a plataforma seca. Norte para 13, leste para 10, oeste para 12.',p=>{
-      hall(p)
+      hall(p,{north:8,west:[4],east:[5]})
       for(const [x,y] of [[2,3],[7,3],[12,3],[4,9],[10,9]]) {
         p.place('bunks',x,y)
         p.foes('elf',[x+1,y+1])
       }
       p.place('candySack',6,6)
+      p.place('pierLamp',10,3)
+      p.place('pierLamp',7,9)
       p.place('coatStand',1,3)
       p.place('letters',4,3)
       p.place('openTrunk',6,3)
@@ -344,11 +395,13 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
     })
   scene('12 · Confeitaria Alquímica',18,13,'water',west(14,7),
     'A leste fica o dormitório (11). Barulho alerta os duendes. Consulte a bancada e o traje na área 12. Se sair Geleia de Natal, adicione a ficha pelo Bestiário.',p=>{
-      hall(p,'lancet')
+      hall(p,{east:[6]})
       p.place('pantry',1,3)
       p.place('garland',5,2,'free')
       p.place('pantry',10,3)
       p.place('mantle',3,6)
+      p.place('pierLamp',5,3)
+      p.place('pierLamp',13,10)
       p.place('confection',6,5)
       p.place('kettle',9,5)
       p.place('candySack',5,5)
@@ -373,9 +426,11 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
     })
   scene('13 · Departamento de Brinquedos Bélicos',18,13,'water',south(9,11),
     'Noroeste para o hangar (14), leste para 10 e sul para 11. Escombros aos pés da escada. Consulte o perigo do bode na área 13.',p=>{
-      hall(p,'lancet')
-      p.place('yuleGoat',2,2)
+      hall(p,{north:2,east:[6],south:8})
+      p.place('yuleGoat',4,2)
       p.place('stoneSteps',2,3,'free')
+      p.place('pierLamp',9,2)
+      p.place('pierLamp',11,8)
       p.place('rubble',3,5,'difficult')
       p.place('toyHeap',1,5,'difficult')
       p.place('toyBench',6,2)
@@ -401,8 +456,10 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       brokenIce(p)
       const {place,foes}=p
       place('lighthouse',10,3)
-      place('crag',9,6)
-      place('crag',12,6,'solid',true)
+      place('crag',8,3,'solid',false,[2,1])
+      place('crag',14,3,'solid',true,[2,1])
+      place('crystal',9,5)
+      place('amethyst',14,5)
       for(const x of [7,16]) for(const y of [3,7]) place('tether',x,y)
       place('stairs',9,7,'free')
       place('stairs',14,7,'free')
@@ -447,9 +504,9 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
     })
   scene('15 · Casa das Caldeiras',16,12,'stone',west(2,6),
     'Escada para 14, sul para 16. A alavanca junto à saída sul fecha o vertedouro (8) e interrompe o redemoinho (2).',p=>{
-      hall(p,'lancet')
+      hall(p,{west:[5],south:7})
       for(const x of [2,6,11]) p.place('boiler',x,3)
-      p.place('stoneSteps',0,5,'free')
+      p.place('stoneSteps',1,5,'free')
       p.place('grate',5,4,'free',false,[6,6])
       p.place('winch',10,10)
       p.place('barrel',13,8)
@@ -465,21 +522,20 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       p.place('firewood',1,10,'difficult')
       p.place('crate',3,9)
       p.place('ledger',3,10)
-      p.place('chair',4,11)
+      p.place('chair',5,10)
       p.place('reel',11,10)
       p.place('coil',12,10,'free')
     })
-  scene('16 · Descida dos Malcriados',20,15,'stone',south(10,4),
+  scene('16 · Descida dos Malcriados',20,15,'stone',[[8,3],[10,2],[11,3]],
     'Ao norte, caldeiras (15). Grade sob o descarte (8). A rampa desce até o salão (17). Se o vertedouro foi fechado, os sacos permanecem nas sombras. O primeiro saco contém uma criança. Sua voz é audível de perto.',p=>{
-      brokenIce(p)
+      brokenIce(p,'door')
       p.place('grate',7,4,'free',false,[6,6])
-      for(const [x,y] of [[5,2],[3,4],[3,7],[4,10],[6,12],[13,11],[15,9],[15,5],[13,2]])p.place('stoneSteps',x,y,'free',x>10)
       for(const x of [1,17]){
         p.place('grotto',x,3)
         p.place('crystal',x,6)
         p.place('ledge',x,11)
       }
-      p.place('stoneSteps',9,12,'free')
+      p.place('stoneSteps',14,3,'free')
       patch(p,'water',6,7,8,5,'water')
       p.place('tether',1,8)
       p.place('tether',17,8)
@@ -498,7 +554,7 @@ for(const open of [false,true]) {
       '17A a nordeste, com as crianças junto aos presentes. A sessão Promessas Cumpridas detalha cada convés com a proa ao norte. Esta vista geral comprime o navio e gira a proa para leste. Passagem de entrada ao norte. 17C na margem junto ao navio. A neve cai sobre a piscina e 17C. Abrigo em 17A, na entrada e no interior coberto do navio. '+
       'Após a abertura, 17D submerge em 1 rodada, 17C em 4 rodadas, 17B e 17A em 1 minuto e todo o salão em 10 minutos. Consulte a área 17 para conduzir a cena.',p=>{
         const {place,foes}=p
-        brokenIce(p)
+        brokenIce(p,'ramp')
         // The breach and the pool meet along the west edge. The crew stands 18 cells west of the ship.
         if(!open) {
           place('ledge',0,18)
@@ -642,7 +698,7 @@ for(const open of [false,true]) {
   session=newSession(3,'Promessas Cumpridas · 17A–D')
   session.notes='Planos dos conveses na orientação das pp. 9 e 20–21. A tripulação e o Titio começam no salão. Transfira apenas quem embarcar. A inundação é conduzida pelo mestre.'
   table.sessions.push(session)
-  scene('17A · Festa na popa',14,10,'wood',[[4,6],[6,6],[9,7]],
+  scene('17A · Festa na popa',14,10,'wood',[[4,6],[6,6],[8,6]],
     'Duas escadas descem para 17B. Presentes, doces e crianças na área abrigada. Não neva aqui. Submerge após 1 minuto.',p=>{
       const {place,region}=p
       for(const x of [4,9])place('stairs',x,1,'free')
@@ -651,13 +707,13 @@ for(const open of [false,true]) {
       place('firGifts',3,4)
       place('candySack',4,5)
       place('firGifts',10,4)
-      place('yule',9,5)
+      place('yule',9,4)
       place('chest',5,7)
-      place('barrel',8,7)
+      place('barrel',9,5)
       place('bench',5,2)
       place('cookies',7,2)
       place('openTrunk',8,3)
-      place('toyHeap',7,6,'difficult')
+      place('toyHeap',7,7,'difficult')
       place('letters',3,3)
       place('firGifts',10,5)
       region((x,y)=>y<1||y>8||x<3+Math.max(0,y-5)*.5||x>10-Math.max(0,y-5)*.5,'sea','water',()=> 'hull')
@@ -690,7 +746,7 @@ for(const open of [false,true]) {
       place('trolley',9,13)
       place('coil',5,17,'free')
       place('pierLamp',4,20)
-      place('pierLamp',10,20)
+      place('pierLamp',11,20)
       place('bedroll',4,23,'free')
       place('ledger',8,23)
       place('chair',8,24)
@@ -699,7 +755,7 @@ for(const open of [false,true]) {
       shipWater(p,4)
     })
   scene('17C · Entreponte',15,29,'wood',[[6,14],[7,16],[8,14]],
-    'Interior coberto, separado da margem nevada onde o Titio começa. Escadas entre 17B e 17D. A corrente cruza o costado a oeste. Submerge após 4 rodadas.',p=>{
+    'Interior coberto, separado da margem nevada onde o Titio começa. Escadas entre 17B e 17D. Do cabrestante, a corrente segue a estibordo (leste). A brecha fica a bombordo, perto da proa. Submerge após 4 rodadas.',p=>{
       const {place}=p
       for(const y of [6,21])for(const x of [4,9])place('gunwale',x,y)
       place('hatch',6,10,'free')
@@ -711,8 +767,8 @@ for(const open of [false,true]) {
       place('stairs',6,17,'free')
       place('stairs',8,17,'free')
       place('winch',7,19)
-      place('tether',3,19)
-      place('ropeway',5,19)
+      place('tether',10,19)
+      place('ropeway',8,19)
       place('pillar',7,22)
       place('pillar',7,25)
       place('reel',8,4)
@@ -754,6 +810,7 @@ for(const open of [false,true]) {
       p.region(()=>true,'water','water')
       for(const t of p.tokens)if(t.scenery==='stairs')t.terrain='water'
     })
+  finishWinterMaps(table)
   return table
 }
 

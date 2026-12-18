@@ -1,3 +1,4 @@
+import { HomebrewIcon } from './RuleMarker'
 import { routePath } from '../navigation'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useState } from 'react'
@@ -81,7 +82,7 @@ function TableReader({ table, draft, change }: { table: GmRandomTable; draft: Ta
       {draft.roll && draft.roll.faces.length > 0 && <p>{t('Dados', 'Dice')} {draft.roll.faces.join(' · ')}
         {draft.roll.kept.length < draft.roll.faces.length && ` · ${t('Maior', 'Higher')} ${draft.roll.kept[0]}`}
         {draft.roll.modifier > 0 && ` · +${draft.roll.modifier} ${t('Carisma', 'Presence')}`}</p>}
-      {result.kind === 'resolved' && <><p><strong>{result.value}</strong> · <MechanicalText text={result.entry.result[index]} /></p>
+      {result.kind === 'resolved' && <><p><strong>{result.value}</strong> · <MechanicalText text={result.entry.result[index]} />{result.entry.homebrew && <HomebrewIcon />}</p>
         <ResultLinks row={result.entry} /></>}
       {result.kind === 'invalid' && <p>{table.dice === 'd66' ? t('Use um número com dois algarismos de 1 a 6, como 14 ou 62.',
         'Use two digits from 1 to 6, such as 14 or 62.') : table.mode === 'cards' ? t('Use o número de uma carta disponível.', 'Enter an available card number.')
@@ -97,7 +98,7 @@ function TableReader({ table, draft, change }: { table: GmRandomTable; draft: Ta
           checked={!draft.settings.removed.includes(row.first)} onChange={(event) => updateSettings({ removed: event.currentTarget.checked
             ? draft.settings.removed.filter((index) => index !== row.first) : [...draft.settings.removed, row.first] })} /></td>}
         <th scope="row">{row.first === row.last ? row.first : row.last === Infinity ? `${row.first}+` : `${row.first}–${row.last}`}</th>
-        <td><MechanicalText text={row.result[index]} />{(result.kind !== 'resolved' || result.entry !== row) && <ResultLinks row={row} />}</td>
+        <td><MechanicalText text={row.result[index]} />{row.homebrew && <HomebrewIcon />}{(result.kind !== 'resolved' || result.entry !== row) && <ResultLinks row={row} />}</td>
       </tr>)}</tbody>
     </table>
     {table.id === 'tesouro' && <p><a href={routePath('guia-inventario')}>{t('Inventário e equipamentos no Guia do Jogador', 'Inventory and equipment in the Player Guide')}</a></p>}

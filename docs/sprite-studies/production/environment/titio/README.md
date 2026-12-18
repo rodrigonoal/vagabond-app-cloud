@@ -1,6 +1,17 @@
 # Titio do Doce · Ilha do Farol
 
-[Baixar a mesa](titio-do-doce.json) · [Antes e depois dos 29 mapas](comparar.html) · [Bestiário ilustrado em PDF](../../../../bestiary/titio/bestiario.pdf) · [Miniaturas e fichas](../../../../bestiary/titio/README.md) · [Comparar cenários](../composition/index.html) · [Novos ambientes e revisão visual](production.md) · [Como criar ambientes](../expedition/pipeline.md)
+[Baixar a mesa](titio-do-doce.json) · [Comparação histórica de 29 mapas](comparar.html) · [Bestiário ilustrado em PDF](../../../../bestiary/titio/bestiario.pdf) · [Miniaturas e fichas](../../../../bestiary/titio/README.md) · [Comparar cenários](../composition/index.html) · [Novos ambientes e revisão visual](production.md) · [Como criar ambientes](../expedition/pipeline.md)
+
+## Relevo, luz e descobertas
+
+Os 32 mapas usam as peças editáveis do catálogo. O arquivo mantém as três sessões e os nomes das áreas. Adicione uma nova cópia para ver a revisão. As mesas já salvas conservam a planta antiga.
+
+- Use as portas da lanterna e da cabine para controlar as duas fechaduras. A porta sul da Casa dos Sinos começa fechada.
+- As passarelas de 10 a 13 têm acabamento elevado no nível zero. A bomba conserva as tábuas e as 21 descobertas privadas da coleção. Consulte o conteúdo das estátuas em 10. A retirada de peso da tigela e o aríete de 13 dependem da decisão do mestre.
+- No [hangar](revisao-hangar.png), as escadas de mão dão acesso ao patamar de 6 m. Na [descida](revisao-descida.png), siga pela esquerda e contorne a grade pelo sul até a saída nordeste. Os níveis representam uma volta da rampa. Quando a escuridão ceder, reative os cristais pelo inspetor.
+- As cores e os alcances das luzes locais são escolhas de composição editáveis. A lente de navegação começa apagada. A visão dos jogadores preserva os itens ocultos até a revelação.
+
+Veja a [fonte alagada](revisao-fonte.png) e a [fonte drenada](revisao-seca.png) na projeção dos jogadores. As imagens das seções seguintes documentam as edições anteriores.
 
 ## Abrir na campanha atual
 
@@ -92,5 +103,5 @@ A terceira sessão traz quatro recortes do navio. A vista geral do salão compri
 | --- | --- |
 | [17A · Festa na popa](map-3-1.png) | As duas escadas dão acesso a B. A festa fica abrigada da neve. |
 | [17B · Convés principal](map-3-2.png) | Abertura a bombordo, vela caída, duas escotilhas, timão e acesso a C. |
-| [17C · Entreponte](map-3-3.png) | Corredor entre as divisórias, corrente e escadas. O Titio começa na margem externa indicada em 17C na descrição da aventura. |
+| [17C · Entreponte](revisao-entreponte.png) | A corrente segue do cabrestante a estibordo. A brecha fica a bombordo, como na p. 20. O Titio começa na margem externa indicada em 17C na descrição da aventura. |
 | [17D · Porão submerso](map-3-4.png) | A água cobre o tesouro e a escada. Use este estado após a primeira rodada da inundação. |

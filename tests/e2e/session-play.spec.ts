@@ -1281,8 +1281,7 @@ test('exige mãos livres e no máximo meia carga para iniciar Voo de Harpia', as
 
   const blockedCases: [Partial<Decisions>, string][] = [
     [{ purchases: [{ id: 'dagger', quantity: 6 }] }, 'reduza a carga'],
-    [{ weapons: [{ item: 'dagger', copy: 1, grip: '1h' }] }, 'libere as duas mãos'],
-    [{ purchases: [{ id: 'trinket', quantity: 1 }], heldFocus: 'trinket' }, 'libere as duas mãos'],
+    [{ purchases: [{ id: 'dagger', quantity: 6 }], weapons: [{ item: 'dagger', copy: 1, grip: '1h' }] }, 'reduza a carga'],
     [{ base: { ...hero.base, might: undefined } }, 'confirme os espaços ocupados'],
   ]
   for (const [changes, reason] of blockedCases) {
@@ -1290,6 +1289,29 @@ test('exige mãos livres e no máximo meia carga para iniciar Voo de Harpia', as
     await open.click()
     await expect(dialog.getByRole('status')).toContainText(reason)
     await expect(picker).toBeDisabled()
+  }
+
+  for (const changes of [{ weapons: [{ item: 'dagger', copy: 1, grip: '1h' as const }] },
+    { purchases: [{ id: 'trinket', quantity: 1 }], heldFocus: 'trinket' }]) {
+    await loadHero({ ...hero, ...changes })
+    await open.click()
+    await selectChoice(picker, 'ability-harpy-flight')
+    await expect(dialog.getByRole('status')).toContainText('duas mãos livres')
+    await dialog.getByRole('button', { name: 'Cancelar' }).click()
+    await open.click()
+    await selectChoice(picker, 'ability-harpy-flight')
+    await dialog.getByRole('button', { name: 'Guardar equipamentos e voar' }).click()
+    const end = card.getByRole('button', { name: /Encerrar concentração em Voo de Harpia/i })
+    await expect(end).toBeVisible()
+    const inventory = page.locator('#equipamento-jogo')
+    await inventory.locator(':scope > summary').click()
+    const hand = inventory.getByRole('checkbox', { name: /Equipar · .* · Mão esquerda/ }).first()
+    await expect(hand).not.toBeChecked()
+    await expect(hand).toBeDisabled()
+    await end.click()
+    await expect(hand).toBeEnabled()
+    await hand.check()
+    await expect(hand).toBeChecked()
   }
 
   await loadHero(hero)

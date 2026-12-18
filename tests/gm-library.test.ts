@@ -24,7 +24,7 @@ const sourceRows: Record<string, number> = {
   escudos: 2, espadas: 4, instrumentos: 10, livros: 3, bebidas: 3, alimentos: 3, roupas: 2, 'brinquedos-e-jogos': 10, diademas: 3, aneis: 2,
   'focos-arcanos': 20, 'focos-divinos': 20, 'focos-ocultos': 20, 'focos-primais': 20,
   'formas-liga': 5, 'portas-liga': 5, 'encontros-liga': 11, 'eventos-liga': 6, 'armadilhas-liga': 4, 'mercadorias-liga': 4, 'recipientes-liga': 8,
-  'ancestralidade-aleatoria': 21, 'classe-aleatoria': 19, 'atributos-aleatorios': 8, 'pacotes-iniciais': 36, 'pocao-metamorfose': 36,
+  'ancestralidade-aleatoria': 22, 'classe-aleatoria': 19, 'atributos-aleatorios': 8, 'pacotes-iniciais': 36, 'pocao-metamorfose': 36,
   'baralho-muitas-coisas': 22, 'orbe-energias': 8, 'dungeonheart-invocacao': 6, 'concha-refletora': 3, 'carapaca-refletora': 3,
   'anjo-dominador': 6, 'ogler-raios': 8, 'esfinge-distorcao': 4, 'lich-dominador': 6,
 }
@@ -82,7 +82,8 @@ describe('Sorteios da Referência do Mestre', () => {
     const classDraws = [.99, .925]
     expect(rollGmTable(heroClass, initialGmRollOptions, () => classDraws.shift()!))
       .toMatchObject({ value: 19, faces: [] })
-    expect(resolveGmResult(ancestry, '22').kind).toBe('invalid')
+    expect(resolveGmResult(ancestry, '22').kind).not.toBe('invalid')
+    expect(resolveGmResult(ancestry, '23').kind).toBe('invalid')
     expect(resolveGmResult(heroClass, '20').kind).toBe('invalid')
   })
 
