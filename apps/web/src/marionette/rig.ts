@@ -77,7 +77,7 @@ export function pose(definition: Definition, motion: Motion, gear: Loadout, time
   const support = grip.second && rotate(add(grip.second, [string, 0]), angle)
   if (!setup) {
     let target = add(world.hand.position, add(grip.lead, frame.lead))
-    const other = add(world.offHand.position, frame.support)
+    const other = add(world.offHand.position, add(frame.support, gear === 'guard' ? [2, -5] : [0, 0]))
     if (support) {
       const radius = Math.hypot(...definition.offElbow.local) + Math.hypot(...definition.offHand.local)
       const center = sub(world.offShoulder.position, support)
