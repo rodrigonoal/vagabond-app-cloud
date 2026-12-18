@@ -11,15 +11,16 @@ const config = JSON.parse(readFileSync(new URL('../release-config.json', import.
 const version = manifest.version
 const name = releaseNameFor(version, names, majorNames)
 const tag = `v${version}`
+const dryRun = process.argv.includes('--dry-run')
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim()
 
 if (process.env.GITHUB_REF !== 'refs/heads/master') throw new Error('Direct-release tracking runs only for pushes to master.')
 if (!name) throw new Error(`Invalid or unnamed application version: ${version}.`)
 
 run('git', ['fetch', 'origin', 'qa', '--quiet'])
+const qa = run('git', ['rev-parse', 'FETCH_HEAD'])
 run('git', ['fetch', 'origin', '--tags', '--quiet'])
 const head = run('git', ['rev-parse', 'HEAD'])
-const qa = run('git', ['rev-parse', 'origin/qa'])
 if (head === qa) {
   console.log(`Master matches the promoted QA revision; release:publish owns ${tag}.`)
   process.exit(0)
@@ -32,9 +33,6 @@ if (process.env.GITHUB_EVENT_PATH) {
     process.exit(0)
   }
 }
-const token = process.env.GITHUB_TOKEN
-if (!token) throw new Error('GITHUB_TOKEN is required to create direct-production release metadata.')
-
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')
 const notes = changelogEntry(changelog, version, name)
 if (!notes) throw new Error(`Add a non-empty ${tag} — ${name} entry to CHANGELOG.md before pushing a direct production release.`)
@@ -45,6 +43,13 @@ const existingSha = (() => {
 if (existingSha && existingSha !== head) {
   throw new Error(`${tag} already points to ${existingSha}; direct production pushes must bump package.json and add a new changelog entry.`)
 }
+
+if (dryRun) {
+  console.log(`Dry run: after Vercel confirms ${version} · ${name} · Production, tag ${tag} and create its GitHub Release.`)
+  process.exit(0)
+}
+const token = process.env.GITHUB_TOKEN
+if (!token) throw new Error('GITHUB_TOKEN is required to create direct-production release metadata.')
 
 console.log(`Verifying direct production release ${tag} — ${name}.`)
 execFileSync(process.execPath, [fileURLToPath(new URL('./verify-deployment.mjs', import.meta.url)), config.productionUrl, version, name, 'Production'], { stdio: 'inherit' })
