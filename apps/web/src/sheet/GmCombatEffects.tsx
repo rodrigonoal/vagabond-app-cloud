@@ -102,6 +102,7 @@ const casting=new WeakMap<HTMLElement,Map<number,CombatEffect[]>>()
 export function showImpact(event: CombatEffect, selector = '.gm-public-map', elapsed=0) {
   const grid = document.querySelector<HTMLElement>(selector)
   if (!grid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!grid.dispatchEvent(new CustomEvent('battlefield-impact', { detail: event, cancelable: true }))) return
   const pending=casting.get(grid)
   const batch=pending?.get(event.attacker)
   if (event.delivery==='wave' && batch && !elapsed) {

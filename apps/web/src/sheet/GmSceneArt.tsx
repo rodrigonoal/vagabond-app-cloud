@@ -224,6 +224,6 @@ export function useSceneArt(
       return (token: Piece, point: GmPoint, sprite: boolean) =>
         (!sprite && scenery.get(token.id)) || piece(token, point, sprite, highlighted, emission, panels)
     }
-    return { actors, clearance, gutter, prepare, floor, contacts, panes, bodies }
+    return { placement: { masonry, positioned, variants, bar, focus, poses }, actors, clearance, gutter, prepare, floor, contacts, panes, bodies }
   }, [tokens, hex, diorama, surface, moving, profiles, columns, ground, stoneWalls])
 }

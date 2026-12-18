@@ -45,9 +45,9 @@ function restart() {
 export function interruptIdle(marker: Element, duration: number) {
   interrupted.set(marker, Math.max(interrupted.get(marker) ?? 0, performance.now() + duration))
   const sprite = marker.querySelector('canvas.pixel-sprite')
-  if (sprite) jobs.get(sprite)?.reset()
+  jobs.get(sprite ?? marker)?.reset()
 }
-function observe(canvas: HTMLCanvasElement, job: Job) {
+function observe(canvas: Element, job: Job) {
   if (!observer) {
     observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -111,9 +111,10 @@ const switches =
         schedule(0)
       })
 
-export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Anatomy = { eyes: [] }, pad = 0, player?: PlayerRig) {
+export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Anatomy = { eyes: [] }, pad = 0, player?: PlayerRig,
+  native?: { marker: HTMLElement; update: (lift: number) => void }) {
   const canvas = ctx.canvas
-  const marker = canvas.closest<HTMLElement>('.gm-grid .gm-marker')
+  const marker = native?.marker ?? canvas.closest<HTMLElement>('.gm-grid .gm-marker')
   if (!marker || !marker.closest('.gm-workspace, .gm-public-map')) return
   const seed = Number(marker.dataset.token)
   const east = canvas.dataset.mirrored === 'true'
@@ -135,8 +136,9 @@ export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Ana
     canvas.style.removeProperty('translate')
     for (const mask of masks) mask.style.removeProperty('translate')
     delete canvas.dataset.idlePose
+    native?.update(0)
   }
-  return observe(canvas, {
+  return observe(native?.marker ?? canvas, {
     reset,
     tick(now) {
       if (marker.closest('[data-idle-off]')) {
@@ -198,6 +200,7 @@ export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Ana
             mask.style.translate = '0 ' + (meta.waist && up && !beats && !hover ? '-0.8333%' : shift)
           canvas.dataset.idlePose = profile + '-' + pose
           current = pose
+          native?.update(parseFloat(shift) / 100)
         }
       }
       return Math.min(next, blinkable ? nextBlink + (blink ? 112 : 0) - now : Infinity)

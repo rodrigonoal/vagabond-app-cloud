@@ -671,7 +671,7 @@ const resting: Partial<Record<Prop, RestingProp>> = {
   focus: [16, 29, 0.44, 0.77],
 }
 export const sideCarry = (p: Portrait, id: Origin) =>
-  !!(p.both && p.right && resting[p.right] && stances[id].beside.includes(p.right))
+  !!(p.both && p.right && p.right !== 'staff' && resting[p.right] && stances[id].beside.includes(p.right))
 
 const singles: Record<Prop, Single> = {
   wand: [35, 18, .66, .72, 12, 13],

@@ -224,6 +224,8 @@ export function useTravel(
           options,
         ),
       ]
+      if(marker.hasAttribute('data-world-actor'))
+        node.dispatchEvent(new CustomEvent('battlefield-travel',{detail:{id:t.id,samples,animation:animations[0]}}))
       playMotion(marker, scale, animations[0])
       for (const child of node.querySelectorAll('[data-held-by="' + t.id + '"],[data-grappled-by="' + t.id + '"]'))
         animations.push(child.animate(translations, options))
@@ -259,7 +261,7 @@ export function useTravel(
         )
       // Only disturb a crossed surface. Spawn a bounded handful of marks
       // in grid space so each wake stays behind as the marker travels.
-      if (ground.pitch !== 1)
+      if (ground.pitch !== 1 && !marker.hasAttribute('data-world-actor'))
         for (const step of samples
           .slice(0, -1)
           .filter((s) => s.depth > 0 || s.material === 'grass')

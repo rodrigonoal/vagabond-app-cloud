@@ -1,0 +1,350 @@
+import { gmGridSize } from '@vagabond/domain/gm-grid'
+import { Tactical, hexCell } from './tactical'
+import { Wakes } from './immersion'
+import { Effects } from './effects'
+import { LightField } from './light-field'
+import { Movement, type Trip } from './motion'
+import { tempo } from '../sheet/gm-living'
+import { Actors } from './actors'
+import { actorBounds } from './scene'
+import { Plates, type Plate } from './plates'
+import { terrainLayers } from './landscape'
+import { reliefPlates } from './terrain'
+import { structures, furnishings } from './scenery'
+import { lightPlates } from './lighting'
+import { Container, Graphics, TilingSprite, WebGLRenderer } from 'pixi.js'
+import { washes } from '../sheet/gm-environment'
+import { Textures } from './textures'
+import type { BattlefieldScene } from './scene'
+
+export class World {
+  private renderer = new WebGLRenderer()
+  private root = new Container({ isRenderGroup: true })
+  private ground = new Container()
+  private field = new LightField()
+  private effects: Effects
+  private wakes = new Wakes()
+  private movement = new Movement()
+  private dragOffset?: { id: number; x: number; y: number; end?: boolean }
+  private drag = (event: Event) => {
+    this.dragOffset = (event as CustomEvent).detail
+    this.invalidate()
+  }
+  private travel = (event: Event) => {
+    const trip = (event as CustomEvent<Trip>).detail
+    this.movement.add(trip)
+    if (this.scene) this.wakes.add(trip, this.scene, this.pieces)
+    this.invalidate()
+  }
+  private actors = new Actors()
+  private pieces = new Plates()
+  private revision = 0
+  private tactical = new Tactical()
+  private hover = ''
+  private focus = () => {
+    const hover = Array.from(
+      this.board.querySelectorAll<HTMLElement>('[data-threatening]'),
+      (m) => m.dataset.token,
+    ).join(',')
+    if (this.hover === hover) return
+    this.hover = hover
+    this.invalidate()
+  }
+  private guideKey = ''
+  private grid = new Graphics()
+  private textures = new Textures()
+  private board: HTMLElement
+  private viewport: HTMLElement
+  private lastView?: { width: number; height: number; boardWidth: number; x: number; y: number }
+  private resize = new ResizeObserver(() => {
+    // Scroll-follow and a resize can arrive during the same frame. The
+    // earlier draw already sampled the final DOM geometry in that case.
+    const last = this.lastView
+    if (last && last.width === this.viewport.clientWidth && last.height === this.viewport.clientHeight) {
+      const board = this.board.getBoundingClientRect()
+      const view = this.viewport.getBoundingClientRect()
+      if (
+        last.boardWidth === board.width &&
+        last.x === board.left - view.left - this.viewport.clientLeft &&
+        last.y === board.top - view.top - this.viewport.clientTop
+      )
+        return
+    }
+    // ResizeObserver runs before paint. Waiting another frame here exposes
+    // a strip of the board while the player follows a GM zoom.
+    cancelAnimationFrame(this.frame)
+    this.draw()
+  })
+  private frame = 0
+  private stopped = false
+  private scene?: BattlefieldScene
+  private floorKey = ''
+  private gridKey = ''
+  private draws = 0
+  private lost = false
+  private canvas: HTMLCanvasElement
+  private failed: (error: unknown) => void
+
+  constructor(canvas: HTMLCanvasElement, failed: (error: unknown) => void) {
+    this.canvas = canvas
+    this.failed = failed
+    this.board = canvas.parentElement!
+    this.viewport = canvas.closest<HTMLElement>('.gm-map-scroll,.gm-public-viewport')!
+    this.effects = new Effects(this.board, this.pieces, this.actors, this.invalidate)
+    this.root.addChild(this.ground, this.pieces)
+    this.grid.zIndex = -3
+    this.pieces.addChild(this.grid, this.tactical.ghost, this.tactical.floor, this.tactical.over)
+    this.pieces.addChild(this.field.mesh)
+  }
+
+  async start() {
+    await this.renderer.init({
+      canvas: this.canvas,
+      backgroundAlpha: 0,
+      autoDensity: true,
+      antialias: false,
+      resolution: Math.min(devicePixelRatio, 2),
+      width: 1,
+      height: 1,
+    })
+    this.board.addEventListener('battlefield-flank', this.focus)
+    this.focus()
+    this.board.addEventListener('battlefield-impact', this.effects.handle)
+    this.board.addEventListener('battlefield-drag', this.drag)
+    this.board.addEventListener('battlefield-travel', this.travel)
+    this.viewport.addEventListener('scroll', this.invalidate)
+    this.canvas.addEventListener('webglcontextlost', this.loss)
+    this.canvas.addEventListener('webglcontextrestored', this.restore)
+    this.resize.observe(this.viewport)
+    this.resize.observe(this.board)
+  }
+
+  private loss = (e: Event) => {
+    e.preventDefault()
+    this.lost = true
+  }
+  private restore = () => {
+    this.lost = false
+    this.invalidate()
+  }
+
+  sync(scene: BattlefieldScene) {
+    const previous = this.scene
+    this.scene = scene
+    const guideKey = JSON.stringify(scene.guides)
+    if (this.guideKey !== guideKey) {
+      this.guideKey = guideKey
+      this.tactical.placement(scene.guides, scene.light.ground, this.textures, this.invalidate)
+      this.canvas.dataset.areas = scene.guides.areas.map((a) => a.tool).join(',')
+      this.canvas.dataset.reach = String(scene.guides.movement?.length ?? 0)
+      this.canvas.dataset.targets = String(scene.guides.targets?.length ?? 0)
+      this.invalidate()
+    }
+    if (
+      previous &&
+      previous.appearances === scene.appearances &&
+      previous.placement === scene.placement &&
+      previous.light === scene.light &&
+      previous.surroundings === scene.surroundings &&
+      previous.exterior === scene.exterior &&
+      previous.lighting === scene.lighting &&
+      previous.surface === scene.surface &&
+      previous.background === scene.background &&
+      previous.pitch === scene.pitch &&
+      previous.hex === scene.hex &&
+      previous.columns === scene.columns &&
+      previous.rows === scene.rows
+    ) {
+      if (
+        previous.lines?.opacity !== scene.lines?.opacity ||
+        previous.lines?.color !== scene.lines?.color ||
+        !!previous.lines !== !!scene.lines
+      )
+        this.invalidate()
+      return
+    }
+    const key = [scene.surface, scene.columns, scene.rows, scene.pitch, scene.hex].join('/')
+    const rev = ++this.revision
+    const base = scene.surface ? this.textures.image(scene.surface).ready : undefined
+    const pending = key !== this.floorKey ? this.floor(scene, key, base) : undefined
+    this.floorKey = key
+    if (scene.guides.prop) this.textures.retain(scene.guides.prop)
+    const plates: Plate[] = []
+    const image = scene.background
+    if (image) {
+      const scale = image.scale / 100
+      plates.push({
+        key: 'background',
+        art: image.src,
+        x: image.x,
+        y: image.y * scene.pitch,
+        w: image.width * scale,
+        h: image.height * scale * scene.pitch,
+        z: -12,
+        ay: 0,
+        smooth: true,
+      })
+    }
+    this.ground.visible = !image && (scene.hex || !terrainLayers(scene, plates))
+    if (!scene.hex) {
+      reliefPlates(scene, plates)
+      structures(scene, plates)
+      furnishings(scene, plates)
+    }
+    const lights = this.field.sync(lightPlates(scene, plates), this.movement.trips, this.textures)
+    void Promise.all([pending, this.actors.arrange(scene, plates), lights])
+      .then(async ([, boxes]) => {
+        if (!boxes || this.stopped || rev !== this.revision) return
+        await this.pieces.reconcile(plates, this.textures)
+        if (this.stopped || rev !== this.revision) return
+        this.effects.sync(scene)
+        this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
+        actorBounds.set(this.board, boxes)
+        this.canvas.dataset.actorIds = [...boxes.keys()].sort((a, b) => a - b).join(',')
+        this.board.dispatchEvent(new Event('battlefield-actors'))
+        if (this.stopped || rev !== this.revision) return
+        this.textures.sweep()
+        this.canvas.dataset.battlefield = 'ready'
+        this.canvas.dataset.ambient = scene.lighting?.ambient ?? 'lit'
+        this.canvas.dataset.films = String(this.field.builds)
+        this.canvas.dataset.sources = String(scene.light.lights.length)
+        this.canvas.dataset.doors = [...scene.placement.masonry.pieces]
+          .filter(([, p]) => p.type !== 'wall')
+          .map(([id, p]) => id + '=' + p.type)
+          .join(',')
+        this.canvas.dataset.uploads = String(this.textures.uploads)
+        this.canvas.dataset.apertures = String(plates.filter((p) => p.art.startsWith('opening/')).length)
+        this.invalidate()
+      })
+      .catch((error) => {
+        if (!this.stopped && rev === this.revision) this.failed(error)
+      })
+  }
+
+  private async floor(
+    { surface, columns, rows, pitch, hex }: BattlefieldScene,
+    key: string,
+    base?: Promise<import('pixi.js').Texture>,
+  ) {
+    const texture = await base
+    if (this.stopped || key !== this.floorKey) return
+    this.ground.removeChildren().forEach((child) => child.destroy())
+    if (texture && surface) {
+      const size = gmGridSize(columns, rows, hex)
+      const tiles = new TilingSprite({ texture, width: size.width, height: size.height * pitch })
+      tiles.tileScale.set(
+        (surface === 'wood' ? 7.5 : 4) / texture.width,
+        ((surface === 'wood' ? 5.5 : 4) * pitch) / texture.height,
+      )
+      this.ground.addChild(tiles)
+      this.ground.addChild(new Graphics().rect(0, 0, tiles.width, tiles.height).fill(washes[surface]))
+    }
+    this.invalidate()
+  }
+
+  private lines({ columns, rows, pitch, lines, hex }: BattlefieldScene, cell: number) {
+    // A native GL line is one device pixel at every scale. High DPR
+    // displays need a full CSS pixel, so use a stroked path there.
+    const pixelLine = this.renderer.resolution === 1
+    const key = [columns, rows, pitch, hex, lines?.color, lines?.opacity, !!lines, pixelLine ? 0 : cell].join('/')
+    if (key === this.gridKey) return
+    this.gridKey = key
+    this.grid.clear()
+    if (!lines) return
+    if (hex) {
+      for (let row = 0; row < rows; row++)
+        for (let col = 0; col < columns; col++) hexCell(this.grid, { x: col, y: row }, pitch)
+    } else {
+      for (let i = 0; i < columns; i++) this.grid.moveTo(i, 0).lineTo(i, rows * pitch)
+      for (let i = 0; i < rows; i++) this.grid.moveTo(0, i * pitch).lineTo(columns, i * pitch)
+    }
+    this.grid.stroke({ color: lines.color ?? '#1d203b', alpha: lines.opacity ?? 0.14, pixelLine, width: 1 / cell })
+  }
+
+  // The accessible scroll region supplies camera bounds and native touch
+  // gestures. Only the visible area needs a framebuffer, even at 250%.
+  private invalidate = () => {
+    if (this.frame || this.stopped || this.lost) return
+    this.frame = requestAnimationFrame(this.draw)
+  }
+  private draw = () => {
+    this.frame = 0
+    if (!this.scene || this.lost || this.stopped) return
+    try {
+      const view = this.viewport.getBoundingClientRect()
+      const board = this.board.getBoundingClientRect()
+      const width = this.viewport.clientWidth,
+        height = this.viewport.clientHeight
+      if (!width || !height || !board.width) return
+      const x = board.left - view.left - this.viewport.clientLeft
+      const y = board.top - view.top - this.viewport.clientTop
+      this.lastView = { width, height, boardWidth: board.width, x, y }
+      const cell = board.width / gmGridSize(this.scene.columns, this.scene.rows, this.scene.hex).width
+      if (this.renderer.screen.width !== width || this.renderer.screen.height !== height)
+        this.renderer.resize(width, height)
+      // Counter the scroll without invalidating the board's box layout.
+      // A transform can extend overflow but cannot shrink the original
+      // bounds. Keep a centered board's unused margin outside the scroller.
+      const left = Math.min(0, -x) + 'px'
+      const top = Math.min(0, -y) + 'px'
+      if (this.canvas.style.left !== left) this.canvas.style.left = left
+      if (this.canvas.style.top !== top) this.canvas.style.top = top
+      const offset = Math.max(0, -x) + 'px ' + Math.max(0, -y) + 'px'
+      if (this.canvas.style.translate !== offset) this.canvas.style.translate = offset
+      this.root.position.set(x, y)
+      this.root.scale.set(cell)
+      this.lines(this.scene, cell)
+      const offsets = this.movement.sample()
+      if (this.dragOffset) {
+        const { id, x, y, end } = this.dragOffset
+        offsets.set(id, { x, y, row: 0, lip: 0, depth: 0, direction: 0, progress: end ? 1 : 0 })
+        if (end) this.dragOffset = undefined
+      }
+      this.actors.begin()
+      this.pieces.travel(offsets, this.scene)
+      if (this.movement.moving) this.actors.walk(this.board, this.pieces, this.movement.trips, tempo(this.board))
+      if (this.wakes.update(this.scene)) this.invalidate()
+      this.field.update()
+      const effects = this.effects.update()
+      this.actors.end(this.pieces)
+      this.tactical.update(this.scene.guides, this.scene.light.ground, cell, this.effects.paused, this.hover, this.scene.hex)
+      if (effects) {
+        this.invalidate()
+        this.canvas.dataset.effects = 'true'
+      } else if (this.canvas.dataset.effects) delete this.canvas.dataset.effects
+      this.renderer.render(this.root)
+      if (this.movement.moving) {
+        this.canvas.dataset.moving = [...offsets.keys()].join(',')
+        this.invalidate()
+      } else if (this.canvas.dataset.moving) delete this.canvas.dataset.moving
+      this.canvas.dataset.draws = String(++this.draws)
+      this.canvas.dataset.textureBytes = String(this.textures.bytes + this.effects.bytes)
+    } catch (error) {
+      this.failed(error)
+    }
+  }
+
+  destroy() {
+    actorBounds.delete(this.board)
+    this.stopped = true
+    cancelAnimationFrame(this.frame)
+    this.board.removeEventListener('battlefield-flank', this.focus)
+    this.board.removeEventListener('battlefield-drag', this.drag)
+    this.board.removeEventListener('battlefield-travel', this.travel)
+    this.viewport.removeEventListener('scroll', this.invalidate)
+    this.canvas.removeEventListener('webglcontextlost', this.loss)
+    this.canvas.removeEventListener('webglcontextrestored', this.restore)
+    this.resize.disconnect()
+    this.board.removeEventListener('battlefield-impact', this.effects.handle)
+    this.wakes.destroy()
+    this.actors.begin()
+    this.actors.end(this.pieces)
+    this.actors.destroy()
+    this.pieces.waterlines.destroy()
+    this.effects.destroy()
+    this.field.destroy()
+    this.root.destroy({ children: true })
+    this.textures.destroy()
+    this.renderer.destroy()
+  }
+}

@@ -116,7 +116,7 @@ function Chevrons({ entry, ground }: { entry: Threat; ground: Ground }) {
   )
 }
 
-export function FlankLayer({ threats, ground, selected }: { threats: Threat[]; ground: Ground; selected?: number }) {
+export function FlankLayer({ threats, ground, selected, controlsOnly }: { controlsOnly?:boolean; threats: Threat[]; ground: Ground; selected?: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   // Keep pointer feedback local, without a render of the whole battlefield.
   useEffect(() => {
@@ -127,6 +127,7 @@ export function FlankLayer({ threats, ground, selected }: { threats: Threat[]; g
       const ids = new Set(active?.by.map((p) => p.id))
       for (const m of parent.querySelectorAll<HTMLElement>('[data-token]'))
         m.toggleAttribute('data-threatening', ids.has(Number(m.dataset.token)))
+      if(controlsOnly)parent.dispatchEvent(new Event('battlefield-flank'))
     }
     const enter = (e: Event) => focus(Number((e.target as Element).closest<HTMLElement>('[data-token]')?.dataset.token))
     const leave = () => focus()
@@ -139,16 +140,17 @@ export function FlankLayer({ threats, ground, selected }: { threats: Threat[]; g
     parent.addEventListener('focusout', leave)
     return () => {
       clear()
+      if(controlsOnly)parent.dispatchEvent(new Event('battlefield-flank'))
       parent.removeEventListener('pointerover', enter)
       parent.removeEventListener('focusin', enter)
       parent.removeEventListener('pointerleave', leave)
       parent.removeEventListener('focusout', leave)
     }
-  }, [threats, selected])
+  }, [threats, selected, controlsOnly])
   if (!threats.length) return null
   return (
     <span className="gm-flanks" ref={ref} aria-hidden="true">
-      {threats.map((entry) => (
+      {!controlsOnly&&threats.map((entry) => (
         <Chevrons key={entry.target.id} entry={entry} ground={ground} />
       ))}
     </span>

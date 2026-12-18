@@ -1,10 +1,87 @@
 import { test, expect } from '@playwright/test'
 import { gmPresentationChannel, initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
 import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
-import type { Portrait } from '@vagabond/domain/sprite'
+import { heldProp, type Portrait } from '@vagabond/domain/sprite'
+import { equipment } from '@vagabond/rulebook/gear'
+import { weaponGrips } from '@vagabond/domain/gear'
+import { ancestries } from '@vagabond/rulebook/people'
+import { catalog } from '@vagabond/domain/appearance'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { battleFixture } from '../fixtures/gm-battle'
 import { selectChoice } from './selection'
+
+test('both wrists stay on every two-handed weapon across the wardrobe', async ({ page }) => {
+  test.setTimeout(120000)
+  const families = [...new Set(equipment.filter(item => weaponGrips(item).includes('2h')).map(item => heldProp(item, 'weapon', 2)))]
+  const wardrobe = ancestries.flatMap(({ id }) => (['masculine', 'feminine'] as const).flatMap(gender =>
+    catalog({ ancestry: id, gender }).options.outfit.map(outfit => ({ id, gender, outfit }))))
+  await page.goto('/mesa-local/gm')
+  const issues = await page.evaluate(async ({ families, wardrobe }) => {
+    const module = '/src/marionette/player.ts'
+    const { playerRig } = await import(module) as typeof import('../../apps/web/src/marionette/player')
+    const skin = '/src/marionette/skin.ts'
+    const { initial } = await import(skin) as typeof import('../../apps/web/src/marionette/skin')
+    const art = '/src/art/miniature.ts'
+    const { nativeSize, fixed, miniature } = await import(art) as typeof import('../../apps/web/src/art/miniature')
+    const brushes = '/src/art/pixels.ts'
+    const { pixels, headroom } = await import(brushes) as typeof import('../../apps/web/src/art/pixels')
+    const gems = new Set([26, 27, 28, 29, 48].map(index => parseInt(fixed[index].slice(1), 16)))
+    const canvas = Object.assign(document.createElement('canvas'), { width: 224, height: 120 })
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    const failures: string[] = []
+    for (const { id, gender, outfit } of wardrobe) {
+      const portrait = { ancestry: id, gender, appearance: initial(id, gender, outfit).appearance }
+      const base = playerRig(portrait, false)
+      for (const right of families) {
+        const motion = right === 'bow' ? 'Bow' : right === 'crossbow' ? 'Crossbow' : right === 'gun' ? 'Firearm'
+          : right === 'shield' ? 'Block' : 'Great axe'
+        const look = { ...portrait, right, both: true }
+        const actor = playerRig(look, false)
+        const label = `${id} ${gender} ${outfit} ${right}`
+        const originalGrip = motion === 'Great axe' && right !== 'axe'
+        if (originalGrip) {
+          let span: number[] | undefined
+          miniature({ ...pixels(ctx, undefined, { top: headroom }), grips([front, rear]) {
+            if (rear) span = [rear[0] - front[0], rear[1] - front[1]]
+          } }, look)
+          const mounted = actor.frame('Rest', 0).mounts.span
+          if (!span || !mounted || span[0] !== mounted[0] || span[1] !== mounted[1])
+            failures.push(`${label}: changed the painted grip spacing`)
+        }
+        const margin = (canvas.width - nativeSize(look)) / 2
+        for (const facing of [actor, playerRig(look, true)]) {
+          facing.paint(ctx, 'Rest', 0)
+          for (const edge of [0, canvas.width - margin]) {
+            const ink = new Uint32Array(ctx.getImageData(edge, 0, margin, canvas.height).data.buffer)
+            if (ink.some(Boolean)) failures.push(`${label}: clipped ${facing.east ? 'east' : 'west'}`)
+          }
+          if (right === 'staff') {
+            const cast = facing.paint(ctx, 'Cast', .52)
+            const [across, down] = facing.grip(cast, 'right', true)
+            const column = canvas.width / 2 + (across - 48) * (facing.east ? -1 : 1)
+            const [red, green, blue] = ctx.getImageData(Math.floor(column), Math.floor(down + headroom), 1, 1).data
+            if (!gems.has(red << 16 | green << 8 | blue)) failures.push(`${label}: cast missed crystal`)
+          }
+        }
+        for (const phase of [0, .4, .52, .76, 1]) {
+          const { rig, mounts } = actor.frame(motion, phase)
+          const { primary, secondary, support } = rig.sockets
+          if (right !== 'axe' && !mounts.right) failures.push(`${label}: missing actual item`)
+          if (!support || Math.hypot(secondary[0] - support[0], secondary[1] - support[1]) > 1.5)
+            failures.push(`${label} at ${phase}: missing support grip`)
+          if (motion === 'Great axe' && (phase === 0 || phase === 1)) {
+            const [left, top] = base.rest.sockets.secondary
+            const drift = Math.hypot(secondary[0] - left, secondary[1] - top)
+            if (drift > (originalGrip ? 0 : 1.5) || Math.abs(primary[1] - secondary[1]) > (secondary[0] - primary[0]) / 4)
+              failures.push(`${label} at ${phase}: not resting on the lower hand`)
+          }
+        }
+      }
+    }
+    return failures.slice(0, 20)
+  }, { families, wardrobe })
+  expect(issues).toEqual([])
+})
 
 const key = 'c'.repeat(24)
 function paintedCenter(element: Element) {
@@ -59,6 +136,54 @@ function study(facing: 'east' | 'west') {
     { encounter, heroes }, { ...initialGmPresentationSettings, idleAnimations:false, names: false, heroHealth: false, healthBars: false }, 'pt'
   )
 }
+
+test('native two-hand illustrations keep their labels and recover after contact', async ({ page }, info) => {
+  const { table, hero, encounter } = battleFixture()
+  const props = ['axe', 'sword', 'hammer', 'club', 'spear', 'staff', 'shield', 'bow', 'crossbow', 'gun'] as const
+  table.heroes = props.map((right, index) => ({ ...hero, id: index + 1, name: right,
+    combat: { ...hero.combat!, sprite: { ancestry: 'elf', armor: 'light', right, both: true } } }))
+  encounter.tokens = table.heroes.map(({ id, name }, index) => ({
+    id, heroId: id, x: index % 5 * 3 + 1, y: index < 5 ? 2 : 5, kind: 'hero', name, symbol: 'initials',
+    color: 'blue', facing: index % 2 ? 'east' : 'west', publication: { visible: true },
+  }))
+  Object.assign(encounter, { heroIds: table.heroes.map(actor => actor.id), enemies: [], columns: 15, rows: 8 })
+  delete encounter.lighting
+  await page.setViewportSize({ width: 1680, height: 1080 })
+  await page.addInitScript(([key, backup]) => {
+    localStorage.setItem(key, backup)
+    localStorage.setItem('vagabond-gm-presentation-settings', JSON.stringify({ idleAnimations: false }))
+  }, [gmStorageKey, gmBackup(table)])
+  await page.goto('/mesa-local/gm?battlefield=pixi')
+  await page.getByRole('button', { name: 'Diorama', exact: true }).first().click()
+  const [viewer] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Exibir aos jogadores' }).click()])
+  await Promise.all([page, viewer].map(async view => {
+    const grid = view.locator('.gm-grid')
+    const stage = grid.locator('canvas[data-battlefield=ready]')
+    await expect(stage).toHaveAttribute('data-actor-ids', '1,2,3,4,5,6,7,8,9,10')
+    await view.evaluate(async () => {
+      await document.fonts.ready
+      document.documentElement.style.setProperty('--gm-tempo', '12')
+    })
+    if (view === viewer) {
+      const labels = grid.locator('.gm-public-marker-label[data-positioned]')
+      await expect(labels).toHaveCount(props.length)
+      expect(await labels.evaluateAll(nodes => nodes.every(label => {
+        const marker = label.closest('[data-token]')!.getBoundingClientRect(), box = label.getBoundingClientRect()
+        return Math.abs(marker.x + marker.width / 2 - box.x - box.width / 2) < marker.width / 2
+      }))).toBe(true)
+    }
+    const capture = (state: string) => grid.screenshot({ path: info.outputPath(`${view === page ? 'gm' : 'player'}-${state}.png`) })
+    const original = await capture('rest')
+    await grid.evaluate((board, items) => items.forEach((right, index) => board.dispatchEvent(new CustomEvent('battlefield-impact', {
+      cancelable: true, detail: { attacker: index + 1, targets: [], result: 'damage', damageType: 'slash',
+        gesture: right === 'shield' ? 'bash' : right === 'bow' ? 'bow' : right === 'crossbow' ? 'bolt' : right === 'gun' ? 'bullet' : 'two' },
+    }))), props)
+    await view.waitForFunction(count => document.querySelectorAll('.gm-grid [data-phase="0.52"]').length === count, props.length)
+    expect((await capture('contact')).equals(original)).toBe(false)
+    await expect(grid.locator('[data-motion]')).toHaveCount(0)
+    expect((await capture('recovered')).equals(original)).toBe(true)
+  }))
+})
 
 for (const facing of ['east', 'west'] as const) {
   test('two-handed Orc keeps her stance in GM and player windows facing ' + facing, async ({ page, context }, info) => {

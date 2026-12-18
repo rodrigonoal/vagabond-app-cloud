@@ -1,0 +1,22 @@
+{
+  "light-lit": {
+    "meanChannelDelta": 3.18,
+    "percentOver48": 1.34
+  },
+  "light-dim": {
+    "meanChannelDelta": 3.97,
+    "percentOver48": 1.19
+  },
+  "light-dark": {
+    "meanChannelDelta": 4.04,
+    "percentOver48": 0.83
+  },
+  "door-open": {
+    "meanChannelDelta": 3.98,
+    "percentOver48": 1.19
+  },
+  "door-closed": {
+    "meanChannelDelta": 4.05,
+    "percentOver48": 1.2
+  }
+}

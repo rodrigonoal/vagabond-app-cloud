@@ -1,0 +1,69 @@
+import { Texture } from 'pixi.js'
+
+type Entry = { ready: Promise<Texture>; texture?: Texture; used: number }
+
+// A board owns its textures. An asset remains resident while any plate
+// references it. A small grace period covers rapid flips and undo.
+export class Textures {
+  private entries = new Map<string, Entry>()
+  private disposed = false
+  private revision = 0
+  bytes = 0
+  uploads = 0
+
+  image(name: string, make?: () => Promise<HTMLCanvasElement> | HTMLCanvasElement, smooth = false): Entry {
+    const cached = this.entries.get(name)
+    if (cached) {
+      cached.used = this.revision
+      return cached
+    }
+    const decode = async () => {
+      if (make) return make()
+      const image = new Image()
+      image.src = name.startsWith('data:image/') ? name : '/environment/' + name + '.png'
+      await image.decode()
+      return image
+    }
+    const entry: Entry = {
+      used: this.revision,
+      ready: decode()
+        .then((source) => {
+          if (this.disposed || !this.entries.has(name)) throw new DOMException('Board closed', 'AbortError')
+          const texture = Texture.from(source, true)
+          texture.source.scaleMode = smooth ? 'linear' : 'nearest'
+          this.bytes += texture.width * texture.height * 4
+          this.uploads++
+          entry.texture = texture
+          return texture
+        })
+        .catch((error) => {
+          this.entries.delete(name)
+          throw error
+        }),
+    }
+    this.entries.set(name, entry)
+    return entry
+  }
+
+  retain(name: string) {
+    const entry = this.entries.get(name)
+    if (entry) entry.used = this.revision
+    return entry?.ready
+  }
+
+  sweep() {
+    for (const [name, entry] of this.entries)
+      if (entry.used < this.revision - 2 && entry.texture) {
+        this.bytes -= entry.texture.width * entry.texture.height * 4
+        entry.texture.destroy(true)
+        this.entries.delete(name)
+      }
+    this.revision++
+  }
+
+  destroy() {
+    this.disposed = true
+    for (const entry of this.entries.values()) entry.texture?.destroy(true)
+    this.entries.clear()
+  }
+}

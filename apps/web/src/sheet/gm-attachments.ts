@@ -1,15 +1,16 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import type { ActorAttachment } from '@vagabond/domain/gm-grapple'
 import { visibleInk } from '../art/map-fit'
+import { actorBounds } from '../battlefield/scene'
 import { useT } from './language'
 import './gm-attachments.css'
 
 type Carry = 'front' | 'grapple'
 
 // Replace the painted greatshield at its registered center. Preserve the normal sprite aspect ratio.
-function gripLayout(east: boolean, art: HTMLCanvasElement, width: number, height: number) {
+export function gripLayout(east: boolean, grounded: boolean, width: number, height: number) {
   // Wings and equipment can make upright portraits wider than they are tall.
-  const long = !art.dataset.grounded && width > height * 1.24
+  const long = !grounded && width > height * 1.24
   return { angle: (east ? 1 : -1) * (long ? -28 : 62), scale: .9 }
 }
 
@@ -33,9 +34,14 @@ function contactOffset(parent: HTMLElement, carrier: HTMLCanvasElement, child: H
   const a = paintedBox(parent, carrier), b = paintedBox(child, art)
   if (!a || !b) return
   const overlap = parseFloat(getComputedStyle(parent).getPropertyValue('--torso-overlap')) || .65
+  return grappleOffset(a, b, right, !!carrier.dataset.grounded, overlap)
+}
+
+type InkBox = NonNullable<ReturnType<typeof paintedBox>>
+export function grappleOffset(a: InkBox, b: InkBox, right: boolean, grounded: boolean, overlap = .65) {
   const torso = Math.min(a.width * .7, a.height * .45)
   // The unarmed portrait's center sits three source pixels behind the approved contact point.
-  const reach = carrier.dataset.grounded ? 3 * a.pixelWidth : 0
+  const reach = grounded ? 3 * a.pixelWidth : 0
   const gap = Math.max(0, b.width * .34 + torso * (.5 - overlap) + reach)
   const stagger = Math.max(a.height * .035, b.height - a.height * .82)
   return { x: a.x - b.x + (right ? gap : -gap), y: a.feet - b.feet + stagger }
@@ -55,13 +61,12 @@ function pull(child: HTMLElement, x: number, y: number, animate: boolean) {
 export function useAttachments(grid: RefObject<HTMLElement | null>, links: ReadonlyMap<number, ActorAttachment>, actors: readonly Actor[], name: (id: number) => string) {
   const t = useT()
   const previous = useRef(new Set<HTMLElement>())
-  const { carries, facing, labels } = useMemo(() => {
-    const carries = new Map<number, Carry>(), facing = new Map<number, boolean>(), labels = new Map<number, string>()
+  const { carries, facing, pairs } = useMemo(() => {
+    const carries = new Map<number, Carry>(), facing = new Map<number, boolean>(), pairs: [number, number][] = []
     for (const [id, link] of links) {
       const a = actors.find(actor => actor.id === link.parent), b = actors.find(actor => actor.id === id)
       if (!a || !b) continue
-      labels.set(a.id, t('Agarrando ', 'Grappling ') + name(b.id))
-      labels.set(b.id, t('Agarrado por ', 'Grappled by ') + name(a.id))
+      pairs.push([a.id, b.id])
       if (link.pose === 'two-handed') carries.set(a.id, 'front')
       if (link.pose !== 'grapple') continue
       carries.set(a.id, 'grapple')
@@ -70,8 +75,13 @@ export function useAttachments(grid: RefObject<HTMLElement | null>, links: Reado
       facing.set(a.id, right)
       facing.set(b.id, right)
     }
-    return { carries, facing, labels }
-  }, [links, actors, t, name])
+    return { carries, facing, pairs }
+  }, [links, actors])
+  const labels = new Map<number, string>()
+  for (const [parent, child] of pairs) {
+    labels.set(parent, t('Agarrando ', 'Grappling ') + name(child))
+    labels.set(child, t('Agarrado por ', 'Grappled by ') + name(parent))
+  }
   useLayoutEffect(() => {
     const node = grid.current
     if (!node) return
@@ -86,6 +96,22 @@ export function useAttachments(grid: RefObject<HTMLElement | null>, links: Reado
     function fit() {
       for (const [id, link] of links) {
         const child = marker(id), parent = marker(link.parent)
+        const grip = node && actorBounds.get(node)?.get(id)?.grip
+        if (child && parent && grip?.parent === link.parent && grip.held === (link.pose === 'two-handed')) {
+          if (grip.held) {
+            child.style.setProperty('--hold-left', parent.style.left)
+            child.style.setProperty('--hold-top', parent.style.top)
+            child.style.setProperty('--hold-dx', String(grip.x))
+            child.style.setProperty('--hold-dy', String(grip.y))
+            child.style.setProperty('--hold-depth', parent.style.getPropertyValue('--scene-depth'))
+          } else if (link.pose === 'grapple' && node) {
+            const cell = parseFloat(node.style.getPropertyValue('--gm-cell'))
+            child.style.setProperty('--grapple-depth', parent.style.getPropertyValue('--scene-depth'))
+            pull(child, grip.x * cell, grip.y * cell, false)
+            previous.current.add(child)
+          }
+          continue
+        }
         const art = child?.querySelector<HTMLCanvasElement>('canvas.pixel-sprite')
         const carrier = parent?.querySelector<HTMLCanvasElement>('canvas.pixel-sprite')
         if (!child || !art || !parent || !carrier) continue
@@ -108,7 +134,7 @@ export function useAttachments(grid: RefObject<HTMLElement | null>, links: Reado
         }
         const ink = visibleInk.get(art)
         if (!ink) continue
-        const data = gripLayout(carrier.dataset.mirrored === 'true', art, ink.right - ink.left, ink.bottom - ink.top)
+        const data = gripLayout(carrier.dataset.mirrored === 'true', !!art.dataset.grounded, ink.right - ink.left, ink.bottom - ink.top)
         const x = Number(parent.style.getPropertyValue('--grip-x')) * 1.13 / 96
         const y = Number(parent.style.getPropertyValue('--grip-y')) * 1.13 / 96
         const style = child.style
@@ -126,8 +152,10 @@ export function useAttachments(grid: RefObject<HTMLElement | null>, links: Reado
     let frame = 0
     const refresh = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; fit() }) }
     node.addEventListener('gm-ink', refresh)
+    node.addEventListener('battlefield-actors', fit)
     return () => {
       cancelAnimationFrame(frame)
+      node.removeEventListener('battlefield-actors', fit)
       node.removeEventListener('gm-ink', refresh)
       for (const cast of casts) cast.style.removeProperty('translate')
     }

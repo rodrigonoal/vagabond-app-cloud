@@ -136,38 +136,34 @@ function hull(w: number, h: number, wet: (x: number, y: number) => boolean) {
 }
 
 type Rails = NonNullable<ReturnType<typeof hull>>
-function Bulwarks({ rail: { start, ends }, wood, gate }: { rail: Rails; wood: string; gate?: number }) {
+export function railStrips({start,ends}: Rails,gate?:number){
+  const strips:{x:number;y:number;slope:number;texture:string;height:number;offset:number;reflection?:number}[]=[]
+  ends.slice(1).forEach(([top,bottom],i)=>{
+    const [a,b]=ends[i],x=start+i
+    const put=(y:number,slope:number,texture:string,height:number,offset:number,reflection?:number)=>
+      strips.push({x,y,slope,texture,height,offset,reflection})
+    put(b,bottom-b,'hull',.54,1.4,.21)
+    if(i%4!==2)put(b,bottom-b,'hull',.2,2.03+.09*(i%3),.09)
+    put(a,top-a,'gunwale',.93,-.82)
+    put(b,bottom-b,'hull',1.55,-.15)
+    if(x!==gate)put(b,bottom-b,'gunwale',.64,-.63)
+  })
+  return strips
+}
+
+function Bulwarks({ rail, wood, gate, deckOnly }: { rail: Rails; wood: string; gate?: number;deckOnly?:boolean }) {
+  const {start,ends}=rail
   const line = (side: number) => ends.map((pair, i) => [i + start, pair[side]].join(','))
   const deck = 'M' + line(0).concat(line(1).reverse()).join('L') + 'Z'
   return (
     <>
       <path d={deck} fill="#192034" stroke="#15182e" strokeWidth=".15" transform="translate(0 .56)" />
       <path d={deck} fill={wood} stroke="#341f31" strokeWidth=".13" />
-      {ends.slice(1).map(([top, bottom], i) => {
-        const [a, b] = ends[i],
-          x = start + i
-        const strip = (y: number, slope: number, texture: string, height: number, offset: number, reflection?: number) => (
-          <image
-            href={'/environment/' + texture + '.png'}
-            opacity={reflection}
+      {!deckOnly&&railStrips(rail,gate).map(({x,y,slope,texture,height,offset,reflection},i)=>
+          <image key={i} href={'/environment/' + texture + '.png'} opacity={reflection}
             transform={'matrix(1 ' + slope + ' 0 ' + (reflection ? -1 : 1) + ' ' + x + ' ' + y + ')'}
-            x={-0.025}
-            y={reflection ? -height-offset : offset}
-            width={1.05}
-            height={height}
-            preserveAspectRatio="none"
-          />
-        )
-        return (
-          <g key={i}>
-            {strip(b, bottom - b, 'hull', .54, 1.4, .21)}
-            {i%4!==2 && strip(b, bottom - b, 'hull', .2, 2.03 + .09*(i%3), .09)}
-            {strip(a, top - a, 'gunwale', 0.93, -0.82)}
-            {strip(b, bottom - b, 'hull', 1.55, -0.15)}
-            {x !== gate && strip(b, bottom - b, 'gunwale', 0.64, -0.63)}
-          </g>
-        )
-      })}
+            x={-0.025} y={reflection ? -height-offset : offset} width={1.05} height={height} preserveAspectRatio="none"/>
+      )}
       {[0, ends.length - 1].map((i) => (
         <image
           key={i}
@@ -288,10 +284,14 @@ export function GmLandscape({
   layout,
   board,
   plan,
+  weather=true,
+  deckOnly=false,
   pitch = 1,
 }: {
   layout: Layout
   board: Board
+  weather?:boolean
+  deckOnly?:boolean
   plan: NonNullable<ReturnType<typeof landscape>>
   pitch?: number
 }) {
@@ -371,7 +371,7 @@ export function GmLandscape({
           )}
         {rail ? (
           <g transform={plan.vertical ? 'translate(0 ' + h + ') rotate(-90)' : undefined}>
-            <Bulwarks rail={rail} wood={paint('wood')} gate={layout.props.get('gangway')?.x} />
+            <Bulwarks deckOnly={deckOnly} rail={rail} wood={paint('wood')} gate={layout.props.get('gangway')?.x} />
             {[...layout.materials.values()].includes('water') && (
               <rect
                 {...(board.extended
@@ -469,7 +469,7 @@ export function GmLandscape({
           })
         )}
       </g>
-      <GmWeathering layout={layout} base={base} columns={w} rows={h} />
+      {weather&&<GmWeathering layout={layout} base={base} columns={w} rows={h}/>}
       {returns}
       {bare && <GmKarst rock={layout.karst} w={w} h={h} pitch={pitch} extended={board.extended}/>}
     </svg>

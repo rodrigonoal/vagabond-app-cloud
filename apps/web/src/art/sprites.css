@@ -24,6 +24,7 @@
    pitch, height and ground anchor as the 96px standing portrait. */
 :is(.pixel-sprite,.gm-hand-emission)[data-padded], .pixel-sprite[data-flight] { --portrait-span: 1.25; max-width: none; }
 :is(.pixel-sprite,.gm-hand-emission)[data-padded="128"] { --portrait-span: calc(128 / 96); }
+:is(.pixel-sprite,.gm-hand-emission)[data-padded="192"] { --portrait-span: 2; }
 .pixel-sprite { width: calc(4rem * var(--portrait-span, 1)); height: auto; image-rendering: pixelated; pointer-events: none; }
 .gm-grid .gm-marker > .pixel-sprite {
   position: absolute;
@@ -109,14 +110,14 @@
 .gm-grid .gm-marker[data-caption=true][data-silhouette] > .pixel-sprite {
   --label-space: min(.85rem, calc(var(--gm-cell) * .26));
 }
-.gm-workspace .gm-grid[data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
+.gm-workspace .gm-grid[data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption] > .gm-marker-caption {
   inset: auto 0 0; width: max-content; max-width: 100%; margin-inline: auto; transform: none;
   padding: 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: clamp(.55rem,calc(var(--gm-cell) * .22),.78rem);
   border: 0; color: #fffaf0; background: #211a2ceb; line-height: 1.1;
   pointer-events: none;
 }
-.gm-grid .gm-marker:has(> .pixel-sprite) .gm-marker-health { display: block; bottom: auto; top: 0; inset-inline: 3% 62%; height: max(2px, min(.22rem, var(--gm-cell) * .06)); }
+.gm-grid .gm-marker:is(:has(> .pixel-sprite),[data-world-actor]) .gm-marker-health { display: block; bottom: auto; top: 0; inset-inline: 3% 62%; height: max(2px, min(.22rem, var(--gm-cell) * .06)); }
 .look-editor {
   display: grid;
   grid-template-columns: var(--preview-column, 12rem) minmax(0, 1fr);

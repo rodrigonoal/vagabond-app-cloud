@@ -4,7 +4,7 @@ import { cutFace, cutFloor, paintCut, paintRise, rise, span } from './gm-cutaway
 import type { Ground } from './GmRelief'
 
 const plates = new Map<string, Promise<ImageData>>()
-function pixels(id: string) {
+export function pixels(id: string) {
   let result = plates.get(id)
   if (!result) {
     const source = new Image()
@@ -129,23 +129,39 @@ function Cut({ cells, at, shift, surface }: Part) {
 export function paintedRelief(c: GmReliefCell) {
   return c.level !== 0 || !!c.trim
 }
+export function reliefChunks(cells:Part["cells"],surface:Part["surface"],bridges=false) {
+  const chunks = new Map<number, GmReliefCell[]>()
+  for (const c of cells)
+    if (paintedRelief(c) || (bridges && c.material==='bridge')) {
+      const id = Math.floor(c.y / 12) * 64 + Math.floor(c.x / 12)
+      if (!chunks.has(id)) chunks.set(id, [])
+      // A sealed gap has no floor material of its own. Break through the host surface.
+      const material =
+        surface === 'planks' || surface === 'wood'
+          ? 'timber'
+          : surface === 'snow' || surface === 'ice' || surface === 'frost'
+            ? 'ice'
+            : surface === 'grass' || surface === 'dirt'
+              ? 'earth'
+              : surface === 'sand'
+                ? 'sand'
+                : surface === 'cobblestone'
+                  ? 'stone'
+                  : 'rock'
+      chunks.get(id)!.push(c.material === 'gap' ? { ...c, material } : c)
+    }
+  return chunks
+}
+
 export const GmCutaway = memo(function GmCutaway({ cells, at, shift, surface }: Part) {
-  // A sealed gap has no floor material of its own. Break through the host surface.
-  const material: GmReliefCell['material'] =
-    surface === 'planks' || surface === 'wood'
-      ? 'timber'
-      : surface === 'snow' || surface === 'ice' || surface === 'frost'
-        ? 'ice'
-        : surface === 'grass' || surface === 'dirt'
-          ? 'earth'
-          : surface === 'sand'
-            ? 'sand'
-            : surface === 'cobblestone'
-              ? 'stone'
-              : 'rock'
-  const painted = cells.filter(paintedRelief).map((c) => (c.material === 'gap' ? { ...c, material } : c))
-  // Cut the recesses first. The lip and supporting beams must remain in
-  // front of the inner wall regardless of map edit order.
-  painted.sort((a, b) => a.y - b.y || a.x - b.x)
-  return painted.length ? <Cut at={at} shift={shift} cells={painted} surface={surface} /> : null
+  const chunks = reliefChunks(cells,surface)
+  return (
+    <>
+      {[...chunks]
+        .sort(([a], [b]) => a - b)
+        .map(([id, part]) => (
+          <Cut key={id} at={at} shift={shift} surface={surface} cells={part.sort((a, b) => a.y - b.y || a.x - b.x)} />
+        ))}
+    </>
+  )
 })

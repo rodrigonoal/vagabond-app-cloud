@@ -22,6 +22,10 @@
   box-shadow: none !important;
   border: none !important;
 }
+.gm-grid .gm-marker[data-held-by][data-world-actor] {
+  left: calc(var(--hold-left) + var(--gm-cell) * (.25 + var(--hold-dx))) !important;
+  width: calc(.5 * var(--gm-cell)) !important;
+}
 .gm-grid .gm-marker[data-held-by]::before { display: none !important; }
 .gm-grid .gm-marker[data-held-by] > :is(canvas.pixel-sprite, .gm-hand-emission) {
   image-rendering: pixelated;

@@ -19,32 +19,20 @@ function grain(x: number, y: number) {
 
 // Paint wear with the same registration as the object contact. All marks
 // are derived from the current pane, including partial player disclosures.
-export function GmWeathering({ layout, base, columns, rows }: { layout: Layout; base: GmSurface; columns: number; rows: number }) {
+export function weatherMarks({ layout, base, columns, rows }: { layout: Layout; base: GmSurface; columns: number; rows: number }) {
   const { contacts, materials, occupied, openings } = layout
   const history = gmSiteHistory(contacts)
   const distressed = ['weathered', 'abandoned', 'overgrown', 'collapsed'].includes(history)
   const at = (x: number, y: number) => materials.get(x + ',' + y) ?? base
   const adjacent = (x: number, y: number) => x < 0 || y < 0 || x >= columns || y >= rows ? undefined : at(x, y)
-  const marks: React.ReactElement[] = []
+  const marks: {key:string;id:string;x:number;y:number;w:number;alpha:number;n:number}[] = []
   const visited = new Set<string>()
   const push = (id: string, x: number, y: number, width: number, alpha: number, n: number) => {
     const key = Math.floor(x * 1.35) + ',' + Math.floor(y * 1.35)
     if (visited.has(key) || marks.length >= 200) return
     visited.add(key)
     const w = width * (0.85 + (n % 29) / 100)
-    marks.push(
-      <image
-        key={key}
-        href={'/environment/' + id + '.png'}
-        x={-w / 2}
-        y={-w * 0.28}
-        width={w}
-        height={w * 0.58}
-        transform={'translate(' + x + ' ' + y + ') scale(' + (n & 1 ? 1 : -1) + ' 1)'}
-        opacity={alpha}
-        preserveAspectRatio="none"
-      />,
-    )
+    marks.push({key,id,x,y,w,alpha,n})
   }
   for (const { scenery: id, x, y, width, height } of contacts) {
     const material = at(x + Math.floor((width - 1) / 2), y + height - 1)
@@ -118,9 +106,16 @@ export function GmWeathering({ layout, base, columns, rows }: { layout: Layout; 
       push(distressed ? 'ivyBed' : 'crackedSetts', x + 0.5, y + 1, 1.85, 0.49, n)
     else if (at(x, y - 1) === 'water' && !timbers.test(material)) push('seepage', x + 0.5, y + 0.2, 1.56, 0.54, n)
   }
+  return {history,marks}
+}
+export function GmWeathering(props: Parameters<typeof weatherMarks>[0]){
+  const {history,marks}=weatherMarks(props)
   return (
     <g className="gm-weathering" data-history={history}>
-      {marks}
+      {marks.map(({id,key,x,y,w,alpha,n})=>
+        <image key={key} href={'/environment/'+id+'.png'} x={-w/2} y={-w*.28} width={w} height={w*.58}
+          transform={'translate('+x+' '+y+') scale('+(n&1?1:-1)+' 1)'} opacity={alpha} preserveAspectRatio="none"/>
+      )}
     </g>
   )
 }

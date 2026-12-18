@@ -394,9 +394,12 @@ test('the public stage projects a hex grid and keeps odd rows registered without
   const pub = await opened
   const grid = pub.locator('.gm-public-map')
   await expect(grid).toHaveAttribute('data-diorama', 'true')
-  await expect(grid.locator('.gm-hex-lines')).toBeVisible()
+  const hexStage = 'canvas[data-battlefield=ready][data-board=hex]'
+  await expect(page.locator(hexStage)).toBeVisible()
+  await expect(grid.locator(hexStage)).toBeVisible()
   const marker = grid.locator('[data-token="' + placed.tokens[0].id + '"]')
-  await expect(marker.locator('canvas')).toBeVisible()
+  await expect(grid.locator(hexStage)).toHaveAttribute('data-actor-ids', String(placed.tokens[0].id))
+  await expect(marker).toHaveAttribute('data-world-actor', 'true')
   const bounds = (await grid.boundingBox())!
   const rect = (await marker.boundingBox())!
   const cell = bounds.width / 12.5

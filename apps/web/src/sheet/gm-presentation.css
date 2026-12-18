@@ -252,3 +252,20 @@
   max-height: var(--gm-row);
 }
 .gm-public-map.gm-grid > .gm-map-inspection-cell { z-index:81; }
+
+/* Compact public captions stay attached to their own base in a crowd.
+   The inspector and accessible name always retain the published text. */
+.gm-public-map.gm-grid .gm-public-marker[data-small-caption] .gm-public-marker-label {
+  inset: auto auto -10% 50%;
+  translate: -50% 0;
+  padding: 1px 2px;
+  font-size: clamp(9px,calc(var(--gm-cell)*.16),13px);
+  line-height: 1;
+}
+.gm-public-map.gm-grid [data-small-caption] .gm-public-marker-label .gm-public-health {
+  width: clamp(5px,calc(var(--gm-cell)*.56),30px);
+  height: clamp(2px,calc(var(--gm-cell)*.05),4px);
+  margin: 1px auto;
+}
+.gm-public-map [data-small-caption="bar"] .gm-public-marker-label strong { display: none; }
+.gm-public-map [data-small-caption="bar"] .gm-public-marker-label { background: transparent; }

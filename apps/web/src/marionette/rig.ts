@@ -123,14 +123,15 @@ export const grips: Record<Loadout, Grip> = {
 }
 
 export type Mounts = {
+  shieldGrip?: boolean
   leftAction?: boolean; span?: Point; rightOffset?: Point; leftOffset?: Point
-  carry?: 'front' | 'grapple'; anchorPrimary?: boolean
+  carry?: 'front' | 'grapple'
 }
 
 export function pose(definition: Definition, motion: Motion, gear: Loadout, time: number, mode: Sampling, setup = false, actor: Actor = 'human', axe = axeFit[actor], mounts?: Mounts) {
   const clip = clips[motion]
   const frame = sample(clip, setup ? 0 : time, mode, actor, gear)
-  if (mounts?.carry === 'front' && motion === 'Block') {
+  if ((mounts?.carry === 'front' || mounts?.shieldGrip) && motion === 'Block') {
     frame.lead = frame.support
     frame.blade = frame.guard
   } else if (mounts?.leftAction) {
@@ -154,10 +155,16 @@ export function pose(definition: Definition, motion: Motion, gear: Loadout, time
     let target = add(world.hand.position, add(lead, frame.lead))
     const other = add(world.offHand.position, add(frame.support, mounts?.leftOffset ?? (gear === 'guard' ? [2, -5] : [0, 0])))
     if (support) {
-      if (gear === 'axe' && !mounts?.anchorPrimary) target = sub(other, support)
+      if (gear === 'axe') target = sub(other, support)
       const radius = Math.hypot(...definition.offElbow.local) + Math.hypot(...definition.offHand.local)
       const center = sub(world.offShoulder.position, support)
-      if (!mounts?.anchorPrimary) target = reach(center, target, radius)
+      target = reach(center, target, radius)
+      if (gear === 'axe' && mounts?.span) {
+        const length = Math.hypot(...definition.elbow.local) + Math.hypot(...definition.hand.local)
+        const shoulder = world.shoulder.position
+        const shift = sub(reach(target, shoulder, length), shoulder)
+        for (const joint of [world.shoulder, world.elbow, world.hand]) joint.position = add(joint.position, shift)
+      }
     }
     solve(world, 'shoulder', 'elbow', 'hand', target, -1)
     solve(world, 'offShoulder', 'offElbow', 'offHand', support ? add(world.hand.position, support) : other, -1)
