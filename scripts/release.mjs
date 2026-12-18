@@ -169,7 +169,7 @@ try {
   switched = true
   execFileSync('git', ['merge', '--ff-only', 'origin/qa'], { stdio: 'inherit' })
   execFileSync('git', ['merge', '--no-ff', 'develop', '-m', `ci(release): promote v${version} ${name} to qa`], { stdio: 'inherit' })
-  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts', 'release-config.json', 'release-names.json', 'major-release-names.json'], { stdio: 'inherit' })
+  execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts', 'release-config.json'], { stdio: 'inherit' })
   execFileSync('git', ['checkout', 'develop', '--', 'scripts/build-api.mjs', 'scripts/check-boundaries.mjs', 'scripts/check-commit-message.mjs', 'scripts/manage-accounts.ts', 'scripts/vercel-ignore.mjs'], { stdio: 'inherit' })
   const packagePath = new URL('../package.json', import.meta.url)
   const packageData = JSON.parse(readFileSync(packagePath, 'utf8'))
