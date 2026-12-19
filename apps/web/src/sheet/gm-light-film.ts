@@ -91,6 +91,11 @@ export type Film = {
   offsets?: ReadonlyMap<number, { x: number; y: number }>
 }
 
+type RasterFilm = Omit<Film, 'ground' | 'field'> & {
+  ground: Pick<Ground, 'pitch' | 'relief' | 'at' | 'shift'>
+  field: Pick<LightField, 'emitters'>
+}
+
 export class LampVisibility {
   private samples = new Map<string, Float32Array>()
   private geometry = ''
@@ -233,7 +238,7 @@ export function aperture(actor: LightCarrier, e: LightField['emitters'][number])
 
 // Project the continuous floor profile onto the original board. Both the
 // source and receivers are measured in unprojected grid units.
-function floorSamples({ columns, rows, ground }: Film) {
+function floorSamples({ columns, rows, ground }: RasterFilm) {
   const yAt = new Float32Array(columns * rows * density)
   for (let i = 0; i < columns; i++) {
     const supports = Array.from({ length: rows }, (_, j) => j + 0.5 - ground.shift({ x: i, y: j }))
@@ -289,7 +294,7 @@ function materialResponse(name: string) {
 
 // The raster may extend past the board. Sample the same falloff and
 // occlusion there, without adding any cells to the mechanical light field.
-export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 0, marginY = 0, crop?: {x:number;y:number;width:number;height:number}) {
+export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marginX = 0, marginY = 0, crop?: {x:number;y:number;width:number;height:number}) {
   const { columns, rows, actors, lighting, field, ground, cold, decorations } = film
   const padX = marginX * density - (crop?.x ?? 0),
     padY = marginY * density - (crop?.y ?? 0)
@@ -300,7 +305,8 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     day = (lighting.ambient ?? 'lit') === 'lit'
   const dark = lighting.ambient === 'dark'
   const walls = lightWalls(columns, actors)
-  const height = Float32Array.from(field.cells, (_, i) => ground.at(i % columns, Math.floor(i / columns))?.level ?? 0)
+  const height = new Float32Array(columns * rows)
+  for (let index=0;index<height.length;index++) height[index]=ground.at(index%columns,Math.floor(index/columns))?.level ?? 0
   const materials: string[] = new Array(columns * rows).fill(film.surface ?? '')
   for (const a of actors) {
     const material = a.surface ?? (a.scenery && gmScenery[a.scenery].bed)

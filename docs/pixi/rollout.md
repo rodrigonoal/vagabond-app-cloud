@@ -96,3 +96,30 @@ POINTER=1 PROFILE=editor REPLAY=live RUNS=1 SECONDS_PER_RUN=12 URL=http://127.0.
 - All nine cues use the scene nonce, event sequence and send time. A receiver skips expired cues at 1100 ms and starts live ones at elapsed time. Snow, quiet and Sugarfall have optional cosmetic buildup. Reject the detached finial dash and dotted roof outline: require opaque support and inset the patch. Up to 256 candidates, 192 patches (48 Low or high contrast). Only the preference persists. On the generated lighthouse each climate grew from 0 to 61 patches in a fixed-step browser check, held on pause, hid under shelter and cleared on reset. Use actual footprint cells, not projected sprite rows. Mechanical snow alone produced none. Preview removal returned identical pixels.
 - The repeated cyan arches survived removal of all Pixi layers. The semantic water button painted a scaled CSS gradient. Remove the redundant background only on paved water in ready native dioramas. Keep the semantic attributes, inspection and legend. Compare `/tmp/vag-shore-semantic.png`, `/tmp/vag-coast-flow` (rejected vertical ticks) and `/tmp/vag-coast-crest` (curved foam). Banks use the same top material as actor contact, including dry bridges. Current accents stay below the grid, actors and light field. Focused weather and crossing cases passed, including 390 and 1440 widths, and the final crest passed the crossing rerun.
 - 24 quick, 161 focused and 81 integration tests passed. Dedicated and normal builds succeeded with size warnings. No known QA hooks in 50 shipping chunks. Installed GM/League recovery, deliberate WebGL fallback and restored WebGL passed. Formal visual scoring, sustained performance, active-instance coverage and independent optimization remain open.
+
+## After 8eda87d5: moving light and live input
+
+The preceding furniture, focus and coastal changes are d8801ba0, 06e498da and 8eda87d5. The two-hand regression incorrectly fixed the lead hand. Check the stationary rear wrist and original rotated socket span within half-pixel snapping distance; no artwork or grip changes. The combined Marionette and native group passed 37 cases. Discarded a walk cache (233 vs 232 drawImage samples, pointer p95 45.1 vs 47.5 ms). Cached viewport geometry reduced layout samples from 165 to 31 without reducing overall input latency. Disabling Pixi hit traversal on the noninteractive canvas removed 37 samples; DOM selection still passed.
+
+One worker per smooth board computes the existing floor film. First render and unavailable workers use the same renderer synchronously. Placement and receiver clocks do not wait on the film. The cart test holds a real viewer response at 25% and releases it before 75%. Directional beam, torch removal, overlap, apertures, cold light, raised ground and pits matched the synchronous reference byte for byte in 72 cases each for source and compiled worker. Worker-only pruning reduced 738.73 to 81.60 kB. A global asset cached outside the installed scope failed offline; emit the same module under both installation paths. The disconnected GM and reloaded viewer both returned new pixels on movement. Installed recovery and deliberate WebGL fallback passed.
+
+Shipping seed 32 on the same M3 Pro, Chromium 159, 1920x1080 DPR 1, GM Auto, viewer Low. Short 12 s Play sample from 8eda87d5 to initial worker: frame p99 GM/player 66.6/66.7 to 33.4/16.8 ms, public DOM p95 149.24 to 73.37 ms. After separating placement, before queue and scope refinements: three 60 s runs each after 10 s warmup. Median/worst across runs in ms:
+
+| Replay | Window | Frame p95 | Frame p99 | Pointer p95 | Public DOM p95 |
+| --- | --- | --- | --- | --- | --- |
+| Play | GM | 16.8/16.8 | 16.8/16.8 | 37.8/38.1 | 59.32/59.85 |
+| Play | Player | 16.8/16.8 | 16.8/16.8 | 37.9/38.2 | |
+| Storm | GM | 33.3/33.3 | 33.4/33.4 | 47.6/47.8 | 87.94/88.87 |
+| Storm | Player | 33.2/33.3 | 33.4/33.4 | 47.3/48.1 | |
+
+Play missed the 33 ms pointer target. These are mouse movements to next submission, not drag or physical display. One 12 s split sample showed player delivery p95 38.5 ms and handler to submission p95 0.9 ms; GM 29.3 and 30.7 ms. Percentiles are not additive. Reports: `/tmp/vag-worker-{play,storm}-3x60.json`.
+
+Current queue: one active job plus only the latest requested samples. Reset cancels work and hides the previous film. Forty rapid edits with a held reply left two jobs for a single-frame request. Constructor failure, runtime error, timeout and replacement including late reply matched final synchronous canvas bytes. Quick 24, focused 161 and integration 81 passed. Both builds passed with size warnings. No known hooks in 53 shipping JS files including scoped workers.
+
+Current Storm endurance (`/tmp/vag-worker-storm-endurance.json`): 15 measured minutes, 3,861 keyboard moves, 11,055 synthetic casts per view and 15 manual confirmations. Frame p99 33.4 ms both, pointer p95 45.4-47.7 ms, zero unmatched pointers. Two GM and one viewer interval at 99.9-100 ms with no film or upload delta. 14 GM long tasks (max 87 ms), none on viewer. Thirty worker targets sampled after GC: heap 715,092-720,876 bytes, backing 4,159,262-4,274,718 bytes. At most one after closing viewer, none after closing context. GM documents 2, nodes 4,219-4,245, listeners 1,006-1,010. Page heap rose from 83,809,252 at cycle 2 to 86,651,040 at cycle 15. No plateau claim. Investigate first moves and retained page state. Real drag/aim/zoom, focus churn, full visual scoring, instance lifecycle and independent optimization remain open.
+
+```sh
+npm run build
+LIGHT_WORKER=$(find apps/web/dist/mesa-local/assets -name 'light-film.worker-*.js' -print -quit) VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-pixi.spec.ts --workers=1 --output=/tmp/vag-worker-check
+WORKER_MEMORY=1 POINTER=1 REPLAY=live-storm RUNS=1 CYCLES=15 SECONDS_PER_RUN=60 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-worker-storm-endurance.json node --import tsx scripts/battlefield/performance.ts
+```

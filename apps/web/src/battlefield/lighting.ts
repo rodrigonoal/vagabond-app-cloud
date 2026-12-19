@@ -153,7 +153,7 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
   return { film, smooth: smooth || minerals.length > 0, extended: !!scene.surroundings }
 }
 
-export function renderLight(film: Film, smooth: boolean, extended = false) {
+export function renderLight(film: Film, smooth: boolean, extended = false, raster?: Uint8ClampedArray<ArrayBuffer>) {
   const { lighting, field, columns, rows } = film
   const mx = extended ? marginX : 0,
     my = extended ? marginY : 0
@@ -178,8 +178,8 @@ export function renderLight(film: Film, smooth: boolean, extended = false) {
   }
   if (smooth) {
     const local = paint(w, h)
-    const image = local.createImageData(w, h)
-    paintLightFilm(film, image.data, mx, my)
+    const image = raster ? new ImageData(raster,w,h) : local.createImageData(w, h)
+    if (!raster) paintLightFilm(film, image.data, mx, my)
     local.putImageData(image, 0, 0)
     ctx.drawImage(local.canvas, 0, 0)
   } else {

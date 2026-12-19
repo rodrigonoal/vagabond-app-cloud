@@ -28,7 +28,7 @@ export class Textures {
       used: this.revision,
       ready: decode()
         .then((source) => {
-          if (this.disposed || !this.entries.has(name)) throw new DOMException('Board closed', 'AbortError')
+          if (this.disposed || this.entries.get(name) !== entry) throw new DOMException('Board closed', 'AbortError')
           const texture = Texture.from(source, true)
           texture.source.scaleMode = smooth ? 'linear' : 'nearest'
           this.bytes += texture.width * texture.height * 4
@@ -37,12 +37,16 @@ export class Textures {
           return texture
         })
         .catch((error) => {
-          this.entries.delete(name)
+          if (this.entries.get(name) === entry) this.entries.delete(name)
           throw error
         }),
     }
     this.entries.set(name, entry)
     return entry
+  }
+
+  discardPending(name: string) {
+    if (!this.entries.get(name)?.texture) this.entries.delete(name)
   }
 
   retain(name: string) {

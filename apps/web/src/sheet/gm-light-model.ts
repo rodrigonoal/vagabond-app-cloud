@@ -88,7 +88,7 @@ export function projectedSource(actor: LightCarrier, emitter: Emitter, ground: G
     return { x, y: actor.y + (actor.height ?? 1) * 0.91 - base - lift / ground.pitch }
 }
 
-export function visualLights(field: LightField, actors: readonly LightCarrier[]) {
+export function visualLights(field: Pick<LightField,'emitters'>, actors: readonly LightCarrier[]) {
   return field.emitters.map((e, index) => {
     const actor = actors.find((a) => a.id === e.carrier)!
     const { x, y, lift } = lightPosition(actor, e)

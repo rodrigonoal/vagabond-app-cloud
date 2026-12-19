@@ -25,6 +25,20 @@ try {
       }),
   )
   await context.addInitScript({ content: 'window.__name=fn=>fn' })
+  await context.addInitScript(() => {
+    const probe = { ready: false, frames: 0 }
+    Object.assign(window, { lightProbe: probe })
+    window.Worker = class extends Worker {
+      constructor(url: URL | string, options?: WorkerOptions) {
+        super(url, options)
+        if (!String(url).includes('light-film.worker')) return
+        this.addEventListener('message', ({ data }) => {
+          if (data === null) probe.ready = true
+          else if (data.pixels instanceof Uint8ClampedArray && data.pixels.length) probe.frames++
+        })
+      }
+    }
+  })
   const f = fixture()
   const gm = await context.newPage()
   await gm.goto(url + '/sobre')
@@ -71,9 +85,15 @@ try {
   const trip = f.paths[0]
   const token = '.gm-grid > [data-token="' + trip.id + '"]'
   await expect(gm.locator(token)).toHaveAccessibleName(/Bran/)
+  const windows = [gm, player]
+  const frames = (page: Page) => page.evaluate(() => Reflect.get(window, 'lightProbe').frames as number)
+  for (const page of windows) await page.waitForFunction(() => Reflect.get(window, 'lightProbe').ready)
+  const initial = await Promise.all(windows.map(frames))
   await gm.locator(token).press(trip.key)
   for (const field of ['x', 'y'] as const)
     await expect(player.locator(token)).toHaveAttribute('data-' + field, String(trip.to[field]))
+  for (const [index, page] of windows.entries()) await expect.poll(() => frames(page)).toBeGreaterThan(initial[index])
+  console.log('offline light films received by GM and reloaded player')
   await player.waitForTimeout(800)
   const before = await stage(player).getAttribute('data-draws')
   const restored = await stage(player).evaluate(async (node) => {

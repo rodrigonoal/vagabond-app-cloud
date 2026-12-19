@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { resolve } from 'node:path'
 import { gmBackup, gmStorageKey, initialGmTable, readGmBackup } from '@vagabond/domain/gm-table'
 import { party } from '../fixtures/gm-expedition'
 import { tavernEncounter } from '../fixtures/legacy-tavern'
@@ -10,6 +11,129 @@ import { livingFixture } from '../fixtures/gm-living'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 
 test.use({ viewport: { width: 1490, height: 1090 } })
+test('Pixi worker matches directional lighting across relief and aperture edits', async ({page}) => {
+  const compiled = process.env.LIGHT_WORKER
+  if (compiled) await page.route('**/compiled-worker.js', route => route.fulfill({path:compiled,contentType:'text/javascript'}))
+  await page.goto('/sobre')
+  const result = await page.evaluate(async ({domain,compiled}) => {
+    const moduleAt = (path:string) => import(path)
+    const {LightField} = await moduleAt('/src/battlefield/light-field.ts')
+    const {illumination,equippedLight} = await moduleAt(domain)
+    const {projectGround} = await moduleAt('/src/sheet/GmRelief.tsx')
+    const {paintLightFilm,density,windowLights} = await moduleAt('/src/sheet/gm-light-film.ts')
+    const {visualLights,projectedSource} = await moduleAt('/src/sheet/gm-light-model.ts')
+    const owner = new LightField()
+    const original = window.Worker
+    if (compiled) window.Worker = class extends original {
+      constructor(_url:URL|string, options?:WorkerOptions) {
+        super('/compiled-worker.js', options)
+      }
+    }
+    owner.startWorker()
+    window.Worker = original
+    await new Promise<void>((ready, failed) => {
+      owner.worker.addEventListener('message', ready, {once:true})
+      owner.worker.addEventListener('error', failed, {once:true})
+    })
+    const columns = 13, rows = 9
+    let panes = 0
+    for (const level of [-2,0,2]) for (const facing of ['west','east']) for (const door of ['open','closed'])
+      for (const ambient of ['lit','dark','dim']) for (const enabled of [true,false]) {
+        const relief = level ? [{x:6,y:4,level,material:'stone',walkable:true,rim:'climb'}] : []
+        const ground = projectGround(relief,.58)
+        const actors = [
+          {id:1,x:8,y:4,kind:'hero',facing,lights:[equippedLight({id:'bullseye-lantern',slot:'right'})]},
+          {id:2,x:3,y:4,kind:'hero',facing,lights:[{id:'torch-basic',on:enabled,slot:'left'}]},
+          {id:3,x:5,y:4,kind:'object',terrain:'wall',door},
+          {id:4,x:2,y:0,kind:'object',scenery:'lancet',door},
+          {id:5,x:5,y:6,kind:'object',lights:[{id:'fixture',band:'near',on:true}]},
+        ]
+        const field = illumination(columns,rows,actors,relief,ambient)
+        if (field.emitters.length !== (enabled ? 3 : 2)) throw Error('Missing light source')
+        const offsets = new Map()
+        for (const [index,emitter] of field.emitters.entries()) {
+          const point = projectedSource(actors.find(actor=>actor.id===emitter.carrier),emitter,ground)
+          if (point) offsets.set(index,point)
+        }
+        const film = {field,columns,rows,actors,lights:visualLights(field,actors),ground,offsets,
+          surface:level ? 'water' : 'wood',lighting:{ambient,profile:'tavern',level:enabled?'soft':'atmospheric'},
+          cold:new Set([1]),windows:windowLights(columns,rows,actors),decorations:[]}
+        panes += film.windows.length
+        const margin = ambient==='dim' ? 0 : 8
+        owner.builds++
+        const raster = await owner.raster(film,margin,margin,String(owner.builds))
+        const reference = new Uint8ClampedArray((columns+2*margin)*(rows+2*margin)*density*density*4)
+        paintLightFilm(film,reference,margin,margin)
+        if (!raster || raster.length!==reference.length) throw Error('Missing or incomplete worker frame')
+        const index = reference.findIndex((value,index)=>value!==raster[index])
+        if (index!==-1) throw Error(JSON.stringify({level,facing,door,ambient,enabled,index,expected:reference[index],actual:raster[index]}))
+      }
+    owner.destroy()
+    return {panes,films:owner.builds}
+  },{domain:'/@fs/'+resolve('packages/domain/src/gm-lights.ts'),compiled:!!compiled})
+  expect(result.films).toBe(72)
+  expect(result.panes).toBeGreaterThan(0)
+})
+
+test('Pixi discards superseded light jobs and recovers when workers fail', async ({page}) => {
+  await page.goto('/sobre')
+  const cases = await page.evaluate(async () => {
+    const moduleAt = (path:string) => import(path)
+    const {LightField} = await moduleAt('/src/battlefield/light-field.ts')
+    const {Textures} = await moduleAt('/src/battlefield/textures.ts')
+    const {renderLight} = await moduleAt('/src/battlefield/lighting.ts')
+    const {projectGround} = await moduleAt('/src/sheet/GmRelief.tsx')
+    const original = window.Worker
+    const results = []
+    for (const failure of ['blocked','error','timeout','replace']) {
+      let posted = 0
+      window.Worker = new Proxy(original, {construct(target,args) {
+        if (failure==='blocked') throw new DOMException('Blocked worker','SecurityError')
+        const worker = Reflect.construct(target,args) as Worker
+        worker.postMessage = () => { posted++ }
+        return worker
+      }})
+      const owner = new LightField(), textures = new Textures()
+      const film = (position:number) => ({columns:12,rows:8,field:{emitters:[]},ground:projectGround([], .58),
+        actors:[{id:1,x:Math.floor(position),y:4,kind:'object'}],
+        lighting:{ambient:'dark',level:'soft',profile:'tavern'},cold:new Set(),
+        decorations:[{id:1,x:position,y:4,radius:3,color:'#ffd180'}]})
+      const change = (position:number) => owner.sync({film:film(position),smooth:true},[],textures)
+      const initial = change(1)
+      if (owner.worker) await new Promise<void>(ready => owner.worker.addEventListener('message',ready,{once:true}))
+      await initial
+      const obsolete = Array.from({length:40},(_,index)=>change(2+index/10))
+      const settled = Promise.allSettled(obsolete)
+      const previous = owner.worker
+      if (failure==='replace') {
+        owner.reset(textures)
+        if (owner.mesh.visible || owner.pending.size) throw Error('Old floor retained')
+        previous.dispatchEvent(new MessageEvent('message',{data:{id:2,pixels:new Uint8ClampedArray(4)}}))
+      }
+      const final = change(3)
+      const queued = owner.pending.size
+      if (failure==='error') previous.dispatchEvent(new ErrorEvent('error',{cancelable:true}))
+      await final
+      const cancelled = (await settled).filter(entry=>entry.status==='rejected' && entry.reason.name==='AbortError').length
+      const pixels = (canvas:HTMLCanvasElement)=>canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
+      const expected = pixels(renderLight(film(3),true))
+      const actual = pixels(owner.last.source.resource)
+      if (expected.length!==actual.length || expected.some((value,index)=>value!==actual[index])) throw Error(failure)
+      results.push({failure,posted,queued,cancelled,pending:owner.pending.size})
+      owner.destroy()
+      textures.destroy()
+    }
+    window.Worker = original
+    return results
+  })
+  expect(cases).toEqual([
+    {failure:'blocked',posted:0,queued:0,cancelled:0,pending:0},
+    {failure:'error',posted:1,queued:2,cancelled:39,pending:0},
+    {failure:'timeout',posted:1,queued:2,cancelled:39,pending:0},
+    {failure:'replace',posted:1,queued:0,cancelled:40,pending:0},
+  ])
+})
+
 test('Pixi flat multi-cell footprints leave the artwork visible and steady', async ({page}, info) => {
   await page.setViewportSize({width:1440,height:960})
   await page.addInitScript(([key, stored]) => localStorage.setItem(key, stored), [gmStorageKey, fixture(32).stored])
@@ -46,6 +170,24 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
   board.atmosphere={...clearAtmosphere,climate:'sugarfall',wind:52,intensity:80}
   const saved=gmBackup(table)
   expect(readGmBackup(saved)).toBeTruthy()
+  await context.addInitScript(() => {
+    const hold = { ready:false, waiting:false, release:()=>{} }
+    Object.assign(window,{lightProbe:hold})
+    window.Worker = class extends Worker {
+      constructor(url:URL|string, options?:WorkerOptions) {
+        super(url,options)
+        if (!String(url).includes('light-film.worker')) return
+        this.addEventListener('message',event=>{
+          if (!event.data) hold.ready = true
+          else if (hold.waiting && event.isTrusted) {
+            event.stopImmediatePropagation()
+            hold.waiting = false
+            hold.release = () => this.dispatchEvent(new MessageEvent('message',{data:event.data}))
+          }
+        })
+      }
+    }
+  })
   await page.addInitScript(([key,value])=>localStorage.setItem(key,value),[gmStorageKey,saved])
   await page.goto('/mesa-local/gm')
   const diorama=page.getByRole('button',{name:'Diorama',exact:true}).first()
@@ -62,6 +204,8 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
     await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','5'))
   }
   await viewer.screenshot({path:info.outputPath('cart-before.png')})
+  await viewer.waitForFunction(()=>Reflect.get(window,'lightProbe').ready)
+  await viewer.evaluate(()=>{ Reflect.get(window,'lightProbe').waiting = true })
   const routes = await Promise.all([page,viewer].map(view => view.locator('.gm-grid').evaluateHandle((grid, id) => {
     const clocks: Animation[] = []
     grid.addEventListener('battlefield-travel', event => {
@@ -76,10 +220,12 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
   const weight = (view: typeof page) => view.locator(stage).evaluate((canvas, id) => Reflect.get(canvas, 'battlefieldReceivers')?.get(id), cart.id)
   await page.locator(token).press('ArrowRight')
   await expect(viewer.locator(token)).toHaveAttribute('data-x','10')
+  await viewer.waitForFunction(()=>!Reflect.get(window,'lightProbe').waiting,undefined,{timeout:3000})
   await expect(viewer.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
   for (const phase of [.25, .75]) {
     await Promise.all(routes.map(route => route.evaluate(([clock], fraction) => { clock.currentTime = fraction * Number(clock.effect!.getComputedTiming().duration) }, phase)))
     for (const view of [page,viewer]) await expect.poll(()=>weight(view)).toBeCloseTo(phase, 2)
+    if (phase===.25) await viewer.evaluate(()=>Reflect.get(window,'lightProbe').release())
     await viewer.screenshot({path:info.outputPath(phase === .25 ? 'cart-approach.png' : 'cart-step.png')})
   }
   await diorama.focus()

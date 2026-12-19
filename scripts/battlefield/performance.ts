@@ -122,6 +122,43 @@ const results = []
 const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-precise-memory-info'] })
 const replay=process.env.REPLAY
 const report=process.env.REPORT ?? '/tmp/vag-replay.json'
+
+async function lightWorkerMemory() {
+  const session = await browser.newBrowserCDPSession()
+  try {
+    const {targetInfos} = await session.send('Target.getTargets')
+    const samples = []
+    for (const target of targetInfos) {
+      if (target.type !== 'worker' || !target.url.includes('light-film.worker')) continue
+      const {sessionId} = await session.send('Target.attachToTarget',{targetId:target.targetId})
+      const request = async (id:number, method:string) => {
+        const response = new Promise<{usedSize:number;backingStorageSize:number}>((resolve,reject) => {
+          const timeout = setTimeout(()=>reject(Error('Worker did not respond to '+method)),5000)
+          const receive = (event:{sessionId:string;message:string}) => {
+            if (event.sessionId !== sessionId) return
+            const reply = JSON.parse(event.message)
+            if (reply.id !== id) return
+            session.off('Target.receivedMessageFromTarget',receive)
+            clearTimeout(timeout)
+            if (reply.error) reject(Error(reply.error.message))
+            else resolve(reply.result)
+          }
+          session.on('Target.receivedMessageFromTarget',receive)
+        })
+        await session.send('Target.sendMessageToTarget',{sessionId,message:JSON.stringify({id,method})})
+        return response
+      }
+      await request(1,'HeapProfiler.collectGarbage')
+      const {usedSize,backingStorageSize} = await request(2,'Runtime.getHeapUsage')
+      samples.push({id:target.targetId,heap:usedSize,backing:backingStorageSize})
+      await session.send('Target.detachFromTarget',{sessionId})
+    }
+    return samples
+  } finally {
+    await session.detach()
+  }
+}
+
 async function runLive(storm: boolean, run: number) {
   const context = await browser.newContext({viewport:{width:1920,height:1080}})
   const errors: string[] = []
@@ -234,12 +271,17 @@ async function runLive(storm: boolean, run: number) {
     const canvas=document.querySelector<HTMLCanvasElement>('canvas[data-battlefield=ready]')!
     const resolution=[canvas.width,canvas.height,window.devicePixelRatio]
     const delays:number[]=[]
+    const dispatch:number[]=[],submission:number[]=[]
     let draw=0
     for (const {time,received} of pointers) {
+      dispatch.push(received-time)
       while (draw<trace.draws.length && trace.draws[draw].end<received) draw++
-      if (draw<trace.draws.length) delays.push(trace.draws[draw].end-time)
+      if (draw<trace.draws.length) {
+        delays.push(trace.draws[draw].end-time)
+        submission.push(trace.draws[draw].end-received)
+      }
     }
-    const data={casts,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks.slice(),resolution,delays,unrendered:pointers.length-delays.length}
+    const data={casts,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks.slice(),resolution,delays,dispatch,submission,unrendered:pointers.length-delays.length}
     trace.draws=[]
     return data
   },{duration,ids:sample.ids,storm})
@@ -295,22 +337,27 @@ async function runLive(storm: boolean, run: number) {
     }
     for (const data of [editor,viewer]) expect(data.draws.some(draw=>draw.effects)).toBe(true)
     const stats=(data:typeof editor)=>({...summarize(data.draws),resolution:data.resolution,syntheticCasts:data.casts,calls:data.calls,uploads:data.uploads,
+      pointerToHandlerMs:quantiles(data.dispatch),handlerToSubmissionMs:quantiles(data.submission),
       pointerToSubmissionMs:quantiles(data.delays),unrenderedPointers:data.unrendered,
       slowestSubmissions:data.draws.slice().sort((left,right)=>right.cpu-left.cpu).slice(0,Math.ceil(data.draws.length*.01)),
       tasks:data.tasks,peakBytes:data.draws.reduce((peak,draw)=>Math.max(peak,draw.bytes),0)})
     expect(errors).toEqual([])
     for (const page of [gm,player]) await expect(stage(page),page===gm?'GM':'viewer').not.toHaveAttribute('data-effects','true')
     await expect(player.locator('body')).toHaveAttribute('data-received','1')
+    const workers = process.env.WORKER_MEMORY==='1' ? await lightWorkerMemory() : undefined
+    if (workers) expect(workers).toHaveLength(2)
     await switchMap(1)
     await switchMap(0)
     const record={cycle,publicDispatchMs,commandToPublicDomMs:quantiles(moves),editor:stats(editor),viewer:stats(viewer),
-      gmMemory:await memory(gm),viewerMemory:await memory(player)}
+      workers,gmMemory:await memory(gm),viewerMemory:await memory(player)}
     records.push(record)
     console.log('cycle',cycle+1,record.editor.frameMs,record.viewer.frameMs,'moves',moves.length,'dispatch',publicDispatchMs,'heap',record.gmMemory.heap)
     await player.close()
+    if (workers) await expect.poll(async()=> (await lightWorkerMemory()).length).toBeLessThanOrEqual(1)
     expect(errors).toEqual([])
   }
   await context.close()
+  if (process.env.WORKER_MEMORY==='1') await expect.poll(lightWorkerMemory).toHaveLength(0)
   return {replay,run,seconds,seed:32,storm,browser:browser.version(),os:[platform(),release()],cpu:cpus()[0].model,records}
 }
 

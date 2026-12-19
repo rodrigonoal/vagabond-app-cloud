@@ -29,7 +29,7 @@ export class World {
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
   private visibility = () => {
     if (document.hidden || this.reduced.matches) this.effects.cancel()
-    this.invalidate()
+    this.cameraChanged()
   }
   private adjust = (event: Event) => {
     const change = (event as CustomEvent<AtmosphereChange>).detail
@@ -70,20 +70,26 @@ export class World {
   private board: HTMLElement
   private viewport: HTMLElement
   private lastView?: { width: number; height: number; boardWidth: number; x: number; y: number }
+  private cameraChanged = () => {
+    this.lastView = undefined
+    this.invalidate()
+  }
+  private measureView() {
+    const view = this.viewport.getBoundingClientRect()
+    const board = this.board.getBoundingClientRect()
+    return {
+      width: this.viewport.clientWidth, height: this.viewport.clientHeight, boardWidth: board.width,
+      x: board.left - view.left - this.viewport.clientLeft,
+      y: board.top - view.top - this.viewport.clientTop,
+    }
+  }
   private resize = new ResizeObserver(() => {
     // Scroll-follow and a resize can arrive during the same frame. The
     // earlier draw already sampled the final DOM geometry in that case.
     const last = this.lastView
-    if (last && last.width === this.viewport.clientWidth && last.height === this.viewport.clientHeight) {
-      const board = this.board.getBoundingClientRect()
-      const view = this.viewport.getBoundingClientRect()
-      if (
-        last.boardWidth === board.width &&
-        last.x === board.left - view.left - this.viewport.clientLeft &&
-        last.y === board.top - view.top - this.viewport.clientTop
-      )
-        return
-    }
+    const next = this.lastView = this.measureView()
+    if (last && last.width === next.width && last.height === next.height && last.boardWidth === next.boardWidth &&
+      last.x === next.x && last.y === next.y) return
     // ResizeObserver runs before paint. Waiting another frame here exposes
     // a strip of the board while the player follows a GM zoom.
     cancelAnimationFrame(this.frame)
@@ -118,6 +124,8 @@ export class World {
       canvas: this.canvas,
       backgroundAlpha: 0,
       autoDensity: true,
+      eventMode: 'none',
+      eventFeatures: { move: false, globalMove: false, click: false, wheel: false },
       antialias: false,
       resolution: Math.min(devicePixelRatio, 2),
       width: 1,
@@ -131,7 +139,8 @@ export class World {
     this.reduced.addEventListener('change',this.visibility)
     this.board.addEventListener('battlefield-drag', this.drag)
     this.board.addEventListener('battlefield-travel', this.travel)
-    this.viewport.addEventListener('scroll', this.invalidate)
+    this.viewport.addEventListener('scroll', this.cameraChanged)
+    window.addEventListener('resize', this.cameraChanged)
     this.canvas.addEventListener('webglcontextlost', this.loss)
     this.canvas.addEventListener('webglcontextrestored', this.restore)
     this.resize.observe(this.viewport)
@@ -148,10 +157,12 @@ export class World {
   }
 
   sync(scene: BattlefieldScene) {
+    this.lastView = undefined
     const previous = this.scene
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
       this.effects.reset()
+      this.field.reset(this.textures)
       this.wakes.clear()
       this.atmosphere.reset()
       this.movement = new Movement()
@@ -223,7 +234,7 @@ export class World {
     const lights = Promise.resolve().then(() => {
       if (!this.stopped && rev === this.revision) return this.field.sync(illumination, this.movement.trips, this.textures)
     })
-    void Promise.all([pending, this.actors.arrange(scene, plates), lights])
+    const placed = Promise.all([pending, this.actors.arrange(scene, plates)])
       .then(async ([, boxes]) => {
         if (!boxes || this.stopped || rev !== this.revision) return
         await this.pieces.reconcile(plates, this.textures, this.field)
@@ -241,7 +252,12 @@ export class World {
           Object.assign(this.canvas, { battlefieldProfiles })
         }
         this.board.dispatchEvent(new Event('battlefield-actors'))
-        if (this.stopped || rev !== this.revision) return
+        this.invalidate()
+        return true
+      })
+    void Promise.all([placed, lights])
+      .then(([ready]) => {
+        if (!ready || this.stopped || rev !== this.revision) return
         this.textures.sweep()
         this.canvas.dataset.battlefield = 'ready'
         this.canvas.dataset.ambient = scene.lighting?.ambient ?? 'lit'
@@ -310,15 +326,9 @@ export class World {
     this.frame = 0
     if (!this.scene || this.lost || this.stopped) return
     try {
-      const view = this.viewport.getBoundingClientRect()
-      const board = this.board.getBoundingClientRect()
-      const width = this.viewport.clientWidth,
-        height = this.viewport.clientHeight
-      if (!width || !height || !board.width) return
-      const x = board.left - view.left - this.viewport.clientLeft
-      const y = board.top - view.top - this.viewport.clientTop
-      this.lastView = { width, height, boardWidth: board.width, x, y }
-      const cell = board.width / gmGridSize(this.scene.columns, this.scene.rows, this.scene.hex).width
+      const { width, height, boardWidth, x, y } = this.lastView ??= this.measureView()
+      if (!width || !height || !boardWidth) return
+      const cell = boardWidth / gmGridSize(this.scene.columns, this.scene.rows, this.scene.hex).width
       if (this.renderer.screen.width !== width || this.renderer.screen.height !== height)
         this.renderer.resize(width, height)
       // Counter the scroll without invalidating the board's box layout.
@@ -376,7 +386,8 @@ export class World {
     this.board.removeEventListener('battlefield-flank', this.focus)
     this.board.removeEventListener('battlefield-drag', this.drag)
     this.board.removeEventListener('battlefield-travel', this.travel)
-    this.viewport.removeEventListener('scroll', this.invalidate)
+    this.viewport.removeEventListener('scroll', this.cameraChanged)
+    window.removeEventListener('resize', this.cameraChanged)
     this.canvas.removeEventListener('webglcontextlost', this.loss)
     this.canvas.removeEventListener('webglcontextrestored', this.restore)
     this.resize.disconnect()
