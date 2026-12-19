@@ -45,9 +45,6 @@ export function GroundControls({
     edit((b) => ({ ...b, lighting: { ...lights, ...change } }), true, t('Iluminação', 'Lighting'))
   return (
     <div className="gm-map-tool-group gm-light-controls">
-      {(['fog','snow','rain'] as const).map(field=><button type="button" className="gm-button" key={field}
-        aria-pressed={!!board.weather?.[field]} onClick={()=>edit(b=>({...b,weather:{...b.weather,[field]:!b.weather?.[field]}}),true,t('Clima','Weather'))}>
-        {field==='snow'?t('Neve caindo','Snowfall'):field==='rain'?t('Chuva','Rain'):t('Neblina','Fog')}</button>)}
       {diorama && (
         <label>
           {t('Luz', 'Light')}{' '}
@@ -65,7 +62,7 @@ export function GroundControls({
         </label>
       )}
       <label>
-        {t('Ambiente', 'Ambient')}{' '}
+        {t('Luz natural', 'Natural light')}{' '}
         <select
           aria-label={t('Luz de fundo', 'Ambient light')}
           value={lights.ambient ?? 'lit'}

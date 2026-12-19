@@ -106,7 +106,7 @@ test('snowy lighthouse publishes one bell and keeps player preferences independe
   const diorama=page.getByRole('button',{name:'Diorama',exact:true}).first()
   if (await diorama.getAttribute('aria-pressed')!=='true') await diorama.click()
   const [player]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
-  await expect(player.locator(canvas)).toBeVisible()
+  await expect(player.locator(canvas)).toBeVisible({ timeout: 20_000 })
   await player.getByRole('button',{name:'Efeitos locais'}).click()
   await player.getByRole('combobox',{name:'Qualidade'}).selectOption('low')
   await player.keyboard.press('Escape')
@@ -176,7 +176,7 @@ for (const width of [1440,390]) test(`atmosphere stays local until applied and s
     const buildup = dialog.getByRole('checkbox',{name:'Acumular neve'})
     await expect(buildup).not.toBeChecked()
     await buildup.check()
-    await dialog.getByRole('combobox',{name:'Iluminação'}).selectOption('dusk')
+    await dialog.getByRole('combobox',{name:'Tom do céu'}).selectOption('dusk')
     await dialog.getByRole('button',{name:'Prévia',exact:true}).tap()
     expect(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true)
     await gm.screenshot({path:info.outputPath('panel.png')})
@@ -229,6 +229,7 @@ test('native spell replay on the actual table and authorized presentation', asyn
   for (const view of views) {
     view.on('pageerror', error => errors.push(error.message))
     view.on('console', message => { if (/Combat art unavailable|Battlefield unavailable/.test(message.text())) errors.push(message.text()) })
+    await expect(view.locator(canvas)).toHaveAttribute('data-engine', 'three3d', { timeout: 20_000 })
     await expect(view.locator(canvas)).toBeVisible()
     await view.evaluate(() => document.documentElement.style.setProperty('--gm-tempo', '1'))
   }

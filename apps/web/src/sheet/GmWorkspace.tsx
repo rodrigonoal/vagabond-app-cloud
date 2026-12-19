@@ -80,6 +80,7 @@ import { GmEnemyAdvice } from './GmTacticalOpposition'
 import { gmActionField } from './gm-map-geometry'
 import { GmPresentationControls, useGmPresentation } from './GmPresentation'
 import { GmAtmosphere } from './GmAtmosphere'
+import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 import { GmCounters } from './GmCounters'
 import { GmDiceRolls } from './GmDiceRolls'
 import { HelperText } from './HelperText'
@@ -679,8 +680,15 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           if (redo) { dispatch({ redo }); setNotice('') }
         }}><Redo2 size={16} aria-hidden="true" /></button></HelperText>
         {generateButton}
-        {encounter.grid?.mode !== 'hex' && <GmAtmosphere key={encounterScope} value={encounter.atmosphere} cue={presentation.cue}
-          apply={atmosphere => editEncounter(board => ({...board,atmosphere}),true,t('Atmosfera','Atmosphere'))}/>}
+        {encounter.grid?.mode !== 'hex' && <GmAtmosphere key={encounterScope} value={encounter.atmosphere ?? (
+          encounter.weather?.rain || encounter.weather?.snow || encounter.weather?.fog ? {
+            ...clearAtmosphere, climate: encounter.weather.rain ? 'rain' : encounter.weather.snow ? 'snow' : 'mist',
+          } : undefined)} cue={presentation.cue}
+          apply={atmosphere => editEncounter(board => ({
+            ...board,
+            atmosphere,
+            weather: board.weather?.sheltered?.length ? { sheltered: board.weather.sheltered } : undefined,
+          }), true, t('Atmosfera', 'Atmosphere'))}/>}
         <GmPresentationControls presentation={presentation} />
         <HelperText text={t('Backup da mesa', 'Table backup')}><button type="button" className="gm-button gm-header-icon" disabled={backupExporting} onClick={() => void download()}
           aria-label={t('Backup da mesa', 'Table backup')}><Download size={16} aria-hidden="true" /></button></HelperText>

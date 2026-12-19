@@ -11,7 +11,7 @@ import { GmCutaway, paintedRelief } from './GmCutaway'
 import { cutFace } from './gm-cutaway'
 import './gm-relief.css'
 
-const surfaces = {
+export const surfaces = {
   timber: 'wood',
   bridge: 'planks',
   earth: 'grass',

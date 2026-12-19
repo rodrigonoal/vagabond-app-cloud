@@ -2,16 +2,21 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { BattlefieldScene } from './scene'
 import type { World } from './world'
+import type { World3D } from '../battlefield3d/world'
+
+export function battlefieldMode() {
+  if (typeof location === 'undefined') return 'legacy'
+  const mode = new URLSearchParams(location.search).get('battlefield')
+  return mode === 'legacy' || mode === 'pixi' ? mode : '3d'
+}
 
 export function wantsBattlefield() {
-  if (typeof location === 'undefined') return false
-  const mode = new URLSearchParams(location.search).get('battlefield')
-  return mode !== 'legacy'
+  return battlefieldMode() !== 'legacy'
 }
 
 export function Battlefield({ scene, failed }: { scene: BattlefieldScene; failed: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const world = useRef<World>(undefined)
+  const world = useRef<World | World3D>(undefined)
   const latest = useRef(scene)
   useLayoutEffect(() => {
     latest.current = scene
@@ -30,11 +35,19 @@ export function Battlefield({ scene, failed }: { scene: BattlefieldScene; failed
       console.warn('Battlefield unavailable', error)
       failed()
     }
-    void import('./world')
-      .then(async ({ World }) => {
+    const loader = battlefieldMode() === 'pixi'
+      ? import('./world').then(({ World }) => World)
+      : import('../battlefield3d/world').then(({ World3D }) => World3D)
+    void loader
+      .then(async (Renderer) => {
         if (closed) return
-        const next = new World(node, fallback)
-        await next.start()
+        const next = new Renderer(node, fallback)
+        try {
+          await next.start()
+        } catch (error) {
+          next.destroy()
+          throw error
+        }
         if (closed) {
           next.destroy()
           return

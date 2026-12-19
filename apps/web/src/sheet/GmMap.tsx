@@ -1643,8 +1643,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             }}><Icon size={18} aria-hidden="true" /></button>
         }))}
         {!previewOnly && !compact && environmentControls && <details className="gm-environment">
-          <summary className="gm-button" title={t('Iluminação e elevação', 'Lighting and elevation')}>
-            {t('Ambiente', 'Environment')}
+          <summary className="gm-button" title={t('Iluminação tática e relevo', 'Tactical lighting and relief')}>
+            {t('Luz e Relevo', 'Light & Relief')}
           </summary>
           {environmentControls}
         </details>}

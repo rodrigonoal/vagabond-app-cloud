@@ -16,7 +16,7 @@ import type { Ground } from './GmRelief'
 // ellipses along the same axis as the floor. No image or sprite is sampled.
 export const density = 12
 export type DecorativeLight = { id: number; x: number; y: number; radius: number; lift?: number; color: string }
-type Pane = DecorativeLight & { nx: number; ny: number; warm?: boolean }
+type Pane = DecorativeLight & { nx: number; ny: number; warm?: boolean; shafts?: boolean }
 type Bay = { id: number; x: number; y: number; fixture?: 'sconce' | 'lantern' }
 
 // Resolve the same illuminated panes as the upright artwork. Window normals
@@ -516,7 +516,13 @@ export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marg
             (pane
               ? (pane.warm ? (day ? 0.14 : dark ? 0.36 : 0.27) : day ? 0.16 : 0.11) * smooth(r * (pane.warm ? 1 : 0.84), 0, d)
               : (day ? 0.14 : dark ? 0.35 : 0.25) * smooth(r, 0, d))
-          const weight = a
+          let weight = a
+          if (pane?.shafts) {
+            const depth = pane.nx * dx + pane.ny * dy
+            const across = (pane.ny * dx - pane.nx * dy) / (1 + 0.19 * depth)
+            const light = smooth(0.48, 0.26, Math.abs(across)) * smooth(0.015, 0.09, Math.abs(across))
+            weight *= 0.8 + 1.45 * light * smooth(0, 0.38, depth)
+          }
           glow[i] += weight
           red[i] += (rgb >> 16) * weight
           green[i] += ((rgb >> 8) & 255) * weight

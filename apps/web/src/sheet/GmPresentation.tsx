@@ -1,5 +1,5 @@
 import { actorBounds } from '../battlefield/scene'
-import { useBattlefield, wantsBattlefield } from '../battlefield/Battlefield'
+import { battlefieldMode, useBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
 import {idleBlocked} from '../art/idle-profile'
 import {gmFlying} from './gm-contact'
@@ -273,7 +273,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
       return
     }
     // Keep the channel nonce out of server request paths and referrers.
-    const next = window.open(routePath('gm-apresentacao') + (wantsBattlefield() ? '?battlefield=pixi' : '?battlefield=legacy'), `vagabond-player-view-${id}`)
+    const next = window.open(`${routePath('gm-apresentacao')}?battlefield=${battlefieldMode()}`, `vagabond-player-view-${id}`)
     if (!next) { setIssue('popup'); return }
     next.opener = null
     viewer.current = next
