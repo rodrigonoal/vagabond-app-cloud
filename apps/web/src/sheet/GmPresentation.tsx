@@ -282,14 +282,14 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     setOpen(true)
   }
 
-  const change = (key: keyof GmPresentationSettings, checked: boolean) => {
+  const change = useMemo(() => (key: keyof GmPresentationSettings, checked: boolean) => {
     const next = { ...settings, [key]: checked }
     setSettings(next)
     try {
       localStorage.setItem(gmPresentationSettingsKey, JSON.stringify(next))
       setIssue((previous) => previous === 'preferences' ? undefined : previous)
     } catch { setIssue('preferences') }
-  }
+  }, [settings])
   const sequence = useRef(Date.now() * 1000)
   const privateSequence = useRef(0)
   const cue = (kind:SceneCue) => {
@@ -318,7 +318,8 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {
   const t = useT()
-  const fields: { key: keyof GmPresentationSettings; label: string }[] = [
+  const { settings, change, canFollow } = presentation
+  const fields = useMemo(() => ([
     { key: 'background', label: t('Imagem de fundo', 'Map background') },
     { key: 'grid', label: t('Grade', 'Grid') },
     { key: 'names', label: t('Nomes públicos', 'Public names') },
@@ -328,8 +329,9 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
     { key: 'idleAnimations', label: t('Animações em repouso', 'Idle animations') },
     { key: 'combatEffects', label: t('Efeitos de combate', 'Combat effects') },
     { key: 'overlays', label: t('Áreas de magia públicas', 'Public spell areas') },
-    ...(presentation.canFollow ? [{ key: 'followCamera' as const, label: t('Acompanhar a câmera do mestre', 'Follow the GM camera') }] : []),
-  ]
+    ...(canFollow ? [{ key: 'followCamera' as const, label: t('Acompanhar a câmera do mestre', 'Follow the GM camera') }] : []),
+  ] as const).map(({ key, label }) => <label key={key}><input type="checkbox" checked={settings[key]}
+    onChange={(event) => change(key, event.currentTarget.checked)} />{label}</label>), [settings, change, canFollow, t])
   const issues = {
     popup: t('Permita a abertura de janelas para exibir o mapa.', 'Allow pop-ups to open the player map.'),
     channel: t('Este navegador não conseguiu conectar a janela de apresentação.', 'This browser could not connect to the player display.'),
@@ -349,8 +351,7 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
         title={t('Configurar o que os jogadores veem', 'Configure what players see')}><Settings2 size={16} aria-hidden="true" />
         <span className="gm-presentation-label">{t('Visibilidade', 'Visibility')}</span></summary>
       <div className="gm-presentation-settings-body">
-        {fields.map(({ key, label }) => <label key={key}><input type="checkbox" checked={presentation.settings[key]}
-          onChange={(event) => presentation.change(key, event.currentTarget.checked)} />{label}</label>)}
+        {fields}
         {presentation.scene && presentation.settings.combatEffects &&
           <ManualImpact tokens={presentation.scene.tokens} send={presentation.send} />}
       </div>

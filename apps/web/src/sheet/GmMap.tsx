@@ -1320,7 +1320,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     <HelperText text={backgroundLabel}><button type="button" className="gm-button" aria-haspopup="dialog"
       aria-label={backgroundLabel} disabled={sceneryLocked} onClick={() => setUnderlayOpen(true)}><Image size={16} aria-hidden="true" />{compact && backgroundLabel}</button></HelperText>
   </>
-  const labelOptions = <details className="gm-map-label-options">
+  const labelOptions = useMemo(() => <details className="gm-map-label-options">
     <summary>{t('Rótulos do mapa', 'Map labels')}</summary>
     <div>
       {!previewOnly && <label className="gm-map-check">
@@ -1338,7 +1338,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {field === 'names' ? t('Nomes', 'Names') : field === 'health' ? t('Barras de PV', 'HP bars') : t('Indicadores de estados', 'Condition indicators')}
       </label>)}
     </div>
-  </details>
+  </details>, [mapLabels, neutral, previewOnly, t])
   const savedAreas = !hex && <GmSavedAreas areas={areas} trigger={triggerGlyph} moving={movingArea} edit={setAreaEditor} move={(area) => {
     positionArea(area)
     if (compact) setMapToolsOpen(false)
