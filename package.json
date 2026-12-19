@@ -13,8 +13,6 @@
   "scripts": {
     "start": "npm run start --workspace @vagabond/web --",
     "dev": "npm start --",
-    "dev:pixi": "vite apps/web --mode pixi",
-    "build:pixi": "vite build apps/web --mode pixi",
     "build": "npm run typecheck && npm run build:api && npm run build --workspace @vagabond/web",
     "typecheck": "tsc --pretty false",
     "lint": "node scripts/check-boundaries.mjs",

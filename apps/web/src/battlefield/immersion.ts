@@ -1,4 +1,4 @@
-import { Sprite, Texture } from 'pixi.js'
+import { ProjectedSprite, SpriteFrame } from './sprites'
 import type { Contact } from '../sheet/gm-contact'
 import { paint, type Plate } from './plates'
 import type { Trip } from './motion'
@@ -89,8 +89,8 @@ export function contactPlates(
 // A frame view changes UVs only. Leave the full-resolution appearance shared
 // by other actors and all poses, even when crossing a bank on the same step.
 export class Waterlines {
-  private views = new Map<Sprite, { base: Texture; view: Texture }>()
-  crop(sprite: Sprite, p: Plate, depth: number, texture?: Texture) {
+  private views = new Map<ProjectedSprite, { base: SpriteFrame; view: SpriteFrame }>()
+  crop(sprite: ProjectedSprite, p: Plate, depth: number, texture?: SpriteFrame) {
     if (p.bottom === undefined || !p.h) return
     let pair = this.views.get(sprite)
     const base = texture ?? pair?.base ?? sprite.texture
@@ -105,28 +105,24 @@ export class Waterlines {
       return
     }
     if (!pair) {
-      pair = { base, view: new Texture({ source: base.source, frame: base.frame.clone(), dynamic: true }) }
+      pair = { base, view: new SpriteFrame(base.map, base.x, base.y, base.width, base.height) }
       this.views.set(sprite, pair)
     }
     const { view } = pair
-    view.frame.height = base.height * ratio
-    view.orig.height = view.frame.height
-    view.update()
+    view.height = base.height * ratio
     sprite.texture = view
     sprite.anchor.y = (p.ay ?? 1) / ratio
   }
-  release(sprite: Sprite) {
-    this.views.get(sprite)?.view.destroy()
+  release(sprite: ProjectedSprite) {
     this.views.delete(sprite)
   }
   destroy() {
-    for (const { view } of this.views.values()) view.destroy()
     this.views.clear()
   }
 }
 
 export class Wakes {
-  private textures = new Map<string, Texture>()
+  private textures = new Map<string, SpriteFrame>()
   private stamp(material: string) {
     const cached = this.textures.get(material)
     if (cached) return cached
@@ -160,14 +156,13 @@ export class Wakes {
       ctx.fillRect(13,9,5,2)
       ctx.fillRect(32,8,3,2)
     }
-    const texture = Texture.from(material === 'water' ? ripple() : ctx.canvas, true)
-    texture.source.scaleMode = 'nearest'
+    const texture = SpriteFrame.from(material === 'water' ? ripple() : ctx.canvas)
     this.textures.set(material, texture)
     return texture
   }
-  private active: { sprite: Sprite; time: number; id: number; life: number; spread: number; size:number; air:boolean }[] = []
+  private active: { sprite: ProjectedSprite; time: number; id: number; life: number; spread: number; size:number; air:boolean }[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  add(trip: Trip, scene: BattlefieldScene, layer: import('pixi.js').Container) {
+  add(trip: Trip, scene: BattlefieldScene, layer: import('./plates').Plates) {
     const actor = scene.appearances.get(trip.id)
     if (!actor || actor.attachment || actor.remains || scene.hex || scene.pitch === 1 || this.reduced.matches ||
       !options.motion || options.quality === 'off') return
@@ -190,9 +185,9 @@ export class Wakes {
       if (!material || ['deck','wood','timber','planks','hollow'].includes(material)) continue
       const water = material === 'water', air = material === 'air'
       const track = material === 'snow' || material === 'mud'
-      const sprite = layer.addChild(new Sprite(this.stamp(material)))
+      const sprite = layer.effect(this.stamp(material))
       sprite.visible = false
-      sprite.anchor.set(0.5)
+      sprite.anchor.setScalar(0.5)
       const angle = Math.atan2((next.worldY-step.worldY)*scene.pitch,next.x-step.x)
       const side = track ? (index%2 ? .102 : -.102) : 0
       if (track) sprite.rotation = angle+Math.PI
@@ -226,7 +221,7 @@ export class Wakes {
       sprite.visible = t >= 0
       if (t >= 0) {
         sprite.alpha = (air ? .38 : .76) * Math.min(1,t*life/65,(1-t)/(spread ? .81 : .27))
-        sprite.scale.set(size*(0.45 + t * spread) / 80)
+        sprite.scale.setScalar(size*(0.45 + t * spread) / 80)
       }
       return true
     })
@@ -238,6 +233,6 @@ export class Wakes {
   }
   destroy() {
     this.clear()
-    for (const texture of this.textures.values()) texture.destroy(true)
+    for (const texture of this.textures.values()) texture.dispose()
   }
 }

@@ -137,7 +137,7 @@ function study(facing: 'east' | 'west') {
   )
 }
 
-test('native two-hand illustrations keep their labels and recover after contact', async ({ page }, info) => {
+test('native two-hand illustrations keep their labels and recover after contact', async ({ page, context }, info) => {
   const { table, hero, encounter } = battleFixture()
   const props = ['axe', 'sword', 'hammer', 'club', 'spear', 'staff', 'shield', 'bow', 'crossbow', 'gun'] as const
   table.heroes = props.map((right, index) => ({ ...hero, id: index + 1, name: right,
@@ -153,16 +153,18 @@ test('native two-hand illustrations keep their labels and recover after contact'
     localStorage.setItem(key, backup)
     localStorage.setItem('vagabond-gm-presentation-settings', JSON.stringify({ idleAnimations: false }))
   }, [gmStorageKey, gmBackup(table)])
-  await page.goto('/mesa-local/gm?battlefield=pixi')
+  await page.goto('/mesa-local/gm?battlefield=3d')
   await page.getByRole('button', { name: 'Diorama', exact: true }).first().click()
   const [viewer] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Exibir aos jogadores' }).click()])
   await Promise.all([page, viewer].map(async view => {
     const grid = view.locator('.gm-grid')
-    const stage = grid.locator('canvas[data-battlefield=ready]')
+    const stage = grid.locator('canvas[data-engine=three3d][data-battlefield=ready]')
     await expect(stage).toHaveAttribute('data-actor-ids', '1,2,3,4,5,6,7,8,9,10')
     await view.evaluate(async () => {
       await document.fonts.ready
-      document.documentElement.style.setProperty('--gm-tempo', '12')
+      const modulePath = '/src/sheet/gm-vfx.ts'
+      await (await import(modulePath)).combatAtlas()
+      document.documentElement.style.setProperty('--gm-tempo', '1')
     })
     if (view === viewer) {
       const labels = grid.locator('.gm-public-marker-label[data-positioned]')
@@ -172,21 +174,34 @@ test('native two-hand illustrations keep their labels and recover after contact'
         return Math.abs(marker.x + marker.width / 2 - box.x - box.width / 2) < marker.width / 2
       }))).toBe(true)
     }
-    const capture = (state: string) => grid.screenshot({ path: info.outputPath(`${view === page ? 'gm' : 'player'}-${state}.png`) })
-    const original = await capture('rest')
-    await grid.evaluate((board, items) => items.forEach((right, index) => board.dispatchEvent(new CustomEvent('battlefield-impact', {
+  }))
+  const views = [page, viewer]
+  const capture = (state: string) => Promise.all(views.map(view =>
+    view.locator('.gm-grid').screenshot({ path: info.outputPath(`${view === page ? 'gm' : 'player'}-${state}.png`) })))
+  // Freeze both windows on the same frame even when GPU readback is slow.
+  await context.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
+  const original = await capture('rest')
+  await Promise.all(views.map(view => view.locator('.gm-grid').evaluate((board, items) => items.forEach((right, index) => board.dispatchEvent(new CustomEvent('battlefield-impact', {
       cancelable: true, detail: { attacker: index + 1, targets: [], result: 'damage', damageType: 'slash',
         gesture: right === 'shield' ? 'bash' : right === 'bow' ? 'bow' : right === 'crossbow' ? 'bolt' : right === 'gun' ? 'bullet' : 'two' },
-    }))), props)
-    await view.waitForFunction(count => document.querySelectorAll('.gm-grid [data-phase="0.52"]').length === count, props.length)
-    expect((await capture('contact')).equals(original)).toBe(false)
-    await expect(grid.locator('[data-motion]')).toHaveCount(0)
-    expect((await capture('recovered')).equals(original)).toBe(true)
-  }))
+    }))), props)))
+  await context.clock.runFor(32)
+  for (const view of views) await expect(view.locator('.gm-grid canvas[data-engine=three3d]')).toHaveAttribute('data-effects', 'true')
+  await context.clock.runFor(112)
+  for (const view of views) await expect(view.locator('.gm-grid [data-phase="0.52"]')).toHaveCount(props.length)
+  const contact = await capture('contact')
+  await context.clock.runFor(400)
+  for (const view of views) await expect(view.locator('.gm-grid [data-motion]')).toHaveCount(0)
+  const recovered = await capture('recovered')
+  for (const [index, rest] of original.entries()) {
+    expect(contact[index].equals(rest)).toBe(false)
+    expect(recovered[index].equals(rest)).toBe(true)
+  }
 })
 
 for (const facing of ['east', 'west'] as const) {
-  for (const renderer of ['pixi','legacy']) test(renderer+' two-handed Orc keeps her stance in GM and player windows facing ' + facing, async ({ page, context }, info) => {
+  for (const renderer of ['3d','legacy']) test(renderer+' two-handed Orc keeps her stance in GM and player windows facing ' + facing, async ({ page, context }, info) => {
     const { table, hero, encounter } = battleFixture()
     hero.combat!.attacks = [{ names: ['Martelo', 'Hammer'], damage: 'd8', range: 5, difficulty: 11, crit: 20 }]
     hero.combat!.sprite = { ancestry: 'orc', gender: 'feminine', right: 'hammer', both: true }
@@ -220,8 +235,8 @@ for (const facing of ['east', 'west'] as const) {
         clip: { x: x + width / 2 - 200, y: y + height / 2 - 175, width: 400, height: 280 },
       })
     }))
-    if (renderer === 'pixi') {
-      const stages = views.map(view => view.locator('canvas[data-battlefield=ready]'))
+    if (renderer === '3d') {
+      const stages = views.map(view => view.locator('canvas[data-engine=three3d][data-battlefield=ready]'))
       for (const stage of stages) await expect(stage).toHaveAttribute('data-actor-ids',/(^|,)1(,|$)/)
       await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
       await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))

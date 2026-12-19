@@ -2,9 +2,8 @@ import { Waterlines } from './immersion'
 import { pixels } from '../sheet/GmCutaway'
 import { coversActor } from './occlusion'
 import type { Motion } from './motion'
-import type { LightField } from './light-field'
 import type { ActorBox, BattlefieldScene } from './scene'
-import { Sprite, Texture, Container } from 'pixi.js'
+import { ProjectedSprite, SpriteFrame } from './sprites'
 import type { Textures } from './textures'
 
 export type Plate = {
@@ -38,8 +37,8 @@ export function paint(width: number, height: number) {
   return canvas.getContext('2d')!
 }
 
-// Texture identity includes the source pixel recipe. Unchanged plates
-// keep their existing Pixi transform, tint, UV window and batching state.
+// SpriteFrame identity includes the source pixel recipe. Unchanged plates
+// keep their existing transform, tint, UV window and batching state.
 function samePlate(a: Plate, b: Plate) {
   return (
     a.art === b.art &&
@@ -60,8 +59,8 @@ function samePlate(a: Plate, b: Plate) {
   )
 }
 
-type SnowEdge = { sprite:Sprite; across:number; down:number; width:number; id:number; cell:number }
-type SpriteEntry = { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture; mask?: ImageData }
+type SnowEdge = { sprite:ProjectedSprite; across:number; down:number; width:number; id:number; cell:number }
+type SpriteEntry = { art: string; sprite: ProjectedSprite; plate: Plate; bound: boolean; base?: SpriteFrame; mask?: ImageData }
 
 function actorKeyId(key: string): number | undefined {
   let start = 0
@@ -78,12 +77,27 @@ function actorKeyId(key: string): number | undefined {
   return Number.isInteger(id) ? id : undefined
 }
 
-export class Plates extends Container {
+export class Plates {
+  readonly effects = new Set<ProjectedSprite>()
+  cell = 54
+  private destroyed = false
+
+  effect(frame?: SpriteFrame) {
+    return new ProjectedSprite(frame, this.effects)
+  }
+
+  destroy() {
+    this.destroyed = true
+    for (const { sprite } of this.sprites.values()) sprite.destroy()
+    this.sprites.clear()
+    for (const effect of this.effects) effect.destroy()
+    this.waterlines.destroy()
+  }
   private sprites = new Map<string, SpriteEntry>()
   private byActor = new Map<number, SpriteEntry[]>()
   private tallProps: SpriteEntry[] = []
   waterlines = new Waterlines()
-  private fading = new Set<Sprite>()
+  private fading = new Set<ProjectedSprite>()
   private lastFade = 0
   private edges?: SnowEdge[]
 
@@ -124,14 +138,10 @@ export class Plates extends Container {
   }
 
   private movingCuts = new Map<number, number>()
-  private field?: LightField
-  retireTexture(texture: Texture) {
-    this.field?.releasePose(texture)
-    const group = this.renderGroup ?? this.parentRenderGroup
-    if (group) group.structureDidChange = true
-    texture.destroy(true)
+  retireTexture(texture: SpriteFrame) {
+    texture.dispose()
   }
-  pose(id: number, texture?: Texture) {
+  pose(id: number, texture?: SpriteFrame) {
     const item = this.sprites.get('actor' + id)
     if (!item?.base) return
     const { sprite, plate, base } = item
@@ -159,7 +169,7 @@ export class Plates extends Container {
     }
   }
 
-  idle(id: number, texture: Texture | undefined, lift: number) {
+  idle(id: number, texture: SpriteFrame | undefined, lift: number) {
     const item = this.sprites.get('actor' + id)
     if (!item?.base) return
     const { sprite, plate } = item
@@ -177,7 +187,7 @@ export class Plates extends Container {
       if (item.plate.key === exact || item.plate.key.startsWith(maskPrefix)) item.sprite.visible = !hidden
   }
 
-  travel(offsets: Map<number, Motion>, scene: BattlefieldScene, field?: LightField, bounds?: ReadonlyMap<number, ActorBox>) {
+  travel(offsets: Map<number, Motion>, scene: BattlefieldScene, bounds?: ReadonlyMap<number, ActorBox>) {
     this.movingCuts.clear()
     for (const [id, { attachment }] of scene.appearances) {
       if (!attachment || attachment.pose === 'reach') continue
@@ -235,17 +245,6 @@ export class Plates extends Container {
         const opacity = base*(1-.44*strength)
         if (opacity >= target) continue
         target = opacity
-        const opening = field?.receivers.get(sprite)?.shader.resources.mixControl.uniforms.uOpening
-        if (opening) {
-          const ink = bounds?.get(id)?.ink
-          const center = ink ? ink.x + ink.width / 2 + m.x : other.x
-          const middle = ink ? ink.y + ink.height / 2 + m.y + m.depth : other.y - .42
-          const across = (center - sprite.x) / Math.cos(p.skew ?? 0)
-          opening[0] = sprite.anchor.x + across / (p.flip ? -p.w : p.w)
-          opening[1] = sprite.anchor.y + (middle - sprite.y - across * Math.sin(p.skew ?? 0)) / sprite.height
-          opening[2] = p.w / (.31 + (ink?.width ?? .54)*.5)
-          opening[3] = sprite.height / (.26 + (ink?.height ?? .86)*.5)
-        }
       }
       if (target===base && !this.fading.has(sprite)) continue
       const difference=target-sprite.alpha
@@ -259,12 +258,7 @@ export class Plates extends Container {
     }
     return changing
   }
-  constructor() {
-    super({ sortableChildren: true })
-  }
-
-  async reconcile(plates: Plate[], textures: Textures, field?: LightField) {
-    this.field = field
+  async reconcile(plates: Plate[], textures: Textures) {
     const keep = new Set<string>()
     const loading: Promise<void>[] = []
     for (const p of plates) {
@@ -273,19 +267,15 @@ export class Plates extends Container {
       // Only skip completed bindings. A newer revision must still await
       // any in-flight image, even if the original request is superseded.
       if (current && current.bound && samePlate(current.plate, p) && textures.retain(p.art)) continue
-      const sprite = current?.sprite ?? this.addChild(new Sprite(Texture.EMPTY))
-      const item = { art: p.art, sprite, plate: p, bound: false, base: undefined as Texture | undefined,
+      const sprite = current?.sprite ?? new ProjectedSprite()
+      const item = { art: p.art, sprite, plate: p, bound: false, base: undefined as SpriteFrame | undefined,
         mask: current?.plate.silhouette === p.silhouette ? current?.mask : undefined }
       this.sprites.set(p.key, item)
       if (p.silhouette && !item.mask) loading.push(pixels(p.silhouette).then(image => { item.mask = image }))
-      const update = (texture: Texture) => {
+      const update = (texture: SpriteFrame) => {
         if (this.destroyed || this.sprites.get(p.key) !== item) return
         item.bound = true
         item.base = texture
-        if (p.receiver !== undefined && p.silhouette && current?.bound && current.plate.silhouette === p.silhouette &&
-          p.x === current.plate.x && p.y === current.plate.y && p.z === current.plate.z && p.flip === current.plate.flip &&
-          p.w === current.plate.w && p.h === current.plate.h && p.skew === current.plate.skew && p.angle === current.plate.angle)
-          field?.blendReceiver(p.receiver, sprite, current.art, texture, p.tint ?? 0xffffff, textures)
         sprite.texture = texture
         sprite.anchor.set(p.ax ?? 0, p.ay ?? 1)
         sprite.position.set(p.x + (p.flip ? p.w * (1 - 2 * (p.ax ?? 0)) : 0), p.y)
@@ -294,14 +284,14 @@ export class Plates extends Container {
           ((p.flip ? -1 : 1) * p.w) / texture.width,
           p.h === undefined ? p.w / texture.width : p.h / texture.height,
         )
-        sprite.skew.y = p.skew ?? 0
-        sprite.angle = p.angle ?? 0
+        sprite.skew = p.skew ?? 0
+        sprite.rotation = (p.angle ?? 0) * Math.PI / 180
         sprite.alpha = p.alpha ?? 1
         sprite.tint = p.tint ?? 0xffffff
         this.waterlines.crop(sprite, p, p.cut ?? 0, texture)
       }
       const entry = textures.image(p.art, p.source, p.smooth)
-      if (current?.art === p.art && sprite.texture !== Texture.EMPTY && sprite.texture === entry.texture)
+      if (current?.art === p.art && sprite.texture !== SpriteFrame.white && sprite.texture === entry.texture)
         update(sprite.texture)
       else loading.push(entry.ready.then(update))
     }

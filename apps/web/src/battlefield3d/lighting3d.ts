@@ -530,6 +530,15 @@ export class Lighting3D {
     this.activeCount = active.length
   }
 
+  // Read actual positions after the frame update for browser diagnostics.
+  carriedOffsets() {
+    const positions = new Map<number, number>()
+    for (const { carrier, light, baseX } of this.pool) {
+      if (light.visible && carrier !== undefined) positions.set(carrier, light.position.x - baseX)
+    }
+    return positions
+  }
+
   update(time: number, dt: number, offsets: ReadonlyMap<number, { x: number; y: number }>, pitch: number, motion: boolean, lightning: number, wind = 0) {
     const weight = motion && this.changeLeft > 0 ? Math.min(1, dt / this.changeLeft) : 1
     this.changeLeft = motion ? Math.max(0, this.changeLeft - dt) : 0

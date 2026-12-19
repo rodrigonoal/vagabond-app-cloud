@@ -1,7 +1,8 @@
 import { projectedArea } from './area'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import type { Textures } from './textures'
-import { Graphics, Sprite } from 'pixi.js'
+import { GuideMesh } from '../battlefield3d/guides'
+import { ProjectedSprite } from './sprites'
 import { gmAreaCoverage, type GmArea } from '@vagabond/domain/gm-area-geometry'
 import { gmCellCenter, gmFootprintCells, hexRadius, type GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmOverlay } from '@vagabond/domain/gm-table'
@@ -72,7 +73,7 @@ const tones: Record<string, number> = {
   antimagic: 0x9996db,
 }
 
-export function hexCell(graphics: Graphics, point: GmPoint, pitch: number) {
+export function hexCell(graphics: GuideMesh, point: GmPoint, pitch: number) {
   const center = gmCellCenter(point, true)
   const left = center.x - .5, right = center.x + .5, row = center.y * pitch
   const radius = hexRadius * pitch
@@ -83,7 +84,7 @@ export function hexCell(graphics: Graphics, point: GmPoint, pitch: number) {
 // This layer consumes the same cells and previews as the inspector. It never
 // determines reach, eligibility, route validity or the outcome of an attack.
 export class Tactical {
-  preview = new Graphics()
+  preview = new GuideMesh()
   private lastAim?: Aim
   private aimCell = 0
   private aimGround?: Ground
@@ -95,9 +96,9 @@ export class Tactical {
     this.preview.clear()
     if (next) this.drawArea(this.preview,next.area,ground,cell,next.liftAt)
   }
-  ghost = new Sprite()
-  floor = new Graphics()
-  over = new Graphics()
+  ghost = new ProjectedSprite()
+  floor = new GuideMesh()
+  over = new GuideMesh()
   private key = ''
   private hover = ''
   private plan?: Guides
@@ -107,10 +108,6 @@ export class Tactical {
   constructor() {
     this.ghost.anchor.set(0.5, 1)
     this.ghost.alpha = 0.68
-    this.ghost.zIndex = 999
-    this.floor.zIndex = 3
-    this.over.zIndex = 1000
-    this.preview.zIndex = 1000
   }
 
   placement({ prop, placing }: Guides, ground: Ground, textures: Textures, invalidate: () => void) {
@@ -125,9 +122,9 @@ export class Tactical {
     const entry = textures.image(prop)
     void entry.ready
       .then((texture) => {
-        if (!g.destroyed && !texture.destroyed && this.active === prop) {
+        if (!g.destroyed && !texture.disposed && this.active === prop) {
           g.texture = texture
-          g.scale.set(gmScenery[prop].width / texture.width)
+          g.scale.setScalar(gmScenery[prop].width / texture.width)
           g.visible = true
           invalidate()
         }
@@ -157,7 +154,7 @@ export class Tactical {
     const floor = this.floor.clear(),
       over = this.over.clear()
     const { pitch, shift } = ground
-    const box = (g: Graphics, p: Box) => hex ? hexCell(g, p, pitch) : g.rect(p.x, (p.y - shift(p)) * pitch, p.width ?? 1, (p.height ?? 1) * pitch)
+    const box = (g: GuideMesh, p: Box) => hex ? hexCell(g, p, pitch) : g.rect(p.x, (p.y - shift(p)) * pitch, p.width ?? 1, (p.height ?? 1) * pitch)
     if (plan.coverage) {
       const { columns, conditions } = plan.coverage
       for (const [condition, color] of [
@@ -278,7 +275,7 @@ export class Tactical {
       }
     }
   }
-  private drawArea(over:Graphics,area:Area,ground:Ground,cell:number,liftAt=area.origin) {
+  private drawArea(over:GuideMesh,area:Area,ground:Ground,cell:number,liftAt=area.origin) {
     const shape = projectedArea(area,ground,liftAt)
     if (!shape) return
     const color = area.color ? hues[area.color] : 0x56b5ce, opacity = area.opacity ?? 1
