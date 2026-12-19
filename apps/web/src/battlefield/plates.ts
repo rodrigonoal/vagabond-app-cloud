@@ -1,12 +1,16 @@
 import { Waterlines } from './immersion'
+import { pixels } from '../sheet/GmCutaway'
+import { coversActor } from './occlusion'
 import type { Motion } from './motion'
-import type { BattlefieldScene } from './scene'
+import type { LightField } from './light-field'
+import type { ActorBox, BattlefieldScene } from './scene'
 import { Sprite, Texture, Container } from 'pixi.js'
 import type { Textures } from './textures'
 
 export type Plate = {
   key: string
   receiver?: number
+  silhouette?: string
   art: string
   x: number
   y: number
@@ -56,7 +60,7 @@ function samePlate(a: Plate, b: Plate) {
 }
 
 export class Plates extends Container {
-  private sprites = new Map<string, { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture }>()
+  private sprites = new Map<string, { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture; mask?: ImageData }>()
   waterlines = new Waterlines()
   private fading = new Set<Sprite>()
   private lastFade = 0
@@ -110,7 +114,7 @@ export class Plates extends Container {
       if (key === 'actor' + id || key.startsWith('actor' + id + '/' + hand)) item.sprite.visible = !hidden
   }
 
-  travel(offsets: Map<number, Motion>, scene: BattlefieldScene) {
+  travel(offsets: Map<number, Motion>, scene: BattlefieldScene, field: LightField, bounds?: ReadonlyMap<number, ActorBox>) {
     this.movingCuts.clear()
     for (const [id, { attachment }] of scene.appearances) {
       if (!attachment || attachment.pose === 'reach') continue
@@ -147,7 +151,7 @@ export class Plates extends Container {
     const elapsed = Math.min(48,Math.max(0,now-this.lastFade))
     this.lastFade=now
     let changing=false
-    for (const { sprite, plate: p } of this.sprites.values()) {
+    for (const { sprite, plate: p, mask } of this.sprites.values()) {
       if (!p.key.startsWith('prop') || p.z < 2) continue
       const base = p.alpha ?? 1
       const margin = this.fading.has(sprite) ? .29 : .21
@@ -160,12 +164,32 @@ export class Plates extends Container {
         const dx = Math.abs(other.x - (sprite.x + (.5-sprite.anchor.x)*sprite.width*Math.sign(sprite.scale.x)))
         const dy = sprite.y+(1-sprite.anchor.y)*sprite.height-other.y
         if (dy < -.08 || dy > sprite.height+.18 || dx > p.w/2+margin) continue
+        if (mask) {
+          const ink = bounds?.get(id)?.ink
+          const center = ink ? ink.x + ink.width / 2 + m.x : other.x
+          const feet = ink ? ink.y + ink.height + m.y + m.depth : other.y
+          const padding = this.fading.has(sprite) ? .08 : 0
+          if (!coversActor(p, mask, sprite.height, center, feet, (ink?.width ?? .54) + padding, ink?.height ?? .86)) continue
+        }
         const strength = Math.min(
           1,
           Math.max(0, (p.w / 2 + margin - dx) * 3),
           Math.max(0, (sprite.height + .18 - dy) * 3),
         )
-        target = Math.min(target,base*(1-.44*strength))
+        const opacity = base*(1-.44*strength)
+        if (opacity >= target) continue
+        target = opacity
+        const opening = field.receivers.get(sprite)?.shader.resources.mixControl.uniforms.uOpening
+        if (opening) {
+          const ink = bounds?.get(id)?.ink
+          const center = ink ? ink.x + ink.width / 2 + m.x : other.x
+          const middle = ink ? ink.y + ink.height / 2 + m.y + m.depth : other.y - .42
+          const across = (center - sprite.x) / Math.cos(p.skew ?? 0)
+          opening[0] = sprite.anchor.x + across / (p.flip ? -p.w : p.w)
+          opening[1] = sprite.anchor.y + (middle - sprite.y - across * Math.sin(p.skew ?? 0)) / sprite.height
+          opening[2] = p.w / (.31 + (ink?.width ?? .54)*.5)
+          opening[3] = sprite.height / (.26 + (ink?.height ?? .86)*.5)
+        }
       }
       if (target===base && !this.fading.has(sprite)) continue
       const difference=target-sprite.alpha
@@ -183,7 +207,7 @@ export class Plates extends Container {
     super({ sortableChildren: true })
   }
 
-  async reconcile(plates: Plate[], textures: Textures) {
+  async reconcile(plates: Plate[], textures: Textures, field: LightField) {
     const keep = new Set<string>()
     const loading: Promise<void>[] = []
     for (const p of plates) {
@@ -193,12 +217,18 @@ export class Plates extends Container {
       // any in-flight image, even if the original request is superseded.
       if (current && current.bound && samePlate(current.plate, p) && textures.retain(p.art)) continue
       const sprite = current?.sprite ?? this.addChild(new Sprite(Texture.EMPTY))
-      const item = { art: p.art, sprite, plate: p, bound: false, base: undefined as Texture | undefined }
+      const item = { art: p.art, sprite, plate: p, bound: false, base: undefined as Texture | undefined,
+        mask: current?.plate.silhouette === p.silhouette ? current?.mask : undefined }
       this.sprites.set(p.key, item)
+      if (p.silhouette && !item.mask) loading.push(pixels(p.silhouette).then(image => { item.mask = image }))
       const update = (texture: Texture) => {
         if (this.destroyed || this.sprites.get(p.key) !== item) return
         item.bound = true
         item.base = texture
+        if (p.receiver !== undefined && p.silhouette && current?.bound && current.plate.silhouette === p.silhouette &&
+          p.x === current.plate.x && p.y === current.plate.y && p.z === current.plate.z && p.flip === current.plate.flip &&
+          p.w === current.plate.w && p.h === current.plate.h && p.skew === current.plate.skew && p.angle === current.plate.angle)
+          field.blendReceiver(p.receiver, sprite, current.art, texture, p.tint ?? 0xffffff, textures)
         sprite.texture = texture
         sprite.anchor.set(p.ax ?? 0, p.ay ?? 1)
         sprite.position.set(p.x + (p.flip ? p.w * (1 - 2 * (p.ax ?? 0)) : 0), p.y)

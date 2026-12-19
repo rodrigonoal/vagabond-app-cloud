@@ -8,6 +8,7 @@ import { masks, maskPixels } from '../sheet/gm-emission'
 import { pixels } from '../sheet/GmCutaway'
 import { sceneDepth } from '../sheet/gm-environment'
 import { paint, type Plate } from './plates'
+import { coversActor } from './occlusion'
 import type { BattlefieldScene } from './scene'
 
 export function grade(shade?: string) {
@@ -250,6 +251,7 @@ export function contact() {
 function aperture(p: Plate, focus: BattlefieldScene['placement']['focus'], pitch: number, h: number, canopy: boolean) {
   const { w, x, y, flip } = p,
     art = p.art.replace('furniture/', '')
+  p.silhouette = art
   const holes = focus
     .map((a) => [a.x + 0.5 - x, y - (a.y + 0.91) * pitch])
     .filter(([dx, dy]) => Math.abs(dx) < w / 2 + 0.24 && dy > 0 && dy <= h + 0.12)
@@ -264,8 +266,9 @@ function aperture(p: Plate, focus: BattlefieldScene['placement']['focus'], pitch
       ctx.globalCompositeOperation = 'destination-in'
       ctx.scale(img.width / w, img.height / h)
       for (const [dx, dy] of holes) {
-        const cx = w / 2 + (flip ? -dx : dx),
-          cy = h - dy - 0.33
+        if (!coversActor(p, img, h, x + dx, y - dy, .54, .86)) continue
+        const cx = (flip ? 1 - (p.ax ?? 0) : (p.ax ?? 0)) * w + (flip ? -dx : dx),
+          cy = (p.ay ?? 1) * h - dy - 0.33
         const fade = ctx.createRadialGradient(cx, cy, 0, cx, cy, 0.78)
         fade.addColorStop(0.32, '#0003')
         fade.addColorStop(0.67, '#0009')

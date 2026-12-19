@@ -35,7 +35,15 @@ Four-second live Play profiles on 3083933f showed 66.7 ms frame p95 and 12 GM lo
 
 Intermediate shipping live Storm, before the split-cast fix: 15 x 60 s measured after 10 s warmups, 60 public actors plus one private, 16 lights, 3,659 real moves, 11,055 synthetic events per view, 15 manual public dispatches. Frame p95 33.3 ms, worst p99 50 ms. **Not accepted**: peaks to 133.4 ms, 299 editor long tasks (17 at least 100 ms), 72 viewer long tasks. Post-GC: two documents, 4,222-4,231 nodes, 1,002-1,006 listeners. Heap bytes 73,742,888 / 82,917,160 / 85,172,904 in cycles 1 / 2 / 15. Recheck after further changes. This is not 11,055 production form submissions or a focus-spell lifecycle test.
 
-Open: full spell and delivery interactions, persistent focus lifecycle, moving receivers, weather details, two scored calibration rounds and family reviews, monochrome/phone comparisons, motion clips, full interactive performance matrix, first-move stalls, recovery and independent final optimization. Rebuild standard output after changes. Keep traces and captures external.
+## Focus and moving light
+
+Checkpoint 934b2d2a contains the scene, pose retirement and visibility changes. At 1d737f55, League projects current focus and Ward from battle state separately from saves. The 390 px offline Life test restores an active cast silently, receives one confirmed revival on map token 5, then restores the finished round silently. Dropped or interrupted focus yields no revival. The first static Life sample lost its center at phone scale. The thicker two-beat trace uses its gold peak at rest. Compare `life-focus.png` and `life-settled.png`. This checks League, not GM field focus.
+
+The snowy cart test initially passed the click while no receiver blend ran. The child layout effect reconciled before the parent registered movement. Sampling trips after layout fixed it. The test now pauses the actual public animation and reads the receiver shader at 25% and 75%, checks disposal at the destination, then clicks the GM actor. Compare `cart-before.png`, `cart-approach.png`, `cart-step.png`, `cart-after.png`. Rejected an all-over opacity drop at 75%: the new opening follows the actor and preserves the wheel. The bounded alpha probe samples authored pixels, not a full pixel intersection. Upright receivers interpolate the two endpoint textures; they do not compute intermediate occlusion along a bent route.
+
+Short live Play after receiver interpolation: editor p95 33.4 ms, p99 83.2 ms, 16 moves. With recent player compositions reused: 33.4 / 66.7 ms, 18 moves; command-to-public-DOM p95 176.52 to 180.31 ms. No sustained performance claim. Inactive player canvases and masks are limited to 24 compositions and 3 MiB of pixel data per board. Re-run after the final cache cap correction.
+
+Open: full spell and delivery interactions, remaining focus lifecycle, multi-step moving receivers, weather details, two scored calibration rounds and family reviews, monochrome/phone comparisons, motion clips, full interactive performance matrix, first-move stalls, recovery and independent final optimization. Rebuild standard output after changes. Keep traces and captures external.
 
 ## Reproduce from develop with Node 24
 
@@ -55,3 +63,14 @@ node scripts/battlefield/highlights.mjs /tmp/vag-review /tmp/vag-storm.png /tmp/
 ```
 
 Lab needs the development server on 4390; benchmark needs standard production preview on 5240. Omit RUNS, CYCLES and SECONDS_PER_RUN for three 60s measurements.
+
+## Viewer controls and recovery
+
+Local quality, motion, contrast and flash choices use tab storage keyed by route. Reloading the player retained Low with GM on Auto. All nine Sugarfall cues arrived exactly once in each window, in order, without a gameplay save change. The 530 ms Low comparison showed faint debris, tremor, wings and embers; the revision strengthened their silhouettes and placed smoke at visible light sources rather than the ground reflection. Embers also handle scenes with no hearths.
+
+Installed League: 136 distinct passing IDs across six reports (50 + 22 + 22 + 21 + 19 + 2), not an uninterrupted run. The first 50 predate the viewer preference changes. Two initial recovery failures scoped the page-level toast to main. Both 390 and 1440 passed with the shared worker/controller helper, scope check and actual offline reload. Integration passed 81 tests. The review page decoded all 100 images in 20 scenes at both widths; these include earlier calibration and Storm captures, not a new performance acceptance run.
+
+```sh
+VAGABOND_TEST_OFFLINE_LEAGUE=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/ruinous-league-party.spec.ts --workers=1
+node scripts/battlefield/highlights.mjs /tmp/vag-review /tmp/vag-storm.png /tmp/vag-storm-smoke.json /tmp/vag-highlights-updated /tmp/vag-cache-retain /tmp/vag-life-peak /tmp/vag-cues-anchors
+```

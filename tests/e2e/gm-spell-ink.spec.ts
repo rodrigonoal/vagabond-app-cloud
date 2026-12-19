@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { fixture, locationFixture } from '../../scripts/battlefield/fixture'
 import { gmStorageKey, readGmBackup } from '@vagabond/domain/gm-table'
+import { sceneCues } from '@vagabond/domain/gm-atmosphere'
 import { gmPresentationSettingsKey, projectGmScene } from '@vagabond/domain/gm-presentation'
 import { projectImpact, spellVisuals, type CombatEffect, type SpellVisual } from '@vagabond/domain/gm-combat-effect'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
@@ -73,6 +74,7 @@ test('committed GM spell receipts render through the public channel',async ({pag
 })
 
 test('snowy lighthouse publishes one bell and keeps player preferences independent',async ({page,context},info)=>{
+  test.setTimeout(120_000)
   const sample=locationFixture('snowyLight')
   await page.addInitScript(([key,data])=>localStorage.setItem(key,data),[gmStorageKey,sample.stored])
   await page.goto('/mesa-local/gm')
@@ -80,13 +82,22 @@ test('snowy lighthouse publishes one bell and keeps player preferences independe
   if (await diorama.getAttribute('aria-pressed')!=='true') await diorama.click()
   const [player]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
   await expect(player.locator(canvas)).toBeVisible()
-  await player.evaluate(()=>{
-    window.addEventListener('battlefield-atmosphere',event=>{
-      if ((event as CustomEvent).detail.cue==='bell') document.body.dataset.bells=String(Number(document.body.dataset.bells ?? 0)+1)
-    })
-  })
   await player.getByRole('button',{name:'Efeitos locais'}).click()
   await player.getByRole('combobox',{name:'Qualidade'}).selectOption('low')
+  await player.keyboard.press('Escape')
+  await player.reload()
+  await expect(player.locator(canvas)).toBeVisible()
+  const views = [page, player]
+  const signals = await Promise.all(views.map(view => view.evaluateHandle(()=>{
+    const received: string[] = []
+    window.addEventListener('battlefield-atmosphere',event=>{
+      const cue = (event as CustomEvent).detail.cue
+      if (cue) received.push(cue)
+    })
+    return received
+  })))
+  await player.getByRole('button',{name:'Efeitos locais'}).click()
+  await expect(player.getByRole('combobox',{name:'Qualidade'})).toHaveValue('low')
   await player.keyboard.press('Escape')
   const open=page.getByRole('button',{name:'Atmosfera',exact:true})
   await open.click()
@@ -98,13 +109,17 @@ test('snowy lighthouse publishes one bell and keeps player preferences independe
   const saved=await page.evaluate(key=>localStorage.getItem(key),gmStorageKey)
   await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
   await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
-  await dialog.getByRole('button',{name:'Acionar'}).click()
-  await expect(player.locator('body')).toHaveAttribute('data-bells','1')
-  await page.keyboard.press('Escape')
-  await context.clock.runFor(530)
-  await Promise.all([page,player].map((view,index)=>view.screenshot({path:info.outputPath(`bell-${index}.png`)})))
-  await context.clock.runFor(1000)
-  await expect(player.locator('body')).toHaveAttribute('data-bells','1')
+  for (const [index, cue] of sceneCues.entries()) {
+    if (index) await open.click()
+    await dialog.getByRole('combobox',{name:'Sinal'}).selectOption(cue)
+    await dialog.getByRole('button',{name:'Acionar'}).click()
+    for (const signal of signals) await expect.poll(() => signal.evaluate(events => events.slice())).toEqual(sceneCues.slice(0,index+1))
+    await page.keyboard.press('Escape')
+    await context.clock.runFor(530)
+    await Promise.all(views.map((view,number) => view.screenshot({path:info.outputPath(`${cue}-${number}.png`)})))
+    await context.clock.runFor(720)
+  }
+  for (const signal of signals) expect(await signal.evaluate(events => events.slice())).toEqual(sceneCues)
   expect(await page.evaluate(key=>localStorage.getItem(key),gmStorageKey)).toBe(saved)
   await page.keyboard.press('Control+z')
   await context.clock.runFor(100)

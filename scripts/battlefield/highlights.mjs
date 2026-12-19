@@ -1,28 +1,37 @@
 import { copyFileSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-const [captures, storm, report, destination] = process.argv.slice(2)
+const [captures, storm, report, destination, ...additional] = process.argv.slice(2)
 if (!destination) throw Error('Expected Playwright output, Storm image, Storm JSON, output directory')
 const output = resolve(destination)
 mkdirSync(output, { recursive: true })
+const images = new Map()
+for (const directory of [captures, ...additional]) {
+  for (const path of globSync('*/*.png', { cwd: directory })) images.set(path.split('/').at(-1).slice(0,-4), join(directory,path))
+}
 function capture(name) {
-  const files = globSync(`*/${name}.png`, { cwd: captures })
-  if (files.length !== 1) throw Error(`Expected one ${name} capture, found ${files.length}`)
-  copyFileSync(join(captures, files[0]), join(output, `${name}.png`))
+  if (!images.has(name)) throw Error(`Missing ${name} capture`)
+  copyFileSync(images.get(name), join(output, `${name}.png`))
   return `${name}.png`
 }
 const [run] = JSON.parse(readFileSync(report, 'utf8'))
 if (run.replay !== 'storm' || run.actors !== 60 || !run.pointerMs.n) throw Error('Expected measured Storm input')
 copyFileSync(storm, join(output, 'storm.png'))
 const phases = [65, 115, 195, 360, 530, 1050]
+const route = images.has('cart-approach') ? ['before','approach','step','after'] : ['before','step','after']
+const cues = ['bell','tremor','debris','surge','extinguish','portal','butterflies','embers','shockwave']
 const shots = [
-  { title: 'Torch & cart', note: 'Player view / before, crossing, after', frames: ['before','step','after'].map(time => [capture(`cart-${time}`)]) },
-  { title: 'Sugarfall bell', note: 'GM / Player on Low', frames: [[capture('bell-0'),capture('bell-1')]] },
+  { title: 'Torch & cart', note: route.length === 4 ? 'Player / before, 25%, 75%, after' : 'Player view / before, crossing, after', frames: route.map(time => [capture(`cart-${time}`)]) },
+  ...cues.filter(cue => cue === 'bell' || images.has(`${cue}-0`)).map(cue => ({
+    title: `Sugarfall / ${cue}`, note: 'GM / Player on Low / 530 ms', frames: [[capture(`${cue}-0`),capture(`${cue}-1`)]],
+  })),
   ...['burn','zap','raise','ward','portal','frostburn'].map(spell => ({
     title: spell[0].toUpperCase()+spell.slice(1), note: 'Fixed-clock replay / GM and player',
     frames: phases.map(time => [0,1].map(view => capture(`${spell}-${view}-${time}`))),
   })),
   { title: 'Missile', note: 'Committed receipt / three bolts', frames: [[capture('three-bolts')]] },
+  ...(images.has('split-contact') ? [{ title: 'Split Missile', note: 'GM form / player view / 192 ms and 336 ms', frames: [[capture('split-missile')],[capture('split-contact')]] }] : []),
+  ...(images.has('life-focus') ? [{ title: 'League / Life', note: '390 px / active focus and restored revival', frames: [[capture('life-focus')],[capture('life-settled')]] }] : []),
   { title: 'Storm', note: `Public replay / ${run.actors} actors / ${run.lights} lights / ${run.seconds}s run / pointer to submission p95 ${run.pointerMs.p95} ms`, frames: [['storm.png']] },
 ]
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -40,7 +49,7 @@ function paint(){
   document.querySelector('output').textContent=shot.frames.length===6?phases[index]+' ms':(index+1)+' / '+shot.frames.length
   document.querySelector('main').replaceChildren(...shot.frames[index].map((source,view)=>{
     const link=document.createElement('a'),image=new Image()
-    image.alt=shot.title+' / '+(shot.frames[index].length===2 && !view?'GM':'Player')
+    image.alt=shot.title+' / '+(shot.frames[index].length===2 && !view?'GM':'Player')+' / '+(index+1)
     link.href=image.src=source;link.append(image);return link
   }))
 }

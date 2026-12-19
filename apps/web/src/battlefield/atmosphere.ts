@@ -61,6 +61,7 @@ export function winterSites(scene:BattlefieldScene, covered:Set<number>) {
   const roofs:{x:number;y:number;width:number}[]=[]
   const windows:{x:number;y:number}[]=[]
   const hearths:{x:number;y:number}[]=[]
+  const flames:{x:number;y:number}[]=[]
   const minerals:{x:number;y:number}[]=[]
   const foliage:{x:number;y:number}[]=[]
   let lens:{x:number;y:number}|undefined
@@ -79,7 +80,10 @@ export function winterSites(scene:BattlefieldScene, covered:Set<number>) {
     if (!emission?.panes.some(mode=>mode==='warm'||mode==='magic')) continue
     if (name==='fire' || name==='fireplace') hearths.push({x,y:y-art.height*(name==='fireplace'?.31:.57)})
     if (beacon(name)) lens={x,y:y-(pitch===1?height:art.height)*(name==='lighthouse'?.535:.58)}
-    if (facades[name] || name==='streetlamp' || beacon(name)) windows.push({x,y})
+    if (facades[name] || name==='streetlamp' || beacon(name)) {
+      windows.push({x,y})
+      flames.push({x,y:y-(pitch===1?height:art.height)*(name==='streetlamp' ? .77 : .54)})
+    }
   }
   const water:{x:number;y:number}[]=[]
   const slush:{x:number;y:number}[]=[]
@@ -94,7 +98,8 @@ export function winterSites(scene:BattlefieldScene, covered:Set<number>) {
     if (!lens || y+pitch*.5<=lens.y || placement.masonry.occupied.has(`${column},${row}`)) continue
     receivers.push({x,y})
   }
-  return {lens,receivers,water,slush,roofs,hearths,windows,minerals,foliage}
+  flames.push(...hearths)
+  return {lens,receivers,water,slush,roofs,hearths,windows,flames,minerals,foliage}
 }
 
 export class AtmosphereLayer extends Container {
@@ -385,10 +390,15 @@ export class AtmosphereLayer extends Container {
           this.stamp('ripple',centerX,centerY,size*2,size*pitch,kind==='bell'?0xffedac:0xc3f2ff,fade)
           if (phase>.15) this.stamp('ripple',centerX,centerY,(size-.5)*2,(size-.5)*pitch,0xfff5d3,fade*.7,Math.PI*.03)
         } else if (kind==='extinguish' && sites) {
-          for (const source of [...sites.hearths,...sites.windows]) {
-            const x=source.x+phase*windSpeed*.34
-            this.stamp('mist',x,source.y-phase*.8,.29+phase*.5,.43+phase*.52,0x423951,fade*.85)
-            this.stamp('pixel',source.x,source.y,.09*fade,.05,0xfd7946,fade*fade)
+          for (const source of sites.flames) {
+            const base=source.y
+            for (let step=0;step<5;step++) {
+              const lift=phase*(.36+step*.44)
+              const x=source.x+lift*windSpeed*.32+Math.sin(lift*7)*.095
+              this.stamp('mist',x,base-lift,.28+lift*.36,.37+lift*.41,0x241e35,fade)
+              this.stamp('pixel',x-.05,base-lift,.052,.18,0xe0dafa,fade*.85,Math.cos(lift*7)*.54)
+            }
+            this.stamp('pixel',source.x,base,.12*fade,.06,0xfd7946,fade*fade)
           }
         } else if (kind==='portal') {
           const opening=Math.sin(phase*Math.PI)
@@ -405,23 +415,29 @@ export class AtmosphereLayer extends Container {
           const top=centerY+dy*radius*pitch
           if (kind==='tremor') {
             const reach=radius*(.63+seed.depth)
-            this.stamp('pixel',centerX+dx*reach,centerY+dy*reach*pitch,.28,.048,0x483955,fade,seed.phase+.41)
-            this.stamp('pixel',centerX+dx*reach,centerY+dy*reach*pitch-.04,.17,.026,0xf2d9aa,fade,seed.phase+.41)
+            this.stamp('pixel',centerX+dx*reach,centerY+dy*reach*pitch,.43,.081,0x281d36,1-phase*phase,seed.phase+.41)
+            this.stamp('pixel',centerX+dx*reach,centerY+dy*reach*pitch-.05,.31,.044,0xffdc99,1-phase*phase,seed.phase+.41)
           } else if (kind==='debris') {
             const fall=Math.min(1,phase*(1.25+seed.depth))
             const floor=(.2+seed.down*.65)*height
-            const chip=.06+.14*seed.depth
-            this.stamp('pixel',seed.across*columns,floor-3*(1-fall*fall),chip,chip*.65,0x92705a,fade,seed.phase+phase*5)
+            const chip=.09+.17*seed.depth
+            const y=floor-3*(1-fall*fall)
+            this.stamp('pixel',seed.across*columns,y,chip,chip*.76,0x31213b,1-phase*phase,seed.phase+phase*5)
+            this.stamp('pixel',seed.across*columns,y-.025,chip*.72,chip*.47,0xf6c18a,1-phase*phase,seed.phase+phase*5)
             if (fall===1) this.stamp('mist',seed.across*columns,floor,.6,.18,0xd5baa2,fade)
           } else if (kind==='butterflies') {
-            const wing=.025+Math.abs(Math.cos(phase*23+seed.phase))*.079
-            for (const side of [-1,1]) this.stamp('leaf',left+wing*side*.39,top-phase*1.5,wing,.14,
-              index%2 ? 0xffcb5c : 0x7adbe2,fade,side*.72)
+            const wing=.054+Math.abs(Math.cos(phase*23+seed.phase))*.135
+            for (const side of [-1,1]) this.stamp('leaf',left+wing*side*.45,top-phase*1.5,wing,.21,
+              index%2 ? 0xffcb5c : 0x7adbe2,1-phase**3,side*.72-.78)
+            this.stamp('pixel',left,top-phase*1.5,.04,.14,0x241c3a,1-phase**3)
           } else if (kind==='surge') {
             this.stamp('pixel',centerX+dx*fade*3,centerY+dy*fade*1.6,.04,.1+phase*.34,0x86eede,Math.sin(phase*Math.PI),seed.phase+Math.PI/2)
           } else if (kind==='embers') {
-            const source=sites?.hearths[index%sites.hearths.length]
-            this.stamp('spark',(source?.x??centerX)+phase*(dx+windSpeed),(source?.y??centerY)-phase*(1+seed.down*2),.075,.14,0xffaf53,fade,phase*4)
+            const source=sites?.hearths.length ? sites.hearths[index%sites.hearths.length] : undefined
+            const x=(source?.x??centerX)+phase*(dx+windSpeed)
+            const y=(source?.y??centerY)-phase*(1+seed.down*2)
+            this.stamp('spark',x,y,.18,.3,0xffac4d,1-phase**3,phase*4)
+            this.stamp('pixel',x,y,.052,.087,0xfff5b1,1-phase**3,phase*4)
           }
         }
       }

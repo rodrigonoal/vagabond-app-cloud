@@ -270,10 +270,12 @@ export class Actors {
     this.idle.clear()
     this.art.clear()
     this.cache.clear()
+    this.recent.clear()
     for (const frame of this.active.values()) frame.texture.destroy(true)
     this.active.clear()
   }
   private cache = new Map<string, Promise<Composition>>()
+  private recent = new Map<string, Composition>()
   private generation = 0
   tips = new Map<number, { x: number; y: number; staff: boolean; element?: string }[]>()
 
@@ -296,14 +298,20 @@ export class Actors {
         const profile = sprite && 'id' in sprite ? sprite.id : undefined
         const surface = look.carry || look.airborne ? undefined : light.surfaces.get(id)
         // The per-pixel hand mask is deterministic for the appearance and facing.
-        const key = JSON.stringify([{ ...look, health: undefined }, surface && { ...surface, mask: undefined }])
+        const key = JSON.stringify([sprite, remains, east, look.facing, look.carry, look.rage, look.airborne,
+          surface && { ...surface, mask: undefined }])
         used.add(key)
         let pending = this.cache.get(key)
         if (!pending) {
-          pending = compose(look, surface)
+          const prior = this.recent.get(key)
+          pending = prior ? Promise.resolve(prior) : compose(look, surface)
           this.cache.set(key, pending)
         }
         const composition = await pending
+        if (composition.player && generation === this.generation) {
+          this.recent.delete(key)
+          this.recent.set(key, composition)
+        }
         art.set(id, composition)
         const { canvas, bounds, grounded, fit, masks } = composition
         const pose = placement.poses.get(id)
@@ -470,6 +478,17 @@ export class Actors {
     this.art = art
     this.tips = tips
     for (const key of this.cache.keys()) if (!used.has(key)) this.cache.delete(key)
+    let reserve = 3 * 1024 * 1024
+    let retained = 0
+    for (const [key, entry] of [...this.recent].reverse()) {
+      if (used.has(key)) continue
+      const bytes = entry.canvas.width * entry.canvas.height * 4 * (1 + (entry.masks?.size ?? 0))
+      if (bytes > reserve || retained >= 24) this.recent.delete(key)
+      else {
+        reserve -= bytes
+        retained++
+      }
+    }
     plates.push(...parts.flat())
     return boxes
   }

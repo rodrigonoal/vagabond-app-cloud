@@ -219,11 +219,14 @@ export class World {
       structures(scene, plates)
       furnishings(scene, plates)
     }
-    const lights = this.field.sync(lightPlates(scene, plates), this.movement.trips, this.textures)
+    const illumination = lightPlates(scene, plates)
+    const lights = Promise.resolve().then(() => {
+      if (!this.stopped && rev === this.revision) return this.field.sync(illumination, this.movement.trips, this.textures)
+    })
     void Promise.all([pending, this.actors.arrange(scene, plates), lights])
       .then(async ([, boxes]) => {
         if (!boxes || this.stopped || rev !== this.revision) return
-        await this.pieces.reconcile(plates, this.textures)
+        await this.pieces.reconcile(plates, this.textures, this.field)
         if (this.stopped || rev !== this.revision) return
         this.effects.sync(scene)
         this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
@@ -337,7 +340,7 @@ export class World {
         if (end) this.dragOffset = undefined
       }
       this.actors.begin()
-      if (this.pieces.travel(offsets, this.scene)) this.invalidate()
+      if (this.pieces.travel(offsets, this.scene, this.field, actorBounds.get(this.board))) this.invalidate()
       if (this.movement.moving) this.actors.walk(this.board, this.pieces, this.movement.trips, tempo(this.board))
       if (this.wakes.update(this.scene)) this.invalidate()
       this.field.update()
@@ -346,7 +349,9 @@ export class World {
       this.actors.end(this.pieces)
       this.tactical.update(this.scene.guides, this.scene.light.ground, cell, this.effects.paused, this.hover, this.scene.hex)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
-        Object.assign(this.canvas, { battlefieldGuides: this.scene.guides })
+        const battlefieldReceivers = new Map<number, number>()
+        for (const { id, shader } of this.field.receivers.values()) battlefieldReceivers.set(id, shader.resources.mixControl.uniforms.uWeight)
+        Object.assign(this.canvas, { battlefieldGuides: this.scene.guides, battlefieldReceivers })
       }
       if (effects) {
         this.invalidate()

@@ -58,11 +58,29 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
     await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','5'))
   }
   await viewer.screenshot({path:info.outputPath('cart-before.png')})
+  const route = await viewer.locator('.gm-grid').evaluateHandle((grid, id) => {
+    const clocks: Animation[] = []
+    grid.addEventListener('battlefield-travel', event => {
+      const trip = (event as CustomEvent).detail
+      if (trip.id !== id) return
+      trip.animation.pause()
+      trip.animation.currentTime = 0
+      clocks.push(trip.animation)
+    }, { once: true })
+    return clocks
+  }, bearer.id)
+  const weight = () => viewer.locator(stage).evaluate((canvas, id) => Reflect.get(canvas, 'battlefieldReceivers')?.get(id), cart.id)
   await page.locator(token).press('ArrowRight')
   await expect(viewer.locator(token)).toHaveAttribute('data-x','10')
   await expect(viewer.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
-  await viewer.screenshot({path:info.outputPath('cart-step.png')})
+  for (const phase of [.25, .75]) {
+    await route.evaluate(([clock], fraction) => { clock.currentTime = fraction * Number(clock.effect!.getComputedTiming().duration) }, phase)
+    await expect.poll(weight).toBeCloseTo(phase, 2)
+    await viewer.screenshot({path:info.outputPath(phase === .25 ? 'cart-approach.png' : 'cart-step.png')})
+  }
+  await route.evaluate(([clock]) => clock.play())
   await expect(viewer.locator(stage)).not.toHaveAttribute('data-moving',String(bearer.id))
+  expect(await weight()).toBeUndefined()
   await viewer.screenshot({path:info.outputPath('cart-after.png')})
   await diorama.focus()
   await expect(page.locator(token)).not.toBeFocused()

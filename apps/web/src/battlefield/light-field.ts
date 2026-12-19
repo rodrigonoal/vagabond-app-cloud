@@ -1,5 +1,5 @@
 import { marginX, marginY } from '../sheet/gm-perimeter'
-import { Mesh, MeshGeometry, Shader, Texture } from 'pixi.js'
+import { Mesh, MeshGeometry, Shader, Texture, type Sprite } from 'pixi.js'
 import { floorLightKey, LampVisibility, type Film } from '../sheet/gm-light-film'
 import { routeClocks, sampleRoute, type Trip } from './motion'
 import type { Textures } from './textures'
@@ -25,9 +25,34 @@ const fragment = `
   uniform sampler2D uStart;
   uniform sampler2D uEnd;
   uniform float uWeight;
+  uniform vec3 uFromTint;
+  uniform vec3 uToTint;
+  uniform float uOpacity;
+  uniform vec4 uOpening;
   void main(){
-    finalColor=mix(texture(uStart,vUV),texture(uEnd,vUV),uWeight);
+    float opacity=uOpacity;
+    if(uOpening.z>0.){
+      vec2 offset=(vUV-uOpening.xy)*uOpening.zw;
+      opacity=mix(uOpacity,1.,smoothstep(.18,1.,dot(offset,offset)));
+    }
+    finalColor=mix(texture(uStart,vUV)*vec4(uFromTint,1.),texture(uEnd,vUV)*vec4(uToTint,1.),uWeight)*opacity;
   }`
+
+const rgb = (tint: number) => new Float32Array([(tint >> 16 & 255)/255, (tint >> 8 & 255)/255, (tint & 255)/255])
+const blendShader = (from = 0xffffff, to = 0xffffff) => Shader.from({
+  gl: { vertex, fragment },
+  resources: {
+    uStart: Texture.EMPTY.source,
+    uEnd: Texture.EMPTY.source,
+    mixControl: {
+      uWeight: { value: 0, type: 'f32' },
+      uFromTint: { value: rgb(from), type: 'vec3<f32>' },
+      uToTint: { value: rgb(to), type: 'vec3<f32>' },
+      uOpacity: { value: 1, type: 'f32' },
+      uOpening: { value: new Float32Array(4), type: 'vec4<f32>' },
+    },
+  },
+})
 
 function filmAt(film: Film, trips: Trip[], progress: (trip: Trip) => number): Film {
   const offsets = new Map(film.offsets)
@@ -52,14 +77,8 @@ function filmAt(film: Film, trips: Trip[], progress: (trip: Trip) => number): Fi
 
 export class LightField {
   private visibility = new LampVisibility()
-  private shader = Shader.from({
-    gl: { vertex, fragment },
-    resources: {
-      uStart: Texture.EMPTY.source,
-      uEnd: Texture.EMPTY.source,
-      mixControl: { uWeight: { value: 0, type: 'f32' } },
-    },
-  })
+  private shader = blendShader()
+  readonly receivers = new Map<Sprite, { mesh: Mesh<MeshGeometry, Shader>; shader: Shader; art: string; end: Texture; id: number; start: number }>()
   private geometry = new MeshGeometry({
     positions: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
     uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
@@ -79,6 +98,34 @@ export class LightField {
     this.mesh.visible = false
   }
 
+  blendReceiver(id: number, sprite: Sprite, art: string, end: Texture, tint: number, textures: Textures) {
+    if (!this.timeline || !sprite.parent || (sprite.texture === end && sprite.tint === tint)) return
+    const start = sprite.texture
+    if (start.destroyed || !textures.retain(art)) return
+    this.releaseReceiver(sprite)
+    const shader = blendShader(sprite.tint, tint)
+    shader.resources.uStart = start.source
+    shader.resources.uEnd = end.source
+    const mesh = sprite.parent.addChild(new Mesh({ geometry: this.geometry, shader }))
+    mesh.zIndex = sprite.zIndex
+    mesh.position.copyFrom(sprite.position)
+    mesh.skew.copyFrom(sprite.skew)
+    mesh.rotation = sprite.rotation
+    mesh.pivot.copyFrom(sprite.anchor)
+    mesh.scale.set(sprite.scale.x * start.width, sprite.scale.y * start.height)
+    sprite.renderable = false
+    this.receivers.set(sprite, { mesh, shader, art, end, id, start: this.start })
+  }
+
+  private releaseReceiver(sprite: Sprite) {
+    const entry = this.receivers.get(sprite)
+    if (!entry) return
+    if (!sprite.destroyed) sprite.renderable = true
+    entry.mesh.destroy()
+    entry.shader.destroy()
+    this.receivers.delete(sprite)
+  }
+
   async sync(
     input: { film: Film; smooth: boolean; extended?: boolean } | undefined,
     travel: Trip[],
@@ -86,6 +133,8 @@ export class LightField {
   ) {
     const generation = ++this.generation
     if (!input) {
+      for (const sprite of this.receivers.keys()) this.releaseReceiver(sprite)
+      this.timeline = undefined
       this.visibility.reset()
       this.mesh.visible = false
       this.last = undefined
@@ -97,6 +146,9 @@ export class LightField {
       my = extended ? marginY : 0
     const trips = travel.filter((t) => film.lights?.some((l) => l.id === t.id))
     const clocks = routeClocks(trips)
+    for (const [sprite, receiver] of this.receivers) {
+      if (!clocks.timeline || this.timeline !== clocks.timeline || !textures.retain(receiver.art)) this.releaseReceiver(sprite)
+    }
     const count =
       trips.length && smooth
         ? Math.min(6, Math.max(trips.length > 1 ? 3 : 1, ...trips.map((t) => t.samples.length - 1)))
@@ -122,7 +174,7 @@ export class LightField {
       }),
     )
     if (this.generation !== generation || this.mesh.destroyed) return
-    this.timeline = clocks.timeline
+    this.timeline = count ? clocks.timeline : undefined
     this.start = clocks.start
     this.frames = frames
     this.last = frames.at(-1)
@@ -137,6 +189,16 @@ export class LightField {
     if (!this.frames.length) return
     const progress = this.timeline?.effect?.getComputedTiming().progress ?? 1
     const phase = this.start === 1 ? 1 : Math.max(0, (progress - this.start) / (1 - this.start))
+    for (const [sprite, entry] of this.receivers) {
+      if (phase >= 1 || sprite.destroyed || sprite.texture !== entry.end) {
+        this.releaseReceiver(sprite)
+        continue
+      }
+      const uniforms = entry.shader.resources.mixControl.uniforms
+      uniforms.uWeight = entry.start === 1 ? 1 : Math.max(0, (progress - entry.start) / (1 - entry.start))
+      uniforms.uOpacity = sprite.alpha
+      entry.mesh.visible = sprite.visible
+    }
     const f = phase * (this.frames.length - 1),
       index = Math.floor(f)
     this.shader.resources.uStart = this.frames[index].source
@@ -146,6 +208,7 @@ export class LightField {
   }
   destroy() {
     this.generation++
+    for (const sprite of this.receivers.keys()) this.releaseReceiver(sprite)
     this.visibility.reset()
     this.mesh.destroy()
     this.geometry.destroy()

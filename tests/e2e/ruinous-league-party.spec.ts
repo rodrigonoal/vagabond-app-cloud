@@ -4685,12 +4685,9 @@ for (const width of [1440, 390]) {
     await expect(league.getByRole('heading', { name: 'Liga Ruinosa', level: 1 })).toBeVisible()
     await expect(league.getByText('O grupo está vazio.')).toBeVisible()
     if (testInstalledLeague) {
-      await expect(league.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+      await disconnectInstalledLeague(page)
       expect(await page.evaluate(async () => new URL((await navigator.serviceWorker.ready).scope).pathname)).toBe('/liga-ruinosa/')
-    }
-
-    await context.setOffline(true)
+    } else await context.setOffline(true)
     await league.getByRole('button', { name: 'Copiar ficha atual' }).click()
     const party = league.getByRole('list', { name: 'Heróis do grupo' })
     await expect(party.getByRole('heading', { name: 'Lia' })).toBeVisible()
