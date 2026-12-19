@@ -165,3 +165,13 @@ STUDY_DIR=/tmp/vag-small STUDY_SPELLS=sleep,apoplex,babble,speak,animate,levitat
 SPELL_MATRIX=1 SPELL_CAPTURES=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-spell-ink.spec.ts tests/e2e/gm-pixi.spec.ts tests/e2e/gm-spell-use.spec.ts tests/e2e/gm-gestures.spec.ts --workers=1 --output=/tmp/vag-calibration-verified
 POINTER=1 REPLAY=live RUNS=3 SECONDS_PER_RUN=60 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-current-play.json node --import tsx scripts/battlefield/performance.ts
 ```
+
+## After 37aa41f8: GM controls and native boundaries
+
+Same live Play workload, three 60 s runs. React mutation traversal in `/tmp/vag-ink-first.json.1.0.cpuprofile` led to a first-move DOM probe. Reusing unchanged label and presentation fields removed 54 closed-panel input attribute writes per move. Candidate world-DZ7BRtcn (before the Aura change), `/tmp/vag-controls-play.json`: public DOM p95 median/worst 54.78/59.30 ms versus 58.24/59.44. Frame p99 16.8 ms both windows. GM/player hover-to-submission p95 median 37.2/37.2 ms, worst 37.5/37.3. First GM movement still cost a 50-71 ms task. No pointer pass; measure held interactions separately.
+
+Native tests now check actual coordinates, threats, confirmed attack 1/10/damage, public highlights, actor membership and a background pixel patch through hide/restore. Restored dashed Aura: 360-angle rendered rim coverage between 35% and 82%, solid Sphere above 90%. Radius changes, incomplete/private areas, saved Cube count and reconnect verified. Combined Playwright 39 passed. Integration 82 passed, typecheck and 566-module boundary scan clean.
+
+```sh
+VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-presentation.spec.ts tests/e2e/gm-map-tools.spec.ts tests/e2e/gm-tactical-assistance.spec.ts --workers=1 --output=/tmp/vag-native-controls-final
+```

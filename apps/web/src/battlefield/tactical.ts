@@ -178,9 +178,21 @@ export class Tactical {
       else if (shape.points) over.poly(shape.points)
       else if (shape.round) over.ellipse(shape.x, shape.y, shape.w / 2, shape.h / 2)
       else over.rect(shape.x - shape.w / 2, shape.y - shape.h / 2, shape.w, shape.h)
-      over
-        .fill({ color, alpha: opacity * 0.29 })
-        .stroke({ color: area.color ? color : 0xfff3b4, alpha: opacity, width: unit * 1.35 })
+      over.fill({ color, alpha: opacity * 0.29 })
+      if (shape.round && area.tool === 'aura') {
+        const count = Math.min(192,Math.max(12,Math.round(Math.PI*shape.w*cell/14)))
+        const step = 2*Math.PI/count
+        for (let index=0;index<count;index++) {
+          for (let part=0;part<=3;part++) {
+            const angle = (index+part*.2)*step
+            const left = shape.x+Math.cos(angle)*shape.w/2
+            const top = shape.y+Math.sin(angle)*shape.h/2
+            if (part) over.lineTo(left,top)
+            else over.moveTo(left,top)
+          }
+        }
+      }
+      over.stroke({ color: area.color ? color : 0xfff3b4, alpha: opacity, width: unit * 1.35 })
       if (area.tool === 'sphere' || area.tool === 'glyph')
         over
           .circle(area.origin.x + 0.5, (area.origin.y + 0.5 - shift(area.origin)) * pitch, 0.07)

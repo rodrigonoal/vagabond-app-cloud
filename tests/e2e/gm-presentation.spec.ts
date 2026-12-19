@@ -9,6 +9,7 @@ declare global {
 }
 
 import { enableGmAccount } from './account-navigation'
+import { areasFor, stage } from './gm-native'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -28,7 +29,8 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   const display = await opened
   await expect(display.getByRole('heading', { name: 'Mesa para jogadores' })).toBeVisible()
   const heroMarker = display.getByRole('img', { name: 'Vera · 4/8 PV', exact: true })
-  await expect(heroMarker.locator('canvas.pixel-sprite')).toBeVisible()
+  await expect(heroMarker).toHaveAttribute('data-token','1')
+  await expect(stage(display)).toHaveAttribute('data-actor-ids',/(^|,)1(,|$)/)
   await expect(heroMarker.locator('.gm-public-marker-label')).toContainText('4/8 PV')
   await expect(display.getByRole('img', { name: 'Homem de sobretudo · Em Chamas', exact: true })).toBeVisible()
   await expect(display.getByRole('img', { name: 'Marcador 5', exact: true })).toBeVisible()
@@ -45,11 +47,9 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await patrol.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Duplicar marcador' }).click()
   await expect(display.getByRole('img', { name: 'Patrulheiro da ponte · 2 · Em Chamas', exact: true })).toBeVisible()
-  const aura = display.locator('.gm-public-shape-aura')
-  await expect(aura).toHaveCSS('border-top-style', 'dashed')
-  expect(await aura.evaluate((element) =>
-    element.getBoundingClientRect().width / (element.parentElement!.getBoundingClientRect().width / 12))).toBeCloseTo(6)
-  await expect(display.locator('.gm-public-underlay')).toBeVisible()
+  await expect.poll(async()=>(await areasFor(display,'aura')).map(area=>area?.width)).toEqual([6])
+  const underlay = (view:typeof display) => view.locator('.gm-public-map[data-has-underlay=true] canvas[data-battlefield=ready]')
+  await expect(underlay(display)).toBeVisible()
   const settings = page.locator('summary[aria-label="Visibilidade da apresentação"]')
   expect((await settings.boundingBox())!.height).toBeCloseTo((await open.boundingBox())!.height)
   await settings.click()
@@ -61,15 +61,22 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
     expect(width).toBeLessThan(24)
   }
   const background = page.getByRole('checkbox', { name: 'Imagem de fundo', exact: true })
+  const surface = async () => {
+    const map=(await display.locator('.gm-public-map').boundingBox())!
+    return display.screenshot({clip:{x:Math.round(map.x+map.width*.9),y:Math.round(map.y+map.height*.9),width:16,height:16}})
+  }
+  const original=await surface()
   await background.uncheck()
-  await expect(display.locator('.gm-public-underlay')).toHaveCount(0)
+  await expect(underlay(display)).toHaveCount(0)
+  await expect.poll(async()=>(await surface()).equals(original)).toBe(false)
   await background.check()
   await settings.click()
-  await expect(display.locator('.gm-public-underlay')).toBeVisible()
+  await expect(underlay(display)).toBeVisible()
+  await expect.poll(async()=>(await surface()).equals(original)).toBe(true)
   await expect(display.getByRole('progressbar', { name: 'Portão' })).toBeVisible()
   await expect(display.getByRole('button', { name: 'Importar mesa' })).toHaveCount(0)
   await expect(display.locator('#gm')).toHaveCount(0)
-  await expect(display).toHaveURL(/\/gm-apresentacao$/)
+  await expect(display).toHaveURL(/\/gm-apresentacao\?battlefield=pixi$/)
   const channelName = 'vagabond-gm-presentation/v1/' + await display.evaluate(() => window.name.split('-').at(-1))
   await page.evaluate((name) => {
     const channel = new BroadcastChannel(name)
@@ -104,7 +111,7 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await expect(display.locator('body')).not.toContainText('Homem de sobretudo')
   await expect.poll(() => page.evaluate(() => window.receivedGmPresentation?.some((frame) =>
     frame.type === 'scene' && frame.baseRevision !== undefined && frame.scene.background === undefined))).toBe(true)
-  await expect(display.locator('.gm-public-underlay')).toBeVisible()
+  await expect(underlay(display)).toBeVisible()
   await page.getByRole('checkbox', { name: 'Nomes públicos' }).check()
   await page.getByText('Visibilidade', { exact: true }).click()
   const encounter = page.getByRole('combobox', { name: 'Encontro', exact: true })
@@ -127,9 +134,9 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await expect(restored.getByRole('img', { name: 'Vera no pátio · 4/8 PV', exact: true })).toBeVisible()
   await expectChoice(encounter, '2')
   await selectChoice(encounter, '1')
-  await expect(restored.locator('.gm-public-underlay')).toBeVisible()
+  await expect(underlay(restored)).toBeVisible()
   await restored.reload()
-  await expect(restored.locator('.gm-public-underlay')).toBeVisible()
+  await expect(underlay(restored)).toBeVisible()
   await settings.click()
   const follow = page.getByRole('checkbox', { name: 'Acompanhar a câmera do mestre' })
   await follow.check()
