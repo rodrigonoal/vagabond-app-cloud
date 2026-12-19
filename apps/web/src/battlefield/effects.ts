@@ -83,7 +83,7 @@ export class Effects {
   private swaps = new Map<number, object>()
   private board: HTMLElement
   private generation = 0
-  private residues = new Map<number,{fire?:Sprite;ward?:Sprite}>()
+  private residues = new Map<number,{fire?:Sprite;ward?:Sprite;focus?:Sprite}>()
   private pieces: Plates
   private actors: Actors
   private invalidate: () => void
@@ -252,6 +252,7 @@ export class Effects {
     for (const marks of this.residues.values()) {
       marks.fire?.destroy()
       marks.ward?.destroy()
+      marks.focus?.destroy()
     }
     this.residues.clear()
   }
@@ -263,13 +264,14 @@ export class Effects {
     this.scene = scene
     for (const [id,marks] of this.residues) {
       const look=scene.appearances.get(id)
-      if (look && !look.remains && look.health!==0 && (look.burning || look.warded)) continue
+      if (look && !look.remains && look.health!==0 && (look.burning || look.warded || look.focus)) continue
       marks.fire?.destroy()
       marks.ward?.destroy()
+      marks.focus?.destroy()
       this.residues.delete(id)
     }
     for (const [id,look] of scene.appearances) {
-      if (look.remains || look.health===0 || !look.burning && !look.warded) continue
+      if (look.remains || look.health===0 || !look.burning && !look.warded && !look.focus) continue
       const marks=this.residues.get(id) ?? {}
       const attach=(visual:SpellVisual) => {
         const mark=this.pieces.addChild(new Sprite(this.spellFrames(visual)[5]))
@@ -283,6 +285,10 @@ export class Effects {
         marks.fire.texture=texture
       }
       if (look.warded) marks.ward ??= attach('ward')
+      if (look.focus) {
+        marks.focus ??= attach(look.focus)
+        marks.focus.texture=this.spellFrames(look.focus)[look.focus === 'life' ? 3 : 5]
+      }
       this.residues.set(id,marks)
     }
     if (!prior) return
@@ -913,6 +919,16 @@ export class Effects {
       }
       place(marks.fire,false)
       place(marks.ward,true)
+      if (marks.focus) {
+        const mark = marks.focus
+        mark.visible = !!(body && body.sprite.visible && look?.focus && !(look.focus === 'ward' && look.warded))
+        if (mark.visible && body) {
+          mark.position.set(body.chest.x + (look?.east ? -1 : 1)*body.span*.48, body.chest.y - body.height*.18)
+          mark.scale.set(Math.min(.51,body.size*.44)/spellPixels)
+          mark.zIndex = body.z+.05
+          mark.alpha = .92
+        }
+      }
     }
     if (!this.jobs.length) return false
     this.used = 0

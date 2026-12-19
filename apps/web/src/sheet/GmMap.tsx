@@ -134,7 +134,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   onPreviewCell?: (point: Square, item?: GmToken) => boolean
   concealedCells?: readonly Square[]
   onInspectionMode?: (mode: GmToken['movementMode']) => void
-  encounter: GmEncounter; heroes: GmHero[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
+  encounter: GmEncounter; heroes: (GmHero & { mapMagic?: Pick<Appearance, 'focus' | 'warded'> })[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
   flankDestination?:Square; movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
   freeMode?: boolean
   spellAim?: GmArea
@@ -408,7 +408,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       if (sprite || remains) map.set(token.id, { sprite, remains, health: hero?.hp ?? enemy?.hp,
         burning:visibleState && states.includes('burning'),
         frostburn:visibleState && participant?.effects?.some(effect=>effect.frostburn),
-        warded:visibleState && participant?.effects?.some(effect=>effect.wardCaster),
+        warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
+        focus:visibleState ? hero?.mapMagic?.focus : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
         rage: !form && !!hero && !remains && barbarianRage(hero, hero.conditions) && (!previewOnly ||
           token.publication?.visible !== false && !hero.conditions.includes('invisible') &&

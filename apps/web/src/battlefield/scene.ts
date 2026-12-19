@@ -1,10 +1,12 @@
 import type { PublicToken } from '@vagabond/domain/gm-presentation'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
+import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
 
 export type Appearance = {
   burning?: boolean
   frostburn?: boolean
   warded?: boolean
+  focus?: SpellVisual
   carry?: 'front' | 'grapple'
   attachment?: PublicToken['attachment']
   rage?: boolean

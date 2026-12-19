@@ -118,6 +118,18 @@ export function recordLeagueInk(
   }
 }
 
+export function recordLeagueRevival({ encounter, lastRevival }: LeagueBattle) {
+  if (!lastRevival) return
+  const targets: number[] = []
+  for (const { target, hp } of lastRevival) {
+    const token = linkedToken(encounter, { type: 'hero', id: target })
+    if (hp > 0 && token && token.publication?.visible !== false) targets.push(token.id)
+  }
+  if (targets.length) playback.set(lastRevival, [{
+    attacker: 0, targets, visual: 'life', delivery: 'wave', damageType: 'magic', result: 'contact',
+  }])
+}
+
 export function recordLeagueDefense(board: GmEncounter, enemy: number, last: NonNullable<LeagueBattle['lastDefense']>) {
   const { receipt } = last
   if (receipt.defense !== 'guard' || receipt.target?.type !== 'hero') return

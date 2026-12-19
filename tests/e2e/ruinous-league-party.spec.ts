@@ -1260,8 +1260,18 @@ test('retoma Vida offline e ressuscita uma aliada que caiu no turno inimigo', as
   expect(revived.encounter.acted.heroIds).toEqual([1])
 })
 
-test('retoma Reviver com Concentração offline e ressuscita no próximo turno', async ({ page }) => {
+test('retoma Reviver com Concentração offline e ressuscita no próximo turno', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
+  await page.addInitScript(() => {
+    const pulses: number[][] = []
+    Object.assign(window, { revivalPulses: pulses })
+    document.addEventListener('battlefield-impact', event => {
+      const effect = (event as CustomEvent).detail
+      if (effect.visual === 'life' && effect.targets.length) pulses.push(effect.targets)
+    }, true)
+  })
+  const pulses = () => page.evaluate(() => Reflect.get(window, 'revivalPulses'))
+  const stage = page.locator('.gm-grid canvas[data-battlefield=ready]')
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
   caster.choices.spells = { ...caster.choices.spells, 'class-1': 'life' }
@@ -1290,14 +1300,23 @@ test('retoma Reviver com Concentração offline e ressuscita no próximo turno',
   await page.reload()
   const active = page.getByRole('region', { name: 'Concentração ativa' })
   await expect(active).toContainText('Lia · Reviver · Iara · Próximo turno dos heróis')
+  await expect(stage).toHaveCount(1)
+  await stage.screenshot({ path: info.outputPath('life-focus.png') })
+  expect(await pulses()).toEqual([])
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   const waiting = await saved()
   expect(waiting.heroes[1].fallen).toBe(true)
   expect(waiting.heroes[0].choices.tracking.mana).toBe(3)
   expect(waiting.encounter.acted.heroIds).toEqual([1])
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  await expect.poll(pulses).toEqual([[5]])
+  await expect(stage).not.toHaveAttribute('data-effects', 'true')
+  expect(await pulses()).toEqual([[5]])
   await page.reload()
   await expect(page.getByText('Ressurreição · Iara +2 PV')).toBeVisible()
+  await expect(stage).toHaveCount(1)
+  await stage.screenshot({ path: info.outputPath('life-settled.png') })
+  expect(await pulses()).toEqual([])
   await expect(active).toHaveCount(0)
   const revived = await saved()
   expect(revived.heroes[1].fallen).toBeUndefined()

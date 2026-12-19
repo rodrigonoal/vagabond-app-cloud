@@ -1,6 +1,7 @@
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
 import { takeLeagueInk } from './combat-ink'
+import { spellVisual } from '@vagabond/domain/gm-combat-effect'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
@@ -508,17 +509,24 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
     if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
   }
   const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
+  const activeWards = useMemo(() => leagueBattleWards(battle), [battle])
   // Rage on attack lives on the pending hero until the player confirms or cancels.
   const mapHeroes = useMemo(() => {
     const pending = battle.pending
-    if (pending?.kind !== 'weapon' || !pending.attack.request.rage) return heroes
-    const acting = pending.attack.hero
-    return leagueBattleHeroes({ ...battle, heroes: battle.heroes.map(h => h.id === acting.id ? acting : h) })
-  }, [battle, heroes])
+    const acting = pending?.kind === 'weapon' && pending.attack.request.rage ? pending.attack.hero : undefined
+    const shown = acting ? leagueBattleHeroes({ ...battle, heroes: battle.heroes.map(hero => hero.id === acting.id ? acting : hero) }) : heroes
+    if (!battle.focus && !activeWards.length) return shown
+    return shown.map(hero => {
+      const spell = battle.focus?.[hero.id]?.[0]?.spell
+      const warded = activeWards.some(ward => ward.targets.includes(hero.id))
+      if ((!spell && !warded) || leagueHeroInAntimagic(battle.encounter, hero.id)) return hero
+      return { ...hero, mapMagic: { focus: spell && spellVisual(spell), warded } }
+    })
+  }, [battle, heroes, activeWards])
   useEffect(()=>{
-    for(const outcome of [battle.lastAttack,battle.lastCast,battle.lastDefense])
+    for(const outcome of [battle.lastAttack,battle.lastCast,battle.lastDefense,battle.lastRevival])
       for(const effect of takeLeagueInk(outcome))showImpact(effect,'.gm-grid:not(.gm-public-map)')
-  },[battle.lastAttack,battle.lastCast,battle.lastDefense])
+  },[battle.lastAttack,battle.lastCast,battle.lastDefense,battle.lastRevival])
   const mustDouse = heroes.some(({ effects }) => leagueBurns(effects).length)
   let leaveLabel = mustDouse ? t('Abafar chamas e voltar ao exterior', 'Douse flames and return to the exterior')
     : t('Voltar ao exterior', 'Return to the exterior')
@@ -592,7 +600,6 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
   const mode: GmMovementMode = movement && movement.movementMode || 'walk'
   const moves = useMemo(() => leagueBattleMoves(battle, hero?.id ?? 0, mode), [battle, hero?.id, mode])
   const heroTurn = battle.phase === 'heroes' && !battle.pending
-  const activeWards = leagueBattleWards(battle)
   const carriedAction = hero && battle.encounter.acted?.heroIds.includes(hero.id) && leagueCarriedHold(battle, hero.id, 'action')
   const actionWindow = reaction !== undefined && held !== 'move'
   const reserved = hero && battle.holds?.find(({ hero: owner }) => owner === hero.id)

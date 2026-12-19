@@ -391,6 +391,11 @@ describe('conjuração direta da Liga Ruinosa', () => {
       expect(next.encounter.acted?.heroIds).toEqual([])
       expect(next.focus).toBeUndefined()
       expect(next.lastRevival).toEqual(interrupted ? undefined : [{ target: 2, hp: 2 }])
+      expect(takeLeagueInk(structuredClone(next.lastRevival))).toEqual([])
+      expect(takeLeagueInk(next.lastRevival)).toMatchObject(interrupted ? [] : [
+        { visual: 'life', targets: [encounter.tokens.find(token => token.heroId === 2)!.id], result: 'contact' },
+      ])
+      expect(takeLeagueInk(next.lastRevival)).toEqual([])
       expect(next.fallAfterTurn).toEqual(interrupted ? { 2: 0 } : undefined)
       if (interruption !== 'hit') expect(next.random).toBe(casting.random)
       const following = advanceLeagueBattle(next, { kind: 'end-turn' })!

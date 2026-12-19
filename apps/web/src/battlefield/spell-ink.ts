@@ -232,9 +232,19 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       for (const side of sides) line(lilac,side*8,14,side*8,3-19*rise,side*5,8-19*rise)
       arc(ice,0,15,spread,3)
       break
-    case 'life':
-      line(leaf,-18,0,-7,0,-4,6,0,-4-12*Math.abs(sin(angle)),4,8,7,0,18,0)
+    case 'life': {
+      const beat = Math.abs(sin(angle)) ** 2
+      const tip = -3-11*beat
+      line(leaf,-18,0,-8,0,-5,6,0,tip,5,8,8,0,18,0)
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 7
+      ctx.stroke()
+      ctx.strokeStyle = beat > .58 ? snow : leaf
+      ctx.lineWidth = 3
+      ctx.stroke()
+      if (beat > .38) gem(gold,0,tip,4)
       break
+    }
     case 'light':
       repeat(8,(index,step) => line(peak,4*cos(step),4*sin(step),spread*cos(step)*(index%2?.6:1),spread*sin(step)*(index%2?.6:1)))
       gem(snow,0,0,5)
