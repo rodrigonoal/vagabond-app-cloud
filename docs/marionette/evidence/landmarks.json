@@ -1,0 +1,413 @@
+{
+  "revision": "5fdae710a0524c15435587519201f741f2d61b56",
+  "reference": {
+    "ancestry": "human",
+    "gender": "masculine",
+    "appearance": {
+      "trimColor": "jade",
+      "skin": "sand",
+      "hair": "bare",
+      "dye": "copper",
+      "eyes": "teal",
+      "beard": "none",
+      "detail": "plain",
+      "outfit": "vest",
+      "fabric": "teal"
+    }
+  },
+  "index": "docs/sprite-studies/production/refinement/catalog/west.json.gz#heads[20].cells[3]",
+  "atlas": "apps/web/src/art/atlas/human.txt",
+  "blob": "fff6b70eff38d14b3cac068093266739e5bcd382",
+  "head": {
+    "source": "illustrated/human-heads.png",
+    "crop": [
+      1092,
+      139,
+      292,
+      306
+    ],
+    "atlasSlot": 3,
+    "atlasDimensions": [
+      46,
+      48
+    ],
+    "projection": [
+      23,
+      6,
+      46,
+      48
+    ]
+  },
+  "body": {
+    "source": "source/human.png",
+    "crop": [
+      344,
+      680,
+      261,
+      212
+    ],
+    "atlasSlot": 9,
+    "atlasDimensions": [
+      64,
+      52
+    ],
+    "projection": [
+      17,
+      47,
+      62,
+      44
+    ]
+  },
+  "canvas": [
+    96,
+    120
+  ],
+  "origin": [
+    0,
+    24
+  ],
+  "facing": "west",
+  "near": "right",
+  "far": "left",
+  "measurement": "Continuous pixel edges. X rightward Y downward. Draw origin at canvas (0,24), mirror around x=48. Ratios relative to (48,92) divided by 87, Y upward. Shoulder span 31 inferred ±3. Final 1px ink included in silhouette, absent in atlas measurements.",
+  "landmarks": {
+    "ground": {
+      "px": [
+        48,
+        92
+      ],
+      "normalized": [
+        0,
+        0
+      ],
+      "method": "observed edge"
+    },
+    "crown": {
+      "px": [
+        46.5,
+        5
+      ],
+      "normalized": [
+        -0.01724,
+        1
+      ],
+      "method": "observed edge"
+    },
+    "chin": {
+      "px": [
+        39,
+        54
+      ],
+      "normalized": [
+        -0.10345,
+        0.43678
+      ],
+      "method": "observed edge"
+    },
+    "iris": {
+      "px": [
+        41.625,
+        35.625
+      ],
+      "normalized": [
+        -0.07328,
+        0.64799
+      ],
+      "method": "observed pigment centroid"
+    },
+    "neck": {
+      "px": [
+        46,
+        51
+      ],
+      "normalized": [
+        -0.02299,
+        0.47126
+      ],
+      "method": "registration"
+    },
+    "sternum": {
+      "px": [
+        47.5,
+        59
+      ],
+      "normalized": [
+        -0.00575,
+        0.37931
+      ],
+      "method": "estimated"
+    },
+    "pelvis": {
+      "px": [
+        46.5,
+        74
+      ],
+      "normalized": [
+        -0.01724,
+        0.2069
+      ],
+      "method": "estimated"
+    },
+    "rightShoulder": {
+      "px": [
+        32,
+        57
+      ],
+      "normalized": [
+        -0.18391,
+        0.4023
+      ],
+      "method": "estimated"
+    },
+    "leftShoulder": {
+      "px": [
+        63,
+        57
+      ],
+      "normalized": [
+        0.17241,
+        0.4023
+      ],
+      "method": "estimated"
+    },
+    "rightElbow": {
+      "px": [
+        28,
+        64
+      ],
+      "normalized": [
+        -0.22989,
+        0.32184
+      ],
+      "method": "estimated"
+    },
+    "leftElbow": {
+      "px": [
+        67,
+        64
+      ],
+      "normalized": [
+        0.21839,
+        0.32184
+      ],
+      "method": "estimated"
+    },
+    "rightWrist": {
+      "px": [
+        25.5,
+        69.5
+      ],
+      "normalized": [
+        -0.25862,
+        0.25862
+      ],
+      "method": "estimated"
+    },
+    "leftWrist": {
+      "px": [
+        70,
+        69.5
+      ],
+      "normalized": [
+        0.25287,
+        0.25862
+      ],
+      "method": "estimated"
+    },
+    "rightPalm": {
+      "px": [
+        24.11,
+        73.42
+      ],
+      "normalized": [
+        -0.2746,
+        0.21356
+      ],
+      "method": "observed pigment centroid"
+    },
+    "leftPalm": {
+      "px": [
+        71.43,
+        73.45
+      ],
+      "normalized": [
+        0.26931,
+        0.21322
+      ],
+      "method": "observed pigment centroid"
+    },
+    "rightGrip": {
+      "px": [
+        24.5,
+        73.5
+      ],
+      "normalized": [
+        -0.27011,
+        0.21264
+      ],
+      "method": "estimated"
+    },
+    "leftGrip": {
+      "px": [
+        71.5,
+        73.5
+      ],
+      "normalized": [
+        0.27011,
+        0.21264
+      ],
+      "method": "estimated"
+    },
+    "rightHip": {
+      "px": [
+        39.5,
+        75
+      ],
+      "normalized": [
+        -0.0977,
+        0.1954
+      ],
+      "method": "estimated"
+    },
+    "leftHip": {
+      "px": [
+        53.5,
+        75
+      ],
+      "normalized": [
+        0.06322,
+        0.1954
+      ],
+      "method": "estimated"
+    },
+    "rightKnee": {
+      "px": [
+        32,
+        80.5
+      ],
+      "normalized": [
+        -0.18391,
+        0.13218
+      ],
+      "method": "estimated"
+    },
+    "leftKnee": {
+      "px": [
+        61,
+        80.5
+      ],
+      "normalized": [
+        0.14943,
+        0.13218
+      ],
+      "method": "estimated"
+    },
+    "rightAnkle": {
+      "px": [
+        32,
+        86.5
+      ],
+      "normalized": [
+        -0.18391,
+        0.06322
+      ],
+      "method": "estimated"
+    },
+    "leftAnkle": {
+      "px": [
+        61,
+        86.5
+      ],
+      "normalized": [
+        0.14943,
+        0.06322
+      ],
+      "method": "estimated"
+    },
+    "rightSole": {
+      "px": [
+        30,
+        92
+      ],
+      "normalized": [
+        -0.2069,
+        0
+      ],
+      "method": "observed edge"
+    },
+    "leftSole": {
+      "px": [
+        63,
+        92
+      ],
+      "normalized": [
+        0.17241,
+        0
+      ],
+      "method": "observed edge"
+    }
+  },
+  "lengths": [
+    {
+      "a": "Shoulder",
+      "b": "Elbow",
+      "projected": [
+        8.06226,
+        8.06226
+      ],
+      "candidate": 9,
+      "normalized": 0.10345
+    },
+    {
+      "a": "Elbow",
+      "b": "Wrist",
+      "projected": [
+        6.04152,
+        6.26498
+      ],
+      "candidate": 7.5,
+      "normalized": 0.08621
+    },
+    {
+      "a": "Wrist",
+      "b": "Grip",
+      "projected": [
+        4.12311,
+        4.272
+      ],
+      "candidate": 4.5,
+      "normalized": 0.05172
+    },
+    {
+      "a": "Hip",
+      "b": "Knee",
+      "projected": [
+        9.30054,
+        9.30054
+      ],
+      "candidate": 10,
+      "normalized": 0.11494
+    },
+    {
+      "a": "Knee",
+      "b": "Ankle",
+      "projected": [
+        6,
+        6
+      ],
+      "candidate": 8,
+      "normalized": 0.09195
+    }
+  ],
+  "uncertainty": "True lengths and depth are not identifiable in flattened 3/4 art. Candidates need IK, motion and silhouette review. The previous wrist and elbow positions are mechanical controls, not anatomical observations.",
+  "diagnostics": {
+    "outfitResidualPixels": {
+      "vest": 34,
+      "scarf": 0,
+      "court": 25,
+      "coat": 19
+    },
+    "mask": "loadSkin().pieces.outfit, skin sand pigments, x < 36 and y >= 55 before headroom. Atlas and registration preserve rest. Fitted hand extraction leaves a skin fragment in the anchored outfit during Punch at phase 0.52.",
+    "capture": "layers.png, punch.png, motion.png, approved-board-1.png, approved-board-3.png"
+  }
+}

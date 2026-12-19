@@ -1,0 +1,58 @@
+# Marionette development ledger
+
+Work stays on develop. Production remains at ae53d4e1. The QA boundary is c05518e6, built from 5fdae710. No Marionette work is authorized for promotion. The supplied rebuild brief has SHA-256 1e00afddde7ace3043495fa116fad70824d0be07864ccfe4255c196545265479.
+
+## Baseline and release
+
+Last integrated product baseline 5fdae710, Node 24.23.0, Three.js r187. The native battlefield uses existing artwork. The sheet, editor, gameplay controls and accessibility layer still use React, DOM and canvas. A diagnostic DOM board also handles WebGL failure. The former PixiJS dependency and renderer are gone.
+
+- `npm run test:integration` passed 82 tests in 13 files, including lint and type checking.
+- Chromium exercised gm-three, gm-gestures, gm-gesture-width and gm-map-tools. The final movement rerun checked both carrier and light while delaying the worker. Low quality disabled optional point shadows in those two snow scenarios.
+- `npm run release:preview` passed 25 quick tests, 7 Chromium cases and both builds. `node scripts/verify-deployment.mjs https://vagabond-app-cloud-git-qa-noal3.vercel.app 1.2.0 Cleric Preview` passed. Both windows drew WebGL2 on the QA alias. Its offline manifest had one world-DfC4FOal.js. It matched local world-j4OPQygk.js after normalizing dependency hashes. Build warnings for chunks above 500 kB remain.
+
+## Inventory
+
+[Catalog](catalog.json) revision 418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355 records the IDs and defaults. Use Node 24 at repository root.
+
+```sh
+node --import tsx scripts/marionette/catalog.mjs
+node scripts/marionette/archive.mjs
+```
+
+The first command compares the checkout to the inventory. The second reproduces the original unarmed frames using the baseline compositor. Use the baseline checkout for this check once art changes. The explicit --write option replaces the corresponding snapshot. [Originals](originals/index.json) contain 1,934 captured frames across 44 sheets, west then east, varying one option per row at native scale. Headwear, details, beards, horns, ears, tails and flight are included where available. Rows can repeat the default. These are comparison controls, not approvals or an exhaustive palette or gear matrix.
+
+| Rebuild scope | Catalog | Defined | Bound | Executed in game | Visually accepted |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Playable body variants | 44 | 0 | 0 | 0 | 0 |
+| Outfit slots | 401 | 0 | 0 | 0 | 0 |
+| Hair slots | 276 | 0 | 0 | 0 | 0 |
+| Beard choices including none | 74 | 0 | 0 | 0 | 0 |
+| Detail choices | 182 | 0 | 0 | 0 | 0 |
+| Equipment roles and grips | 214 | 0 | 0 | 0 | 0 |
+| Spells | 60 | 0 | 0 | 0 | 0 |
+| Existing motion clip names | 15 | 0 | 0 | 0 | 0 |
+
+All IDs are pending unless an evidence entry explicitly advances them. Candidate profiles and legacy behavior earn no rebuild credit. The item registry contains 572 IDs. The 214 rows represent item, role and grip candidates, including conditional Cardistry, armor and thrown alchemy. Reconcile runtime choices, custom items, unarmed and class attacks before claiming completion. The 76 druid beast variants are compatibility cases. Enemy conversion is outside this milestone.
+
+- All 22 ancestry IDs appear in both gender catalogs, including homebrew ratman (Ratazana). No distinct ramen record. The profile proposals and questions per body are in proportions.ts. Seven presets, wing and centaur graphs, and two fluid responses need comparison.
+- All 60 supplied spell directions match active English names. Disguise is morph (Disfarce, Alterar Aparência, Morph). Existing spellVisuals cover the IDs. The direction sheet is design input only. Nine delivery IDs, seven impact outcomes, 13 gestures, 17 statuses, seven skies, 23 climates and nine cues still need contract and capture coverage. Persistent zones, highlights, material responses and hidden-state suppression remain separate work.
+- The appearance registry in packages/domain/src/appearance.ts drives characterSprite and heldProp in sprite.ts. The art atlas, fitting and registration feed art/miniature.ts and marionette/player.ts. The current playerRig caches skins and mounts, then paints a canvas through composeHero in art/Sprite.tsx. The sheet, editor and battlefield share this path. Preserve uploads, civilian and child variants and creature fallback.
+- The Vite entries are index, mesa-local and liga-ruinosa. marionette.html is a developer workshop outside those inputs. World3D owns an orthographic camera, WebGL renderer, visibility, invalidation and context recovery per board. Composition3D binds plates and batched FX. Textures, terrain, lights and atmosphere are destroyed with the board. GM picking remains on DOM markers. The independent public window receives a projected scene. Keep existing mobile quality, reduced motion and failure handling.
+
+## Two-window baseline
+
+GmWorkspace confirms a strike via planStrike in gm-offense.ts. It stages effects for the committed table only. GmPresentation filters the public event using projectImpact, stamps sequence and revision, and calls showImpact locally. The player validates acceptsImpact before drawing. GmCombatEffects dispatches battlefield-impact to World3D. Effects invokes Actors.animate and applies the spell frames and residues. No editor or replay code should bypass this boundary.
+
+```sh
+npx playwright test tests/e2e/gm-gesture-width.spec.ts tests/e2e/gm-spell-use.spec.ts --grep "casts on a map cell|3d two-handed Orc" --workers=1 --timeout=150000
+```
+
+Both orc hammer facings passed. [GM](evidence/east-gm-action.png) and [player](evidence/east-player-action.png) show the same confirmed attack. Gas placed and dispersed. Frostburn set persistent state and increased cold pixels by more than 16 in both windows. The initial 3 s readback timed out. A slower diagnostic clock and 15 s readback passed. [GM](evidence/blue.png) and [player](evidence/blue-player.png) are baseline captures.
+
+## Work queue
+
+1. Lock human bare/vest from the approved catalog. [Landmarks](evidence/landmarks.json), [isolated layers](evidence/layers.png), [native controls](evidence/approved-board-1.png) and [pose comparison](evidence/motion.png). At Punch 0.52 the vest retains 34 skin pixels near the old wrist, court 25, coat 19 and scarf zero under the same test. Inspect the hidden sleeve before final binding. No existing game art was changed.
+2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. Preserve separate counts for machines, captures and reviews.
+3. Complete human end to end, then difficult families, then the remaining legal appearance and equipment matrix. Record sources, masks, manual reviews and unresolved cases per family.
+4. Implement world effects, starting with Burn, Zap, Raise, Ward, Portal and Frostburn. Test all legal modes, outcomes, recovery and privacy.
+5. Check full builds, cold start, 30 and 60 actors, phone emulation, 1,000 actions in 15 minutes, fresh checkout and two consecutive clean art reviews. All remain open.
