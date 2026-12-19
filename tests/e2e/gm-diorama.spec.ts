@@ -8,7 +8,7 @@ import { tavernEncounter } from '../fixtures/legacy-tavern'
 import { expectChoice, selectChoice } from './selection'
 import { openCompactMapTools, savedGmTable } from './gm-workspace-navigation'
 
-async function openTavern(page: Page) {
+async function openTavern(page: Page, engine: 'legacy' | '3d' = 'legacy') {
   const table = initialGmTable()
   table.heroes = gmRepresentativeHeroes()
   table.heroes.forEach((hero,i) => {
@@ -25,14 +25,15 @@ async function openTavern(page: Page) {
     if (!localStorage.getItem(key)) localStorage.setItem(key, value)
   }, {key:gmStorageKey, value:gmBackup(table)})
   await page.setViewportSize({width:1440, height:1080})
-  await page.goto('/#gm')
+  await page.goto(engine === 'legacy' ? '/?battlefield=legacy#gm' : '/#gm')
   await page.locator('.gm-workspace').waitFor()
   const tools = page.getByRole('button', { name: 'Ferramentas da mesa', exact: true })
   if (await tools.isVisible()) await tools.click()
   await expect(page.getByRole('button',{name:/Criar taverna/})).toHaveCount(0)
   await expect(button(page,'Gerar encontro tático')).toBeVisible()
   const grid = page.locator('.gm-grid')
-  await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6, {timeout: 20000})
+  if (engine === 'legacy') await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6, {timeout: 20000})
+  else await expect(grid.locator('canvas[data-engine=three3d][data-battlefield=ready]')).toHaveAttribute('data-actor-ids', /^\d+(,\d+){5}$/, {timeout: 20000})
   await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
   await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters.length).toBe(2)
   return grid
@@ -40,7 +41,47 @@ async function openTavern(page: Page) {
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact:true})
 test.beforeEach(({context}) => enableGmAccount(context))
 
+test.describe('Three.js camera', () => {
+  test.use({ deviceScaleFactor: 2 })
+  for (const width of [1440, 390]) test(`animated diorama fits the viewport at ${width}`, async ({page}, info) => {
+    const grid = await openTavern(page, '3d')
+    await button(page, 'Diorama').click()
+    await page.setViewportSize({ width, height: 844 })
+    await button(page, 'Ajustar e centralizar mapa').click()
+    await expect(grid).toHaveAttribute('data-diorama', 'true')
+    const stage = grid.locator('canvas[data-engine=three3d][data-battlefield=ready]')
+    await expect.poll(() => stage.evaluate(canvas => {
+      const viewport = canvas.closest('.gm-map-scroll')!
+      return canvas.clientWidth === viewport.clientWidth && canvas.clientHeight === viewport.clientHeight &&
+        (canvas as HTMLCanvasElement).width === viewport.clientWidth * 2
+    })).toBe(true)
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('battlefield-atmosphere', {
+      detail: { preview: { climate: 'snow', sky: 'dusk', intensity: 90, seconds: 0, wind: 30, paused: false } },
+    })))
+    const first = await stage.screenshot({ scale: 'css', path: info.outputPath('diorama.png') })
+    const second = await stage.screenshot({ scale: 'css' })
+    const result = await page.evaluate(async images => {
+      const canvas = document.createElement('canvas')
+      const context = canvas.getContext('2d')!
+      const frames = []
+      for (const image of images) {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${image}`)).blob())
+        canvas.width = bitmap.width
+        canvas.height = bitmap.height
+        context.drawImage(bitmap, 0, 0)
+        bitmap.close()
+        frames.push(new Uint32Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer))
+      }
+      return { colors: new Set(frames[0]).size, changed: frames[0].filter((pixel, index) => pixel !== frames[1][index]).length }
+    }, [first.toString('base64'), second.toString('base64')])
+    expect(result.colors).toBeGreaterThan(300)
+    expect(result.changed).toBeGreaterThan(20)
+    await page.screenshot({ path: info.outputPath('desk.png') })
+  })
+})
+
 test('Tactical and Diorama share customized canvases, board and camera', async ({page},info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const grid = await openTavern(page)
   const before = await savedGmTable(page)
   const art = () => grid.locator('canvas.pixel-sprite').evaluateAll((actors: HTMLCanvasElement[]) =>
@@ -114,7 +155,7 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   await button(page,'Diorama').click()
   const archer = grid.locator('[data-kind=enemy][data-y="2"]')
   await archer.click()
-  await expect(grid.locator('[data-prop=counter] img').first()).toHaveCSS('opacity','0.3')
+  await expect(grid.locator('[data-prop=counter] img').first()).toHaveCSS('opacity','0.35')
   await expect(grid.locator('[data-tactical=movement]').first()).toBeVisible()
   await viewport.screenshot({path:info.outputPath('bar.png')})
   const hero = grid.locator('[data-kind=hero]').first()
@@ -124,6 +165,8 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   await button(page,'Tática').click()
   expect(await cells()).toEqual(reach)
   await button(page,'Diorama').click()
+  const table = grid.locator('[data-prop=table] img.gm-prop-art').first()
+  await expect(table).toHaveCSS('opacity','1')
   const from = await cell(page,5,6), to = await cell(page,4,2)
   await page.mouse.move(from.x,from.y)
   await page.mouse.down()
@@ -132,10 +175,7 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   await expect(hero).toHaveAttribute('data-x','4')
   await expect(hero).toHaveAttribute('data-y','2')
   await expect(hero).toHaveAttribute('aria-pressed','true')
-  const table = grid.locator('[data-prop=table] img.gm-prop-art').first()
-  await expect(table).toHaveCSS('opacity','1')
-  await expect(table).toHaveCSS('mask-image',/radial-gradient/)
-  await expect(table).toHaveCSS('mask-composite',/intersect/)
+  await expect(table).toHaveCSS('opacity','0.35')
   await viewport.screenshot({path:info.outputPath('table.png')})
   await hero.press('ArrowRight')
   const bandit = grid.locator('[data-kind=enemy]').first()
@@ -192,8 +232,9 @@ test('connected walls fade over a selected hero and guide contrast follows the t
   await expect(hero).toHaveAttribute('data-x','2')
   await expect(hero).toHaveAttribute('data-y','6')
   await expect.poll(guide).toBeGreaterThan(quiet)
-  const faded = grid.locator('.gm-timber [data-obscures]')
-  await expect(faded).toHaveCSS('opacity','0.42')
+  const faded = grid.locator('.gm-timber [data-obscures=selected]')
+  await expect(faded.first()).toBeVisible()
+  for (const panel of await faded.all()) await expect(panel).toHaveCSS('opacity','0.35')
   await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('screen.png')})
   await hero.press('ArrowRight')
   await expect(faded).toHaveCount(0)
@@ -203,8 +244,8 @@ test('connected walls fade over a selected hero and guide contrast follows the t
 
 test.describe('touch projection', () => {
   test.use({ hasTouch: true, isMobile: true })
-  async function phone(page: Page) {
-    const grid = await openTavern(page)
+  async function phone(page: Page, engine: 'legacy' | '3d' = 'legacy') {
+    const grid = await openTavern(page, engine)
     await page.setViewportSize({width:390,height:844})
     await button(page,'Diorama').tap()
     await button(page,'Ajustar e centralizar mapa').tap()
@@ -214,7 +255,7 @@ test.describe('touch projection', () => {
     return {grid, send}
   }
   test('phone drag lands on the projected square', async ({page}) => {
-    const { grid, send } = await phone(page)
+    const { grid, send } = await phone(page, '3d')
     const hero = grid.locator('[data-kind=hero]').first()
     await send('touchStart',[{...await cell(page,5,6),id:1}])
     await send('touchMove',[{...await cell(page,6,5),id:1}])

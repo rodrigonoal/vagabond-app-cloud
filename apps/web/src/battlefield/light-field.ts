@@ -306,6 +306,11 @@ export class LightField {
   private generation = 0
   private last?: Texture
   get endpoint() { return this.last?.source.resource }
+  get projectedFilm() {
+    if (!this.mesh.visible || !this.frames.length) return
+    const { uStart, uEnd, mixControl } = this.shader.resources
+    return { start: uStart.resource, end: uEnd.resource, weight: mixControl.uniforms.uWeight }
+  }
   private lastKey = ''
   builds = 0
 

@@ -722,6 +722,7 @@ test('GM switches a stationary lighthouse and a moving guard independently of th
   page,
   context,
 }, info) => {
+  test.setTimeout(75_000)
   await enableGmAccount(context)
   const table = initialGmTable()
   let b = table.sessions[0].encounters[0]

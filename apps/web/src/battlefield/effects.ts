@@ -87,7 +87,10 @@ export class Effects {
   private pieces: Plates
   private actors: Actors
   private invalidate: () => void
-  constructor(board: HTMLElement, pieces: Plates, actors: Actors, invalidate: () => void) {
+  private attachVolley?: (mesh: MeshSimple) => void
+
+  constructor(board: HTMLElement, pieces: Plates, actors: Actors, invalidate: () => void, attachVolley?: (mesh: MeshSimple) => void) {
+    this.attachVolley = attachVolley
     this.board = board
     this.pieces = pieces
     this.actors = actors
@@ -583,7 +586,8 @@ export class Effects {
         const volley = travel && darts > 32 ? volleyMesh(darts, frames[5]) : undefined
         if (volley) {
           volley.mesh.zIndex = flightZ
-          this.pieces.addChild(volley.mesh)
+          if (this.attachVolley) this.attachVolley(volley.mesh)
+          else this.pieces.addChild(volley.mesh)
         }
         queue(delay + duration, [...owners,id], age => {
           if (volley) volley.mesh.visible = age >= release && age < delay

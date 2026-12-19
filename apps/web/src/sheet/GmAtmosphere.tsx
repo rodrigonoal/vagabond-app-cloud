@@ -56,7 +56,7 @@ export function GmAtmosphere({ value, apply, cue, language }:Controls) {
         <label>{text('Clima','Weather')}<select value={draft.climate} onChange={event => setDraft({...draft,climate:event.target.value as Atmosphere['climate']})}>
           {climates.map(key => <option key={key} value={key}>{label(key)}</option>)}
         </select></label>
-        <label>{text('Iluminação','Lighting')}<select value={draft.sky} onChange={event => setDraft({...draft,sky:event.target.value as Atmosphere['sky']})}>
+        <label>{text('Tom do céu','Sky mood')}<select value={draft.sky} onChange={event => setDraft({...draft,sky:event.target.value as Atmosphere['sky']})}>
           {skies.map(key => <option key={key} value={key}>{label(key)}</option>)}
         </select></label>
         {(['intensity','wind','seconds'] as const).map(key => <label key={key}>

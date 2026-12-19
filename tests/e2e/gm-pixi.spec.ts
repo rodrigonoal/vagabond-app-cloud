@@ -188,7 +188,7 @@ test('Pixi discards superseded light jobs and recovers when workers fail', async
 test('Pixi flat multi-cell footprints leave the artwork visible and steady', async ({page}, info) => {
   await page.setViewportSize({width:1440,height:960})
   await page.addInitScript(([key, stored]) => localStorage.setItem(key, stored), [gmStorageKey, fixture(32).stored])
-  await page.goto('/mesa-local/gm')
+  await page.goto('/mesa-local/gm?battlefield=pixi')
   const stage = page.locator('canvas[data-battlefield=ready][data-board=flat]')
   await stage.screenshot({path:info.outputPath('wide-actors.png')})
   const cells = page.locator('[data-world-actor] .gm-footprint-cell')
@@ -242,7 +242,7 @@ for (const crossing of [false,true]) test(crossing ? 'Pixi snowy cart wheel cros
     }
   })
   await page.addInitScript(([key,value])=>localStorage.setItem(key,value),[gmStorageKey,saved])
-  await page.goto('/mesa-local/gm')
+  await page.goto('/mesa-local/gm?battlefield=pixi')
   const diorama=page.getByRole('button',{name:'Diorama',exact:true}).first()
   if (await diorama.getAttribute('aria-pressed')!=='true') await diorama.click()
   const [viewer]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
@@ -333,7 +333,7 @@ test('Pixi uses published health and facing through recovery and Desk camera cha
   })
   board.tokens.find((t) => t.scenery === 'cabinet')!.publication = { visible: false }
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [gmStorageKey, gmBackup(table)])
-  await page.goto('/mesa-local/gm')
+  await page.goto('/mesa-local/gm?battlefield=pixi')
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first()
   const tactical = page.locator('canvas[data-battlefield=ready][data-board=flat]')
   await expect(tactical).toBeVisible()

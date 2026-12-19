@@ -6,6 +6,7 @@ import {idleBlocked} from '../art/idle-profile'
 import {gmFlying} from './gm-contact'
 import { GmWeather } from './GmWeather'
 import { GmAtmosphere } from './GmAtmosphere'
+import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 import { GmSpellZones } from './GmSpellZones'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
@@ -1299,8 +1300,15 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const discoveriesButton = !hex && (sizedParticipants || previewOnly) && (!previewProjection || !!encounter.discoveries?.length) &&
     <button className="gm-button gm-discoveries-button" type="button" aria-pressed={showFinds}
       onClick={() => setShowFinds(!showFinds)}>{t('Descobertas', 'Discoveries')}</button>
-  const atmosphereControl = !hex && <GmAtmosphere value={encounter.atmosphere} cue={atmosphereCue}
-    apply={atmosphere => edit(board => ({...board, atmosphere}), true, t('Atmosfera', 'Atmosphere'))} />
+  const atmosphereControl = !hex && <GmAtmosphere value={encounter.atmosphere ?? (
+    encounter.weather?.rain || encounter.weather?.snow || encounter.weather?.fog ? {
+      ...clearAtmosphere, climate: encounter.weather.rain ? 'rain' : encounter.weather.snow ? 'snow' : 'mist',
+    } : undefined)} cue={atmosphereCue}
+    apply={atmosphere => edit(board => ({
+      ...board,
+      atmosphere,
+      weather: board.weather?.sheltered?.length ? { sheltered: board.weather.sheltered } : undefined,
+    }), true, t('Atmosfera', 'Atmosphere'))} />
   const environmentControls = supportsDiorama && !encounter.underlay &&
     <GroundControls coverage={coverage} setCoverage={setCoverage} board={encounter} edit={edit} overlay={elevationOverlay} setOverlay={setElevationOverlay} jump={jump} setJump={setJump} diorama={diorama}
       extra={atmosphereControl}/>

@@ -119,6 +119,10 @@ export class Plates extends Container {
     return this.sprites.get('actor' + id)?.sprite
   }
 
+  spriteFor(key: string) {
+    return this.sprites.get(key)?.sprite
+  }
+
   private movingCuts = new Map<number, number>()
   private field?: LightField
   retireTexture(texture: Texture) {
@@ -173,7 +177,7 @@ export class Plates extends Container {
       if (item.plate.key === exact || item.plate.key.startsWith(maskPrefix)) item.sprite.visible = !hidden
   }
 
-  travel(offsets: Map<number, Motion>, scene: BattlefieldScene, field: LightField, bounds?: ReadonlyMap<number, ActorBox>) {
+  travel(offsets: Map<number, Motion>, scene: BattlefieldScene, field?: LightField, bounds?: ReadonlyMap<number, ActorBox>) {
     this.movingCuts.clear()
     for (const [id, { attachment }] of scene.appearances) {
       if (!attachment || attachment.pose === 'reach') continue
@@ -231,7 +235,7 @@ export class Plates extends Container {
         const opacity = base*(1-.44*strength)
         if (opacity >= target) continue
         target = opacity
-        const opening = field.receivers.get(sprite)?.shader.resources.mixControl.uniforms.uOpening
+        const opening = field?.receivers.get(sprite)?.shader.resources.mixControl.uniforms.uOpening
         if (opening) {
           const ink = bounds?.get(id)?.ink
           const center = ink ? ink.x + ink.width / 2 + m.x : other.x
@@ -259,7 +263,7 @@ export class Plates extends Container {
     super({ sortableChildren: true })
   }
 
-  async reconcile(plates: Plate[], textures: Textures, field: LightField) {
+  async reconcile(plates: Plate[], textures: Textures, field?: LightField) {
     this.field = field
     const keep = new Set<string>()
     const loading: Promise<void>[] = []
@@ -281,7 +285,7 @@ export class Plates extends Container {
         if (p.receiver !== undefined && p.silhouette && current?.bound && current.plate.silhouette === p.silhouette &&
           p.x === current.plate.x && p.y === current.plate.y && p.z === current.plate.z && p.flip === current.plate.flip &&
           p.w === current.plate.w && p.h === current.plate.h && p.skew === current.plate.skew && p.angle === current.plate.angle)
-          field.blendReceiver(p.receiver, sprite, current.art, texture, p.tint ?? 0xffffff, textures)
+          field?.blendReceiver(p.receiver, sprite, current.art, texture, p.tint ?? 0xffffff, textures)
         sprite.texture = texture
         sprite.anchor.set(p.ax ?? 0, p.ay ?? 1)
         sprite.position.set(p.x + (p.flip ? p.w * (1 - 2 * (p.ax ?? 0)) : 0), p.y)

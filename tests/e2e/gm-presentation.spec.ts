@@ -76,7 +76,8 @@ test('exibe o mapa em outra janela, separa os dados e recupera a apresentação 
   await expect(display.getByRole('progressbar', { name: 'Portão' })).toBeVisible()
   await expect(display.getByRole('button', { name: 'Importar mesa' })).toHaveCount(0)
   await expect(display.locator('#gm')).toHaveCount(0)
-  await expect(display).toHaveURL(/\/gm-apresentacao\?battlefield=pixi$/)
+  await expect(display).toHaveURL(/\/gm-apresentacao\?battlefield=3d$/)
+  await expect(display.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-engine', 'three3d')
   const channelName = 'vagabond-gm-presentation/v1/' + await display.evaluate(() => window.name.split('-').at(-1))
   await page.evaluate((name) => {
     const channel = new BroadcastChannel(name)
