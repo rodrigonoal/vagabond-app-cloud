@@ -1,7 +1,8 @@
 import * as THREE from 'three'
-import { CanvasRenderer, Container, Graphics, type MeshSimple, type Sprite, type Texture } from 'pixi.js'
+import { GuideMesh } from './guides'
+import type { ProjectedSprite } from '../battlefield/sprites'
 import { Actors } from '../battlefield/actors'
-import { Effects } from '../battlefield/effects'
+import { Effects, type Volley } from '../battlefield/effects'
 import { Wakes } from '../battlefield/immersion'
 import { LightField } from '../battlefield/light-field'
 import type { Motion, Trip } from '../battlefield/motion'
@@ -13,16 +14,10 @@ import { tempo } from '../sheet/gm-living'
 import { surfaceSamples, type surfaceField } from '../sheet/gm-surface-light'
 import { elevationY } from './terrain3d'
 
-type View = { x: number; y: number; width: number; height: number }
 type Card = {
-  sprite: Sprite
+  sprite: ProjectedSprite
   plate: Plate
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>
-  original: Texture
-  pose?: Texture
-  animated?: THREE.Texture
-  poseMaps?: Map<Texture['source'], { map: THREE.Texture; cleanup: () => void }>
-  originalMap: THREE.Texture
   floor: boolean
   placed: boolean
   lx: number
@@ -45,7 +40,6 @@ export class Composition3D {
   readonly effects: Effects
   readonly wakes = new Wakes()
   readonly field = new LightField()
-  private filmMaps = new Map<HTMLCanvasElement, THREE.CanvasTexture>()
   private exposed?: THREE.DataTexture
   private weather?: BattlefieldScene['weather']
   private film = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShaderMaterial({
@@ -83,22 +77,12 @@ export class Composition3D {
       }`,
   }))
   private guides = new Tactical()
-  private root = new Container()
-  private grid = new Graphics()
+  private grid = new GuideMesh()
   private gridKey = ''
-  private renderer = new CanvasRenderer()
-  private surface = document.createElement('canvas')
-  private overlay = new THREE.CanvasTexture(this.surface)
+  private layers = [this.grid, this.guides.floor, this.guides.over, this.guides.preview]
   private plane = new THREE.PlaneGeometry()
-  private ink = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({
-    map: this.overlay, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-  }))
   private cards = new Map<string, Card>()
   private dynamicCards: Card[] = []
-  private plateSprites = new Set<Sprite>()
-  private maps = new Map<Texture['source'], THREE.Texture>()
-  private fxMaps = new Map<Texture['source'], { map: THREE.Texture; cleanup: () => void }>()
-  private whiteTexture = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat)
   private fxGroup = new THREE.Group()
   private fxCapacity = 256
   private fxPos!: Float32Array
@@ -112,12 +96,11 @@ export class Composition3D {
   private fxMatIndex = new Map<THREE.Texture, { normal?: number; additive?: number }>()
   private freeFxSlots: number[] = []
   private fxMesh!: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial[]>
-  private fxSprites: Sprite[] = []
+  private fxSprites: ProjectedSprite[] = []
   private tmpColor = new THREE.Color()
   private darkTint = new THREE.Color(0xb9c7ff)
   private dirty = true
   private lastAim?: Aim
-  private lastView = { x: NaN, y: NaN, width: NaN, height: NaN }
   private lastCell = NaN
   private lastGuides?: BattlefieldScene['guides']
   private lastGround?: BattlefieldScene['light']['ground']
@@ -125,7 +108,7 @@ export class Composition3D {
   private lastHover = ''
   private lastHex?: boolean
   private hover = ''
-  private volleys = new Map<MeshSimple, THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>()
+  private volleys = new Map<Volley, THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>()
   shadowsDirty = false
 
   private board: HTMLElement
@@ -135,28 +118,22 @@ export class Composition3D {
     this.board = board
     this.invalidate = invalidate
     this.effects = new Effects(board, this.pieces, this.actors, invalidate, volley => this.addVolley(volley))
-    this.root.addChild(this.pieces)
-    this.grid.zIndex = -3
-    this.pieces.addChild(this.grid, this.guides.ghost, this.guides.floor, this.guides.over, this.guides.preview)
-    this.overlay.colorSpace = THREE.SRGBColorSpace
-    this.overlay.generateMipmaps = false
-    this.overlay.minFilter = THREE.LinearFilter
-    this.whiteTexture.colorSpace = THREE.SRGBColorSpace
-    this.whiteTexture.needsUpdate = true
+    this.layers.forEach(({ mesh }, index) => {
+      mesh.renderOrder = 200000 + index
+      this.group.add(mesh)
+    })
     this.initFxBuffers(this.fxCapacity)
     this.fxGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity)
     this.fxMesh = new THREE.Mesh(this.fxGeo, this.fxMaterials)
     this.fxMesh.frustumCulled = false
     this.fxMesh.visible = false
-    this.fxMesh.renderOrder = 200001
+    this.fxMesh.renderOrder = 200004
     this.fxGroup.scale.y = -1
     this.fxGroup.add(this.fxMesh)
-    this.ink.renderOrder = 200000
-    this.ink.visible = false
     this.film.visible = false
     this.film.renderOrder = -2
     this.film.rotation.x = -Math.PI / 2
-    this.group.add(this.ink, this.film, this.fxGroup)
+    this.group.add(this.film, this.fxGroup)
   }
 
   private initFxBuffers(capacity: number) {
@@ -185,8 +162,6 @@ export class Composition3D {
   }
 
   async start() {
-    await this.renderer.init({ canvas: this.surface, width: 1, height: 1, backgroundAlpha: 0,
-      resolution: Math.min(devicePixelRatio, 2), eventMode: 'none', antialias: false })
     this.board.addEventListener('battlefield-flank', this.focus)
     this.focus()
   }
@@ -196,21 +171,18 @@ export class Composition3D {
     this.refresh()
   }
 
-  private addVolley(volley: MeshSimple) {
-    const { source, frame } = volley.texture
-    const map = new THREE.Texture(source.resource)
-    map.colorSpace = THREE.SRGBColorSpace
-    map.flipY = false
-    map.repeat.set(frame.width / source.width, frame.height / source.height)
-    map.offset.set(frame.x / source.width, frame.y / source.height)
-    map.minFilter = map.magFilter = THREE.NearestFilter
-    map.generateMipmaps = false
+  private addVolley(volley: Volley) {
+    const frame = volley.texture
+    const map = frame.map.clone()
+    const { width, height } = map.image
+    map.repeat.set(frame.width / width, -frame.height / height)
+    map.offset.set(frame.x / width, 1 - frame.y / height)
     map.needsUpdate = true
     const geometry = new THREE.BufferGeometry()
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity)
     geometry.setAttribute('position', new THREE.BufferAttribute(volley.vertices, 2).setUsage(THREE.DynamicDrawUsage))
-    geometry.setAttribute('uv', new THREE.BufferAttribute(volley.geometry.uvs, 2))
-    geometry.setIndex(new THREE.BufferAttribute(volley.geometry.indices, 1))
+    geometry.setAttribute('uv', new THREE.BufferAttribute(volley.uvs, 2))
+    geometry.setIndex(new THREE.BufferAttribute(volley.indices, 1))
     const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
       map, transparent: true, toneMapped: false, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
     }))
@@ -222,7 +194,7 @@ export class Composition3D {
     this.group.add(mesh)
   }
 
-  private removeVolley(volley: MeshSimple) {
+  private removeVolley(volley: Volley) {
     const mesh = this.volleys.get(volley)!
     this.group.remove(mesh)
     mesh.geometry.dispose()
@@ -241,7 +213,7 @@ export class Composition3D {
     const pair = this.field.projectedFilm
     this.film.visible = !!pair
     if (!pair) return
-    const { pitch, weather, columns, rows } = scene
+    const { weather, columns, rows } = scene
     const uniforms = this.film.material.uniforms
     uniforms.clock.value = time
     uniforms.wetness.value = wetness
@@ -254,28 +226,12 @@ export class Composition3D {
       this.exposed.needsUpdate = true
       uniforms.exposed.value = this.exposed
     }
-    const { position, scale } = this.field.mesh
-    this.film.position.set(position.x + scale.x / 2, 0, (position.y + scale.y / 2) / pitch)
-    this.film.scale.set(scale.x, scale.y / pitch, 1)
-    const { first, last, weight } = this.film.material.uniforms
-    const mapFor = (canvas: HTMLCanvasElement) => {
-      let texture = this.filmMaps.get(canvas)
-      if (!texture) {
-        texture = new THREE.CanvasTexture(canvas)
-        texture.colorSpace = THREE.SRGBColorSpace
-        texture.generateMipmaps = false
-        texture.minFilter = THREE.LinearFilter
-        this.filmMaps.set(canvas, texture)
-      }
-      return texture
-    }
-    first.value = mapFor(pair.start)
-    last.value = mapFor(pair.end)
-    weight.value = pair.weight
-    for (const [source, texture] of this.filmMaps) if (source !== pair.start && source !== pair.end) {
-      texture.dispose()
-      this.filmMaps.delete(source)
-    }
+    const { x, y, width, height } = this.field.bounds
+    this.film.position.set(x + width / 2, 0, y + height / 2)
+    this.film.scale.set(width, height, 1)
+    uniforms.first.value = pair.start
+    uniforms.last.value = pair.end
+    uniforms.weight.value = pair.weight
   }
 
   sync(scene: BattlefieldScene) {
@@ -286,84 +242,20 @@ export class Composition3D {
   private remove(card: Card) {
     this.group.remove(card.mesh)
     card.mesh.material.dispose()
-    if (card.poseMaps) {
-      for (const entry of [...card.poseMaps.values()]) entry.cleanup()
-      card.poseMaps.clear()
-    }
+    if (card.mesh.geometry !== this.plane) card.mesh.geometry.dispose()
     this.cards.delete(card.plate.key)
   }
 
-  private poseTexture(card: Card, source: Texture['source']): THREE.Texture {
-    const maps = (card.poseMaps ??= new Map())
-    const existing = maps.get(source)
-    if (existing) return existing.map
-    const map = new THREE.Texture(source.resource)
-    map.colorSpace = THREE.SRGBColorSpace
-    map.minFilter = map.magFilter = THREE.NearestFilter
-    map.generateMipmaps = false
-    map.needsUpdate = true
-    const update = () => {
-      map.needsUpdate = true
-      if (card.mesh.castShadow) this.shadowsDirty = true
+  private releaseFx = ({ target }: { target: THREE.Texture }) => {
+    target.removeEventListener('dispose', this.releaseFx)
+    const slots = this.fxMatIndex.get(target)
+    if (!slots) return
+    for (const index of [slots.normal, slots.additive]) {
+      if (index === undefined) continue
+      this.fxMaterials[index].uniforms.uMap.value = null
+      this.freeFxSlots.push(index)
     }
-    const cleanup = () => {
-      source.off('update', update)
-      source.off('destroy', cleanup)
-      if (maps.get(source)?.map === map) {
-        maps.delete(source)
-        map.dispose()
-      }
-    }
-    source.on('update', update)
-    source.on('destroy', cleanup)
-    maps.set(source, { map, cleanup })
-    return map
-  }
-
-  private fxTexture(source: Texture['source']): THREE.Texture {
-    const existing = this.fxMaps.get(source)
-    if (existing) return existing.map
-    const res = source.resource
-    let map: THREE.Texture
-    if (
-      res instanceof HTMLCanvasElement ||
-      res instanceof HTMLImageElement ||
-      res instanceof ImageBitmap ||
-      (typeof OffscreenCanvas !== 'undefined' && res instanceof OffscreenCanvas)
-    ) {
-      map = new THREE.Texture(res)
-    } else if (res instanceof Uint8Array || res instanceof Uint8ClampedArray) {
-      map = new THREE.DataTexture(res, source.pixelWidth || 1, source.pixelHeight || 1, THREE.RGBAFormat)
-    } else {
-      return this.whiteTexture
-    }
-    map.colorSpace = THREE.SRGBColorSpace
-    map.flipY = false
-    map.minFilter = map.magFilter = source.scaleMode === 'nearest' ? THREE.NearestFilter : THREE.LinearFilter
-    map.generateMipmaps = false
-    map.needsUpdate = true
-    const update = () => { map.needsUpdate = true }
-    const cleanup = () => {
-      source.off('update', update)
-      source.off('destroy', cleanup)
-      if (this.fxMaps.get(source)?.map === map) {
-        this.fxMaps.delete(source)
-        const slots = this.fxMatIndex.get(map)
-        if (slots) {
-          for (const index of [slots.normal, slots.additive]) {
-            if (index === undefined) continue
-            this.fxMaterials[index].uniforms.uMap.value = null
-            this.freeFxSlots.push(index)
-          }
-          this.fxMatIndex.delete(map)
-        }
-        map.dispose()
-      }
-    }
-    source.on('update', update)
-    source.on('destroy', cleanup)
-    this.fxMaps.set(source, { map, cleanup })
-    return map
+    this.fxMatIndex.delete(target)
   }
 
   private fxMaterial(map: THREE.Texture, additive: boolean): number {
@@ -399,6 +291,7 @@ export class Composition3D {
     material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending
     this.fxMaterials[index] = material
     slots[key] = index
+    map.addEventListener('dispose', this.releaseFx)
     this.fxMatIndex.set(map, slots)
     return index
   }
@@ -430,24 +323,18 @@ export class Composition3D {
       const w = texture.width
       const h = texture.height
       if (!w || !h) continue
-      const source = texture.source
-      const map = this.fxTexture(source)
-      const matIdx = this.fxMaterial(map, sprite.blendMode === 'add')
+      const map = texture.map
+      const matIdx = this.fxMaterial(map, sprite.additive)
       if (matIdx !== groupMat) {
         if (groupMat !== -1) this.fxGeo.addGroup(groupStart * 6, (quads - groupStart) * 6, groupMat)
         groupMat = matIdx
         groupStart = quads
       }
-      let u0 = 0, v0 = 0, u1 = 1, v1 = 1
-      if (map !== this.whiteTexture && source.width && source.height) {
-        const frame = texture.frame
-        u0 = frame.x / source.width
-        u1 = (frame.x + frame.width) / source.width
-        v0 = frame.y / source.height
-        v1 = (frame.y + frame.height) / source.height
-      }
-      sprite.updateLocalTransform()
-      const { a, b, c, d } = sprite.localTransform
+      const { width, height } = map.image
+      const u0 = texture.x / width, u1 = (texture.x + w) / width
+      const top = texture.y / height, bottom = (texture.y + h) / height
+      const v0 = map.flipY ? 1 - top : top, v1 = map.flipY ? 1 - bottom : bottom
+      const { a, b, c, d } = sprite
       const x0 = -sprite.anchor.x * w
       const x1 = x0 + w
       const y0 = -sprite.anchor.y * h
@@ -463,8 +350,7 @@ export class Composition3D {
       uv[p + 2] = u1; uv[p + 3] = v0
       uv[p + 4] = u1; uv[p + 5] = v1
       uv[p + 6] = u0; uv[p + 7] = v1
-      const tint = typeof sprite.tint === 'number' ? sprite.tint : 0xffffff
-      this.tmpColor.setHex(tint)
+      this.tmpColor.set(sprite.tint)
       const r = this.tmpColor.r, g = this.tmpColor.g, bl = this.tmpColor.b, al = sprite.alpha
       const ci = quads * 16
       col[ci] = r; col[ci + 1] = g; col[ci + 2] = bl; col[ci + 3] = al
@@ -492,8 +378,6 @@ export class Composition3D {
   }
 
   bind(scene: BattlefieldScene, plates: Plate[], receivers?: ReturnType<typeof surfaceField>) {
-    const retained = new Set<Texture['source']>()
-    this.plateSprites.clear()
     const dark = scene.lighting?.ambient === 'dark'
     const dim = scene.lighting?.ambient === 'dim'
     const unlit = scene.lighting?.level === 'off'
@@ -501,20 +385,7 @@ export class Composition3D {
     for (const card of this.cards.values()) if (card.sprite.destroyed) this.remove(card)
     for (const plate of plates) {
       const sprite = this.pieces.spriteFor(plate.key)!
-      sprite.renderable = false
-      this.plateSprites.add(sprite)
-      const original = sprite.texture
-      const source = original.source
-      retained.add(source)
-      let originalMap = this.maps.get(source)
-      if (!originalMap) {
-        originalMap = new THREE.Texture(source.resource)
-        originalMap.colorSpace = THREE.SRGBColorSpace
-        originalMap.generateMipmaps = false
-        originalMap.magFilter = originalMap.minFilter = plate.smooth ? THREE.LinearFilter : THREE.NearestFilter
-        originalMap.needsUpdate = true
-        this.maps.set(source, originalMap)
-      }
+      const originalMap = sprite.texture.map
       const actor = plate.key.startsWith('actor')
       const floor = !actor && plate.z <= 2 && !plate.key.startsWith('wall/')
       const relief = plate.key.startsWith('cut') || plate.key.startsWith('access')
@@ -523,7 +394,7 @@ export class Composition3D {
         plate.art.startsWith('mask/') ||
         (actor && plate.key.includes('/'))
       let card = this.cards.get(plate.key)
-      if (!card || card.originalMap !== originalMap || card.sprite !== sprite) {
+      if (!card || card.sprite !== sprite) {
         if (card) this.remove(card)
         const material = new THREE.MeshLambertMaterial({
           map: originalMap, emissiveMap: originalMap, toneMapped: false, transparent: true,
@@ -533,7 +404,7 @@ export class Composition3D {
         const mesh = new THREE.Mesh(this.plane, material)
         mesh.matrixAutoUpdate = false
         card = {
-          sprite, plate, mesh, original, originalMap, floor,
+          sprite, plate, mesh, floor,
           placed: false, lx: NaN, ly: NaN, lrot: NaN, lsx: NaN, lsy: NaN,
           lax: NaN, lay: NaN, ltw: NaN, lth: NaN, lpitch: NaN,
         }
@@ -541,7 +412,6 @@ export class Composition3D {
         this.group.add(mesh)
       }
       card.plate = plate
-      card.original = original
       card.floor = floor
       card.placed = false
       const material = card.mesh.material
@@ -587,10 +457,6 @@ export class Composition3D {
     for (const card of this.cards.values()) {
       if (card.plate.z > 0) this.dynamicCards.push(card)
     }
-    for (const [source, map] of this.maps) if (!retained.has(source)) {
-      map.dispose()
-      this.maps.delete(source)
-    }
     this.effects.sync(scene)
     this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
     this.textures.sweep()
@@ -598,7 +464,7 @@ export class Composition3D {
   }
 
   private place(card: Card, scene: BattlefieldScene, trackShadow = false) {
-    const { sprite, mesh, floor, originalMap } = card
+    const { sprite, mesh, floor } = card
     if (sprite.destroyed || !sprite.visible) {
       if (mesh.visible) {
         mesh.visible = false
@@ -611,23 +477,19 @@ export class Composition3D {
       if (trackShadow && mesh.castShadow) this.shadowsDirty = true
     }
     const texture = sprite.texture
-    const source = texture.source
-    const frame = texture.frame
-    if (texture !== card.pose) {
-      card.pose = texture
-      card.animated = source.resource !== originalMap.image || frame.height !== source.height
-        ? this.poseTexture(card, source)
-        : undefined
-      mesh.material.map = mesh.material.emissiveMap = card.animated ?? originalMap
+    if (mesh.material.map !== texture.map) {
+      mesh.material.map = mesh.material.emissiveMap = texture.map
       if (trackShadow && mesh.castShadow) this.shadowsDirty = true
     }
-    if (card.animated) {
-      const ry = frame.height / source.height
-      if (card.animated.repeat.y !== ry) {
-        card.animated.repeat.y = ry
-        card.animated.offset.y = 1 - ry
-        if (trackShadow && mesh.castShadow) this.shadowsDirty = true
-      }
+    // A waterline clips only this card, even when several share one map.
+    const bottom = 1 - texture.height / texture.map.image.height
+    if (bottom && mesh.geometry === this.plane) mesh.geometry = this.plane.clone()
+    const uv = mesh.geometry.attributes.uv
+    if (uv.getY(2) !== Math.fround(bottom)) {
+      uv.setY(2, bottom)
+      uv.setY(3, bottom)
+      uv.needsUpdate = true
+      if (trackShadow && mesh.castShadow) this.shadowsDirty = true
     }
     if (mesh.renderOrder !== sprite.zIndex) mesh.renderOrder = sprite.zIndex
     if (mesh.material.opacity !== sprite.alpha) mesh.material.opacity = sprite.alpha
@@ -667,8 +529,7 @@ export class Composition3D {
     const depth = (sprite.y + lift * slope) / pitch
     const down = floor ? 1 / pitch : pitch
     const rise = floor ? 0 : slope
-    sprite.updateLocalTransform()
-    const { a, b, c, d } = sprite.localTransform
+    const { a, b, c, d } = sprite
     const across = (0.5 - ax) * width
     const along = (0.5 - ay) * height
     const offset = b * across + d * along
@@ -682,9 +543,10 @@ export class Composition3D {
     if (trackShadow && mesh.castShadow) this.shadowsDirty = true
   }
 
-  draw(scene: BattlefieldScene, view: View, cell: number, aim: Aim | undefined, offsets: Map<number, Motion>, trips: Trip[]) {
+  draw(scene: BattlefieldScene, cell: number, aim: Aim | undefined, offsets: Map<number, Motion>, trips: Trip[]) {
     this.actors.begin()
-    const fade = this.pieces.travel(offsets, scene, undefined, actorBounds.get(this.board))
+    this.pieces.cell = cell
+    const fade = this.pieces.travel(offsets, scene, actorBounds.get(this.board))
     if (trips.length) this.actors.walk(this.board, this.pieces, trips, tempo(this.board))
     const wakes = this.wakes.update(scene)
     const active = this.effects.update()
@@ -706,27 +568,9 @@ export class Composition3D {
     const { columns, rows, lines, pitch, hex } = scene
     this.fxGroup.rotation.x = -Math.asin(pitch)
     this.fxSprites.length = 0
-    const children = this.pieces.children
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i]
-      if (
-        child === this.grid ||
-        child === this.guides.ghost ||
-        child === this.guides.floor ||
-        child === this.guides.over ||
-        child === this.guides.preview ||
-        this.plateSprites.has(child as Sprite)
-      ) continue
-      child.renderable = false
-      if (child.visible && 'texture' in child) this.fxSprites.push(child as Sprite)
-    }
+    for (const effect of this.pieces.effects) if (effect.visible) this.fxSprites.push(effect)
+    if (this.guides.ghost.visible) this.fxSprites.push(this.guides.ghost)
     this.renderFxBatch()
-    const viewChanged =
-      this.lastView.x !== view.x ||
-      this.lastView.y !== view.y ||
-      this.lastView.width !== view.width ||
-      this.lastView.height !== view.height ||
-      this.lastCell !== cell
     const guidesChanged =
       this.lastGuides !== scene.guides ||
       this.lastGround !== scene.light.ground ||
@@ -738,11 +582,7 @@ export class Composition3D {
       this.lastAim !== aim ||
       this.lastGround !== scene.light.ground ||
       this.lastCell !== cell
-    if (!this.dirty && !guidesChanged && !aimChanged && !viewChanged) return active
-    this.lastView.x = view.x
-    this.lastView.y = view.y
-    this.lastView.width = view.width
-    this.lastView.height = view.height
+    if (!this.dirty && !guidesChanged && !aimChanged) return active
     this.lastCell = cell
     this.lastGuides = scene.guides
     this.lastGround = scene.light.ground
@@ -766,31 +606,8 @@ export class Composition3D {
     }
     if (guidesChanged || this.dirty) this.guides.update(scene.guides, scene.light.ground, cell, this.effects.paused, this.hover, hex)
     if (aimChanged || this.dirty) this.guides.aim(aim, scene.light.ground, cell)
-    const hasOverlayContent =
-      !!lines ||
-      this.guides.ghost.visible ||
-      this.guides.floor.context.instructions.length > 0 ||
-      this.guides.over.context.instructions.length > 0 ||
-      this.guides.preview.context.instructions.length > 0
+    for (const layer of this.layers) layer.sync(pitch)
     this.dirty = false
-    if (!hasOverlayContent) {
-      this.ink.visible = false
-      return active
-    }
-    const { x, y, width, height } = view
-    if (this.renderer.width !== width * this.renderer.resolution || this.renderer.height !== height * this.renderer.resolution) {
-      this.overlay.dispose()
-      this.renderer.resize(width, height)
-    }
-    this.root.position.set(x, y)
-    this.root.scale.set(cell)
-    this.renderer.render({ container: this.root, clear: true })
-    this.overlay.needsUpdate = true
-    this.ink.visible = true
-    this.ink.rotation.x = -Math.asin(pitch)
-    this.ink.scale.set(width / cell, height / cell, 1)
-    const center = (height / 2 - y) / cell
-    this.ink.position.set((width / 2 - x) / cell, -center * Math.sqrt(1 - pitch ** 2), center * pitch)
     return active
   }
 
@@ -804,25 +621,18 @@ export class Composition3D {
     this.exposed?.dispose()
     this.film.material.dispose()
     this.film.geometry.dispose()
-    for (const texture of this.filmMaps.values()) texture.dispose()
     this.effects.destroy()
     for (const volley of this.volleys.keys()) this.removeVolley(volley)
     for (const card of this.cards.values()) this.remove(card)
-    for (const map of this.maps.values()) map.dispose()
-    this.maps.clear()
-    for (const entry of [...this.fxMaps.values()]) entry.cleanup()
-    this.fxMaps.clear()
+    for (const map of this.fxMatIndex.keys()) map.removeEventListener('dispose', this.releaseFx)
     this.fxGeo.dispose()
     for (const mat of this.fxMaterials) mat.dispose()
     this.fxMaterials.length = 0
     this.fxMatIndex.clear()
-    this.whiteTexture.dispose()
-    this.pieces.waterlines.destroy()
-    this.root.destroy({ children: true })
+    this.pieces.destroy()
+    this.guides.ghost.destroy()
+    for (const layer of this.layers) layer.dispose()
     this.textures.destroy()
-    this.renderer.destroy()
-    this.ink.material.dispose()
-    this.overlay.dispose()
     this.plane.dispose()
   }
 }

@@ -31,7 +31,7 @@ const report=[
 '# Native battlefield measurements',
 'Chromium '+runs[0].browser+' on '+runs[0].gpu+'. The desktop framebuffer was 1440 × 960 at DPR 1. The phone was a 390 × 844 Chromium emulation at DPR 2 on that same computer. No mobile processor, thermal behavior or physical touch latency was measured.',
 '## Frame cadence',
-'FPS is based on unique document timeline timestamps at which Pixi submitted a draw. Duplicate submissions in a single frame count once. This measures browser frame delivery to the renderer. It cannot certify presentation by the monitor. Bold values fall below the requested numeric targets. Follow combines zoom and centering, so it uses the zoom threshold.',
+'FPS is based on unique document timeline timestamps at which Three.js submitted a draw. Duplicate submissions in a single frame count once. This measures browser frame delivery to the renderer. It cannot certify presentation by the monitor. Bold values fall below the requested numeric targets. Follow combines zoom and centering, so it uses the zoom threshold.',
 times(runs),
 '### Frame intervals in milliseconds',
 'Each cell lists p50 / p95 / p99. Maximum intervals and individual zoom and combat gaps over 75 ms are retained in [the trace summary](performance.json).',
@@ -51,7 +51,7 @@ table(['View','Startup uploads','Camera uploads','Light / move uploads','Combat 
 'Two real local windows with the seven visible actors of tavern 32. Each row gives minimum / median / maximum in milliseconds over 12 keyboard moves split across two torch bearers. Capture starts at keydown or publication and ends after the first native movement draw. The second row inserts a fixed one-way delay before BroadcastChannel delivery. It is synthetic and provides no WAN or remote-device measurement. Local timing variability and warm-up affect both series. [Raw observations](latency.json).',
 latencies,
 '## Reproduction',
-'Use Node 24 and run npm run build:pixi. Serve apps/web/dist with Vite preview on 127.0.0.1 port 5232. Run the scripts from the repository root in order.',
+'Use Node 24 and run npm run build. Serve apps/web/dist with Vite preview on 127.0.0.1 port 5232. Run the scripts from the repository root in order.',
 '~~~sh\nnode --import tsx scripts/battlefield/performance.ts\nnode --import tsx scripts/battlefield/latency.ts\nnode scripts/battlefield/report.mjs\n~~~',
 'The isolated test generates the seed 32 tavern through the domain, reserves two legal destinations, repeats a shared bandit appearance for stress, projects visibility, validates the message, then passes only public data to a player window. No GM rendering or encounter generation runs during sampling. The camera test scrolls the viewport and changes the grid scale directly. Follow uses the regular channel patch subscriber. Two simultaneous light bearers traverse reversible one-cell segments in opposite playback passes. The scripted effects address every actor except the caster, with eight initial attacks then 24 more at 440 ms spacing. Idle windows last 1.5 and 1.2 seconds plus a 100 ms settling sample. No screen recording runs during timing. This is a fixed workload on one machine. Real encounters can involve many more distinct textures.'
 ]

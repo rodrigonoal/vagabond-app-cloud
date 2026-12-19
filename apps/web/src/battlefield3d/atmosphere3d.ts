@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { Sprite, Texture } from 'pixi.js'
+import { ProjectedSprite } from '../battlefield/sprites'
 import { clearAtmosphere, cueDuration, type Atmosphere, type SceneCue } from '@vagabond/domain/gm-atmosphere'
 import { options, type AtmosphereChange } from '../battlefield/view-options'
 import type { Plates } from '../battlefield/plates'
@@ -103,7 +103,7 @@ export class Atmosphere3D {
   private lastRows = 0
   private stormFlash = 0
   private buildup = 0
-  private snowCaps: Sprite[] = []
+  private snowCaps: ProjectedSprite[] = []
   private bursts: { x: number; y: number; z: number; r: number; g: number; b: number; start: number }[] = []
   private baseColor = new THREE.Color()
   private warmColor = new THREE.Color(0xff9f40)
@@ -256,7 +256,7 @@ export class Atmosphere3D {
         const seed = this.particles[Math.abs(id * 17 + Math.floor(across * 100)) % MAX_PARTICLES]
         if (sprite.destroyed || !sprite.visible || seed.y * 0.75 >= amount || this.covered.has(cell)) continue
         const left = sprite.x + (across - sprite.anchor.x) * sprite.width * Math.sign(sprite.scale.x)
-        const patch = (this.snowCaps[snowUsed] ??= pieces.addChild(new Sprite(Texture.WHITE)))
+        const patch = (this.snowCaps[snowUsed] ??= pieces.effect())
         snowUsed++
         patch.visible = true
         patch.anchor.set(0.5, 0.4)

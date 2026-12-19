@@ -44,7 +44,7 @@ try {
       ],
     )
     const gm = await context.newPage()
-    await gm.goto(url + '/mesa-local/gm?battlefield=' + (native ? 'pixi' : 'legacy'))
+    await gm.goto(url + '/mesa-local/gm?battlefield=' + (native ? '3d' : 'legacy'))
     const button = (name: string) => gm.getByRole('button', { name, exact: true }).first()
     await gm.locator('.gm-grid > [data-token]').first().waitFor()
     if ((await button('Diorama').getAttribute('aria-pressed')) !== 'true') await button('Diorama').click()

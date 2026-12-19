@@ -9,7 +9,7 @@ import { reduceMotion } from './gm-motion'
 
 const channel = gmPresentationChannel('a'.repeat(24))
 
-async function open(page: Page, renderer:'legacy'|'pixi') {
+async function open(page: Page, renderer:'legacy'|'3d') {
   await page.setViewportSize({width: 1320, height: 900})
   await page.addInitScript(() => { window.name = 'vagabond-player-view-' + 'a'.repeat(24) })
   await page.goto(`/gm-apresentacao?battlefield=${renderer}`)
@@ -58,7 +58,7 @@ function review(ancestry = 'human', facing:'west'|'east' = 'west') {
 
 test('native gestures release mirrored Imbue and recover at gameplay scale', async ({page,context},info) => {
   test.setTimeout(90000)
-  await open(page,'pixi')
+  await open(page,'3d')
   const stage = page.locator('canvas[data-battlefield="ready"]')
   const grid = page.locator('.gm-public-map')
   const errors:string[] = []

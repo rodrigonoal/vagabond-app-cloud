@@ -5,7 +5,7 @@ import { paintRage, rageEyes } from '../art/rage'
 import { installIdle, interruptIdle } from '../art/idle'
 import { physicalWings } from '../art/idle-profile'
 import { watchAnatomy, type Anatomy } from '../art/idle-frames'
-import { Texture } from 'pixi.js'
+import { SpriteFrame } from './sprites'
 import type { PlayerRig } from '../marionette/player'
 import type { Motion } from '../marionette/motion'
 import { clips } from '../marionette/motion'
@@ -126,7 +126,7 @@ export async function compose(
 }
 
 export class Actors {
-  private active = new Map<number, { context: CanvasRenderingContext2D; texture: Texture; marker: HTMLElement;
+  private active = new Map<number, { context: CanvasRenderingContext2D; texture: SpriteFrame; marker: HTMLElement;
     rig: PlayerRig; key: string; pose: PlayerRig['rest']; used: boolean; aura?: HTMLCanvasElement;
     hidden: Set<string | number> }>()
   begin() {
@@ -142,8 +142,7 @@ export class Actors {
       const marker = board.querySelector<HTMLElement>(`[data-token="${id}"]`)
       if (!marker || marker.dataset.heldBy) return
       const context = paint(rig.flight ? source.canvas.width : actionWidth, portraitHeight)
-      const texture = Texture.from(context.canvas, true)
-      texture.source.scaleMode = 'nearest'
+      const texture = SpriteFrame.from(context.canvas)
       frame = { context, texture, marker, rig, pose: rig.rest, key: '', used: true, hidden: new Set() }
       this.active.set(id, frame)
     }
@@ -181,7 +180,7 @@ export class Actors {
         context.drawImage(mask, -mask.width / 2 - sign * (start[0] - 48), -start[1] - headroom)
         context.restore()
       }
-      frame.texture.source.update()
+      frame.texture.map.needsUpdate = true
       frame.marker.dataset.motion = motion
       frame.marker.dataset.phase = String(phase)
       if (gesture) frame.marker.dataset.gesture = gesture
@@ -237,12 +236,11 @@ export class Actors {
       const ctx = paint(source.canvas.width, source.canvas.height)
       ctx.drawImage(source.canvas, 0, 0)
       Object.assign(ctx.canvas.dataset, source.canvas.dataset)
-      let texture: Texture | undefined
+      let texture: SpriteFrame | undefined
       const stop = installIdle(ctx, name, source.anatomy, source.pad, source.player, { marker, update: lift => {
         if (ctx.canvas.dataset.idlePose) {
-          texture ??= Texture.from(ctx.canvas, true)
-          texture.source.scaleMode = 'nearest'
-          texture.source.update()
+          texture ??= SpriteFrame.from(ctx.canvas)
+          texture.map.needsUpdate = true
           pieces.idle(id, texture, lift)
           marker.dataset.idlePose = ctx.canvas.dataset.idlePose
         } else {
@@ -271,7 +269,7 @@ export class Actors {
     this.art.clear()
     this.cache.clear()
     this.recent.clear()
-    for (const frame of this.active.values()) frame.texture.destroy(true)
+    for (const frame of this.active.values()) frame.texture.dispose()
     this.active.clear()
   }
   private cache = new Map<string, Promise<Composition>>()

@@ -39,7 +39,7 @@ try {
           await expect.poll(async () => Math.abs((await board.boundingBox())!.width - width * zoom)).toBeLessThan(1)
           if (native) await expect(board.locator('canvas[data-battlefield]')).toHaveAttribute('data-ambient', ambient)
           await page.waitForTimeout(290)
-          const path = 'test-results/' + label + '-' + (native ? 'pixi' : 'legacy') + '-' + zoom + '.jpg'
+          const path = 'test-results/' + label + '-' + (native ? '3d' : 'legacy') + '-' + zoom + '.jpg'
           if (!native || !process.env.REUSE) await page.screenshot({ path, quality: 94 })
           frames.push('data:image/jpeg;base64,' + (await readFile(path)).toString('base64'))
         }
@@ -66,7 +66,7 @@ try {
               y = (mobile ? +(j >= 4) : i) * (h + 28)
             ctx.fillText(
               [
-                j >= 4 ? 'Pixi' : 'Legacy',
+                j >= 4 ? 'Three.js' : 'Legacy',
                 zooms[i] * 100 + '%',
                 levels[(i + (count === 60 ? 2 : count ? 1 : 0)) % 4],
                 count + ' actors',

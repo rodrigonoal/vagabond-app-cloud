@@ -1,4 +1,4 @@
-import { MeshSimple, Rectangle, Sprite, Texture } from 'pixi.js'
+import { ProjectedSprite, SpriteFrame } from './sprites'
 import smokeUrl from '../assets/form-smoke.svg'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { CombatEffect, SpellVisual } from '@vagabond/domain/gm-combat-effect'
@@ -19,7 +19,7 @@ import { paint, type Plates } from './plates'
 import { actorBounds, type ActorBox, type BattlefieldScene } from './scene'
 
 type Point = { x: number; y: number }
-function volleyMesh(count: number, texture: Texture) {
+function volleyMesh(count: number, texture: SpriteFrame) {
   const vertices = new Float32Array(count * 8)
   const uvs = new Float32Array(vertices.length)
   const indices = new Uint32Array(count * 6)
@@ -29,9 +29,7 @@ function volleyMesh(count: number, texture: Texture) {
     const base = index * 4
     indices.set([base, base + 1, base + 2, base, base + 2, base + 3], index * 6)
   }
-  const mesh = new MeshSimple({ texture, vertices, uvs, indices })
-  mesh.eventMode = 'none'
-  mesh.visible = false
+  const mesh = { texture, vertices, uvs, indices, visible: false, destroyed: false, zIndex: 0 }
   return {
     mesh,
     place(index: number, x: number, y: number, angle: number, size: number) {
@@ -48,11 +46,12 @@ function volleyMesh(count: number, texture: Texture) {
       vertices[offset + 7] = y - down + along
     },
     dispose() {
-      mesh.geometry.destroy()
-      mesh.destroy()
+      mesh.destroyed = true
     },
   }
 }
+
+export type Volley = ReturnType<typeof volleyMesh>['mesh']
 
 type Animation = {
   start: number
@@ -68,28 +67,28 @@ type Kind = CombatEffect['damageType']
 // the spell sockets, are in projected cells. Effects never change the encounter.
 export class Effects {
   paused = ''
-  private sheet?: Texture
+  private sheet?: SpriteFrame
   private loading?: Promise<void>
-  private glow?: Texture
-  private frames = new Map<number, Texture>()
-  private spells = new Map<string, Texture[]>()
+  private glow?: SpriteFrame
+  private frames = new Map<number, SpriteFrame>()
+  private spells = new Map<string, SpriteFrame[]>()
   private jobs: Animation[] = []
-  private pool: Sprite[] = []
+  private pool: ProjectedSprite[] = []
   private used = 0
   private dead = false
   private scene?: BattlefieldScene
   private priorArt?: Actors['art']
-  private smoke?: Promise<Texture[]>
+  private smoke?: Promise<SpriteFrame[]>
   private swaps = new Map<number, object>()
   private board: HTMLElement
   private generation = 0
-  private residues = new Map<number,{fire?:Sprite;ward?:Sprite;focus:Sprite[]}>()
+  private residues = new Map<number,{fire?:ProjectedSprite;ward?:ProjectedSprite;focus:ProjectedSprite[]}>()
   private pieces: Plates
   private actors: Actors
   private invalidate: () => void
-  private attachVolley?: (mesh: MeshSimple) => void
+  private attachVolley: (mesh: Volley) => void
 
-  constructor(board: HTMLElement, pieces: Plates, actors: Actors, invalidate: () => void, attachVolley?: (mesh: MeshSimple) => void) {
+  constructor(board: HTMLElement, pieces: Plates, actors: Actors, invalidate: () => void, attachVolley: (mesh: Volley) => void) {
     this.attachVolley = attachVolley
     this.board = board
     this.pieces = pieces
@@ -100,8 +99,7 @@ export class Effects {
   private async load() {
     const ink = await combatAtlas()
     if (this.dead) return
-    this.sheet = Texture.from(ink, true)
-    this.sheet.source.scaleMode = 'nearest'
+    this.sheet = SpriteFrame.from(ink)
     const ctx = paint(64, 64)
     const light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
     light.addColorStop(0, '#fff')
@@ -109,7 +107,7 @@ export class Effects {
     light.addColorStop(1, '#ffffff00')
     ctx.fillStyle = light
     ctx.fillRect(0, 0, 64, 64)
-    this.glow = Texture.from(ctx.canvas, true)
+    this.glow = SpriteFrame.from(ctx.canvas, true)
   }
 
   get bytes() {
@@ -117,19 +115,17 @@ export class Effects {
   }
 
   private spellFrames(id: SpellVisual) {
-    const compact = (this.pieces.parent?.scale.x ?? 54)<32
+    const compact = this.pieces.cell<32
     const key = compact ? 'compact/'+id : id
     const cached = this.spells.get(key)
     if (cached) return cached
     const ctx = paint(spellPixels * spellFrames, spellPixels)
-    const strip = Texture.from(ctx.canvas, true)
-    strip.source.scaleMode = 'nearest'
+    const strip = SpriteFrame.from(ctx.canvas)
     const frames = Array.from({ length: spellFrames }, (_, index) => {
       drawSpell(ctx, id, index / (spellFrames - 1), compact)
       ctx.translate(spellPixels, 0)
-      return new Texture({ source: strip.source, frame: new Rectangle(index * spellPixels, 0, spellPixels, spellPixels) })
+      return new SpriteFrame(strip.map, index * spellPixels, 0, spellPixels, spellPixels)
     })
-    strip.destroy()
     this.spells.set(key, frames)
     return frames
   }
@@ -138,14 +134,14 @@ export class Effects {
     const key = row * 16 + index
     let frame = this.frames.get(key)
     if (!frame) {
-      frame = new Texture({ source: this.sheet!.source, frame: new Rectangle(index * 96, row * 96, 96, 96) })
+      frame = new SpriteFrame(this.sheet!.map, index * 96, row * 96, 96, 96)
       this.frames.set(key, frame)
     }
     return frame
   }
 
   private stamp(
-    texture: Texture,
+    texture: SpriteFrame,
     x: number,
     y: number,
     z: number,
@@ -157,16 +153,16 @@ export class Effects {
     color?: string,
   ) {
     const i = this.used++
-    const sprite = this.pool[i] ?? (this.pool[i] = this.pieces.addChild(new Sprite()))
+    const sprite = this.pool[i] ?? (this.pool[i] = this.pieces.effect())
     sprite.visible = true
     sprite.texture = texture
-    sprite.anchor.set(0.5)
+    sprite.anchor.setScalar(0.5)
     sprite.position.set(x, y)
     sprite.rotation = angle
     sprite.scale.set((w * (mirror ? -1 : 1)) / texture.width, h / texture.height)
     sprite.alpha = alpha
     sprite.tint = color ?? 0xffffff
-    sprite.blendMode = color ? 'add' : 'normal'
+    sprite.additive = !!color
     sprite.zIndex = z
     return sprite
   }
@@ -211,7 +207,7 @@ export class Effects {
     return Array.from({ length: 5 }, (_, index) => {
       const ctx = paint(128, 128)
       ctx.drawImage(image, -index * 128, 0, 640, 128)
-      return Texture.from(ctx.canvas, true)
+      return SpriteFrame.from(ctx.canvas)
     })
   }
 
@@ -221,9 +217,8 @@ export class Effects {
     if (!sprite || !source) return
     const swap = {}
     this.swaps.set(id, swap)
-    const before = Texture.from(previous, true)
-    before.source.scaleMode = 'nearest'
-    let frames: Texture[] = []
+    const before = SpriteFrame.from(previous)
+    let frames: SpriteFrame[] = []
     void (this.smoke ??= this.smokeFrames()).then(result => { frames = result }).catch(() => {})
     this.actors.interrupt(id, 550)
     const show = (visible: boolean) => {
@@ -245,7 +240,7 @@ export class Effects {
         if (!sprite.destroyed) show(true)
         this.swaps.delete(id)
       }
-      before.destroy(true)
+      before.dispose()
     } })
     this.invalidate()
   }
@@ -279,8 +274,8 @@ export class Effects {
       if (look.remains || look.health===0 || !look.burning && !look.warded && !look.focus?.length) continue
       const marks=this.residues.get(id) ?? {focus:[]}
       const attach=(visual:SpellVisual) => {
-        const mark=this.pieces.addChild(new Sprite(this.spellFrames(visual)[5]))
-        mark.anchor.set(.5)
+        const mark=this.pieces.effect(this.spellFrames(visual)[5])
+        mark.anchor.setScalar(.5)
         mark.visible=false
         return mark
       }
@@ -380,7 +375,7 @@ export class Effects {
             const from = tipPath[index-1], to = tipPath[index]
             const across = to.x-from.x, down = to.y-from.y
             const strength = (1-(frame-index)*.45)*Math.min(1,(release+160-age)/65)
-            const trail = this.stamp(Texture.WHITE,origin.sprite.x+(from.x+to.x)*pixel*.5,
+            const trail = this.stamp(SpriteFrame.white,origin.sprite.x+(from.x+to.x)*pixel*.5,
               origin.sprite.y+(from.y+to.y)*pixel*.5,origin.z-.01,Math.hypot(across,down)*pixel,
               strength*(heavy ? .071 : .026),Math.atan2(down,across),false,strength*.72)
             trail.tint = imbued ? 0xffda81 : result === 'miss' ? 0xc6b8a4 : 0xfaf2d7
@@ -401,7 +396,7 @@ export class Effects {
           const x = owner.sprite.x+grip.x*pixel, y = owner.sprite.y+grip.y*pixel
           for (const slope of [-1.1,-.34,.65]) {
             const radius = .1+.23*phase
-            this.stamp(Texture.WHITE,x+side*radius*Math.cos(slope),y+radius*Math.sin(slope),owner.z+.18,
+            this.stamp(SpriteFrame.white,x+side*radius*Math.cos(slope),y+radius*Math.sin(slope),owner.z+.18,
               .13*(1-phase),.035,slope*side,false,1-phase*phase).tint = result==='resist' ? 0xbaf4ff : 0xffcd63
           }
         })
@@ -420,7 +415,7 @@ export class Effects {
               const distance = thrust ? -.16+.2*progress : .08+.1*progress
               const x = origin.cast.x+Math.cos(direction)*distance-side*Math.sin(angle)*.055
               const y = origin.cast.y+Math.sin(direction)*distance+side*Math.cos(angle)*.055
-              this.stamp(Texture.WHITE,x,y,origin.z+.09,thrust ? .27 : .09,.028,direction,false,1-progress)
+              this.stamp(SpriteFrame.white,x,y,origin.z+.09,thrust ? .27 : .09,.028,direction,false,1-progress)
                 .tint = result==='miss' ? 0xc6b8a4 : 0xffefc7
             }
           })
@@ -436,16 +431,16 @@ export class Effects {
       })
       const cells = field && spellWave(field,scene.light.ground).tiles
       queue(220,attacker ? [attacker] : [],()=>{
-        for (const tile of cells ?? []) this.stamp(Texture.WHITE,tile.x,tile.y,2,.96,scene.pitch*.96,0,false,.28).tint = 0xf8ce85
+        for (const tile of cells ?? []) this.stamp(SpriteFrame.white,tile.x,tile.y,2,.96,scene.pitch*.96,0,false,.28).tint = 0xf8ce85
         for (const mark of marks) {
           if (!this.scene?.appearances.has(mark.id)) continue
           const damage = result === 'damage' || result === 'weak'
           const ink = damage ? 0xff7456 : result === 'absorb' ? 0x91f1cc : 0xddeeff
           const width = mark.size * .31
           const angle = result === 'miss' ? -.7 : 0
-          this.stamp(Texture.WHITE,mark.chest.x,mark.chest.y,mark.z+.15,width,.055,angle).tint = ink
+          this.stamp(SpriteFrame.white,mark.chest.x,mark.chest.y,mark.z+.15,width,.055,angle).tint = ink
           if (event.guard || result === 'immune' || result === 'resist')
-            this.stamp(Texture.WHITE,mark.chest.x,mark.chest.y+.07,mark.z+.15,width,.035).tint = ink
+            this.stamp(SpriteFrame.white,mark.chest.x,mark.chest.y+.07,mark.z+.15,width,.035).tint = ink
         }
       })
       this.invalidate()
@@ -504,10 +499,10 @@ export class Effects {
             const alpha = Math.min(1, (1-phase)*3)
             const x = point.x+offsetX, y = point.y+offsetY
             const front = reduced || layout.aura ? 0 : Math.max(0,1-phase*5)
-            const tile = this.stamp(Texture.WHITE, x, y, 2, 1, pitch, 0, false, alpha*(.1+front*.24))
+            const tile = this.stamp(SpriteFrame.white, x, y, 2, 1, pitch, 0, false, alpha*(.1+front*.24))
             tile.tint = tint
             for (const [dx,dy] of point.sides) {
-              const edge = this.stamp(Texture.WHITE, x+dx*.48, y+dy*(pitch-.04)/2, 2.01,
+              const edge = this.stamp(SpriteFrame.white, x+dx*.48, y+dy*(pitch-.04)/2, 2.01,
                 dx ? .04 : 1, dy ? .04 : pitch, 0, false, alpha*(options.contrast ? 1 : .8))
               edge.tint = tint
             }
@@ -575,7 +570,7 @@ export class Effects {
               const across = chest.x+(origin.chest.x-chest.x)*path+(drop-1)*.13*arc
               const down = chest.y+(origin.chest.y-chest.y)*path-arc*size*(.3+drop*.08)
               const glint = returning && progress>.38
-              const bead = this.stamp(Texture.WHITE,across,down,flightZ,glint ? .045 : .076,.1,
+              const bead = this.stamp(SpriteFrame.white,across,down,flightZ,glint ? .045 : .076,.1,
                 Math.PI*.25,false,Math.min(1,arc*4))
               bead.tint = glint ? 0x93ffce : 0x521937
             }
@@ -586,8 +581,7 @@ export class Effects {
         const volley = travel && darts > 32 ? volleyMesh(darts, frames[5]) : undefined
         if (volley) {
           volley.mesh.zIndex = flightZ
-          if (this.attachVolley) this.attachVolley(volley.mesh)
-          else this.pieces.addChild(volley.mesh)
+          this.attachVolley(volley.mesh)
         }
         queue(delay + duration, [...owners,id], age => {
           if (volley) volley.mesh.visible = age >= release && age < delay
@@ -598,9 +592,9 @@ export class Effects {
               if (segment.at > front || (!segment.fork && age>=delay+80)) continue
               const alpha = segment.fork ? Math.min(1,(delay+145-age)/105) : 1
               const width = (age < delay ? .027 : .067)*(segment.fork ? .55 : 1)
-              const edge = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ-.01,segment.length+.02,width+.043,segment.angle,false,alpha)
+              const edge = this.stamp(SpriteFrame.white,segment.x,segment.y,flightZ-.01,segment.length+.02,width+.043,segment.angle,false,alpha)
               edge.tint = 0x2c244c
-              const stroke = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ,segment.length,width,segment.angle,false,alpha)
+              const stroke = this.stamp(SpriteFrame.white,segment.x,segment.y,flightZ,segment.length,width,segment.angle,false,alpha)
               stroke.tint = age < delay ? 0x96cefa : 0xfffdda
             }
           }
@@ -636,7 +630,7 @@ export class Effects {
                     const behind=progress-trail*.036
                     if (behind<=0) break
                     const bow=Math.sin(behind*Math.PI)
-                    const spark=this.stamp(Texture.WHITE,start.x+(point.x-start.x)*behind+normalX*bow,
+                    const spark=this.stamp(SpriteFrame.white,start.x+(point.x-start.x)*behind+normalX*bow,
                       start.y+(point.y-start.y)*behind+normalY*bow+side*.04*trail,flightZ-.02,.13-trail*.025,.052,
                       Math.atan2(deltaY,deltaX),false,.9-trail*.17)
                     spark.tint=side===1 ? 0xffb539 : 0x9bf1ff
@@ -654,11 +648,11 @@ export class Effects {
             const radius = (.055+.14*phase)*(1+accent)*(result==='weak'?1.3:1)
             const angle = Math.atan2(deltaY,deltaX)
             const tint = immune ? 0xadbed4 : result==='resist' ? 0x9d8ab4 : 0xe2acff
-            this.stamp(Texture.WHITE,point.x,point.y,z+.13,.15,.15,Math.PI/4,false,fade).tint = 0x351f53
-            this.stamp(Texture.WHITE,point.x,point.y,z+.14,.095,.095,Math.PI/4,false,fade).tint = immune ? tint : 0xfff9d9
+            this.stamp(SpriteFrame.white,point.x,point.y,z+.13,.15,.15,Math.PI/4,false,fade).tint = 0x351f53
+            this.stamp(SpriteFrame.white,point.x,point.y,z+.14,.095,.095,Math.PI/4,false,fade).tint = immune ? tint : 0xfff9d9
             for (const side of [-1,1]) {
               const stroke=angle+side*(immune ? 2.5 : 1.14)
-              this.stamp(Texture.WHITE,point.x+Math.cos(stroke)*radius,point.y+Math.sin(stroke)*radius,
+              this.stamp(SpriteFrame.white,point.x+Math.cos(stroke)*radius,point.y+Math.sin(stroke)*radius,
                 z+.13,.13*(1-phase),.033,stroke,false,fade).tint=tint
             }
             return
@@ -690,9 +684,8 @@ export class Effects {
       if (!origin || !release) return release
       const shot = projectile(event, origin, target, 1)
       if (!shot) return release
-      const texture = Texture.from(shot.canvas, true)
-      texture.source.scaleMode = 'nearest'
-      const flash = shot.flash && Texture.from(shot.flash, true)
+      const texture = SpriteFrame.from(shot.canvas)
+      const flash = shot.flash && SpriteFrame.from(shot.flash)
       const z = Math.max(origin.z, target.z) + .2
       const shaft = event.gesture==='bow' || event.gesture==='bolt'
       const reach = Math.hypot(shot.dx,shot.dy)
@@ -717,7 +710,7 @@ export class Effects {
           const length = Math.min(flash ? .68 : .39,tail)
           if (length>0) {
             const center = tail-length*.5
-            this.stamp(Texture.WHITE,origin.cast.x+along*center,origin.cast.y+down*center,z-.01,
+            this.stamp(SpriteFrame.white,origin.cast.x+along*center,origin.cast.y+down*center,z-.01,
               length,flash ? .028 : .019,shot.angle,false,.55*(1-progress*progress)).tint = flash ? 0xffd075 : 0xe3f5ff
           }
         }
@@ -817,8 +810,7 @@ export class Effects {
         const east = dx > 0
         const blade = weaponCanvas(flight.prop, flight.element, east)
         if (blade) {
-          const texture = Texture.from(blade, true)
-          texture.source.scaleMode = 'nearest'
+          const texture = SpriteFrame.from(blade)
           const look = scene.appearances.get(attacker)!
           const sign = (flight.hand === 'left' ? 1 : -1) * (look.east ? -1 : 1)
           const a = release ? origin.cast : { x: origin.chest.x + sign * origin.size * 0.39, y: origin.chest.y + 0.06 }
@@ -829,7 +821,7 @@ export class Effects {
           const windup = release || 126
           delay = windup + travel
           const end = delay + (flight.returning ? 88 + travel : 0)
-          let unarmed: Texture | undefined
+          let unarmed: SpriteFrame | undefined
           let hidden = false
           const body = origin.sprite
           const source = this.actors.art.get(attacker)
@@ -846,11 +838,10 @@ export class Effects {
               scene.light.surfaces.get(attacker),
             )
             if (this.dead || generation !== this.generation) {
-              texture.destroy(true)
+              texture.dispose()
               return
             }
-            unarmed = Texture.from(canvas, true)
-            unarmed.source.scaleMode = 'nearest'
+            unarmed = SpriteFrame.from(canvas)
           }
           queue(
             end,
@@ -861,7 +852,7 @@ export class Effects {
                 hidden = true
                 this.pieces.release(attacker, flight.hand, true)
                 this.stamp(unarmed, body.x, body.y, body.zIndex, unarmed.width * Math.abs(body.scale.x),
-                  unarmed.height * body.scale.y).anchor.copyFrom(body.anchor)
+                  unarmed.height * body.scale.y).anchor.copy(body.anchor)
               } else if (hidden) {
                 hidden = false
                 this.pieces.release(attacker, flight.hand, false)
@@ -979,7 +970,7 @@ export class Effects {
     this.paused = ''
     for (const sprite of this.pool) {
       sprite.visible = false
-      sprite.texture = Texture.EMPTY
+      sprite.texture = SpriteFrame.white
     }
     this.trimPool()
   }
@@ -992,14 +983,14 @@ export class Effects {
     for (const [id,marks] of this.residues) {
       const look=this.scene?.appearances.get(id)
       const body=look && this.pose(id,'magic')
-      const place=(mark:Sprite|undefined,ward:boolean)=>{
+      const place=(mark:ProjectedSprite|undefined,ward:boolean)=>{
         if (!mark) return
         mark.visible=!!(body && body.sprite.visible && (ward ? look?.warded : look?.burning))
         if (!mark.visible || !body) return
         const side=look?.east ? 1 : -1
         mark.position.set(body.chest.x+side*body.span*(ward ? .36 : -.31),
           ward ? body.chest.y : body.foot-body.height*.28)
-        mark.scale.set(Math.min(.62,body.size*(ward ? .51 : .38))/spellPixels)
+        mark.scale.setScalar(Math.min(.62,body.size*(ward ? .51 : .38))/spellPixels)
         mark.zIndex=body.z+.05
         mark.alpha=ward ? .75 : .96
       }
@@ -1010,7 +1001,7 @@ export class Effects {
         if (mark.visible && body) {
           const size = Math.min(.51, body.size*.44, body.height*.68/marks.focus.length)
           mark.position.set(body.chest.x + (look?.east ? -1 : 1)*body.span*.48, body.chest.y - body.height*.18 + index*size*.91)
-          mark.scale.set(size/spellPixels)
+          mark.scale.setScalar(size/spellPixels)
           mark.zIndex = body.z+.05
           mark.alpha = .92
         }
@@ -1031,7 +1022,7 @@ export class Effects {
     if (!this.jobs.length) this.trimPool()
     for (let i = this.used; i < this.pool.length; i++) {
       this.pool[i].visible = false
-      this.pool[i].texture = Texture.EMPTY
+      this.pool[i].texture = SpriteFrame.white
     }
     return !!this.jobs.length
   }
@@ -1039,16 +1030,13 @@ export class Effects {
   destroy() {
     this.dead = true
     this.reset()
-    for (const frame of this.frames.values()) frame.destroy()
     for (const strip of this.spells.values()) {
-      const source = strip[0].source
-      for (const frame of strip) frame.destroy()
-      source.destroy()
+      strip[0].dispose()
     }
     this.spells.clear()
-    this.sheet?.destroy(true)
-    this.glow?.destroy(true)
-    void this.smoke?.then(frames => frames.forEach(frame => frame.destroy(true))).catch(() => {})
+    this.sheet?.dispose()
+    this.glow?.dispose()
+    void this.smoke?.then(frames => frames.forEach(frame => frame.dispose())).catch(() => {})
   }
 }
 

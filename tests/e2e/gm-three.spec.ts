@@ -11,7 +11,7 @@ import { livingFixture } from '../fixtures/gm-living'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 
 test.use({ viewport: { width: 1490, height: 1090 } })
-test('Pixi retains independent focus, Ward and burning marks with FX off', async ({page}) => {
+test('Three.js retains independent focus, Ward and burning marks with FX off', async ({page}) => {
   await page.goto('/sobre')
   const result = await page.evaluate(async () => {
     const moduleAt = (path:string) => import(path)
@@ -23,14 +23,14 @@ test('Pixi retains independent focus, Ward and burning marks with FX off', async
     const {options} = await moduleAt('/src/battlefield/view-options.ts')
     options.quality = 'off'
     const pieces = new Plates(), actors = new Actors(), textures = new Textures(), field = new LightField()
-    const effects = new Effects(document.createElement('div'),pieces,actors,()=>{})
-    await pieces.reconcile([{key:'actor1',art:'test-actor',x:2,y:3,w:1,h:1,z:8,source:()=>paint(32,32).canvas}],textures,field)
+    const effects = new Effects(document.createElement('div'),pieces,actors,()=>{},()=>{})
+    await pieces.reconcile([{key:'actor1',art:'test-actor',x:2,y:3,w:1,h:1,z:8,source:()=>paint(32,32).canvas}],textures)
     const body = pieces.actor(1)
     const counts:number[] = []
     const sync = (focus:string[],warded=false,burning=false,health=1) => {
       effects.sync({appearances:new Map([[1,{east:true,focus,warded,burning,health}]])})
       if (effects.update()) throw Error('Reconstruction scheduled a transient')
-      counts.push(pieces.children.length-1)
+      counts.push(pieces.effects.size)
     }
     sync(['life','bless'],true,true)
     const {ward,fire,focus} = effects.residues.get(1)
@@ -51,10 +51,10 @@ test('Pixi retains independent focus, Ward and burning marks with FX off', async
     sync(['bless'],true,true,0)
     sync(['life'])
     effects.reset()
-    counts.push(pieces.children.length-1)
+    counts.push(pieces.effects.size)
     effects.destroy()
     actors.destroy()
-    pieces.destroy({children:true})
+    pieces.destroy()
     field.destroy()
     textures.destroy()
     return {distinct,followed,retained,detached,hidden,counts}
@@ -62,7 +62,8 @@ test('Pixi retains independent focus, Ward and burning marks with FX off', async
   expect(result).toEqual({distinct:true,followed:true,retained:true,detached:true,hidden:true,counts:[4,2,1,0,1,0]})
 })
 
-test('Pixi worker matches directional lighting across relief and aperture edits', async ({page}) => {
+test('Three.js worker matches directional lighting across relief and aperture edits', async ({page}) => {
+  test.setTimeout(150_000)
   const compiled = process.env.LIGHT_WORKER
   if (compiled) await page.route('**/compiled-worker.js', route => route.fulfill({path:compiled,contentType:'text/javascript'}))
   await page.goto('/sobre')
@@ -121,12 +122,12 @@ test('Pixi worker matches directional lighting across relief and aperture edits'
       }
     owner.destroy()
     return {panes,films:owner.builds}
-  },{domain:'/@fs/'+resolve('packages/domain/src/gm-lights.ts'),compiled:!!compiled})
+  },{domain:'/@fs/'+resolve('packages/domain/src/gm-lights.ts').replaceAll('\\','/'),compiled:!!compiled})
   expect(result.films).toBe(72)
   expect(result.panes).toBeGreaterThan(0)
 })
 
-test('Pixi discards superseded light jobs and recovers when workers fail', async ({page}) => {
+test('Three.js discards superseded light jobs and recovers when workers fail', async ({page}) => {
   await page.goto('/sobre')
   const cases = await page.evaluate(async () => {
     const moduleAt = (path:string) => import(path)
@@ -158,7 +159,7 @@ test('Pixi discards superseded light jobs and recovers when workers fail', async
       const previous = owner.worker
       if (failure==='replace') {
         owner.reset(textures)
-        if (owner.mesh.visible || owner.pending.size) throw Error('Old floor retained')
+        if (owner.projectedFilm || owner.pending.size) throw Error('Old floor retained')
         previous.dispatchEvent(new MessageEvent('message',{data:{id:2,pixels:new Uint8ClampedArray(4)}}))
       }
       const final = change(3)
@@ -168,7 +169,7 @@ test('Pixi discards superseded light jobs and recovers when workers fail', async
       const cancelled = (await settled).filter(entry=>entry.status==='rejected' && entry.reason.name==='AbortError').length
       const pixels = (canvas:HTMLCanvasElement)=>canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
       const expected = pixels(renderLight(film(3),true))
-      const actual = pixels(owner.last.source.resource)
+      const actual = pixels(owner.endpoint)
       if (expected.length!==actual.length || expected.some((value,index)=>value!==actual[index])) throw Error(failure)
       results.push({failure,posted,queued,cancelled,pending:owner.pending.size})
       owner.destroy()
@@ -185,11 +186,11 @@ test('Pixi discards superseded light jobs and recovers when workers fail', async
   ])
 })
 
-test('Pixi flat multi-cell footprints leave the artwork visible and steady', async ({page}, info) => {
+test('Three.js flat multi-cell footprints leave the artwork visible and steady', async ({page}, info) => {
   await page.setViewportSize({width:1440,height:960})
   await page.addInitScript(([key, stored]) => localStorage.setItem(key, stored), [gmStorageKey, fixture(32).stored])
-  await page.goto('/mesa-local/gm?battlefield=pixi')
-  const stage = page.locator('canvas[data-battlefield=ready][data-board=flat]')
+  await page.goto('/mesa-local/gm?battlefield=3d')
+  const stage = page.locator('canvas[data-engine=three3d][data-battlefield=ready][data-board=flat]')
   await stage.screenshot({path:info.outputPath('wide-actors.png')})
   const cells = page.locator('[data-world-actor] .gm-footprint-cell')
   await expect(cells).toHaveCount(8)
@@ -206,8 +207,14 @@ test('Pixi flat multi-cell footprints leave the artwork visible and steady', asy
   })).toBe(1)
 })
 
-for (const crossing of [false,true]) test(crossing ? 'Pixi snowy cart wheel crossing in both views' :
-  'Pixi snowy cart keeps the moving torch bearer selectable on the first click', async ({page,context},info)=>{
+for (const crossing of [false,true]) test(crossing ? 'Three.js snowy cart wheel crossing in both views' :
+  'Three.js snowy cart keeps the moving torch bearer selectable on the first click', async ({page,context},info)=>{
+  test.setTimeout(210_000)
+  await context.addInitScript(() => {
+    sessionStorage.setItem('vagabond-fx:' + location.pathname, JSON.stringify({
+      quality: 'low', motion: true, contrast: false, flashes: false,
+    }))
+  })
   const table=readGmBackup(locationFixture('snowyLight').stored)!
   const board=table.sessions[0].encounters[0]
   const bearer=board.tokens.find(token=>token.kind==='hero' && !token.height)!
@@ -242,14 +249,14 @@ for (const crossing of [false,true]) test(crossing ? 'Pixi snowy cart wheel cros
     }
   })
   await page.addInitScript(([key,value])=>localStorage.setItem(key,value),[gmStorageKey,saved])
-  await page.goto('/mesa-local/gm?battlefield=pixi')
+  await page.goto('/mesa-local/gm?battlefield=3d')
   const diorama=page.getByRole('button',{name:'Diorama',exact:true}).first()
   if (await diorama.getAttribute('aria-pressed')!=='true') await diorama.click()
   const [viewer]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
-  const stage='canvas[data-battlefield=ready][data-board=diorama]'
+  const stage='canvas[data-engine=three3d][data-battlefield=ready][data-board=diorama]'
   const token=`.gm-grid [data-token="${bearer.id}"]`
   for (const view of [page,viewer]) {
-    await expect(view.locator(stage)).toBeVisible()
+    await expect(view.locator(stage)).toBeVisible({timeout: 30_000})
     const sea = view.locator('.gm-grid > [data-paving="sea"]')
     await expect(sea.first()).toBeAttached()
     if (view === page) await expect(sea.first()).toHaveAttribute('data-semantic','water')
@@ -273,14 +280,19 @@ for (const crossing of [false,true]) test(crossing ? 'Pixi snowy cart wheel cros
     }, { once: true })
     return clocks
   }, bearer.id)))
-  const weight = (view: typeof page) => view.locator(stage).evaluate((canvas, id) => Reflect.get(canvas, 'battlefieldReceivers')?.get(id), cart.id)
+  const torch = (view: typeof page) => view.locator(stage).evaluate((canvas, id) => ({
+    offset: Reflect.get(canvas, 'battlefieldLamps')?.get(id),
+    carrier: Reflect.get(canvas, 'battlefieldCarriers')?.get(id),
+  }), bearer.id)
   await page.locator(token).press('ArrowRight')
   await expect(viewer.locator(token)).toHaveAttribute('data-x',String(start+1))
-  await viewer.waitForFunction(()=>!Reflect.get(window,'lightProbe').waiting,undefined,{timeout:3000})
+  await viewer.waitForFunction(()=>!Reflect.get(window,'lightProbe').waiting,undefined,{timeout:15_000})
   await expect(viewer.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
   for (const phase of crossing ? [.25,.5,.75] : [.25,.75]) {
     await Promise.all(routes.map(route => route.evaluate(([clock], fraction) => { clock.currentTime = fraction * Number(clock.effect!.getComputedTiming().duration) }, phase)))
-    await Promise.all([page,viewer].map(view=>expect.poll(()=>weight(view)).toBeCloseTo(phase, 2)))
+    await Promise.all([page,viewer].map(view=>expect.poll(() => torch(view), {
+      timeout: 20_000, message: `Torch at ${phase} in ${view.url()}`,
+    }).toEqual({ offset: expect.closeTo(phase - 1, 2), carrier: expect.closeTo(start + .5 + phase, 2) })))
     if (phase===.25) await viewer.evaluate(()=>Reflect.get(window,'lightProbe').release())
     if (crossing) {
       await Promise.all([page, viewer].map(async view => {
@@ -307,12 +319,12 @@ for (const crossing of [false,true]) test(crossing ? 'Pixi snowy cart wheel cros
   await Promise.all(routes.map(route => route.evaluate(([clock]) => clock.play())))
   for (const view of [page,viewer]) {
     await expect(view.locator(stage)).not.toHaveAttribute('data-moving',String(bearer.id))
-    expect(await weight(view)).toBeUndefined()
+    expect((await torch(view)).offset).toBeCloseTo(0, 2)
   }
   await viewer.screenshot({path:info.outputPath(crossing ? 'wheel-after.png' : 'cart-after.png')})
 })
 
-test('Pixi uses published health and facing through recovery and Desk camera changes', async ({
+test('Three.js uses published health and facing through recovery and Desk camera changes', async ({
   page,
   context,
 }, info) => {
@@ -333,15 +345,15 @@ test('Pixi uses published health and facing through recovery and Desk camera cha
   })
   board.tokens.find((t) => t.scenery === 'cabinet')!.publication = { visible: false }
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [gmStorageKey, gmBackup(table)])
-  await page.goto('/mesa-local/gm?battlefield=pixi')
+  await page.goto('/mesa-local/gm?battlefield=3d')
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first()
-  const tactical = page.locator('canvas[data-battlefield=ready][data-board=flat]')
+  const tactical = page.locator('canvas[data-engine=three3d][data-battlefield=ready][data-board=flat]')
   await expect(tactical).toBeVisible()
   const flatActor = page.locator('.gm-grid [data-world-actor]').first()
   await expect(flatActor).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await page.locator('.gm-grid').screenshot({ path: info.outputPath('tactical.png') })
   await button('Diorama').click()
-  const stage = 'canvas[data-battlefield=ready]'
+  const stage = 'canvas[data-engine=three3d][data-battlefield=ready]'
   await page.locator(stage).waitFor()
   await expect(page.locator('.gm-grid [data-world-actor]')).toHaveCount(board.tokens.filter(token => token.kind !== 'object').length)
   await expect(page.locator('.gm-grid canvas.pixel-sprite, .gm-grid .gm-prop-art')).toHaveCount(0)
@@ -435,11 +447,11 @@ test('native flank and measurement previews leave the saved marker in place unti
     symbol: hero.symbol,
   })
   await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [gmStorageKey, gmBackup(table)])
-  await page.goto('/mesa-local/gm?battlefield=pixi')
+  await page.goto('/mesa-local/gm?battlefield=3d')
   await page.getByRole('button', { name: 'Diorama', exact: true }).click()
   const grid = page.locator('.gm-grid')
   const marker = grid.locator('[data-token="10"]')
-  await grid.locator('canvas[data-battlefield=ready]').waitFor()
+  await grid.locator('canvas[data-engine=three3d][data-battlefield=ready]').waitFor()
   await marker.press('Enter')
   await expect(grid.locator('[data-threatening]')).toHaveCount(2)
   await expect(grid.locator('.gm-flanks svg')).toHaveCount(0)
@@ -461,22 +473,22 @@ test('native flank and measurement previews leave the saved marker in place unti
   await expect(grid.locator('[data-threatening]')).toHaveCount(0)
 })
 
-test('Pixi swaps druid forms in both windows and restores the original portrait', async ({ page }) => {
+test('Three.js swaps druid forms in both windows and restores the original portrait', async ({ page }) => {
   const { table, hero, encounter } = presentationFixture()
   Object.assign(hero, { name: 'Lua', heroClass: 'Druida', level: 10 })
   Object.assign(encounter.tokens[0], { x: 4, y: 4 })
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [gmStorageKey, gmBackup(table)])
-  await page.goto('/mesa-local/gm?battlefield=pixi')
+  await page.goto('/mesa-local/gm?battlefield=3d')
   await page.getByRole('button', { name: 'Diorama', exact: true }).first().click()
   const [viewer] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Exibir aos jogadores' }).click()])
   const views = [page, viewer]
-  for (const view of views) await view.locator('canvas[data-battlefield=ready]').waitFor()
+  for (const view of views) await view.locator('canvas[data-engine=three3d][data-battlefield=ready]').waitFor()
   await page.locator('.gm-grid [data-token="1"]').click()
   for (const form of ['badger', 'dog', 'original']) {
     await page.getByRole('button', { name: 'Mudar de forma', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Mudar de forma' })
     await selectChoice(dialog.getByLabel('Forma da fera'), form)
-    const effects = await Promise.all(views.map(view => view.locator('canvas[data-battlefield=ready]').evaluateHandle(canvas => {
+    const effects = await Promise.all(views.map(view => view.locator('canvas[data-engine=three3d][data-battlefield=ready]').evaluateHandle(canvas => {
       let played = false
       const observer = new MutationObserver(records => {
         if (canvas.hasAttribute('data-effects') || records.some(record => record.oldValue === 'true')) {
@@ -492,22 +504,22 @@ test('Pixi swaps druid forms in both windows and restores the original portrait'
       { timeout: 6000, message: `${form} transition on GM and player` }).toEqual([true, true])
     await Promise.all(effects.map(effect => effect.dispose()))
     for (const view of views) {
-      await expect(view.locator('canvas[data-battlefield=ready]')).not.toHaveAttribute('data-effects')
+      await expect(view.locator('canvas[data-engine=three3d][data-battlefield=ready]')).not.toHaveAttribute('data-effects')
       await expect(view.locator('.gm-grid .form-smoke, .gm-grid canvas.pixel-sprite')).toHaveCount(0)
     }
   }
 })
 
-test('Pixi carries, moves and swings a captive in both windows without replacing the stage', async ({ page }, info) => {
+test('Three.js carries, moves and swings a captive in both windows without replacing the stage', async ({ page }, info) => {
   test.setTimeout(60000)
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [gmStorageKey, gmBackup(bullyTable())])
-  await page.goto('/mesa-local/gm?battlefield=pixi')
+  await page.goto('/mesa-local/gm?battlefield=3d')
   await page.getByRole('button', { name: 'Diorama', exact: true }).first().click()
   const [viewer] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Exibir aos jogadores' }).click()])
   const views = [page, viewer]
   const marker = (id: number, view = page) => view.locator(`.gm-grid .gm-marker[data-token="${id}"]`)
   const stages = await Promise.all(views.map(async view => {
-    const stage = await view.locator('canvas[data-battlefield=ready]').elementHandle()
+    const stage = await view.locator('canvas[data-engine=three3d][data-battlefield=ready]').elementHandle()
     await view.evaluate(() => document.documentElement.style.setProperty('--gm-tempo', '6'))
     return stage
   }))

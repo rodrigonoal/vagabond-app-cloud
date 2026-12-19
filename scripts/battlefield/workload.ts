@@ -111,7 +111,7 @@ export async function openDisplay(page: Page, count: number, native = true, base
     },
     { scene, id, name: gmPresentationChannel(id) },
   )
-  await page.goto(base + '/mesa-local/gm-apresentacao?battlefield=' + (native ? 'pixi' : 'legacy'))
+  await page.goto(base + '/mesa-local/gm-apresentacao?battlefield=' + (native ? '3d' : 'legacy'))
   await page.locator(native ? 'canvas[data-battlefield=ready]' : '.gm-public-map').waitFor({ timeout: 15000 })
   if (native)
     expect(

@@ -1,6 +1,6 @@
-import { Texture } from 'pixi.js'
+import { SpriteFrame } from './sprites'
 
-type Entry = { ready: Promise<Texture>; texture?: Texture; used: number }
+type Entry = { ready: Promise<SpriteFrame>; texture?: SpriteFrame; used: number }
 
 // A board owns its textures. An asset remains resident while any plate
 // references it. A small grace period covers rapid flips and undo.
@@ -29,8 +29,7 @@ export class Textures {
       ready: decode()
         .then((source) => {
           if (this.disposed || this.entries.get(name) !== entry) throw new DOMException('Board closed', 'AbortError')
-          const texture = Texture.from(source, true)
-          texture.source.scaleMode = smooth ? 'linear' : 'nearest'
+          const texture = SpriteFrame.from(source, smooth)
           this.bytes += texture.width * texture.height * 4
           this.uploads++
           entry.texture = texture
@@ -67,7 +66,7 @@ export class Textures {
         continue
       }
       this.bytes -= bytes
-      texture.destroy(true)
+      texture.dispose()
       this.entries.delete(name)
     }
     this.revision++
@@ -75,7 +74,7 @@ export class Textures {
 
   destroy() {
     this.disposed = true
-    for (const entry of this.entries.values()) entry.texture?.destroy(true)
+    for (const entry of this.entries.values()) entry.texture?.dispose()
     this.entries.clear()
   }
 }

@@ -200,16 +200,21 @@ export class World3D {
     if (scene.pitch < 1 && illumination?.film.windows) {
       illumination.film.windows = illumination.film.windows.map(pane => ({ ...pane, shafts: true }))
     }
-    const [boxes] = await Promise.all([
-      actors.arrange(scene, plates),
-      field.sync(illumination, this.movement.trips, textures),
-    ])
+    // Movement already uses destination-relative coordinates. Bind the new
+    // actor anchors without blocking them on a delayed light worker.
+    const arrange = async () => {
+      const boxes = await actors.arrange(scene, plates)
+      if (!boxes || this.stopped || revision !== this.revision) return
+      await Promise.all([floorReady, pieces.reconcile(plates, textures)])
+      if (this.stopped || revision !== this.revision) return
+      this.composition.bind(scene, plates, illumination?.receivers)
+      this.renderer.shadowMap.needsUpdate = true
+      actorBounds.set(this.board, boxes)
+      this.invalidate()
+      return boxes
+    }
+    const [boxes] = await Promise.all([arrange(), field.sync(illumination, this.movement.trips, textures)])
     if (!boxes || this.stopped || revision !== this.revision) return
-    await Promise.all([floorReady, pieces.reconcile(plates, textures)])
-    if (this.stopped || revision !== this.revision) return
-    this.composition.bind(scene, plates, illumination?.receivers)
-    this.renderer.shadowMap.needsUpdate = true
-    actorBounds.set(this.board, boxes)
     this.canvas.dataset.actorIds = [...boxes.keys()].sort((first, second) => first - second).join(',')
     this.canvas.dataset.doors = [...scene.placement.masonry.pieces].filter(([, piece]) => piece.type !== 'wall')
       .map(([id, piece]) => `${id}=${piece.type}`).join(',')
@@ -285,7 +290,7 @@ export class World3D {
         if (end) this.dragOffset = undefined
       }
       const atmosphere = this.atmosphere.update(scene, delta, now, cell, this.lighting.flames, this.composition.pieces)
-      const effects = this.composition.draw(scene, view, cell, this.aim, offsets, this.movement.trips)
+      const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
       this.composition.updateFilm(scene, this.elapsed, this.atmosphere.wetness)
       const wind = ((this.atmosphere.style(scene)?.wind ?? 16) / 100) * 1.4
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
@@ -298,6 +303,13 @@ export class World3D {
       this.renderer.render(this.scene3d, this.camera)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
         Reflect.set(this.canvas, 'battlefieldAim', this.aim)
+        if (import.meta.env.DEV) {
+          const lamps = this.lighting.carriedOffsets()
+          Reflect.set(this.canvas, 'battlefieldLamps', lamps)
+          Reflect.set(this.canvas, 'battlefieldCarriers', new Map(
+            [...lamps.keys()].map(id => [id, this.composition.pieces.actor(id)?.x]),
+          ))
+        }
       }
       if (effects) this.canvas.dataset.effects = 'true'
       else if (this.canvas.dataset.effects) delete this.canvas.dataset.effects

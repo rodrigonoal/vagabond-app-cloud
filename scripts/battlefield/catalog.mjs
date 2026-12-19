@@ -44,7 +44,7 @@ try {
           grid.fillRect(col + j * w, row, w, 26)
           grid.fillStyle = '#fff0c8'
           grid.font = '14px sans-serif'
-          grid.fillText(name + '  ·  ' + (j ? 'PixiJS' : 'Legacy'), col + j * w + 9, row + 18)
+          grid.fillText(name + '  ·  ' + (j ? 'Three.js' : 'Legacy'), col + j * w + 9, row + 18)
           grid.drawImage(img, col + j * w, row + 26, w, h)
           const c = document.createElement('canvas')
           c.width = img.width
