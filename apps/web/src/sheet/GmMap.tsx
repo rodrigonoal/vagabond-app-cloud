@@ -359,6 +359,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         if (other.y >= bottom && other.y < bottom + 2) liftCaption = true
         if (other.y < point.y && foot >= point.y - 2) above = true
       }
+      if (diorama && !above && !liftCaption && point.y >= 2 && point.id === active?.id) {
+        liftCaption = visualTokens.some(prop => prop.scenery && prop.y === bottom &&
+          prop.x <= point.x + width && prop.x + (prop.width ?? 1) >= point.x)
+      }
       const crowded = liftCaption && above
       const sideCaption = !crowded ? undefined : (['right', 'left'] as const).find(side => {
         const x = side === 'right' ? point.x + width : point.x - 2
@@ -369,7 +373,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       captions.set(point.id, { liftCaption, crowded, sideCaption, tight })
     }
     return captions
-  }, [actors, encounter.columns])
+  }, [actors, encounter.columns, diorama, active?.id, visualTokens])
   const floorArt = useMemo(() => floor(encounter.columns, encounter.rows, !!surroundings, !!encounter.underlay),
     [floor, encounter.columns, encounter.rows, surroundings, encounter.underlay])
   const hexed = useMemo(() => hexedTokens(encounter, heroes), [encounter, heroes])

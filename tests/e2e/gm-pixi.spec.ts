@@ -155,13 +155,15 @@ test('Pixi flat multi-cell footprints leave the artwork visible and steady', asy
   })).toBe(1)
 })
 
-test('Pixi snowy cart keeps the moving torch bearer selectable on the first click', async ({page,context},info)=>{
+for (const crossing of [false,true]) test(crossing ? 'Pixi snowy cart wheel crossing in both views' :
+  'Pixi snowy cart keeps the moving torch bearer selectable on the first click', async ({page,context},info)=>{
   const table=readGmBackup(locationFixture('snowyLight').stored)!
   const board=table.sessions[0].encounters[0]
   const bearer=board.tokens.find(token=>token.kind==='hero' && !token.height)!
   const hero=table.heroes.find(entry=>entry.id===bearer.heroId)!
   hero.combat={...hero.combat!,...livingFixture('torch').hero.combat!}
-  Object.assign(bearer,{x:9,y:8,facing:'east',lights:[{id:'torch-basic',on:true,slot:'left'}]})
+  const start = crossing ? 11 : 9
+  Object.assign(bearer,{x:start,y:8,facing:'east',lights:[{id:'torch-basic',on:true,slot:'left'}]})
   const cart=board.tokens.find(token=>token.scenery==='bench')!
   Object.assign(board.tokens.find(token=>token.kind==='enemy')!,{x:13,y:7})
   Object.assign(cart,{scenery:'cart',x:10,y:9,width:2,height:1})
@@ -201,9 +203,12 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
     await expect(sea.first()).toBeAttached()
     if (view === page) await expect(sea.first()).toHaveAttribute('data-semantic','water')
     expect(await sea.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundImage === 'none'))).toBe(true)
+    const road = view.locator('.gm-grid > [data-paving="cobblestone"]:not([data-terrain])')
+    await expect(road.first()).toBeAttached()
+    expect(await road.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)'))).toBe(true)
     await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','5'))
   }
-  await viewer.screenshot({path:info.outputPath('cart-before.png')})
+  await viewer.screenshot({path:info.outputPath(crossing ? 'wheel-before.png' : 'cart-before.png')})
   await viewer.waitForFunction(()=>Reflect.get(window,'lightProbe').ready)
   await viewer.evaluate(()=>{ Reflect.get(window,'lightProbe').waiting = true })
   const routes = await Promise.all([page,viewer].map(view => view.locator('.gm-grid').evaluateHandle((grid, id) => {
@@ -219,14 +224,22 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
   }, bearer.id)))
   const weight = (view: typeof page) => view.locator(stage).evaluate((canvas, id) => Reflect.get(canvas, 'battlefieldReceivers')?.get(id), cart.id)
   await page.locator(token).press('ArrowRight')
-  await expect(viewer.locator(token)).toHaveAttribute('data-x','10')
+  await expect(viewer.locator(token)).toHaveAttribute('data-x',String(start+1))
   await viewer.waitForFunction(()=>!Reflect.get(window,'lightProbe').waiting,undefined,{timeout:3000})
   await expect(viewer.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
-  for (const phase of [.25, .75]) {
+  for (const phase of crossing ? [.25,.5,.75] : [.25,.75]) {
     await Promise.all(routes.map(route => route.evaluate(([clock], fraction) => { clock.currentTime = fraction * Number(clock.effect!.getComputedTiming().duration) }, phase)))
     for (const view of [page,viewer]) await expect.poll(()=>weight(view)).toBeCloseTo(phase, 2)
     if (phase===.25) await viewer.evaluate(()=>Reflect.get(window,'lightProbe').release())
-    await viewer.screenshot({path:info.outputPath(phase === .25 ? 'cart-approach.png' : 'cart-step.png')})
+    if (crossing) {
+      for (const view of [page, viewer]) {
+        const caption = (await view.locator(token).locator(view === page ? '.gm-marker-caption' : '.gm-public-marker-label').boundingBox())!
+        const wheel = (await view.locator('.gm-grid [data-prop="cart"]').boundingBox())!
+        expect(caption.y + caption.height).toBeLessThan(wheel.y)
+      }
+      await viewer.screenshot({path:info.outputPath(`wheel-player-${phase}.png`)})
+      await page.screenshot({path:info.outputPath(`wheel-gm-${phase}.png`)})
+    } else await viewer.screenshot({path:info.outputPath(phase === .25 ? 'cart-approach.png' : 'cart-step.png')})
   }
   await diorama.focus()
   await expect(page.locator(token)).not.toBeFocused()
@@ -240,7 +253,7 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
     await expect(view.locator(stage)).not.toHaveAttribute('data-moving',String(bearer.id))
     expect(await weight(view)).toBeUndefined()
   }
-  await viewer.screenshot({path:info.outputPath('cart-after.png')})
+  await viewer.screenshot({path:info.outputPath(crossing ? 'wheel-after.png' : 'cart-after.png')})
 })
 
 test('Pixi uses published health and facing through recovery and Desk camera changes', async ({

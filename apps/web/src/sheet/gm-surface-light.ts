@@ -50,6 +50,7 @@ export function surfaceField(film: Film) {
       z,
       id,
       radius,
+      carried: index >= 0 && !!host && host.kind !== 'object' && host.kind !== 'light',
       beam,
       map,
       lift: lamp.lift ?? 0.6,
@@ -133,7 +134,7 @@ export function surfaceSamples(field: Field, actor: Receiver, plate = receiverBo
   })
   const center = plate.x + (plate.center ?? .5) * plate.width
   const span = Math.max(.05, (plate.span ?? 1) * plate.width)
-  const sample = (u: number, v: number) => {
+  const sample = (u: number, v: number, backlight = false) => {
     const x = plate.x + (plate.mirrored ? 1 - u : u) * plate.width
     const y = flat ? actor.y + v * h : cy - (1 - v) * Math.max(0, h - 1) * 0.65
     const z = flat ? ground.shift(actor) * ground.pitch : base - v * plate.height
@@ -150,6 +151,7 @@ export function surfaceSamples(field: Field, actor: Receiver, plate = receiverBo
         dy = y - l.y,
         dz = z - l.z
       const d = Math.hypot(dx, dy, dz)
+      if (backlight && (!l.carried || dy <= 0 || d >= 2.1)) continue
       const reach = falloff(d, l.radius)
       if (!reach) continue
       const beam = l.beam?.(dx, dy, Math.hypot(dx, dy)) ?? 1
@@ -161,11 +163,15 @@ export function surfaceSamples(field: Field, actor: Receiver, plate = receiverBo
       const face = flat
         ? 1
         : clamp(0.65 + 0.54 * edge * side - (0.12 * dy) / Math.max(0.5, d) + (top && v < 0.35 ? 0.19 : 0))
-      const power = reach * open * beam * face * l.weight
+      const power = reach * open * beam * (backlight ? smooth(2.1, .45, d) : face) * l.weight
       energy += power
       red += l.r * power
       green += l.g * power
       blue += l.b * power
+    }
+    if (backlight) {
+      const glow = (lighting.level === 'soft' ? 112 : 170) / Math.max(1, energy)
+      return [red * glow, green * glow, blue * glow]
     }
     const lift = energy / (0.48 + energy)
     const shadow = shade * (object ? 0.46 : 0.31) * (1 - lift * 1.35)

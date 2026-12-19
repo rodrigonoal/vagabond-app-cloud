@@ -103,6 +103,7 @@ function positionPublicLabels(map: HTMLElement) {
   // Place character names first, then fit terrain captions around them.
   markerBoxes.sort((a,b) => Number(b.actor)-Number(a.actor))
   const obstacles = markerBoxes.filter(box => box.actor)
+  const diorama = nativeBoxes && map.hasAttribute('data-diorama')
   for (const marker of markerBoxes) {
     const label = marker.label
     if (!label || marker.compact) continue
@@ -113,6 +114,7 @@ function positionPublicLabels(map: HTMLElement) {
     const candidates = [
       [centered, marker.top + marker.height + gap],
       [centered, marker.top - height - gap],
+      ...(diorama && marker.actor ? [-.2,.2].map(shift => [centered + shift*width, marker.top - height - gap]) : []),
       ...(nativeBoxes ? [[centered, marker.top + marker.height + height + gap*2], [centered,marker.top - 2*(height+gap)]] : []),
       [marker.left + marker.width + gap, middle],
       [marker.left - width - gap, middle],
@@ -131,7 +133,8 @@ function positionPublicLabels(map: HTMLElement) {
     let best!: LabelBox, lowest = Infinity
     placement: for (const [left, top] of candidates) {
       const candidate = { left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height }
-      const distance = nativeBoxes ? (candidate.left-centered)**2*.2 + (candidate.top-middle)**2*.08 : 0
+      const below = diorama && marker.actor && candidate.top > middle
+      const distance = nativeBoxes ? (candidate.left-centered)**2*.2 + (candidate.top-middle)**2*.08 + (below ? width*width*.01 : 0) : 0
       if (distance >= lowest) continue
       let labelCost = 0, actorCost = 0
       for (const box of labels) {

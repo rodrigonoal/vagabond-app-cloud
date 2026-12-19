@@ -74,6 +74,23 @@ describe('orthographic terrain and light receivers', () => {
     field: illumination(7, 7, [tree], [], 'dark'),
     decorations: [lamp],
   }
+  it('backlights cart recesses only from a close active carrier behind the wheel', () => {
+    const cart = { ...tree, width: 2, scenery: 'cart' } as const
+    const received = (y: number, kind = 'hero', on = true, mirrored = false) => {
+      const bearer = { id: 2, x: 3, y, kind, facing: 'east' as const, lights: [{id:'torch-basic' as const,on}] }
+      const actors = [cart, bearer]
+      const field = illumination(7,7,actors,[], 'dark')
+      const surface = surfaceField({...scene,actors,field,decorations:[]})
+      return surfaceSamples(surface,{...cart,mirrored}).sample(mirrored ? .3 : .7,.73,true)
+    }
+    const warm = received(2)
+    expect(warm[0]).toBeGreaterThan(warm[2])
+    expect(received(2,'hero',true,true)).toEqual(warm)
+    expect(received(4)).toEqual([0,0,0])
+    expect(received(0)).toEqual([0,0,0])
+    expect(received(2,'hero',false)).toEqual([0,0,0])
+    expect(received(2,'object')).toEqual([0,0,0])
+  })
   it('blends opposite lights by position, height and strength even outside tactical coverage', () => {
     const blue = { ...lamp, id: 3, x: 5.5, color: '#73adff' }
     const field = surfaceField({ ...scene, decorations: [lamp, blue] })

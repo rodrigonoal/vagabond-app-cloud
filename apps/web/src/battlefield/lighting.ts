@@ -43,6 +43,26 @@ async function receiverPixels(art: string, source: Plate['source']) {
   return image
 }
 
+async function lightWheel(image: ImageData, wheel: number[]) {
+  const {width, height, data} = image
+  if (width !== 94 || height !== 81) return
+  const ink = (await pixels('cart')).data
+  const navy = (index: number) => ink[index] === 16 && ink[index+1] === 21 && ink[index+2] === 47
+  for (let row = 46; row <= 72; row++) for (let column = 52; column <= 78; column++) {
+    if ((column-65)**2 + (row-59)**2 >= 14**2) continue
+    const pixel = (row*width+column)*4
+    if (!data[pixel+3] || !navy(pixel) || !navy(pixel+4) || !navy(pixel+width*4)) continue
+    const edge = !navy(pixel-4) || !navy(pixel-width*4) || !navy(pixel-width*8)
+    const strength = (edge ? 1.9 : .12) * Math.min(1, (73-row)/15)
+    const position = (column-52)/13
+    const stop = Math.min(1, Math.floor(position))
+    for (let component = 0; component < 3; component++) {
+      const offset = stop*3+component
+      data[pixel+component] += strength*(wheel[offset]+(wheel[offset+3]-wheel[offset])*(position-stop))
+    }
+  }
+}
+
 function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:BattlefieldScene, plates:Plate[]) {
   const actors=new Map(scene.light.actors.map(actor=>[actor.id,actor]))
   const side=5
@@ -63,7 +83,9 @@ function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:Battlefield
       for (let component=0;component<3;component++) mesh[(row*side+column)*3+component]=Math.round(rgb[component]/4)*4
     }
     const {art,source}=plate
-    const shaded = {...plate,art:art+'/receiver/'+String.fromCharCode(...mesh)}
+    const wheel = actor.scenery === 'cart' ? [52,65,78].flatMap(column =>
+      sample(column/94,59/81,true).map(value => Math.round(value/4)*4)) : []
+    const shaded = {...plate,art:art+'/receiver/'+String.fromCharCode(...mesh,...wheel)}
     plates[index]=shaded
     shaded.source=async()=>{
       const original=await receiverPixels(art,source)
@@ -88,6 +110,7 @@ function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:Battlefield
           }
         }
       }
+      if (wheel.some(Boolean)) await lightWheel(image,wheel)
       ctx.putImageData(image,0,0)
       return ctx.canvas
     }

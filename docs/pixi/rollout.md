@@ -123,3 +123,18 @@ npm run build
 LIGHT_WORKER=$(find apps/web/dist/mesa-local/assets -name 'light-film.worker-*.js' -print -quit) VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-pixi.spec.ts --workers=1 --output=/tmp/vag-worker-check
 WORKER_MEMORY=1 POINTER=1 REPLAY=live-storm RUNS=1 CYCLES=15 SECONDS_PER_RUN=60 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-worker-storm-endurance.json node --import tsx scripts/battlefield/performance.ts
 ```
+
+## After 9e62468e: crossing the wheel
+
+Seed 32 snowyLight, eastbound hero 44, left torch, cart (10,9), Sugarfall 80 and wind 52. Keep the approach (9,8) to (10,8) separate from the crossing (11,8) to (12,8). Both use keyboard travel, a held first worker response, real paused movement clocks and a physical first click at 75%. The crossing checks receiver weights and both captions at 25%, 50% and 75%. Normal paving markers 25 and 26 had painted a blue rectangle over the GM road. Hide only the redundant backgrounds on ready native dioramas.
+
+The 94 by 81 cart's opaque #10152f gaps are recolored during furniture normalization. Matching the normalized pixels against the source pigment did nothing; filling the entire original gap made the wheel look solid. Sample three transmitted colors from nearby carried lights behind the cart, weight upper and side edges of the original recesses and keep cutaway alpha. The upright interpolation is still between endpoints. Beam crystals, their glow and gold reflections now sort above the beam but below figures. Compare `/tmp/vag-cart-final-player.png` with `/tmp/vag-depth-player.png`: the 75% eye is clear with background glints intact. `/tmp/vag-caption-both-gm.png` shows the uncovered wheel. No artwork changes.
+
+Quick 25, focused 166, integration 82. Native matrix 17 and installed League 136 passed with the worker and new depth before the final GM caption adjustment. Rechecked the paired crossing, integration and shipping offline recovery after that adjustment. Both build modes passed with size warnings; 53 shipping JS files had no known QA hooks. Gallery `/tmp/vag-highlights-current/index.html`: 21 scenes, 106 decoded images at 390 and 1440. Public Storm smoke is not a sustained two-window benchmark. Remaining gates include visual scoring, actual interactions, lifecycle checks and the performance gaps above.
+
+```sh
+SPELL_MATRIX=1 SPELL_CAPTURES=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-spell-ink.spec.ts tests/e2e/gm-pixi.spec.ts tests/e2e/gm-spell-use.spec.ts --workers=1 --output=/tmp/vag-worker-native-full
+VAGABOND_TEST_OFFLINE_LEAGUE=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/ruinous-league-party.spec.ts --workers=1 --output=/tmp/vag-league-worker-final
+REPLAY=storm SMOKE=1 CAPTURE=/tmp/vag-storm-current.png URL=http://127.0.0.1:5240 REPORT=/tmp/vag-storm-current.json node --import tsx scripts/battlefield/performance.ts
+node scripts/battlefield/highlights.mjs /tmp/vag-worker-native-full /tmp/vag-storm-current.png /tmp/vag-storm-current.json /tmp/vag-highlights-current /tmp/vag-league-worker-final
+```

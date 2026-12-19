@@ -685,6 +685,6 @@ canvas[data-profile=wolf] { --body-factor: 1.14; }
   margin-block-start: 2px;
 }
 .gm-grid:has(> canvas[data-battlefield="loading"]) { opacity:0; }
-.gm-grid[data-diorama]:has(> canvas[data-battlefield="ready"]) > :is(.gm-marker,.gm-public-marker)[data-paving][data-semantic="water"] {
+.gm-grid[data-diorama]:has(> canvas[data-battlefield="ready"]) > :is(.gm-marker,.gm-public-marker)[data-paving]:is([data-semantic="water"],:not([data-terrain])) {
   background: transparent;
 }

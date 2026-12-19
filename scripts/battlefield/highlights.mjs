@@ -22,6 +22,8 @@ const route = images.has('cart-approach') ? ['before','approach','step','after']
 const cues = ['bell','tremor','debris','surge','extinguish','portal','butterflies','embers','shockwave']
 const shots = [
   { title: 'Torch & cart', note: route.length === 4 ? 'Player / before, 25%, 75%, after' : 'Player view / before, crossing, after', frames: route.map(time => [capture(`cart-${time}`)]) },
+  ...(images.has('wheel-player-0.5') ? [{ title:'Cart wheel', note:'GM / Player / 25%, 50%, 75% / first-click selection at 75%',
+    frames:[.25,.5,.75].map(phase=>['gm','player'].map(view=>capture(`wheel-${view}-${phase}`))) }] : []),
   ...cues.filter(cue => cue === 'bell' || images.has(`${cue}-0`)).map(cue => ({
     title: `Sugarfall / ${cue}`, note: 'GM / Player on Low / 530 ms', frames: [[capture(`${cue}-0`),capture(`${cue}-1`)]],
   })),
