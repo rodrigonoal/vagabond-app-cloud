@@ -1,0 +1,206 @@
+{
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "index": {
+    "standard": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 87,
+      "shoulders": 31,
+      "heightRatio": 1,
+      "widthRatio": 1
+    },
+    "slender": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 87,
+      "shoulders": 27.28,
+      "heightRatio": 1,
+      "widthRatio": 0.88
+    },
+    "very-slender": {
+      "profile": "very-slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 87,
+      "shoulders": 24.18,
+      "heightRatio": 1,
+      "widthRatio": 0.78
+    },
+    "broad": {
+      "profile": "broad",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 87,
+      "shoulders": 37.82,
+      "heightRatio": 1,
+      "widthRatio": 1.22
+    },
+    "short-broad": {
+      "profile": "short-broad",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 72.21,
+      "shoulders": 36.27,
+      "heightRatio": 0.83,
+      "widthRatio": 1.17
+    },
+    "short-standard": {
+      "profile": "short-standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 72.21,
+      "shoulders": 31,
+      "heightRatio": 0.83,
+      "widthRatio": 1
+    },
+    "short-slender": {
+      "profile": "short-slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 67.86,
+      "shoulders": 25.42,
+      "heightRatio": 0.78,
+      "widthRatio": 0.82
+    },
+    "centaur-standard": {
+      "profile": "standard",
+      "graph": "centaur",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "brace"
+      ],
+      "height": 98,
+      "shoulders": 31,
+      "heightRatio": 1.12644,
+      "widthRatio": 1
+    },
+    "centaur-slender": {
+      "profile": "slender",
+      "graph": "centaur",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "brace"
+      ],
+      "height": 97.64,
+      "shoulders": 27.28,
+      "heightRatio": 1.1223,
+      "widthRatio": 0.88
+    },
+    "wing-standard": {
+      "profile": "standard",
+      "graph": "wing",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "downstroke"
+      ],
+      "height": 87,
+      "shoulders": 31,
+      "heightRatio": 1,
+      "widthRatio": 1
+    },
+    "wing-slender": {
+      "profile": "slender",
+      "graph": "wing",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "downstroke"
+      ],
+      "height": 87,
+      "shoulders": 27.28,
+      "heightRatio": 1,
+      "widthRatio": 0.88
+    },
+    "water-standard": {
+      "profile": "standard",
+      "graph": "biped",
+      "fluid": "water",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 87,
+      "shoulders": 31,
+      "heightRatio": 1,
+      "widthRatio": 1
+    },
+    "acid-standard": {
+      "profile": "standard",
+      "graph": "biped",
+      "fluid": "acid",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike"
+      ],
+      "height": 87,
+      "shoulders": 31,
+      "heightRatio": 1,
+      "widthRatio": 1
+    }
+  }
+}

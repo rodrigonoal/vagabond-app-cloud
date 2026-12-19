@@ -49,6 +49,14 @@ npx playwright test tests/e2e/gm-gesture-width.spec.ts tests/e2e/gm-spell-use.sp
 
 Both orc hammer facings passed. [GM](evidence/east-gm-action.png) and [player](evidence/east-player-action.png) show the same confirmed attack. Gas placed and dispersed. Frostburn set persistent state and increased cold pixels by more than 16 in both windows. The initial 3 s readback timed out. A slower diagnostic clock and 15 s readback passed. [GM](evidence/blue.png) and [player](evidence/blue-player.png) are baseline captures.
 
+## Skeleton checkpoint
+
+The inventory landed in bbf72e8b. [Posing room and guide workflow](posing.md) describes the development-only prototype. The counts above concern finished in-game replacements. There are seven candidate biped definitions, a wing graph, a four-contact centaur graph and two projected fluid controls. The 25 human controls register at the recorded pixels. Eleven preview actions include resting, breathing, crouching, walking, sword, axe, spear, punch, casting, flight and bracing. Flight is wing-only. Calibration and acceptance are still open.
+
+The current guide pack has 69 samples across 13 profiles and graph combinations. 47,840 projections of three parts reimported with maximum witness drift below 0.00001 px. The standalone Vitest run passed 121 proxy and 378 previous Marionette cases. The earlier baseline lost the optional anchorPrimary behavior requested by 22 existing tests. The option was restored for explicit callers only. The posing and workshop Chromium run passed five scenarios including desktop and 390 px checks.
+
+Next unresolved cases include side-by-side variants against original references, bow and string, staff, dual and shield combinations, costume and appendage controls, a restrained pose, walk-to-stop and turn, flight folds, ground projection at actual GM zoom, and timed motion evidence. The editor uses a diagnostic orthographic stage. The world adapter, shared lighting and gameplay scheduler still need integration. The rig and skin contract remains provisional.
+
 ## Work queue
 
 1. Lock human bare/vest from the approved catalog. [Landmarks](evidence/landmarks.json), [isolated layers](evidence/layers.png), [native controls](evidence/approved-board-1.png) and [pose comparison](evidence/motion.png). At Punch 0.52 the vest retains 34 skin pixels near the old wrist, court 25, coat 19 and scarf zero under the same test. Inspect the hidden sleeve before final binding. No existing game art was changed.

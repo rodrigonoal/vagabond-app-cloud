@@ -1,0 +1,270 @@
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial,
+  OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { sides } from './body'
+import { fluidCage } from './fluid'
+import { Puppet } from './puppet'
+import { projectProxy, type Proxy } from './proxy-bindings'
+import type { sampleBody } from './solve'
+
+export type Display = 'solid' | 'joints' | 'silhouette'
+type Point = { x: number; y: number }
+type Sample = ReturnType<typeof sampleBody>
+
+// Diagnostic geometry only. All unpainted parts and bones share one buffer.
+class Forms {
+  private geo = new BufferGeometry()
+  private positions = new BufferAttribute(new Float32Array(3*200000),3).setUsage(DynamicDrawUsage)
+  private colors = new BufferAttribute(new Float32Array(4*200000),4).setUsage(DynamicDrawUsage)
+  readonly mesh = new Mesh(this.geo,new MeshBasicMaterial({
+    vertexColors:true,transparent:true,side:DoubleSide,forceSinglePass:true,toneMapped:false,
+  }))
+  private count = 0
+  private tint = new Color()
+  opacity = 1
+  silhouette = false
+  constructor() {
+    this.geo.setAttribute('position',this.positions)
+    this.geo.setAttribute('color',this.colors)
+    this.mesh.frustumCulled = false
+  }
+  clear() { this.count = 0 }
+  private paint(color: number) { this.tint.setHex(this.silhouette ? 0x131e24 : color) }
+  private vertex(x: number, y: number) {
+    if (this.count >= this.positions.count) throw new RangeError('Too many mannequin vertices')
+    this.positions.setXYZ(this.count,x,y,0)
+    this.colors.setXYZW(this.count++,this.tint.r,this.tint.g,this.tint.b,this.opacity)
+  }
+  triangle(a: Point, b: Point, c: Point, color: number) {
+    this.paint(color)
+    this.vertex(a.x,a.y)
+    this.vertex(b.x,b.y)
+    this.vertex(c.x,c.y)
+  }
+  oval(center: Point, rx: number, ry: number, color: number) {
+    this.paint(color)
+    const n = rx > 10 ? 32 : 16
+    let x = rx, y = 0
+    for (let i=1;i<=n;i++) {
+      this.vertex(center.x,center.y)
+      this.vertex(center.x+x,center.y+y)
+      x = rx*Math.cos(2*Math.PI*i/n)
+      y = ry*Math.sin(2*Math.PI*i/n)
+      this.vertex(center.x+x,center.y+y)
+    }
+  }
+  bar(a: Point,b: Point,from: number,to: number,color: number) {
+    const length = Math.hypot(b.x-a.x,b.y-a.y)
+    if (!length) return
+    const x = (b.y-a.y)/length, y = (a.x-b.x)/length
+    this.paint(color)
+    this.vertex(a.x-x*from,a.y-y*from)
+    this.vertex(a.x+x*from,a.y+y*from)
+    this.vertex(b.x+x*to,b.y+y*to)
+    this.vertex(a.x-x*from,a.y-y*from)
+    this.vertex(b.x-x*to,b.y-y*to)
+    this.vertex(b.x+x*to,b.y+y*to)
+  }
+  finish() {
+    this.geo.setDrawRange(0,this.count)
+    for (const attr of [this.positions,this.colors]) {
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0,this.count*attr.itemSize)
+      attr.needsUpdate = true
+    }
+  }
+  dispose() {
+    this.geo.dispose()
+    this.mesh.material.dispose()
+  }
+}
+
+export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[] }
+export class PoseStage {
+  reach = false
+  axes = false
+  private renderer: WebGLRenderer
+  private camera = new OrthographicCamera(-1,1,1,-1,.1,80)
+  private scene = new Scene()
+  private forms = new Forms()
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new WebGLRenderer({canvas,alpha:true,antialias:true})
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2))
+    this.scene.add(this.forms.mesh)
+    this.camera.position.z = 40
+  }
+
+  resize(width: number,height: number) {
+    this.renderer.setSize(width,height,false)
+    this.camera.left = -width/2
+    this.camera.right = width/2
+    this.camera.bottom = 0
+    this.camera.top = height
+    this.camera.updateProjectionMatrix()
+  }
+
+  begin() { this.forms.clear() }
+  draw(study: Study, scale: number, mode: Display, joints: boolean, phase: number, alpha: number) {
+    const { puppet, pose, east, x, fluid } = study
+    const { definition: rig } = puppet
+    const draw = this.forms
+    puppet.world.position.set(x,44,0)
+    puppet.world.scale.setScalar(scale)
+    puppet.update(pose.points,east)
+    const points: Record<string,Vector3> = {}
+    for (const name of puppet.bones.keys()) points[name] = puppet.socket(name)
+    const p = points
+    const at = (point:Point, x:number, y:number) => ({x:point.x+(east?-x:x)*scale,y:point.y+y*scale})
+    const bar = (a:Point,b:Point,start:number,end:number,color:number) => draw.bar(a,b,start*scale,end*scale,color)
+    const oval = (center:Point,rx:number,ry:number,color:number) => draw.oval(center,rx*scale,ry*scale,color)
+    const lead = 0x38766e, far = 0x49577b, core = 0x5b8583, skull = 0xf6efde, mark = 0xe39243
+    draw.opacity = alpha
+    draw.silhouette = mode === 'silhouette'
+    if (mode !== 'joints') {
+      const limb = (name:string, next:string, width:number, narrow:number, ink:number) => {
+        bar(p[name],p[next],width,narrow,ink)
+        oval(p[name],width,width,ink)
+        oval(p[next],narrow,narrow,ink)
+      }
+      if (p.withers) {
+        limb('croup','tail',4,4,far)
+        limb('tail','tailTip',5,2,far)
+        for (const end of ['fore','hind']) for (const side of sides) {
+          const prefix = end+side
+          const color = side === 'right' ? lead : far
+          limb(prefix+'Hip',prefix+'Knee',5,3,color)
+          limb(prefix+'Knee',prefix+'Ankle',3,2,color)
+          bar(p[prefix+'Ankle'],p[prefix+'Hoof'],3,4,0x293d54)
+        }
+        limb('withers','croup',10,11,core)
+      } else if (!fluid) for (const side of sides) {
+        const color = side === 'right' ? lead : far
+        limb(side+'Hip',side+'Knee',6,5,color)
+        limb(side+'Knee',side+'Ankle',5,4,color)
+        oval(at(p[side+'Sole'],0,3.8),rig.foot/2,3.8,0x293d54)
+      }
+      function arm(side:'left'|'right') {
+        const color = side === 'right' ? lead : far
+        const grip = p[side+'Grip']
+        const width = rig.palm
+        if (p[side+'Fan']) {
+          const tip = p[side+'WingTip']
+          draw.triangle(p[side+'Elbow'],p[side+'Fan'],tip,color)
+          draw.triangle(p[side+'Elbow'],p[side+'Wrist'],tip,color)
+          draw.triangle(p[side+'Shoulder'],p[side+'Fan'],p[side+'Elbow'],color)
+          const root=p[side+'Fan']
+          for (let i=0;i<5;i++) {
+            const f = i/5
+            const a = root.clone().lerp(p[side+'Elbow'],f)
+            const b = tip.clone().lerp(p[side+'Wrist'],f)
+            b.y -= scale*(6+4*Math.sin(f*Math.PI))
+            bar(a,b,4,2.5,i%2 ? core : color)
+          }
+          bar(root,tip,1,1,skull)
+        }
+        limb(side+'Shoulder',side+'Elbow',width+1,width,color)
+        limb(side+'Elbow',side+'Wrist',width,width*.74,color)
+        if (pose.gripsEnabled) {
+          oval(grip,width+1,width,0xe5bc87)
+          oval(p[side+'Thumb'],1.8,1.8,mark)
+        }
+      }
+      arm('left')
+      const width = rig.span/2
+      if (fluid) {
+        const rings = fluidCage(rig,pose.points,fluid,phase)
+        const edge = (index:number, sign:number) => {
+          const ring = rings[index]
+          return at(p.ground,ring.x+sign*ring.radius,ring.y)
+        }
+        draw.opacity = .76*alpha
+        const ink = fluid==='acid'?0x71a734:0x338cbe
+        for (let i=1;i<rings.length;i++) {
+          const a=edge(i-1,-1), b=edge(i-1,1), c=edge(i,1), d=edge(i,-1)
+          draw.triangle(a,b,c,ink)
+          draw.triangle(a,c,d,ink)
+          bar(b,c,1,1,0x346775)
+        }
+        draw.opacity = alpha
+      } else {
+        oval(p.pelvis,width*.85,6,core)
+        bar(p.sternum,p.pelvis,width,width*.74,core)
+        oval(p.sternum,width,7,core)
+      }
+      bar(p.neck,p.sternum,6,7,0x354f60)
+      const head = at(p.skull,0,.5*rig.head[1]/49)
+      oval(head,rig.head[0]/2,rig.head[1]/2,0x40525c)
+      oval(head,rig.head[0]/2-1.4,rig.head[1]/2-1.4,skull)
+      oval(at(p.chin,0,5),6,4,skull)
+      bar(at(p.iris,-10,0),at(p.iris,21,0),.5,.5,0xaab8b8)
+      bar(at(head,-11,20),at(head,-11,-20),.5,.5,0xaab8b8)
+      arm('right')
+      if (pose.tool) {
+        const grip = p.rightGrip, tip = p.rightTip
+        const base = puppet.socket('rightGrip',-20)
+        const head = puppet.socket('rightGrip',31)
+        const across = (side:number)=>({x:head.x+(tip.y-head.y)*side,y:head.y-(tip.x-head.x)*side})
+        // The elbow stays behind the ribs. The support hand passes in
+        // front of them to hold the rear half of the same handle.
+        bar(p.leftElbow,p.leftWrist,rig.palm*.92,rig.palm*.72,far)
+        bar(p.leftWrist,p.leftGrip,rig.palm*.72,rig.palm*.7,far)
+        bar(base,study.proxies ? grip : head,1.3,1.3,0x714124)
+        if (pose.tool==='axe') bar(across(-1),across(1),5,7,0x344058)
+        else bar(head,tip,3,0,0x344058)
+      }
+      if (((pose.sword && !study.proxies) || pose.waiting) && pose.gripsEnabled) {
+        const bladePoint = (id:string) => pose.waiting
+          ? pose.waiting[id].clone().applyMatrix4(puppet.pose.matrixWorld) : p[id]
+        const grip = bladePoint('rightGrip'), base = bladePoint('rightBase'), tip = bladePoint('rightTip')
+        bar(grip,base,1.4,1.4,0x593824)
+        bar(base,tip,2.4,.15,0x35425e)
+        bar(base,tip,1.2,.1,0xebb561)
+        const dx = (base.y-grip.y)*.9, dy = (grip.x-base.x)*.9
+        bar({x:base.x-dx,y:base.y-dy},{x:base.x+dx,y:base.y+dy},1.2,1.2,mark)
+      }
+      for (const part of study.proxies ?? []) {
+        if (part.id==='weapon' && !(pose.tool || pose.sword)) continue
+        if (!pose.gripsEnabled && part.id!=='sleeve') continue
+        const polygon = projectProxy(part,puppet)
+        const ink = part.id==='weapon' ? 0xbf7526 : part.id==='glove' ? 0xdab989 : 0x983f5b
+        for (let i=2;i<polygon.length;i++) draw.triangle(polygon[0],polygon[i-1],polygon[i],ink)
+      }
+      if (pose.tool) for (const side of sides) {
+        oval(p[side+'Grip'],rig.palm,rig.palm*.88,0xe5bc87)
+        oval(p[side+'Thumb'],1.6,1.6,mark)
+      }
+    }
+    draw.silhouette = false
+    if (mode === 'joints' || joints) {
+      for (const [id,joint] of Object.entries(rig.joints)) {
+        const color = id.includes('left') ? 0x5548ad : 0x154747
+        if (joint.parent && joint.parent !== 'ground') bar(p[id],p[joint.parent],.48,.48,color)
+        oval(p[id],1.22,1.22,joint.kind==='contact'?0x06865a:0xf8c751)
+      }
+      if (pose.sword || pose.tool) bar(p.rightGrip,p.rightTip,.85,.85,mark)
+    }
+    if (this.reach || this.axes) for (const side of sides) {
+      if (this.reach) {
+        const radius = rig.joints[side+'Elbow'].length + rig.joints[side+'Wrist'].length
+        const center = p[side+'Shoulder']
+        const arc = (i:number) => at(center,Math.cos(i*Math.PI/32)*radius,Math.sin(i*Math.PI/32)*radius)
+        for (let i=0;i<64;i+=2) bar(arc(i),arc(i+1),.3,.3,0x236253)
+      }
+      if (this.axes) for (const part of ['Wrist','Grip','Shoulder']) {
+        const pivot=p[side+part]
+        const end=puppet.socket(side+part,6)
+        const normal={x:pivot.x-(end.y-pivot.y), y:pivot.y+(end.x-pivot.x)}
+        bar(pivot,end,.5,.5,0xa11b3a)
+        bar(pivot,normal,.5,.5,0x136cb6)
+      }
+    }
+    return points
+  }
+  finish() {
+    this.forms.finish()
+    this.renderer.render(this.scene,this.camera)
+  }
+  destroy() {
+    this.forms.dispose()
+    this.renderer.dispose()
+  }
+}

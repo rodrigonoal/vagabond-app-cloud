@@ -1,0 +1,380 @@
+{
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "residuals": {
+    "ground": {
+      "method": "observed edge",
+      "source": [
+        48,
+        92
+      ],
+      "rig": [
+        48,
+        92
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "crown": {
+      "method": "observed edge",
+      "source": [
+        46.5,
+        5
+      ],
+      "rig": [
+        46.5,
+        5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "chin": {
+      "method": "observed edge",
+      "source": [
+        39,
+        54
+      ],
+      "rig": [
+        39,
+        54
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "iris": {
+      "method": "observed pigment centroid",
+      "source": [
+        41.625,
+        35.625
+      ],
+      "rig": [
+        41.625,
+        35.625
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "neck": {
+      "method": "registration",
+      "source": [
+        46,
+        51
+      ],
+      "rig": [
+        46,
+        51
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "sternum": {
+      "method": "estimated",
+      "source": [
+        47.5,
+        59
+      ],
+      "rig": [
+        47.5,
+        59
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "pelvis": {
+      "method": "estimated",
+      "source": [
+        46.5,
+        74
+      ],
+      "rig": [
+        46.5,
+        74
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightShoulder": {
+      "method": "estimated",
+      "source": [
+        32,
+        57
+      ],
+      "rig": [
+        32,
+        57
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftShoulder": {
+      "method": "estimated",
+      "source": [
+        63,
+        57
+      ],
+      "rig": [
+        63,
+        57
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightElbow": {
+      "method": "estimated",
+      "source": [
+        28,
+        64
+      ],
+      "rig": [
+        28,
+        64
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftElbow": {
+      "method": "estimated",
+      "source": [
+        67,
+        64
+      ],
+      "rig": [
+        67,
+        64
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightWrist": {
+      "method": "estimated",
+      "source": [
+        25.5,
+        69.5
+      ],
+      "rig": [
+        25.5,
+        69.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftWrist": {
+      "method": "estimated",
+      "source": [
+        70,
+        69.5
+      ],
+      "rig": [
+        70,
+        69.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightPalm": {
+      "method": "observed pigment centroid",
+      "source": [
+        24.11,
+        73.42
+      ],
+      "rig": [
+        24.11,
+        73.42
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftPalm": {
+      "method": "observed pigment centroid",
+      "source": [
+        71.43,
+        73.45
+      ],
+      "rig": [
+        71.43,
+        73.45
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightGrip": {
+      "method": "estimated",
+      "source": [
+        24.5,
+        73.5
+      ],
+      "rig": [
+        24.5,
+        73.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftGrip": {
+      "method": "estimated",
+      "source": [
+        71.5,
+        73.5
+      ],
+      "rig": [
+        71.5,
+        73.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightHip": {
+      "method": "estimated",
+      "source": [
+        39.5,
+        75
+      ],
+      "rig": [
+        39.5,
+        75
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftHip": {
+      "method": "estimated",
+      "source": [
+        53.5,
+        75
+      ],
+      "rig": [
+        53.5,
+        75
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightKnee": {
+      "method": "estimated",
+      "source": [
+        32,
+        80.5
+      ],
+      "rig": [
+        32,
+        80.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftKnee": {
+      "method": "estimated",
+      "source": [
+        61,
+        80.5
+      ],
+      "rig": [
+        61,
+        80.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightAnkle": {
+      "method": "estimated",
+      "source": [
+        32,
+        86.5
+      ],
+      "rig": [
+        32,
+        86.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftAnkle": {
+      "method": "estimated",
+      "source": [
+        61,
+        86.5
+      ],
+      "rig": [
+        61,
+        86.5
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "rightSole": {
+      "method": "observed edge",
+      "source": [
+        30,
+        92
+      ],
+      "rig": [
+        30,
+        92
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    },
+    "leftSole": {
+      "method": "observed edge",
+      "source": [
+        63,
+        92
+      ],
+      "rig": [
+        63,
+        92
+      ],
+      "delta": [
+        0,
+        0
+      ]
+    }
+  }
+}

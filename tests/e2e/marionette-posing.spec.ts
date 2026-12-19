@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test'
+
+test('posing room compares profiles, mirrors and restores the edited skeleton', async ({page},info)=>{
+  test.setTimeout(100_000)
+  const errors:string[] = []
+  page.on('pageerror',err=>errors.push(err.message))
+  await page.setViewportSize({width:1480,height:940})
+  await page.goto('/marionette.html?pose')
+  const stage = page.locator('.studio')
+  const control = (name:string)=>page.getByRole('button',{name:new RegExp('^'+name+'$','i')})
+  await expect(page.locator('.roster button')).toHaveCount(11)
+  const lineup = await stage.screenshot({path:info.outputPath('lineup.png')})
+  await control('West').click()
+  expect((await stage.screenshot()).equals(lineup)).toBe(false)
+  await control('East').click()
+  await control('Pair').click()
+  await page.getByLabel('Profile').selectOption('short-slender')
+  await expect(page.locator('.roster button')).toHaveCount(2)
+  await stage.screenshot({path:info.outputPath('short.png')})
+  await control('Solo').click()
+  await page.getByLabel('Profile').selectOption('standard')
+  await page.getByLabel('Motion').selectOption('rest')
+  await page.getByLabel('Human reference').check()
+  await page.getByLabel('Joints',{exact:true}).check()
+  await stage.screenshot({path:info.outputPath('human.png')})
+  const box = (await stage.boundingBox())!
+  const scale = (box.height-74)/116
+  const x = box.x+box.width/2-22.5*scale
+  const y = box.y+box.height-44-22.5*scale
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x-100,y-20,{steps:4})
+  await page.mouse.up()
+  await expect(page.getByRole('alert')).toContainText('rightWrist')
+  await control('Undo').click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const span = page.locator('.sliders label').filter({hasText:'span'}).locator('input')
+  await span.press('ArrowRight')
+  await expect(span).toHaveValue('1.01')
+  await control('Save').click()
+  await page.reload()
+  await control('Reload').click()
+  await expect(span).toHaveValue('1.01')
+  const download = page.waitForEvent('download')
+  await control('Export').click()
+  const file = await download
+  await control('Reset profile').click()
+  await expect(span).toHaveValue('1')
+  await page.locator('input[accept=".json"]').setInputFiles((await file.path())!)
+  await expect(span).toHaveValue('1.01')
+  await control('Play').click()
+  await expect(page.locator('output')).not.toContainText('28.0%')
+  await control('Pause').click()
+  await page.setViewportSize({width:390,height:844})
+  await control('Solo').click()
+  await expect(stage).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  expect(errors).toEqual([])
+})
+
+test('posing room reimports the published grip guides and rejects the wrong body', async ({page},info)=>{
+  await page.goto('/marionette.html?pose')
+  const file = page.locator('input[accept=".svg"]')
+  const stage = page.locator('.studio')
+  await file.setInputFiles('docs/marionette/guides/broad-parts.svg')
+  await expect(page.getByText('Use the matching parts SVG')).toBeVisible()
+  for (const profile of ['standard','broad','short-broad','very-slender','harpy']) {
+    const id = profile==='harpy' ? 'wing-standard' : profile
+    await page.getByLabel('Profile').selectOption(profile)
+    await page.getByRole('button',{name:/^reset profile$/i}).click()
+    await file.setInputFiles('docs/marionette/guides/'+id+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
+    await expect(page.getByLabel('Motion')).toHaveValue('axe')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await stage.screenshot({path:info.outputPath(id+'.png')})
+    await page.getByRole('button',{name:/^undo$/i}).click()
+  }
+})

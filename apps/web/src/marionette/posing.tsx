@@ -1,0 +1,310 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { ChevronFirst, ChevronLeft, ChevronRight, Download, FlipHorizontal2, Pause, Play, RotateCcw, Undo2 } from 'lucide-react'
+import { dimensions, skeleton, type Coordinate, type Dimensions } from './body'
+import { profiles, type Anatomy, type Profile } from './proportions'
+import { actions, sampleBody, type Action } from './solve'
+import { Puppet } from './puppet'
+import { PoseStage, type Display } from './pose-stage'
+import { readProxies } from './proxy-bindings'
+import { miniature } from '../art/miniature'
+import { pixels } from '../art/pixels'
+import './posing.css'
+
+const entries: { name:string; profile:Profile; graph:Anatomy; fluid?:'acid'|'water' }[] = [
+  ...profiles.map(profile=>({name:profile,profile,graph:'biped' as const})),
+  {name:'harpy',profile:'standard',graph:'wing'},
+  {name:'centaur',profile:'standard',graph:'centaur'},
+  {name:'acid',profile:'standard',graph:'biped',fluid:'acid'},
+  {name:'water',profile:'standard',graph:'biped',fluid:'water'},
+]
+type Edit = { proportions:Dimensions; targets:Record<string,Coordinate>; svg?:string }
+function parseParts(entry: typeof entries[number], svg:string) {
+  const { graph, profile, fluid } = entry
+  const type = fluid ?? (graph==='biped' ? '' : graph)
+  return readProxies(svg,skeleton(profile,graph),type ? type+'-'+profile : profile)
+}
+type Document = { version:1; studies: Record<string,Edit> }
+function initial(): Document {
+  return {version:1,studies:Object.fromEntries(entries.map(e=>[e.name,{proportions:{...dimensions[e.profile]},targets:{}}]))}
+}
+const storage = 'marionette/posing/1'
+const pretty = (name:string) => name.replaceAll('-',' ')
+function read(text:string): Document {
+  const value = JSON.parse(text)
+  const base = initial()
+  if (value.version !== 1) throw Error('Unsupported file version')
+  for (const entry of entries) {
+    const {name} = entry
+    const {proportions,targets,svg} = value.studies[name]
+    if (svg !== undefined) {
+      if (typeof svg !== 'string') throw Error('Invalid proxy data')
+      parseParts(entry,svg)
+      base.studies[name].svg = svg
+    }
+    for (const key of Object.keys(dimensions.standard) as (keyof Dimensions)[]) {
+      const n = proportions[key]
+      if (!Number.isFinite(n) || n < .5 || n > 1.5) throw Error('Invalid proportions')
+      base.studies[name].proportions[key] = n
+    }
+    for (const [id,point] of Object.entries(targets)) {
+      if (!/^rightGrip$|^(left|right)(Wrist|Sole)$|^(fore|hind)(left|right)Hoof$/.test(id) || !Array.isArray(point)
+        || point.length !== 3 || !point.every(n=>Number.isFinite(n) && Math.abs(n)<1000)) throw Error('Invalid target')
+      base.studies[name].targets[id] = point as Coordinate
+    }
+  }
+  return base
+}
+
+function Underlay({scale,east}:{scale:number;east:boolean}) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(()=>{
+    const context = ref.current!.getContext('2d')!
+    context.clearRect(0,0,96,120)
+    const brush = pixels(context)
+    miniature(brush,{ancestry:'human',gender:'masculine',appearance:{
+      trimColor:'jade',skin:'sand',hair:'bare',dye:'copper',eyes:'teal',beard:'none',detail:'plain',outfit:'vest',fabric:'teal',
+    }})
+    brush.finish(east)
+  },[east])
+  return <canvas aria-label="Human vest reference" ref={ref} width={96} height={120} style={{
+    width:scale*96,height:scale*120,left:'50%',bottom:44-scale*4,transform:'translateX(-50%)',imageRendering:'pixelated',
+  }}/>
+}
+
+export function PosingRoom() {
+  const [project,setProject] = useState(initial)
+  const [history,setHistory] = useState<Document[]>([])
+  const [focus,select] = useState('standard')
+  const [layout,setLayout] = useState<'lineup'|'pair'|'solo'>('lineup')
+  const [against,compare] = useState('short-standard')
+  const [playing,play] = useState(false)
+  const [phase,seek] = useState(.28)
+  const [action,choose] = useState<Action>('sword')
+  const [east,flip] = useState(false)
+  const [display,setDisplay] = useState<Display>('solid')
+  const [joints,showJoints] = useState(false)
+  const [labels,showLabels] = useState(false)
+  const [underlay,reference] = useState(false)
+  const [onion,trace] = useState(false)
+  const [reach,showReach] = useState(false)
+  const [axes,showAxes] = useState(false)
+  const [anatomy,setAnatomy] = useState(false)
+  const [grid,showGrid] = useState(false)
+  const [zoom,setZoom] = useState(1)
+  const [message,setMessage] = useState('')
+  const [box,resize] = useState([900,480])
+  const surface = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const stage = useRef<PoseStage | null>(null)
+  const names = useRef<HTMLDivElement>(null)
+  const drag = useRef<string>('')
+  const [faults,report] = useState('')
+  const edit = project.studies[focus]
+  const models = useMemo(()=>entries.map(entry=>{
+    const {name,profile,graph} = entry
+    const rig = skeleton(profile,graph,project.studies[name].proportions)
+    const svg = project.studies[name].svg
+    return {...entry,puppet:new Puppet(rig),proxies:svg ? parseParts(entry,svg) : undefined}
+  }),[project])
+  const selected = models.find(m=>m.name===focus)!
+  const visible = layout==='solo' ? [selected] : layout==='pair' ? [selected,models.find(m=>m.name===against)!] : models
+  const [width,height] = box
+  const scale = Math.min((height-74)/116,width/(visible.length*108+52))*(layout==='lineup'?1:zoom)
+  const origin = (i:number) => (i-(visible.length-1)/2)*(width-52*scale)/visible.length
+  const changes = Object.entries(edit.proportions).filter(([key,value])=>value!==dimensions[selected.profile][key as keyof Dimensions])
+
+  function remember() { setHistory(old=>[...old.slice(-39),project]) }
+  function change(update:Partial<Edit>) {
+    setProject(old=>({...old,studies:{...old.studies,[focus]:{...old.studies[focus],...update}}}))
+  }
+  function load(text:string) {
+    try {
+      const next = read(text)
+      remember()
+      setProject(next)
+      setMessage('Restored')
+    } catch { setMessage('Invalid or missing study') }
+  }
+  useLayoutEffect(()=>{
+    const view = stage.current = new PoseStage(canvas.current!)
+    const observer = new ResizeObserver(([entry])=>resize([Math.round(entry.contentRect.width),Math.round(entry.contentRect.height)]))
+    observer.observe(surface.current!)
+    return ()=>{ observer.disconnect();view.destroy();stage.current=null }
+  },[])
+  useLayoutEffect(()=>stage.current!.resize(width,height),[width,height])
+  useEffect(()=>{
+    if (!playing) return
+    let frame = 0, last = performance.now()
+    const tick = (now:number) => {
+      const delta = Math.min(80,now-last)
+      last = now
+      seek(t=>(t+delta/(action==='walk'?900:2700))%1)
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return ()=>cancelAnimationFrame(frame)
+  },[playing,action])
+  useLayoutEffect(()=>{
+    const view = stage.current!
+    const errors: string[] = []
+    const marks: HTMLElement[] = []
+    view.begin()
+    view.reach = reach
+    view.axes = axes
+    visible.forEach(({name,puppet,fluid,proxies},index)=>{
+      const x = origin(index)
+      const sample = (time:number)=> sampleBody(puppet.definition,{action,phase:time,targets:project.studies[name].targets})
+      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-.085)),east,x,fluid},scale,display,false,phase,.16)
+      const pose = sample(phase)
+      if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
+      const projected = view.draw({puppet,pose,east,x,fluid,proxies},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
+      if (labels && layout==='solo') {
+        for (const [id,point] of Object.entries(projected)) {
+          if (!/Shoulder|Elbow|Wrist|Grip|Sole|Hoof|sternum|neck|pelvis|crown|Knee/.test(id)) continue
+          const label = document.createElement('span')
+          label.textContent = id
+          label.style.left = width/2+point.x+'px'
+          label.style.bottom = point.y+'px'
+          if (point.x<0) label.style.transform='translateX(-100%)'
+          marks.push(label)
+        }
+      }
+    })
+    names.current!.replaceChildren(...marks)
+    view.finish()
+    report(errors.join(' / '))
+  })
+
+  function move(event:PointerEvent<HTMLCanvasElement>) {
+    if (!drag.current) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const old = selected.puppet.socket(drag.current)
+    const target: Coordinate = [(event.clientX-box.left-width/2)*(east?-1:1)/scale,(box.bottom-44-event.clientY)/scale,old.z/scale]
+    if (anatomy) {
+      const chest = selected.puppet.socket('sternum')
+      const span = Math.min(1.5, Math.max(.5, Math.abs(target[0]-chest.x*(east?-1:1)/scale)*2/31))
+      change({proportions:{...edit.proportions,span:Math.round(span*100)/100}})
+    } else change({targets:{...edit.targets,[drag.current]:target}})
+  }
+  function down(event:PointerEvent<HTMLCanvasElement>) {
+    if (layout!=='solo') return
+    const box = event.currentTarget.getBoundingClientRect()
+    let nearest = 16
+    drag.current = ''
+    for (const name of selected.puppet.bones.keys()) {
+      const tool = action === 'axe' || action === 'spear'
+      if (anatomy ? !name.endsWith('Shoulder') :
+        !/Sole|Hoof/.test(name) && !(tool ? name==='rightGrip' : name.endsWith('Wrist'))) continue
+      const point = selected.puppet.socket(name)
+      const dist = Math.hypot(event.clientX-box.left-width/2-point.x,box.bottom-event.clientY-point.y)
+      if (dist<nearest) { nearest=dist; drag.current=name }
+    }
+    if (drag.current) {
+      play(false)
+      remember()
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+  }
+  const jump = (value:number) => {play(false);seek(Math.min(1,Math.max(0,value)))}
+  const menu = entries.map(({name})=><option key={name} value={name}>{pretty(name)}</option>)
+  function save() {
+    try { localStorage.setItem(storage,JSON.stringify(project)); setMessage('Saved locally') }
+    catch { setMessage('Storage unavailable') }
+  }
+  function download() {
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}))
+    link.download='marionette-study-v1.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  return <main className="posing">
+    <header>
+      <h1>Marionette</h1><a href="/marionette.html">Workshop</a>
+      <span className="grow"/>
+      <small role="status">{message}</small>
+      <button onClick={save}>Save</button>
+      <button onClick={()=>load(localStorage.getItem(storage)??'')}>Reload</button>
+      <label className="file">Import<input type="file" accept=".json" onChange={async event=>{
+        const file=event.target.files?.[0]
+        if (file) load(await file.text())
+      }}/></label>
+      <label className="file">Fit SVG<input type="file" accept=".svg" onChange={async event=>{
+        const file=event.target.files?.[0]
+        event.target.value=''
+        if (!file) return
+        try {
+          const svg = await file.text()
+          parseParts(selected,svg)
+          remember()
+          change({svg})
+          choose('axe')
+          jump(.28)
+          setLayout('solo')
+          setMessage('Three parts fitted')
+        } catch { setMessage('Use the matching parts SVG') }
+      }}/></label>
+      <button onClick={download}><Download/>Export</button>
+    </header>
+    <nav>
+      {(['lineup','pair','solo'] as const).map(item=><button key={item} aria-pressed={layout===item} onClick={()=>{setLayout(item);setZoom(1)}}>{item}</button>)}
+      <select aria-label="Profile" value={focus} onChange={e=>select(e.target.value)}>{menu}</select>
+      {layout==='pair' && <select aria-label="Compare" value={against} onChange={e=>compare(e.target.value)}>{menu}</select>}
+      <button aria-pressed={east} onClick={()=>flip(!east)}><FlipHorizontal2/>{east?'East':'West'}</button>
+      <span className="grow"/>
+      <select aria-label="View" value={display} onChange={e=>setDisplay(e.target.value as Display)}>
+        <option value="solid">Solid</option><option value="joints">Bones</option><option value="silhouette">Silhouette</option>
+      </select>
+      <label>Zoom<input type="range" min=".5" max="2" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
+    </nav>
+    <div className="stage-scroll"><div className="studio" data-layout={layout} ref={surface} style={{width:layout==='lineup'?Math.max(1,zoom)*100+'%':undefined,backgroundSize:grid?scale+'px '+scale+'px':undefined}} data-grid={grid}>
+      {underlay && layout==='solo' && <Underlay scale={scale} east={east}/>}
+      <canvas ref={canvas} aria-label="3D mannequin stage" onPointerDown={down} onPointerMove={move}
+        onLostPointerCapture={()=>drag.current=''}/>
+      <div className="joint-labels" ref={names}/>
+      <div className="roster" style={{paddingInline:26*scale}}>{visible.map(({name},i)=><button key={i} aria-pressed={focus===name}
+        onClick={()=>{select(name);setLayout('solo');setZoom(1)}}>{pretty(name)}</button>)}</div>
+    </div></div>
+    <nav>
+      <select aria-label="Motion" value={action} onChange={e=>choose(e.target.value as Action)}>
+        {actions.map(a=><option key={a}>{a}</option>)}
+      </select>
+      <button aria-label="Replay" onClick={()=>{seek(0);play(true)}}><ChevronFirst/></button>
+      <button aria-label="Previous frame" onClick={()=>jump(phase-1/60)}><ChevronLeft/></button>
+      <button aria-label={playing?'Pause':'Play'} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}</button>
+      <button aria-label="Next frame" onClick={()=>jump(phase+1/60)}><ChevronRight/></button>
+      <input className="grow" aria-label="Phase" type="range" min={0} max={1} step=".001" value={phase} onChange={e=>jump(+e.target.value)}/>
+      <output>{(phase*100).toFixed(1)}% · {scale.toFixed(2)}×</output>
+    </nav>
+    <nav>
+      <label><input type="checkbox" checked={joints} onChange={()=>showJoints(!joints)}/>Joints</label>
+      <label><input type="checkbox" checked={reach} onChange={()=>showReach(!reach)}/>Reach</label>
+      <label><input type="checkbox" checked={axes} onChange={()=>showAxes(!axes)}/>Axes</label>
+      <label><input type="checkbox" checked={onion} onChange={()=>trace(!onion)}/>Onion skin</label>
+      <label><input type="checkbox" checked={grid} onChange={()=>showGrid(!grid)}/>Pixel grid</label>
+      <label><input type="checkbox" checked={labels} disabled={layout!=='solo'} onChange={()=>showLabels(!labels)}/>Joint names</label>
+      <label><input type="checkbox" checked={underlay} disabled={layout!=='solo'} onChange={()=>reference(!underlay)}/>Human reference</label>
+      <span className="grow"/>
+      <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
+      <button onClick={()=>{remember();change(initial().studies[focus]);jump(0)}}><RotateCcw/>Reset profile</button>
+    </nav>
+    {faults && <div role="alert">Unreachable · {faults}</div>}
+    <fieldset><legend>Rest anatomy · {pretty(focus)}</legend>
+      <div className="sliders">{Object.entries(edit.proportions).map(([id,value])=>
+        <label key={id}>{id} <strong>{value.toFixed(2)}</strong>
+          <input type="range" min=".5" max="1.5" step=".01" value={value}
+            onPointerDown={remember} onKeyDown={e=>{if(!e.repeat)remember()}}
+            onChange={e=>change({proportions:{...edit.proportions,[id]:+e.target.value}})}/>
+        </label>)}</div>
+      <div>{changes.length ? changes.map(([key,value])=>key+' '+dimensions[selected.profile][key as keyof Dimensions]+' → '+value).join(' · ') : 'Original proportions'}</div>
+    </fieldset>
+    <nav>
+      <button aria-pressed={!anatomy} onClick={()=>setAnatomy(false)}>Pose</button>
+      <button aria-pressed={anatomy} onClick={()=>setAnatomy(true)}>Anatomy</button>
+      {layout !== 'solo' ? 'Select a mannequin to edit.' : anatomy ? 'Drag either shoulder to adjust the span.' :
+        'Drag wrists and feet, or the main grip of an axe or spear.'}
+      <span className="grow"/>
+      <button onClick={()=>{remember();change({targets:{}})}}>Release targets ({Object.keys(edit.targets).length})</button>
+    </nav>
+  </main>
+}

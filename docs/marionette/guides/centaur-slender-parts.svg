@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="206" height="123" data-guide="centaur-slender" data-version="1" data-pose="grip" data-ground="103,110">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" points="72.76175,63.50983 68.29984,62.92558 67.87094,71.59263 71.63878,72.08599 75.40662,72.57935 77.22366,64.09408" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" points="78.46681,70.99796 75.84185,72.99786 77.3437,77.27922 81.08228,74.43088 84.82086,71.58254 81.09177,68.99806" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" points="81.08228,74.43088 81.44773,73.07942 44.94796,62.48431 44.39978,64.5115 43.8516,66.53869 80.71683,75.78234" fill="#bf7526"/>
+</svg>
