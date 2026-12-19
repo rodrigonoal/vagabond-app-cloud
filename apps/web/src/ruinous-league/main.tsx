@@ -20,6 +20,7 @@ import { loadDraft } from '../sheet/draft'
 import { LanguageContext, translate } from '../sheet/language'
 import type { Language } from '../sheet/language'
 import { SheetTheme } from '../sheet/theme'
+import { ToastRegion } from '../sheet/Toast'
 import { nightRpgLightPalette, nightRpgPalette } from '../sheet/theme-colors'
 import { RuinousLeague } from './RuinousLeague'
 
@@ -66,7 +67,9 @@ function LeagueApplication() {
           <a href={routePath(referencePages.spells)}><Bookmark size={16} aria-hidden="true" />{t('Referência', 'Reference')}</a>
           <a href={routePath('sobre')}><Info size={16} aria-hidden="true" />{t('Sobre', 'About')}</a>
         </>} />
-      <RuinousLeague draft={draft.issue ? undefined : draft.state} title={title} offline={import.meta.env.PROD ? canCache ? offline : 'unavailable' : undefined} />
+      <ToastRegion>
+        <RuinousLeague draft={draft.issue ? undefined : draft.state} title={title} offline={import.meta.env.PROD ? canCache ? offline : 'unavailable' : undefined} />
+      </ToastRegion>
     </SheetTheme>
   </LanguageContext.Provider>
 }

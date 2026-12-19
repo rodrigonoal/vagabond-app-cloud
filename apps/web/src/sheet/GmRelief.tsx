@@ -111,12 +111,62 @@ function labels({ relief, at }: Ground) {
   return badges
 }
 
-export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surface }: { ground: Ground; overlay?: boolean; surface?: import('@vagabond/domain/gm-table').GmSurface }) {
+export function reliefAccess(ground: Ground,cell:GmReliefCell,dx:number,dy:number,i:number) {
+  const {at,shift,pitch}=ground
+  const { x, y } = cell
+  const next = { x: x + dx, y: y + dy }
+  const other = at(next.x, next.y)
+  // A shared edge belongs to its higher neighbour. At a pit the
+  // unrecorded grade can be higher, so the hollow owns that edge.
+  if (other && drawHeight(cell) <= drawHeight(other)) return null
+  const via = cell.trim && !other ? cell.edges?.[reliefDirections[i]] : reliefEdge(cell, other, i)
+  if (via !== 'ramp' && via !== 'stairs' && via !== 'ladder') return null
+  const a = shift(cell),
+    b = shift(next)
+  if (a === b) return null
+  const delta = Math.abs(a - b)
+  const side = dx !== 0
+  const near = dy * (a - b) > 0
+  const natural = ['earth', 'rock', 'sand', 'ice'].includes(cell.material)
+  const plate =
+    via === 'ladder'
+      ? 'stairs'
+      : via === 'stairs'
+        ? ['timber', 'bridge'].includes(cell.material)
+          ? 'stairs'
+          : 'stoneSteps'
+        : natural
+          ? cell.material === 'rock'
+            ? 'bedrock'
+            : cell.material === 'ice'
+              ? 'ice'
+              : cell.material === 'sand' ? 'sand' : 'dirt'
+          : 'gangway'
+  const edgeY = y + .5 + dy * .5
+  const crest = edgeY - Math.max(a, b)
+  const foot = edgeY - Math.min(a, b)
+  const reach = via === 'ladder' ? .14 : via === 'stairs' ? .26 : .34
+  const run = Math.min(1.1, .77 + delta * .26)
+  const span = side ? run : (near ? foot - crest + 2 * reach : .52 + reach) * pitch
+  const width = via === 'ladder' ? .42 : side ? .72 * pitch : .94
+  // Upright risers have an illustrated profile. Only flat paths
+  // and the ladder rungs can pivot in the plane of the grid.
+  const profile = side && via === 'stairs'
+  const facing = -dx * Math.sign(a - b)
+  const turn = via === 'stairs' ? 0 : side ? 90 * facing : near ? 0 : 180
+  const cx = x + .5 + dx * .5 - facing * .08
+  const cy = side || near ? (crest + foot) / 2 : crest + (Math.min(a,b)<0 ? -.16 : .18)
+  const tilt = side ? dx * (a - b) * pitch / span : 0
+  const extra = via === 'stairs' && near ? Math.max(0, Math.round(delta * pitch / levelWidth) - 1) : 0
+  return {x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate,extra,delta,side,near}
+}
+
+export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surface, guidesOnly }: { guidesOnly?:boolean; ground: Ground; overlay?: boolean; surface?: import('@vagabond/domain/gm-table').GmSurface }) {
   const { at, shift, pitch, relief } = ground
   if (!relief?.length) return null
   return (
     <>
-      <div className="gm-relief" aria-hidden="true">
+      {!guidesOnly && <div className="gm-relief" aria-hidden="true">
         {pitch !== 1 && <GmCutaway surface={surface} cells={relief} at={at} shift={shift} />}
         {relief.map((c) => {
           const { x, y, level, material } = c
@@ -179,54 +229,9 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surf
         {pitch !== 1 &&
           relief.map((cell) =>
             reliefVectors.map(([dx, dy], i) => {
-              const { x, y } = cell
-              const next = { x: x + dx, y: y + dy }
-              const other = at(next.x, next.y)
-              // A shared edge belongs to its higher neighbour. At a pit the
-              // unrecorded grade can be higher, so the hollow owns that edge.
-              if (other && drawHeight(cell) <= drawHeight(other)) return null
-              const via = cell.trim && !other ? cell.edges?.[reliefDirections[i]] : reliefEdge(cell, other, i)
-              if (via !== 'ramp' && via !== 'stairs' && via !== 'ladder') return null
-              const a = shift(cell),
-                b = shift(next)
-              if (a === b) return null
-              const delta = Math.abs(a - b)
-              const side = dx !== 0
-              const near = dy * (a - b) > 0
-              const natural = ['earth', 'rock', 'sand', 'ice'].includes(cell.material)
-              const plate =
-                via === 'ladder'
-                  ? 'stairs'
-                  : via === 'stairs'
-                    ? ['timber', 'bridge'].includes(cell.material)
-                      ? 'stairs'
-                      : 'stoneSteps'
-                    : natural
-                      ? cell.material === 'rock'
-                        ? 'bedrock'
-                        : cell.material === 'ice'
-                          ? 'ice'
-                          : cell.material === 'sand' ? 'sand' : 'dirt'
-                      : 'gangway'
-              // The two landing planes are the endpoints of the flight.
-              // Side plates already contain a diagonal run. Stretch the rise
-              // to meet the upper tread without shearing the painted rails.
-              const edgeY = y + .5 + dy * .5
-              const crest = edgeY - Math.max(a, b)
-              const foot = edgeY - Math.min(a, b)
-              const reach = via === 'ladder' ? .14 : via === 'stairs' ? .26 : .34
-              const run = Math.min(1.1, .77 + delta * .26)
-              const span = side ? run : (near ? foot - crest + 2 * reach : .52 + reach) * pitch
-              const width = via === 'ladder' ? .42 : side ? .72 * pitch : .94
-              const profile = side && via === 'stairs'
-              const facing = -dx * Math.sign(a - b)
-              const turn = via === 'stairs' ? 0 : side ? 90 * facing : near ? 0 : 180
-              const cx = x + .5 + dx * .5 - facing * .08
-              const cy = side || near ? (crest + foot) / 2 : crest + (Math.min(a,b)<0 ? -.16 : .18)
-              const tilt = side ? dx * (a - b) * pitch / span : 0
-              // Preserve the illustrated first and last steps. A tall flight
-              // adds complete middle treads instead of stretching its risers.
-              const extra = via === 'stairs' && near ? Math.max(0, Math.round(delta * pitch / levelWidth) - 1) : 0
+              const access = reliefAccess(ground,cell,dx,dy,i)
+              if(!access)return null
+              const { x,y,via,natural,cx,cy,profile,span,width,tilt,facing,turn,plate,extra,delta,side,near }=access
               const image = 'url("/environment/' + plate + (profile ? '-side' : '') + '.png")'
               return (
                 <i
@@ -256,7 +261,7 @@ export const GmReliefFloor = memo(function GmReliefFloor({ ground, overlay, surf
               )
             }),
           )}
-      </div>
+      </div>}
       {overlay && (
         <div className="gm-elevation-overlay" aria-hidden="true">
           {labels(ground).map((c) => (

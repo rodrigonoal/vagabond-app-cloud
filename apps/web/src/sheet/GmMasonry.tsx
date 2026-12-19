@@ -66,6 +66,26 @@ const seams = [
   { land:'wood', water:'sea', side:'oak-side', back:'gunwale' },
   { land:'planks', water:'sea', side:'oak-side', back:'wharf' },
 ] as const
+export function materialBorders(layout:ReturnType<typeof masonryLayout>,board:{columns:number;rows:number;surface?:GmSurface}){
+  const seam = seams.find(s=>s.land===board.surface)
+  if (!seam || !layout.materials.size) return []
+  const wet = (x:number,y:number) => layout.materials.get(x+','+y)===seam.water
+  const images = []
+  for (let x=1;x<board.columns;x++) for(let y=0;y<board.rows;) {
+    const left = wet(x-1,y)
+    if (left===wet(x,y)) {y++;continue}
+    const start = y
+    while(y<board.rows && left===wet(x-1,y) && left!==wet(x,y)) y++
+    images.push({art:seam.side,x:x-.1,y:start-.04,w:.20,h:y-start+.1})
+  }
+  for(let y=1;y<board.rows;y++) for(let x=0;x<board.columns;) {
+    if(!wet(x,y-1)||wet(x,y)) {x++;continue}
+    const start=x
+    while(x<board.columns && wet(x,y-1) && !wet(x,y) && x-start<2) x++
+    images.push({art:seam.back,x:start-.04,y:y-.82,w:x-start+.08,h:.96})
+  }
+  return images
+}
 export const GmMaterialEdges = memo(function GmMaterialEdges({layout,board,pitch=1}:{
   layout:ReturnType<typeof masonryLayout>
   board:{columns:number;rows:number;surface?:GmSurface;extended?:boolean}
@@ -74,25 +94,10 @@ export const GmMaterialEdges = memo(function GmMaterialEdges({layout,board,pitch
   const plan=landscape(layout,board)
   if(plan?.rail)return <GmLandscape plan={plan} board={board} layout={layout}/>
   const ground=plan&&<GmLandscape plan={plan} board={board} layout={layout} pitch={pitch}/>
-  const seam = seams.find(s=>s.land===board.surface)
-  if (!seam || !layout.materials.size) return ground ?? null
-  const wet = (x:number,y:number) => layout.materials.get(x+','+y)===seam.water
-  const images = []
-  for (let x=1;x<board.columns;x++) for(let y=0;y<board.rows;) {
-    const left = wet(x-1,y)
-    if (left===wet(x,y)) {y++;continue}
-    const start = y
-    while(y<board.rows && left===wet(x-1,y) && left!==wet(x,y)) y++
-    images.push(<img key={'s'+x+','+start} alt="" draggable={false} src={`/environment/${seam.side}.png`}
-      style={{left:cells(x-.1),top:cells((start-.04)*pitch),width:cells(.20),height:cells((y-start+.1)*pitch)}} />)
-  }
-  for(let y=1;y<board.rows;y++) for(let x=0;x<board.columns;) {
-    if(!wet(x,y-1)||wet(x,y)) {x++;continue}
-    const start=x
-    while(x<board.columns && wet(x,y-1) && !wet(x,y) && x-start<2) x++
-    images.push(<img key={'b'+start+','+y} alt="" draggable={false} src={`/environment/${seam.back}.png`}
-      style={{left:cells(start-.04),top:cells((y-.82)*pitch),width:cells(x-start+.08),height:cells(.96*pitch)}} />)
-  }
+  const edges=materialBorders(layout,board)
+  if(!edges.length)return ground??null
+  const images=edges.map(({art,x,y,w,h},i)=><img key={i} alt="" draggable={false} src={'/environment/'+art+'.png'}
+    style={{left:cells(x),top:cells(y*pitch),width:cells(w),height:cells(h*pitch)}}/>)
   return <>{ground}<div className="gm-material-edges" aria-hidden="true">{images}</div></>
 }, (before,after) => {
   const {layout:a,board:b}=before
@@ -121,7 +126,7 @@ export const GmMaterialEdges = memo(function GmMaterialEdges({layout,board,pitch
 
 // The painter and the light film share exactly the same panel positions,
 // including inset walls, joined markers and the bay occupied by the sign.
-function wallSection(layout:ReturnType<typeof masonryLayout>,col:number,row:number) {
+export function wallSection(layout:ReturnType<typeof masonryLayout>,col:number,row:number) {
   const {occupied,openings}=layout
     const wall = (dx: number, dy: number) => occupied.has(`${col+dx},${row+dy}`)
     const joins = (dx: number, dy: number) => wall(dx,dy) || openings.has(`${col+dx},${row+dy}`)
@@ -135,7 +140,7 @@ function wallSection(layout:ReturnType<typeof masonryLayout>,col:number,row:numb
       (wall(dx-1,0)||wall(dx+1,0))
     return {wall,joins,across,along,inset,rear,exposed,deep}
 }
-function wallBays(layout:ReturnType<typeof masonryLayout>,col:number,row:number,bar?:GmPoint,first=true) {
+export function wallBays(layout:ReturnType<typeof masonryLayout>,col:number,row:number,bar?:GmPoint,first=true) {
     const {exposed,deep,rear}=wallSection(layout,col,row)
     let length=1
     if(first)while(exposed(length)&&!deep(length))length++

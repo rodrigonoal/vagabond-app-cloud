@@ -81,17 +81,7 @@ export const Sprite = memo(function Sprite({
 const citizenTextures=new Map<string,{pixels:ImageData;bounds:ReturnType<Brush['finish']>;anatomy?:Anatomy}>()
 const gripProperties = ['--grip-x', '--grip-y', '--grip-width', '--grip-height']
 
-function HeroSprite({
-  portrait,
-  imbuements,
-  carry,
-  rage,
-  sample,
-  east,
-  litHands,
-  handLight,
-  surface,
-}: {
+type HeroProps = {
   carry?: 'front' | 'grapple'
   rage?: boolean
   surface?: HandSurface
@@ -101,40 +91,19 @@ function HeroSprite({
   imbuements?: Imbuements
   sample?: Sample
   east: boolean
-}) {
-  const [released,setReleased]=useState<Partial<Record<WeaponHand,import('@vagabond/domain/sprite').Prop>>>({})
-  const masks = useRef(new Map<number | string, HTMLCanvasElement>())
-  const aura = useRef<HTMLCanvasElement>(null)
-  const size = nativeSize(portrait, !!carry)
-  const ref = useRef<HTMLCanvasElement>(null)
-  useLayoutEffect(()=>{
-    const marker=ref.current?.closest('.gm-marker')
-    if(!marker)return
-    const hide=(event:Event)=>{
-      const {hand,prop,duration}=(event as CustomEvent<{hand:WeaponHand;prop:import('@vagabond/domain/sprite').Prop;duration:number}>).detail
-      setReleased(old=>({...old,[hand]:prop}))
-      window.setTimeout(()=>setReleased(old=>({...old,[hand]:undefined})),duration)
-    }
-    marker.addEventListener('gm-release',hide)
-    return ()=>marker.removeEventListener('gm-release',hide)
-  },[])
-  for(const hand of ['left','right'] as const)if(released[hand]&&released[hand]===portrait[hand]){
-    portrait={...portrait,[hand]:undefined,both:false}
-  }
-  const left =
-    !sample && imbuements?.left && canGlow(portrait.left) && !portrait.both ? imbuements.left : undefined
-  const right = !sample && imbuements?.right && canGlow(portrait.right) ? imbuements.right : undefined
-  useLayoutEffect(() => {
-    const ctx = ref.current?.getContext('2d')
-    if (!ctx) return
+}
+
+export function composeHero(ctx: CanvasRenderingContext2D,
+  { portrait, east, carry, rage, litHands, handLight, surface, left, right }: HeroProps & Imbuements,
+  masks: Map<string | number, HTMLCanvasElement>, onBoard: boolean) {
+    const size = ctx.canvas.width
     players.delete(ctx.canvas)
     delete ctx.canvas.dataset.marionette
     ctx.canvas.dataset.mirrored = String(east)
-    if (sample) return drawSample(ctx, portrait, sample)
     const map = ctx.canvas.closest<HTMLElement>('.gm-marker')
     const player = !portrait.civilian && !portrait.child && !portrait.harbor
       ? playerRig(portrait, east, carry, { handLight, litHands }) : undefined
-    if (player && !map && !surface && !left && !right && !rage) {
+    if (player && !onBoard && !surface && !left && !right && !rage) {
       player.paint(ctx, 'Rest', 0)
       ctx.canvas.dataset.marionette = player.flight ? 'flight' : carry ?? 'player'
       return
@@ -143,16 +112,17 @@ function HeroSprite({
       ? JSON.stringify([portrait,east,size,!!map]) : ''
     const saved=cacheKey && citizenTextures.get(cacheKey)
     const base: Brush = { ...pixels(ctx), handLight, litHands }
-    const watch=map && !saved && !carry ? watchAnatomy(base,size,portraitHeight,east,portrait.ancestry==='harpy' && !!portrait.airborne) : undefined
+    const watch=onBoard && !saved && !carry ? watchAnatomy(base,size,portraitHeight,east,portrait.ancestry==='harpy' && !!portrait.airborne) : undefined
     const brush=watch?.brush ?? base
     const eyes: number[] = []
     if (rage) brush.eye = (x, y) => eyes.push((y + brush.rise) * size + (east ? size - 1 - x - brush.inset : x + brush.inset))
+    let grip: number[] | undefined
     if (!player && carry === 'front') brush.shieldSlot = (x, y, width, height) => {
       // Shield center relative to ground, in the unscaled 96-unit map frame.
       const values = [(x + width / 2 - 48) * (east ? -1 : 1), y + height / 2 - 92, width, height]
-      gripProperties.forEach((name, i) => map?.style.setProperty(name, String(values[i])))
+      grip = values
     }
-    const staff = !portrait.civilian && !carry && map && (portrait.left === 'staff' || portrait.right === 'staff')
+    const staff = !portrait.civilian && !carry && onBoard && (portrait.left === 'staff' || portrait.right === 'staff')
     const trace =
       left || right || staff
         ? traceWeapons(brush, size, east, {
@@ -168,11 +138,11 @@ function HeroSprite({
       if (trace) player.registerMaterial(raster, trace)
       players.set(ctx.canvas, player)
       ctx.canvas.dataset.marionette = player.flight ? 'flight' : carry ?? 'player'
-      if (carry === 'front' && map) {
+      if (carry === 'front') {
         const { primary, secondary } = player.rest.sockets
         const values = [(Math.min(20, primary[0]) - 48) * (east ? -1 : 1),
           primary[1] - 92, secondary[0] - primary[0], Math.abs(secondary[1] - primary[1])]
-        gripProperties.forEach((name, index) => map.style.setProperty(name, String(values[index])))
+        grip = values
       }
     } else if(saved)ctx.putImageData(saved.pixels,0,0)
     else if(portrait.harbor){
@@ -188,7 +158,7 @@ function HeroSprite({
       if(citizenTextures.size>=240)citizenTextures.delete(citizenTextures.keys().next().value!)
       citizenTextures.set(cacheKey,{pixels:ctx.getImageData(0,0,size,portraitHeight),bounds,anatomy})
     }
-    if (map) {
+    if (onBoard) {
       castingTips.delete(ctx.canvas)
       if (trace)
         castingTips.set(
@@ -220,8 +190,8 @@ function HeroSprite({
         const token = Number(ctx.canvas.closest<HTMLElement>('.gm-marker')?.dataset.token) || 0
         for (const hand of ['left', 'right'] as const) {
           const element = hand === 'left' ? left : right
-          const mask = masks.current.get(hand)?.getContext('2d')
-          const glint = masks.current.get(hand + '-glint')?.getContext('2d')
+          const mask = masks.get(hand)?.getContext('2d')
+          const glint = masks.get(hand + '-glint')?.getContext('2d')
           if (!element || !mask || !glint) continue
           const delay = -((token * 1.71 + (hand === 'left' ? 1.27 : 0)) % 3.8) + 's'
           mask.canvas.style.animationDelay = glint.canvas.style.animationDelay = delay
@@ -231,10 +201,50 @@ function HeroSprite({
       ctx.putImageData(image, 0, 0)
       if (illumination)
         for (const { index } of illumination.sources) {
-          const mask = masks.current.get(index)?.getContext('2d')
+          const mask = masks.get(index)?.getContext('2d')
           if (mask) paintMask(mask, image, illumination.mask, index)
         }
     }
+    if (map && grip) grip.forEach((value, index) => map.style.setProperty(gripProperties[index], String(value)))
+    return { bounds, anatomy, player, eyes, grip }
+}
+
+function HeroSprite({ portrait, imbuements, carry, rage, sample, east, litHands, handLight, surface }: HeroProps) {
+  const [released,setReleased]=useState<Partial<Record<WeaponHand,import('@vagabond/domain/sprite').Prop>>>({})
+  const masks = useRef(new Map<number | string, HTMLCanvasElement>())
+  const aura = useRef<HTMLCanvasElement>(null)
+  const size = nativeSize(portrait, !!carry)
+  const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(()=>{
+    const marker=ref.current?.closest('.gm-marker')
+    if(!marker)return
+    const hide=(event:Event)=>{
+      const {hand,prop,duration}=(event as CustomEvent<{hand:WeaponHand;prop:import('@vagabond/domain/sprite').Prop;duration:number}>).detail
+      setReleased(old=>({...old,[hand]:prop}))
+      window.setTimeout(()=>setReleased(old=>({...old,[hand]:undefined})),duration)
+    }
+    marker.addEventListener('gm-release',hide)
+    return ()=>marker.removeEventListener('gm-release',hide)
+  },[])
+  for(const hand of ['left','right'] as const)if(released[hand]&&released[hand]===portrait[hand]){
+    portrait={...portrait,[hand]:undefined,both:false}
+  }
+  const left =
+    !sample && imbuements?.left && canGlow(portrait.left) && !portrait.both ? imbuements.left : undefined
+  const right = !sample && imbuements?.right && canGlow(portrait.right) ? imbuements.right : undefined
+  useLayoutEffect(() => {
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx) return
+    if (sample) {
+      players.delete(ctx.canvas)
+      delete ctx.canvas.dataset.marionette
+      ctx.canvas.dataset.mirrored = String(east)
+      return drawSample(ctx, portrait, sample)
+    }
+    const map = ctx.canvas.closest<HTMLElement>('.gm-marker')
+    const result = composeHero(ctx, { portrait, east, carry, rage, litHands, handLight, surface, left, right }, masks.current, !!map)
+    if (!result) return
+    const { bounds, anatomy, player, eyes } = result
     if (rage && aura.current) paintRage(aura.current, ctx, eyes)
     if (map) {
       registerGesture(ctx.canvas, carry || (portrait.ancestry === 'harpy' && portrait.airborne) ? undefined : { portrait, east, handLight, litHands })

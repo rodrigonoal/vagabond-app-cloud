@@ -17,7 +17,7 @@ import {
   tailPalette,
 } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
-import { equipmentWidth, flightWidth, type Brush, type WeaponPlate } from './pixels'
+import { bracedWidth, equipmentWidth, flightWidth, type Brush, type WeaponPlate } from './pixels'
 import elf from './atlas/elf.txt?raw'
 import dwarf from './atlas/dwarf.txt?raw'
 import goblin from './atlas/goblin.txt?raw'
@@ -302,8 +302,11 @@ const tails = new Map(
 // Transparent wings and props share a margin. Body registration stays in
 // 96-unit coordinates, including when a hand is emptied during an attack.
 const wide = new Set<Prop>(['axe', 'hammer', 'club', 'sword', 'shield', 'spear', 'staff', 'gun', 'crossbow', 'bow', 'whip', 'sling', 'torch', 'lantern'])
+const longHandles = new Set<Prop>(['axe', 'sword', 'hammer', 'club', 'spear', 'staff'])
+export const longHandle = (portrait: Portrait) => !!(portrait.both && portrait.right && longHandles.has(portrait.right))
 export const nativeSize = (p: Portrait, carrying = false) => {
   if (p.ancestry === 'harpy' && !planted(p)) return flightWidth
+  if (!carrying && longHandle(p)) return bracedWidth
   if (!carrying && ((p.left && wide.has(p.left)) || (p.right && wide.has(p.right)))) return equipmentWidth
   return 96
 }

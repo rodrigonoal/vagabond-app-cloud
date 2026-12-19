@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
@@ -390,6 +391,11 @@ describe('conjuração direta da Liga Ruinosa', () => {
       expect(next.encounter.acted?.heroIds).toEqual([])
       expect(next.focus).toBeUndefined()
       expect(next.lastRevival).toEqual(interrupted ? undefined : [{ target: 2, hp: 2 }])
+      expect(takeLeagueInk(structuredClone(next.lastRevival))).toEqual([])
+      expect(takeLeagueInk(next.lastRevival)).toMatchObject(interrupted ? [] : [
+        { visual: 'life', targets: [encounter.tokens.find(token => token.heroId === 2)!.id], result: 'contact' },
+      ])
+      expect(takeLeagueInk(next.lastRevival)).toEqual([])
       expect(next.fallAfterTurn).toEqual(interrupted ? { 2: 0 } : undefined)
       if (interruption !== 'hit') expect(next.random).toBe(casting.random)
       const following = advanceLeagueBattle(next, { kind: 'end-turn' })!
@@ -417,6 +423,11 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(advanceLeagueBattle(prepared, { kind: 'cast-cancel' })).toBeUndefined()
     const cast = advanceLeagueBattle(JSON.parse(JSON.stringify(prepared)), { kind: 'cast-apply' })!
     expect(cast.lastCast).toMatchObject({ mana: 1, damage: [], restored: [{ target: 2, hp: 1 }] })
+    expect(takeLeagueInk(structuredClone(cast.lastCast))).toEqual([])
+    expect(takeLeagueInk(cast.lastCast)).toMatchObject([
+      { visual: 'cure', delivery: 'touch', targets: [8], result: 'contact', gesture: 'cast' },
+    ])
+    expect(takeLeagueInk(cast.lastCast)).toEqual([])
     expect(cast.heroes[1].choices.tracking).toMatchObject({ hp: 2, conditions: [] })
     expect(cast.effects[2]).toMatchObject([{ name: 'cure', remaining: 1, immunities: ['blinded', 'sickened'] }])
     const restored = leagueBattleHeroes(cast)

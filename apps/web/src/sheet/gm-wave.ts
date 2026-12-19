@@ -17,12 +17,12 @@ export function wavePlan({ origin, cells, shape }: SpatialEffect, ground: Pick<G
     sin = Math.sin(axis)
   const ox = origin.x + 0.5,
     oy = (origin.y + 0.5 - ground.shift(origin)) * ground.pitch
-  const points = cells.map((p) => {
+  const points = cells.map((p, index) => {
     const u = p.x - origin.x,
       v = p.y - origin.y
     const along = u * cos + v * sin,
       across = v * cos - u * sin
-    return { x: p.x + 0.5, y: (p.y + 0.5 - ground.shift(p)) * ground.pitch, along, across, distance: Math.hypot(u, v) }
+    return { x: p.x + 0.5, y: (p.y + 0.5 - ground.shift(p)) * ground.pitch, along, across, distance: Math.hypot(u, v), index }
   })
   const extent = Math.max(1, ...points.map((p) => (directed ? p.along : p.distance)))
   const left = Math.min(...points.map((p) => p.x)) - 2,
@@ -95,5 +95,19 @@ export function wavePlan({ origin, cells, shape }: SpatialEffect, ground: Pick<G
     }
   }
   plan.sort((a, b) => a.y - b.y)
-  return { left, top, width, height, ox, oy, angle, plan, spans, aura, line, directed }
+  return { left, top, width, height, ox, oy, angle, plan, spans, aura, line, directed, points, extent }
+}
+
+const sides = [[0,-1],[1,0],[0,1],[-1,0]] as const
+export function spellWave(field: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>) {
+  const layout = wavePlan(field,ground)
+  const occupied = new Set(field.cells.map(point => `${point.x},${point.y}`))
+  const tiles = layout.points.map(point => {
+    const {x,y} = field.cells[point.index]
+    const progress = Math.max(0,layout.directed ? point.along : point.distance) / layout.extent
+    const delay = layout.aura || field.shape === 'cube' || field.shape === 'glyph' ? 0 :
+      Math.round(progress * (layout.directed ? 240 : 170))
+    return { x:point.x, y:point.y, delay, sides:sides.filter(([dx,dy]) => !occupied.has(`${x+dx},${y+dy}`)) }
+  })
+  return { ...layout, tiles }
 }

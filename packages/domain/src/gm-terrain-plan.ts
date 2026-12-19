@@ -9,6 +9,7 @@ type Plan = {
   profile: GmLighting['profile']
   material: GmReliefCell['material']
   anchors: string[]
+  prioritizeAnchors?: boolean
   natural?: boolean
   low?: boolean
   flat?: boolean
@@ -130,7 +131,8 @@ function setting({ environment: id, variant }: GmLayoutControls): Plan {
       return {
         profile: 'tavern',
         material: 'timber',
-        anchors: ['trapeze', 'hoops', 'bench', 'luggage', 'barrel', 'stall', 'table'],
+        anchors: id==='village' ? ['stall','toolBench'] : ['trapeze', 'hoops', 'bench', 'luggage', 'barrel', 'stall', 'table'],
+        prioritizeAnchors: id==='village',
         long: id === 'circus',
         low: id !== 'circus',
       }
@@ -277,7 +279,8 @@ function platform(board: GmEncounter, plan: Plan, rand: () => number, seedHollow
       )
       .flatMap(footprint),
   )
-  const feature = tokens.filter((t) => t.scenery && plan.anchors.includes(t.scenery))
+  const recital = plan.profile==='tavern' && tokens.some(token=>token.scenery==='harp')
+  const feature = tokens.filter((t) => recital ? t.scenery==='harp' : t.scenery && plan.anchors.includes(t.scenery))
   const preferred = new Set(feature.flatMap(footprint))
   const occupied = new Set(tokens.filter((t) => t.scenery).flatMap(footprint))
   const props = tokens
@@ -362,7 +365,7 @@ function platform(board: GmEncounter, plan: Plan, rand: () => number, seedHollow
       const score =
         side * 6 -
         (y / h) * 5 +
-        Math.min(anchors, 3) * (focal ? 5 : 1.6) -
+        Math.min(anchors, 3) * (recital || plan.prioritizeAnchors ? 14 : focal ? 5 : 1.6) -
         aisle * 0.9 +
         (free / cells.length) * 3 +
         rand() * 2.2

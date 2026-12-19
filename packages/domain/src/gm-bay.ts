@@ -130,14 +130,24 @@ function institute(p: Plan, type: 'works' | 'university' | 'alchemy') {
   } else if (type === 'university') {
     place('chalkboard', middle - 1, 1)
     place('lectern', middle - 1, 3)
-    for (let x = work; x <= work + 4; x += 2) place('bookshelf', x, 1)
+    place('bookshelf', work, 1)
+    place('fireplace', work + 2, 1)
+    place('bookshelf', work + 4, 1)
     place('ledger', work + 1, 3)
     place('chair', work + 1, 4, 'free')
     flank(work, h - 2, 'retort', 'reagents')
-    for (let y = 5; y < h - 3; y += range(2, 3)) {
-      for (const x of [middle - 4, middle + 1]) {
-        place('bench', x, y)
-        if (full()) place('bench', x < middle ? x - 2 : x + 2, y)
+    const reading = range(0,2)
+    for (let y = 5; y < h - 3; y += range(3, 4)) {
+      for (const west of [true,false]) {
+        const deskSide = reading===1 ? y<=m : y>m
+        const desk = y===5 || reading===0 || west===deskSide
+        const inset = reading===0 || y===5 ? 0 : reading===1 ? 1 : Number(!desk)*2
+        const x = west ? Math.max(start+1,middle-4-inset) : Math.min(end-3,middle+1+inset)
+        if (desk && place('ledger',x,y)) {
+          protect(x,y+1,2,1)
+          place('chair',x+Number(west),y+1,'free')
+        } else place('bench',x,y)
+        if (full() && y>5 && (reading===0 || desk)) place('bookshelf',west?start:end-2,y)
       }
     }
     if (full()) place('bookshelf', end - 3, 1)
@@ -146,6 +156,7 @@ function institute(p: Plan, type: 'works' | 'university' | 'alchemy') {
     place('cabinet', work + 3, h - 2)
     place('reagents', work + 4, h - 2)
     place('toolBench', work + 1, m + 2)
+    place('amethyst', work + 4, m + 2)
   } else {
     // Ventilated wet room, dry storeroom and a writing bay off the main aisle.
     flank(work, 1, 'retort', 'reagents')
@@ -245,14 +256,14 @@ export const bayRecipes = {
     (p) => institute(p, 'works'),
     [22, 17],
   ),
-  university: location(
+  university: { ...location(
     ['Universidade', 'University'],
     'wood',
     'interior',
     ['chalkboard', 'bookshelf', 'retort', 'lectern'],
     (p) => institute(p, 'university'),
     [22, 17],
-  ),
+  ), version:3 },
   richDistrict: location(
     ['Bairro nobre', 'Wealthy district'],
     'cobblestone',

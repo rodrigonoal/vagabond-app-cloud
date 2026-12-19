@@ -1,3 +1,5 @@
+import { impactStamp } from '@vagabond/domain/gm-combat-effect'
+import { acceptsCue, sceneCues } from '@vagabond/domain/gm-atmosphere'
 import { expect, it } from 'vitest'
 import { creatureVariants, gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -66,6 +68,12 @@ it('sends only visible participants, suppresses stale, duplicate and malformed i
   const impact = projectImpact(input,scene)!
   expect(impact).toEqual({attacker:1,targets:[2],damageType:'fire',result:'absorb'})
   expect(projectImpact({...input,attacker:3},scene)).toBeUndefined()
+  const split = {...input,visual:'missile' as const,result:'damage' as const,bolts:2}
+  expect(projectImpact(split,scene)).toEqual({attacker:1,targets:[2],visual:'missile',damageType:'fire',result:'damage',bolts:2})
+  for (const bolts of [0,1.3,10001]) expect(projectImpact({...split,bolts},scene)).toBeUndefined()
+  expect(projectImpact({...split,visual:'burn'},scene)).toBeUndefined()
+  expect(projectImpact({...input,visual:'leech',drain:'return'},scene)).toBeUndefined()
+  expect(projectImpact({...input,result:'damage',visual:'leech',drain:'loss'},scene)?.drain).toBe('loss')
   expect(projectImpact({...input,targets:[3]},scene)).toBeUndefined()
   const message = {...impact, type:'impact',sequence:1,revision:4}
   expect(acceptsImpact(message,scene,4,0)).toBe(true)
@@ -74,6 +82,35 @@ it('sends only visible participants, suppresses stale, duplicate and malformed i
   expect(acceptsImpact(message,scene,5,0)).toBe(false)
   for (const patch of [{targets:[3]}, {targets:[1,1]}, {targets:[]}, {damageType:'bad'}, {result:'bad'}, {sequence:0}])
     expect(acceptsImpact({...message,...patch},scene,4,0)).toBe(false)
+})
+
+it('rejects expired or misidentified impacts and stale or malformed cue packets', () => {
+  const { table, encounter } = presentationFixture()
+  const scene = projectGmScene({encounter, heroes:table.heroes},initialGmPresentationSettings,'pt')
+  const stamp = impactStamp(4,7,1000)
+  const event = {type:'impact',revision:4,sequence:7,attacker:1,targets:[2],damageType:'fire',result:'damage',stamp}
+  expect(acceptsImpact(event,scene,4,6,1050)).toBe(true)
+  const scoped = { ...scene, sceneId: 'a'.repeat(24) }
+  const identified = { ...event, stamp: impactStamp(4,7,1000,scoped.sceneId) }
+  expect(acceptsImpact(identified,scoped,4,6,1050)).toBe(true)
+  expect(acceptsImpact(identified,{...scoped,sceneId:'b'.repeat(24)},4,6,1050)).toBe(false)
+  expect(acceptsImpact(event,scoped,4,6,1050)).toBe(false)
+  expect(acceptsImpact({...identified,stamp:{...identified.stamp,eventId:6}},scoped,4,6,1050)).toBe(false)
+  expect(acceptsImpact(event,scene,4,6,2500)).toBe(false)
+  expect(acceptsImpact(event,scene,4,6,100)).toBe(false)
+  expect(acceptsImpact({...event,sequence:8},scene,4,6,1050)).toBe(false)
+  const cue = { type:'cue', revision:4, sequence:7, kind:'bell' }
+  for (const kind of sceneCues) expect(acceptsCue({...cue,kind},4,6)).toBe(true)
+  for (const patch of [{sequence:7.5},{sequence:6},{revision:3},{kind:'unknown'},{private:true},{type:'impact'}])
+    expect(acceptsCue({...cue,...patch},4,6)).toBe(false)
+  expect(acceptsCue(cue,4,7)).toBe(false)
+  const published = {...cue,sceneId:scoped.sceneId,time:1000}
+  expect(acceptsCue(published,4,6,scoped.sceneId,2099)).toBe(true)
+  expect(acceptsCue(published,4,6,scoped.sceneId,2100)).toBe(false)
+  expect(acceptsCue(published,4,6,scoped.sceneId,899)).toBe(false)
+  expect(acceptsCue(published,4,6,'b'.repeat(24),1100)).toBe(false)
+  expect(acceptsCue(cue,4,6,scoped.sceneId,1100)).toBe(false)
+  expect(acceptsCue({...published,private:true},4,6,scoped.sceneId,1100)).toBe(false)
 })
 
 it('uses adjudicated outcomes and never assumes a defense from missing HP loss', () => {

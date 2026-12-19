@@ -1,7 +1,66 @@
 import {test, expect} from '@playwright/test'
-import {gmStorageKey,gmBackup} from '@vagabond/domain/gm-table'
+import {gmStorageKey,gmBackup,readGmBackup} from '@vagabond/domain/gm-table'
+import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import {battleFixture} from '../fixtures/gm-battle'
 import {selectChoice} from './selection'
+
+test('GM splits three purchased missiles and publishes exactly the two confirmed allocations', async({page,context},info)=>{
+  const {table}=battleFixture()
+  await page.setViewportSize({width:1550,height:1010})
+  await page.addInitScript(([key,backup])=>localStorage.setItem(key,backup),[gmStorageKey,gmBackup(table)])
+  await page.goto('/mesa-local/gm')
+  await page.getByRole('button',{name:'Diorama',exact:true}).first().click()
+  const [player]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
+  const views=[page,player]
+  for (const view of views) await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','1'))
+  const receipts=await Promise.all(views.map(view=>view.locator('canvas[data-battlefield=ready]').evaluateHandle(()=>{
+    const events:CombatEffect[]=[]
+    document.addEventListener('battlefield-impact',event=>{
+      const detail=(event as CustomEvent<CombatEffect>).detail
+      if (detail.visual==='missile') events.push(detail)
+    },true)
+    return events
+  })))
+  await page.locator('.gm-grid [data-token="1"]').click()
+  const inspector=page.getByRole('region',{name:'Participante selecionado'})
+  await selectChoice(inspector.getByLabel('Ação para consultar'),'spell-missile')
+  const form=inspector.locator('.gm-strike')
+  await form.getByLabel('Modo').selectOption('effect')
+  await form.getByLabel('+ Dados',{exact:true}).fill('2')
+  for (const target of ['creature-1','creature-2']) await form.getByLabel('Adicionar alvo').selectOption(target)
+  const confirm=form.getByRole('button',{name:'Confirmar magia'})
+  const bolts=form.getByLabel('Projéteis',{exact:true})
+  await expect(bolts).toHaveAttribute('max','2')
+  await expect(form).toContainText('Projéteis restantes: 2')
+  await bolts.fill('2')
+  await expect(form).toContainText('Projéteis restantes: 1')
+  const damage=form.getByLabel('Dano informado',{exact:true})
+  await damage.nth(0).fill('3')
+  await expect(confirm).toBeDisabled()
+  await damage.nth(1).fill('4')
+  await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+  await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
+  await confirm.click()
+  await expect.poll(()=>receipts[1].evaluate(events=>events.length)).toBe(2)
+  await context.clock.runFor(192)
+  for (const view of views) await expect(view.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-effects','true')
+  const travel=await player.locator('.gm-grid').screenshot({path:info.outputPath('split-missile.png')})
+  await context.clock.runFor(144)
+  const contact=await player.locator('.gm-grid').screenshot({path:info.outputPath('split-contact.png')})
+  expect(travel.equals(contact)).toBe(false)
+  await context.clock.runFor(1800)
+  for (const view of views) await expect(view.locator('canvas[data-battlefield=ready]')).not.toHaveAttribute('data-effects','true')
+  const [local,remote]=await Promise.all(receipts.map(events=>events.jsonValue()))
+  expect(local).toHaveLength(2)
+  expect(remote).toHaveLength(2)
+  expect(remote).toMatchObject([{targets:[2],bolts:1},{targets:[3],bolts:2}])
+  expect(local.map(event=>event.stamp)).toEqual(remote.map(event=>event.stamp))
+  expect(new Set(remote.map(event=>event.stamp?.eventId)).size).toBe(2)
+  await expect.poll(async()=>{
+    const stored=await page.evaluate(key=>localStorage.getItem(key),gmStorageKey)
+    return stored && readGmBackup(stored)?.sessions[0].encounters[0].enemies.slice(0,2).map(enemy=>enemy.hp)
+  }).toEqual([8,7])
+})
 
 test('casts on a map cell and shares the cloud, then uses blue fire for Frostburn',async({page,context},info)=>{
   const {hero,table}=battleFixture()
@@ -32,16 +91,30 @@ test('casts on a map cell and shares the cloud, then uses blue fire for Frostbur
   await form.getByLabel('Modo').selectOption('effect')
   await form.getByLabel('Adicionar alvo').selectOption('creature-1')
   await expect(form.getByRole('combobox',{name:'Resultado',exact:true})).toHaveValue('pass')
+  const views=[page,player]
+  const coldPixels=async(view:typeof page)=>{
+    const bytes=await view.locator('.gm-grid').screenshot()
+    return view.evaluate(async png=>{
+      const image=await createImageBitmap(new Blob([Uint8Array.from(atob(png),char=>char.charCodeAt(0))],{type:'image/png'}))
+      const ctx=new OffscreenCanvas(image.width,image.height).getContext('2d')!
+      ctx.drawImage(image,0,0)
+      const {data}=ctx.getImageData(0,0,image.width,image.height)
+      image.close()
+      let count=0
+      for (let offset=0;offset<data.length;offset+=4) {
+        if (data[offset+2]>205 && data[offset+1]>135 && data[offset+2]-data[offset]>65) count++
+      }
+      return count
+    },bytes.toString('base64'))
+  }
+  for (const view of views) await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','4'))
+  const before=await Promise.all(views.map(coldPixels))
   await confirm.click()
-  const impact=grid.locator('.gm-impact[data-visual=frostburn] canvas')
-  await expect(impact).toBeAttached()
-  await expect(impact).toHaveCSS('filter',/hue-rotate/)
-  await page.waitForFunction(()=>{
-    const c=document.querySelector<HTMLCanvasElement>('.gm-impact[data-visual=frostburn] canvas')
-    return c && c.getContext('2d')!.getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>0)
-  },undefined,{timeout:3000})
-  await expect(marker(2)).toHaveAttribute('data-frostburn','true')
-  await page.waitForTimeout(140)
+  await Promise.all(views.map(async(view,index)=>{
+    await expect(view.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-effects','true')
+    await expect(view.locator('.gm-grid [data-token="2"]')).toHaveAttribute('data-frostburn','true')
+    await expect.poll(()=>coldPixels(view),{timeout:3000}).toBeGreaterThan(before[index]+16)
+  }))
   await grid.screenshot({path:info.outputPath('blue.png')})
 })
 
@@ -75,8 +148,10 @@ test('GM wards a creature, spends mana to protect it and reverses a borrowed bea
   await form.getByLabel('Forma da fera').selectOption('bat-giant')
   await add()
   await confirm.click()
-  await expect(marker(2).locator('canvas[data-profile="bat-giant"]')).toBeVisible()
+  const profile=()=>page.locator('canvas[data-battlefield=ready]').evaluate(canvas=>
+    (canvas as HTMLCanvasElement & {battlefieldProfiles:Map<number,string>}).battlefieldProfiles.get(2))
+  await expect.poll(profile).toBe('bat-giant')
   await marker(2).click()
   await inspector.getByRole('button',{name:'Voltar à forma original'}).click()
-  await expect(marker(2).locator('canvas[data-profile="goblin"]')).toBeVisible()
+  await expect.poll(profile).toBe('goblin')
 })

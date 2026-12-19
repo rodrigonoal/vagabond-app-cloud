@@ -1,6 +1,6 @@
 import { catalog, normalizeAppearance } from '@vagabond/domain/appearance'
 import type { Portrait, Prop } from '@vagabond/domain/sprite'
-import { fixed, miniature } from '../art/miniature'
+import { fixed, longHandle, miniature } from '../art/miniature'
 import { flightWidth, headroom, pixels, portraitHeight, type Brush } from '../art/pixels'
 import { watchAnatomy } from '../art/idle-frames'
 import { harpyBeat, type HarpyPosition } from '../art/harpy-beats'
@@ -34,28 +34,49 @@ const ranged = (prop?: Prop): prop is 'bow' | 'crossbow' | 'gun' => prop === 'bo
 function equipment(look: Portrait, lights: Lights, aimLeft = false) {
   const items: Partial<Record<WeaponHand, Item>> = {}
   if (!look.right && !look.left) return items
-  const planes = hands.map(() => {
+  const planes = hands.map(hand => {
     const image = Object.assign(document.createElement('canvas'), { width, height: portraitHeight })
-    return { image, brush: pixels(image.getContext('2d')!, undefined, { top: headroom }), sockets: [] as number[][] }
+    const point:Point = [Infinity,0]
+    const leading = look.both && look[hand] === 'spear' ? (column:number,row:number) => {
+      if (column < point[0]) {
+        point[0] = column
+        point[1] = row + .5
+      }
+    } : undefined
+    return { image, brush: pixels(image.getContext('2d')!, leading, { top: headroom }), point, sockets: [] as number[][] }
   })
   let current = planes[0], equipped = false
+  let gemX = 0, gemY = 0, gemCount = 0
   miniature({ ...current.brush, ...lights, aimLeft,
     onHand(right) { current = planes[Number(!right)] },
     layer(name) { equipped = name === 'equipment' },
     grips(points) { current.sockets = points },
-    weapon() {},
+    weapon(plate, left, row, tileX, tileY, pigment) {
+      if (plate.item !== 'staff' || !plate.braced || !weaponPixel(plate, tileX, tileY, pigment)) return
+      gemX += left + .5
+      gemY += row + .5
+      gemCount++
+    },
     concealedWeapon(left, row, color) { current.brush.box(left, row, 1, 1, color) },
     box(left, row, wide, high, color) { if (equipped) current.brush.box(left, row, wide, high, color) },
   }, look)
   for (const [index, hand] of hands.entries()) {
-    const { image, brush, sockets } = planes[index]
+    const { image, brush, sockets, point } = planes[index]
     const [first, second] = sockets
     if (!first) continue
     const bounds = brush.finish()
     if (!bounds.right) continue
     const socket: Point = [first[0], first[1]]
     const pivot: Point = [first[0] + brush.inset, first[1] + headroom]
-    const tip: Point = ranged(look[hand]) ? [bounds.left - pivot[0], (bounds.top + bounds.bottom) / 2 - pivot[1]]
+    if (look.both && look[hand] === 'shield') {
+      const inset = Math.round((bounds.right - bounds.left) / 4)
+      pivot[0] -= inset
+      items[hand] = { image, pivot, socket, tip: [inset, bounds.top - pivot[1]], span: [2 * inset, 0] }
+      continue
+    }
+    const tip: Point = Number.isFinite(point[0]) ? sub(point,socket)
+      : gemCount && look[hand] === 'staff' ? sub([gemX / gemCount, gemY / gemCount], socket)
+      : ranged(look[hand]) ? [bounds.left - pivot[0], (bounds.top + bounds.bottom) / 2 - pivot[1]]
       : [(bounds.left + bounds.right) / 2 - pivot[0], bounds.top - pivot[1]]
     items[hand] = { image, pivot, socket, tip, span: second && [second[0] - first[0], second[1] - first[1]] }
   }
@@ -83,16 +104,17 @@ export function playerRig(portrait: Portrait, east: boolean, carry?: Carry, ligh
   const flight = actor === 'harpy' && portrait.airborne
     ? cached(flights, JSON.stringify([portrait, east]), () => flightArt(portrait, east)) : undefined
   const look = carry || flight ? { ...portrait, left: undefined, right: undefined, both: false } : portrait
+  const axe = look.both && look.right === 'axe'
+  const haft = !axe && longHandle(look)
   const mounted = (aimLeft: boolean) => cached(loadouts, JSON.stringify([look, lights.handLight, lights.litHands, aimLeft]),
     () => equipment(look, lights, aimLeft))
   const items = look.left || look.right ? mounted(false) : {}
   const { right, left } = items
-  const axe = look.both && look.right === 'axe'
-  const braced = !!right && !!look.both
-  const gear: Loadout = axe || braced && !ranged(look.right) ? 'axe' : braced && ranged(look.right) ? look.right :
+  const braced = !!right?.span && !!look.both
+  const gear: Loadout = axe || haft ? 'axe' : braced && ranged(look.right) ? look.right :
     left ? look.left === 'shield' ? 'guard' : 'dual' : right ? look.right === 'sword' && !look.both ? 'sword' :
       look.right === 'knife' ? 'knife' : 'torch' : 'empty'
-  const kit: PlayerKit = { native: true, carry, right: axe ? undefined : right, left, anchorPrimary: braced,
+  const kit: PlayerKit = { native: true, carry, right: axe ? undefined : right, left, shieldGrip: braced && look.right === 'shield',
     rightRanged: ranged(look.right) ? look.right : undefined, leftRanged: ranged(look.left) ? look.left : undefined }
   let aimed: Item | undefined
   const near = skin.original.hand.position, far = skin.original.offHand.position
@@ -102,7 +124,7 @@ export function playerRig(portrait: Portrait, east: boolean, carry?: Carry, ligh
     else kit.leftOffset = [-9, -5]
   } else if (braced && !axe) {
     kit.span = right!.span
-    kit.rightOffset = sub(right!.socket, near)
+    if (!haft) kit.rightOffset = kit.shieldGrip ? [0, -6] : sub(right!.socket, near)
   } else {
     if (!axe) kit.rightOffset = right ? sub(right.socket, near) : [0, 0]
     if (left) kit.leftOffset = sub(left.socket, far)
@@ -154,14 +176,15 @@ export function playerRig(portrait: Portrait, east: boolean, carry?: Carry, ligh
     const owners = trace.owner.slice(), pigments = trace.pigment.slice()
     trace.owner.fill(0)
     const rgb = (index: number) => pixels[index * 4] << 16 | pixels[index * 4 + 1] << 8 | pixels[index * 4 + 2]
-    if (axe) {
+    if (axe || haft) {
       const front = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!
       paint(front, 'Rest', 0, 'right', 'front')
       const art = front.getImageData(0, 0, width, height).data
       for (let index = 0; index < owners.length; index++) {
         if (!art[index * 4 + 3]) continue
         const value = palette.indexOf(rgb(index))
-        if (!weaponPixel({ item: 'axe', right: true }, 0, 0, value)) continue
+        const across = (index % width - width / 2) * (east ? -1 : 1) - (rest.sockets.primary[0] - 48)
+        if (across > 3 || !weaponPixel({ item: look.right!, right: true, braced: true }, 0, 0, value)) continue
         trace.owner[index] = 2
         trace.pigment[index] = value
       }

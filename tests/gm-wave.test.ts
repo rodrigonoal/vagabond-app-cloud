@@ -1,9 +1,25 @@
 import { expect, it } from 'vitest'
-import { wavePlan } from '../apps/web/src/sheet/gm-wave'
+import { spellWave, wavePlan } from '../apps/web/src/sheet/gm-wave'
 
 const flat = { shift: () => 0, pitch: 1 }
 const origin = { x: 2, y: 2 }
 const square = Array.from({ length: 9 }, (_, i) => ({ x: 1 + (i % 3), y: 1 + Math.floor(i / 3) }))
+
+it('keeps the inner, outer and detached cube borders without seams between adjacent cells', () => {
+  const cells = square.filter(point => point.x !== 2 || point.y !== 2).concat({x:6,y:6})
+  const { tiles } = spellWave({shape:'cube',origin,cells},flat)
+  expect(tiles).toHaveLength(9)
+  expect(tiles.flatMap(tile => tile.sides)).toHaveLength(12 + 4 + 4)
+  expect(tiles.every(tile => tile.delay === 0)).toBe(true)
+  expect(tiles.some(tile => tile.x === 2.5 && tile.y === 2.5)).toBe(false)
+})
+
+it('sweeps widened lanes together, including empty elevated cells', () => {
+  const cells = [3,4,5].flatMap(x => [1,2,3].map(y => ({x,y})))
+  const {tiles} = spellWave({shape:'line',origin,cells},{pitch:.58,shift:point => point.x === 5 ? 1 : 0})
+  expect(tiles.map(tile=>tile.delay)).toEqual([80,80,80,160,160,160,240,240,240])
+  expect(tiles[7].y).toBeCloseTo(1.5*.58)
+})
 
 it('composes one cast over a square without moving, reordering or dropping targets', () => {
   const cells = structuredClone(square)

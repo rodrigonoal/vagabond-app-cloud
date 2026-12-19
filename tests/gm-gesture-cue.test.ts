@@ -2,6 +2,21 @@ import { expect, test } from 'vitest'
 import { gestureCue } from '../apps/web/src/sheet/gm-gesture-cue'
 import { battleFixture } from './fixtures/gm-battle'
 
+test('a two-handed weapon uses its right-side illustration even when both slots match', () => {
+  const combat = battleFixture().hero.combat!
+  for (const [id, right, gesture] of [
+    ['longsword', 'sword', 'two'], ['greatshield', 'shield', 'bash'], ['arbalest', 'crossbow', 'bolt'],
+    ['shotgun', 'gun', 'bullet'], ['longbow', 'bow', 'bow'],
+  ] as const) {
+    const slot = `weapon:${id}|1|2h`
+    combat.loadout = { left: slot, right: slot }
+    combat.sprite = { ancestry: 'elf', right, both: true }
+    const kind = gesture === 'two' || gesture === 'bash' ? 'melee' : 'ranged'
+    expect(gestureCue({ kind, id: 'weapon-1', names: ['Aurora', 'Dawn'], weapon: `${id}-1` }, combat))
+      .toEqual({ gesture, hand: 'right' })
+  }
+})
+
 test('cardistry uses the occupied hand and still allows a separate dagger or spell', () => {
   for (const deck of ['left', 'right'] as const) {
     const knife = deck === 'left' ? 'right' : 'left'

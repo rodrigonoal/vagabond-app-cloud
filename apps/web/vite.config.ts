@@ -79,6 +79,13 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       'pdfmake/build/pdfmake', 'pdfmake/build/vfs_fonts',
     ],
   },
+  worker: {
+    rollupOptions: {
+      treeshake: {
+        moduleSideEffects: id => !/\/packages\/domain\/src\/(gear|gm-action-range)\.ts$/.test(id),
+      },
+    },
+  },
   build: {
     rollupOptions: {
       input: {

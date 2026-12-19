@@ -1,5 +1,6 @@
 import {validCivilian,type Civilian} from './gm-civilian'
 import { winterProtection } from './gm-winter'
+import { validAtmosphere, type Atmosphere } from './gm-atmosphere'
 import { deathStyles, resolveEnemyDeath, type DeathStyle } from './gm-remains'
 import { discoveryLimit, syncDiscoveryHosts, validDiscovery } from './gm-discovery-state'
 import type { GmDiscovery } from './gm-discovery-state'
@@ -221,6 +222,7 @@ export type GmEncounterState = {
   enemies: GmEnemy[]
   tokens: GmToken[]
   heroIds: number[]
+  atmosphere?: Atmosphere
   weather?: { publicShelter?:boolean; snow?: boolean; rain?: boolean; fog?: boolean; sheltered?: GmOverlay['origin'][] }
   spellZones?: GmSpellZone[]
   druidForms?: GmDruidForm[]
@@ -631,6 +633,7 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.discoveries, (items) => rows(items, discoveryLimit, (item): item is GmDiscovery => validDiscovery(item, columns, height)))) return false
   if (!optional(value.overlays, (items) => rows(items, gmLimits.overlays, (item): item is GmOverlay => overlay(item, columns, height)))) return false
   const validCells = (cells: unknown) => boundedList(cells, columns * height, p => record(p) && integer(p.x,0,columns-1) && integer(p.y,0,height-1))
+  if (!optional(value.atmosphere,validAtmosphere)) return false
   if (!optional(value.weather,w=>record(w) && optional(w.publicShelter,bool) && optional(w.snow,bool) && optional(w.rain,bool) && optional(w.fog,bool) && optional(w.sheltered,validCells))) return false
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
     record(zone) && id(zone.id) && id(zone.caster) && (zone.kind === 'gas' || zone.kind === 'water') &&

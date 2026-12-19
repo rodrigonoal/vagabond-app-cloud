@@ -5,13 +5,14 @@ import { isPresentationMessage, gmPresentationChannel, initialGmPresentationSett
 import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import type { Loadout } from '@vagabond/domain/sprite'
 import { battleFixture } from '../fixtures/gm-battle'
+import { reduceMotion } from './gm-motion'
 
 const channel = gmPresentationChannel('a'.repeat(24))
 
-async function open(page: Page) {
+async function open(page: Page, renderer:'legacy'|'pixi') {
   await page.setViewportSize({width: 1320, height: 900})
   await page.addInitScript(() => { window.name = 'vagabond-player-view-' + 'a'.repeat(24) })
-  await page.goto('/gm-apresentacao')
+  await page.goto(`/gm-apresentacao?battlefield=${renderer}`)
 }
 async function send(page: Page, data: object) {
   await page.evaluate(([key, payload]) => {
@@ -36,7 +37,7 @@ const moves: [Loadout, Partial<CombatEffect>][] = [
   [{}, {gesture:'fist'}],
   [{left:'focus'}, {gesture:'cast',damageType:'fire'}],
 ]
-function review(ancestry = 'human') {
+function review(ancestry = 'human', facing:'west'|'east' = 'west') {
   const { hero, encounter } = battleFixture()
   encounter.columns = 15
   encounter.rows = 13
@@ -47,7 +48,7 @@ function review(ancestry = 'human') {
   const heroes = moves.map(([gear], i) => {
     const id = i+1, x = i%4*3+2, y = 2+Math.floor(i/4)*4
     encounter.heroIds.push(id)
-    encounter.tokens.push({ id, heroId:id, x,y, kind:'hero', name:'', symbol:'initials',color:'blue',facing:'west' })
+    encounter.tokens.push({ id, heroId:id, x,y, kind:'hero', name:'', symbol:'initials',color:'blue',facing })
     return { ...hero, id, name:'Actor '+id, combat:{...hero.combat!, sprite:{ancestry, ...gear}} }
   })
   encounter.tokens.push({ id: 99, kind:'npc', name:'Target', x:0, y:6, symbol:'skull', color:'red', publication:{visible:true} })
@@ -55,9 +56,104 @@ function review(ancestry = 'human') {
   return projectGmScene({encounter,heroes}, {...initialGmPresentationSettings, idleAnimations:false,names:false,heroHealth:false,healthBars:false}, 'pt')
 }
 
+test('native gestures release mirrored Imbue and recover at gameplay scale', async ({page,context},info) => {
+  test.setTimeout(90000)
+  await open(page,'pixi')
+  const stage = page.locator('canvas[data-battlefield="ready"]')
+  const grid = page.locator('.gm-public-map')
+  const errors:string[] = []
+  page.on('pageerror',error=>errors.push(error.message))
+  page.on('console',message=>{if (/Combat art unavailable|Battlefield unavailable/.test(message.text())) errors.push(message.text())})
+  const publish = async (revision:number) => {
+    const scene = review('human',revision===1 ? 'west':'east')
+    scene.grid.rows = 17
+    expect(isPresentationMessage({type:'scene',scene,revision})).toBe(true)
+    await send(page,{type:'scene',scene,revision})
+  }
+  await expect(async()=>{
+    await publish(1)
+    await expect(stage).toBeVisible({timeout:500})
+  }).toPass({timeout:15000})
+  await page.evaluate(async()=>{
+    document.documentElement.style.setProperty('--gm-tempo','1')
+    const modulePath='/src/sheet/gm-vfx.ts'
+    await (await import(modulePath)).combatAtlas()
+  })
+  await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+  await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
+  let west:Buffer | undefined
+  for (const facing of ['west','east'] as const) {
+    if (facing==='east') {
+      await publish(2)
+      await expect(grid.locator('[data-token="1"]')).toHaveAttribute('data-facing','east')
+      await context.clock.runFor(500)
+      await expect(stage).toBeVisible()
+    }
+    const baseline = await stage.screenshot({path:info.outputPath(`${facing}-rest.png`)})
+    if (west) expect(baseline.equals(west)).toBe(false)
+    else west = baseline
+    const events = moves.map(([,move],index):CombatEffect=>({attacker:index+1,targets:[index===13 ? 13 : 14],
+      result:'damage',damageType:'slash',...move,...(index<2 && {method:'imbue',visual:'burn',hand:index?'left':'right'})}))
+    expect(await grid.evaluate((board,events)=>events.every(detail=>
+      !board.dispatchEvent(new CustomEvent('battlefield-impact',{detail,cancelable:true}))),events)).toBe(true)
+    await context.clock.runFor(32)
+    await expect(stage).toHaveAttribute('data-effects','true')
+    await context.clock.runFor(96)
+    for (const id of [3,4,5]) await expect(grid.locator(`[data-token="${id}"]`)).toHaveAttribute('data-motion','Great axe')
+    const action = await stage.screenshot({path:info.outputPath(`${facing}-release.png`)})
+    expect(action.equals(baseline)).toBe(false)
+    const flames = await grid.evaluate(async (board,{image,facing})=>{
+      const frame = new Image()
+      frame.src = 'data:image/png;base64,'+image
+      await frame.decode()
+      const surface = document.createElement('canvas')
+      surface.width = frame.width
+      surface.height = frame.height
+      const context = surface.getContext('2d')!
+      context.drawImage(frame,0,0)
+      const canvas = board.querySelector('canvas[data-battlefield]')!.getBoundingClientRect()
+      return [1,2].map(id=>{
+        const mark = board.querySelector(`[data-token="${id}"]`)!.getBoundingClientRect()
+        const side = (facing==='east')===(id===1) ? 1 : -1
+        const center = mark.left+mark.width*.5-canvas.left
+        const left = center+(side===1 ? .55 : -1.1)*mark.width
+        const {data} = context.getImageData(left,mark.bottom-mark.width-canvas.top,mark.width*.55,mark.width*.7)
+        let warm = 0
+        for (let offset=0;offset<data.length;offset+=4) {
+          if (data[offset]>165 && data[offset]-data[offset+1]>55 && data[offset+2]<100) warm++
+        }
+        return warm
+      })
+    },{image:action.toString('base64'),facing})
+    for (const warm of flames) expect(warm).toBeGreaterThan(3)
+    await context.clock.runFor(80)
+    await stage.screenshot({path:info.outputPath(`${facing}-travel.png`)})
+    await context.clock.runFor(1650)
+    await expect(stage).not.toHaveAttribute('data-effects','true')
+    expect((await stage.screenshot({path:info.outputPath(`${facing}-settled.png`)})).equals(baseline)).toBe(true)
+  }
+  const block = () => grid.evaluate(board=>board.dispatchEvent(new CustomEvent('battlefield-impact',{
+    cancelable:true,detail:{attacker:2,targets:[1],guard:true,damageType:'blunt',result:'resist'},
+  })))
+  expect(await block()).toBe(false)
+  await context.clock.runFor(48)
+  await expect(grid.locator('[data-gesture="block"]')).toHaveAttribute('data-token','1')
+  await stage.screenshot({path:info.outputPath('native-block.png')})
+  await context.clock.runFor(1200)
+  await reduceMotion(page)
+  await context.clock.runFor(32)
+  expect(await block()).toBe(false)
+  await context.clock.runFor(48)
+  await expect(stage).toHaveAttribute('data-effects','true')
+  await expect(grid.locator('[data-gesture]')).toHaveCount(0)
+  await context.clock.runFor(256)
+  await expect(stage).not.toHaveAttribute('data-effects','true')
+  expect(errors).toEqual([])
+})
+
 test('discrete player gestures use existing silhouettes and recover at gameplay scale', async ({page},info) => {
   test.setTimeout(80000)
-  await open(page)
+  await open(page,'legacy')
   const grid = page.locator('.gm-public-map')
   for (const [index, ancestry] of ['human','orc','harpy'].entries()) {
     const revision = index + 1
@@ -106,7 +202,7 @@ test('discrete player gestures use existing silhouettes and recover at gameplay 
 
 
 test('status changes, movement, shielding and reduced motion stay local to the disclosed actors', async ({page},info) => {
-  await open(page)
+  await open(page,'legacy')
   const scene=review()
   scene.tokens=scene.tokens.slice(0, 3)
   scene.grid.rows=5
@@ -177,7 +273,7 @@ async function expectSmokeInFront(smoke: import('@playwright/test').Locator) {
 }
 
 test('polymorph swaps the player sprite at the smoke peak and restores the original',async ({page},info)=>{
-  await open(page)
+  await open(page,'legacy')
   const scene=review()
   scene.grid={...scene.grid,columns:8,rows:5}
   scene.diorama=true
@@ -226,7 +322,7 @@ test('GM changes a druid into a wolf and back through the inspector',async ({pag
   hero.combat!.sprite={ancestry:'orc',right:'sword'}
   await page.setViewportSize({width:1550,height:1010})
   await page.addInitScript(([k,v])=>{localStorage.setItem(k,v);localStorage.setItem('vagabond-gm-presentation-settings',JSON.stringify({idleAnimations:false}))},[gmStorageKey,gmBackup(table)])
-  await page.goto('/mesa-local/gm')
+  await page.goto('/mesa-local/gm?battlefield=legacy')
   await page.getByRole('button',{name:'Diorama',exact:true}).first().click()
   const actor=page.locator('.gm-grid .gm-marker[data-token="1"]')
   const portrait=()=>actor.locator('canvas.pixel-sprite').evaluate(el=>(el as HTMLCanvasElement).toDataURL())

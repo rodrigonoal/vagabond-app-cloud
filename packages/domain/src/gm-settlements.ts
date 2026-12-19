@@ -130,10 +130,26 @@ function stock(p: Plan, shop = false) {
 }
 
 function village(p: Plan) {
-  const { w, axis, m, range, place, shape, full, region, protect } = site(p)
-  const cross = range(m - 1, m + 1)
+  const { w, h, axis, m, range, place, shape, full, region, protect } = site(p)
+  const cross = range(m - 2, m)
   const lane = axis - 1
   const fair = shape() < 0.5
+  const ford = lane + (fair ? -2 : 3)
+  const span = Math.max(1,Math.min(4,p.passage))
+  const river = h - range(5,6)
+  const bend = range(2,4)
+  const bank = (column:number) => river + Number(column < ford-bend || column >= ford+span+bend)
+  protect(ford-1,cross+1,span+2,h-cross-1)
+  protect(lane,0,2,cross)
+  const market = fair ? lane-4 : lane+4
+  place('stall',market,cross-2)
+  protect(market,cross-1,2,2)
+  protect(market,cross-3,2,1)
+  place('footbridge',ford,river,'free',false,[span,2])
+  region((column,row)=>row>=bank(column) && row<bank(column)+2,'water','water')
+  for (const column of [1,ford-2,ford+span+1,w-2]) {
+    if (full()) place('reeds',column,bank(column)+2,'free')
+  }
   const walks: { x:number; y:number }[] = []
   for (const [x, end] of [
     [0, lane - 1],
@@ -141,8 +157,8 @@ function village(p: Plan) {
   ]) {
     const inset = range(0, 1)
     for (let i = x + inset; i <= end - 3; i += range(4, 5)) {
-      const y = range(0, 2)
-      if (!place('cottage', i, y)) continue
+      const y = range(1, 2)
+      if (!p.free(i+1,y+2) || !place('cottage', i, y)) continue
       // A gap through each vegetable plot links the house to the village green.
       const walk = i + 1
       protect(walk, y + 2, 1, 2)
@@ -154,14 +170,22 @@ function village(p: Plan) {
     }
     if (end - x > 7 && full()) place('oak', end - 1, 1)
     const byRoad = x ? x : end - 3
-    place((x === 0) === fair ? 'stall' : 'cart', byRoad, cross - 2)
+    protect(byRoad,cross-1,2,2)
+    if (byRoad!==market) place('cart',byRoad,cross-2)
     place('streetlamp', byRoad + 2, cross - 2)
-    const green = cross + 3
-    for (let i = x; i < end; i++) if (i !== byRoad + 1) place('fence', i, green)
-    for (let i = x; i < end - 1; i += 3) {
-      if (full()) place('garden', i, green + 2)
-      if (full()) place('bush', i + 1, green + 3)
+    const green = river + 3
+    const plot = x ? w-5 : 1
+    const gate = x ? plot : plot+3
+    const bed = x ? plot+1 : plot
+    protect(gate,green,1,h-green)
+    if (place('garden',bed,green+1)) {
+      for (const offset of [0,1]) place('fence',bed+offset,green)
+      const outer = x ? bed+2 : bed-1
+      place('fence',outer,green)
+      place('bush',outer,green+1)
+      p.ground('dirt',gate,green,1,h-green)
     }
+    if ((x===0)!==fair && place('toolBench',plot,cross+2)) place('firewood',plot+2,cross+2)
     place('oak', x ? end - 2 : x + 1, cross + 2)
   }
   place('well', lane, cross)
@@ -170,7 +194,7 @@ function village(p: Plan) {
     if (full()) place('garden', x + 1, cross + 4)
     if (full()) place('firewood', x, cross - 3)
   }
-  region((x, y) => Math.abs(x - lane - 1 - Number(y > cross)) < 3 || Math.abs(y - cross) <= 1 ||
+  region((x, y) => (y > cross ? x>=ford-1 && x<=ford+span : Math.abs(x-lane-1)<3) || Math.abs(y - cross) <= 1 ||
     (y < cross && walks.some(walk=>walk.x===x && y>=walk.y)), 'dirt', undefined)
 }
 
@@ -252,7 +276,7 @@ export const settlementRecipes = {
   ruinedKeep: location(['Fortaleza em ruínas', 'Ruined keep'], 'grass', 'outdoor', ['ivyArch', 'statue'], (p) =>
     fortress(p, p.condition!=='occupied'),
   ),
-  village: location(['Aldeia', 'Village'], 'grass', 'outdoor', ['cottage', 'well'], village, [22, 17]),
+  village: { ...location(['Aldeia', 'Village'], 'grass', 'outdoor', ['cottage', 'well', 'stall', 'footbridge'], village, [22, 17]), version:4 },
   cemetery: location(['Cemitério', 'Cemetery'], 'grass', 'outdoor', ['crypt', 'ironFence', 'statue'], cemetery),
   castleHall: location(
     ['Interior de castelo', 'Castle interior'],

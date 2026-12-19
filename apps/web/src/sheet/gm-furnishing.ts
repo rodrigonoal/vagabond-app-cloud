@@ -1,11 +1,12 @@
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import type { GmSceneryId } from '@vagabond/domain/gm-scenery'
 import type { GmToken } from '@vagabond/domain/gm-table'
+import { tableSupport } from '@vagabond/domain/gm-scenery-roles'
 import { gmFootprintHasCell } from '@vagabond/domain/gm-grid'
 
 // Derive orientation from the actual neighbours after edits and drags.
 // Width and ground contact are independent of the mechanical rectangle.
-type Furniture = Pick<GmToken, 'scenery' | 'facing' | 'x' | 'y' | 'height' | 'width' | 'mirrored' | 'footprint'>
+type Furniture = Pick<GmToken, 'scenery' | 'facing' | 'x' | 'y' | 'height' | 'width' | 'mirrored' | 'footprint'> & {id?:number}
 export function furnishing(token: Furniture, furniture: readonly Furniture[], walls?: ReadonlySet<string>) {
   const { x, y, scenery, width = 1, height = 1 } = token
   const near = (dx: number, dy: number, id: GmSceneryId) =>
@@ -128,9 +129,9 @@ export function furnishing(token: Furniture, furniture: readonly Furniture[], wa
   if (scenery === 'bed') return height > width ? plate('bed-end', 0.88, 72 / 42) : plate('bed', 1.6, 51 / 76)
   if (scenery === 'bench' && height > width) return plate('bench-end', 0.52, 58 / 25)
   if (scenery === 'table') {
-    const laid = (x * 3 + y * 5 + x * y) % 7 < 4
+    const laid = token.id===undefined ? (x*3+y*5+x*y)%7<4 : token.id%2===0
     if (height > width) return plate(laid ? 'feast-end' : 'table-end', 0.81, (laid ? 64 : 62) / 35)
-    return laid ? plate('feast', 1.76, 39 / 76, (x + y) % 2 === 0) : plate('table', 1.76, 38 / 76)
+    return laid ? plate('feast', tableSupport.width, 39 / 76, token.mirrored ?? (token.id ?? x+y) % 2 === 0) : plate('table', tableSupport.width, 38 / 76)
   }
   if (scenery === 'counter') {
     if (height > width) return plate('bar-end', 0.72, 77 / 32)

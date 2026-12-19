@@ -305,7 +305,7 @@
   pointer-events: none;
   box-shadow: inset 0 0 calc(var(--gm-cell) * 1.45) #4b1f2652;
 }
-.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption] > .gm-marker-caption {
   inset: calc(100% + 1px) auto auto 50%;
   transform: translateX(-50%);
   border-radius: 3px;
@@ -337,10 +337,10 @@
 .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> canvas.pixel-sprite) > :is(canvas.pixel-sprite[data-grounded],.gm-hand-emission) {
   width: calc(min(var(--gm-marker-size-x), var(--gm-marker-size-y)) * 1.17 * var(--portrait-span, 1));
 }
-.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption]:is(:hover,[aria-pressed=true]) > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption]:is(:hover,[aria-pressed=true]) > .gm-marker-caption {
   background: #271a2cd9;
 }
-.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-row=last] > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption-row=last] > .gm-marker-caption {
   inset-block: 100% auto;
 }
 .gm-grid[data-diorama] button.gm-marker[data-kind]:has(> .pixel-sprite) > canvas:not(.gm-hand-emission) {
@@ -349,7 +349,7 @@
 .gm-grid[data-diorama] button.gm-marker[data-kind]:is([aria-pressed=true],:focus-visible,[data-map-inspected=true],[data-chosen-target]) > canvas.pixel-sprite {
   filter: var(--gm-shade,brightness(1)) drop-shadow(0 -1px 0 #ffedac) drop-shadow(0 1px 0 #ffedac);
 }
-.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-above] > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption-above] > .gm-marker-caption {
   inset-block: auto calc(var(--gm-cell) * var(--gm-caption-lift, 1.13));
 }
 
@@ -375,7 +375,7 @@
   background-color: #bcc7eb;
   background-blend-mode: multiply;
 }
-.gm-workspace .gm-grid[data-diorama][data-dense][data-surface=snow] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption] > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense][data-surface=snow] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption] > .gm-marker-caption {
   background: #211935a6;
 }
 .gm-grid .gm-doorway[data-side][data-open] > img[src$="sideLeaf.png"]:first-child {
@@ -405,7 +405,7 @@
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind][data-caption-tight]:has(> .pixel-sprite) > .gm-marker-caption {
   max-width: calc(var(--gm-marker-size-x) - 2px);
 }
-.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-crowded]:not(:hover,:focus-visible) > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption-crowded]:not(:hover,:focus-visible) > .gm-marker-caption {
   visibility: hidden;
 }
 .gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite):is(:hover,:focus-visible) > .gm-marker-caption {
@@ -413,11 +413,11 @@
   z-index: 76;
 }
 
-.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-side] > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption-side] > .gm-marker-caption {
   inset: auto auto 15% calc(100% + 2px);
   transform: none;
 }
-.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:has(> .pixel-sprite)[data-caption-side=left] > .gm-marker-caption {
+.gm-workspace .gm-grid[data-diorama][data-dense] button.gm-marker[data-kind]:is(:has(> .pixel-sprite),[data-world-actor])[data-caption-side=left] > .gm-marker-caption {
   inset-inline: auto calc(100% + 2px);
 }
 
@@ -662,4 +662,34 @@ canvas[data-profile=wolf] { --body-factor: 1.14; }
 .gm-grid[data-diorama]:is([data-surface=stone],[data-surface=cobblestone],[data-surface=grass],[data-surface=dirt]):not([data-guides]) [data-kind=object][data-semantic=difficult]:not([data-paving],[data-prop],[data-map-inspected],[aria-pressed=true]) > .gm-public-marker-icon {
   background: transparent;
   border-color: transparent;
+}
+
+/* Semantic buttons retain the original tactical hit regions. */
+.gm-grid[data-grid][data-dense] button.gm-marker[data-world-actor][data-kind] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.gm-grid[data-grid] button.gm-marker[data-world-actor]::before,
+.gm-grid[data-grid] button.gm-marker[data-world-actor][data-facing]::after { content:none; }
+.gm-grid[data-grid]:not([data-diorama]) button.gm-marker[data-world-actor] .gm-footprint-cell::before {
+  background: transparent;
+}
+.gm-grid[data-diorama] button.gm-marker[data-world-actor] .gm-footprint-cell { opacity:0; }
+.gm-grid[data-grid] button.gm-marker[data-world-actor]:focus-visible {
+  outline: 2px solid #ffedac;
+}
+.gm-workspace .gm-grid[data-diorama] button.gm-marker[data-world-actor] > .gm-marker-caption {
+  border-color: transparent;
+  margin-block-start: 2px;
+}
+.gm-grid:has(> canvas[data-battlefield="loading"]) { opacity:0; }
+.gm-grid[data-grid=square]:has(> canvas[data-battlefield="ready"]) > :is(button.gm-marker,.gm-public-marker)[data-paving],
+.gm-public-map:has(> canvas[data-battlefield="ready"]) > .gm-public-marker[data-paving] {
+  background: transparent;
+}
+.gm-grid[data-diorama]:not([data-guides]):has(> canvas[data-battlefield="ready"]) > :is(button.gm-marker,.gm-public-marker)[data-paving][data-semantic="water"]:not([data-map-inspected],[aria-pressed=true],:focus-visible) {
+  border-color: transparent;
+  box-shadow: none;
 }

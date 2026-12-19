@@ -92,7 +92,7 @@ import './gm.css'
 import './gm-refinement.css'
 import './gm-architecture.css'
 
-type State = { table: GmTable; history: GmHistoryEntry[]; future: GmHistoryEntry[]; preserveInvalid: boolean;
+type State = { table: GmTable; history: GmHistoryEntry[]; future: GmHistoryEntry[]; preserveInvalid: boolean; restoration?: number;
   reading?: { archive: unknown; inlineTable?: GmTable } }
 type Action = { change: (table: GmTable) => GmTable; history?: Pick<GmHistoryEntry, 'scope' | 'label'>; clear?: boolean }
   | { import: GmTable } | { loaded?: GmTable; kind: 'loaded' } | { undo: GmHistoryEntry } | { redo: GmHistoryEntry }
@@ -115,12 +115,13 @@ function readTable(record: ReturnType<typeof localRecord>): State {
 }
 
 function reducer(state: State, action: Action): State {
-  if ('undo' in action) return { ...state, table: action.undo.undo(state.table),
+  const restoration = (state.restoration ?? 0) + 1
+  if ('undo' in action) return { ...state, restoration, table: action.undo.undo(state.table),
     history: state.history.filter((entry) => entry !== action.undo), future: [...state.future, action.undo] }
-  if ('redo' in action) return { ...state, table: action.redo.redo(state.table),
+  if ('redo' in action) return { ...state, restoration, table: action.redo.redo(state.table),
     history: [...state.history.slice(-59), action.redo], future: state.future.filter((entry) => entry !== action.redo) }
-  if ('import' in action) return { table: action.import, history: [], future: [], preserveInvalid: false }
-  if ('kind' in action) return { table: action.loaded ?? initialGmTable(), history: [], future: [], preserveInvalid: !action.loaded }
+  if ('import' in action) return { restoration, table: action.import, history: [], future: [], preserveInvalid: false }
+  if ('kind' in action) return { restoration, table: action.loaded ?? initialGmTable(), history: [], future: [], preserveInvalid: !action.loaded }
   const table = syncSpellZones(reconcileGrapples(gmSyncRage(state.table, action.change(state.table))))
   if (table === state.table) return state
   const history = action.history
@@ -229,10 +230,23 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const presentation = useGmPresentation({ encounter:boardView, heroes: table.heroes, clocks: publicClocks,
     actionArea: sharedArea?.scope === encounterScope ? sharedArea.cells : undefined,
     previewArea: mapPreview?.scope === encounterScope ? mapPreview.area : undefined },
-    JSON.stringify([account, cloud?.id]), !state.reading && !preserveInvalid)
+    JSON.stringify([account, cloud?.id]), !state.reading && !preserveInvalid, encounterScope, state.restoration)
   // Only a local confirmation can enqueue an effect. Import, undo, cloud
   // hydration and re-opening a display never inspect past receipts.
   const pendingImpact = useRef<{ committed: GmTable; effects: StagedEffect[] }>(undefined)
+  const triggerGlyph = useCallback((id:number) => {
+    const mark = encounter.overlays?.find(area => area.id === id && area.tool === 'glyph')
+    if (!mark || encounter.grid?.mode === 'hex') return
+    const disclosed = presentation.scene?.overlays.find(area => area.id === id && area.tool === 'glyph')
+    const cell = ({x,y}:typeof mark.origin) => ({shape:'glyph' as const,origin:{x,y},cells:[{x,y}]})
+    const committed = patchGmEncounter(table,session.id,encounter.id,current => ({...current,
+      overlays:current.overlays?.filter(area => area.id !== id)}))
+    if (presentation.settings.combatEffects) pendingImpact.current = {committed,effects:[{
+      attacker:0,targets:[],damageType:'magic',result:'contact',field:cell(mark.origin),
+      audience:mark.public && disclosed ? cell(disclosed.origin) : undefined,
+    }]}
+    dispatch({change:current => current === table ? committed : current,history:{scope:encounterScope,label:t('Acionar glifo','Trigger glyph')}})
+  },[encounter,table,session.id,encounterScope,presentation.scene,presentation.settings.combatEffects,t])
   useEffect(() => {
     const pending = pendingImpact.current
     pendingImpact.current = undefined
@@ -741,7 +755,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     {view && notice && <Toast onDismiss={() => setNotice('')}>{notice}</Toast>}
     {view === 'gm' && cloud && <Toast role="status" severity={syncSeverity ?? (pendingSync ? 'info' : 'success')}
       action={syncAction}>{syncMessage}</Toast>}
-    <GmEncounterPanels board={boardView} round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
+    <GmEncounterPanels board={boardView} round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay} atmosphereCue={presentation.cue}
         emptyAction={!tableToolsOpen && generateButton}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
@@ -752,7 +766,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
           return true
         }}
-        audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined}
+        sceneId={presentation.sceneId} audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined} triggerGlyph={triggerGlyph}
         stowAndFly={(heroId, tokenId, mode) => edit(current => patchGmEncounter({
           ...current, heroes: current.heroes.map(hero => hero.id === heroId ? stowForFlight(hero) : hero),
         }, session.id, encounter.id, board => ({
@@ -953,7 +967,8 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 
 function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
-  listShared, account, audience, playEffect, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm }: {
+  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
+  sceneId: string
   board:ReturnType<typeof currentGmEncounter>
   round: number; nextRound: () => void
   emptyAction: ReactNode
@@ -965,6 +980,8 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   deleteHero: (id: number) => void; onMorale: () => void
   audience?:import('@vagabond/domain/gm-presentation').GmPublicScene
   playEffect?:(effect:StagedEffect)=>void
+  atmosphereCue: (kind: import('@vagabond/domain/gm-atmosphere').SceneCue) => void
+  triggerGlyph:(id:number)=>void
   commitOffense: (strike: Strike,cue?:Cue) => void
   stowAndFly: (heroId: number, tokenId: number, mode: NonNullable<GmToken['movementMode']>) => void
   reportGrapple: (change: GrappleChange) => void
@@ -1388,7 +1405,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
           : assistance && inspectorOpen && measuring ? (point) => setMeasurement(point ? { token: measurement.token,
             point: selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point } : undefined) : undefined}
         mapLibrary={mapLibrary} mapAssetInUse={mapAssetInUse} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
-        playArea={playEffect && (request=>{
+        sceneId={sceneId} triggerGlyph={triggerGlyph} atmosphereCue={atmosphereCue} playArea={playEffect && (request=>{
           const cue=hazardField(encounter,audience,request)
           if(cue)playEffect({attacker:0,targets:[],damageType:request.type,result:'contact',...cue})
         })}
@@ -1458,7 +1475,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
           inspectMarker(token)
         }} />
     </div>, [board,heroes,edit,marker,selected,placement,batch,freeMode,exceptions,mapPicking,areaTarget,measurement,targeting,targetMarker,mapTargets,activePicker,
-      assistance,tacticalMap,round,track,actionField,showRange,guideVisible,showMovement,inspectorOpen,mapLibrary,playEffect,audience,shareMapPreview,
+      assistance,tacticalMap,round,track,actionField,showRange,guideVisible,showMovement,inspectorOpen,mapLibrary,playEffect,audience,shareMapPreview,triggerGlyph,sceneId,
       onViewChange,onCameraChange,t,english,delivery,action?.id,encounter.tokens.length?undefined:emptyAction])
   const actionRange = actions.length > 0 && <GmTacticalRange board={encounter} key={`range-${participant}`} actions={pendingAction ? actions : menuActions} action={action} actor={tacticalMap ? selectedToken : undefined}
         targets={filterAttack ? rangeTargets.filter(token=>legal.some(r=>r.token?.id===token.id)) : rangeTargets}

@@ -1,4 +1,5 @@
 import type { GmPoint } from './gm-grid'
+import { deliveryIds, type DeliveryId, type SpellMode } from './spell-calculator'
 import type { Prop } from './sprite'
 import type { GmOverlay } from './gm-table'
 import { gmDruidDamageTypes, type GmDruidDamageType } from './gm-druid'
@@ -10,8 +11,25 @@ export type WeaponFlight = { prop:Prop; hand:'left'|'right'; element?:GmDruidDam
 export type SpatialEffect = { shape:GmOverlay['tool']|'wall'; origin:GmPoint; cells:GmPoint[] }
 export const gestures = ['swing', 'two', 'bash', 'fist', 'bow', 'bolt', 'bullet', 'cast', 'missile', 'throw', 'card', 'bully', 'breath'] as const
 export type Gesture = typeof gestures[number]
-export const spellVisuals = ['frostburn','cure','leech','gas','ward','raise','aqua','polymorph'] as const
+export const spellVisuals = [
+  'adhere','amplify','animate','apoplex','aqua','babble','beast','bless','blink','burn',
+  'charm','color','confuse','cure','morph','disintegrate','dispel','doom','enchant','enflesh',
+  'erupt','fade','fear','fog','forge','freeze','frostburn','gas','goop','guide',
+  'gust','hand','hold','hymn','junk','kinesis','knock','leech','levitate','life',
+  'light','mend','mirage','missile','moon','mute','polymorph','portal','raise','rust',
+  'shade','shrink','sleep','speak','sprout','tempo','terraform','truth','ward','zap',
+] as const
+export type SpellVisual = typeof spellVisuals[number]
+export function spellVisual(id: string | undefined) {
+  return spellVisuals.find(key => key === id)
+}
 export type CombatEffect = {
+  stamp?: { time: number; seed: number; sceneId?: string; eventId?: number }
+  drain?: 'loss' | 'return'
+  bolts?: number
+  mode?: SpellMode
+  method?: DeliveryId
+  critical?: true
   visual?: typeof spellVisuals[number]
   gesture?: Gesture
   hand?: 'left' | 'right'
@@ -25,6 +43,11 @@ export type CombatEffect = {
   result: typeof impactResults[number]
 }
 export type CombatMessage = CombatEffect & { type: 'impact'; sequence: number; revision: number }
+
+export function impactStamp(revision: number, sequence: number, time: number, sceneId?: string) {
+  return { time, seed: (Math.imul(revision, 0x9e3779b1) ^ Math.imul(sequence, 0x85ebca6b)) >>> 0,
+    ...(sceneId && { sceneId, eventId: sequence }) }
+}
 
 // Only confirmed consequences choose an outcome. A zero entered by hand
 // carries no information about a defense or the creature's vulnerabilities.
@@ -49,9 +72,38 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
   const targets = [...new Set(effect.targets.filter(id => visible.has(id)))]
   if(!targets.length&&!effect.field)return
   const projected:CombatEffect={attacker,result,damageType,targets}
+  if (effect.stamp !== undefined) {
+    const stamp = effect.stamp
+    if (!stamp || !Number.isSafeInteger(stamp.time) || stamp.time < 0 || stamp.seed !== (stamp.seed >>> 0)) return
+    if (stamp.sceneId !== scene.sceneId || (stamp.sceneId === undefined ? stamp.eventId !== undefined :
+      !Number.isSafeInteger(stamp.eventId) || stamp.eventId! <= 0)) return
+    projected.stamp = { time: stamp.time, seed: stamp.seed, ...(stamp.sceneId && {sceneId:stamp.sceneId,eventId:stamp.eventId}) }
+  }
   if (effect.visual !== undefined) {
     if (!spellVisuals.includes(effect.visual)) return
     projected.visual = effect.visual
+  }
+  if (effect.mode !== undefined) {
+    if (!effect.visual || !['damage','effect','both'].includes(effect.mode)) return
+    projected.mode = effect.mode
+  }
+  if (effect.method !== undefined) {
+    if (!effect.visual || !deliveryIds.includes(effect.method)) return
+    projected.method = effect.method
+  }
+  if (effect.drain !== undefined) {
+    if (effect.visual !== 'leech' || !lethal || !targets.length || effect.mode === 'damage' ||
+        (effect.drain !== 'loss' && effect.drain !== 'return')) return
+    projected.drain = effect.drain
+  }
+  if (effect.bolts !== undefined) {
+    if (effect.visual !== 'missile' || !targets.length || effect.mode === 'damage' ||
+        !Number.isSafeInteger(effect.bolts) || effect.bolts < 1 || effect.bolts * targets.length > 10_000) return
+    projected.bolts = effect.bolts
+  }
+  if (effect.critical !== undefined) {
+    if (effect.critical !== true || result === 'miss') return
+    projected.critical = true
   }
   if (effect.gesture !== undefined) {
     if (!gestures.includes(effect.gesture)) return
@@ -87,10 +139,13 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
   return projected
 }
 
-export function acceptsImpact(value: unknown, scene: GmPublicScene, revision: number, last: number): value is CombatMessage {
+export function acceptsImpact(value: unknown, scene: GmPublicScene, revision: number, last: number, now = Date.now()): value is CombatMessage {
   if (!value || typeof value !== 'object') return false
   const event = value as CombatMessage
   return event.type === 'impact' && event.revision === revision && Number.isSafeInteger(event.sequence) && event.sequence > last &&
+    (event.stamp === undefined ? scene.sceneId === undefined : !!event.stamp && (!scene.sceneId || event.stamp.eventId === event.sequence) &&
+      event.stamp.time <= now + 100 && now - event.stamp.time < 1500 &&
+      event.stamp.seed === impactStamp(revision,event.sequence,event.stamp.time).seed) &&
     (event.damageType === 'untyped' || gmDruidDamageTypes.includes(event.damageType)) && impactResults.includes(event.result) &&
     Array.isArray(event.targets) && (event.targets.length > 0 || !!event.field) && event.targets.length <= scene.tokens.length &&
     projectImpact(event, scene)?.targets.length === event.targets.length

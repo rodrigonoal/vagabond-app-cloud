@@ -31,7 +31,7 @@ export function parseTacticalDraftRequest(value: unknown): GmTacticalDraftReques
     oneOf(settings.traps,discoveryLevels,'trap frequency')
   }
   const layout = exactObject(input.layout, ['environment', 'ambient', 'variant', 'shape', 'sections', 'obstacles', 'terrainDensity', 'terrainType',
-    'furnishing','columns','rows','outerWalls', 'entrances', 'barriers', 'formation', 'arrival'])
+    'activity','atmosphere','occasion','furnishing','columns','rows','outerWalls', 'entrances', 'barriers', 'formation', 'arrival'])
   oneOf(input.size, gmDraftSizes, 'size')
   oneOf(input.distance, gmDraftDistances, 'distance')
   oneOf(input.mode, gmDraftModes, 'generation mode')
@@ -41,6 +41,9 @@ export function parseTacticalDraftRequest(value: unknown): GmTacticalDraftReques
   oneOf(layout.ambient, lightConditions, 'natural light', true)
   oneOf(layout.variant,layout.environment==='woodlandCamp'?['snow']:layout.environment==='sailingShip'?['fishing']:[],'environment variant',true)
   oneOf(layout.furnishing,['sparse','normal','dense'],'furnishing',true)
+  oneOf(layout.activity,['empty','opening','peak','closing'],'activity',true)
+  oneOf(layout.atmosphere,['still','calm','lively'],'atmosphere',true)
+  oneOf(layout.occasion,['ordinary','performance','interrupted'],'occasion',true)
   if(layout.columns!==undefined) integer(layout.columns,4,30,'columns')
   if(layout.rows!==undefined) integer(layout.rows,4,30,'rows')
   oneOf(layout.shape, gmMapShapes, 'shape', true)

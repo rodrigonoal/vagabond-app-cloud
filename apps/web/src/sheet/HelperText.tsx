@@ -1,9 +1,10 @@
-import { cloneElement, createContext, useContext, useRef, useState } from 'react'
+import { cloneElement, createContext, useContext, useMemo, useRef, useState } from 'react'
 import type { FocusEventHandler, KeyboardEventHandler, MouseEventHandler, PointerEventHandler, ReactElement, ReactNode } from 'react'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import Tooltip from '@mui/material/Tooltip'
 
 const ClickOnlyContext = createContext(false)
+const tooltipSlotProps = { tooltip: { className: 'helper-text' } }
 
 /** Within the Play sheet, help opens only when its trigger is activated, never on hover or focus. Dialogs opt back out. */
 export function ClickOnlyHelp({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
@@ -68,7 +69,8 @@ export function HelperText({ text, children, toggle: requestedToggle = false, in
     },
   })
 
-  const help = <Tooltip describeChild title={text && <div className="helper-text-content">{text}</div>}
+  const title = useMemo(() => (text ? <div className="helper-text-content">{text}</div> : ''), [text])
+  const help = <Tooltip describeChild title={title}
     open={Boolean(text) && (active || pinned)} onOpen={() => { if (!dismissed.current) setActive(true) }}
     onClose={(event) => {
       if ('key' in event && event.key === 'Escape') dismiss()
@@ -76,7 +78,7 @@ export function HelperText({ text, children, toggle: requestedToggle = false, in
     }}
     disableInteractive={!interactive} enterDelay={hoverDelay} enterNextDelay={hoverDelay} enterTouchDelay={350} placement="bottom"
     disableHoverListener={clickOnly} disableFocusListener={clickOnly} disableTouchListener={clickOnly}
-    slotProps={{ tooltip: { className: 'helper-text' } }}>
+    slotProps={tooltipSlotProps}>
     {trigger}
   </Tooltip>
   return toggle ? <ClickAwayListener onClickAway={close}>{help}</ClickAwayListener> : help

@@ -6,6 +6,7 @@ import { presentationFixture } from '../fixtures/gm-presentation'
 
 import { enableGmAccount } from './account-navigation'
 import { openCompactMapTools } from './gm-workspace-navigation'
+import { areasFor, stage } from './gm-native'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -80,6 +81,17 @@ test('preserva a âncora de peças largas e move grupos por teclado e mouse', as
   await expect(viewport(page).locator('[aria-pressed=true]')).toHaveCount(2)
 })
 
+test('Escape cancela a mira com a atmosfera fechada e libera o próximo arraste', async ({ page }) => {
+  await addMarker(page,'Guia')
+  await tool(page,'Cone').click()
+  await clickCell(page,4,3)
+  await expect(viewport(page)).toHaveAttribute('data-aiming','true')
+  await page.keyboard.press('Escape')
+  await expect(viewport(page)).not.toHaveAttribute('data-aiming','true')
+  await dragBetween(page,await center(grid(page),0,0),await center(grid(page),1,0))
+  await expect(marker(page,'Guia')).toHaveAttribute('data-x','1')
+})
+
 test('mantém a célula sob a roda e usa as setas para navegar sem mover peças', async ({ page }) => {
   await page.getByRole('button', { name: 'Restaurar zoom' }).click()
   const hold = await center(grid(page), 4, 4)
@@ -149,32 +161,114 @@ test('mantém o quadro do mapa ao reduzir o zoom e limita a rolagem ao conteúdo
 
 test('desenha os raios e acrescenta um quadrado por cubo de amplificação', async ({ page }) => {
   const map = grid(page)
-  const cellsWide = (selector: string) => map.locator(selector).evaluate((element) =>
-    element.getBoundingClientRect().width / (element.parentElement!.getBoundingClientRect().width / 12))
+  const rim = async (tool:'aura'|'sphere',width:number) => {
+    await expect.poll(async()=>(await areasFor(page,tool))[0]?.width).toBe(width)
+    const shape=(await areasFor(page,tool))[0]!
+    const box=(await map.boundingBox())!
+    const view=(await stage(page).boundingBox())!
+    const image=(await stage(page).screenshot()).toString('base64')
+    return page.evaluate(async ({image,shape,box,view})=>{
+      const source=new Image()
+      source.src='data:image/png;base64,'+image
+      await source.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=source.width
+      canvas.height=source.height
+      const context=canvas.getContext('2d')!
+      context.drawImage(source,0,0)
+      const pixels=context.getImageData(0,0,source.width,source.height).data
+      let hits=0
+      for (let step=0;step<360;step++) {
+        const angle=step*Math.PI/180
+        for (const offset of [0,1,-1]) {
+          const radius=shape.width*box.width/24+offset
+          const column=Math.floor((box.x-view.x+shape.x*box.width/12+radius*Math.cos(angle))*source.width/view.width)
+          const row=Math.floor((box.y-view.y+shape.y*box.width/12+radius*Math.sin(angle))*source.height/view.height)
+          const start=4*(row*source.width+column)
+          if (pixels[start]>230 && pixels[start+1]>216 && pixels[start+2]<208) { hits++; break }
+        }
+      }
+      return hits/360
+    },{image,shape,box,view})
+  }
 
   await tool(page, 'Aura').click()
   await clickCell(page, 4, 3)
-  const aura = map.locator('.gm-shape-aura')
-  await expect(aura).toHaveCSS('border-top-style', 'dashed')
-  expect(await cellsWide('.gm-shape-aura')).toBeCloseTo(4)
+  const dashed=await rim('aura',4)
+  expect(dashed).toBeGreaterThan(.35)
+  expect(dashed).toBeLessThan(.82)
   await page.getByLabel('Aumentos de raio · +2 m').fill('1')
-  expect(await cellsWide('.gm-shape-aura')).toBeCloseTo(6)
+  await expect.poll(async()=>(await areasFor(page,'aura'))[0]?.width).toBe(6)
 
   await tool(page, 'Esfera').click()
   await clickCell(page, 6, 3)
-  await expect(map.locator('.gm-shape-sphere')).toHaveCSS('border-top-style', 'solid')
-  expect(await cellsWide('.gm-shape-sphere')).toBeCloseTo(2)
+  expect(await rim('sphere',2)).toBeGreaterThan(.9)
   await page.getByLabel('Aumentos de raio · +2 m').fill('1')
-  expect(await cellsWide('.gm-shape-sphere')).toBeCloseTo(4)
+  await expect.poll(async()=>(await areasFor(page,'sphere'))[0]?.width).toBe(4)
 
   await tool(page, 'Cubo').click()
   await page.getByLabel('Cubos adicionais').fill('2')
   await clickCell(page, 5, 3)
-  await expect(map.locator('.gm-shape-cube .gm-map-area-cube')).toHaveCount(3)
+  await expect.poll(async()=>(await areasFor(page,'cube'))[0]?.cubes).toBe(3)
   await page.getByRole('button', { name: 'Manter no mapa' }).click()
   await page.getByRole('button', { name: 'Salvar sobreposição' }).click()
   await page.reload()
-  await expect(map.locator('.gm-saved-shape .gm-map-area-cube')).toHaveCount(3)
+  await expect.poll(async()=>(await areasFor(page,'cube'))[0]?.cubes).toBe(3)
+})
+
+for (const published of [false,true]) test(`saved empty-cell glyph triggers once after reload (public: ${published})`, async ({page,context}) => {
+  const observe = () => {
+    if ('glyphObserver' in document) return
+    Object.assign(document, { glyphObserver: true })
+    document.addEventListener('battlefield-impact', () => console.log('glyph received'), true)
+  }
+  await context.addInitScript(observe)
+  const impacts = new Map<Page,number>()
+  context.on('console',message => {
+    const view = message.page()
+    if (view && message.text() === 'glyph received') impacts.set(view,(impacts.get(view) ?? 0)+1)
+  })
+  await tool(page,'Glifo').click()
+  await clickCell(page,5,3)
+  await page.getByRole('button',{name:'Manter no mapa'}).click()
+  await page.getByRole('checkbox',{name:'Exibir aos jogadores'}).setChecked(published)
+  await page.getByRole('button',{name:'Salvar sobreposição'}).click()
+  await page.reload()
+  const [player] = await Promise.all([context.waitForEvent('page'),
+    page.getByRole('button',{name:'Exibir aos jogadores',exact:true}).click()])
+  const stage = player.locator('canvas[data-battlefield=ready]')
+  await expect(stage).toBeVisible()
+  await player.evaluate(observe)
+  const glyphs = () => stage.evaluate(canvas => {
+    const { battlefieldGuides } = canvas as HTMLCanvasElement & {
+      battlefieldGuides: { areas: { tool: string; origin: { x: number; y: number } }[] }
+    }
+    return battlefieldGuides.areas.filter(area => area.tool === 'glyph').map(area => area.origin)
+  })
+  const visible = published ? [{x:5,y:3}] : []
+  await expect.poll(glyphs).toEqual(visible)
+  await page.locator('.gm-saved-areas summary').click()
+  const trigger = page.getByRole('button',{name:'Acionar glifo'})
+  await expect(trigger).toHaveCount(1)
+  await trigger.click()
+  await expect(trigger).toHaveCount(0)
+  await expect.poll(()=>impacts.get(page)).toBe(1)
+  await expect.poll(glyphs).toEqual([])
+  if (published) await expect.poll(()=>impacts.get(player)).toBe(1)
+  await page.getByRole('button',{name:'Desfazer',exact:true}).click()
+  await expect(page.locator('.gm-saved-areas')).toHaveCount(1)
+  await expect.poll(glyphs).toEqual(visible)
+  await player.reload()
+  await expect(stage).toBeVisible()
+  await expect.poll(glyphs).toEqual(visible)
+  await page.getByRole('button',{name:'Refazer',exact:true}).click()
+  await expect(page.locator('.gm-saved-areas')).toHaveCount(0)
+  await expect.poll(glyphs).toEqual([])
+  await page.reload()
+  await expect(grid(page).locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await expect(page.locator('.gm-saved-areas')).toHaveCount(0)
+  expect(impacts.get(page)).toBe(1)
+  expect(impacts.get(player) ?? 0).toBe(published ? 1 : 0)
 })
 
 test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async ({ context, page }) => {
@@ -183,37 +277,51 @@ test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async
   const display = await opened
   const publicMap = display.locator('.gm-public-map')
   await expect(publicMap).toBeVisible()
-  const widthInCells = (shape: Locator) => shape.evaluate((element) =>
-    element.getBoundingClientRect().width / (element.parentElement!.getBoundingClientRect().width / 12))
+  const aura = async () => (await areasFor(display,'aura'))[0]?.width
+  const sphere = () => areasFor(display,'sphere')
+  const cone = () => areasFor(display,'cone')
 
   await tool(page, 'Aura').click()
-  await expect(publicMap.locator('[data-tool="aura"]')).toHaveCount(0)
+  await expect.poll(aura).toBeUndefined()
   await clickCell(page, 4, 3)
-  const aura = publicMap.locator('[data-tool="aura"]')
-  await expect(aura).toBeVisible()
-  expect(await widthInCells(aura)).toBeCloseTo(4)
+  await expect.poll(aura).toBe(4)
   await page.getByLabel('Aumentos de raio · +2 m').fill('1')
-  await expect.poll(() => widthInCells(aura)).toBeCloseTo(6)
+  await expect.poll(aura).toBe(6)
 
   await tool(page, 'Cone').click()
   await clickCell(page, 4, 3)
-  await expect(aura).toHaveCount(0)
-  await expect(publicMap.locator('[data-tool="cone"]')).toHaveCount(0)
+  await expect.poll(aura).toBeUndefined()
+  await expect.poll(cone).toHaveLength(0)
+  const right = await center(grid(page),6,3)
+  const down = await center(grid(page),4,5)
+  await page.mouse.move(1,1)
+  const idle = await stage(page).screenshot()
+  await page.mouse.move(right.x,right.y)
+  const horizontal = await stage(page).screenshot()
+  expect(horizontal.equals(idle)).toBe(false)
+  await page.mouse.move(down.x,down.y)
+  const vertical = await stage(page).screenshot()
+  expect(horizontal.equals(vertical)).toBe(false)
+  await page.mouse.move(1,1)
+  await expect.poll(async () => (await stage(page).screenshot()).equals(idle)).toBe(true)
+  await page.mouse.move(right.x,right.y)
+  await expect.poll(async () => (await stage(page).screenshot()).equals(horizontal)).toBe(true)
+  await expect.poll(cone).toHaveLength(0)
+  await expect.poll(() => areasFor(page,'cone')).toHaveLength(0)
   await clickCell(page, 6, 3)
-  await expect(publicMap.locator('[data-tool="cone"]')).toBeVisible()
+  await expect.poll(cone).toHaveLength(1)
 
   await tool(page, 'Esfera').click()
-  await expect(publicMap.locator('[data-tool="cone"]')).toHaveCount(0)
+  await expect.poll(cone).toHaveLength(0)
   await clickCell(page, 6, 3)
-  const sphere = publicMap.locator('[data-tool="sphere"]')
-  await expect(sphere).toBeVisible()
+  await expect.poll(sphere).toHaveLength(1)
   const section = page.locator('summary[aria-label="Visibilidade da apresentação"]')
   await section.click()
   const shown = page.getByRole('checkbox', { name: 'Áreas de magia públicas' })
   await shown.uncheck()
-  await expect(sphere).toHaveCount(0)
+  await expect.poll(sphere).toHaveLength(0)
   await shown.check()
-  await expect(sphere).toBeVisible()
+  await expect.poll(sphere).toHaveLength(1)
   await section.click()
 
   await page.getByRole('button', { name: 'Manter no mapa' }).click()
@@ -222,13 +330,12 @@ test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async
   await editor.getByRole('button', { name: 'Salvar sobreposição' }).click()
   await tool(page, 'Mover').click()
   await display.reload()
-  await expect(sphere).toHaveCount(1)
-  await expect(sphere).toBeVisible()
+  await expect.poll(sphere).toHaveLength(1)
   await page.getByText('Sobreposições · 1', { exact: true }).click()
   await page.getByRole('listitem').filter({ hasText: 'Esfera' }).getByRole('button', { name: 'Editar', exact: true }).click()
   await editor.getByRole('checkbox', { name: 'Exibir aos jogadores' }).uncheck()
   await editor.getByRole('button', { name: 'Salvar sobreposição' }).click()
-  await expect(sphere).toHaveCount(0)
+  await expect.poll(sphere).toHaveLength(0)
 })
 
 test('salva, move e duplica a direção de uma sobreposição e consulta a nota privada de um ponto', async ({ page }) => {
@@ -236,14 +343,15 @@ test('salva, move e duplica a direção de uma sobreposição e consulta a nota 
   await clickCell(page, 1, 1)
   await clickCell(page, 1, 1)
   await expect(page.getByText('Escolha outra célula para indicar a direção.')).toBeVisible()
-  await expect(grid(page).locator('.gm-shape-cone')).toHaveCount(0)
+  const cones = () => areasFor(page,'cone')
+  await expect.poll(cones).toHaveLength(0)
   await clickCell(page, 3, 1)
   await page.getByRole('button', { name: 'Manter no mapa' }).click()
   const form = page.getByRole('dialog', { name: /Sobreposição no mapa/i })
   await form.getByLabel('Nome', { exact: true }).fill('Chama contínua')
   await form.getByLabel('Nota privada', { exact: true }).fill('Dura até o fim da cena.')
   await form.getByRole('button', { name: 'Salvar sobreposição' }).click()
-  await expect(grid(page).locator('.gm-saved-shape')).toHaveCount(1)
+  await expect.poll(cones).toHaveLength(1)
   await page.getByText('Sobreposições · 1', { exact: true }).click()
   const area = page.getByRole('listitem').filter({ hasText: 'Chama contínua' })
   await expect(area).toContainText('Dura até o fim da cena.')
@@ -254,9 +362,9 @@ test('salva, move e duplica a direção de uma sobreposição e consulta a nota 
   await expect(form.getByLabel('Linha de direção')).toHaveValue('4')
   await form.getByRole('button', { name: 'Cancelar' }).click()
   await area.getByRole('button', { name: 'Duplicar', exact: true }).click()
-  await expect(grid(page).locator('.gm-saved-shape')).toHaveCount(2)
+  await expect.poll(cones).toHaveLength(2)
   await page.getByRole('listitem').filter({ hasText: 'Chama contínua · Cópia' }).getByRole('button', { name: 'Remover' }).click()
-  await expect(grid(page).locator('.gm-saved-shape')).toHaveCount(1)
+  await expect.poll(cones).toHaveLength(1)
 
   await addMarker(page, 'Altar oculto')
   const altar = marker(page, 'Altar oculto')
@@ -272,7 +380,7 @@ test('salva, move e duplica a direção de uma sobreposição e consulta a nota 
   await altar.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Mostrar aos jogadores' }).click()
   await page.reload()
-  await expect(grid(page).locator('.gm-saved-shape')).toHaveCount(1)
+  await expect.poll(cones).toHaveLength(1)
   await page.getByRole('button',{name:'Cenário bloqueado'}).click()
   await altar.click()
   await page.getByText('Nota do marcador', { exact: true }).click()
@@ -294,7 +402,8 @@ test('distingue inimigos vermelhos de protagonistas da mesma cor', async ({ page
   const customEnemy = marker(page, 'Emboscador secreto')
   // The hero now has transparent ink over the map. The palette is still
   // shared with the marker editor and must not inherit the enemy override.
-  await expect(protagonist.locator('canvas.pixel-sprite')).toBeVisible({ timeout: 30000 })
+  await expect(stage(page)).toHaveAttribute('data-actor-ids',/(^|,)1(,|$)/)
+  await expect(protagonist).toHaveAttribute('data-token','1')
   await expect(protagonist).toHaveCSS('--marker-tone', '#893b35')
   await expect(enemy).toHaveCSS('background-color', 'rgb(43, 32, 44)')
   await expect(enemy).toHaveCSS('border-top-style', 'dashed')

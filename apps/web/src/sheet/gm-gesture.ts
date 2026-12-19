@@ -3,7 +3,7 @@ import { gestureLayers } from '../art/gesture'
 import type { Pose } from './gm-impact-pose'
 import { paintRage, rageEyes } from '../art/rage'
 import { headroom } from '../art/pixels'
-import { playerRig, players, stopMotion } from '../marionette/player'
+import { playerRig, players, stopMotion, type PlayerRig } from '../marionette/player'
 import { width as actionWidth } from '../marionette/skin'
 import type { Motion } from '../marionette/motion'
 import { tempo } from './gm-living'
@@ -23,6 +23,30 @@ const motions = {
   swing: 'Slash', two: 'Great axe', bully: 'Great axe', block: 'Block', bash: 'Block', fist: 'Punch',
   bow: 'Bow', bolt: 'Crossbow', bullet: 'Firearm', cast: 'Cast', missile: 'Cast', throw: 'Throw', card: 'Thrust', breath: 'Cast',
 } satisfies Record<Gesture | 'block', Motion>
+
+export function playerGesture(player: PlayerRig, event: CombatEffect, kind: Gesture | 'block') {
+  if (player.flight || kind === 'breath') return
+  const { left, right, both } = player.portrait
+  let hand = event.flight?.hand ?? event.hand ?? 'right'
+  const magic = kind === 'cast' || kind === 'missile'
+  if (kind === 'block' || kind === 'bash') hand = left === 'shield' ? 'left' : 'right'
+  if (magic) {
+    const focus = (item?: string) => !!item && ['focus', 'staff', 'instrument', 'cards', 'wand'].includes(item)
+    hand = !both && (focus(left) || !left && !!right && !focus(right)) ? 'left' : 'right'
+  }
+  if (both || player.carry === 'front') hand = 'right'
+  if (player.carry === 'grapple') hand = 'left'
+  if (kind === 'block' && player.carry !== 'front' && player.portrait[hand] !== 'shield') return
+  const prop = event.flight?.prop
+  if (!player.carry && (kind === 'fist' && player.portrait[hand] || prop && !player.portrait[hand])) {
+    player = playerRig({ ...player.portrait, [hand]: kind === 'fist' ? undefined : prop, both: false }, player.east, undefined, player.lights)
+  }
+  const motion = kind === 'swing' && player.gear === 'axe' ? 'Great axe'
+    : kind === 'swing' && player.gear === 'dual' ? 'Thrust' : motions[kind]
+  const item = player.portrait[hand]
+  const tip = kind !== 'throw' && (!magic || !!item && ['staff', 'focus', 'cards', 'wand'].includes(item))
+  return { player, hand, motion, tip, kind }
+}
 
 export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffect, blockAt?: number) {
   const { marker, sprite, box } = pose
@@ -44,21 +68,12 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
   const guard = kind === 'block' || kind === 'bash'
   const magic = kind === 'cast' || kind === 'missile'
   let hand = event.flight?.hand ?? event.hand ?? 'right'
-  if (player) {
-    const { left, right, both } = player.portrait
-    if (guard) hand = left === 'shield' ? 'left' : 'right'
-    if (magic) {
-      const focus = (item?: string) => !!item && ['focus', 'staff', 'instrument', 'cards', 'wand'].includes(item)
-      hand = !both && (focus(left) || !left && !!right && !focus(right)) ? 'left' : 'right'
-    }
-    if (both || held) hand = 'right'
-    if (player.carry === 'grapple') hand = 'left'
-    if (kind === 'block' && !held && player.portrait[hand] !== 'shield') return 0
-    const prop = event.flight?.prop
-    if (!player.carry && (kind === 'fist' && player.portrait[hand] || prop && !player.portrait[hand])) {
-      player = playerRig({ ...player.portrait, [hand]: kind === 'fist' ? undefined : prop, both: false }, player.east, undefined, player.lights)
-    }
-  } else if (guard || magic) {
+  const gesture = player && playerGesture(player, event, kind)
+  if (gesture) {
+    player = gesture.player
+    hand = gesture.hand
+  } else if (player && kind !== 'breath') return 0
+  else if (guard || magic) {
     const left = gestureLayers(sprite, 'left')
     const focus = (item?: string) => !!item && ['focus', 'staff', 'instrument', 'cards', 'wand'].includes(item)
     hand = guard ? (left?.item === 'shield' ? 'left' : 'right')
@@ -129,13 +144,10 @@ export function performGesture(grid: HTMLElement, pose: Pose, event: CombatEffec
     parts.push(part)
     return part
   }
-  if (player) {
+  if (player && gesture) {
     const actor = player
-    const motion = kind === 'swing' && actor.gear === 'dual' ? 'Thrust'
-      : kind === 'swing' && actor.portrait.both && actor.gear === 'axe' ? 'Great axe' : motions[kind]
+    const { motion, tip } = gesture
     const contact = actor.frame(motion, .52, hand)
-    const prop = actor.portrait[hand]
-    const tip = kind !== 'throw' && (!magic || !!prop && ['staff', 'focus', 'cards', 'wand'].includes(prop))
     const [left, row] = actor.grip(contact.rig, hand, tip)
     pose.cast = anchor({ x: sprite.width / 2 + sign * (left - 48), y: row + headroom })
     const plane = Object.assign(document.createElement('canvas'), { width: actionWidth, height: sprite.height })

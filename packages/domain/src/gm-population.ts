@@ -203,7 +203,7 @@ export function citizens(b: GmEncounter, options: Population, extra: string[] = 
 }
 const index = (p: GmPoint) => p.y * 64 + p.x
 const wet = (material?: string) => material === 'water' || material === 'sea'
-export function populationCells(b: GmEncounter, area?: Area) {
+function populationPlan(b: GmEncounter, area?: Area) {
   const levels = boardLevels(b) ?? reliefIndex()
   const obstacles = new Set<number>(),
     reserved = new Set<number>(),
@@ -283,21 +283,55 @@ export function populationCells(b: GmEncounter, area?: Area) {
   for (const p of doors) {
     for (const q of adjacent(p)) reserved.add(index(q))
   }
-  return [...cells.values()].filter((p) => {
+  const available = [...cells.values()].filter((p) => {
     const k = index(p)
     if (!reachable.has(k) || crowd.has(k) || reserved.has(k)) return false
     const open = adjacent(p)
     if (!open.length || (open.length === 2 && (open[0].x === open[1].x || open[0].y === open[1].y))) return false
     return !area || ((p.x - area.start.x) * (p.x - area.end.x) <= 0 && (p.y - area.start.y) * (p.y - area.end.y) <= 0)
   })
+  const occupied = new Set(b.tokens.filter(token=>token.kind==='npc').map(index))
+  const preservesRoutes = (point:GmPoint) => {
+    const blocked = index(point)
+    const open = adjacent(point).filter(cell=>!occupied.has(index(cell)))
+    if (!open.length) return false
+    const queue = [open[0]]
+    const visited = new Set([index(open[0])])
+    for (let cursor=0;cursor<queue.length;cursor++) {
+      if (open.every(cell=>visited.has(index(cell)))) return true
+      for (const cell of adjacent(queue[cursor])) {
+        const key=index(cell)
+        if (key===blocked || visited.has(key) || occupied.has(key)) continue
+        visited.add(key)
+        queue.push(cell)
+      }
+    }
+    return false
+  }
+  return { available, occupied, preservesRoutes }
 }
-export function populate(b: GmEncounter, people: Citizen[], area?: Area) {
-  const cells = populationCells(b, area),
-    roll = rng(people[0]?.civilian.seed ?? 0)
+export function populationCells(b: GmEncounter, area?: Area) {
+  return populationPlan(b,area).available
+}
+export function canReserveFloor(board:GmEncounter, points:GmPoint[]) {
+  const {available,occupied,preservesRoutes}=populationPlan(board)
+  const floor=new Set(available.map(index))
+  return points.every(point=>{
+    const key=index(point)
+    if (!floor.has(key) || !preservesRoutes(point)) return false
+    occupied.add(key)
+    return true
+  })
+}
+export function populate(b: GmEncounter, people: Citizen[], area?: Area,
+  choose?: (person: Citizen, available: GmPoint[], placed: GmToken[], preservesRoutes:(point:GmPoint)=>boolean) => GmPoint | undefined) {
+  const {available:cells,occupied,preservesRoutes} = populationPlan(b,area)
+  const roll = rng(people[0]?.civilian.seed ?? 0)
   const tokens = b.tokens.slice(),
     enemies = b.enemies.slice()
   const placed: GmToken[] = []
-  for (const { name, civilian } of people) {
+  for (const person of people) {
+    const { name, civilian } = person
     if (!cells.length || tokens.length >= gmLimits.tokens || enemies.length >= gmLimits.enemies) break
     const last = placed.at(-1)
     const spaced = cells.filter((p) => !placed.some((q) => q.x === p.x && Math.abs(q.y - p.y) === 1))
@@ -306,7 +340,9 @@ export function populate(b: GmEncounter, people: Citizen[], area?: Area) {
       last && placed.length % 2 === 1 && roll() < 0.62
         ? pool.filter((p) => p.y === last.y && Math.abs(last.x - p.x) === 1)
         : []
-    const p = pick(pair.length ? pair : pool, roll)
+    const p = choose ? choose(person, cells, placed, preservesRoutes) : pick(pair.length ? pair : pool, roll)
+    if (!p || !cells.includes(p)) continue
+    occupied.add(index(p))
     cells.splice(cells.indexOf(p), 1)
     const id = nextGmId(enemies)
     const enemy: GmEnemy = {

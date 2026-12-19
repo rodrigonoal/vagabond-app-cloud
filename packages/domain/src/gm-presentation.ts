@@ -1,4 +1,5 @@
 import {civilianPortrait} from './gm-civilian'
+import { validAtmosphere, type Atmosphere } from './gm-atmosphere'
 import { actorAttachments, type ActorAttachment } from './gm-grapple'
 import {gmBattleFlanks,gmFlankVulnerable} from './gm-size'
 import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
@@ -72,6 +73,8 @@ function publicAreaGeometry({ wall, tool, origin, end, steps, widthSteps, height
 export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
 export type GmPublicScene = {
+  sceneId?: string
+  atmosphere?: Atmosphere
   noIdle?: true
   neutral?: boolean
   diorama?: boolean
@@ -252,9 +255,10 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true && sourceVisible(overlay) ? [{
       ...publicAreaGeometry(overlay), id: overlay.id, color: overlay.color, opacity: overlay.opacity,
     }] : []) : [],
-    ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog || encounter.weather?.rain) &&
+    ...(!hex && settings.background && validAtmosphere(encounter.atmosphere) && { atmosphere: { ...encounter.atmosphere } }),
+    ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog || encounter.weather?.rain || encounter.atmosphere && encounter.weather?.publicShelter) &&
       {weather:{snow:!!encounter.weather.snow,fog:!!encounter.weather.fog,...(encounter.weather.rain && {rain:true}),
-        ...((encounter.weather.snow || encounter.weather.rain) && encounter.weather.publicShelter && encounter.weather.sheltered && {
+        ...((encounter.weather.snow || encounter.weather.rain || encounter.atmosphere) && encounter.weather.publicShelter && encounter.weather.sheltered && {
           sheltered:encounter.weather.sheltered.map(({x,y})=>({x,y})),
         })}}),
     ...(!hex && settings.overlays && encounter.spellZones?.length && {
@@ -303,7 +307,7 @@ export type PresentationRequest = { type: 'request'; revision: number }
 export type PresentationFrame = { type: 'scene'; revision: number; scene: GmPublicScene; baseRevision?: number }
 type PresentationPatch = {
   type: 'patch'; revision: number; baseRevision: number
-  scene: Pick<GmPublicScene, 'tokens' | 'camera'>
+  scene: Pick<GmPublicScene, 'tokens' | 'camera' | 'sceneId'>
 }
 export type PresentationMessage =
   | PresentationFrame
@@ -311,7 +315,7 @@ export type PresentationMessage =
   | { type: 'alive' | 'closed'; revision: number }
 
 export function presentationUpdate(previous: PresentationFrame | undefined, next: PresentationFrame): PresentationFrame | PresentationPatch {
-  if (!previous || !sameBackground(previous.scene.background, next.scene.background)) return next
+  if (!previous || previous.scene.sceneId !== next.scene.sceneId || !sameBackground(previous.scene.background, next.scene.background)) return next
   if (!next.scene.background) {
     const { tokens: before, camera: _camera, ...oldMap } = previous.scene
     const { tokens, camera, ...map } = next.scene
@@ -319,14 +323,14 @@ export function presentationUpdate(previous: PresentationFrame | undefined, next
     if (before.length !== tokens.length || !sameValue(oldMap, map) ||
         !tokens.every((token, i) => token.id === before[i].id)) return next
     return { type: 'patch', revision: next.revision, baseRevision: previous.revision,
-      scene: { camera, tokens: tokens.filter((token, i) => !sameValue(token, before[i])) } }
+      scene: { ...(next.scene.sceneId && {sceneId:next.scene.sceneId}), camera, tokens: tokens.filter((token, i) => !sameValue(token, before[i])) } }
   }
   const { background: _reused, ...scene } = next.scene
   return { ...next, scene, baseRevision: previous.revision }
 }
 
 export function applyPresentationUpdate(previous: GmPublicScene | undefined, seen: number, update: PresentationFrame | PresentationPatch) {
-  if (update.baseRevision !== undefined && (!previous || seen !== update.baseRevision)) return
+  if (update.baseRevision !== undefined && (!previous || seen !== update.baseRevision || previous.sceneId !== update.scene.sceneId)) return
   if (update.type === 'scene') return update.baseRevision === undefined ? update.scene : { ...update.scene, background: previous?.background }
   if (!previous) return
   const changes = new Map(update.scene.tokens.map(t => [t.id, t]))
@@ -424,12 +428,14 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   if (!record(value) || !nonNegativeInteger(value.revision)) return false
   if (value.type === 'alive' || value.type === 'closed') return true
   if (!record(value.scene) || !validCamera(value.scene.camera)) return false
+  if (value.scene.sceneId !== undefined && (typeof value.scene.sceneId !== 'string' || !/^[0-9a-f]{24}$/.test(value.scene.sceneId))) return false
   if (value.type === 'patch') return nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision
     && validPublicTokens(value.scene.tokens, true)
   return value.type === 'scene' && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
     && (value.scene.noIdle === undefined || value.scene.noIdle === true)
+    && (value.scene.atmosphere === undefined || validAtmosphere(value.scene.atmosphere))
     && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')
     && (value.scene.diorama === undefined || typeof value.scene.diorama === 'boolean')
     && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))

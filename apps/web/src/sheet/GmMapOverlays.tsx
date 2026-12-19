@@ -44,8 +44,9 @@ export function GmAreaIncrement({ tool }: { tool: GmAreaTool }) {
     : t(`Aumentos de comprimento · +${step}`, `Length increments · +${step}`)
 }
 
-export function GmSavedAreas({ areas, moving, edit, move, duplicate, remove }: {
+export function GmSavedAreas({ areas, moving, edit, move, duplicate, remove, trigger }: {
   areas: GmOverlay[]; moving?: number
+  trigger?: (id: number) => void
   edit: (area: GmOverlay) => void; move: (id: number) => void; duplicate: (id: number) => void; remove: (id: number) => void
 }) {
   const t = useT()
@@ -59,6 +60,8 @@ export function GmSavedAreas({ areas, moving, edit, move, duplicate, remove }: {
           {area.notes && <p className="gm-spatial-note">{area.notes}</p>}
         </div>
         <div className="gm-map-row-actions">
+          {area.tool === 'glyph' && trigger && <button type="button" className="text-button" disabled={moving === area.id}
+            onClick={() => trigger(area.id)}>{t('Acionar glifo', 'Trigger glyph')}</button>}
           <button type="button" className="text-button" onClick={() => edit(area)}>{t('Editar', 'Edit')}</button>
           <button type="button" className="text-button" aria-pressed={moving === area.id} onClick={() => move(area.id)}>{t('Mover', 'Move')}</button>
           <button type="button" className="text-button" disabled={areas.length >= gmLimits.overlays}

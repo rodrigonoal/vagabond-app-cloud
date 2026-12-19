@@ -1,4 +1,18 @@
 .gm-presentation-admin { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.gm-atmosphere {
+  box-sizing: border-box; width: min(23rem, 94vw); max-height: 90dvh; overflow: auto;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px;
+  margin: auto 2vw auto auto; padding: .85rem; font-size: .9rem;
+}
+.gm-atmosphere::backdrop { background: transparent; }
+dialog.gm-atmosphere[open], dialog.gm-atmosphere[open] :is(button,input,select) { pointer-events: auto; }
+.gm-atmosphere fieldset { border: 0; margin: .7rem 0 0; padding: 0; min-width: 0; display: grid; gap: .6rem; }
+.gm-atmosphere legend { font-weight: bold; padding: .4rem 0; }
+.gm-atmosphere :is(header,label,fieldset > div) { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.gm-atmosphere :is(header,fieldset > div) { justify-content: space-between; }
+.gm-atmosphere :is(select,input[type=range]) { min-width: 4rem; flex: 1; max-width: 100%; }
+.gm-atmosphere select { border: 1px solid var(--rule); background: var(--recess); color: inherit; min-height: 2rem; }
+.gm-atmosphere output { width: 3rem; text-align: end; font-variant-numeric: tabular-nums; }
 .gm-presentation-admin > .warning { flex-basis: 100%; margin: 0; }
 .gm-link-status { width: .56rem; height: .56rem; border-radius: 50%; background: #aaa; box-shadow: 0 0 0 1px currentColor; }
 .gm-link-status[data-state=connected] { background: #67df9a; }
@@ -167,6 +181,11 @@
   box-shadow: 0 .12rem .45rem #24190f26;
 }
 .gm-public-controls { inset-block-end: .65rem; inset-inline-end: .65rem; display: flex; align-items: center; gap: .2rem; }
+@media (max-width: 570px) {
+  .gm-presentation .gm-public-inspection-dock { bottom: 5.2rem; }
+  .gm-presentation .gm-public-controls { max-width: calc(100vw - 1.3rem); box-sizing: border-box; }
+  .gm-presentation .gm-public-controls > button { min-width: 0; padding-inline: .28rem; }
+}
 .gm-public-controls output { min-width: 3.1ch; text-align: center; font-variant-numeric: tabular-nums; }
 .gm-public-controls > button {
   display: grid;
@@ -252,3 +271,20 @@
   max-height: var(--gm-row);
 }
 .gm-public-map.gm-grid > .gm-map-inspection-cell { z-index:81; }
+
+/* Compact public captions stay attached to their own base in a crowd.
+   The inspector and accessible name always retain the published text. */
+.gm-public-map.gm-grid .gm-public-marker[data-small-caption] .gm-public-marker-label {
+  inset: auto auto -10% 50%;
+  translate: -50% 0;
+  padding: 1px 2px;
+  font-size: clamp(9px,calc(var(--gm-cell)*.16),13px);
+  line-height: 1;
+}
+.gm-public-map.gm-grid [data-small-caption] .gm-public-marker-label .gm-public-health {
+  width: clamp(5px,calc(var(--gm-cell)*.56),30px);
+  height: clamp(2px,calc(var(--gm-cell)*.05),4px);
+  margin: 1px auto;
+}
+.gm-public-map [data-small-caption="bar"] .gm-public-marker-label strong { display: none; }
+.gm-public-map [data-small-caption="bar"] .gm-public-marker-label { background: transparent; }

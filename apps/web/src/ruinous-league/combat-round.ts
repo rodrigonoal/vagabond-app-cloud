@@ -30,7 +30,7 @@ import { isLeaguePetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leag
 import { advanceLeagueEscape, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
 import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
-import { recordLeagueDefense, recordLeagueInk } from './combat-ink'
+import { recordLeagueDefense, recordLeagueInk, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave } from './combat-restraints'
 import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
@@ -573,6 +573,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   }
   const settled = withdrawn && standing.some(({ hp }) => !!hp)
     ? expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells(next))) : finishIfDecided(next)
+  recordLeagueRevival(settled)
   return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
 }
 

@@ -13,7 +13,7 @@ export function gestureCue(action: Pick<GmTacticalAction, 'kind'|'names'|'id'|'w
     || (left && combat?.sprite?.left === 'cards') || (right && combat?.sprite?.right === 'cards'))
   const unarmed = /unarmed|punch|desarmado/i.test(name) || action.weapon === 'unarmed'
   const freeLeft = unarmed && combat?.sprite?.right && !combat.sprite.left && !combat.sprite.both
-  const hand = left || freeLeft || (card && !right && combat?.sprite?.left === 'cards') ? 'left' : 'right'
+  const hand = !combat?.sprite?.both && (left || freeLeft || (card && !right && combat?.sprite?.left === 'cards')) ? 'left' : 'right'
   const item = combat?.sprite?.[hand]
   const cue = (gesture: Gesture) => ({ gesture, hand } as const)
   if (action.id.startsWith('bully-')) return cue('bully')

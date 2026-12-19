@@ -24,7 +24,7 @@ export const rhythm = {
 } satisfies Record<Kind, number>
 
 const feedbackRow = 10
-const rows = { fire: 0, shock: 1, cold: 2, acid: 3, slash: 4, blunt: 5, pierce: 6, poison: 7, magic: 8, untyped: 9 }
+export const rows = { fire: 0, shock: 1, cold: 2, acid: 3, slash: 4, blunt: 5, pierce: 6, poison: 7, magic: 8, untyped: 9 }
 const cuts: Record<Kind, number[]> = {
   fire: [75, 155, 255, 410, 590],
   shock: [66, 112, 185, 267, 395],
@@ -180,7 +180,7 @@ export function strike(
       })
     }
   }
-  const response = { miss: 0, resist: 1, weak: 2, immune: 3, absorb: 4, damage: -1, contact: -1 }[result]
+  const response = responses[result]
   const beats =
     response < 0 && type !== 'acid' ? [0, ...cuts[type]].map((t) => (duration * t) / rhythm[type]) : undefined
   animator(
@@ -189,6 +189,15 @@ export function strike(
     delay,
     beats,
   )((p, draw) => {
+    strikeFrame(event, angle, target, p, draw)
+  })
+}
+
+const responses = { miss: 0, resist: 1, weak: 2, immune: 3, absorb: 4, damage: -1, contact: -1 }
+type Stamp=Parameters<Parameters<ReturnType<typeof animator>>[0]>[1]
+export function strikeFrame(event:CombatEffect,angle:number,target:Pick<Pose,'height'|'size'|'foot'|'chest'|'id'>,p:number,draw:Stamp){
+    const {damageType:type,result}=event
+    const response=responses[result]
     const slot = frame(type, p * rhythm[type])
     const tilt = ['pierce', 'slash', 'shock'].includes(type) ? angle : 0
     const guarded = result === 'immune' || result === 'resist'
@@ -224,7 +233,6 @@ export function strike(
       const badge = p > 0.78 && result === 'weak' ? 7 : p > 0.76 && result === 'absorb' ? 8 : response
       draw(feedbackRow, badge, x, result === 'miss' ? 33 : 40, result === 'miss' ? 85 : 63)
     }
-  })
 }
 
 // Preserve the illustrated pixel clusters. Only the alpha channel of a
@@ -243,6 +251,10 @@ export function pigment(row: number, slot: number, r: number, g: number, b: numb
   if (row === 7) return 0.55
   if (row === 8) return 0.83
   return 1
+}
+export async function combatAtlas(){
+  await atlas!.decode()
+  return inkAtlas()
 }
 function inkAtlas() {
   if (treated) return treated
@@ -294,7 +306,7 @@ function layer(grid: HTMLElement, x: number, y: number, w: number, h: number, de
   return c
 }
 
-const lights = { fire: '#ff8b23', shock: '#a9bfff', cold: '#68cdff', magic: '#ff90df' }
+export const lights = { fire: '#ff8b23', shock: '#a9bfff', cold: '#68cdff', magic: '#ff90df' }
 function edgeLight(
   grid: HTMLElement,
   pose: Pose,
@@ -692,7 +704,6 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
       }
     }
   }
-  const row = rows[type]
   animator(
     canvas,
     duration,
@@ -728,9 +739,24 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
         const rotation=Math.atan2(Math.sin(a)*ground.pitch,Math.cos(a))
         const size=Math.max(1,reach*.63)*q
         const slot=type==='fire'?7:type==='cold'?6:type==='acid'?7:type==='magic'?6:3
-        draw(row,slot,x,y,size*1.25,size*.72,rotation+(type==='cold'?.86:type==='poison'?1.57:0),false,alpha*.85)
+        draw(rows[type],slot,x,y,size*1.25,size*.72,rotation+(type==='cold'?.86:type==='poison'?1.57:0),false,alpha*.85)
       }
     }
+    waveFrame(field, type, layout, poses, now, q, draw, ctx, tone, !!storm)
+    storm?.(ctx,now)
+    ctx.save()
+    ctx.globalCompositeOperation='destination-in'
+    ctx.imageSmoothingEnabled=true
+    ctx.drawImage(ink.mask,(ink.left-left)*q,(ink.top-top)*q,ink.width*q,ink.height*q)
+    ctx.restore()
+  })
+}
+
+export function waveFrame(field: SpatialEffect, type: Kind, layout: ReturnType<typeof wavePlan>,
+  poses: { u: number; origin?: { cast: { x: number; y: number } } }, now: number, q: number,
+  draw: Stamp, ctx?: CanvasRenderingContext2D, tone?: string, storm = false) {
+    const { left, top, plan, spans, aura, line, angle } = layout
+    const film = type === 'acid' || type === 'cold', life = rhythm[type], echo = aura ? Math.max(800, life) : 0, row = rows[type]
     for (const [i, s] of spans.entries()) {
       const t = now - s.start
       if (t < 0 || t >= life) continue
@@ -738,7 +764,7 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
       const x = (s.x - left) * q,
         y = (s.y - top) * q
       const length = s.length * q * (type === 'shock' ? (i === 0 ? 1.06 : 1.28) : 1.17)
-      if(tone && t<life*.79){
+      if(ctx && tone && t<life*.79){
         ctx.save()
         ctx.translate(x,y)
         ctx.rotate(s.angle)
@@ -903,11 +929,4 @@ export function spread(grid: HTMLElement, field: SpatialEffect, type: Kind, acto
         draw(row, k, x, y, w, w, travel ? angle : 0, travel ? false : mirror)
       }
     }
-    storm?.(ctx,now)
-    ctx.save()
-    ctx.globalCompositeOperation='destination-in'
-    ctx.imageSmoothingEnabled=true
-    ctx.drawImage(ink.mask,(ink.left-left)*q,(ink.top-top)*q,ink.width*q,ink.height*q)
-    ctx.restore()
-  })
 }

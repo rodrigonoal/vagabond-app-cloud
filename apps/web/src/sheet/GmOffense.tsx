@@ -636,7 +636,12 @@ export function GmOffense({
             </label>}
             {row?.magicWard && (s.roll===undefined ? <small>{t('Proteção mágica · −d4 no teste','Magic Ward · −d4 to check')}</small> : <Amount label={t('Proteção mágica · penalidade d4','Magic Ward · d4 penalty')} value={r.wardPenalty} set={wardPenalty=>patch({wardPenalty})}/>)}
             {winterProtection(encounter,monster) && <small>{t('Imortal do Inverno · mínimo 1 PV','Immortal · minimum 1 HP')}</small>}
-            {missile && multiple && <Amount label={damageLabel} value={r.damage} set={(damage) => patch({ damage })} />}
+            {missile && multiple && <>
+              {s.targets[0] === r ? <small>{t('Projéteis restantes', 'Remaining missiles')}: {review?.allocations[0] ?? 0}</small> :
+                <Amount label={t('Projéteis', 'Missiles')} min={1} max={(dice?.count ?? 0)-s.targets.length+1}
+                  value={r.bolts} hint={1} set={bolts => patch({bolts})} />}
+              <Amount label={damageLabel} value={r.damage} set={(damage) => patch({ damage })} />
+            </>}
             {row?.flankers.length ? <small className="gm-flank-note">
               <strong>{row.flankers.length===1?t('Flanqueado · Bravata','Flanked · Bravado'):t('Flanqueado','Flanked')}</strong>
               {row.vulnerable && (player
@@ -889,7 +894,7 @@ export function GmOffense({
             )}
           </small>
         )}
-      {missile && s.targets.length > (dice?.count ?? 0) && (
+      {missile && review?.allocations.some(count => count < 1 || !Number.isSafeInteger(count)) && (
         <small className="warning">{t('Adicione um dado por projétil extra.', 'Add one die per extra missile.')}</small>
       )}
       {unusual && <small className="warning">{t('Posição fora do alcance ou sem linha de visão.', 'Position out of range or out of sight.')}</small>}

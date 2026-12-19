@@ -69,13 +69,15 @@ function skeletonFor(look: Portrait, actor: Actor) {
   return fitSkeleton(fit, fit.far[0] - fit.near[0] >= 47 ? 5 : 4)
 }
 
+export function handleFit({ actor, gender, appearance, skeleton }: Project) {
+  if (authored(actor, gender, appearance.outfit)) return axeFit[actor]
+  const idle = bind(skeleton)
+  return fitHaft(idle.offHand.position[0] - idle.hand.position[0])
+}
+
 export function projectPose(project: Project, motion: Motion, gear: Loadout, time: number, mode: Sampling, setup = false, mounts?: Mounts) {
-  const { actor, gender, appearance, skeleton } = project
-  let axe = axeFit[actor]
-  if (gear === 'axe' && !authored(actor, gender, appearance.outfit)) {
-    const idle = bind(skeleton)
-    axe = fitHaft(idle.offHand.position[0] - idle.hand.position[0])
-  }
+  const { actor, skeleton } = project
+  const axe = gear === 'axe' && !mounts?.span ? handleFit(project) : axeFit[actor]
   return pose(skeleton, motion, gear, time, mode, setup, actor, axe, mounts)
 }
 
@@ -381,7 +383,7 @@ export function render(ctx: CanvasRenderingContext2D, project: Project, skin: Re
   }
   const released = motion === 'Throw' && rig.released
   const holding = gear !== 'empty' && !rig.setup && !project.slots.weapon.hidden && !(released && !kit?.leftAction)
-  const axeGrip = gear === 'axe' && holding && !kit?.right
+  const axeGrip = gear === 'axe' && holding
   const axe = rig.axe
   const secondAngle = rig.guard - (gear === 'dual' ? grips.dual.angle : 0)
   function handTransform(other: boolean) {
@@ -405,6 +407,7 @@ export function render(ctx: CanvasRenderingContext2D, project: Project, skin: Re
   const compactGrip = holding && (gear === 'bow' || gear === 'crossbow' || gear === 'gun')
   const reduced = (other: boolean) => compactGrip || !!(other ? kit?.leftRanged : kit?.rightRanged)
   function fingers(other: boolean, slot: Attachment) {
+    if (kit?.shieldGrip) return
     const { position: wrist, angle: gripAngle, gripping } = hands[other ? 'offHand' : 'hand']
     if (!gripping) return
     const fist = other ? skin.pieces.offKnuckles : skin.pieces.knuckles

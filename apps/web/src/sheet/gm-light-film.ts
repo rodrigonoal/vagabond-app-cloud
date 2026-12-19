@@ -76,6 +76,7 @@ export function windowLights(
   return panes
 }
 export type Film = {
+  visibility?: LampVisibility
   surface?: GmSurface
   windows?: Pane[]
   columns: number
@@ -88,6 +89,45 @@ export type Film = {
   decorations: DecorativeLight[]
   lights?: ReturnType<typeof visualLights>
   offsets?: ReadonlyMap<number, { x: number; y: number }>
+}
+
+type RasterFilm = Omit<Film, 'ground' | 'field'> & {
+  ground: Pick<Ground, 'pitch' | 'relief' | 'at' | 'shift'>
+  field: Pick<LightField, 'emitters'>
+}
+
+export class LampVisibility {
+  private samples = new Map<string, Float32Array>()
+  private geometry = ''
+  private bytes = 0
+
+  reset(geometry = '') {
+    if (geometry === this.geometry) return
+    this.geometry = geometry
+    this.bytes = 0
+    this.samples.clear()
+  }
+
+  get(key: string) {
+    const value = this.samples.get(key)
+    if (value) {
+      this.samples.delete(key)
+      this.samples.set(key, value)
+    }
+    return value
+  }
+
+  put(key: string, samples: Float32Array) {
+    const budget = 4 * 1024 * 1024
+    if (samples.byteLength > budget) return
+    while (this.bytes + samples.byteLength > budget || this.samples.size >= 64) {
+      const oldest = this.samples.keys().next().value!
+      this.bytes -= this.samples.get(oldest)!.byteLength
+      this.samples.delete(oldest)
+    }
+    this.samples.set(key, samples)
+    this.bytes += samples.byteLength
+  }
 }
 
 // Only surfaces, occluders and emitters affect this raster. Moving an
@@ -119,6 +159,8 @@ function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: num
     ay = dy === 0 ? Infinity : Math.abs(1 / dy)
   let tx = dx === 0 ? Infinity : (dx < 0 ? sx - u : u + 1 - sx) * ax
   let ty = dy === 0 ? Infinity : (dy < 0 ? sy - v : v + 1 - sy) * ay
+  const h = (blocks.length / w) | 0
+  let len = -1
   let open = 1
   while (tx < 1 || ty < 1) {
     if (tx < ty) {
@@ -129,13 +171,14 @@ function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: num
       ty += ay
     }
     // Once a ray has left the board it cannot meet any more occluders.
-    if (u < 0 || u >= w || v < 0 || v * w >= blocks.length) break
+    if (u < 0 || u >= w || v < 0 || v >= h) break
     const terrain = blocks[v * w + u]
     if (terrain === Infinity) return 0
     // A ridge can shade a lower surface, but the receiving slope cannot
     // block itself. Fade as the ray clears the crest.
     if (terrain > level && (tx < 1 || ty < 1)) {
-      const beyond = (1 - Math.min(tx, ty)) * Math.hypot(dx, dy)
+      if (len < 0) len = Math.hypot(dx, dy)
+      const beyond = (1 - Math.min(tx, ty)) * len
       open = Math.min(open, 1 - smooth(0, 0.65, beyond) * smooth(0, 1.3, terrain - level))
     }
     if (!open) return 0
@@ -198,7 +241,7 @@ export function aperture(actor: LightCarrier, e: LightField['emitters'][number])
 
 // Project the continuous floor profile onto the original board. Both the
 // source and receivers are measured in unprojected grid units.
-function floorSamples({ columns, rows, ground }: Film) {
+function floorSamples({ columns, rows, ground }: RasterFilm) {
   const yAt = new Float32Array(columns * rows * density)
   for (let i = 0; i < columns; i++) {
     const supports = Array.from({ length: rows }, (_, j) => j + 0.5 - ground.shift({ x: i, y: j }))
@@ -254,7 +297,7 @@ function materialResponse(name: string) {
 
 // The raster may extend past the board. Sample the same falloff and
 // occlusion there, without adding any cells to the mechanical light field.
-export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 0, marginY = 0, crop?: {x:number;y:number;width:number;height:number}) {
+export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marginX = 0, marginY = 0, crop?: {x:number;y:number;width:number;height:number}) {
   const { columns, rows, actors, lighting, field, ground, cold, decorations } = film
   const padX = marginX * density - (crop?.x ?? 0),
     padY = marginY * density - (crop?.y ?? 0)
@@ -265,7 +308,8 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     day = (lighting.ambient ?? 'lit') === 'lit'
   const dark = lighting.ambient === 'dark'
   const walls = lightWalls(columns, actors)
-  const height = Float32Array.from(field.cells, (_, i) => ground.at(i % columns, Math.floor(i / columns))?.level ?? 0)
+  const height = new Float32Array(columns * rows)
+  for (let index=0;index<height.length;index++) height[index]=ground.at(index%columns,Math.floor(index/columns))?.level ?? 0
   const materials: string[] = new Array(columns * rows).fill(film.surface ?? '')
   for (const a of actors) {
     const material = a.surface ?? (a.scenery && gmScenery[a.scenery].bed)
@@ -283,8 +327,9 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     )
       for (const p of gmFootprintCells(a)) materials[p.y * columns + p.x] = a.scenery
   }
+  const palette = new Map(Array.from(new Set(materials), name => [name, materialResponse(name)]))
   const response = materials.map((name,i) => {
-    const base=materialResponse(name)
+    const base=palette.get(name)!
     if (!['stone','rock','cobblestone'].includes(name)) return base
     // Broken highlights on exposed masonry immediately touching water.
     const wet = [i-columns,i+columns,i%columns ? i-1 : -1,(i+1)%columns ? i+1 : -1]
@@ -294,6 +339,16 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
   const obstacles = height.slice()
   for (const i of walls) obstacles[i] = Infinity
   const yAt = floorSamples(film)
+  const visibility = film.visibility
+  if (visibility) {
+    let geoKey = `${columns}:${rows}:${ground.pitch}:`
+    if (ground.relief?.length) for (const cell of ground.relief) geoKey += `${cell.x},${cell.y},${cell.level},${cell.trim ?? ''};`
+    geoKey += '|'
+    for (let i = 0; i < height.length; i++) if (height[i]) geoKey += `${i}=${height[i]},`
+    geoKey += '|'
+    for (const wCell of walls) geoKey += `${wCell},`
+    visibility.reset(geoKey)
+  }
   const pixel = (u: number, v: number) => (v + padY) * w + u + padX
   // Interpolate projected columns and receiver heights only for the film.
   // Terrain art, the aperture mask and GM-painted regions keep their geometry.
@@ -353,11 +408,13 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     ...decorations.map((d) => ({ ...d, index: -1 })),
     ...panes.map((pane) => ({ ...pane, pane, index: -2 })),
   ]
+  const actorsById = new Map<number, LightCarrier>()
+  for (const a of actors) actorsById.set(a.id, a)
   for (const lamp of sources) {
     const { x: sx, y: sy, radius: r, index, color } = lamp
     const point = film.offsets?.get(index)
     const source = field.emitters[index]?.source
-    const actor = actors.find((a) => a.id === lamp.id)!
+    const actor = actorsById.get(lamp.id)!
     const glass =
       source?.id === 'lamp' ||
       source?.id.endsWith('lantern') ||
@@ -399,8 +456,10 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
           break
         }
     const stride = right - left
-    const samples = new Float32Array(stride * (bottom - top))
-    for (let v = top; v < bottom; v++) {
+    const key = visibility ? `${left},${right},${top},${bottom},${sx},${sy},${limit},${lift},${body.join(':')},${pane?.nx ?? ''},${pane?.ny ?? ''},${source?.beam ? `${source.id}:${source.direction ?? ''}:${field.emitters[index].origin.x}:${field.emitters[index].origin.y}:${field.emitters[index].feet}:${gmTokenFacing(actor)}` : ''},${shape && point ? `${point.x}:${point.y}` : ''}` : ''
+    const cached = visibility?.get(key)
+    const samples = cached ?? new Float32Array(stride * (bottom - top))
+    if (!cached) for (let v = top; v < bottom; v++) {
       for (let u = left; u < right; u++) {
         const y = worldY(v, u),
           x = (u + 0.5) / density
@@ -419,6 +478,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
         samples[(v - top) * stride + u - left] = beam * exposed
       }
     }
+    if (!cached) visibility?.put(key, samples)
     for (let v = top; v < bottom; v++) {
       for (let u = left; u < right; u++) {
         const i = pixel(u, v)
@@ -490,6 +550,15 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     for (const i of body) obstacles[i] = walls.has(i) ? Infinity : height[i]
   }
   for (let i = 0; i < n; i++) {
+    if (!dim[i] && !energy[i] && !glow[i] && !cool[i] && !warmth[i]) {
+      if (!day) {
+        pixels[4*i] = dark ? 9 : 32
+        pixels[4*i+1] = dark ? 13 : 36
+        pixels[4*i+2] = dark ? 42 : 68
+        pixels[4*i+3] = dark ? 150 : 52
+      }
+      continue
+    }
     const base = day ? dim[i] * 52 : dark ? 150 - 98 * dim[i] : 52
     const amount = base * (1 - energy[i])
     const night = smooth(52, 150, amount)
@@ -514,13 +583,20 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
       const y = Math.min(rows-1,Math.max(0,worldY(v,u)-.5))
       const a = Math.floor(y)*columns, b = Math.ceil(y)*columns
       const l = Math.floor(x), r = Math.ceil(x)
-      const tx = smooth(0,1,x-l), ty = smooth(0,1,y-Math.floor(y))
-      const mix = (key: 'gain'|'gloss'|'neutral') =>
-        (1-ty)*((1-tx)*response[a+l][key]+tx*response[a+r][key])+
-        ty*((1-tx)*response[b+l][key]+tx*response[b+r][key])
-      gain=mix('gain')
-      neutral=mix('neutral')
-      const gloss=mix('gloss')
+      const local = response[a+l]
+      let gloss = local.gloss
+      if (local === response[a+r] && local === response[b+l] && local === response[b+r]) {
+        gain = local.gain
+        neutral = local.neutral
+      } else {
+        const tx = smooth(0,1,x-l), ty = smooth(0,1,y-Math.floor(y))
+        const mix = (key: 'gain'|'gloss'|'neutral') =>
+          (1-ty)*((1-tx)*local[key]+tx*response[a+r][key])+
+          ty*((1-tx)*response[b+l][key]+tx*response[b+r][key])
+        gain=mix('gain')
+        neutral=mix('neutral')
+        gloss=mix('gloss')
+      }
       if (gloss) {
         // Short, staggered reflections, with no animated noise on static terrain.
         const band = Math.imul(v, 1597334677) >>> 0

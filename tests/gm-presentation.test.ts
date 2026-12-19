@@ -8,8 +8,26 @@ import { party } from './fixtures/gm-expedition'
 import { tavernEncounter } from './fixtures/legacy-tavern'
 import { dioramaBackdrop } from '../apps/web/src/sheet/gm-diorama-backdrop'
 import { presentationFixture } from './fixtures/gm-presentation'
+import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 
 describe('projeção pública da Mesa', () => {
+  it('separates cosmetic snow from game weather and withholds private shelter', () => {
+    const heroes = party()
+    const encounter = tavernEncounter(1,heroes,false)
+    encounter.atmosphere = { ...clearAtmosphere, climate:'sugarfall', accumulate:true }
+    encounter.weather = { sheltered:[{x:2,y:3}] }
+    const project = (background = true) => projectGmScene({encounter,heroes},{...initialGmPresentationSettings,background},'pt')
+    const scene = project()
+    expect(scene.atmosphere).toEqual(encounter.atmosphere)
+    expect(scene.weather).toBeUndefined()
+    expect(project(false).atmosphere).toBeUndefined()
+    expect(encounter.weather.snow).toBeUndefined()
+    expect(isPresentationMessage({type:'scene', revision:1, scene})).toBe(true)
+    for (const patch of [{ wind:101 },{ seconds:Infinity },{ intensity:-1 },{ accumulate:1 },{ notes:'secret' },{ climate:'invalid' }])
+      expect(isPresentationMessage({type:'scene',revision:1,scene:{...scene,atmosphere:{...scene.atmosphere,...patch}}})).toBe(false)
+    Object.assign(encounter.atmosphere,{notes:'private'})
+    expect(project().atmosphere).toBeUndefined()
+  })
   it('projects visible art and only the permitted appearance and health properties', () => {
     const heroes = party()
     const encounter = tavernEncounter(1,heroes,false)
@@ -218,6 +236,14 @@ describe('projeção pública da Mesa', () => {
     const update = structuredClone(presentationUpdate(before, after))
     expect(isPresentationMessage(update)).toBe(true)
     expect(update.type).toBe('patch')
+    const scoped = { ...before, scene: { ...before.scene, sceneId: 'a'.repeat(24) } }
+    const movedScoped = { ...after, scene: { ...after.scene, sceneId: scoped.scene.sceneId } }
+    const replaced = { ...after, scene: { ...after.scene, sceneId: 'b'.repeat(24) } }
+    const delta = presentationUpdate(scoped, movedScoped)
+    expect(isPresentationMessage(delta)).toBe(true)
+    expect(applyPresentationUpdate(replaced.scene, scoped.revision, delta)).toBeUndefined()
+    expect(presentationUpdate(scoped, replaced)).toBe(replaced)
+    expect(isPresentationMessage({ ...delta, scene: { ...delta.scene, sceneId: 'private:123' } })).toBe(false)
     expect(isPresentationMessage({ ...update, baseRevision: 4 })).toBe(false)
     expect(isPresentationMessage({ ...update, scene: { ...update.scene, camera: { zoom: Infinity } } })).toBe(false)
     expect(isPresentationMessage({ ...update, scene: { tokens: [{}] } })).toBe(false)

@@ -1,8 +1,12 @@
+import { furnishingGroup, restage, type RestageLayer } from '@vagabond/domain/gm-staging'
+import type { Area } from '@vagabond/domain/gm-population'
+import generationWorker from './gm-generation.worker?worker&url'
 import { Toast } from './Toast'
 import { localTable } from '../navigation'
 import { discoveryOdds, generateDiscoveries, normalDiscoveries } from '@vagabond/domain/gm-discoveries'
 import { gmLayerSeed } from '@vagabond/domain/gm-generation-random'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { tavernVersion } from '@vagabond/domain/gm-tavern-layout'
 import { creatureEncounterHp, creatureVariants, gmEncounterCreatureById, gmEncounterCreatures } from '@vagabond/rulebook/gm-creatures'
 import { gmCreatureThreatUnits, gmThreatUnits } from '@vagabond/rulebook/gm-threat'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -92,7 +96,7 @@ function creatureThreat(profileId: string, variant: number, language: string) {
 function EnemyList({ board }: { board: GmEncounter }) {
   const t = useT()
   const language = useLanguage()
-  return <ul className="gm-generation-enemies">{board.enemies.map(({ id, name, maxHp, profileId, variant }) =>
+  return <ul className="gm-generation-enemies">{board.enemies.filter(enemy=>enemy.kind!=='npc').map(({ id, name, maxHp, profileId, variant }) =>
     <li key={id}><span>{name}</span><small>{maxHp} {t('PV', 'HP')} · {creatureThreat(profileId ?? '', variant ?? 0, language)}</small></li>)}</ul>
 }
 
@@ -163,6 +167,22 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const [running, setRunning] = useState(false)
   const [revision, setRevision] = useState(0)
   const [locked, setLocked] = useState<Set<number>>(() => new Set())
+  const [previousStage,setPreviousStage] = useState<{board:GmEncounter;revision:number;locked:Set<number>}>()
+  const [stageConflict,setStageConflict] = useState(false)
+  const [region,setRegion] = useState<Area>()
+  const [corner,setCorner] = useState<Area['start']>()
+  const [selecting,setSelecting] = useState(false)
+  const [groupPin,setGroupPin] = useState(false)
+  const highlights = useMemo(()=>{
+    if (!region) return undefined
+    const {start,end}=region
+    const cells=[]
+    for(let row=Math.min(start.y,end.y);row<=Math.max(start.y,end.y);row++)
+      for(let column=Math.min(start.x,end.x);column<=Math.max(start.x,end.x);column++)
+        if (column===start.x || column===end.x || row===start.y || row===end.y)
+          cells.push({x:column,y:row,tone:'spell-target' as const})
+    return cells
+  },[region])
   const [reference, setReference] = useState<number>()
   const [referenceMode, setReferenceMode] = useState<GmToken['movementMode']>()
   const formId = useId()
@@ -185,6 +205,17 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const simulated = useMemo(() => preview?.representative ? gmRepresentativeHeroes() : selectedHeroes,
     [preview?.representative, selectedHeroes])
   const outOfDate = !!preview && generatedFrom !== configuration
+  const residents = preview?.board.enemies.filter(enemy=>enemy.kind==='npc').length ?? 0
+  const enemyCount = (preview?.board.enemies.length ?? 0)-residents
+  const changeStage = (layer:RestageLayer) => {
+    if (!preview || seed===undefined || running || outOfDate || copiedMap) return
+    const next=restage(preview.board,layout,seed,revision+1,layer,locked,region)
+    setStageConflict(next===preview.board)
+    if (next===preview.board) return
+    setPreviousStage({board:preview.board,revision,locked})
+    setRevision(revision+1)
+    setResult({...preview,board:next})
+  }
   const board = useMemo(() => preview && { ...preview.board, underlay: copiedMap ? source.underlay : undefined },
     [preview, copiedMap, source.underlay])
   const movementArea = useMemo(() => {
@@ -212,9 +243,30 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         revision: iteration, locked: regenerate ? [...locked] : [],
         ...(mode === 'geometry' ? {} : budgetMode ? { composition: { ...composition, budgetTl: budgetUnits! / 10 } } : { manual: roster }),
       } satisfies GmTacticalDraftRequest
-      const offline = async () => {
+      const offline = async ():Promise<GmTacticalDraftResult> => {
+        if (typeof Worker!=='undefined') {
+          let worker:Worker|undefined
+          try {
+            const scoped=import.meta.env.PROD && location.pathname.startsWith('/mesa-local/')
+            worker=new Worker(scoped?`/mesa-local${generationWorker}`:generationWorker,{type:'module'})
+            const thread=worker
+            return await new Promise<GmTacticalDraftResult>((resolve,reject)=>{
+              job.signal.throwIfAborted()
+              job.signal.addEventListener('abort',()=>reject(job.signal.reason),{once:true})
+              thread.onmessage=event=>resolve(event.data)
+              thread.onerror=event=>{event.preventDefault();reject(event.error)}
+              thread.onmessageerror=reject
+              thread.postMessage(data)
+            })
+          } catch {
+            job.signal.throwIfAborted()
+          } finally {
+            worker?.terminate()
+          }
+        }
         const { generateGmTacticalDraft } = await import('@vagabond/domain/gm-tactical-draft')
         const { gmAreaCoverage } = await import('@vagabond/domain/gm-area-geometry')
+        job.signal.throwIfAborted()
         return generateGmTacticalDraft(data, gmAreaCoverage)
       }
       const draft = localTable || !navigator.onLine ? await offline()
@@ -222,8 +274,14 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
           if (job.signal.aborted || !(error instanceof TypeError)) throw error
           return offline()
         })
-      if (job.signal.aborted) return
+      if (job.signal.aborted || pending.current!==job) return
       if ('board' in draft && draft.board) {
+        setSelecting(false)
+        setRegion(undefined)
+        setCorner(undefined)
+        setGroupPin(false)
+        setStageConflict(false)
+        setPreviousStage(undefined)
         setResult(draft)
         setGeneratedFrom(configuration)
         if (!regenerate) setCopiedMap(useExisting)
@@ -238,8 +296,10 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
     } catch {
       if (!job.signal.aborted) setFailure('error')
     } finally {
-      if (!job.signal.aborted) setRunning(false)
-      pending.current = undefined
+      if (pending.current===job) {
+        if (!job.signal.aborted) setRunning(false)
+        pending.current = undefined
+      }
     }
   }
   const publish = () => {
@@ -248,10 +308,13 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
       { ...token, heroId: undefined, kind: 'object', symbol: 'flag', mapRole: 'start', name: '' }) : board.tokens
     onCreate({ ...board, name: name.trim(), tokens, heroIds: preview.representative ? [] : board.heroIds })
   }
-  const toggleLock = ({ id }: GmToken) => setLocked((before) => {
+  const toggleLock = (token: GmToken) => setLocked((before) => {
     const next = new Set(before)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
+    const ids = groupPin && board ? furnishingGroup(board,token) : [token.id]
+    for (const id of ids) {
+      if (before.has(token.id)) next.delete(id)
+      else next.add(id)
+    }
     return next
   })
   const changeOrder = (index: number, patch: Partial<GmCreatureOrder>) =>
@@ -284,7 +347,8 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
   const themes = Object.fromEntries(recipeIds.filter(id=>recipeFor(id)?.sanctuary===sanctuary)
     .map(id=>[id,recipeFor(id)!.name]))
   const selectEnvironment = (environment:GmLayoutControls['environment']) =>
-    change({environment, variant:undefined,columns:undefined,rows:undefined})
+    change({environment, variant:undefined,columns:undefined,rows:undefined,occasion:undefined,activity:undefined,
+      atmosphere:environment==='tavern' || recipeFor(environment) ? 'calm' : undefined})
   const light=naturalLight(layout)
   const furnished = recipe || layout.environment === 'tavern'
   const findControls = mode !== 'enemies' && !useExisting && <div className="gm-find-controls">
@@ -318,6 +382,11 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
         : error ? <Toast severity="error">{error}</Toast>
           : step === 'settings' && invalidSetup ? <p className="gm-generation-feedback" role="status">{invalidSetup}</p> : null}
       <div className="gm-generation-actions">
+        {running && <button type="button" className="gm-button" onClick={()=>{
+          pending.current?.abort()
+          pending.current=undefined
+          setRunning(false)
+        }}>{t('Cancelar geração','Cancel generation')}</button>}
         {step === 'settings' ? <>
           {preview && <button className="gm-button" type="button" disabled={running} onClick={() => setStep('preview')}>
             {t('Ver última prévia', 'View last preview')}</button>}
@@ -430,6 +499,18 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
           <span>{t('Tamanho', 'Size')}</span>
           <Segments label={t('Tamanho', 'Size')} labels={sizes} value={size} onChange={setSize} />
         </div>}
+        {mode !== 'enemies' && !useExisting && furnished && <details className="gm-generation-disclosure">
+          <summary>{t('Atividade e atmosfera','Activity and atmosphere')}</summary>
+          <div className="gm-fields">
+            <Options label={t('Moradores','Residents')} value={layout.activity??'empty'} onChange={activity=>change({activity})}
+              labels={{empty:['Sem moradores','No residents'],opening:['Abertura','Opening'],peak:['Movimentado','Peak hours'],closing:['Encerramento','Closing']}} />
+            <Options label={t('Atmosfera do local','Local atmosphere')} value={layout.atmosphere??'still'} onChange={atmosphere=>change({atmosphere})}
+              labels={{still:['Sem efeitos','Still'],calm:['Tranquilo','Calm'],lively:['Animado','Lively']}} />
+            <Options label={t('Ocasião','Occasion')} value={layout.occasion??'ordinary'} onChange={occasion=>change({occasion})}
+              labels={{ordinary:['Dia comum','Ordinary day'],interrupted:['Depois da confusão','After the commotion'],
+                ...(layout.environment==='tavern' ? {performance:['Apresentação','Performance'] as [string,string]} : {})}} />
+          </div>
+        </details>}
         {mode !== 'enemies' && !useExisting && <div className="field gm-natural-light" data-ambient={light}>
           <span>{t('Luz natural','Natural light')}</span>
           <Segments label={t('Luz natural','Natural light')} value={light} onChange={ambient=>change({ambient})}
@@ -453,8 +534,8 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
                 onChange={furnishing=>change({furnishing:furnishing==='auto'?undefined:furnishing})} />
             </>}
             {recipe ? <p>{t(...recipe.name)} v{recipe.version} · {t('A semente define o terreno e os objetos.',
-              'The seed sets the terrain and scenery.')}</p> : furnished ? <p>{t('Taverna v2 · A semente define a planta, o mobiliário e a entrada.',
-              'Tavern v2 · The seed determines the floor plan, furniture and entrance.')}</p> : <>
+              'The seed sets the terrain and scenery.')}</p> : furnished ? <p>{t('Taverna','Tavern')} v{tavernVersion} · {t('A semente define a planta, o mobiliário e a entrada.',
+              'The seed determines the floor plan, furniture and entrance.')}</p> : <>
             <Options label={t('Formato', 'Shape')} labels={shapes} value={layout.shape ?? 'auto'} onChange={(shape) => change({ shape })} />
             <NumberOption label={t('Seções', 'Sections')} value={layout.sections} min={1} max={5} placeholder={t(...auto)}
               onChange={(sections) => change({ sections })} />
@@ -534,6 +615,14 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
               </ChoiceField>}
           </div>
           <GmMap key={`${board.columns}:${board.rows}`} encounter={board} heroes={simulated} previewOnly
+            highlights={highlights} onPreviewCell={selecting ? point=>{
+              if (corner) {
+                setRegion({start:corner,end:point})
+                setCorner(undefined)
+                setSelecting(false)
+              } else setCorner(point)
+              return true
+            } : undefined}
             selected={reference} movementCells={movementArea} onInspectionMode={setReferenceMode}
             onLock={running ? undefined : toggleLock} locked={({ id }) => locked.has(id)}
             edit={() => undefined} onSelect={() => undefined} onPlace={() => undefined} cancelPlacement={() => undefined}
@@ -549,11 +638,12 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
               <fieldset disabled={running || outOfDate}>{findControls}</fieldset>
             </details>}
           </section>}
-          {!!board.enemies.length && <section className="gm-generation-result-group">
+          {!!residents && <small>{t('Moradores','Residents')}: {residents}</small>}
+          {!!enemyCount && <section className="gm-generation-result-group">
             <h4>{t('Inimigos', 'Enemies')}</h4>
             <strong className="gm-generation-hp">{t('TL efetivo', 'Effective TL')} ·
               {' '}{preview.usedTl === null ? t('indisponível', 'unavailable') : displayThreat(gmThreatUnits(preview.usedTl)!, language)}</strong>
-            <small>{board.enemies.length} {t('criaturas', 'creatures')}</small>
+            <small>{enemyCount} {t('criaturas', 'creatures')}</small>
             {preview.budgetTl !== undefined && <>
               <small>{t('TL máximo solicitado', 'Requested maximum TL')} · {displayThreat(gmThreatUnits(preview.budgetTl)!, language)}</small>
               {preview.usedTl !== null && <small>{t('TL restante', 'Remaining TL')} ·
@@ -561,20 +651,45 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
             </>}
             {preview.archetype && preview.archetype in patterns &&
               <small>{t(patterns[preview.archetype as keyof typeof patterns][0], patterns[preview.archetype as keyof typeof patterns][1])}</small>}
-            {board.enemies.length > 6 ? <details className="gm-generation-disclosure">
-              <summary>{t(`Ver ${board.enemies.length} inimigos`, `View ${board.enemies.length} enemies`)}</summary>
+            {enemyCount > 6 ? <details className="gm-generation-disclosure">
+              <summary>{t(`Ver ${enemyCount} inimigos`, `View ${enemyCount} enemies`)}</summary>
               <EnemyList board={board} />
             </details> : <EnemyList board={board} />}
           </section>}
-          {!!shownRegenerations?.length && <section className="gm-generation-result-group">
+          {!!(shownRegenerations?.length || furnished && !copiedMap && mode!=='enemies') && <section className="gm-generation-result-group">
             <h4>{t('Regenerar', 'Regenerate')}</h4>
             {!!(preview.diagnostics || copiedMap) && <small>{locked.size} {locked.size === 1
               ? t('elemento preservado', 'preserved element') : t('elementos preservados', 'preserved elements')}</small>}
+            {furnished && !copiedMap && mode!=='enemies' && <details className="gm-generation-disclosure">
+              <summary>{t('Área e grupos','Area and groups')}</summary>
+              <label><input type="checkbox" checked={groupPin} disabled={running} onChange={event=>setGroupPin(event.target.checked)}/>
+                {t('Fixar mobiliário junto','Pin furniture together')}</label>
+              <button type="button" className="gm-button" disabled={running || outOfDate} aria-pressed={selecting}
+                onClick={()=>{setSelecting(!selecting);setCorner(undefined)}}>
+                {selecting ? t('Cancelar seleção','Cancel selection') : t('Selecionar área','Select area')}</button>
+              {selecting && <small role="status">{corner ? t('Canto oposto','Opposite corner') : t('Primeiro canto','First corner')}</small>}
+              {region && <button type="button" className="gm-button" onClick={()=>{setRegion(undefined);setStageConflict(false)}}>
+                {t('Limpar área','Clear area')} · {Math.abs(region.end.x-region.start.x)+1} × {Math.abs(region.end.y-region.start.y)+1}</button>}
+            </details>}
             <div className="gm-generation-regenerate">
-              {shownRegenerations.map((layer) => <button key={layer} type="button" className="gm-button" disabled={running || !!invalidSetup}
+              {shownRegenerations?.map((layer) => <button key={layer} type="button" className="gm-button" disabled={running || !!invalidSetup || selecting || !!region}
                 aria-label={`${t('Regenerar', 'Regenerate')} · ${t(layers[layer][0], layers[layer][1])}`}
                 onClick={() => void generate(layer)}>{t(layers[layer][0], layers[layer][1])}</button>)}
+              {furnished && !copiedMap && mode!=='enemies' && <>
+                <button type="button" className="gm-button" disabled={running||outOfDate||selecting} onClick={()=>changeStage('furnishings')}>{t('Suprimentos','Supplies')}</button>
+                {board.tokens.some(token=>token.scenery==='table') && <button type="button" className="gm-button" disabled={running||outOfDate||selecting} onClick={()=>changeStage('dining')}>{t('Reorganizar mesas','Rearrange tables')}</button>}
+                {!!residents && <button type="button" className="gm-button" disabled={running||outOfDate||selecting} onClick={()=>changeStage('residents')}>{t('Moradores','Residents')}</button>}
+                {board.atmosphere && <button type="button" className="gm-button" disabled={running||outOfDate||selecting||!!region} onClick={()=>changeStage('atmosphere')}>{t('Atmosfera','Atmosphere')}</button>}
+                {previousStage && <button type="button" className="gm-button" disabled={running||outOfDate} onClick={()=>{
+                  setResult({...preview,board:previousStage.board})
+                  setRevision(previousStage.revision)
+                  setLocked(previousStage.locked)
+                  setPreviousStage(undefined)
+                  setStageConflict(false)
+                }}>{t('Desfazer mudança','Undo change')}</button>}
+              </>}
             </div>
+            {stageConflict && <small role="status">{t('Nenhuma alternativa livre. Revise os elementos preservados.', 'No free alternative. Check the pinned elements.')}</small>}
           </section>}
           {preview.status === 'ready' && <label className="field">{t('Nome do novo encontro', 'New encounter name')}
             <input value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={gmLimits.name} /></label>}

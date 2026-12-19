@@ -41,7 +41,7 @@ import { useT } from './language'
 
 // These are grade colors and opacities only. The coverage service below
 // never consumes the palette or the strength of the decorative layers.
-const grades: Record<GmLighting['profile'], [string, string, string]> = {
+export const grades: Record<GmLighting['profile'], [string, string, string]> = {
   tavern: ['#ee943e', '#43223f', '#3d1839'],
   forest: ['#e7eb83', '#1b543c', '#16223a'],
   cavern: ['#688eea', '#1a265a', '#140e34'],
@@ -266,6 +266,22 @@ export function useIllumination(
 }
 type SceneLight = ReturnType<typeof useIllumination>
 
+export function lightLayout(data: SceneLight, lighting?: GmLighting, panes?: Parameters<typeof windowLights>[3]) {
+  const { actors, columns, rows, ground, optical } = data
+  const atmosphere = ground.pitch !== 1 && lighting && lighting.level !== 'off'
+  const muted = !!lighting?.dim?.length || (lighting?.ambient ?? 'lit') !== 'lit'
+  const fixtures = actors.filter(token => token.kind === 'object')
+  const visible = fixtures.filter(
+    token => token.scenery && lampColors[token.scenery] && !token.controlled && data.emission.get(token.id)?.panes[0] === 'warm',
+  )
+  const windows = atmosphere ? windowLights(columns, rows, fixtures, panes, data.emission) : []
+  const smooth = !!atmosphere && (windows.length > 0 || visible.length > 0 || optical.emitters.length > 0 || muted)
+  const blooms = visible.map(actor => ({
+    id: actor.id, ...fixturePosition(actor), radius: actor.scenery === 'retort' ? 1.65 : 2.55, color: lampColors[actor.scenery!],
+  }))
+  return { fixtures, windows, smooth, blooms }
+}
+
 const SurfaceFilter = memo(function SurfaceFilter({ id, actor }: { id: string; actor: number }) {
   return <filter id={id} data-surface-lit={actor} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
     <feImage preserveAspectRatio="none" result="wash" />
@@ -282,7 +298,9 @@ export const GmLightingLayer = memo(function GmLightingLayer({
   extended,
   panes,
   surface,
+  guidesOnly,
 }: {
+  guidesOnly?:boolean
   surface?: GmSurface
   panes?: Parameters<typeof windowLights>[3]
   extended?: boolean
@@ -319,19 +337,11 @@ export const GmLightingLayer = memo(function GmLightingLayer({
     [actors, field],
   )
   const { film, scene, lamps, fixtures, blooms } = useMemo(() => {
-    const fixtures = actors.filter((token) => token.kind === 'object')
-    const visible = fixtures.filter(
-      (token) => token.scenery && lampColors[token.scenery] && !token.controlled && data.emission.get(token.id)?.panes[0] === 'warm',
-    )
-    const windows = atmosphere ? windowLights(columns, rows, fixtures, panes, data.emission) : []
-    const smooth = atmosphere && (windows.length > 0 || visible.length > 0 || field.emitters.length > 0 || muted)
-    const decorations = visible.map(actor => ({
-      id: actor.id, ...fixturePosition(actor), radius: actor.scenery === 'retort' ? 1.65 : 2.55, color: lampColors[actor.scenery!],
-    }))
-    const film = smooth ? { ...data, field, surface, windows, lighting, cold, decorations } : undefined
+    const { fixtures, windows, smooth, blooms: decorations } = lightLayout(data, lighting, panes)
+    const film = !guidesOnly && smooth && lighting ? { ...data, field, surface, windows, lighting, cold, decorations } : undefined
     const scene = film && surfaceField(film)
     return { film, scene, fixtures, blooms: decorations, lamps: scene && muted ? shadowLamps(scene) : [] }
-  }, [actors, atmosphere, cold, columns, data, field, lighting, muted, panes, rows, surface])
+  }, [cold, data, field, guidesOnly, lighting, muted, panes, surface])
   const smooth = !!film
   if (!overlay && !atmosphere && !muted && !field.emitters.length) return null
   const [tone, shade, shadow] = grades[lighting?.profile ?? 'dungeon']
@@ -374,6 +384,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
   )
   return (
     <>
+      {!guidesOnly && <>
       <svg
         aria-hidden="true"
         className="gm-atmosphere"
@@ -502,6 +513,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
           style={{left:point.x/columns*100+'%',top:point.y/rows*100+'%',color:e.source.color,animationDelay:-e.carrier*.427+'s'}}/>
       })}
       {film && scene && <GmLightFalloff extended={extended} {...film} scene={scene} />}
+      </>}
       {overlay && (
         <svg
           className="gm-light-overlay"
@@ -511,9 +523,9 @@ export const GmLightingLayer = memo(function GmLightingLayer({
           viewBox={'0 0 ' + columns + ' ' + rows}
           preserveAspectRatio="none"
         >
-          <path fill="#ffc354" d={lit} opacity=".36" />
+          {!guidesOnly&&<><path fill="#ffc354" d={lit} opacity=".36" />
           <path fill="#a2c6fc" d={dim} opacity=".36" />
-          <path fill="#120f34" d={dark} opacity=".29" />
+          <path fill="#120f34" d={dark} opacity=".29" /></>}
           {data.field.cells.map((c, i) => {
             const x = i % columns,
               y = Math.floor(i / columns)
@@ -548,16 +560,7 @@ export const GmLightingLayer = memo(function GmLightingLayer({
 
 // Cast from the contact point of each upright plate, away from the strongest
 // visible lamp. Only one shadow per object keeps overlapping lamps restrained.
-function CastShadows({
-  surface,
-  sun,
-  data,
-  lamps,
-  paint,
-  soft,
-  contacts,
-  attachments,
-}: {
+type ShadowProps = {
   attachments?: ReadonlyMap<number, import('@vagabond/domain/gm-grapple').ActorAttachment>
   contacts: ReadonlyMap<number, { y: number; dx?: number; span?: number }>
   data: SceneLight
@@ -566,10 +569,11 @@ function CastShadows({
   lamps: CastLamp[]
   paint: string
   soft: boolean
-}) {
+}
+
+export function shadowLayout({ data, contacts, lamps, sun, soft, attachments }: Omit<ShadowProps, 'paint' | 'surface'>) {
   const { actors, columns, ground } = data
-  const terrain = useMemo(() => materialField(actors, surface, ground.at), [actors, surface, ground])
-  if (!sun && !lamps.length) return null
+  if (!sun && !lamps.length) return []
   const walls = new Map<number,number>()
   const decks = new Set<number>()
   for (const a of actors) if (a.scenery && ['deck', 'bridge', 'gangway', 'wharf', 'footbridge', 'skiff'].includes(a.scenery))
@@ -577,9 +581,7 @@ function CastShadows({
   for(const a of actors) if(a.terrain==='wall' || a.symbol==='wall'){
     for(const p of gmFootprintCells(a))walls.set(p.y*columns+p.x,a.id)
   }
-  return (
-    <g aria-hidden="true">
-      {actors.map((a) => {
+  return actors.map((a) => {
         if (a.kind === 'light' || attachments?.get(a.id)?.pose === 'two-handed') return null
         const prop = a.scenery && gmScenery[a.scenery]
         if (a.kind === 'object' && (!prop || !castsShadow(prop.layer))) return null
@@ -629,6 +631,20 @@ function CastShadows({
         const radius = prop
           ? Math.min(1.2, Math.max(0.27, (support?.span ?? prop.contact) * 0.42))
           : Math.min(.86, .27 * width) * (a.remains ? .65 : 1)
+        const opacity=contactStrength(data.materials.get(a.id)) * (soft ? 0.76 : 1) * (bodyContact?.flight ? .32 : bodyContact?.material==='water' ? .43 : prop ? 1 : .72)
+        return { a, x, y, base, level, tall, length, radius, prop, source, resting, receives, opacity }
+  })
+}
+
+function CastShadows(props: ShadowProps) {
+  const { data: { actors, ground }, surface, sun, paint } = props
+  const terrain = useMemo(() => materialField(actors, surface, ground.at), [actors, surface, ground])
+  if (!sun && !props.lamps.length) return null
+  return (
+    <g aria-hidden="true">
+      {shadowLayout(props).map(layout => {
+        if (!layout) return null
+        const { a, x, y, base, level, tall, length, radius, prop, source, resting, receives, opacity } = layout
         // The middle ray can clear a wall while one side of a broad body
         // crosses it. Clip the complete cast to its local receiving plane.
         const clip = paint + '-surface-' + a.id
@@ -641,7 +657,6 @@ function CastShadows({
           }
         if (!path) return null
         const tone = shadowTone(terrain(Math.floor(x), Math.floor(y + base)))
-        const opacity=contactStrength(data.materials.get(a.id)) * (soft ? 0.76 : 1) * (bodyContact?.flight ? .32 : bodyContact?.material==='water' ? .43 : prop ? 1 : .72)
         const cast = (
           <g
             fill={'url(#' + paint + '-' + tone + ')'}

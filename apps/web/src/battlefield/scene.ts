@@ -1,0 +1,50 @@
+import type { PublicToken } from '@vagabond/domain/gm-presentation'
+import type { GmFacing } from '@vagabond/domain/gm-facing'
+import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
+
+export type Appearance = {
+  burning?: boolean
+  frostburn?: boolean
+  warded?: boolean
+  focus?: SpellVisual[]
+  carry?: 'front' | 'grapple'
+  attachment?: PublicToken['attachment']
+  rage?: boolean
+  airborne?: boolean
+  health?: number | null
+  sprite?: PublicToken['sprite']
+  remains?: PublicToken['remains']
+  east?: boolean
+  facing?: GmFacing
+}
+
+type Bounds = { x: number; y: number; width: number; height: number }
+export type ActorBox = Bounds & { ink?: Bounds; grip?: { x: number; y: number; parent: number; held: boolean } }
+export const actorBounds = new WeakMap<HTMLElement, Map<number, ActorBox>>()
+import type { useSceneArt } from '../sheet/GmSceneArt'
+import type { useIllumination } from '../sheet/GmLighting'
+import type { GmLighting } from '@vagabond/domain/gm-relief'
+import type { GmSurface } from '@vagabond/domain/gm-table'
+
+// Only data supplied by this view. The public adapter never fetches a GM encounter.
+export type BattlefieldScene = {
+  sceneId?: string
+  atmosphere?: import('@vagabond/domain/gm-atmosphere').Atmosphere
+  weather?: import('@vagabond/domain/gm-presentation').GmPublicScene['weather']
+  hex: boolean
+  columns: number
+  rows: number
+  pitch: number
+  background?: import('@vagabond/domain/gm-presentation').GmPublicScene['background']
+  surface?: GmSurface
+  surroundings?: import('../sheet/gm-diorama-backdrop').Surroundings
+  exterior: Parameters<typeof import('../sheet/GmMasonry').masonryLayout>[0]
+  appearances: Map<number, Appearance>
+  placement: ReturnType<typeof useSceneArt>['placement']
+  contacts: ReturnType<typeof useSceneArt>['contacts']
+  panes: ReturnType<typeof useSceneArt>['panes']
+  light: ReturnType<typeof useIllumination>
+  lighting?: GmLighting
+  guides: import('./tactical').Guides
+  lines?: { color?: string; opacity?: number }
+}
