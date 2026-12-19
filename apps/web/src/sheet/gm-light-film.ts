@@ -340,7 +340,15 @@ export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marg
   for (const i of walls) obstacles[i] = Infinity
   const yAt = floorSamples(film)
   const visibility = film.visibility
-  visibility?.reset(JSON.stringify([columns, rows, ground.pitch, ground.relief, [...height], [...walls]]))
+  if (visibility) {
+    let geoKey = `${columns}:${rows}:${ground.pitch}:`
+    if (ground.relief?.length) for (const cell of ground.relief) geoKey += `${cell.x},${cell.y},${cell.level},${cell.trim ?? ''};`
+    geoKey += '|'
+    for (let i = 0; i < height.length; i++) if (height[i]) geoKey += `${i}=${height[i]},`
+    geoKey += '|'
+    for (const wCell of walls) geoKey += `${wCell},`
+    visibility.reset(geoKey)
+  }
   const pixel = (u: number, v: number) => (v + padY) * w + u + padX
   // Interpolate projected columns and receiver heights only for the film.
   // Terrain art, the aperture mask and GM-painted regions keep their geometry.
@@ -400,11 +408,13 @@ export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marg
     ...decorations.map((d) => ({ ...d, index: -1 })),
     ...panes.map((pane) => ({ ...pane, pane, index: -2 })),
   ]
+  const actorsById = new Map<number, LightCarrier>()
+  for (const a of actors) actorsById.set(a.id, a)
   for (const lamp of sources) {
     const { x: sx, y: sy, radius: r, index, color } = lamp
     const point = film.offsets?.get(index)
     const source = field.emitters[index]?.source
-    const actor = actors.find((a) => a.id === lamp.id)!
+    const actor = actorsById.get(lamp.id)!
     const glass =
       source?.id === 'lamp' ||
       source?.id.endsWith('lantern') ||
@@ -446,9 +456,7 @@ export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marg
           break
         }
     const stride = right - left
-    const key = visibility ? JSON.stringify([left, right, top, bottom, sx, sy, limit, lift, body,
-      pane?.nx, pane?.ny, source?.beam && [source, field.emitters[index].origin, field.emitters[index].feet, gmTokenFacing(actor)],
-      shape && point]) : ''
+    const key = visibility ? `${left},${right},${top},${bottom},${sx},${sy},${limit},${lift},${body.join(':')},${pane?.nx ?? ''},${pane?.ny ?? ''},${source?.beam ? `${source.id}:${source.direction ?? ''}:${field.emitters[index].origin.x}:${field.emitters[index].origin.y}:${field.emitters[index].feet}:${gmTokenFacing(actor)}` : ''},${shape && point ? `${point.x}:${point.y}` : ''}` : ''
     const cached = visibility?.get(key)
     const samples = cached ?? new Float32Array(stride * (bottom - top))
     if (!cached) for (let v = top; v < bottom; v++) {

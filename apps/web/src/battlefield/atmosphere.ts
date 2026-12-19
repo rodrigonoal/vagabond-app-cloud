@@ -121,13 +121,20 @@ export function winterSites(scene:BattlefieldScene, covered:Set<number>) {
 
 class SurfaceAccents extends Container<Sprite> {
   private used = 0
+  private prevUsed = 0
 
   take() {
-    return this.children[this.used++] ?? this.addChild(new Sprite())
+    let sprite = this.children[this.used++]
+    if (!sprite) {
+      sprite = this.addChild(new Sprite())
+      sprite.anchor.set(.5)
+    }
+    return sprite
   }
 
   finish() {
-    for (let index=this.used; index<this.children.length; index++) this.children[index].visible=false
+    for (let index=this.used; index<this.prevUsed; index++) this.children[index].visible=false
+    this.prevUsed = this.used
     this.used = 0
   }
 }
@@ -138,9 +145,14 @@ export class AtmosphereLayer extends Container {
   private sites?: ReturnType<typeof winterSites>
   private placement?: BattlefieldScene['placement']
   private emission?: BattlefieldScene['light']['emission']
+  private groundRef?: BattlefieldScene['light']['ground']
+  private cellShift?: Float32Array
+  private cellWater?: Uint8Array
+  private cellCols = 0
   private pool: Sprite[] = []
   private textures = new Map<string,Texture>()
   private used = 0
+  private prevUsed = 0
   private preview?: Atmosphere
   private shelter?: BattlefieldScene['weather']
   private covered = new Set<number>()
@@ -176,14 +188,21 @@ export class AtmosphereLayer extends Container {
   private stamp(kind:'pixel'|Parameters<typeof texture>[0], left:number, top:number, width:number, height:number, color:number, alpha:number, angle=0, surface?:SurfaceAccents) {
     let source = kind === 'pixel' ? Texture.WHITE : this.textures.get(kind)
     if (!source && kind !== 'pixel') { source = texture(kind); this.textures.set(kind,source) }
-    const sprite = surface ? surface.take()
-      : this.pool[this.used] ?? (this.pool[this.used] = this.addChild(new Sprite()))
-    if (!surface) this.used++
-    sprite.visible = true
-    sprite.texture = source ?? Texture.WHITE
-    sprite.anchor.set(.5)
+    const target = source ?? Texture.WHITE
+    let sprite: Sprite
+    if (surface) sprite = surface.take()
+    else {
+      sprite = this.pool[this.used]
+      if (!sprite) {
+        sprite = this.pool[this.used] = this.addChild(new Sprite(target))
+        sprite.anchor.set(.5)
+      }
+      this.used++
+    }
+    if (!sprite.visible) sprite.visible = true
+    if (sprite.texture !== target) sprite.texture = target
     sprite.position.set(left,top)
-    sprite.scale.set(width/sprite.texture.width,height/sprite.texture.height)
+    sprite.scale.set(width/target.width,height/target.height)
     sprite.rotation = angle
     sprite.alpha = alpha
     sprite.tint = color
@@ -201,7 +220,8 @@ export class AtmosphereLayer extends Container {
     }
     this.tide.finish()
     this.glints.finish()
-    for (let index=this.used;index<this.pool.length;index++) this.pool[index].visible=false
+    for (let index=this.used;index<this.prevUsed;index++) this.pool[index].visible=false
+    this.prevUsed = this.used
     return active
   }
 
@@ -251,6 +271,35 @@ export class AtmosphereLayer extends Container {
       this.placement=scene.placement
       this.emission=scene.light.emission
       this.sites=undefined
+      this.cellWater=undefined
+    }
+    if (this.groundRef!==scene.light.ground || this.cellCols!==columns || !this.cellShift || this.cellShift.length!==columns*rows) {
+      this.groundRef=scene.light.ground
+      this.cellCols=columns
+      const total=columns*rows
+      const shifts=new Float32Array(total)
+      const water=new Uint8Array(total)
+      const point={x:0,y:0}
+      for (let row=0;row<rows;row++) {
+        point.y=row
+        for (let col=0;col<columns;col++) {
+          point.x=col
+          const idx=row*columns+col
+          shifts[idx]=scene.light.ground.shift(point)
+          const mat=scene.placement.terrain(col,row)
+          if (mat==='water'||mat==='sea'||mat==='shallow') water[idx]=1
+        }
+      }
+      this.cellShift=shifts
+      this.cellWater=water
+    } else if (!this.cellWater) {
+      const total=columns*rows
+      const water=new Uint8Array(total)
+      for (let row=0;row<rows;row++) for (let col=0;col<columns;col++) {
+        const mat=scene.placement.terrain(col,row)
+        if (mat==='water'||mat==='sea'||mat==='shallow') water[row*columns+col]=1
+      }
+      this.cellWater=water
     }
     const location = climate==='ship'||climate==='tavern'||climate==='forest'||climate==='cavern'||climate==='dust'
     const marine = climate==='ship' || climate==='spray' || climate==='forest' || sugar || wet
@@ -467,9 +516,11 @@ export class AtmosphereLayer extends Container {
       else if (rain) {
         const landing = wrap(down+time*speed)
         if (landing<.14 && index%3===0) {
-          const surface = scene.placement.terrain(cellX,cellY)
-          const floor = (cellY+.75-scene.light.ground.shift({x:cellX,y:cellY}))*pitch
-          const ripple = surface==='sea'||surface==='water'||surface==='shallow'
+          const inBounds = cellX >= 0 && cellX < columns && cellY >= 0 && cellY < rows
+          const idx = cellY * columns + cellX
+          const shift = inBounds ? this.cellShift![idx] : 0
+          const ripple = inBounds && this.cellWater![idx] === 1
+          const floor = (cellY+.75-shift)*pitch
           this.stamp('ripple',left,floor,ripple?.41:.16,.055,0xd5f3ff,alpha*.62)
           if (detail && ripple) for (const side of [-1,1])
             this.stamp('pixel',left+side*.074,floor-.052,.021,.061,0xe7f6ff,alpha*.68,side*.61)

@@ -106,6 +106,10 @@ export class World {
   private floorKey = ''
   private gridKey = ''
   private draws = 0
+  private lastTextureBytes = -1
+  private lastRootX = NaN
+  private lastRootY = NaN
+  private lastRootCell = NaN
   private lost = false
   private canvas: HTMLCanvasElement
   private failed: (error: unknown) => void
@@ -177,14 +181,16 @@ export class World {
     }
     this.scene = scene
     if (previous?.weather !== scene.weather || previous?.atmosphere !== scene.atmosphere) this.invalidate()
-    const guideKey = JSON.stringify([scene.hex, scene.pitch, scene.guides])
-    if (this.guideKey !== guideKey) {
-      this.guideKey = guideKey
-      this.tactical.placement(scene.guides, scene.light.ground, this.textures, this.invalidate)
-      this.canvas.dataset.areas = scene.guides.areas.map((a) => a.tool).join(',')
-      this.canvas.dataset.reach = String(scene.guides.movement?.length ?? 0)
-      this.canvas.dataset.targets = String(scene.guides.targets?.length ?? 0)
-      this.invalidate()
+    if (!previous || replaced || previous.guides !== scene.guides || previous.hex !== scene.hex || previous.pitch !== scene.pitch) {
+      const guideKey = JSON.stringify([scene.hex, scene.pitch, scene.guides])
+      if (this.guideKey !== guideKey) {
+        this.guideKey = guideKey
+        this.tactical.placement(scene.guides, scene.light.ground, this.textures, this.invalidate)
+        this.canvas.dataset.areas = scene.guides.areas.map((a) => a.tool).join(',')
+        this.canvas.dataset.reach = String(scene.guides.movement?.length ?? 0)
+        this.canvas.dataset.targets = String(scene.guides.targets?.length ?? 0)
+        this.invalidate()
+      }
     }
     if (
       previous && !replaced &&
@@ -368,8 +374,15 @@ export class World {
       if (this.canvas.style.top !== top) this.canvas.style.top = top
       const offset = Math.max(0, -x) + 'px ' + Math.max(0, -y) + 'px'
       if (this.canvas.style.translate !== offset) this.canvas.style.translate = offset
-      this.root.position.set(x, y)
-      this.root.scale.set(cell)
+      if (this.lastRootX !== x || this.lastRootY !== y) {
+        this.lastRootX = x
+        this.lastRootY = y
+        this.root.position.set(x, y)
+      }
+      if (this.lastRootCell !== cell) {
+        this.lastRootCell = cell
+        this.root.scale.set(cell)
+      }
       this.lines(this.scene, cell)
       const offsets = this.movement.sample()
       if (this.dragOffset) {
@@ -403,7 +416,11 @@ export class World {
         this.invalidate()
       } else if (this.canvas.dataset.moving) delete this.canvas.dataset.moving
       this.canvas.dataset.draws = String(++this.draws)
-      this.canvas.dataset.textureBytes = String(this.textures.bytes + this.effects.bytes)
+      const bytes = this.textures.bytes + this.effects.bytes
+      if (bytes !== this.lastTextureBytes) {
+        this.lastTextureBytes = bytes
+        this.canvas.dataset.textureBytes = String(bytes)
+      }
     } catch (error) {
       this.failed(error)
     }

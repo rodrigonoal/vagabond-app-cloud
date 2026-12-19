@@ -61,9 +61,27 @@ function samePlate(a: Plate, b: Plate) {
 }
 
 type SnowEdge = { sprite:Sprite; across:number; down:number; width:number; id:number; cell:number }
+type SpriteEntry = { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture; mask?: ImageData }
+
+function actorKeyId(key: string): number | undefined {
+  let start = 0
+  if (key.startsWith('actor')) start = 5
+  else if (key.startsWith('reflection')) start = 10
+  else if (key.startsWith('line')) start = 4
+  else if (key.startsWith('sole')) start = 4
+  else if (key.startsWith('cast')) start = 4
+  else return undefined
+  const slash = key.indexOf('/', start)
+  const raw = slash === -1 ? key.slice(start) : key.slice(start, slash)
+  if (!raw) return undefined
+  const id = Number(raw)
+  return Number.isInteger(id) ? id : undefined
+}
 
 export class Plates extends Container {
-  private sprites = new Map<string, { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture; mask?: ImageData }>()
+  private sprites = new Map<string, SpriteEntry>()
+  private byActor = new Map<number, SpriteEntry[]>()
+  private tallProps: SpriteEntry[] = []
   waterlines = new Waterlines()
   private fading = new Set<Sprite>()
   private lastFade = 0
@@ -127,8 +145,11 @@ export class Plates extends Container {
   }
 
   hold(id: number, delta: { x: number; y: number; angle: number }) {
-    for (const { sprite, plate } of this.sprites.values()) {
-      if (plate.key !== 'actor' + id && !plate.key.startsWith('actor' + id + '/')) continue
+    const items = this.byActor.get(id)
+    if (!items) return
+    const prefix = 'actor' + id
+    for (const { sprite, plate } of items) {
+      if (plate.key !== prefix && !plate.key.startsWith(prefix + '/')) continue
       sprite.position.set(plate.x + delta.x, plate.y + delta.y)
       sprite.rotation = (plate.angle ?? 0) * Math.PI / 180 + delta.angle
     }
@@ -144,8 +165,12 @@ export class Plates extends Container {
   }
 
   release(id: number, hand: string, hidden: boolean) {
-    for (const [key, item] of this.sprites)
-      if (key === 'actor' + id || key.startsWith('actor' + id + '/' + hand)) item.sprite.visible = !hidden
+    const items = this.byActor.get(id)
+    if (!items) return
+    const exact = 'actor' + id
+    const maskPrefix = exact + '/' + hand
+    for (const item of items)
+      if (item.plate.key === exact || item.plate.key.startsWith(maskPrefix)) item.sprite.visible = !hidden
   }
 
   travel(offsets: Map<number, Motion>, scene: BattlefieldScene, field: LightField, bounds?: ReadonlyMap<number, ActorBox>) {
@@ -156,23 +181,17 @@ export class Plates extends Container {
       if (parent) offsets.set(id, { ...parent, direction: 0 })
     }
     for (const [id, m] of offsets) {
+      const items = this.byActor.get(id)
+      if (!items) continue
       const look = scene.appearances.get(id)
       const mirror =
         m.progress < 1 && m.direction !== 0 && m.direction > 0 !== !!look?.east && !scene.placement.poses.get(id)?.long
-      for (const { sprite, plate: p } of this.sprites.values()) {
-        const actor = p.key === 'actor' + id || p.key.startsWith('actor' + id + '/')
-        if (
-          !actor &&
-          p.key !== 'reflection' + id &&
-          p.key !== 'line' + id &&
-          p.key !== 'sole' + id &&
-          p.key !== 'cast' + id
-        )
-          continue
+      for (const { sprite, plate: p } of items) {
+        const actor = p.key.charCodeAt(0) === 97 // 'a' for 'actor...'
         sprite.position.set(p.x + m.x, p.y + m.y + (actor ? m.depth : 0))
         if (actor) {
           const cut = Math.max(0, (p.cut ?? 0) + m.depth + m.lip)
-          if (p.key === 'actor' + id) this.movingCuts.set(id, cut)
+          if (p.key.indexOf('/') === -1) this.movingCuts.set(id, cut)
           this.waterlines.crop(sprite, p, cut)
           sprite.zIndex = p.z + (2 * m.y) / scene.pitch
           sprite.scale.x = Math.abs(sprite.scale.x) * (mirror ? -1 : 1)
@@ -185,8 +204,7 @@ export class Plates extends Container {
     const elapsed = Math.min(48,Math.max(0,now-this.lastFade))
     this.lastFade=now
     let changing=false
-    for (const { sprite, plate: p, mask } of this.sprites.values()) {
-      if (!p.key.startsWith('prop') || p.z < 2) continue
+    for (const { sprite, plate: p, mask } of this.tallProps) {
       const base = p.alpha ?? 1
       const margin = this.fading.has(sprite) ? .29 : .21
       let target = base
@@ -290,6 +308,21 @@ export class Plates extends Container {
         this.waterlines.release(item.sprite)
         item.sprite.destroy()
       }
+    this.byActor.clear()
+    this.tallProps.length = 0
+    for (const item of this.sprites.values()) {
+      const id = actorKeyId(item.plate.key)
+      if (id !== undefined) {
+        let list = this.byActor.get(id)
+        if (!list) {
+          list = []
+          this.byActor.set(id, list)
+        }
+        list.push(item)
+      } else if (item.plate.key.startsWith('prop') && item.plate.z >= 2) {
+        this.tallProps.push(item)
+      }
+    }
     await Promise.all(loading)
     this.edges = undefined
   }
