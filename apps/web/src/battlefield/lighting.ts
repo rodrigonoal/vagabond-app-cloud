@@ -70,8 +70,13 @@ function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:Battlefield
   for (const [index,plate] of plates.entries()) {
     if (plate.receiver===undefined) continue
     const actor=actors.get(plate.receiver)
-    if (!actor?.scenery) continue
-    const {sample,uniform}=surfaceSamples(field,actor)
+    if (!actor) continue
+    const height=plate.h
+    const {sample,uniform}=surfaceSamples(field,actor,height ? {
+      x:plate.x-(plate.ax??0)*plate.w,
+      y:(plate.y-(plate.ay??1)*height)/scene.pitch,
+      width:plate.w, height, mirrored:plate.flip,
+    } : undefined)
     if (uniform) {
       const [red,green,blue]=sample(.5,.5)
       plate.tint=channel(red)*65536+channel(green)*256+channel(blue)
@@ -85,7 +90,7 @@ function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:Battlefield
     const {art,source}=plate
     const wheel = actor.scenery === 'cart' ? [52,65,78].flatMap(column =>
       sample(column/94,59/81,true).map(value => Math.round(value/4)*4)) : []
-    const shaded = {...plate,art:art+'/receiver/'+String.fromCharCode(...mesh,...wheel)}
+    const shaded = {...plate,tint:0xffffff,art:art+'/receiver/'+String.fromCharCode(...mesh,...wheel)}
     plates[index]=shaded
     shaded.source=async()=>{
       const original=await receiverPixels(art,source)
@@ -133,9 +138,16 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
   )
   const film: Film = { field, ground, lighting, surface, columns, rows, actors, cold, offsets: light.offsets,
     lights: light.lights, windows, decorations: [...blooms, ...minerals] }
+  const tabletop = new Set<number>()
+  if (lighting.level!=='off') for (const plate of plates) if (plate.glow) {
+    film.decorations.push(plate.glow)
+    tabletop.add(plate.glow.id)
+  }
   const receivers = surfaceField(film)
   if (pitch!==1 && lighting.level!=='off') shadeReceivers(receivers,scene,plates)
-  const lamps = lighting.dim?.length || (lighting.ambient ?? 'lit') !== 'lit' ? shadowLamps(receivers) : []
+  const lamps = lighting.dim?.length || (lighting.ambient ?? 'lit') !== 'lit'
+    ? shadowLamps(receivers).filter(lamp=>!tabletop.has(lamp.id)) : []
+  const casts = import.meta.env.DEV ? new Map<number,{from?:number;angle:number;length:number}>() : undefined
   const sun =
     (lighting.ambient ?? 'lit') === 'lit' &&
     !lighting.dim?.length &&
@@ -147,6 +159,7 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
       const theta = (source.angle * Math.PI) / 180
       const tilt = Math.atan2(Math.sin(theta) * pitch, Math.cos(theta))
       const stretch = Math.hypot(Math.cos(theta), Math.sin(theta) * pitch)
+      casts?.set(a.id,{from:source.id,angle:tilt,length:length*stretch})
       plates.push({
         key: 'cast' + a.id,
         art: 'cast' + lighting.profile,
@@ -173,7 +186,8 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
         smooth: true,
       })
     }
-  return { film, smooth: smooth || minerals.length > 0, extended: !!scene.surroundings }
+  const localLight = field.emitters.length > 0 || film.decorations.length > 0
+  return { film, receivers, casts, smooth: smooth || (lighting.level !== 'off' && !scene.hex && localLight), extended: !!scene.surroundings }
 }
 
 export function renderLight(film: Film, smooth: boolean, extended = false, raster?: Uint8ClampedArray<ArrayBuffer>) {
@@ -203,6 +217,8 @@ export function renderLight(film: Film, smooth: boolean, extended = false, raste
     const local = paint(w, h)
     const image = raster ? new ImageData(raster,w,h) : local.createImageData(w, h)
     if (!raster) paintLightFilm(film, image.data, mx, my)
+    if (import.meta.env.DEV) Object.assign(ctx.canvas,{lightPass:(x:number,y:number)=>
+      image.data[4*(Math.floor((y+my)*density)*w+Math.floor((x+mx)*density))+3]})
     local.putImageData(image, 0, 0)
     ctx.drawImage(local.canvas, 0, 0)
   } else {

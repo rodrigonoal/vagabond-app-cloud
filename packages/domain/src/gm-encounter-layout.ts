@@ -25,6 +25,9 @@ export type GmLayoutControls = {
   ambient?: import('./gm-relief').GmConditionLight
   variant?: LandscapeVariant
   furnishing?: 'sparse'|'normal'|'dense'
+  activity?: 'empty'|'opening'|'peak'|'closing'
+  atmosphere?: 'still'|'calm'|'lively'
+  occasion?: 'ordinary'|'performance'|'interrupted'
   columns?:number
   rows?:number
   shape?: typeof gmMapShapes[number]
@@ -199,7 +202,7 @@ export function buildGmGeometry(dimensions: Dimensions, shape: Shape, control: G
   const recipe = recipeFor(control.environment,control.variant)
   if (recipe) return composeEnvironment(recipe,columns,rows,seed,obstacleSeed,passage,control.furnishing)
   if (control.environment === 'tavern')
-    return furnishTavern(columns, rows, seed, obstacleSeed, control.arrival, passage,control.furnishing)
+    return furnishTavern(columns, rows, seed, obstacleSeed, control.arrival, passage,control.furnishing,control.occasion)
   const preset = gmEnvironmentPresets[control.environment]
   const random = gmSeededRandom(seed)
   const obstacles = gmSeededRandom(obstacleSeed)

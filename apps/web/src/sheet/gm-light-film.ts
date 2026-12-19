@@ -159,6 +159,8 @@ function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: num
     ay = dy === 0 ? Infinity : Math.abs(1 / dy)
   let tx = dx === 0 ? Infinity : (dx < 0 ? sx - u : u + 1 - sx) * ax
   let ty = dy === 0 ? Infinity : (dy < 0 ? sy - v : v + 1 - sy) * ay
+  const h = (blocks.length / w) | 0
+  let len = -1
   let open = 1
   while (tx < 1 || ty < 1) {
     if (tx < ty) {
@@ -169,13 +171,14 @@ function ray(w: number, blocks: Float32Array, level: number, sx: number, sy: num
       ty += ay
     }
     // Once a ray has left the board it cannot meet any more occluders.
-    if (u < 0 || u >= w || v < 0 || v * w >= blocks.length) break
+    if (u < 0 || u >= w || v < 0 || v >= h) break
     const terrain = blocks[v * w + u]
     if (terrain === Infinity) return 0
     // A ridge can shade a lower surface, but the receiving slope cannot
     // block itself. Fade as the ray clears the crest.
     if (terrain > level && (tx < 1 || ty < 1)) {
-      const beyond = (1 - Math.min(tx, ty)) * Math.hypot(dx, dy)
+      if (len < 0) len = Math.hypot(dx, dy)
+      const beyond = (1 - Math.min(tx, ty)) * len
       open = Math.min(open, 1 - smooth(0, 0.65, beyond) * smooth(0, 1.3, terrain - level))
     }
     if (!open) return 0

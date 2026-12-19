@@ -1,5 +1,5 @@
 import { gmGridSize } from '@vagabond/domain/gm-grid'
-import { Tactical, hexCell } from './tactical'
+import { Tactical, hexCell, type Aim } from './tactical'
 import { Wakes } from './immersion'
 import { Effects } from './effects'
 import { AtmosphereLayer } from './atmosphere'
@@ -54,6 +54,11 @@ export class World {
   private pieces = new Plates()
   private revision = 0
   private tactical = new Tactical()
+  private aim?: Aim
+  private aimAt = (event:Event) => {
+    this.aim = (event as CustomEvent<Aim | null>).detail ?? undefined
+    this.invalidate()
+  }
   private hover = ''
   private focus = () => {
     const hover = Array.from(
@@ -113,7 +118,7 @@ export class World {
     this.effects = new Effects(this.board, this.pieces, this.actors, this.invalidate)
     this.root.addChild(this.ground, this.pieces)
     this.grid.zIndex = -3
-    this.pieces.addChild(this.grid, this.tactical.ghost, this.tactical.floor, this.tactical.over)
+    this.pieces.addChild(this.grid, this.tactical.ghost, this.tactical.floor, this.tactical.over, this.tactical.preview)
     this.pieces.addChild(this.field.mesh)
     this.atmosphere.zIndex = 980
     this.pieces.addChild(this.atmosphere)
@@ -132,6 +137,7 @@ export class World {
       height: 1,
     })
     this.board.addEventListener('battlefield-flank', this.focus)
+    this.board.addEventListener('battlefield-aim', this.aimAt)
     this.focus()
     this.board.addEventListener('battlefield-impact', this.effects.handle)
     window.addEventListener('battlefield-atmosphere',this.adjust)
@@ -162,6 +168,7 @@ export class World {
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
       this.effects.reset()
+      this.aim = undefined
       this.field.reset(this.textures)
       this.wakes.clear()
       this.atmosphere.reset()
@@ -239,6 +246,7 @@ export class World {
         if (!boxes || this.stopped || rev !== this.revision) return
         await this.pieces.reconcile(plates, this.textures, this.field)
         if (this.stopped || rev !== this.revision) return
+        this.field.bindFigures(scene,this.pieces,illumination?.receivers)
         this.effects.sync(scene)
         this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
         actorBounds.set(this.board, boxes)
@@ -261,6 +269,26 @@ export class World {
         this.textures.sweep()
         this.canvas.dataset.battlefield = 'ready'
         this.canvas.dataset.ambient = scene.lighting?.ambient ?? 'lit'
+        if (import.meta.env.DEV) {
+          const {ground, optical, organic, emission, offsets, field}=scene.light
+          Object.assign(this.canvas,{battlefieldOptics:{
+            rearPanels:plates.filter(plate=>plate.key.startsWith('wall/') && plate.key.includes('bay') &&
+              (plate.h??0)>1 && (plate.alpha??1)>0).length,
+            receiverImages:()=>Promise.all(plates.flatMap(plate=>{
+              if (plate.receiver===undefined || !plate.art.includes('/receiver/')) return []
+              const texture=this.textures.retain(plate.art)
+              if (!texture) return []
+              return [texture.then(({source})=>({id:plate.receiver,art:plate.art.split('/receiver/')[0],
+                image:source.resource,flip:!!plate.flip,x:plate.x,y:plate.y,width:plate.w,height:plate.h}))]
+            })),
+            sources:optical.emitters.flatMap(({source,carrier,feet,cells},index)=>organic.has(source) ? [] :
+              [{carrier,feet,cells,point:offsets.get(index),color:source.color}]),
+            relief:ground.relief ?? [], conditions:field.cells.map(cell=>cell.condition),
+            casts:illumination?.casts, pass:this.field.endpoint && Reflect.get(this.field.endpoint,'lightPass'), smooth:illumination?.smooth,
+            emission:[...emission].filter(([,state])=>state.panes.some(mode=>mode==='warm'||mode==='magic')).map(([id])=>id),
+            masks:plates.filter(plate=>plate.art.startsWith('mask/')).map(({key,art})=>({key,art})),
+          }})
+        }
         this.canvas.dataset.films = String(this.field.builds)
         this.canvas.dataset.sources = String(scene.light.lights.length)
         this.canvas.dataset.doors = [...scene.placement.masonry.pieces]
@@ -357,7 +385,9 @@ export class World {
       if (this.atmosphere.sample(this.scene, performance.now(), this.board, this.pieces, offsets)) this.invalidate()
       const effects = this.effects.update()
       this.actors.end(this.pieces)
+      if (this.field.drawFigures(this.scene,this.pieces)) this.invalidate()
       this.tactical.update(this.scene.guides, this.scene.light.ground, cell, this.effects.paused, this.hover, this.scene.hex)
+      this.tactical.aim(this.aim,this.scene.light.ground,cell)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
         const battlefieldReceivers = new Map<number, number>()
         for (const { id, shader } of this.field.receivers.values()) battlefieldReceivers.set(id, shader.resources.mixControl.uniforms.uWeight)
@@ -384,6 +414,7 @@ export class World {
     this.stopped = true
     cancelAnimationFrame(this.frame)
     this.board.removeEventListener('battlefield-flank', this.focus)
+    this.board.removeEventListener('battlefield-aim', this.aimAt)
     this.board.removeEventListener('battlefield-drag', this.drag)
     this.board.removeEventListener('battlefield-travel', this.travel)
     this.viewport.removeEventListener('scroll', this.cameraChanged)
@@ -399,10 +430,10 @@ export class World {
     this.wakes.destroy()
     this.actors.begin()
     this.actors.end(this.pieces)
+    this.field.destroy()
     this.actors.destroy()
     this.pieces.waterlines.destroy()
     this.effects.destroy()
-    this.field.destroy()
     this.root.destroy({ children: true })
     this.textures.destroy()
     this.renderer.destroy()

@@ -280,16 +280,21 @@ for (const crossing of [false,true]) test(crossing ? 'Pixi snowy cart wheel cros
   await expect(viewer.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
   for (const phase of crossing ? [.25,.5,.75] : [.25,.75]) {
     await Promise.all(routes.map(route => route.evaluate(([clock], fraction) => { clock.currentTime = fraction * Number(clock.effect!.getComputedTiming().duration) }, phase)))
-    for (const view of [page,viewer]) await expect.poll(()=>weight(view)).toBeCloseTo(phase, 2)
+    await Promise.all([page,viewer].map(view=>expect.poll(()=>weight(view)).toBeCloseTo(phase, 2)))
     if (phase===.25) await viewer.evaluate(()=>Reflect.get(window,'lightProbe').release())
     if (crossing) {
-      for (const view of [page, viewer]) {
-        const caption = (await view.locator(token).locator(view === page ? '.gm-marker-caption' : '.gm-public-marker-label').boundingBox())!
-        const wheel = (await view.locator('.gm-grid [data-prop="cart"]').boundingBox())!
-        expect(caption.y + caption.height).toBeLessThan(wheel.y)
-      }
-      await viewer.screenshot({path:info.outputPath(`wheel-player-${phase}.png`)})
-      await page.screenshot({path:info.outputPath(`wheel-gm-${phase}.png`)})
+      await Promise.all([page, viewer].map(async view => {
+        const label = view === page ? '.gm-marker-caption' : '.gm-public-marker-label'
+        const clearance = await view.evaluate(selector => {
+          const caption = document.querySelector(selector)!.getBoundingClientRect()
+          const wheel = document.querySelector('.gm-grid [data-prop="cart"]')!.getBoundingClientRect()
+          return { captionHeight: caption.height, wheelHeight: wheel.height, gap: wheel.top - caption.bottom }
+        }, `${token} ${label}`)
+        expect(clearance.captionHeight).toBeGreaterThan(0)
+        expect(clearance.wheelHeight).toBeGreaterThan(0)
+        expect(clearance.gap).toBeGreaterThan(0)
+        await view.screenshot({path:info.outputPath(`wheel-${view===page?'gm':'player'}-${phase}.png`)})
+      }))
     } else await viewer.screenshot({path:info.outputPath(phase === .25 ? 'cart-approach.png' : 'cart-step.png')})
   }
   await diorama.focus()
@@ -471,10 +476,21 @@ test('Pixi swaps druid forms in both windows and restores the original portrait'
     await page.getByRole('button', { name: 'Mudar de forma', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Mudar de forma' })
     await selectChoice(dialog.getByLabel('Forma da fera'), form)
-    await Promise.all([
-      ...views.map(view => view.locator('canvas[data-battlefield=ready][data-effects]').waitFor({ timeout: 6000 })),
-      dialog.getByRole('button', { name: form === 'original' ? 'Voltar à forma original' : 'Assumir forma' }).click(),
-    ])
+    const effects = await Promise.all(views.map(view => view.locator('canvas[data-battlefield=ready]').evaluateHandle(canvas => {
+      let played = false
+      const observer = new MutationObserver(records => {
+        if (canvas.hasAttribute('data-effects') || records.some(record => record.oldValue === 'true')) {
+          played = true
+          observer.disconnect()
+        }
+      })
+      observer.observe(canvas, { attributes: true, attributeFilter: ['data-effects'], attributeOldValue: true })
+      return () => played
+    })))
+    await dialog.getByRole('button', { name: form === 'original' ? 'Voltar à forma original' : 'Assumir forma' }).click()
+    await expect.poll(() => Promise.all(effects.map(effect => effect.evaluate(played => played()))),
+      { timeout: 6000, message: `${form} transition on GM and player` }).toEqual([true, true])
+    await Promise.all(effects.map(effect => effect.dispose()))
     for (const view of views) {
       await expect(view.locator('canvas[data-battlefield=ready]')).not.toHaveAttribute('data-effects')
       await expect(view.locator('.gm-grid .form-smoke, .gm-grid canvas.pixel-sprite')).toHaveCount(0)

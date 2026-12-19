@@ -12,6 +12,7 @@ import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/
 import { newEncounter } from '@vagabond/domain/gm-table'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import { generateGmTacticalDraft } from '@vagabond/domain/gm-tactical-draft'
+import { restage, stageResidents } from '@vagabond/domain/gm-staging'
 import type { GmTacticalDraftRequest } from '@vagabond/domain/gm-tactical-draft'
 import { handleRequest } from '@vagabond/server/router'
 
@@ -23,6 +24,71 @@ const wall: GmToken = { id: 1, name: 'Privado', x: 2, y: 1, width: 1, height: 3,
   symbol: 'wall', color: 'ink', kind: 'object', publication: { visible: true } }
 
 describe('preparação tática', () => {
+  it('mantém a apresentação e o comércio sobre o tablado', () => {
+    for (const entry of [
+      {seed:1066,size:'large',layout:{environment:'tavern',ambient:'dark',activity:'opening',atmosphere:'lively',occasion:'performance'}},
+      {seed:81,size:'medium',layout:{environment:'village',ambient:'lit',activity:'peak',atmosphere:'calm',occasion:'ordinary'}},
+    ] as const) {
+      const draft=generateGmTacticalDraft({...entry,heroes:gmRepresentativeHeroes(),mode:'full',distance:'standard',
+        manual:['bandit','archer','thug'].map(profileId=>({profileId,copies:1,variant:0}))},gmAreaCoverage)
+      expect(draft.status).toBe('ready')
+      const board=draft.board!
+      const anchors=entry.layout.environment==='village'?['stall','toolBench']:['harp']
+      expect(board.tokens.some(token=>token.scenery && anchors.includes(token.scenery) && gmFootprintCells(token).every(point=>
+        board.relief?.some(cell=>cell.x===point.x && cell.y===point.y && cell.trim==='rise')))).toBe(true)
+    }
+  })
+
+  it('desloca mesa e cadeiras juntas sem atravessar limites nem levar clientes', () => {
+    const layout={environment:'tavern'} as const
+    const tokens:GmToken[]=['chair','table','chair'].map((scenery,index)=>({
+      ...wall,name:'',id:index+1,scenery:scenery as GmToken['scenery'],x:[2,3,5][index],y:4,width:index===1?2:1,height:1,
+    }))
+    const patron:GmToken={id:4,kind:'npc',name:'Ana',symbol:'person',color:'green',x:3,y:5}
+    const board={...newEncounter(1),columns:10,rows:9,tokens:[...tokens,patron]}
+    const next=restage(board,layout,32,1,'dining',new Set())
+    expect(next).not.toBe(board)
+    expect(next.tokens.at(-1)).toBe(patron)
+    const [first,table,last]=next.tokens
+    expect([first.x+1,last.x-2,first.y,last.y]).toEqual([table.x,table.x,table.y,table.y])
+    expect(restage(board,layout,32,1,'dining',new Set([1]))).toBe(board)
+    expect(restage(board,layout,32,1,'dining',new Set(),{start:tokens[2],end:tokens[0]})).toBe(board)
+  })
+
+  it('não ocupa a única curva entre duas passagens', () => {
+    const board={...newEncounter(1),columns:5,rows:5,tokens:[
+      {...wall,x:0,y:1,width:2,height:4}, {...wall,id:2,x:3,y:0,width:2,height:5},
+    ]}
+    const corner={x:2,y:0}
+    const staged=stageResidents(board,{environment:'tavern',activity:'closing'},32,0,{start:corner,end:corner})
+    expect(staged.tokens).toEqual(board.tokens)
+  })
+
+  it('preserva funções, moradores fixados e limites ao regenerar a apresentação', () => {
+    const layout = {environment:'tavern', activity:'peak', occasion:'performance', atmosphere:'calm'} as const
+    const draft = generateGmTacticalDraft({...request,seed:32,layout},gmAreaCoverage)
+    const board = draft.board!
+    const original = structuredClone(board)
+    const roles = (scene:typeof board) => scene.enemies.flatMap(enemy=>enemy.civilian ? [enemy.civilian.job] : []).sort()
+    const residents = board.tokens.filter(token=>token.kind==='npc')
+    expect(residents).toHaveLength(6)
+    for (const pinned of residents) {
+      const next=restage(board,layout,32,1,'residents',new Set([pinned.id]))
+      expect(next).not.toBe(board)
+      expect(roles(next)).toEqual(roles(board))
+      expect(next.tokens).toContain(pinned)
+      expect(next.enemies.find(enemy=>enemy.id===pinned.enemyId)).toBe(board.enemies.find(enemy=>enemy.id===pinned.enemyId))
+    }
+    const point=residents[2]
+    const local=restage(board,layout,32,2,'residents',new Set(),{start:point,end:point})
+    expect(local).not.toBe(board)
+    for (const token of board.tokens) if (token!==point) expect(local.tokens).toContain(token)
+    expect(local.tokens.at(-1)).toMatchObject({x:point.x,y:point.y})
+    expect(restage(board,layout,32,3,'atmosphere',new Set()).tokens).toBe(board.tokens)
+    expect(restage(board,layout,32,4,'residents',new Set(residents.map(token=>token.id)))).toBe(board)
+    expect(board).toEqual(original)
+  })
+
   it('reproduz a planta e usa o orçamento sem modificar os PVs impressos', () => {
     const draft = generateGmTacticalDraft(request, gmAreaCoverage)
     expect(draft).toEqual(generateGmTacticalDraft(request, gmAreaCoverage))

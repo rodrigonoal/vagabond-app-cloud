@@ -10,6 +10,7 @@ import type { Textures } from './textures'
 export type Plate = {
   key: string
   receiver?: number
+  glow?: import('../sheet/gm-light-film').DecorativeLight
   silhouette?: string
   art: string
   x: number
@@ -101,7 +102,9 @@ export class Plates extends Container {
   }
 
   private movingCuts = new Map<number, number>()
+  private field?: LightField
   retireTexture(texture: Texture) {
+    this.field?.releasePose(texture)
     const group = this.renderGroup ?? this.parentRenderGroup
     if (group) group.structureDidChange = true
     texture.destroy(true)
@@ -239,6 +242,7 @@ export class Plates extends Container {
   }
 
   async reconcile(plates: Plate[], textures: Textures, field: LightField) {
+    this.field = field
     const keep = new Set<string>()
     const loading: Promise<void>[] = []
     for (const p of plates) {

@@ -1,6 +1,7 @@
 import {equipForDarkness} from './gm-npc-lights'
 import {generateTerrain} from './gm-terrain-plan'
 import { gmLayerSeed as bits } from './gm-generation-random'
+import { furnishingScore, interruption, sceneAtmosphere, stageResidents } from './gm-staging'
 import { generateDiscoveries, normalDiscoveries } from './gm-discoveries'
 import type { DiscoverySettings } from './gm-discoveries'
 import { syncDiscoveryHosts } from './gm-discovery-state'
@@ -50,7 +51,9 @@ type Diagnostics = {
 type PerformancePhase = 'composition' | 'geometry' | 'positioning' | 'movement'
 type Audit = {
   timing?: (phase: PerformancePhase, elapsed: number) => void
-  candidate?: (entry: { environment: Environment; validPlacement: boolean; score: number | null }) => void
+  candidate?: (entry: { environment: Environment; validPlacement: boolean; score: number | null; furnishing?: ReturnType<typeof furnishingScore> }) => void
+  rejected?: (index:number,reason:'capacity'|'dry-route'|'disconnected'|'terrain'|'landmark'|'placement'|'duplicate')=>void
+  attempt?: () => void
 }
 type Placement = { board: GmEncounter; scatter: number; blocked: number }
 
@@ -91,7 +94,8 @@ function transformScenery(spec: BoardSettings, tokens: GmToken[]) {
 
 function totalThreat(enemies: GmEncounter['enemies']) {
   let total = 0
-  for (const { profileId, variant } of enemies) {
+  for (const { profileId, variant, kind } of enemies) {
+    if (kind === 'npc') continue
     const threat = gmCreatureThreatUnits(profileId, variant)
     if (threat === undefined) return null
     total += threat
@@ -103,6 +107,7 @@ function sourceDraft(source: GmEncounter) {
   // A preparation is a new encounter. Session counters, combat state and imported assets stay with their existing owners.
   return { ...newEncounter(1), columns: source.columns, rows: source.rows, grid: source.grid,
     gridStyle: source.gridStyle, surface: source.surface, lighting:source.lighting, relief:source.relief, tokens: source.tokens, heroIds: source.heroIds, enemies: source.enemies, overlays: source.overlays,
+    ...(source.atmosphere && {atmosphere:source.atmosphere}), ...(source.weather && {weather:source.weather}),
     ...(source.discoveries && { discoveries: source.discoveries }) }
 }
 
@@ -285,10 +290,10 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   const remap = request.useExisting && !regenerate
   let base = source ?? newEncounter(1)
   if (compositionChanges) {
-    const kept = base.tokens.filter((token) => !token.enemyId || locked.has(token.id))
+    const kept = base.tokens.filter((token) => !token.enemyId || token.kind === 'npc' || locked.has(token.id))
     base = { ...base, tokens: kept, enemies: base.enemies.filter((enemy) => kept.some((token) => token.enemyId === enemy.id)) }
   }
-  if (regenerate === 'positions') base = { ...base, tokens: base.tokens.filter((token) => token.kind === 'object' || locked.has(token.id)) }
+  if (regenerate === 'positions') base = { ...base, tokens: base.tokens.filter((token) => token.kind === 'object' || token.kind === 'npc' || locked.has(token.id)) }
   const habitat = gmEnvironmentPresets[request.layout.environment].habitat
   const tavern = request.layout.environment === 'tavern'
   const recipe = recipeFor(request.layout.environment,request.layout.variant)
@@ -300,17 +305,18 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   if (budget !== undefined && keptThreat === null) return { status: 'unknown-preserved-threat' } as const
   if (budget !== undefined && keptThreat !== null && keptThreat > budget) return { status: 'no-composition' } as const
   const constraints = compositionChanges ? request.composition : undefined
+  const combatants = base.enemies.filter(enemy=>enemy.kind!=='npc').length
   const remaining = budget !== undefined && keptThreat !== null ? budget - keptThreat : undefined
   const preservedRequired = base.enemies.some(({ profileId }) => profileId === constraints?.required)
   const composition = constraints && remaining !== undefined ? measure('composition', () => composeGmEnemies({
     ...constraints, budgetTl: remaining / 10,
-    min: Math.max(1, (constraints.min ?? 1) - base.enemies.length),
-    max: Math.min(gmCompositionLimit, (constraints.max ?? gmCompositionLimit) - base.enemies.length),
+    min: Math.max(1, (constraints.min ?? 1) - combatants),
+    max: Math.min(gmCompositionLimit, (constraints.max ?? gmCompositionLimit) - combatants),
     required: preservedRequired ? undefined : constraints.required,
   }, bits(request.seed, regenerate === 'composition' ? revision : 0, 4), wet, habitat)) : undefined
   if (composition && composition.status !== 'ready') return { status: composition.status } as const
   const orders = compositionChanges ? composition?.orders ?? request.manual ?? [] : []
-  if (compositionChanges && orders.length === 0 || orders.reduce((count, row) => count + row.copies, base.enemies.length) > gmCompositionLimit)
+  if (compositionChanges && orders.length === 0 || orders.reduce((count, row) => count + row.copies, combatants) > gmCompositionLimit)
     return { status: 'invalid-roster' } as const
   for (const row of orders) {
     const profile = gmEncounterCreatureById.get(row.profileId)
@@ -346,6 +352,7 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
   let incumbent = { score: -Infinity, growth: 0, separation: 0, alignGate: false }
   const totalCandidates = source && (remap || regenerate === 'composition' || regenerate === 'positions') ? 3 : 7
   for (let i = 0; i < totalCandidates; i++) {
+    audit?.attempt?.()
     const preserveDimensions = !!source
     const exploratory = i < 3
     const growth = exploratory ? [0, 0, 2][i] : Math.max(0, incumbent.growth + (i === 6 ? 3 : i === 4 ? 1 : 0))
@@ -377,7 +384,10 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       }
       return kept
     })
-    if (geometry.length > gmLimits.tokens - actors.length) continue
+    if (geometry.length > gmLimits.tokens - actors.length) {
+      audit?.rejected?.(i,'capacity')
+      continue
+    }
     const surface = recipe?.ground ?? (tavern||habitat==='interior'?'wood':
       habitat==='underground'||request.layout.environment==='partialFlood'?'stone':
       request.layout.environment==='flooded'?'sea':habitat==='aquatic'?'sand':'grass')
@@ -393,7 +403,10 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
       tiles.map(tile=>tile.terrain==='water'?{terrain:'wall'}:tile),request.layout.environment).connected
     const acceptsSurface = request.layout.terrainDensity === 'none' || environment.suitable || !!source
     if(recipe && !source && (!dryConnected || !environment.connected || !acceptsSurface ||
-      recipe.required.some(id=>!geometry.some(t=>t.scenery===id)))) continue
+      recipe.required.some(id=>!geometry.some(t=>t.scenery===id)))) {
+      audit?.rejected?.(i,!dryConnected?'dry-route':!environment.connected?'disconnected':!acceptsSurface?'terrain':'landmark')
+      continue
+    }
     const entry = tavern && geometry.find(token => token.mapRole === 'opening')
     const side = request.layout.arrival
     const orientation = recipe ? { ...spec,rotated:side==='north'||side==='south',reverse:side==='east'||side==='south' } : entry ? { ...spec, rotated: entry.y === 0 || entry.y === board.rows - 1,
@@ -409,13 +422,20 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     }) || actors.some(({ enemy, aquatic }) => aquatic && placement.board.tokens.some((token) =>
       token.enemyId === enemy?.id && gmFootprintCells(token).some(({ x, y }) => tiles[y * board.columns + x]?.terrain !== 'water')))
     const valid = !invalid && dryConnected && acceptsSurface && (environment.connected || !!source && regenerate !== 'obstacles')
-    const score = valid ? (board.relief?.length ? .08 : 0) + (environment.connected ? 4 : 0) + .8 * placement.scatter -
+    const furnishing = !source && (tavern || recipe) ? furnishingScore(board) : undefined
+    const score = valid ? (furnishing?.value ?? 0) + (board.relief?.length ? .08 : 0) + (environment.connected ? 4 : 0) + .8 * placement.scatter -
       .14 * growth - .75 * Number(environment.floors < bodies * 1.6) : null
-    audit?.candidate?.({ environment, validPlacement: !invalid, score })
-    if (score === null) continue
+    audit?.candidate?.({ environment, validPlacement: !invalid, score, furnishing })
+    if (score === null) {
+      audit?.rejected?.(i,invalid?'placement':!dryConnected?'dry-route':!acceptsSurface?'terrain':'disconnected')
+      continue
+    }
     if (score > incumbent.score) incumbent = { growth, score, separation: offset, alignGate }
     const key = JSON.stringify([board.columns, board.rows, placement.board.tokens])
-    if (observed.has(key)) continue
+    if (observed.has(key)) {
+      audit?.rejected?.(i,'duplicate')
+      continue
+    }
     observed.add(key)
     candidates.push({ board: placement.board, shape: spec.shape, environment, score })
   }
@@ -449,7 +469,10 @@ export function generateGmTacticalDraft(request: GmTacticalDraftRequest, area: G
     request.discoveries ?? normalDiscoveries, bits(request.seed,0,5), bits(request.seed,0,6), request.locale==='en')
   const staged = discoveries?.length ? syncDiscoveryHosts({ ...board, discoveries }) : board
   const complete = compositionChanges ? equipForDarkness(staged,bits(request.seed,0,9),locked) : staged
-  return { status: accepted ? 'ready' : 'review', board: complete, representative: representative && request.mode === 'full',
+  const dressed = !source && request.layout.occasion==='interrupted' ? interruption(complete,request.seed,recipe?.required) : complete
+  const populated = source ? complete : stageResidents(dressed,request.layout,request.seed)
+  const atmosphere = !source && sceneAtmosphere(request.layout,request.seed)
+  return { status: accepted ? 'ready' : 'review', board: atmosphere ? {...populated,atmosphere} : populated, representative: representative && request.mode === 'full',
     usedTl, budgetTl, metrics, diagnostics, archetype: composition?.pattern as string | undefined } as const
 }
 

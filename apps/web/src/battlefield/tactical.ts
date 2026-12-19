@@ -9,6 +9,7 @@ import type { Ground } from '../sheet/GmRelief'
 import type { FlankLayer } from '../sheet/GmFlanks'
 
 type Area = GmArea & Partial<Pick<GmOverlay, 'color' | 'opacity'>>
+export type Aim = { area: GmArea; liftAt: GmPoint }
 type Box = GmPoint & { width?: number; height?: number }
 type Footprint = Parameters<typeof gmFootprintCells>[0]
 
@@ -82,6 +83,18 @@ export function hexCell(graphics: Graphics, point: GmPoint, pitch: number) {
 // This layer consumes the same cells and previews as the inspector. It never
 // determines reach, eligibility, route validity or the outcome of an attack.
 export class Tactical {
+  preview = new Graphics()
+  private lastAim?: Aim
+  private aimCell = 0
+  private aimGround?: Ground
+  aim(next:Aim | undefined,ground:Ground,cell:number) {
+    if (this.lastAim === next && this.aimCell === cell && this.aimGround === ground) return
+    this.lastAim = next
+    this.aimCell = cell
+    this.aimGround = ground
+    this.preview.clear()
+    if (next) this.drawArea(this.preview,next.area,ground,cell,next.liftAt)
+  }
   ghost = new Sprite()
   floor = new Graphics()
   over = new Graphics()
@@ -97,6 +110,7 @@ export class Tactical {
     this.ghost.zIndex = 999
     this.floor.zIndex = 3
     this.over.zIndex = 1000
+    this.preview.zIndex = 1000
   }
 
   placement({ prop, placing }: Guides, ground: Ground, textures: Textures, invalidate: () => void) {
@@ -170,34 +184,9 @@ export class Tactical {
     }
     for (const area of plan.areas) {
       if ([area.tool, area.origin.x, area.origin.y].join(',') === paused) continue
-      const shape = projectedArea(area, ground)
-      if (!shape) continue
-      const color = area.color ? hues[area.color] : 0x56b5ce,
-        opacity = area.opacity ?? 1
-      if (shape.cells) for (const p of shape.cells) over.rect(p.x, p.y * pitch, 1, pitch)
-      else if (shape.points) over.poly(shape.points)
-      else if (shape.round) over.ellipse(shape.x, shape.y, shape.w / 2, shape.h / 2)
-      else over.rect(shape.x - shape.w / 2, shape.y - shape.h / 2, shape.w, shape.h)
-      over.fill({ color, alpha: opacity * 0.29 })
-      if (shape.round && area.tool === 'aura') {
-        const count = Math.min(192,Math.max(12,Math.round(Math.PI*shape.w*cell/14)))
-        const step = 2*Math.PI/count
-        for (let index=0;index<count;index++) {
-          for (let part=0;part<=3;part++) {
-            const angle = (index+part*.2)*step
-            const left = shape.x+Math.cos(angle)*shape.w/2
-            const top = shape.y+Math.sin(angle)*shape.h/2
-            if (part) over.lineTo(left,top)
-            else over.moveTo(left,top)
-          }
-        }
-      }
-      over.stroke({ color: area.color ? color : 0xfff3b4, alpha: opacity, width: unit * 1.35 })
-      if (area.tool === 'sphere' || area.tool === 'glyph')
-        over
-          .circle(area.origin.x + 0.5, (area.origin.y + 0.5 - shift(area.origin)) * pitch, 0.07)
-          .fill({ color, alpha: opacity })
+      this.drawArea(over,area,ground,cell)
       if (ground.relief?.length) {
+        const color = area.color ? hues[area.color] : 0x56b5ce, opacity = area.opacity ?? 1
         const inside = gmAreaCoverage(area)
         if (inside) for (const p of ground.relief) if (inside(p)) box(floor, p).fill({ color, alpha: opacity * 0.33 })
       }
@@ -288,5 +277,32 @@ export class Tactical {
           .stroke({ width: d * 0.58, color: change === 'self' ? 0xff9870 : change === 'break' ? 0xffdfae : 0xefaf4e })
       }
     }
+  }
+  private drawArea(over:Graphics,area:Area,ground:Ground,cell:number,liftAt=area.origin) {
+    const shape = projectedArea(area,ground,liftAt)
+    if (!shape) return
+    const color = area.color ? hues[area.color] : 0x56b5ce, opacity = area.opacity ?? 1
+    const unit = Math.max(.012,Math.min(.07,1.8/cell))
+    if (shape.cells) for (const point of shape.cells) over.rect(point.x,point.y*ground.pitch,1,ground.pitch)
+    else if (shape.points) over.poly(shape.points)
+    else if (shape.round) over.ellipse(shape.x,shape.y,shape.w/2,shape.h/2)
+    else over.rect(shape.x-shape.w/2,shape.y-shape.h/2,shape.w,shape.h)
+    over.fill({color,alpha:opacity*.29})
+    if (shape.round && area.tool === 'aura') {
+      const count = Math.min(192,Math.max(12,Math.round(Math.PI*shape.w*cell/14)))
+      const step = 2*Math.PI/count
+      for (let index=0;index<count;index++) {
+        for (let part=0;part<=3;part++) {
+          const angle = (index+part*.2)*step
+          const left = shape.x+Math.cos(angle)*shape.w/2
+          const top = shape.y+Math.sin(angle)*shape.h/2
+          if (part) over.lineTo(left,top)
+          else over.moveTo(left,top)
+        }
+      }
+    }
+    over.stroke({color:area.color ? color : 0xfff3b4,alpha:opacity,width:unit*1.35})
+    if (area.tool === 'sphere' || area.tool === 'glyph')
+      over.circle(area.origin.x+.5,(area.origin.y+.5-ground.shift(liftAt))*ground.pitch,.07).fill({color,alpha:opacity})
   }
 }

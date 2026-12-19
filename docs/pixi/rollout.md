@@ -175,3 +175,151 @@ Native tests now check actual coordinates, threats, confirmed attack 1/10/damage
 ```sh
 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-presentation.spec.ts tests/e2e/gm-map-tools.spec.ts tests/e2e/gm-tactical-assistance.spec.ts --workers=1 --output=/tmp/vag-native-controls-final
 ```
+
+## After fb8486e6: private aim and measured interaction
+
+Native preview now uses the same projection as confirmed areas but a separate local graphic. Reversing a cone restores the exact first pixels; leaving restores idle pixels. Neither publishes a preview. On the third drag the GM and viewer both stayed at (6,11): no pointer capture, `data-aiming=true`. A closed Atmosphere dialog was intercepting Escape through the modal guard. With visible overlays taking priority, Escape now releases aiming and the next drag commits. The original five-second acknowledgement deadline is unchanged.
+
+Shipping world-Bz1K1Gco, seed 32, Chromium WebGL2 on Apple M3 Pro Metal, 1920x1080 DPR 1, GM Auto/player Low. Three 60 s runs after 10 s warmup. No imposed slowdown, thermal state not measured. `/tmp/vag-accept-{play,storm,phone,quiet}.json`. INTERACT replaces sustained keyboard movement and GM hover with two real torch drags, zoom, pan and private cone aim; player hover continues. Not a speedup comparison against keyboard runs. Input measures trusted event timestamp to next submission, not displayed pixels. Traffic is synthetic except for the manual confirmation and real movements. Median/worst across runs:
+
+| Case | GM/player fps | GM/player p99 frame ms | GM/player p95 input ms | p95 move release to public DOM ms |
+| --- | --- | --- | --- | --- |
+| Play | 60/59.6; 59.9/59.4 | 16.8/16.8; 16.8/33.3 | 18.8/26.4; 19.1/27.3 | 62.30; 67.34 |
+| Storm | 59/59; 59/59 | 33.3/33.3; 33.3/33.3 | 24.7/25.4; 24.8/26.2 | 84.75; 86.85 |
+
+Frame p95 at most 16.8 ms both windows. Play: 189 acknowledgements, no unmatched pointers; worst drag/aim/pan p95 15.1/18.1/15.7 ms. Wheel p95 50.4 ms misses 33 ms. One 83.2 ms GM gap with 0.4 ms submission, no uploads or film rebuild; cause unknown. Storm: 179 acknowledgements, one unmatched pointer, 12 GM long tasks, 737 synthetic casts per window per run. Emulated phone 390x844 DPR 2 standalone Storm: 60 fps, p99 16.8 ms; pointer **handler** to submission p95 1.6/1.8 ms, not hardware or end-to-end latency. Static empty board, furnished tavern and post-rain: zero submissions in each full minute; rain 3598-3601. No general performance signoff from these alone.
+
+```sh
+INTERACT=1 POINTER=1 REPLAY=live RUNS=3 SECONDS_PER_RUN=60 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-accept-play.json node --import tsx scripts/battlefield/performance.ts
+INTERACT=1 POINTER=1 WORKER_MEMORY=1 REPLAY=live-storm RUNS=3 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-accept-storm.json node --import tsx scripts/battlefield/performance.ts
+PHONE=1 REPLAY=storm RUNS=3 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-accept-phone.json node --import tsx scripts/battlefield/performance.ts
+REPLAY=quiet RUNS=3 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-accept-quiet.json node --import tsx scripts/battlefield/performance.ts
+```
+
+## Living World: development ledger
+
+Node 24, Chromium 159, original registered art. From the checkout root, start the web app on 4390 and serve the standard production build on 5240 for the walk and timing runs. Keep captures outside the build. The matrix writes the exact weakest requests, not just their seed numbers; run review in the same directory. The final holdouts are now consumed.
+
+```sh
+STUDY_DIR=/tmp/vag-final-matrix node --import tsx scripts/battlefield/living-world.ts --matrix --sheets
+STUDY_DIR=/tmp/vag-final-matrix node --import tsx scripts/battlefield/living-world.ts --capture --review --paired --receivers
+STUDY_DIR=/tmp/vag-final-blind node --import tsx scripts/battlefield/living-world.ts --capture --holdout --final --paired --receivers
+STUDY_DIR=/tmp/vag-world-motion node --import tsx scripts/battlefield/living-world.ts --capture --smoke --motion
+SEED=3889 node --import tsx scripts/battlefield/walk-study.ts
+```
+
+Each gallery has an `index.html`, paired PNGs and replayable saves. Local review artifacts: `sheet-*.png` and `comparison.mp4` under `/tmp/vag-final-matrix` (16 seconds of alternating seed 32 stills, not gameplay), `/tmp/vag-world-motion/plates-*.png` (eight native-size sheets), `/tmp/vag-world-surfaces` (five paired production fixtures). `--resume` is for an unchanged checkout only. The recordings predate the last placement and moisture changes. All four contained at least 60 visible seconds of native draws. Sampled frames are not a continuous real-time visual review.
+
+### Rules and coverage
+
+New furnished selections start with calm weather, ordinary activity occasion and optional residents off. Copying an existing map retains its settings. Atmosphere, population, stock and dining have separate streams. No mechanical changes follow from image dimensions, tabletop accents or their decorative spill. Preview changes are local until creation. Dining moves translate one supported group by a cardinal cell; avoid shared seats, protected objects, actors, relief, area edges and route cuts. People stay independent. Undo restores the board, pins and revision. The search catalog and furnishing score both read `arrangements` in `gm-scenery-roles.ts`: for example, `kettle` in `meal.companions` makes the registered kettle searchable under meals, scores it near a table and includes it in an adjacent table group. This does not grant a new support surface or change collision.
+
+Catalog v2: 216 registrations, 283 decoded PNGs including variants; zero missing, empty or dimension mismatches. 203 registered IDs occurred in generated boards. Not seen directly: archNorth, cabin, cutSouth, deck, fault, gunwale, iceEdge, ironGate, lode, overhang, rockLip, sideLeaf, starSeal. Some are compositor choices. Unclassified roles and unknown materials are not verified metadata. The bridge search `ponte river` plus crossing/span selected one decoded result at 1440 and 390 px, including touch. Offline generation returned a furnished preview from the scoped worker with networking disabled.
+
+846/846 deterministic requests ready, 5,922 candidate attempts, 22 candidate rejections. Four 108-request principal batches plus six requests for each of 69 other environments. Four sizes and multiple activity and atmosphere levels. Normalized 10-by-10 landmarks ignore horizontal mirrors; similar means same size with Jaccard overlap at least .85. This is not a route or room adjacency proof. Density counts scenery tokens per board cell. Time is local generation, not time to first visible preview.
+
+| Recipe | ms p50/p95/p99 | Distinct medium signatures / 27 | Similar pairs across sizes | Density |
+| --- | --- | --- | --- | --- |
+| Supper v3 | 51/95/106 | 27 | 0 | .071-.162 |
+| Village v4 | 117/137/144 | 26 | 10 | .065-.101 |
+| Performance v3 | 58/111/129 | 27 | 0 | .075-.161 |
+| Archive v3 | 95/115/222 | 27 | 2 | .050-.086 |
+
+Development: 48 pairs; holdouts: 20 pairs (2341, 2593, 2789, 3001, 3253 per family). Bound receiver audit: 2,350 textures, 399 mirrored, 1,797,377 transparent texels, zero alpha mismatches. This does not prove screen-space isolation against every empty-floor control, animated equipment pose or opposing emitter. Development `?figureStudy=A` is original tint, B is shared field, C adds the inner contour. Manual lamps, stairs, restricted lighting and shadows have separate browser checks.
+
+### Visual decisions
+
+Subjective sheet review, not generator scores. Vector: apparent function /20, composition /15, occupation /15, character integration /15, world light and depth /10. Subtotal /75 only. Do not extrapolate to /100. Motion /10, tactical interaction and public play /10 and pacing /5 remain ungraded by seed. No family has final 90/100 or category-floor acceptance. First three rows per family are the weakest generator scores, not necessarily the weakest pictures.
+
+#### Supper
+
+Keep independent seating groups and rear service lane. Next: vary the number of repeated settings on the rug.
+
+| Seed | Vector | /75 | Strength; issue; decision |
+| --- | --- | --- | --- |
+| 1030 | 15/10/8/12/8 | 53 | Clear service perimeter; vacant rug lacks a dining focus; bring one setting inward. |
+| 1107 | 17/9/12/12/8 | 58 | Long working counter; tables form rows; break one row. |
+| 1066 | 17/11/13/12/8 | 61 | Raised meal area; congested rug; clear the middle. |
+| 32 | 18/14/13/13/9 | 67 | Clear crossing beside L counter; lower tables close; keep crossing. |
+| 7 | 17/13/13/12/8 | 63 | Asymmetric rear nook; crowded left landing; spread the group. |
+| 19 | 17/12/13/12/8 | 62 | Distinct clusters; long table interrupts rug; rotate the cluster. |
+| 49 | 17/12/13/12/8 | 62 | Social center reads; dense right side; reserve a wider aisle. |
+| 81 | 18/11/13/13/8 | 63 | Host reads clearly; regular furniture lines; stagger settings. |
+| 106 | 16/12/12/13/8 | 61 | Large figure readable; counter narrows circulation; protect its approach. |
+| 2341 | 18/14/13/13/9 | 67 | Open rug and angled counter; lower crowd tight; keep central gap. |
+| 2593 | 17/12/12/12/8 | 61 | Clear route; crowded left seats; drop a seat. |
+| 2789 | 17/13/11/13/8 | 62 | Legible entry; remote lower seats; connect them to service. |
+
+#### Village
+
+Stalls missing in 11, 49, 347 and 919 led to reserving the market before cottages. Detached platform in 81 led to elevating the whole stall or workshop. All 108 matrix cases had a supported work site. Similar pairs rose from eight to ten. Inspect clipped north roofs against uncropped camera bounds before moving the art.
+
+| Seed | Vector | /75 | Strength; issue; decision |
+| --- | --- | --- | --- |
+| 1064 | 16/10/10/12/8 | 56 | Raised workshop; thin riverbank activity; move a work site toward water. |
+| 1082 | 17/9/12/12/8 | 58 | Cart and well readable; repeated houses; vary setbacks. |
+| 1094 | 16/10/8/12/8 | 54 | Spacious crossing; vacant center; add a market edge. |
+| 32 | 18/13/13/13/8 | 65 | Opposing work sites; bridge near boundary; keep the approach open. |
+| 7 | 17/11/12/13/8 | 61 | Market meets road; even halves; offset the road. |
+| 19 | 17/12/12/12/8 | 61 | Jobs separated; crowded north garden; verify roof clearance. |
+| 49 | 18/12/12/12/8 | 62 | Right stall supported; south bank sparse; retain stall reservation. |
+| 81 | 18/12/12/13/8 | 63 | Market anchors platform; garden repetitive; keep access lane. |
+| 106 | 17/12/12/12/8 | 61 | Bridge readable; large actor dominates road; keep sightline to well. |
+| 2341 | 17/12/11/13/8 | 61 | Craft, market and crossing clear; broad road; narrow one end. |
+| 2593 | 16/11/12/11/8 | 58 | Woodpile grounds craft; lamp overlaps stall; offset upright accents. |
+| 2789 | 17/10/12/13/8 | 60 | Well separates work sites; fence row repeats; vary plot depth. |
+
+#### Performance
+
+Private room 1066 lacked an instrument. Place the harp before additional seating and favor its level when selecting a rise. All 108 matrix cases had a raised instrument. Next: compare stage and hearth emphasis without adding a false light.
+
+| Seed | Vector | /75 | Strength; issue; decision |
+| --- | --- | --- | --- |
+| 1107 | 15/10/8/11/7 | 51 | Quiet stage; little audience focus; group the front seats. |
+| 1082 | 17/12/12/11/7 | 59 | Right auditorium clear; counter dominates; separate light pools. |
+| 1030 | 16/11/9/12/7 | 55 | Generous aisle; distant audience; shorten gap. |
+| 32 | 18/13/13/12/8 | 64 | Separate guard and left group; bright hearth; preserve aisle. |
+| 7 | 17/13/13/12/8 | 63 | Listeners face stage; left crowd tight; separate silhouettes. |
+| 19 | 17/12/13/11/8 | 61 | Warm rear cluster; stairs obscured; reserve sightline. |
+| 49 | 18/14/14/13/9 | 68 | Stage shares amber pool; group crowded; keep lighting relationship. |
+| 81 | 17/13/12/12/8 | 62 | Performer separated; dim foreground; compare entrance fill. |
+| 106 | 16/11/12/11/7 | 57 | Large figure clear; performer recedes; protect stage contrast. |
+| 2341 | 17/12/13/11/8 | 61 | Enclosed stage; stacked listeners; spread front row. |
+| 2593 | 17/13/11/12/8 | 61 | Two social groups; empty front; retain service separation. |
+| 2789 | 17/12/12/12/7 | 60 | Open route; rear wall brighter than stage; compare spill. |
+
+#### Archive
+
+Keep side chambers, three desk patterns and main aisle. Next: the open trunk alone often fails to communicate the interruption. Do not use a hidden discovery as the visible clue.
+
+| Seed | Vector | /75 | Strength; issue; decision |
+| --- | --- | --- | --- |
+| 1064 | 17/9/9/12/8 | 55 | Right workroom distinct; long columns; break a desk row. |
+| 1082 | 17/10/10/12/8 | 57 | Warm refuge; strict symmetry; displace one station. |
+| 1107 | 16/11/9/12/8 | 56 | Left wing clear; vacant middle; bring work closer to aisle. |
+| 32 | 18/12/11/13/9 | 63 | Warm and cool rooms distinct; desks repeat; keep side lighting. |
+| 7 | 17/12/10/12/8 | 59 | Staggered desks; isolated benches; pair seating with work. |
+| 19 | 17/12/10/12/8 | 59 | Raised lecture area; sparse front; keep alternating rows. |
+| 49 | 18/10/11/13/8 | 60 | Two usable chambers; six symmetric stations; vary group sizes. |
+| 81 | 17/12/10/12/8 | 59 | Staggered clusters; central benches sparse; consolidate seats. |
+| 106 | 16/11/10/13/8 | 58 | Large figure and aisle read; empty left room; redistribute work. |
+| 2341 | 17/12/9/13/9 | 60 | Apparatus clear; little disruption; stage a displaced item. |
+| 2593 | 17/11/10/12/8 | 58 | Separate dais and workshop; regular desks; vary orientation. |
+| 2789 | 17/12/11/12/8 | 60 | Layered rooms; shelf competes with wall; simplify rear staging. |
+
+Still subtotals, median (worst): supper 62 (1030: 53), village 61 (1094: 54), performance 61 (1107: 51), archive 59 (1064: 55). These are not release grades.
+
+Production button walkthrough: seed 3889, ordinary tavern, limited light, TL 3.6, peak, default calm (22), six residents. No grid, labels, bars or local FX in `/tmp/vag-walk-3889/clean.png`. Meals on the left, staffed bar on the right, hearth by the rear book corner. Hostile ranks look too regular. Restored Auto; hero 51 walked from (15,11) to (8,2) beside the hearth. Both windows acknowledged all 16 steps. `walk.png`, saved board and WebM recordings are in the same directory.
+
+### Timing and retention
+
+Use the live commands above with `RETAINED=1 WORKER_MEMORY=1`; for the endurance workload set `REPLAY=live-storm RUNS=1 CYCLES=15 SECONDS_PER_RUN=60`. Same M3 Pro, WebGL2 Metal, Chromium 159, 60 Hz, 1920x1080 DPR 1, GM Auto/player Low. Three warmed minutes per workload. `/tmp/vag-final-{play,storm,phone,quiet}.json`. Input measures event timestamp to submission, not photons. Wheel samples now require the actual zoom commit, so earlier first-draw wheel numbers are not comparable.
+
+| Case | Frame p50/p95/p99 ms, worst run | GM / player input p95 ms, worst run | Wheel p95 range ms | Acknowledgements |
+| --- | --- | --- | --- | --- |
+| 30 public actors, 8 lights | 16.7/16.8/16.8 | 19.6 / 23.9 | 56.6-58.9 | 190 |
+| 60 public actors, 16 lights, storm | 16.7/16.8/33.3 | 24.4 / 27.3 | 57.0-59.3 | 175 |
+
+Aggregate budgets met, wheel-specific 33 ms missed. Focused synchronous anchored zoom reduced handler-to-commit p95 from 19.3 to 8.4 ms. Final ordinary dispatch alone was 49.6-50.6 ms; handler to submission 7.6-10.4 ms. Passive application listener rejected: up to 115.57 px anchor drift. Empty-page trusted-wheel control p95 33 ms. Ordinary run 2 had 283.3 ms GM and 316.7 ms player gaps with no uploads or film builds and nearby long tasks of 274 and 101 ms. Cause unresolved. Storm run 3 had one unmatched pointer. Emulated 390x844 DPR 2 phone, not hardware: frame p95 16.7, p99 16.8 ms. Empty/furnished/rain/settled minute draws: 0/0/3600/0.
+
+`/tmp/vag-world-endurance.json`: 15 cycles, 855 moves, frame p95 16.8 and p99 33.3 ms in both windows, 20 intervals of at least 49 ms per window. Post-GC GM cycles 2-15: 320 canvas objects, 102 GL textures, 5 buffers, 3 programs, one worker after closing the viewer and zero after teardown. Backing storage near 30.45 MB, heap 76,130,908 to 77,641,264 bytes. The drift is not proof of a leak or of leak freedom. Do not add shared-isolate heap samples. The separate 849-move soak included later discarded trials. Neither soak covers every final recipe change. Independent engineering retained geometry-read, aim subscription, tooltip, actor uniform and ray-distance improvements. Gemini 4 Neon was requested; no independent model receipt was available.

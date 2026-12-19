@@ -93,11 +93,14 @@ export function winterSites(scene:BattlefieldScene, covered:Set<number>) {
   const water:{x:number;y:number}[]=[]
   const banks:{x:number;y:number;dx:number;dy:number;phase:number}[]=[]
   const slush:{x:number;y:number}[]=[]
+  const exposed:{x:number;y:number;phase:number}[]=[]
   const receivers:{x:number;y:number}[]=[]
   for (let row=0;row<rows;row++) for (let column=0;column<columns;column++) {
     if (covered.has(row*65536+column)) continue
     const material=placement.terrain(column,row)
     const x=column+.5, y=(row+.5-light.ground.shift({x:column,y:row}))*pitch
+    if (material && exposed.length<36 && (column*3+row*7)%11===0 && ['stone','wood','earth','grass'].includes(material) &&
+      !placement.masonry.occupied.has(`${column},${row}`)) exposed.push({x,y,phase:samples[(column*13+row*37)%samples.length].phase})
     if (material==='grass' && (column*5+row)%9===0 && foliage.length<32) foliage.push({x,y})
     if (material==='sea'||material==='water') {
       if ((column+row*3)%4===0 && water.length<96) water.push({x,y})
@@ -113,7 +116,7 @@ export function winterSites(scene:BattlefieldScene, covered:Set<number>) {
     receivers.push({x,y})
   }
   flames.push(...hearths)
-  return {lens,receivers,water,banks,slush,roofs,hearths,windows,flames,minerals,foliage}
+  return {lens,receivers,water,banks,slush,roofs,hearths,windows,flames,minerals,foliage,exposed}
 }
 
 class SurfaceAccents extends Container<Sprite> {
@@ -150,6 +153,8 @@ export class AtmosphereLayer extends Container {
   private pressure = 0
   private budget = 320
   private buildup = 0
+  private lastRain = -Infinity
+  private rainfall = 0
   private snow: Sprite[] = []
   private tide = new SurfaceAccents()
   private glints = new SurfaceAccents()
@@ -159,6 +164,7 @@ export class AtmosphereLayer extends Container {
     this.cue = undefined
     this.preview = undefined
     this.buildup = 0
+    this.lastRain = -Infinity
     for (const patch of this.snow) patch.visible = false
   }
 
@@ -189,7 +195,10 @@ export class AtmosphereLayer extends Container {
     if (!scene.atmosphere?.accumulate || !['snow','sugarfall','quiet'].includes(scene.atmosphere.climate)) this.buildup = 0
     if (this.beam) this.beam.visible=false
     const active = !scene.hex && options.quality !== 'off' && this.drawWeather(scene,now,board,pieces,offsets)
-    if (scene.hex || options.quality==='off') this.cue=undefined
+    if (scene.hex || options.quality==='off') {
+      this.cue=undefined
+      this.lastRain=-Infinity
+    }
     this.tide.finish()
     this.glints.finish()
     for (let index=this.used;index<this.pool.length;index++) this.pool[index].visible=false
@@ -223,11 +232,19 @@ export class AtmosphereLayer extends Container {
       this.covered = new Set(weather?.sheltered?.map(point => point.y*65536+point.x))
     }
     const wet = climate==='rain'||climate==='storm'||climate==='sleet'
+    if (this.preview || !motion || options.quality==='low' || options.contrast) this.lastRain=-Infinity
+    else if (wet && intensity) {
+      this.lastRain=now
+      this.rainfall=intensity/100
+    }
+    const drying=now-this.lastRain
+    const moisture=this.rainfall*Math.max(0,1-drying/1200)
     const sugar = climate==='sugarfall'||climate==='quiet'
     const rising = ['tavern','spores','ash','fireflies','spray','ship'].includes(climate)
     const drifting = ['leaves','petals','forest'].includes(climate)
     const haze = climate==='mist'||climate==='clouds'
-    const windSpeed = wind/100*(1+.18*Math.sin(time*1.6))
+    const gust = Math.max(0,Math.sin(time*.47+columns*.73+rows))**4
+    const windSpeed = wind/100*(.83+.48*gust+.12*Math.sin(time*1.6))
     const cap = options.quality==='auto' ? this.budget : options.quality==='low' ? 96 : options.quality==='balanced' ? 320 : 640
     const count = climate==='none' || haze ? 0 : Math.ceil(Math.min(cap,columns*rows*2)*intensity/100*(climate==='quiet'?.24:1))
     if (this.placement!==scene.placement || this.emission!==scene.light.emission) {
@@ -235,9 +252,9 @@ export class AtmosphereLayer extends Container {
       this.emission=scene.light.emission
       this.sites=undefined
     }
-    const location = climate==='ship'||climate==='tavern'||climate==='forest'||climate==='cavern'
-    const marine = climate==='ship' || climate==='spray' || sugar || wet
-    const needSites = marine || location || !!this.cue
+    const location = climate==='ship'||climate==='tavern'||climate==='forest'||climate==='cavern'||climate==='dust'
+    const marine = climate==='ship' || climate==='spray' || climate==='forest' || sugar || wet
+    const needSites = marine || location || !!this.cue || moisture>0
     if (!this.sites && needSites) {
       this.sites=winterSites(scene,this.covered)
       if (this.sites.lens) {
@@ -312,6 +329,21 @@ export class AtmosphereLayer extends Container {
         }
       }
     }
+    if (sites && moisture>0) {
+      if (!this.glints.parent) {
+        this.glints.zIndex=1.86
+        pieces.addChild(this.glints)
+      }
+      for (const point of sites.exposed) {
+        const sheen=.5+.5*Math.sin(time*1.4+point.phase)
+        this.stamp('pixel',point.x,point.y,.12+sheen*.18,.022,0xbae3ee,moisture*sheen*.34,0,this.glints)
+      }
+      if (drying<600) for (const roof of sites.roofs) {
+        const drip=wrap(time*(.47+this.rainfall*.36)+roof.x*.57+roof.y)*2.6
+        if (drip<1) this.stamp('pixel',roof.x+roof.width*(wind<0?-.43:.43)+drip*windSpeed*.13,
+          roof.y+drip*drip*.63,.026,.07,0xd4f0ff,this.rainfall*(1-drying/600)*(1-drip*drip))
+      }
+    }
     if (sites && intensity && detail) {
       if (marine && (sites.banks.length || sites.water.length)) {
         if (!this.tide.parent) {
@@ -349,10 +381,6 @@ export class AtmosphereLayer extends Container {
           this.stamp('ripple',point.x+.13*wave,point.y,.64,.095,0xbaf2ed,crest*.6,0,this.tide)
           if (climate==='ship') this.stamp('pixel',point.x,point.y-wave*.29,.029,.055,0xeaffff,crest*.86,.45)
         }
-        if (wet) for (const roof of sites.roofs) {
-          const drip=wrap(time*1.18+roof.x)
-          this.stamp('pixel',roof.x+roof.width*.43,roof.y+drip*drip*.63,.026,.07,0xd4f0ff,density*(1-drip*drip))
-        }
       }
       if (climate==='forest') for (const point of sites.foliage) {
         const angle=time*1.65+point.x*point.y
@@ -361,23 +389,28 @@ export class AtmosphereLayer extends Container {
         for (let index=0;index<3;index++) this.stamp('pixel',point.x+.23*Math.cos(angle+index),
           point.y-.28+.14*Math.sin(angle*1.4+index*4),.03,.037,0xfff7a4,density*.8)
       }
-      if (climate==='cavern') {
+      if (climate==='cavern' || climate==='dust') {
         for (const point of sites.minerals) {
           const glint=Math.max(0,Math.cos(time*1.42+point.y*point.x))**12
           if (glint>.02) this.stamp('spark',point.x,point.y,.18,.23,0xdfffff,glint*density)
         }
-        for (const point of sites.water) {
+        if (climate==='cavern') for (const point of sites.water) {
           const drop=wrap(time*.41+point.x*point.y)
           if (drop<.16) this.stamp('pixel',point.x,point.y-1.1+drop*drop*43,.03,.08,0xd8faff,density)
           else if (drop<.4) this.stamp('ripple',point.x,point.y,(drop-.16)*2,.09,0x9ad5e5,(.4-drop)*4*density)
         }
       }
-      if (climate==='tavern') {
-        for (const point of sites.hearths) for (let index=0;index<6;index++) {
-          const rise=wrap(time*.64+index/6+point.x)
-          const x=point.x+.09*Math.sin(time*3+index)+rise*windSpeed*.2
-          if (index%3===0) this.stamp('mist',x,point.y-rise*.9,.2+rise*.42,.21+rise*.34,0xd3c4b1,density*(1-rise)*.42)
-          else this.stamp('pixel',x,point.y-rise*.58,.027,.043,0xffc460,density*(1-rise),rise*4)
+      if ((climate==='tavern' || climate==='dust') && scene.lighting?.level!=='off') {
+        for (const point of sites.hearths) {
+          const phase=time+point.x*.47+point.y
+          const energy=Math.sqrt(density)*(.76+.13*Math.sin(phase*6)+.11*Math.sin(phase*9.1))
+          this.stamp('mist',point.x,point.y,.91,.65,0xff9834,energy*.52)
+          for (let index=0;index<5;index++) {
+            const rise=wrap(phase*.21-index*.036)*4
+            if (rise>=1) continue
+            const x=point.x+.12*Math.sin(phase*3+index)+rise*windSpeed*.25
+            this.stamp('pixel',x,point.y-rise*.84,.035,.055,0xffdf78,energy*(1-rise),rise*4)
+          }
         }
         for (const point of sites.windows) this.stamp('mist',point.x+.21,point.y-.13,.49,1.38,0xffda87,density*.21,-.52)
       }
@@ -416,7 +449,7 @@ export class AtmosphereLayer extends Container {
       const {across,down,depth,phase} = samples[index]
       const rain = wet && (!(climate==='sleet'||style.climate==='none' && weather?.snow)||index%2===0)
       const speed = (rain ? 7 : climate==='hail' ? 5 : rising ? -.32 : .61)*(.7+depth)
-      let left = wrap(across+(time*wind/100+Math.sin(time+phase)*(.06+Math.abs(windSpeed)*.16))/columns)*columns
+      let left = wrap(across+(time*wind/100+Math.sin(time+phase)*(.06+Math.abs(windSpeed)*.16)+gust*wind*.004*depth)/columns)*columns
       let top = wrap(down+time*speed/height)*height
       if (sugar && lens && index%3===0) {
         left=lens.x+(left-lens.x)*.48
@@ -424,6 +457,7 @@ export class AtmosphereLayer extends Container {
       }
       const cellX = Math.floor(left), cellY = Math.floor(top/pitch)
       if (this.covered.has(cellY*65536+cellX)) continue
+      if (climate==='tavern' && (!sites || !sites.flames.some(point=>Math.abs(point.x-left)<2.3 && Math.abs(point.y-top)<1.6))) continue
       const glint = sugar && lens && top>lens.y && Math.abs((left-lens.x)*pitch/(top-lens.y)-sweep)<.15
       const width = .018+.035*depth*depth
       const alpha = (.31+.5*depth)*(options.contrast?.55:1)
@@ -536,7 +570,7 @@ export class AtmosphereLayer extends Container {
         }
       }
     }
-    return motion && (blend<1 || count>0 || haze || !!weather?.fog || !!this.cue)
+    return motion && (blend<1 || count>0 || moisture>0 || haze || !!weather?.fog || !!this.cue)
   }
 
   dispose() {

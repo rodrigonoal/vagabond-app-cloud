@@ -1,6 +1,7 @@
 import { chromium, expect, type Page } from '@playwright/test'
 import { gmStorageKey, gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
 import { savedMimicBattle } from '../../tests/fixtures/league-exploration'
+import { selectChoice } from '../../tests/e2e/selection'
 import { fixture } from './fixture'
 const url = process.env.URL ?? 'http://127.0.0.1:5232'
 const out = 'docs/pixi/native/'
@@ -26,11 +27,16 @@ try {
   )
   await context.addInitScript({ content: 'window.__name=fn=>fn' })
   await context.addInitScript(() => {
-    const probe = { ready: false, frames: 0 }
+    const probe = { ready: false, frames: 0, drafts: 0 }
     Object.assign(window, { lightProbe: probe })
     window.Worker = class extends Worker {
       constructor(url: URL | string, options?: WorkerOptions) {
         super(url, options)
+        if (String(url).includes('gm-generation.worker')) {
+          this.addEventListener('message', ({data}) => {
+            if (data.status === 'ready' && data.board) probe.drafts++
+          })
+        }
         if (!String(url).includes('light-film.worker')) return
         this.addEventListener('message', ({ data }) => {
           if (data === null) probe.ready = true
@@ -113,6 +119,18 @@ try {
   await verify()
   console.log('offline reload, keyboard inspection, public move and WebGL recovery')
   await player.close()
+  await button(gm, 'Gerar encontro tático').click()
+  const generator = gm.getByRole('dialog', { name: /Gerar encontro tático/i })
+  await selectChoice(generator.getByLabel('Ambiente', { exact: true }), 'tavern')
+  await generator.getByText('Semente e reprodução', { exact: true }).click()
+  await generator.getByLabel('Semente', { exact: true }).fill('19')
+  await generator.getByLabel('Orçamento máximo de ameaça (TL)').fill('3,6')
+  await generator.getByRole('button', { name: 'Gerar prévia' }).click()
+  await expect(generator.getByRole('button', { name: /^Lareira ·/ })).toBeVisible({ timeout: 15000 })
+  expect(await gm.evaluate(() => Reflect.get(window, 'lightProbe').drafts)).toBe(1)
+  await generator.getByRole('button', { name: 'Fechar', exact: true }).click()
+  await expect(generator).toBeHidden()
+  console.log('offline generation worker returned a furnished draft')
   const saved = await gm.evaluate((k) => localStorage.getItem(k), gmStorageKey)
   const table = readGmBackup(saved!)!
   const src = await gm.evaluate(async () => {

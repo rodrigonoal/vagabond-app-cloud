@@ -1,6 +1,6 @@
 import { reliefVectors } from '@vagabond/domain/gm-relief'
-import { reliefChunks, pixels } from '../sheet/GmCutaway'
-import { cutFace, cutFloor, paintCut, paintRise, rise, span } from '../sheet/gm-cutaway'
+import { cutBounds, paintRelief, reliefChunks } from '../sheet/GmCutaway'
+import { rise, span } from '../sheet/gm-cutaway'
 import { reliefAccess } from '../sheet/GmRelief'
 import type { BattlefieldScene } from './scene'
 import { paint, type Plate } from './plates'
@@ -8,34 +8,19 @@ import { paint, type Plate } from './plates'
 export function reliefPlates({ light: { ground }, pitch, surface }: BattlefieldScene, plates: Plate[]) {
   const { relief, at, shift } = ground
   if (!relief?.length) return
-  for (const [id, cells] of reliefChunks(relief, surface, true)) {
-    const xs = cells.map((c) => c.x),
-      ys = cells.map((c) => c.y)
-    const x = Math.min(...xs),
-      y = Math.min(...ys) - 2
-    const w = Math.max(...xs) + 1 - x,
-      h = Math.max(...ys) + 3 - y
+  for (const [id, cells] of [...reliefChunks(relief, surface, true)].sort(([first], [second]) => first - second)) {
+    const { x, y, w, h } = cutBounds(cells)
     const border = relief.filter((c) => c.x >= x - 1 && c.x <= x + w && c.y >= y - 1 && c.y <= y + h)
     plates.push({
       key: 'cut' + id,
-      art: 'cut' + JSON.stringify([surface, border]),
+      art: 'cut' + JSON.stringify([id, pitch, surface, border]),
       x,
       y: y * pitch,
       z: -6,
       w,
       h: h * pitch,
       ay: 0,
-      source: async () => {
-        const ctx = paint(w * span, h * rise)
-        const image = ctx.createImageData(w * span, h * rise)
-        for (const cell of cells) {
-          const method = cell.level < 0 || cell.trim === 'dip' ? paintCut : paintRise
-          const floor = cell.material === 'earth' && cell.level >= 0 ? 'pasture' : cutFloor(cell)
-          method(image, cell, at, x * span, y * rise, await pixels(cutFace(cell)), await pixels(floor), shift)
-        }
-        ctx.putImageData(image, 0, 0)
-        return ctx.canvas
-      },
+      source: () => paintRelief(paint(w * span, h * rise).canvas, { cells, at, shift, surface }, pitch === 1),
     })
   }
   for (const cell of relief)

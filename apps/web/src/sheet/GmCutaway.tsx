@@ -34,74 +34,67 @@ type Part = {
   at: ReliefIndex
   shift: Ground['shift']
 }
-function Cut({ cells, at, shift, surface }: Part) {
-  const ref = useRef<HTMLCanvasElement>(null)
+export function cutBounds(cells: Part['cells']) {
   const xs = cells.map((c) => c.x),
     ys = cells.map((c) => c.y)
   const x = Math.min(...xs),
     y = Math.min(...ys) - 3
   const w = Math.max(...xs) + 3 - x,
     h = Math.max(...ys) + 3 - y
+  return { x, y, w, h }
+}
+
+export async function paintRelief(canvas: HTMLCanvasElement, { cells, at, shift, surface }: Part, flat = false) {
+  const { x, y } = cutBounds(cells)
+  const sources = new Set(cells.flatMap((cell) => [cutFace(cell), cutFloor(cell, surface, at)]))
+  const plates = new Map(await Promise.all([...sources].map(async (id) => [id, await pixels(id)] as const)))
+  const ctx = canvas.getContext('2d')!
+  const image = ctx.createImageData(canvas.width, canvas.height)
+  const ordered = [...cells].sort((first, second) => first.y - second.y || first.x - second.x)
+  const recessed = (cell: GmReliefCell) => flat ? cell.level < 0 || cell.trim === 'dip' : shift(cell) < 0
+  const cuts = ordered.filter(recessed)
+  const atCut = reliefIndex(cuts)
+  const offsets = new Map<number, number>()
+  for (const deck of ordered) {
+    if (deck.material !== 'bridge' || shift(deck) <= 0) continue
+    for (const [dx, dy] of [[0, 1], [1, 0]]) {
+      const first = atCut(deck.x - dx, deck.y - dy)
+      const second = atCut(deck.x + dx, deck.y + dy)
+      if (!first || !second || first.level !== second.level || first.material !== second.material || first.walkable !== second.walkable) continue
+      cuts.push({ ...first, x: deck.x, y: deck.y })
+      offsets.set(deck.y * 64 + deck.x, shift(first))
+      break
+    }
+  }
+  const channel = offsets.size ? reliefIndex(cuts) : at
+  const bottom: Ground['shift'] = (point) => offsets.get(point.y * 64 + point.x) ?? shift(point)
+  for (const cell of cuts) {
+    paintCut(image, cell, channel, x * span, y * rise, plates.get(cutFace(cell))!, plates.get(cutFloor(cell, surface, at))!, bottom, surface)
+  }
+  for (const cell of ordered) {
+    if (recessed(cell)) continue
+    paintRise(image, cell, at, x * span, y * rise, plates.get(cutFace(cell))!, plates.get(cutFloor(cell, surface, at))!, shift, surface)
+  }
+  ctx.putImageData(image, 0, 0)
+  return canvas
+}
+
+function Cut({ cells, at, shift, surface }: Part) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const { x, y, w, h } = cutBounds(cells)
   useEffect(() => {
     const canvas = ref.current!
     delete canvas.dataset.painted
     let stale = false
-    const sources = new Set(cells.flatMap((c) => [cutFace(c), cutFloor(c, surface, at)]))
-    Promise.all([...sources].map(async (id) => [id, await pixels(id)] as const))
-      .then((loaded) => {
+    const buffer = document.createElement('canvas')
+    buffer.width = canvas.width
+    buffer.height = canvas.height
+    paintRelief(buffer, { cells, at, shift, surface })
+      .then(() => {
         if (stale) return
-        const plates = new Map(loaded)
         const ctx = canvas.getContext('2d')!
-        const image = ctx.createImageData(canvas.width, canvas.height)
-        // Continue a channel below a crossing only when both banks agree.
-        // This underlay never enters the board's mechanical relief index.
-        const cuts = cells.filter((c) => shift(c) < 0)
-        const atCut = reliefIndex(cuts)
-        const offsets = new Map<number, number>()
-        for (const deck of cells) {
-          if (deck.material !== 'bridge' || shift(deck) <= 0) continue
-          for (const [dx, dy] of [
-            [0, 1],
-            [1, 0],
-          ]) {
-            const a = atCut(deck.x - dx, deck.y - dy)
-            const b = atCut(deck.x + dx, deck.y + dy)
-            if (!a || !b || a.level !== b.level || a.material !== b.material || a.walkable !== b.walkable) continue
-            cuts.push({ ...a, x: deck.x, y: deck.y })
-            offsets.set(deck.y * 64 + deck.x, shift(a))
-            break
-          }
-        }
-        const channel = offsets.size ? reliefIndex(cuts) : at
-        const bottom: Ground['shift'] = (p) => offsets.get(p.y * 64 + p.x) ?? shift(p)
-        for (const c of cuts) {
-          paintCut(
-            image,
-            c,
-            channel,
-            x * span,
-            y * rise,
-            plates.get(cutFace(c))!,
-            plates.get(cutFloor(c, surface, at))!,
-            bottom,
-            surface,
-          )
-        }
-        for (const c of cells) {
-          if (shift(c) <= 0) continue
-          paintRise(
-            image,
-            c,
-            at,
-            x * span,
-            y * rise,
-            plates.get(cutFace(c))!,
-            plates.get(cutFloor(c, surface, at))!,
-            shift,
-            surface,
-          )
-        }
-        ctx.putImageData(image, 0, 0)
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(buffer, 0, 0)
         canvas.dataset.painted = 'true'
       })
       .catch(() => {
@@ -160,7 +153,7 @@ export const GmCutaway = memo(function GmCutaway({ cells, at, shift, surface }: 
       {[...chunks]
         .sort(([a], [b]) => a - b)
         .map(([id, part]) => (
-          <Cut key={id} at={at} shift={shift} surface={surface} cells={part.sort((a, b) => a.y - b.y || a.x - b.x)} />
+          <Cut key={id} at={at} shift={shift} surface={surface} cells={part} />
         ))}
     </>
   )

@@ -41,7 +41,7 @@ test('orçamento de TL, prévia do mapa real e confirmação em encontro separad
   expect(draft.status).toBe('ready')
   expect(draft.usedTl).toBeLessThanOrEqual(3.6)
   const grid = dialog.locator('.gm-grid')
-  await expect(grid.locator('[data-tactical="movement"]').first()).toBeVisible()
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-reach', /^[1-9]\d*$/)
   expect((await savedGmTable(page)).sessions[0].encounters).toHaveLength(1)
 
   for (const { id, kind, facing } of draft.board!.tokens) {
@@ -99,7 +99,7 @@ test('geometria avulsa e composição aquática manual no renderer da Mesa', asy
   await expect(grid.locator('[data-semantic="start"]')).toHaveCount(3)
   await expect(grid.locator('[data-semantic="start"] .gm-marker-caption').first()).toBeHidden()
   await grid.locator('.gm-marker[data-kind="enemy"]').click()
-  await expect(grid.locator('[data-tactical="movement"]').first()).toBeVisible()
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-reach', /^[1-9]\d*$/)
   await grid.screenshot({ path: testInfo.outputPath('mapa-alagado.png') })
 })
 

@@ -7,6 +7,7 @@ import { gmAreaCoverage } from '../../packages/domain/src/gm-area-geometry'
 import { enableGmAccount } from './account-navigation'
 import { selectChoice } from './selection'
 import { savedGmTable } from './gm-workspace-navigation'
+import { stage } from './gm-native'
 
 function party() {
   const heroes = gmRepresentativeHeroes()
@@ -40,10 +41,13 @@ test('review five furnished taverns', async ({page},info) => {
     await page.reload()
     const grid = page.locator('.gm-grid')
     await expect(grid).toBeVisible({ timeout: 15_000 })
-    await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(6)
+    const actors=draft.board!.tokens.filter(token=>token.kind==='hero'||token.kind==='enemy').map(token=>token.id).sort((left,right)=>left-right)
+    expect(actors).toHaveLength(6)
+    await expect(stage(page)).toHaveAttribute('data-actor-ids',actors.join(','))
     await page.getByRole('button',{name:'Diorama',exact:true}).click()
     await page.getByRole('button',{name:'Ajustar e centralizar mapa'}).click()
-    await expect(grid.locator('[data-section=rear]').first()).toBeVisible()
+    await expect(stage(page)).toHaveAttribute('data-board','diorama')
+    await expect.poll(()=>stage(page).evaluate(canvas=>Reflect.get(canvas,'battlefieldOptics').rearPanels)).toBeGreaterThan(0)
     await grid.locator('img').evaluateAll((images: HTMLImageElement[]) => Promise.all(images.map(image => image.decode())))
     const saved = await savedGmTable(page)
     expect(saved!.sessions[0].encounters[0].name).toBe('Taverna '+seed)
@@ -65,9 +69,21 @@ test('publish a furnished draft through the tactical generator', async ({page}) 
   await dialog.getByLabel('Orçamento máximo de ameaça (TL)').fill('3,6')
   await dialog.getByRole('button',{name:'Gerar prévia'}).click()
   await expect(dialog.locator('[data-prop=fireplace]')).toBeVisible({timeout:15000})
+  const positions=()=>dialog.locator('.gm-grid [data-prop=table]').evaluateAll(tables=>
+    tables.map(table=>[table.getAttribute('data-token'),table.getAttribute('style')]))
+  const before=await positions()
+  expect(before.length).toBeGreaterThan(0)
+  await dialog.getByRole('button',{name:'Reorganizar mesas'}).click()
+  await expect(dialog.getByRole('button',{name:'Desfazer mudança'})).toBeVisible()
+  expect(await positions()).not.toEqual(before)
+  await dialog.getByRole('button',{name:'Desfazer mudança'}).click()
+  await expect.poll(positions).toEqual(before)
   await dialog.getByRole('button',{name:'Criar novo encontro'}).click()
   await expect(dialog).toBeHidden()
   await page.getByRole('button',{name:'Diorama',exact:true}).click()
   await expect(page.locator('.gm-grid')).toHaveAttribute('data-surface','wood')
   await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters[1]?.surface).toBe('wood')
+  const saved=(await savedGmTable(page)).sessions[0].encounters[1]
+  expect(saved.atmosphere?.climate).toBe('tavern')
+  expect(saved.atmosphere?.intensity).toBeLessThan(32)
 })

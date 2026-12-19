@@ -4,8 +4,14 @@ import { floorLightKey, LampVisibility, type Film } from '../sheet/gm-light-film
 import { routeClocks, sampleRoute, type Trip } from './motion'
 import type { Textures } from './textures'
 import { renderLight } from './lighting'
+import { surfaceSamples, type surfaceField } from '../sheet/gm-surface-light'
+import type { BattlefieldScene } from './scene'
+import type { Plates } from './plates'
+import { options } from './view-options'
 import type { RasterJob } from './light-film.worker'
 import workerUrl from './light-film.worker?worker&url'
+
+const figureStudy = import.meta.env.DEV && typeof location!=='undefined' ? new URLSearchParams(location.search).get('figureStudy') : null
 
 // The sampled light film has independent, premultiplied RGBA. Cross-fade it
 // before blending over the painted floor to avoid double darkening.
@@ -41,6 +47,41 @@ const fragment = `
   }`
 
 const rgb = (tint: number) => new Float32Array([(tint >> 16 & 255)/255, (tint >> 8 & 255)/255, (tint & 255)/255])
+const actorFragment = `
+  in vec2 vUV;
+  out vec4 finalColor;
+  uniform sampler2D uPose;
+  uniform vec4 uFrame;
+  uniform vec3 uHeadLeft, uHeadRight, uBodyLeft, uBodyRight, uFeetLeft, uFeetRight;
+  uniform vec4 uView;
+  void main(){
+    vec2 uv=uFrame.xy+uFrame.zw*vUV;
+    vec4 ink=texture(uPose,uv);
+    float across=uView.x<0. ? 1.-vUV.x : vUV.x;
+    float height=uv.y*2.;
+    vec3 head=mix(uHeadLeft,uHeadRight,across);
+    vec3 body=mix(uBodyLeft,uBodyRight,across);
+    vec3 feet=mix(uFeetLeft,uFeetRight,across);
+    vec3 gain=mix(mix(head,body,min(1.,height)),feet,max(0.,height-1.));
+    if(uView.y>0. && ink.a>0.){
+      vec3 delta=uBodyRight-uBodyLeft;
+      float side=sign(dot(delta,vec3(.3,.6,.1)));
+      float edge=max(0.,ink.a-texture(uPose,uv+vec2(side*uView.x,0.)).a);
+      gain+=edge*max(vec3(0.),side*delta)*.45;
+    }
+    finalColor=vec4(min(vec3(ink.a),ink.rgb*gain),ink.a)*uView.z;
+  }`
+
+const actorShader = () => Shader.from({gl:{vertex,fragment:actorFragment},resources:{
+  uPose:Texture.EMPTY.source,
+  poseControl:{
+    uFrame:{value:new Float32Array(4),type:'vec4<f32>'},uView:{value:new Float32Array(4),type:'vec4<f32>'},
+    uHeadLeft:{value:rgb(0xffffff),type:'vec3<f32>'},uHeadRight:{value:rgb(0xffffff),type:'vec3<f32>'},
+    uBodyLeft:{value:rgb(0xffffff),type:'vec3<f32>'},uBodyRight:{value:rgb(0xffffff),type:'vec3<f32>'},
+    uFeetLeft:{value:rgb(0xffffff),type:'vec3<f32>'},uFeetRight:{value:rgb(0xffffff),type:'vec3<f32>'},
+  },
+}})
+const stops=['uHeadLeft','uHeadRight','uBodyLeft','uBodyRight','uFeetLeft','uFeetRight'] as const
 const blendShader = (from = 0xffffff, to = 0xffffff) => Shader.from({
   gl: { vertex, fragment },
   resources: {
@@ -140,6 +181,118 @@ export class LightField {
     return result
   }
   private shader = blendShader()
+  private figures = new Map<Sprite,{mesh:Mesh<MeshGeometry,Shader>;shader:Shader;target:Float32Array;from:Float32Array;since:number;settled:boolean;lastX:number;lastY:number;lastRot:number;lastPivotX:number;lastPivotY:number;lastZ:number;lastScaleX:number;lastScaleY:number;lastFrameX:number;lastFrameY:number;lastFrameW:number;lastFrameH:number;lastView0:number;lastView1:number;lastView2:number}>()
+  private figureField?: ReturnType<typeof surfaceField>
+  private figureQuality?: typeof options.quality
+
+  releasePose(texture: Texture) {
+    for (const {shader} of this.figures.values()) {
+      if (shader.resources.uPose===texture.source) shader.resources.uPose=Texture.EMPTY.source
+    }
+  }
+
+  bindFigures(scene:BattlefieldScene, pieces:Plates, field?:ReturnType<typeof surfaceField>) {
+    this.figureField=field
+    this.figureQuality=options.quality
+    const keep=new Set<Sprite>()
+    if (field && scene.pitch!==1 && field.lighting.level!=='off' && options.quality!=='off' && figureStudy!=='A') {
+      for (const actor of scene.light.actors) {
+        const sprite=pieces.actor(actor.id)
+        if (!sprite || sprite.destroyed || !sprite.parent || !sprite.texture.width) continue
+        const width=Math.abs(sprite.scale.x)*sprite.texture.source.width
+        const height=Math.abs(sprite.scale.y)*sprite.texture.source.height
+        const {sample,uniform}=surfaceSamples(field,actor,{
+          x:sprite.x-width*sprite.anchor.x,y:(sprite.y-height*sprite.anchor.y)/scene.pitch,width,height,
+        })
+        if (uniform && (field.lighting.ambient??'lit')==='lit') continue
+        keep.add(sprite)
+        let entry=this.figures.get(sprite)
+        if (!entry) {
+          const shader=actorShader()
+          const mesh=sprite.parent.addChild(new Mesh({geometry:this.geometry,shader}))
+          entry={mesh,shader,target:new Float32Array(18),from:new Float32Array(18),since:0,settled:false,
+            lastX:NaN,lastY:NaN,lastRot:NaN,lastPivotX:NaN,lastPivotY:NaN,lastZ:NaN,
+            lastScaleX:NaN,lastScaleY:NaN,lastFrameX:NaN,lastFrameY:NaN,lastFrameW:NaN,lastFrameH:NaN,
+            lastView0:NaN,lastView1:NaN,lastView2:NaN}
+          this.figures.set(sprite,entry)
+          sprite.renderable=false
+        }
+        entry.shader.resources.uPose=sprite.texture.source
+        const target=new Float32Array(18)
+        for(let index=0;index<6;index++) {
+          const color=sample(index%2 ? .88 : .12,.1+Math.floor(index/2)*.42)
+          for(let channel=0;channel<3;channel++) target[index*3+channel]=Math.min(1.32,color[channel]/255)
+        }
+        if (target.some((value,index)=>value!==entry.target[index])) {
+          entry.from.set(entry.target[0] && options.motion ? entry.target : target)
+          entry.target=target
+          entry.since=performance.now()
+          entry.settled=false
+        }
+      }
+    }
+    for(const [sprite,entry] of this.figures) {
+      if (keep.has(sprite)) continue
+      if (!sprite.destroyed) sprite.renderable=true
+      entry.mesh.destroy()
+      entry.shader.destroy()
+      this.figures.delete(sprite)
+    }
+  }
+
+  drawFigures(scene:BattlefieldScene,pieces:Plates) {
+    if (this.figureQuality!==options.quality) this.bindFigures(scene,pieces,this.figureField)
+    const now=performance.now()
+    const contour=Number(options.quality!=='low' && figureStudy!=='B')
+    let changing=false
+    for (const [sprite,entry] of this.figures) {
+      const {mesh,shader,from,target,since}=entry
+      const visible=!sprite.destroyed && sprite.visible && !sprite.texture.destroyed
+      if (mesh.visible!==visible) mesh.visible=visible
+      if (!visible) continue
+      const {source,frame}=sprite.texture
+      const pos=sprite.position, anc=sprite.anchor, scl=sprite.scale
+      if (entry.lastX!==pos.x || entry.lastY!==pos.y) { entry.lastX=pos.x; entry.lastY=pos.y; mesh.position.set(pos.x,pos.y) }
+      if (entry.lastRot!==sprite.rotation) { entry.lastRot=sprite.rotation; mesh.rotation=sprite.rotation }
+      if (entry.lastPivotX!==anc.x || entry.lastPivotY!==anc.y) { entry.lastPivotX=anc.x; entry.lastPivotY=anc.y; mesh.pivot.set(anc.x,anc.y) }
+      const sx=scl.x*frame.width, sy=scl.y*frame.height
+      if (entry.lastScaleX!==sx || entry.lastScaleY!==sy) {
+        entry.lastScaleX=sx; entry.lastScaleY=sy
+        mesh.scale.set(sx,sy)
+      }
+      if (entry.lastZ!==sprite.zIndex) { entry.lastZ=sprite.zIndex; mesh.zIndex=sprite.zIndex }
+      if (shader.resources.uPose!==source) shader.resources.uPose=source
+      const controls=shader.resources.poseControl.uniforms
+      const fx=frame.x/source.width, fy=frame.y/source.height, fw=frame.width/source.width, fh=frame.height/source.height
+      if (entry.lastFrameX!==fx || entry.lastFrameY!==fy || entry.lastFrameW!==fw || entry.lastFrameH!==fh) {
+        entry.lastFrameX=fx; entry.lastFrameY=fy; entry.lastFrameW=fw; entry.lastFrameH=fh
+        controls.uFrame[0]=fx
+        controls.uFrame[1]=fy
+        controls.uFrame[2]=fw
+        controls.uFrame[3]=fh
+      }
+      const v0=Math.sign(sprite.scale.x)/source.width, v2=sprite.alpha
+      if (entry.lastView0!==v0 || entry.lastView1!==contour || entry.lastView2!==v2) {
+        entry.lastView0=v0; entry.lastView1=contour; entry.lastView2=v2
+        controls.uView[0]=v0
+        controls.uView[1]=contour
+        controls.uView[2]=v2
+      }
+      if (!entry.settled) {
+        const amount=Math.min(1,(now-since)/140)
+        if (amount<1) changing=true
+        else entry.settled=true
+        for(let index=0;index<6;index++) {
+          const color=controls[stops[index]]
+          for(let channel=0;channel<3;channel++) {
+            const offset=index*3+channel
+            color[channel]=from[offset]+(target[offset]-from[offset])*amount
+          }
+        }
+      }
+    }
+    return changing
+  }
   readonly receivers = new Map<Sprite, { mesh: Mesh<MeshGeometry, Shader>; shader: Shader; art: string; end: Texture; id: number; start: number }>()
   private geometry = new MeshGeometry({
     positions: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
@@ -152,6 +305,7 @@ export class LightField {
   private start = 0
   private generation = 0
   private last?: Texture
+  get endpoint() { return this.last?.source.resource }
   private lastKey = ''
   builds = 0
 
@@ -220,7 +374,18 @@ export class LightField {
     this.receivers.delete(sprite)
   }
 
+  private clearFigures() {
+    for (const [sprite,{mesh,shader}] of this.figures) {
+      if (!sprite.destroyed) sprite.renderable=true
+      mesh.destroy()
+      shader.destroy()
+    }
+    this.figures.clear()
+    this.figureField=undefined
+  }
+
   reset(textures: Textures) {
+    this.clearFigures()
     this.generation++
     this.discard(textures)
     this.stopWorker()
@@ -319,6 +484,7 @@ export class LightField {
     if (phase >= 1) this.timeline = undefined
   }
   destroy() {
+    this.clearFigures()
     this.generation++
     this.stopWorker()
     for (const sprite of this.receivers.keys()) this.releaseReceiver(sprite)

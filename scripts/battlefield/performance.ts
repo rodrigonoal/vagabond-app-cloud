@@ -239,18 +239,77 @@ async function runLive(storm: boolean, run: number) {
   }
   const memory=async (page:typeof gm)=>{
     const session=await context.newCDPSession(page)
+    const retained:Record<string,number>={}
+    if (process.env.RETAINED==='1') {
+      for (const name of ['HTMLCanvasElement','OffscreenCanvas','WebGLTexture','WebGLBuffer','WebGLProgram','Worker']) {
+        const {result}=await session.send('Runtime.evaluate',{expression:`${name}.prototype`,objectGroup:'census'})
+        if (!result.objectId) continue
+        const {objects}=await session.send('Runtime.queryObjects',{prototypeObjectId:result.objectId,objectGroup:'census'})
+        const count=await session.send('Runtime.callFunctionOn',{objectId:objects.objectId,functionDeclaration:'function(){return this.length}',returnByValue:true})
+        retained[name]=count.result.value
+        await session.send('Runtime.releaseObjectGroup',{objectGroup:'census'})
+      }
+    }
     await session.send('HeapProfiler.collectGarbage')
-    const counters={heap:(await session.send('Runtime.getHeapUsage')).usedSize,...await session.send('Memory.getDOMCounters')}
+    const usage=await session.send('Runtime.getHeapUsage')
+    const resources=await page.evaluate(()=>({
+      canvases:document.querySelectorAll('canvas').length,
+      animations:document.getAnimations().length,
+      textureBytes:Number(document.querySelector<HTMLElement>('canvas[data-battlefield=ready]')?.dataset.textureBytes),
+    }))
+    const counters={heap:usage.usedSize,backingStore:usage.backingStorageSize,resources,retained,...await session.send('Memory.getDOMCounters')}
     await session.detach()
     return counters
   }
-  const render=(page:typeof gm,duration:number)=>page.evaluate(async ({duration,ids,storm})=>{
+  const interact = process.env.INTERACT === '1'
+  const metadata=await Promise.all([gm,player].map(page=>stage(page).evaluate(element=>{
+    const canvas=element as HTMLCanvasElement
+    const gl=canvas.getContext('webgl2') ?? canvas.getContext('webgl')!
+    const debug=gl.getExtension('WEBGL_debug_renderer_info')
+    return {viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,backend:gl.getParameter(gl.VERSION),
+      gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
+      firstFrameMs:window.trace.first,readyMs:window.trace.ready}
+  })))
+  if (interact) await gm.evaluate(()=>{
+    document.addEventListener('pointerdown',()=>delete document.body.dataset.grab,true)
+    document.addEventListener('gotpointercapture',event=>{
+      const target=event.target as HTMLElement
+      document.body.dataset.grab=target.dataset.token ?? target.className
+    },true)
+  })
+  const render=(page:typeof gm,duration:number)=>page.evaluate(async ({duration,ids,storm,interact})=>{
     const trace=window.trace
     trace.draws.length=trace.decodes.length=trace.tasks.length=trace.calls=trace.uploads=0
     const board=document.querySelector<HTMLElement>('.gm-grid')!
-    const pointers:{time:number;received:number}[]=[]
-    const pointer=(event:PointerEvent)=>{ if (event.isTrusted) pointers.push({time:event.timeStamp,received:performance.now()}) }
+    type Input = 'drag'|'aim'|'pan'|'wheel'|'hover'
+    const pointers:{time:number;received:number;kind:Input;committed?:number}[]=[]
+    const zoom=document.querySelector('[aria-label="Zoom"]')
+    const zoomChanges=new MutationObserver(()=>{
+      const last=pointers.at(-1)
+      if (last?.kind==='wheel') last.committed ??= performance.now()
+    })
+    if (interact && zoom) zoomChanges.observe(zoom,{characterData:true,childList:true,subtree:true})
+    let current:typeof pointers[number] | undefined
+    const pointer=(event:PointerEvent|WheelEvent)=>{
+      if (!event.isTrusted) return
+      const received=performance.now()
+      const kind=event.type==='wheel'?'wheel':event.buttons && event.target instanceof Element && event.target.matches('[data-pan=true]')?'pan':'hover'
+      current={time:event.timeStamp,received,kind}
+      pointers.push(current)
+    }
+    const finishPointer=()=>{ current=undefined }
+    const feedback=(event:Event)=>{
+      const detail=(event as CustomEvent).detail
+      if (current?.kind==='hover' && detail && !detail.end) current.kind=event.type==='battlefield-drag'?'drag':'aim'
+    }
     window.addEventListener('pointermove',pointer,true)
+    if (interact) {
+      window.addEventListener('pointermove',finishPointer)
+      window.addEventListener('pointerdown',finishPointer,true)
+      board.addEventListener('battlefield-aim',feedback)
+      board.addEventListener('battlefield-drag',feedback)
+      board.parentElement!.addEventListener('wheel',pointer,{capture:true,passive:true})
+    }
     const visuals=['burn','zap','raise','ward','portal','frostburn','missile','gas','leech','freeze']
     const start=performance.now()
     let next=0,casts=0
@@ -268,39 +327,88 @@ async function runLive(storm: boolean, run: number) {
       next+=storm?900:600
     }
     window.removeEventListener('pointermove',pointer,true)
+    window.removeEventListener('pointermove',finishPointer)
+    window.removeEventListener('pointerdown',finishPointer,true)
+    board.removeEventListener('battlefield-aim',feedback)
+    board.removeEventListener('battlefield-drag',feedback)
+    board.parentElement!.removeEventListener('wheel',pointer,true)
+    zoomChanges.disconnect()
     const canvas=document.querySelector<HTMLCanvasElement>('canvas[data-battlefield=ready]')!
     const resolution=[canvas.width,canvas.height,window.devicePixelRatio]
     const delays:number[]=[]
+    const wheelDispatch:number[]=[],wheelSubmission:number[]=[]
     const dispatch:number[]=[],submission:number[]=[]
     let draw=0
-    for (const {time,received} of pointers) {
+    const inputs:Record<Input,number[]>={drag:[],aim:[],pan:[],wheel:[],hover:[]}
+    for (const {time,received,kind,committed} of pointers) {
       dispatch.push(received-time)
-      while (draw<trace.draws.length && trace.draws[draw].end<received) draw++
+      if (kind==='wheel' && committed===undefined) continue
+      while (draw<trace.draws.length && trace.draws[draw].end<(committed ?? received)) draw++
       if (draw<trace.draws.length) {
+        inputs[kind].push(trace.draws[draw].end-time)
+        if (kind==='wheel') {
+          wheelDispatch.push(received-time)
+          wheelSubmission.push(trace.draws[draw].end-received)
+        }
         delays.push(trace.draws[draw].end-time)
         submission.push(trace.draws[draw].end-received)
       }
     }
-    const data={casts,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks.slice(),resolution,delays,dispatch,submission,unrendered:pointers.length-delays.length}
+    const data={casts,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks.slice(),resolution,delays,dispatch,submission,inputs,wheelDispatch,wheelSubmission,unrendered:pointers.length-delays.length}
     trace.draws=[]
     return data
-  },{duration,ids:sample.ids,storm})
+  },{duration,ids:sample.ids,storm,interact:interact && page===gm})
   const smoke=process.env.SMOKE==='1'
   const seconds=smoke?4:Number(process.env.SECONDS_PER_RUN ?? 60)
   const cycles=smoke?1:Number(process.env.CYCLES ?? 1)
-  const records=[]
+  const records: Array<{
+    cycle:number; publicDispatchMs:number; commandToPublicDomMs:ReturnType<typeof quantiles>
+    editor:ReturnType<typeof summarize>;viewer:ReturnType<typeof summarize>
+    workers:Awaited<ReturnType<typeof lightWorkerMemory>>|undefined
+    gmMemory:Awaited<ReturnType<typeof memory>>;viewerMemory:Awaited<ReturnType<typeof memory>>
+  }>=[]
+  const checkpoint=async(complete:boolean)=>writeFile(`${report}.${run}.progress.json`,JSON.stringify({replay,run,seconds,cycles,complete,metadata,records},null,2))
   for (let cycle=0;cycle<cycles;cycle++) {
     if (cycle) player=await open()
     const publicDispatchMs=await manual()
     await Promise.all([gm,player].map(page=>render(page,smoke?1300:10000)))
     const point=async(page:typeof gm)=>{
-      if (process.env.POINTER!=='1') return
+      if (process.env.POINTER!=='1' || interact && page===gm) return
       const bounds=(await stage(page).boundingBox())!
       const start=performance.now()
       while (performance.now()-start<seconds*1000) {
         const phase=(performance.now()-start)/500
         await page.mouse.move(bounds.x+bounds.width*(.5+.15*Math.sin(phase)),bounds.y+bounds.height*(.5+.13*Math.cos(phase)))
       }
+    }
+    const cameraAndAim=async()=>{
+      const view=gm.locator('.gm-map-scroll')
+      const bounds=(await view.boundingBox())!
+      const middle={x:bounds.x+bounds.width*.5,y:bounds.y+bounds.height*.5}
+      const grid=gm.locator('.gm-grid')
+      const width=(await grid.boundingBox())!.width
+      await gm.mouse.move(middle.x,middle.y)
+      await gm.mouse.wheel(0,-250)
+      await expect.poll(async()=>(await grid.boundingBox())!.width).toBeGreaterThan(width)
+      await button(gm,'Deslocar vista').click()
+      await expect(view).toHaveAttribute('data-pan','true')
+      const room=()=>view.evaluate(element=>element.scrollWidth-element.clientWidth)
+      for (let zoom=0;zoom<8 && await room()<120;zoom++) await button(gm,'Aumentar zoom').click()
+      expect(await room()).toBeGreaterThanOrEqual(120)
+      const before=await view.evaluate(element=>element.scrollLeft)
+      await gm.mouse.move(middle.x,middle.y)
+      await gm.mouse.down()
+      await gm.mouse.move(middle.x+(before>60?56:-56),middle.y-24,{steps:12})
+      await gm.mouse.up()
+      await expect.poll(()=>view.evaluate((element,initial)=>Math.abs(element.scrollLeft-initial),before)).toBeGreaterThan(20)
+      await button(gm,'Ajustar e centralizar mapa').click()
+      await button(gm,'Cone').click()
+      await gm.mouse.click(middle.x,middle.y)
+      await gm.mouse.move(middle.x+110,middle.y-42,{steps:10})
+      await gm.mouse.move(middle.x-80,middle.y+60,{steps:16})
+      await gm.keyboard.press('Escape')
+      await expect(view).not.toHaveAttribute('data-aiming','true')
+      await expect(stage(player)).not.toHaveAttribute('data-areas',/cone/)
     }
     const travel=async()=>{
       const times:number[]=[]
@@ -312,15 +420,37 @@ async function runLive(storm: boolean, run: number) {
         const actor=gm.locator(selector)
         const forward=Number(await actor.getAttribute('data-x'))===path.x && Number(await actor.getAttribute('data-y'))===path.y
         const destination=forward?path.to:path
+        if (interact) {
+          await actor.scrollIntoViewIfNeeded()
+          const box=(await actor.boundingBox())!
+          const cell=(await gm.locator('.gm-grid').boundingBox())!.width/sample.board.columns
+          const sign=forward?1:-1
+          const left=box.x+box.width/2, top=box.y+box.height/2
+          await gm.mouse.move(left,top)
+          await gm.mouse.down()
+          await gm.mouse.move(left+sign*(path.to.x-path.x)*cell,top+sign*(path.to.y-path.y)*cell*.58,{steps:12})
+        }
         const sent=performance.now()
-        await actor.press(forward?path.key:path.reverse)
+        if (interact) await gm.mouse.up()
+        else await actor.press(forward?path.key:path.reverse)
         await player.waitForFunction(({selector,destination})=>{
           const token=document.querySelector<HTMLElement>(selector)
           return token?.dataset.x===String(destination.x) && token.dataset.y===String(destination.y)
-        },{selector,destination:{x:destination.x,y:destination.y}},{timeout:5000})
-        times.push(performance.now()-sent)
+        },{selector,destination:{x:destination.x,y:destination.y}},{timeout:5000}).catch(async error=>{
+          const states=await Promise.all([gm,player].map(page=>page.evaluate(selector=>{
+            const actor=document.querySelector<HTMLElement>(selector)
+            const view=document.querySelector<HTMLElement>('.gm-map-scroll')
+            return {position:[actor?.dataset.x,actor?.dataset.y],grab:document.body.dataset.grab,
+              aiming:view?.dataset.aiming,pan:view?.dataset.pan,zoom:document.querySelector('[aria-label=Zoom]')?.textContent}
+          },selector)))
+          console.error({step,selector,destination:[destination.x,destination.y],gm:states[0],player:states[1]})
+          throw error
+        })
+        const acknowledged=performance.now()
+        if (acknowledged-start<=seconds*1000) times.push(acknowledged-sent)
         await expect(stage(player)).not.toHaveAttribute('data-moving',/./)
         step++
+        if (interact && step%2===0 && performance.now()-start<seconds*1000) await cameraAndAim()
       }
       return times
     }
@@ -336,9 +466,12 @@ async function runLive(storm: boolean, run: number) {
       await profiler.detach()
     }
     for (const data of [editor,viewer]) expect(data.draws.some(draw=>draw.effects)).toBe(true)
+    if (interact) for (const kind of ['drag','pan','wheel','aim'] as const) expect(editor.inputs[kind].length,kind).toBeGreaterThan(0)
     const stats=(data:typeof editor)=>({...summarize(data.draws),resolution:data.resolution,syntheticCasts:data.casts,calls:data.calls,uploads:data.uploads,
       pointerToHandlerMs:quantiles(data.dispatch),handlerToSubmissionMs:quantiles(data.submission),
       pointerToSubmissionMs:quantiles(data.delays),unrenderedPointers:data.unrendered,
+      wheelDispatchMs:quantiles(data.wheelDispatch),wheelSubmissionMs:quantiles(data.wheelSubmission),
+      inputToSubmissionMs:interact?Object.fromEntries(Object.entries(data.inputs).map(([kind,samples])=>[kind,quantiles(samples)])):undefined,
       slowestSubmissions:data.draws.slice().sort((left,right)=>right.cpu-left.cpu).slice(0,Math.ceil(data.draws.length*.01)),
       tasks:data.tasks,peakBytes:data.draws.reduce((peak,draw)=>Math.max(peak,draw.bytes),0)})
     expect(errors).toEqual([])
@@ -351,6 +484,7 @@ async function runLive(storm: boolean, run: number) {
     const record={cycle,publicDispatchMs,commandToPublicDomMs:quantiles(moves),editor:stats(editor),viewer:stats(viewer),
       workers,gmMemory:await memory(gm),viewerMemory:await memory(player)}
     records.push(record)
+    await checkpoint(false)
     console.log('cycle',cycle+1,record.editor.frameMs,record.viewer.frameMs,'moves',moves.length,'dispatch',publicDispatchMs,'heap',record.gmMemory.heap)
     await player.close()
     if (workers) await expect.poll(async()=> (await lightWorkerMemory()).length).toBeLessThanOrEqual(1)
@@ -358,7 +492,46 @@ async function runLive(storm: boolean, run: number) {
   }
   await context.close()
   if (process.env.WORKER_MEMORY==='1') await expect.poll(lightWorkerMemory).toHaveLength(0)
-  return {replay,run,seconds,seed:32,storm,browser:browser.version(),os:[platform(),release()],cpu:cpus()[0].model,records}
+  await checkpoint(true)
+  return {replay,run,seconds,seed:32,storm,interact,metadata,browser:browser.version(),os:[platform(),release()],cpu:cpus()[0].model,records}
+}
+
+async function runQuiet(run:number) {
+  const page=await browser.newPage({viewport:{width:1920,height:1080}})
+  const seconds=process.env.SMOKE?2:Number(process.env.SECONDS_PER_RUN ?? 60)
+  try {
+    await openDisplay(page,0)
+    const stage=page.locator('canvas[data-battlefield=ready]')
+    const furnished=await page.evaluate(()=>({...window.testScene,noIdle:true as const}))
+    expect(furnished.tokens.length).toBeGreaterThan(0)
+    const phases=[]
+    for (const phase of ['empty','furnished','rain','settled']) {
+      await page.evaluate(({phase,scene})=>{
+        if (phase==='empty') window.emitScene({...scene,tokens:[],overlays:[],relief:undefined,lighting:undefined})
+        else if (phase==='rain') window.emitScene({...scene,weather:{rain:true,snow:false,fog:false}})
+        else window.emitScene(scene)
+      },{phase,scene:furnished})
+      await expect(stage).toHaveAttribute('data-battlefield','ready')
+      await expect.poll(()=>page.locator('.gm-public-map [data-token]').count()).toBe(phase==='empty'?0:furnished.tokens.length)
+      const sample=await stage.evaluate(async(element,{seconds,warmup})=>{
+        const canvas=element as HTMLCanvasElement
+        const draws=()=>Number(canvas.dataset.draws)
+        const after=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms))
+        await after(warmup)
+        const before=draws(),start=performance.now()
+        await after(seconds*1000)
+        if (!canvas.isConnected || document.hidden) throw Error('Inactive quiet measurement')
+        return {draws:draws()-before,ms:performance.now()-start}
+      },{seconds,warmup:process.env.SMOKE?1500:10000})
+      console.log(run,phase,sample)
+      if (phase==='rain') expect(sample.draws).toBeGreaterThan(0)
+      else expect(sample.draws).toBe(0)
+      phases.push({phase,...sample})
+    }
+    return {replay,run,seconds,phases}
+  } finally {
+    await page.close()
+  }
 }
 
 async function runReplay(storm:boolean, run:number) {
@@ -513,7 +686,7 @@ async function runReplay(storm:boolean, run:number) {
 try {
   if (replay) {
     for (let run=1;run<=(process.env.SMOKE?1:Number(process.env.RUNS ?? 3));run++) {
-      results.push(replay==='live' || replay==='live-storm' ? await runLive(replay==='live-storm',run) : await runReplay(replay==='storm',run))
+      results.push(replay==='quiet' ? await runQuiet(run) : replay==='live' || replay==='live-storm' ? await runLive(replay==='live-storm',run) : await runReplay(replay==='storm',run))
       await writeFile(report,JSON.stringify(results,null,2)+'\n')
     }
   } else for (const mobile of [false, true])

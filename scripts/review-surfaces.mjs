@@ -132,12 +132,14 @@ try {
       context.waitForEvent('page'),
       gm.getByRole('button', { name: 'Exibir aos jogadores' }).click(),
     ])
-    await player.locator('.gm-public-map canvas.pixel-sprite').first().waitFor()
+    const relief = readGmBackup(save).sessions[0].encounters[0].relief ?? []
     for (const [role, page] of [
       ['gm', gm],
       ['player', player],
     ]) {
       const grid = page.locator('.gm-grid').first()
+      const canvas = grid.locator('canvas[data-battlefield=ready][data-board=diorama][data-draws][data-sources]')
+      await canvas.waitFor()
       await grid.evaluate(async (el) => {
         await Promise.all([...el.querySelectorAll('img')].map((img) => img.decode()))
         await document.fonts.ready
@@ -146,11 +148,12 @@ try {
       const info = await grid.evaluate((el) => ({
         cell: getComputedStyle(el).getPropertyValue('--gm-cell'),
         tokens: el.querySelectorAll('[data-token]').length,
-        terrain: el.querySelectorAll('[data-relief-cell]').length,
-        access: el.querySelectorAll('[data-access]').length,
-        lights: el.querySelectorAll('[data-surface-lit]').length,
+        sources: Number(el.querySelector('canvas[data-battlefield=ready]').dataset.sources),
+        textureBytes: Number(el.querySelector('canvas[data-battlefield=ready]').dataset.textureBytes),
       }))
-      results.push({ name, seed, role, sha: createHash('sha256').update(save).digest('hex'), ...info, errors })
+      if (!(info.textureBytes > 0)) throw Error(`${name}: empty native ${role} stage`)
+      results.push({ name, seed, role, sha: createHash('sha256').update(save).digest('hex'), ...info,
+        fixtureTerrain: relief.length, fixtureAccess: relief.filter(cell => cell.edges).length, errors })
       await grid.screenshot({ path: join(directory, name + '-' + role + '.png') })
     }
     await context.close()

@@ -16,6 +16,8 @@ export function grade(shade?: string) {
   return Math.round(255 * scale) * 0x10101
 }
 
+import { tableSupport } from '@vagabond/domain/gm-scenery-roles'
+
 // Stained glass, lamps and hearths use the same local pixel keys as the
 // authored plates. A change of pane mode replaces just the emission texture.
 function illuminated(scene: BattlefieldScene, plates: Plate[], p: Plate, id: number) {
@@ -117,6 +119,7 @@ export function structures(scene: BattlefieldScene, plates: Plate[]) {
         const leaf = art === 'door-side' && !side
         plates.push({
           key,
+          receiver: token.id,
           art,
           x: x + (art === 'sideLeaf' ? 0.1 : side ? (open ? 0.05 : 0.26) : 0),
           y: base,
@@ -130,6 +133,7 @@ export function structures(scene: BattlefieldScene, plates: Plate[]) {
           for (const right of [false, true])
             plates.push({
               key: key + right,
+              receiver: token.id,
               art: 'oak-post',
               x: x + (side ? 0.26 : right ? w - 0.18 : -0.32),
               y: base + (side ? h * pitch * (right ? -0.8 : 0.23) : 0),
@@ -164,6 +168,7 @@ export function structures(scene: BattlefieldScene, plates: Plate[]) {
         for (let i = 0; i < n; i++)
           plates.push({
             key: key + 'rail' + i,
+            receiver: masonry.owners.get(x + ',' + Math.floor(row + ((i + .5) * rail) / n)) ?? token.id,
             art: masonry.masonry ? 'cap' : 'oak-side',
             x: x + 0.11,
             y: y + pitch * ((i * rail) / n - 1.04),
@@ -200,6 +205,7 @@ export function structures(scene: BattlefieldScene, plates: Plate[]) {
         if (sign >= 0)
           plates.push({
             key: key + 'sign',
+            receiver: masonry.owners.get(Math.floor(x + (sign + .5) * span) + ',' + row) ?? token.id,
             art: 'ale-sign',
             x: x + (sign + 0.5) * span,
             ax: 0.5,
@@ -339,6 +345,23 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
     const z = sceneDepth(row, height, 'object')
     const flip = variant?.mirrored ?? token.mirrored
     if (runs(scene, plates, token, row, z)) continue
+    if (scenery === 'footbridge' && height === 2 && width > 1) {
+      plates.push({key,art:'deck/footbridge/'+width,x,ax:.5,y:(row+height+.12)*pitch,
+        w:width+.24,h:(height+.24)*pitch,z:-4,flip,source:async()=>{
+          const image=await pixels(scenery)
+          const source=paint(image.width,image.height)
+          source.putImageData(image,0,0)
+          const rail=21
+          const inner=image.width-2*rail
+          const deck=paint(image.width+(width-1)*inner*3,image.height)
+          deck.drawImage(source.canvas,0,0,rail,image.height,0,0,rail,image.height)
+          for (let column=rail;column<deck.canvas.width-rail;column+=inner)
+            deck.drawImage(source.canvas,rail,0,inner,image.height,column,0,inner,image.height)
+          deck.drawImage(source.canvas,image.width-rail,0,rail,image.height,deck.canvas.width-rail,0,rail,image.height)
+          return deck.canvas
+        }})
+      continue
+    }
     if (base.layer === 'face' || base.layer === 'span') {
       const side = base.layer === 'span'
       plates.push({
@@ -366,6 +389,7 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
           w: wide,
           h: rise,
           z: sceneDepth(front, 0, 'object'),
+          receiver: id,
           flip: !!(phase % 2),
           tint: grade(light.shades.get(id)),
         }
@@ -398,7 +422,7 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
       x,
       y,
       w: w / Math.cos(slope),
-      h: prow ? h : undefined,
+      h: variant || prow ? h : w * base.native[1] / base.native[0],
       skew: slope,
       ax: base.anchor[0],
       ay: base.anchor[1],
@@ -426,7 +450,9 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
         return ctx.canvas
       }
     }
-    aperture(p, focus, pitch, h, scenery === 'oak' || scenery === 'pine')
+    const low = scenery === 'table' || scenery === 'counter' || scenery === 'bench'
+    if (low) p.silhouette = art
+    else aperture(p, focus, pitch, h, scenery === 'oak' || scenery === 'pine')
     if (!prow)
       plates.push({
         key: key + 'foot',
@@ -442,6 +468,16 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
         smooth: true,
       })
     illuminated(scene, plates, p, id)
+    if (variant?.name==='table' && scene.lighting?.profile==='tavern' && pitch!==1 &&
+      light.actors.some(actor=>actor.id===id && !(actor.controlled ?? actor.lights!==undefined))) {
+      const detailX=x+(flip?-1:1)*tableSupport.detailOffset
+      const detailY=y-tableSupport.top
+      plates.push({key:key+'-setting-shadow',art:'contact',source:contact,x:detailX,y:detailY,
+        ax:.5,ay:.5,w:tableSupport.detailWidth,h:.08,z:z+.01,smooth:true})
+      plates.push({key:key+'-setting',art:'lantern',x:detailX,y:detailY,ax:.5,flip,
+        glow:{id,x:detailX+(flip?-1:1)*.19,y:token.y+height*.5,lift:tableSupport.top+.16,radius:1.85,color:'#ffb548'},
+        w:tableSupport.detailWidth,h:tableSupport.detailWidth*28/42,z:z+.02})
+    }
     if (variant?.clutter)
       illuminated(
         scene,
@@ -452,6 +488,7 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
           x: token.x + width * 0.42,
           y: (row + height) * pitch - 0.855,
           w: 0.62,
+          h: 0.62 * 28 / 42,
           z: z + 1,
         },
         id,

@@ -43,6 +43,7 @@ import { Sprite } from '../art/Sprite'
 import {GroundInspector} from './GmGroundControls'
 import {FlankLayer,FlankNote,publicThreats} from './GmFlanks'
 import {GmLightingLayer,useIllumination} from './GmLighting'
+import { GmLightIcons } from './GmLightIcons'
 import {LightInspector} from './GmGroundControls'
 import { GmContact } from './GmContact'
 import { projectTravel, receiveTravel, useTravel } from './gm-travel'
@@ -588,6 +589,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         <GmReliefFloor guidesOnly={!!native} surface={scene.background?undefined:scene.surface} ground={ground}/>
         <FlankLayer controlsOnly={!!native} threats={threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:undefined}/>
         {!native&&!hex&&!scene.background&&<GmLightingLayer attachments={attachments} surface={scene.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={scene.lighting}/>}
+        {native&&!hex&&!scene.background&&<GmLightIcons actors={light.actors} attached={light.attached} field={light.optical} ground={ground} soft={scene.lighting?.level==='soft'}/>}
         {!native && scene.background && <img className="gm-public-underlay" src={scene.background.src} alt="" draggable={false} style={{
           left: mapCells(scene.background.x), top: row(scene.background.y), width: mapCells(scene.background.width * scene.background.scale / 100),
           height: row(scene.background.height * scene.background.scale / 100),

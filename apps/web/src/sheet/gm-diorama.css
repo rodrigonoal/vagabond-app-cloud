@@ -685,6 +685,11 @@ canvas[data-profile=wolf] { --body-factor: 1.14; }
   margin-block-start: 2px;
 }
 .gm-grid:has(> canvas[data-battlefield="loading"]) { opacity:0; }
-.gm-grid[data-diorama]:has(> canvas[data-battlefield="ready"]) > :is(.gm-marker,.gm-public-marker)[data-paving]:is([data-semantic="water"],:not([data-terrain])) {
+.gm-grid[data-grid=square]:has(> canvas[data-battlefield="ready"]) > :is(button.gm-marker,.gm-public-marker)[data-paving],
+.gm-public-map:has(> canvas[data-battlefield="ready"]) > .gm-public-marker[data-paving] {
   background: transparent;
+}
+.gm-grid[data-diorama]:not([data-guides]):has(> canvas[data-battlefield="ready"]) > :is(button.gm-marker,.gm-public-marker)[data-paving][data-semantic="water"]:not([data-map-inspected],[aria-pressed=true],:focus-visible) {
+  border-color: transparent;
+  box-shadow: none;
 }

@@ -1,12 +1,12 @@
 import { gmAreaBounds, type GmArea } from '@vagabond/domain/gm-area-geometry'
 import type { Ground } from '../sheet/GmRelief'
 
-export function projectedArea(area: GmArea, ground: Pick<Ground, 'shift' | 'pitch'>) {
+export function projectedArea(area: GmArea, ground: Pick<Ground, 'shift' | 'pitch'>, liftAt = area.origin) {
   const box = gmAreaBounds(area)
   if (!box) return
   const { x, y, width: w, height: h, angle, forward = 0, cubes } = box
   const pitch = ground.pitch
-  const v = y - ground.shift(area.origin)
+  const v = y - ground.shift(liftAt)
   if (cubes !== undefined)
     return { cells: Array.from({ length: cubes }, (_, i) => ({ x: x + (i % w), y: v + Math.floor(i / w) })) }
   if (angle === undefined) return { x, y: v * pitch, w, h: h * pitch, round: area.tool !== 'glyph' }

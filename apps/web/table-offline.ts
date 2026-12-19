@@ -31,7 +31,8 @@ export function offlineApp(scope: 'mesa-local' | 'liga-ruinosa'): Plugin {
         // Vite emits Worker URLs outside the entry's JS import graph.
         for (const name of Object.keys(bundle)) {
           if (/^assets\/gm-map-preview\.worker-.*\.js$/.test(name)) assets.add(name)
-          if (/^assets\/light-film\.worker-.*\.js$/.test(name)) {
+            if (/^assets\/light-film\.worker-.*\.js$/.test(name) ||
+              scope==='mesa-local' && /^assets\/gm-generation\.worker-.*\.js$/.test(name)) {
             const file = bundle[name]
             const fileName = scope + '/' + name
             this.emitFile({ type: 'asset', fileName, source: file.type === 'asset' ? file.source : file.code })

@@ -24,6 +24,7 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import { Sprite } from '../art/Sprite'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent, Ref } from 'react'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
@@ -71,6 +72,7 @@ import {GmLightTool, type Destination} from './GmLightTool'
 import {FlankLayer,FlankNote,PreviewNote,useFlankPreview} from './GmFlanks'
 import {gmFlankVulnerable} from '@vagabond/domain/gm-size'
 import {GmLightingLayer,useIllumination} from './GmLighting'
+import { GmLightIcons } from './GmLightIcons'
 import { GmContact } from './GmContact'
 import { GmReliefFloor,useGround } from './GmRelief'
 import { GmSurroundings } from './GmSurroundings'
@@ -621,8 +623,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     if (!current || current.pointer !== event.pointerId) return
     current.moved ||= Math.hypot(event.clientX - current.startX, event.clientY - current.startY) >= 5
     if (!current.moved) return
-    if (!hex) current.trace.push(pointAt(event))
-    const cell = cellAt(event)
+    const point = pointAt(event)
+    if (!hex) current.trace.push(point)
+    const cell = gmCellAt(point, hex)
     // Keep the grabbed actor under the pointer between cell crossings.
     // The preview and all rule calculations remain on the snapped grid.
     if (!hex && current.tokens.length === 1 && current.tokens[0].kind !== 'object') {
@@ -654,7 +657,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     if (cancelled || !current.moved) return
     suppressClick.current = true
     if (!selectedIds.has(current.id)) choose(current.id)
-    move(current.tokens, current.from, cellAt(event), hex ? [] : gmDragWaypoints([...current.trace, pointAt(event)]),true)
+    const point = pointAt(event)
+    move(current.tokens, current.from, gmCellAt(point, hex), hex ? [] : gmDragWaypoints([...current.trace, point]),true)
   }
   const markerEditorOpen = editor !== undefined
   const editedMarker = editor?.token
@@ -938,11 +942,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     ? Math.max(1, Math.min((availableWidth - 4) / (size.width + 2 * gutter), (availableHeight - 4) / (size.height * pitch + (diorama ? clearance + .4 : 0))))
     : Math.max(sizedParticipants ? 34 : 28, availableWidth / size.width)
   const cellSize = baseCell * zoom
-  const camera = () => {
+  const camera = (measuredBounds?: DOMRect, measuredCenter?: Square) => {
     const target = viewport.current
-    const bounds = grid.current?.getBoundingClientRect()
+    const bounds = measuredBounds ?? grid.current?.getBoundingClientRect()
     if (!onCameraChange || !target || !bounds?.width || !bounds.height) return
-    const center = viewportCenter(target)
+    const center = measuredCenter ?? viewportCenter(target)
     onCameraChange({ zoom: cameraZoom.current,
       centerX: mapFraction(center.x, bounds.left, bounds.width),
       centerY: mapFraction(center.y, bounds.top, bounds.height),
@@ -990,13 +994,17 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const anchor = zoomAnchor.current
     const bounds = grid.current?.getBoundingClientRect()
     const target = viewport.current
+    let center: Square | undefined
     if (anchor && bounds && target) {
-      const client = anchor.client ?? viewportCenter(target)
+      const client = anchor.client ?? (center = viewportCenter(target))
       target.scrollBy(bounds.left + anchor.proportion.x * bounds.width - client.x,
         bounds.top + anchor.proportion.y * bounds.height - client.y)
+      zoomAnchor.current = undefined
+      camera(undefined, center)
+      return
     }
     zoomAnchor.current = undefined
-    camera()
+    camera(bounds)
   }, [zoom, availableWidth, size.width, size.height, pitch])
   useEffect(() => {
     const target = viewport.current
@@ -1007,7 +1015,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       event.preventDefault()
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? target.clientHeight : 1
       const steps = Math.max(-1, Math.min(1, event.deltaY * unit / 100))
-      zoomTo(zoom * 1.15 ** -steps, { x: event.clientX, y: event.clientY })
+      flushSync(() => zoomTo(zoom * 1.15 ** -steps, { x: event.clientX, y: event.clientY }))
     }
     target.addEventListener('wheel', wheel, { passive: false })
     return () => target.removeEventListener('wheel', wheel)
@@ -1139,7 +1147,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   useEffect(() => {
     if (!aiming) return
     const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || document.querySelector('[role=dialog], [role=listbox], [role=menu]')) return
+      if (event.key !== 'Escape') return
+      const overlays = document.querySelectorAll('[role=dialog], [role=listbox], [role=menu], dialog[open]')
+      if (Array.from(overlays).some(element => element.getClientRects().length && getComputedStyle(element).visibility === 'visible')) return
       event.preventDefault()
       event.stopPropagation()
       cancelAim()
@@ -1566,8 +1576,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           event.stopPropagation()
           if (!selectable || event.shiftKey) return
           hit.setPointerCapture(event.pointerId)
+          const point = pointAt(event)
           drag.current = { pointer:event.pointerId, id:token.id, startX:event.clientX, startY:event.clientY,
-            from:cellAt(event), tokens:movingTokens(token), moved:false, trace:[pointAt(event)] }
+            from:gmCellAt(point, hex), tokens:movingTokens(token), moved:false, trace:[point] }
         }}
         onClickCapture={event => {
           if (event.detail && (measureDestination || areaTool)) {
@@ -1631,6 +1642,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
+        {native && (spellAim || areaTool && !completeArea) && <GmAimPreview native grid={grid} pointAt={pointAt} ground={ground}
+          columns={encounter.columns} rows={encounter.rows} area={spellAim ?? {tool:areaTool!, origin, steps:areaSteps,
+            widthSteps:lineWidth, heightSteps:lineHeight, wall:wall || undefined}} />}
         {native?.({sceneId,hex,atmosphere:encounter.atmosphere,weather:encounter.weather,placement:layout,surroundings,exterior,appearances,contacts,panes,light,background:encounter.underlay,lighting:hex||encounter.underlay?undefined:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.underlay?undefined:encounter.surface,
           guides:{
             coverage:coverage?{columns:encounter.columns,conditions:light.field.cells.map(c=>c.condition)}:undefined,
@@ -1663,6 +1677,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {pathPreview}
         <FlankLayer controlsOnly={!!native} threats={flank.threats} ground={ground} selected={typeof inspection?.id==='number'?inspection.id:selected}/>
         {!hex&&!encounter.underlay&&(!native||coverage)&&<GmLightingLayer guidesOnly={!!native} surface={encounter.surface} panes={panes} extended={!!surroundings} contacts={contacts} data={light} lighting={lighting} overlay={coverage}/>}
+        {native&&!hex&&!encounter.underlay&&<GmLightIcons actors={light.actors} attached={light.attached} field={light.optical} ground={ground} soft={lighting?.level==='soft'}/>}
         {!native&&plane(<>
         {!hex && !!concealedCells?.length && <svg className="gm-map-concealed" aria-hidden="true"
           viewBox={`0 0 ${encounter.columns} ${encounter.rows}`} preserveAspectRatio="none">
@@ -1836,8 +1851,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               if (!selectable || !event.isPrimary || event.button !== 0 || event.shiftKey) return
               suppressClick.current = false
               event.currentTarget.setPointerCapture(event.pointerId)
+              const point = pointAt(event)
               drag.current = { pointer: event.pointerId, id: token.id, startX: event.clientX, startY: event.clientY,
-                from: cellAt(event), tokens: movingTokens(token), moved: false, trace: [pointAt(event)] }
+                from: gmCellAt(point, hex), tokens: movingTokens(token), moved: false, trace: [point] }
             }} onPointerMove={dragMove} onPointerUp={(event) => endDrag(event)} onPointerCancel={(event) => endDrag(event, true)}
             onLostPointerCapture={(event) => endDrag(event, true)}
             onContextMenu={(event) => {

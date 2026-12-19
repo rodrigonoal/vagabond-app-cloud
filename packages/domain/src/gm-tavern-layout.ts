@@ -7,13 +7,13 @@ import type { GmLayoutControls } from './gm-encounter-layout'
 
 import { connectFloor } from './gm-environment-builder'
 
-export const tavernVersion = 2
+export const tavernVersion = 3
 
 // Reserve a clear route from the door before placing any furniture. Local x
 // measures distance from the serving wall, so the whole bar can change ends.
 export function furnishTavern(columns: number, rows: number, seed: number, decor: number,
-  arrival: GmLayoutControls['arrival'], passage: number, furnishing?:GmLayoutControls['furnishing']) {
-  const random = gmSeededRandom(seed ^ tavernVersion)
+  arrival: GmLayoutControls['arrival'], passage: number, furnishing?:GmLayoutControls['furnishing'], occasion?:GmLayoutControls['occasion']) {
+  const random = gmSeededRandom(seed ^ 2)
   const detail = gmSeededRandom(decor)
   const tokens: GmToken[] = []
   const crowd=furnishing==='sparse'?.22:furnishing==='dense'?1:furnishing==='normal'?.7:.4+detail()*.6
@@ -108,7 +108,10 @@ export function furnishTavern(columns: number, rows: number, seed: number, decor
   const far = columns-4
   const first = 3 + inset + Math.floor(detail()*2)
   const nook = columns > 15 && detail() < .5 ? far-1 : far
-  if (!dining(nook,first,detail() < .5)) dining(far,3+inset,false)
+  const stageRow=privateRoom ? 8 : first
+  const recital=occasion==='performance' && [stageRow,stageRow+1,stageRow-1].some(row=>
+    [far,far-1,far-2].some(column=>group(prop('harp',column,row))))
+  if (!recital && !dining(nook,first,detail() < .5)) dining(far,3+inset,false)
   const near = rows-3
   const forward = rows >= 12 && detail() < .65 ? near-2 : near-1
   if (!dining(3,forward,detail() < .55)) dining(2,near,false)
@@ -134,6 +137,7 @@ export function furnishTavern(columns: number, rows: number, seed: number, decor
   const maximum=Math.floor(columns*rows*crowd/36)+2
   for(let y=rows-4;y>=5 && tokens.length<135;y-=3){
     for(let x=2;x<columns-3;x+=5){
+      if(recital && x>=far-4 && y<=stageRow+3) continue
       if(tokens.filter(t=>t.scenery==='table').length>=maximum)break
       if(detail()<crowd && !dining(x,y,false))dining(x+1,y-1,true)
     }
