@@ -72,7 +72,7 @@ export class Effects {
   private loading?: Promise<void>
   private glow?: Texture
   private frames = new Map<number, Texture>()
-  private spells = new Map<SpellVisual, Texture[]>()
+  private spells = new Map<string, Texture[]>()
   private jobs: Animation[] = []
   private pool: Sprite[] = []
   private used = 0
@@ -114,18 +114,20 @@ export class Effects {
   }
 
   private spellFrames(id: SpellVisual) {
-    const cached = this.spells.get(id)
+    const compact = (this.pieces.parent?.scale.x ?? 54)<32
+    const key = compact ? 'compact/'+id : id
+    const cached = this.spells.get(key)
     if (cached) return cached
     const ctx = paint(spellPixels * spellFrames, spellPixels)
     const strip = Texture.from(ctx.canvas, true)
     strip.source.scaleMode = 'nearest'
     const frames = Array.from({ length: spellFrames }, (_, index) => {
-      drawSpell(ctx, id, index / (spellFrames - 1))
+      drawSpell(ctx, id, index / (spellFrames - 1), compact)
       ctx.translate(spellPixels, 0)
       return new Texture({ source: strip.source, frame: new Rectangle(index * spellPixels, 0, spellPixels, spellPixels) })
     })
     strip.destroy()
-    this.spells.set(id, frames)
+    this.spells.set(key, frames)
     return frames
   }
 
@@ -518,6 +520,7 @@ export class Effects {
           }
         }, () => { if (this.paused === guide) this.paused = '' })
       }
+      let linkedGate = false
       for (const id of targets) {
         const target = this.pose(id, type)
         if (!target) continue
@@ -534,13 +537,26 @@ export class Effects {
         const immune = result === 'immune' || result === 'absorb'
         const fire = visual === 'burn' || visual === 'frostburn'
         const duration = reduced ? 235 : immune ? 190 : visual === 'missile' ? 165 : visual === 'polymorph' || visual === 'raise' ? 540 : fire ? 435 : 390
-        const ground = ['raise','sprout','goop','fog','freeze','beast','erupt','terraform'].includes(visual)
+        const ground = ['raise','sprout','goop','fog','freeze','beast','erupt','terraform','adhere','aqua'].includes(visual)
         const head = ['sleep','apoplex','doom','confuse','babble','color','mute','speak'].includes(visual)
+        const sideMark = ['gas','animate','hand','enchant','forge','knock','amplify','tempo','speak','babble'].includes(visual)
         const facing = Math.sign(start.x-chest.x) || (scene.appearances.get(id)?.east ? 1 : -1)
-        const point = { x: chest.x, y: ground ? foot - size*.34 : head ? chest.y - target.height*.3 : chest.y }
-        if (visual === 'ward' || fire) point.x += facing*target.span*.33
+        const point = { x: chest.x, y: ground ? foot - Math.min(size*.3,target.height*.26)
+          : head ? foot-target.height*(visual==='doom' || visual==='color' ? .72 : .79) : chest.y }
+        if (sideMark) point.x += facing*Math.min(target.span*.46,size*.39)
+        if (visual === 'ward' || fire) point.x += facing*Math.min(target.span*.52,size*.45)
+        if (visual === 'zap') point.x += facing*target.span*.31
         if (visual === 'portal') point.y=foot-target.height*.44
-        const originGate = origin && {x:origin.chest.x,y:origin.foot-origin.height*.44}
+        if (visual === 'portal' && origin && !linkedGate && !immune && distance > .7 && event.delivery === 'remote' && attacker!==id) {
+          linkedGate = true
+          const entry = {x:origin.chest.x,y:origin.foot-origin.height*.44}
+          const width = Math.max(origin.size*.92,Math.min(origin.span*1.72,origin.height*1.59))
+          queue(delay+duration,owners,age=>{
+            if (age < delay) return
+            const phase = (age-delay)/duration
+            symbol(entry,origin.z+.12,width,phase,Math.min(1,(1-phase)*3),Math.max(.88,origin.height*1.16)).scale.x *= -1
+          })
+        }
         const flightZ = Math.max(z,origin?.z ?? z) + .17
         const acrossCaster = visual === 'missile' && origin && (origin.chest.x-start.x)*deltaX > 0 &&
           Math.abs(origin.chest.x-start.x) < Math.abs(deltaX)
@@ -562,7 +578,7 @@ export class Effects {
             }
           })
         }
-        const spine = visual === 'zap' && travel ? lightning(start, chest, (event.stamp?.seed ?? attacker * 65537) ^ id) : []
+        const spine = visual === 'zap' && travel ? lightning(start, point, (event.stamp?.seed ?? attacker * 65537) ^ id) : []
         if (!Number.isSafeInteger(darts) || darts < 1 || darts * targets.length > 10_000) continue
         const volley = travel && darts > 32 ? volleyMesh(darts, frames[5]) : undefined
         if (volley) {
@@ -572,14 +588,15 @@ export class Effects {
         queue(delay + duration, [...owners,id], age => {
           if (volley) volley.mesh.visible = age >= release && age < delay
           if (age < release) return
-          if (spine.length && age < delay+80) {
+          if (spine.length && age < delay+145) {
             const front = Math.min(1,(age-release)/travel)
             for (const segment of spine) {
-              if (segment.at > front) continue
-              const width = age < delay ? .027 : .067
-              const edge = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ-.01,segment.length+.02,width+.043,segment.angle)
+              if (segment.at > front || (!segment.fork && age>=delay+80)) continue
+              const alpha = segment.fork ? Math.min(1,(delay+145-age)/105) : 1
+              const width = (age < delay ? .027 : .067)*(segment.fork ? .55 : 1)
+              const edge = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ-.01,segment.length+.02,width+.043,segment.angle,false,alpha)
               edge.tint = 0x2c244c
-              const stroke = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ,segment.length,width,segment.angle)
+              const stroke = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ,segment.length,width,segment.angle,false,alpha)
               stroke.tint = age < delay ? 0x96cefa : 0xfffdda
             }
           }
@@ -626,7 +643,8 @@ export class Effects {
             return
           }
           const phase = (age-delay)/duration
-          const fade = Math.min(1,(1-phase)*3)
+          const fade = visual==='zap' && !reduced ? Math.min(1,(.78-phase)*2.1) : Math.min(1,(1-phase)*3)
+          if (fade<=0) return
           const accent = !reduced && event.critical && !immune ? .23*Math.sin(phase*Math.PI*2)*(1-phase) : 0
           if (visual === 'missile' && travel) {
             const radius = (.055+.14*phase)*(1+accent)*(result==='weak'?1.3:1)
@@ -646,17 +664,19 @@ export class Effects {
           let contactX=point.x, contactY=point.y
           if (fire && !reduced && !immune) {
             const sign=visual==='burn' ? 1 : -1
-            contactY=foot-target.height*(.49-sign*(.19-.38*Math.min(1,phase*1.52)))
+            contactY=foot-target.height*(.46-sign*(.13-.26*Math.min(1,phase*1.52)))
             contactX+=target.span*phase*phase*(scene.atmosphere?.wind ?? 0)/290
-          } else if (visual==='raise') contactY-=beat*target.height*.18
+          } else if (visual==='raise') contactY=foot-target.height*(.24+beat*.055)
           else if (visual==='ward') contactX+=facing*beat*.06
           const inward = event.delivery==='touch' && attacker===id ? 1.19-.47*beat : 1
-          const width = extent*(fire ? 1.04 : visual==='portal' ? .81 : 1)*inward
-          const height = visual==='portal' ? Math.max(.88,target.height*1.19) : fire ? Math.min(width,target.height*1.09) : width
+          const width = (visual==='portal' ? Math.max(extent*.85,Math.min(target.span*1.72,target.height*1.59))
+            : visual==='ward' ? Math.min(extent,target.height*1.05) : visual==='zap' ? extent*.76
+            : head ? Math.min(extent*.84,target.height*.87) : sideMark ? Math.min(extent,target.height*.89)
+            : fire ? Math.min(extent,target.height) : extent)*inward
+          const height = visual==='portal' ? Math.max(.88,target.height*1.16) : fire ? Math.min(width,target.height*.94)
+            : ground ? Math.min(width,target.height*(visual==='raise' ? .86 : .72)) : width
           const sprite = symbol({x:contactX,y:contactY},z+.12,width,phase,fade*(immune ? .62 : 1),height)
           if (immune) sprite.tint = 0xadbed4
-          if (visual === 'portal' && originGate && !immune && distance > .7 && event.delivery === 'remote' && attacker!==id)
-            symbol(originGate,origin!.z+.12,width,phase,fade,height).scale.x *= -1
           }, volley?.dispose)
       }
       this.invalidate()
@@ -1032,16 +1052,28 @@ function lightning(start: Point, end: Point, seed: number) {
   const dx = end.x - start.x, dy = end.y - start.y
   const distance = Math.max(.01, Math.hypot(dx,dy))
   const count = Math.min(48, Math.max(3, Math.ceil(distance*4)))
+  const segments = []
+  const segment = (from:Point,to:Point,at:number,fork=false) => {
+    const across=to.x-from.x, down=to.y-from.y
+    return {x:(to.x+from.x)/2,y:(to.y+from.y)/2,at,fork,
+      angle:Math.atan2(down,across),length:Math.hypot(across,down)+.02}
+  }
   let previous = start
-  return Array.from({length:count}, (_,index) => {
+  for (let index=0;index<count;index++) {
     seed = (Math.imul(seed,1664525)+1013904223) >>> 0
     const at = (index+1)/count
     const offset = at === 1 ? 0 : (seed/4294967296-.5)*Math.min(.42,distance*.24)
     const next = { x:start.x+dx*at-dy*offset/distance, y:start.y+dy*at+dx*offset/distance }
-    const across = next.x-previous.x, down = next.y-previous.y
-    const segment = { x:(next.x+previous.x)/2, y:(next.y+previous.y)/2, at,
-      angle:Math.atan2(down,across), length:Math.hypot(across,down)+.02 }
+    segments.push(segment(previous,next,at))
+    if (index%8===4 && at<.83) {
+      const side=offset<0 ? -1 : 1
+      const reach=.26+.15*((seed>>>8)&255)/255
+      const branch=(along:number,out:number)=>({x:next.x+(dx*along-dy*out*side)/distance,
+        y:next.y+(dy*along+dx*out*side)/distance})
+      const elbow=branch(.09,reach*.68)
+      segments.push(segment(next,elbow,at,true),segment(elbow,branch(.31,reach),at,true))
+    }
     previous = next
-    return segment
-  })
+  }
+  return segments
 }

@@ -7,6 +7,7 @@ import { projectImpact, spellVisuals, type CombatEffect, type SpellVisual } from
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
 import { planStrike, reviewStrike, startStrike } from '@vagabond/domain/gm-offense'
 import { openDisplay } from '../../scripts/battlefield/workload'
+import { reduceMotion } from './gm-motion'
 
 const calibration: SpellVisual[] = ['burn', 'zap', 'raise', 'ward', 'portal', 'frostburn']
 const canvas = 'canvas[data-battlefield="ready"]'
@@ -263,7 +264,7 @@ test('native spell replay on the actual table and authorized presentation', asyn
   const burst: CombatEffect = {attacker,targets:[recipient],visual:'missile',bolts:10000,gesture:'missile',delivery:'remote',result:'damage',damageType:'magic'}
   await Promise.all(views.map(view=>dispatch(view,burst)))
   await context.clock.runFor(128)
-  await player.emulateMedia({ reducedMotion: 'reduce' })
+  await reduceMotion(player)
   await context.clock.runFor(64)
   expect(await player.locator(canvas).getAttribute('data-effects')).toBeNull()
   expect(await page.locator(canvas).getAttribute('data-effects')).toBe('true')

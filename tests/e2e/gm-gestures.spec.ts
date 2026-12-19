@@ -5,6 +5,7 @@ import { isPresentationMessage, gmPresentationChannel, initialGmPresentationSett
 import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import type { Loadout } from '@vagabond/domain/sprite'
 import { battleFixture } from '../fixtures/gm-battle'
+import { reduceMotion } from './gm-motion'
 
 const channel = gmPresentationChannel('a'.repeat(24))
 
@@ -139,12 +140,7 @@ test('native gestures release mirrored Imbue and recover at gameplay scale', asy
   await expect(grid.locator('[data-gesture="block"]')).toHaveAttribute('data-token','1')
   await stage.screenshot({path:info.outputPath('native-block.png')})
   await context.clock.runFor(1200)
-  const preference = await page.evaluateHandle(()=>({
-    changed:new Promise<void>(resolve=>matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>resolve(),{once:true})),
-  }))
-  await page.emulateMedia({reducedMotion:'reduce'})
-  await preference.evaluate(({changed})=>changed)
-  await preference.dispose()
+  await reduceMotion(page)
   await context.clock.runFor(32)
   expect(await block()).toBe(false)
   await context.clock.runFor(48)

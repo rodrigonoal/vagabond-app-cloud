@@ -148,3 +148,20 @@ The initial mirrored study changed only facing on an already projected scene; th
 ```sh
 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-gestures.spec.ts tests/e2e/marionette.spec.ts tests/e2e/gm-pixi.spec.ts tests/e2e/gm-spell-ink.spec.ts tests/e2e/gm-spell-use.spec.ts --workers=1 --output=/tmp/vag-combat-parity
 ```
+
+## After 0f9d072c: spell calibration
+
+Chromium, seed 32, 54 px per cell. `/tmp/vag-calibration-{a,b,c}`: iceCave at dusk, woodlandCamp, sailingShip, normal, dense and dark tavern. Identical metadata, 216 public captures per treatment at 304, 352, 400, 464, 528 and 624 ms. These are remote contact replays, not gameplay receipts. A covered faces with Raise and both flames. B lowered Raise and moved Ward too far out on the wide target. C fitted the marks to height and span, filled the skull and separated the shield panels. Its broad Zap hid the small figure. Retain the narrower incoming-side discharge, short seeded forks and one mirrored caster aperture per eligible Portal receipt. `/tmp/vag-motion-d/iceCave.mp4` has 192 actual frames at 32 ms, before adding the forks; `/tmp/vag-forks` includes the revised discharge, lower Aqua and distinct Rust and Enflesh. Both gates are visible at 416 ms and gone by 544 ms.
+
+Subjective group scores out of 5, in recognition/readability/attachment/timing/input order. Unmeasured categories are not filled in. A 3/3/3/-/-, B 3/4/3/-/-, C 4/3/4/-/-. Current desktop sample 4/4/4/4/3 (77/100 with weights 25/25/20/15/15). The legible jaw, inverted needles and synchronized gate recovery help, but the measured input miss keeps this below approval. This is not a per-spell acceptance score.
+
+`/tmp/vag-families-{before,after}/review.png`: nine groups of six remaining IDs, 324 samples each. Gold harmonics vs stitches; lower fog vs side gas; diagonal erasure vs divided shimmer; tipped suspension vs levitation; closing lid vs brow beats; bunched ticks vs rays; speech vs compressed waves; filled anvil vs pitted metal; foot-level sprouting and tracks. Aqua originally crossed the eyes. The revised crest sits below them. At 390x844, 19.22 px/cell, grayscale nearest sampling lost thin lines. Rechecked Guide/Hold, Sleep/Apoplex, Confuse/Tempo, Babble/Speak, Truth/Mute, Dispel/Mirage, Hymn/Adhere, Mend/Forge, Rust/Enflesh, Animate/Levitate and Burn/Frostburn. Compare `/tmp/vag-phone-comparison.png` and `/tmp/vag-phone-final/contact.png`. Compact strokes lifted Speak from 8 to 32 pixels with a grayscale difference above 48 between 400 and 624 ms. Sleep remains faint. Both atlas sizes: 720 frames, 60 distinct sequences, none blank, static or touching an edge.
+
+Shipping world-CF_VHxXg, same live Play fixture and hardware as above, `/tmp/vag-ink-play-3x60.json`: median/worst GM 59.5/59.5 fps, player 59.8/59.8. Both frame p99 16.8 ms all runs. GM/player pointer p95 median 37.4/37.6 ms, worst 37.8/37.7. No unmatched inputs. Player delivery alone 37.0-37.3 ms, handler to submission 0.8 ms. GM one long task per run at 12.3 s (66-70 ms), none in player. Public DOM median/worst p95 58.24/59.44 ms. This is pointer movement, not drag-to-paint. Native exhaustive group 24 passed, installed League 136 passed. Fixed-clock cancellation waits for the actual browser preference event. Full lifecycle, interaction workloads and final performance acceptance remain open.
+
+```sh
+STUDY_DIR=/tmp/vag-current node --import tsx scripts/battlefield/lab.ts --check --iceCave --clip --atlas
+STUDY_DIR=/tmp/vag-small STUDY_SPELLS=sleep,apoplex,babble,speak,animate,levitate node --import tsx scripts/battlefield/lab.ts --check --iceCave --phone --mono --atlas
+SPELL_MATRIX=1 SPELL_CAPTURES=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-spell-ink.spec.ts tests/e2e/gm-pixi.spec.ts tests/e2e/gm-spell-use.spec.ts tests/e2e/gm-gestures.spec.ts --workers=1 --output=/tmp/vag-calibration-verified
+POINTER=1 REPLAY=live RUNS=3 SECONDS_PER_RUN=60 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-current-play.json node --import tsx scripts/battlefield/performance.ts
+```

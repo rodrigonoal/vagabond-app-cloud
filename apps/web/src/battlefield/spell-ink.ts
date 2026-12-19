@@ -7,7 +7,7 @@ const coal = '#312139', snow = '#fffce0', brass = '#dc7739', ink = '#241d38'
 const { sin, cos, PI, round } = Math
 const turn = 2 * PI
 
-export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase: number) {
+export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase: number, compact = false) {
   const progress = Math.max(0, Math.min(1, phase))
   const rise = Math.min(1, progress * 2.8)
   const pulse = sin(PI * progress), angle = progress * turn
@@ -21,10 +21,10 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       else ctx.lineTo(left, top)
     }
     ctx.strokeStyle = ink
-    ctx.lineWidth = 3
+    ctx.lineWidth = compact ? 5 : 3
     ctx.stroke()
     ctx.strokeStyle = color
-    ctx.lineWidth = 1
+    ctx.lineWidth = compact ? 2.5 : 1
     ctx.stroke()
   }
   const arc = (color: string, left: number, top: number, width: number, height: number, start = 0, end = turn) => {
@@ -46,6 +46,7 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
   const sides = [-1, 1]
   ctx.save()
   ctx.translate(spellPixels / 2, spellPixels / 2)
+  if (compact) ctx.scale(.93,.93)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'square'
   switch (id) {
@@ -53,69 +54,104 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
     case 'frostburn': {
       const cold = id === 'frostburn'
       if (cold) ctx.scale(1, -1)
-      const tip = 7 - 28 * rise + 6 * progress
-      const bend = 4 * sin(angle) + 5
-      line(cold ? ice : '#ff862f', -6,10, -10,1, -4,6, -6,tip+8, bend,tip, bend-4,tip+9, 5,3, 10,-4, 8,8, 0,13, -6,10)
+      const tip = -4 - 17 * rise + 6 * progress
+      const bend = 4 * sin(angle) + 6
+      line(cold ? ice : '#ff862f', -6,10, -11,0, -6,3, -5,tip+10, bend,tip, bend-3,tip+8, 3,2, 10,-5, 9,7, 0,13, -6,10)
       ctx.fillStyle = cold ? '#386abc' : '#ce3824'
       ctx.fill()
       ctx.fillStyle = cold ? ice : '#ffae38'
       ctx.beginPath(); ctx.moveTo(-5,7); ctx.lineTo(-2,tip+8); ctx.lineTo(3,5); ctx.lineTo(6,2); ctx.lineTo(3,10); ctx.fill()
-      line(cold ? snow : peak,-2,8,0,tip+14,2,7,0,10)
+      gem(cold ? snow : peak,0,5,3+3*pulse)
       if (cold) for (const side of sides) {
-        const base=1+progress*7
-        line(ice,8*side,base,15*side,base+11*rise,12*side,base-4,8*side,base)
+        const base=-3+progress*10
+        line(ice,9*side,base,15*side,base+13*rise,13*side,base-6,9*side,base)
         ctx.fillStyle='#b6f7ff'; ctx.fill()
       }
       else repeat(3, (_,step,cycle)=>gem(gold,8*cos(step)+cycle*9,4-cycle*23,1.3))
       break
     }
     case 'zap':
-      line(ice, -8,-17, 4,-8, -3,-4, 8,2, 2,5, 10,17)
-      line(snow, 4,-8, 11,-9, 15,-15+5*pulse)
-      line(ice, -3,-4, -13,1, -10,4, -17,8+6*rise)
-      gem(snow, 7,2, 1+pulse*3)
+      line(ice, -10,-17, 6,-6, 0,-3, 12,4, 5,5, 10,17, -5,2, 0,0, -9,-7, -2,-8, -10,-17)
+      ctx.fillStyle = progress<.32 ? snow : ice
+      ctx.fill()
+      line(snow, 4,-6, 11,-9, 15,-15+5*pulse)
+      line(ice, -4,1, -13,1, -10,4, -17,8+6*rise)
       break
-    case 'raise':
+    case 'raise': {
       repeat(6, (_, step) => gem(brass, cos(step)*(19-14*rise), 13+4*sin(step)-4*progress, 1))
       for (const side of sides) line(leaf, side*11,14, side*8,8, side*12,5-15*rise, side*8,7-25*rise)
-      line('#d1f0ba', -5,9-16*rise, -4,4-16*rise, 0,2-16*rise, 5,5-16*rise, 5,10-16*rise, 2,9-16*rise, 0,13-16*rise, -2,9-16*rise, -5,9-16*rise)
+      const jaw = round(10-13*rise)
+      line(ink,-7,jaw,-7,jaw-6,-3,jaw-10,3,jaw-10,7,jaw-6,7,jaw,4,jaw+1,4,jaw+5,-4,jaw+5,-4,jaw+1,-7,jaw)
+      ctx.fillStyle=progress<.45 ? snow : '#b6d694'
+      ctx.fill()
+      ctx.fillStyle=ink
+      for (const side of sides) {
+        ctx.fillRect(side*4-1,jaw-5,3,4)
+        ctx.fillRect(side*2,jaw+3,1,3)
+      }
+      ctx.fillRect(0,jaw,1,2)
       break
+    }
     case 'ward':
       for (const side of sides) {
-        const edge = side*(20-6*rise)
-        line(ice, 0,-16, edge,-10, edge*.8,5, 0,17, 0,-16)
-        ctx.fillStyle = '#608bfa4a'
+        const edge = side*(20-5*rise)
+        const gap = side*(1-rise)*6
+        line(ice, gap,-17, edge,-11, edge*.8,5, gap,17, gap,-17)
+        ctx.fillStyle = side<0 ? '#4173d697' : '#93d7ff59'
         ctx.fill()
-        line(peak, edge,-10, 0,-3, edge*.8,5)
+        line(peak, edge,-11, gap,-3, edge*.8,5)
       }
       gem(snow, 0,-3, 2+3*pulse)
       break
     case 'portal':
-      arc(lilac, 0,0, 3+8*rise,18)
-      arc(ice, 0,0, 2+6*rise,15, -angle,4-angle)
-      repeat(8, (_, step) => line(snow, 12*cos(step+angle),19*sin(step+angle),15*cos(step+angle),20*sin(step+angle)))
+      arc(lilac, 0,0, 3+9*rise,18)
+      arc(ice, 0,0, 2+7*rise,15, -angle,3.6-angle)
+      arc(snow, 0,0, 3+9*rise,18, angle,angle+1.65)
+      repeat(6, (_, step) => gem(ice,(6+9*rise)*cos(step+angle),18*sin(step+angle),1.7))
       break
     case 'adhere':
-      repeat(4, (index, _, cycle) => line('#ccefa1', -17,index*4-8, -4,cycle*6+index*4-9, 5,index*4-7+pulse*5, 17,index*4-10))
+      repeat(3, (index) => {
+        const top = index*6-6, sag = (1-pulse)*(5+index*2)
+        line('#ccefa1',-18,top,-8,top+sag*.75,2,top+sag,11,top+sag*.6,18,top-2)
+        gem(snow,index*4-5,top+sag,1.5)
+      })
       break
     case 'amplify':
       repeat(3, (_, __, cycle) => arc(gold, -9,0, 5+cycle*24,6+cycle*14,-1.1,1.1))
       gem(peak,-10,0)
       break
-    case 'animate':
-      for (const side of sides) line(gold,side*9,-19,side*8,9-12*rise+side*4*pulse,0,12-12*rise)
+    case 'animate': {
+      const pivot = 11-13*rise+2*sin(2*angle)*pulse
+      const tilt = 6*sin(PI*rise)
+      for (const side of sides) {
+        line(gold,side*10,-19,side*10,pivot+side*tilt)
+        gem(peak,side*10,pivot+side*tilt)
+      }
+      line(brass,-10,pivot-tilt,10,pivot+tilt,6,pivot+tilt+5,-7,pivot-tilt+5,-10,pivot-tilt)
+      if (compact) { ctx.fillStyle=gold;ctx.fill() }
       break
+    }
     case 'apoplex':
-      for (const side of sides) line('#ff505d',side*4,-4,side*9,-10,side*(11+4*sin(2*angle)),-3,side*18,-11)
+      for (const side of sides) {
+        const bend=side*(11+4*sin(2*angle))
+        line(compact ? '#ffac9c' : '#ff505d',side*4,-4,side*9,-10,bend,-3,side*18,-11)
+        if (compact) {
+          line(snow,side*18,-11,bend,-3,side*20,-4,side*18,-11)
+          ctx.fillStyle=rose;ctx.fill()
+        }
+      }
       break
     case 'aqua':
-      repeat(3, (index, _, cycle) => arc(ice,0,9-19*rise+index*4,16-cycle*4,4,0,PI))
-      line(snow,-14,6-12*rise,-3,-9*rise,4,-13*rise,10,-8*rise,6,-6*rise)
+      arc(ice,0,12-12*rise,17,5,0,PI)
+      line(snow,-17,12,-8,9-5*rise,-4,7-15*rise,4,6-20*rise,12,8-18*rise,13,9-12*rise,8,6-11*rise,6,10-10*rise,12,12)
+      ctx.fillStyle='#489ac8ae';ctx.fill()
+      arc(ice,0,12,12*pulse+3,3,angle,angle+4)
       break
     case 'babble':
-      repeat(4, (index, step, cycle) => {
+      repeat(compact ? 3 : 4, (index, step, cycle) => {
         const left = 13*cos(step+angle), top = 5-19*cycle
-        line(index%2 ? rose : lilac,left-3,top,left,top-4,left+4,top,left,top+1,left-2,top+4)
+        line(compact ? snow : index%2 ? rose : lilac,left-3,top,left,top-4,left+4,top,left,top+1,left-2,top+4)
+        if (compact) { ctx.fillStyle=lilac;ctx.fill() }
       })
       break
     case 'beast':
@@ -158,7 +194,12 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       repeat(5,(index,_,cycle) => gem(lilac,index*5-10,28*progress-11-cycle*8,1))
       break
     case 'dispel':
-      repeat(6,(index) => line('#dedee7',-15+20*progress,index*5-13,16-10*progress,index*5-15))
+      repeat(5,index=>{
+        const top=index*6-12, gap=-13+26*progress-top*.4
+        if (gap>-10) line('#968fa5',-16,top,gap-6,top)
+        if (gap<10) line('#dedee7',gap+6,top,16,top)
+        gem(snow,gap,top,1.4)
+      })
       break
     case 'doom':
       arc(rose,0,-8,8,8,angle,angle+5.3); ctx.fillStyle=coal; ctx.fill()
@@ -169,7 +210,12 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       gem(peak,12,-14,2+4*pulse)
       break
     case 'enflesh':
-      repeat(4,(index,_,cycle) => line(rose,index*7-12,12,index*7-8,-12*rise,index*7-11,-12*rise-5*cycle))
+      for (const side of sides) {
+        const corner=side*(14-6*rise)
+        line(rose,0,15,corner,6,side*5,1,side*10,-12*rise)
+        line(peak,corner,6,side*16,3-10*rise)
+        arc(rose,0,10-21*rise,12,4,side===1 ? 0 : PI*.5,side===1 ? PI*.5 : PI)
+      }
       break
     case 'erupt':
       line(brass,-19,11,-10,6,-6,10,0,1,7,9,13,4,19,8)
@@ -182,11 +228,21 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       for (const side of sides) line('#dc90ff',side*4,-4,side*19,-16*rise,side*10,-2,side*18,4,side*7,5)
       break
     case 'fog':
-      repeat(4,(index,step) => arc('#d3deea',8*cos(angle+step),6+index*3,11,3,PI,turn+.8))
+      for (const side of sides) {
+        const drift=side*6*cos(angle), base=9+side*4
+        arc('#d3deea',drift,base,13,4,PI,turn+.6)
+        ctx.fillStyle='#b4cee665';ctx.fill()
+        line(snow,drift-10,base+1,drift+4,base+1)
+      }
       break
     case 'forge':
-      repeat(4,(index) => line(brass,-11,12-index*6*rise,8,12-index*6*rise,14,9-index*6*rise))
-      gem(peak,13,-11,3)
+      line(brass,-14,-8,15,-8,11,-2,5,0,4,7,10,12,-12,12,-6,7,-6,0,-12,-2,-14,-8)
+      repeat(4,index=>{
+        if (rise*4<=index) return
+        const width=[9,4,5,11][index], top=10-index*5
+        line(peak,-width,top,width,top)
+      })
+      for (const side of sides) gem(gold,7+side*8*rise,-9-9*pulse,2)
       break
     case 'freeze':
       repeat(6,(_,step) => {
@@ -200,20 +256,33 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       repeat(5,(index,_,cycle) => { gem('#c7ef52',index*7-14,cycle*24-13,3);arc(leaf,index*7-14,12,5,2,0,PI) })
       break
     case 'guide':
-      repeat(4,(_,step) => line(gold,(20-6*rise)*cos(step),(20-6*rise)*sin(step),9*cos(step),9*sin(step)))
+      repeat(4,(index,step) => {
+        const tip=10+(6-index)*(1-rise)
+        ctx.save();ctx.rotate(step)
+        line(gold,20,0,tip,0,tip+4,4,tip,0,tip+4,-4)
+        ctx.restore()
+      })
       break
     case 'gust':
       repeat(3,(index,_,cycle) => {line(ice,-19+cycle*10,index*8-6,10,index*8-8);arc(snow,10,index*8-11,4,3,-PI,PI*.5)})
       break
     case 'hand':
       line(gold,-8,8,-15,-4,-12,-6,-6,0,-7,-7,8,-7,8,8,3,14,-5,13,-8,8)
-      repeat(4,(index) => line(peak,index*4-6,-7,(index-1.5)*(4+3*pulse),-14-4*pulse+index%2*3))
+      ctx.fillStyle='#ad713ab0';ctx.fill()
+      repeat(4,index=>{
+        const joint=(index-1.5)*(4+3*pulse), tip=-14-4*pulse+index%2*3
+        line(peak,index*4-6,-7,joint,tip+4,joint*(1.2-.42*progress),tip+5*progress**2)
+      })
       break
     case 'hold':
       for (const side of sides) for (const end of sides) line(ice,side*6,end*13,side*(19-9*rise),end*13,side*(19-9*rise),end*5)
       break
     case 'hymn':
-      repeat(4,(index,step) => line(gold,-15,index*6-8,0,index*6-8+sin(angle+step)*6*(1-progress),15,index*6-8))
+      repeat(3,(index,step) => {
+        const top=index*8-8, wave=sin(angle+step)*6*(1-progress)
+        line(gold,-17,top,-9,top-wave,0,top,9,top+wave,17,top)
+        gem(peak,9,top+wave,2.4)
+      })
       break
     case 'junk':
       repeat(6,(_,step,cycle) => { const left=cos(step)*13,top=cycle*26-12;line(brass,left-3,top,left,top+3,left+3,top-2) })
@@ -250,10 +319,24 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       gem(snow,0,0,5)
       break
     case 'mend':
-      repeat(6,(index) => line(peak,-10+6*rise,index*5-15,10-6*rise,index*5-11))
+      for (const side of sides) {
+        const gap=side*(3+10*(1-rise))
+        line(brass,gap,-15,gap+3,-6,gap-2,3,gap+2,13)
+      }
+      repeat(5,index=>{
+        if (progress*7<index) return
+        const top=index*6-14
+        line(peak,-4,top,5,top+4)
+      })
+      gem(snow,0,progress*30-15,3)
       break
     case 'mirage':
-      repeat(8,(index,step) => {const left = 6*cos(angle+step)*(1-progress);line(ice,left-11,index*4-14,left+11,index*4-14)})
+      repeat(7,(index,step) => {
+        const left=6*cos(angle+step)*(1-progress), width=[4,7,6,12,9,8,11][index]
+        const top=index*5-15
+        line(ice,left-width,top,left-width*.4,top-1)
+        line(lilac,left+width*.4,top,left+width,top+1)
+      })
       break
     case 'missile':
       line(lilac,-16,11,0,-3,15,-13,5,1,-16,11);gem(snow,6+8*rise,-6-6*rise,3)
@@ -263,12 +346,19 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       break
     case 'mute':
       repeat(3,(index) => arc('#d4cdea',0,0,7+index*5,(1-rise)*(6+index*4)+1))
+      for (const side of sides) line(lilac,side*17,-5*rise,side*17,5*rise)
       break
     case 'polymorph':
       repeat(4,(_,step) => arc(leaf,cos(step+angle)*9,sin(step+angle)*9,10-7*pulse,9-6*pulse))
       break
     case 'rust':
-      repeat(6,(index,step,cycle) => {const left=cos(step)*12;line(brass,left,-9,left+4,index-5,left-1,cycle*15);gem('#c66834',left+4,cycle*17,1)})
+      repeat(5,(index,step,cycle) => {
+        const left=14*cos(step)*rise, top=10*sin(step)*rise
+        line(brass,0,0,left*.4,top*.7,left,top)
+        arc('#ed9945',left,top,2+index%3,2+index%2)
+        ctx.fillStyle='#713124';ctx.fill()
+        gem(brass,left+cycle*3,top+cycle*8,1.4)
+      })
       break
     case 'shade':
       repeat(9,(_,step) => line('#937da9',18*cos(step),18*sin(step),(18-14*rise)*cos(step+.5),(18-14*rise)*sin(step+.5)))
@@ -279,7 +369,9 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       break
     }
     case 'sleep':
-      arc(lilac,0,-6,13,7,0,PI);arc(snow,0,-6,13,7,-PI*(1-rise),PI*rise)
+      arc(lilac,0,-6,13,7,0,PI)
+      arc(snow,0,-6,13,7*(2*progress-1),0,PI)
+      for (const side of sides) line(compact ? snow : lilac,side*8,0,side*11,(compact ? 8 : 5)*rise)
       gem(ice,9,2-14*progress);gem(lilac,-12,6-14*progress,1)
       break
     case 'speak':
@@ -289,14 +381,18 @@ export function drawSpell(ctx: CanvasRenderingContext2D, id: SpellVisual, phase:
       for (const side of sides) {line(leaf,0,16,side*3,6,side*11,8-20*rise,side*6,12-19*rise);gem(leaf,side*12,8-20*rise,3)}
       break
     case 'tempo':
-      repeat(12,(_,step) => line(gold,13*cos(step),13*sin(step),16*cos(step),16*sin(step)))
-      line(peak,-6,0,0,0,10*sin(angle*progress),-10*cos(angle*progress))
+      repeat(12,(_,step) => {
+        const at=step+.48*sin(step-angle*progress)
+        line(gold,14*cos(at),14*sin(at),18*cos(at),18*sin(at))
+      })
+      line(peak,-7,-5,0,0,12*sin(angle*progress),-12*cos(angle*progress))
+      gem(gold,0,0,2)
       break
     case 'terraform':
       repeat(4,(index) => {const top=13-index*8*rise;line(brass,-18,top,-9,top-4,4,top-4,13,top,18,top)})
       break
     case 'truth':
-      line(ice,-18,0,-9,10*(1-rise),0,-12*(1-rise),9,6*(1-rise),18,0);gem(snow,0,0,3)
+      line(ice,-18,0,-9,10*(1-rise),0,-12*(1-rise),9,6*(1-rise),18,0);gem(snow,0,0,5)
       break
     default: id satisfies never
   }

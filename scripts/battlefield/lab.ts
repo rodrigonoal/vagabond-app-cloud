@@ -1,4 +1,6 @@
 import { chromium, expect } from '@playwright/test'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { gmStorageKey } from '@vagabond/domain/gm-table'
 import { gmPresentationSettingsKey } from '@vagabond/domain/gm-presentation'
 import { spellVisuals } from '@vagabond/domain/gm-combat-effect'
@@ -14,8 +16,10 @@ try {
   const environment=locations.find(name=>process.argv.includes('--'+name))
   const dense = process.argv.includes('--dense')
   const dark = process.argv.includes('--dark')
+  const phone = process.argv.includes('--phone')
+  const mono = process.argv.includes('--mono')
   const sample = environment ? locationFixture(environment) : fixture(32,dense,false,false,dark ? 'dark':'dim')
-  const context = await browser.newContext({ viewport:{width:1440,height:960} })
+  const context = await browser.newContext({ viewport:{width:1440,height:960},hasTouch:phone })
   const gm = await context.newPage()
   await gm.addInitScript(([key,table,settingsKey,settings]) => {
     if (location.pathname !== '/mesa-local/gm') return
@@ -33,8 +37,10 @@ try {
   const target = sample.board.tokens.find(token => token.kind === 'enemy' && visible.includes(token.id))!.id
   const measure = () => grid.evaluate(element => parseFloat(getComputedStyle(element).getPropertyValue('--gm-cell')))
   const fit = await measure()
-  await player.setViewportSize({width:Math.round(44+(1440-44)*54/fit),height:Math.round(70+(960-70)*54/fit)})
-  await expect.poll(async()=>Math.abs(54-await measure())).toBeLessThan(.1)
+  await player.setViewportSize(phone ? {width:390,height:844} : {width:Math.round(44+(1440-44)*54/fit),height:Math.round(70+(960-70)*54/fit)})
+  if (phone) await expect.poll(measure).toBeLessThan(fit)
+  else await expect.poll(async()=>Math.abs(54-await measure())).toBeLessThan(.1)
+  if (mono) await player.evaluate(()=>document.documentElement.style.filter='grayscale(1)')
   await player.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','1'))
   const frames = await player.evaluate(async () => {
     const samples:number[]=[]
@@ -51,7 +57,8 @@ try {
   const controls = await browser.newPage({viewport:{width:1280,height:870}})
   type Request = {id:string;time:number;climate:string;sky:string;wind:number;intensity:number;zoom:number;pan:boolean;strip:boolean}
   let zoom = 0
-  const render = async ({id,time,climate,sky,wind,intensity,zoom:level,pan,strip}:Request) => {
+  const render = async ({id,time,climate,sky,wind,intensity,zoom:level,pan,strip}:Request,
+    times?:number[],clip?:{x:number;y:number;width:number;height:number}) => {
     if (!spells.some(spell=>spell.id===id)) throw Error('Unknown spell')
     await context.clock.runFor(1200)
     while (zoom!==level) {
@@ -77,10 +84,11 @@ try {
       preview:{climate,sky,wind,intensity,paused:true,seconds:0}})
     const shots:string[]=[]
     let prior=0
-    for (const phase of strip?[65,115,195,360,530,1050]:[time]) {
+    for (const phase of times ?? (strip?[65,115,195,360,530,1050]:[time])) {
       await context.clock.runFor(phase-prior)
       prior=phase
-      shots.push('data:image/png;base64,'+(await canvas.screenshot()).toString('base64'))
+      const image = clip ? await player.screenshot({clip}) : await canvas.screenshot()
+      shots.push('data:image/png;base64,'+image.toString('base64'))
     }
     return shots
   }
@@ -142,8 +150,64 @@ try {
   }
   await expect(controls.locator('main img').last()).toHaveAttribute('src',/^data:image/)
   if (check) {
+    if (process.env.STUDY_DIR) {
+      const output = process.env.STUDY_DIR
+      await mkdir(output,{recursive:true})
+      const marker = async (id:number) => (await grid.locator(`[data-token="${id}"]`).boundingBox())!
+      const source = await marker(attacker), recipient = await marker(target)
+      const movie = process.argv.includes('--clip')
+      const cell=await measure()
+      const center = (box:typeof source) => ({x:box.x+box.width/2,y:box.y+box.height*.7-cell/2})
+      const end = center(recipient), start = movie ? center(source) : end
+      const viewport = player.viewportSize()!
+      const width = Math.min(viewport.width,2*Math.ceil((phone ? 46 : 84)+Math.abs(end.x-start.x)/2))
+      const height = Math.min(viewport.height,2*Math.ceil((phone ? 46 : 76)+Math.abs(end.y-start.y)/2))
+      for (const point of [start,end]) {
+        expect(point.x).toBeGreaterThanOrEqual(0)
+        expect(point.x).toBeLessThan(viewport.width)
+        expect(point.y).toBeGreaterThanOrEqual(0)
+        expect(point.y).toBeLessThan(viewport.height)
+      }
+      const clip = {width,height,x:Math.max(0,Math.min(viewport.width-width,Math.round((start.x+end.x-width)/2))),
+        y:Math.max(0,Math.min(viewport.height-height,Math.round((start.y+end.y-height)/2)))}
+      const times = movie ? Array.from({length:32},(_,index)=>(index+1)*32) : [304,352,400,464,528,624]
+      const ids = process.env.STUDY_SPELLS?.split(',') ?? ['burn','zap','raise','ward','portal','frostburn']
+      const frames:string[]=[]
+      const climate = environment ? {snowyLight:'sugarfall',iceCave:'cavern',woodlandCamp:'forest',sailingShip:'ship'}[environment] : 'none'
+      const sky = environment==='iceCave' ? 'dusk' : 'clear'
+      await expect(controls.locator('form')).toHaveAttribute('aria-busy','false')
+      for (const id of ids) {
+        const shots=await render({id,time:0,climate,sky,wind:16,intensity:45,zoom:0,pan:false,strip:false},times,clip)
+        if (movie) {
+          for (const shot of shots) {
+            const name = String(frames.length).padStart(4,'0')+'.png'
+            await writeFile(join(output,name),Buffer.from(shot.split(',')[1],'base64'))
+            frames.push(name)
+          }
+        } else frames.push(...shots)
+      }
+      if (!movie) {
+        const sheet = await controls.evaluate(async ({frames,columns,width,height})=>{
+          const canvas=document.createElement('canvas')
+          canvas.width=columns*width
+          canvas.height=frames.length/columns*height
+          const context=canvas.getContext('2d')!
+          for (const [index,frame] of frames.entries()) {
+            const image=new Image()
+            image.src=frame
+            await image.decode()
+            context.drawImage(image,index%columns*width,Math.floor(index/columns)*height)
+          }
+          return canvas.toDataURL()
+        },{frames,columns:times.length,width,height})
+        await writeFile(join(output,'contact.png'),Buffer.from(sheet.split(',')[1],'base64'))
+      }
+      const study={ids,times,seed:32,environment:environment ?? 'tavern',dense,dark,sky,climate,attacker,target,clip,cell,viewport,phone,mono}
+      await writeFile(join(output,'study.json'),JSON.stringify(study,null,2))
+      console.log(output,frames.length,study.cell,clip)
+    }
     if (process.argv.includes('--atlas')) {
-      const sweep = await player.evaluate(async ids => {
+      const sweep = await player.evaluate(async ({ids,compact}) => {
         const modulePath = '/src/battlefield/spell-ink.ts'
         const { drawSpell, spellPixels: size, spellFrames: frames } = await import(modulePath)
         const surface = document.createElement('canvas')
@@ -155,7 +219,7 @@ try {
           const images: string[] = []
           for (let frame = 0; frame < frames; frame++) {
             context.clearRect(0,0,size,size)
-            drawSpell(context,id,frame/(frames-1))
+            drawSpell(context,id,frame/(frames-1),compact)
             const {data} = context.getImageData(0,0,size,size)
             let visible = false
             for (let pixel = 0; pixel < size * size; pixel++) {
@@ -174,7 +238,7 @@ try {
           sequences.add(sequence)
         }
         return { total: ids.length*frames, unique: sequences.size, problems }
-      }, spellVisuals)
+      }, {ids:spellVisuals,compact:await measure()<32})
       console.log(sweep)
       expect(sweep.problems).toEqual([])
     }
