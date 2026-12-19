@@ -1,11 +1,16 @@
 import { Vector3 } from 'three'
 import { restPose, sides, type Coordinate, type Points, type Skeleton } from './body'
 
+const up = new Vector3(0,1,0)
 const forward = new Vector3(0,0,1)
 const rad = Math.PI / 180
+function smooth(start: number, end: number, time: number) {
+  const x = Math.min(1, Math.max(0,(time-start)/(end-start)))
+  return x*x*(3-2*x)
+}
 const rot = (point: Vector3, degrees: number) => point.applyAxisAngle(forward, degrees * rad)
 const axis = (degrees: number, length: number) => rot(new Vector3(length,0,0), degrees)
-export const actions = ['rest','breathe','crouch','walk','sword','axe','spear','punch','cast','flight','brace'] as const
+export const actions = ['rest','breathe','crouch','walk','stop','turn','reach','sword','axe','spear','bow','staff','shield','dual','brawl','restrained','punch','cast','flight','brace'] as const
 export type Action = typeof actions[number]
 export type PoseRequest = {
   action: Action
@@ -70,17 +75,32 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
   const t = Math.max(0, Math.min(1, request.phase))
   const wave = Math.sin(Math.PI*t)**2
   const moving = action === 'walk'
+  const stop = action === 'stop' ? (1-smooth(0,.82,t)) : 0
+  const reach = action === 'reach' ? smooth(.08,.47,t)*(1-smooth(.64,.98,t)) : 0
+  // Turn out and back in place. Alternate support pairs. Compute each
+  // footprint in its planted frame, then solve the leg in rig coordinates.
+  const turning = action === 'turn'
+  const count = rig.graph === 'centaur' ? 12 : 6
+  const step = turning ? count * smooth(0,.48,Math.min(t,1-t)) : 0
+  const angle = Math.PI/count
+  const yaw = angle*step
   const flying = action === 'flight' && rig.graph === 'wing'
-  const sword = action === 'sword'
+  const spread = flying ? smooth(.02,.24,t)*(1-smooth(.77,1,t)) : 0
+  const stroke = (lag: number) => {
+    const v = t-lag
+    return 32*smooth(.02,.16,v)-62*smooth(.16,.3,v)+56*smooth(.3,.4,v)
+      -55*smooth(.4,.51,v)+29*smooth(.51,.61,v)
+  }
+  const sword = action === 'sword' || action === 'shield'
   const key = keyAt(t)
   const pulse = Math.sin(Math.PI*Math.min(1, Math.max(0, (t-.18)/.68)))**4
-  const thrust = action === 'punch' || action === 'cast' ? pulse : 0
+  const thrust = action === 'punch' || action === 'brawl' || action === 'staff' || action === 'cast' ? pulse : 0
   const drop = action === 'axe' || action === 'spear' ? 1.8*pulse : action === 'crouch' ? 4*wave : action === 'brace' ? 1.8*wave :
-    moving ? .9*Math.cos(t*2*Math.PI)**2 : sword ? key[2] : thrust
+    moving ? .9*Math.cos(t*2*Math.PI)**2 : sword ? key[2] : .9*stop + thrust + (turning ? 2.7*smooth(0,1,Math.min(step,count-step)) : 0)
   const shift = sword ? key[1] : action === 'axe' || action === 'spear' ? -2*pulse : -2*thrust
   const lean = (action === 'breathe' ? -2*wave : drop + (sword ? -shift*2 : 3*thrust))
   const stride = 8 * Math.min(1, rig.joints.rightKnee?.length / 10 || 1)
-  const lift = flying ? wave*15 : 0
+  const lift = flying ? 15*smooth(.12,.45,t)*(1-smooth(.76,.97,t)) : 0
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -96,6 +116,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     const delta = link(id)
     if (id === 'ground') delta.set(shift, lift-drop, 0)
     if (['spine','sternum','neck','skull','crown','iris','chin'].includes(id)) rot(delta,lean)
+    if (id.endsWith('Shoulder')) rot(delta,-26*reach)
     if (id === 'tailTip') rot(delta,12*Math.sin(2*Math.PI*t)*Number(moving))
     const side = id.includes('right') ? 'right' : 'left'
     const near = side === 'right'
@@ -103,14 +124,15 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     const gait = (t + (near ? 0 : .5) + (id.startsWith('hind') ? .5 : 0)) % 1
     if (id.endsWith('Elbow') || id.endsWith('Wrist') || id.endsWith('Grip')) {
       const upper = id.endsWith('Elbow')
-      const attack = near ? (sword ? key[upper ? 3 : 4] : (action === 'cast' ? -92 : -54)*thrust)
-        : sword ? 10*wave : 12*thrust
-      const flap = flying ? wave * (54+32*Math.sin(6*Math.PI*t-(upper ? 0 : .6))) * -sign : 0
-      rot(delta,attack + flap + (moving ? sign*17*Math.cos(t*2*Math.PI) : 0))
+      const swing = action === 'dual' ? (near ? -70 : 70)*Math.sin(Math.PI*smooth(0,1,t)) : 0
+      const attack = near ? (sword ? key[upper ? 3 : 4] : (action === 'cast' || action === 'staff' ? -92 : -54)*thrust)
+        : action === 'staff' ? 0 : action === 'shield' ? 16 : sword ? 10*wave : 12*thrust
+      const flap = -sign*spread*(60+stroke(upper ? 0 : .025))
+      rot(delta,attack + swing + flap - (near ? 141 : -12)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
     }
     if (id.endsWith('WingTip') || id.endsWith('Fan')) {
-      const lag = id.endsWith('Fan') ? 1 : 1.6
-      if (flying) rot(delta,-sign*wave*(35+35*Math.sin(6*Math.PI*t-lag)))
+      const fan = id.endsWith('Fan')
+      if (flying) rot(delta,sign*spread*((fan ? 34 : -60)-stroke(fan ? .05 : .08)))
     }
     points[id] = offsets[id] ?? parent.clone().add(delta)
     if (id.endsWith('Hip')) {
@@ -126,12 +148,76 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
         position.x += stride * (gait < .5 ? 2*gait-.5 : 1.5-2*gait)
         if (gait >= .5) position.y += Math.sin((gait-.5)*Math.PI*2)**2 * 3
       }
+      if (stop) {
+        const support = near !== id.startsWith('hind')
+        position.x += (support ? -.5 : .5)*stride*stop
+        if (!support) position.y += 3*Math.sin(Math.PI*stop)**2
+      }
+      if (turning && !target) {
+        const parity = near !== id.startsWith('hind') ? 0 : 1
+        const base = Math.floor((step-parity)/2)*2+parity
+        const a = Math.max(0,base), b = Math.min(count,base+2)
+        const swing = smooth(Math.max(0,base+.62),Math.min(count,base+1.38),step)
+        const lock = angle*(a+(b-a)*swing)
+        position.add(link(contact)).applyAxisAngle(up,lock-yaw).sub(link(contact))
+        position.y += 2.5*Math.sin(Math.PI*swing)**2
+      }
       chain(id,knee,ankle,position,rest[knee])
     }
     if (id.endsWith('Shoulder')) {
       const wrist = side+'Wrist'
-      if (targets?.[wrist] && action !== 'axe' && action !== 'spear') chain(id,side+'Elbow',wrist,new Vector3(...targets[wrist]),rest[side+'Elbow'])
+      if (targets?.[wrist] && action !== 'axe' && action !== 'spear' && action !== 'bow') chain(id,side+'Elbow',wrist,new Vector3(...targets[wrist]),rest[side+'Elbow'])
     }
+  }
+  function fit(side: 'right'|'left', grip: Vector3, solved: Points) {
+    const shoulder = points[side+'Shoulder']
+    const wrist = grip.clone().addScaledVector(shoulder.clone().sub(grip).normalize(),rig.palm)
+    const pole = shoulder.clone().add(new Vector3(side==='right'?-6:6,-7,4))
+    const elbow = rig.joints[side+'Elbow']
+    const result = solveLimb(shoulder,wrist,pole,elbow.length,rig.joints[side+'Wrist'].length,elbow.limit)
+    solved[side+'Elbow'] = result.middle
+    solved[side+'Wrist'] = result.end
+    const actual = result.end.clone().sub(wrist).add(grip)
+    solved[side+'Grip'] = actual
+    for (const suffix of ['Palm','Thumb','Knuckles','Fan','WingTip']) {
+      const id = side+suffix
+      const joint = rig.joints[id]
+      if (joint?.parent) solved[id] = solved[joint.parent].clone().add(link(id))
+    }
+    return result.error
+  }
+  if (action === 'staff') {
+    const hand = rest.leftGrip.clone().add(new Vector3(1,6,0))
+    const result: Points = {}
+    if (fit('left',hand,result)>1e-6) failures.push('leftGrip')
+    Object.assign(points,result)
+  }
+  if (action === 'bow') {
+    // At rest the two hands meet on a slanted bow. The bow arm extends
+    // first, settles, then stays braced through the release.
+    const progress = smooth(.06,.42,t) * (1-smooth(.78,1,t))
+    const pull = smooth(.15,.59,t) * (1-smooth(.69,.98,t))
+    const length = rig.joints.rightElbow.length+rig.joints.rightWrist.length+rig.palm
+    const start = rig.span-.77*length-10
+    const handle = points.rightShoulder.clone().add(new Vector3(
+      start*(1-progress)-.9*length*progress, -8+9*progress-5*Math.sin(Math.PI*progress),-1))
+    const string = points.leftShoulder.clone().add(new Vector3(
+      -length*(.77+.08*pull), -4+9*pull,2))
+    if (targets?.rightGrip) handle.set(...targets.rightGrip)
+    const result: Points = {}
+    if (fit('right',handle,result)>1e-6) failures.push('rightGrip')
+    if (fit('left',string,result)>1e-6) failures.push('leftGrip')
+    Object.assign(points,result)
+    const bow = points.rightGrip
+    const relaxed = bow.clone().add(new Vector3(7,0,0))
+    const release = smooth(.63,.675,t)
+    const pickup = smooth(.78,1,t)
+    const nock = points.leftGrip.clone().lerp(relaxed,release*(1-pickup))
+    const radius = Math.min(20,rest.sternum.y-9)
+    points.bowUpper = bow.clone().add(new Vector3(7,radius,0))
+    points.bowLower = bow.clone().add(new Vector3(7,-radius,0))
+    points.bowString = nock
+    points.arrowTip = nock.clone().add(new Vector3(-length*2.15,0,0))
   }
   // Primary and support contacts are fixed on one haft. Only the support
   // position and angle may change within the grip's authored limits.
@@ -154,21 +240,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
         let error = 0
         for (const side of sides) {
           const grip = side === 'right' ? primary : contact
-          const shoulder = points[side+'Shoulder']
-          const wrist = grip.clone().addScaledVector(shoulder.clone().sub(grip).normalize(),rig.palm)
-          const pole = shoulder.clone().add(new Vector3(side==='right'?-6:6,-7,4))
-          const elbow = rig.joints[side+'Elbow']
-          const result = solveLimb(shoulder,wrist,pole,elbow.length,rig.joints[side+'Wrist'].length,elbow.limit)
-          error += result.error
-          solved[side+'Elbow'] = result.middle
-          solved[side+'Wrist'] = result.end
-          const actual = result.end.clone().sub(wrist).add(grip)
-          solved[side+'Grip'] = actual
-          for (const suffix of ['Palm','Thumb','Knuckles','Fan','WingTip']) {
-            const id = side+suffix
-            const joint = rig.joints[id]
-            if (joint?.parent) solved[id] = solved[joint.parent].clone().add(link(id))
-          }
+          error += fit(side,grip,solved)
         }
         if (error < best) {
           toolAngle = preferred+turn
@@ -182,21 +254,26 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     if (best > 1e-6) failures.push('supportGrip')
     Object.assign(points,picks)
   }
+  if (action !== 'bow') {
+    for (const name of ['bowString','arrowTip','bowUpper','bowLower']) points[name] = points.rightGrip.clone()
+  }
   for (const side of sides) {
     const grip = points[side+'Grip']
-    const direction = side === 'right' || tool ? toolAngle : 180
+    const direction = action === 'dual' ? (side==='right' ? 144+50*wave : 36-50*wave)
+      : action === 'staff' && side === 'left' ? 75 : side === 'right' || tool ? toolAngle : 180
     points[side+'Base'] = grip.clone().add(axis(direction,6))
     points[side+'Tip'] = grip.clone().add(axis(direction,38))
   }
+  if (turning) for (const point of Object.values(points)) point.applyAxisAngle(up,yaw)
   // The actual token owns world position. Never displace that anchor on a strike.
   points.ground.setScalar(0)
-  return { points, failures, tool: tool ? action : undefined, gripsEnabled: !flying || wave < 1e-6, sword: sword && t >= .14 && t <= .93 }
+  return { action, points, failures, yaw, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
 }
 
 export function sampleBody(rig: Skeleton, request: PoseRequest) {
   const pose = sampleChains(rig,request)
   // The weapon waits at the pickup marker and stays there again on release.
-  const waiting = request.action === 'sword' && !pose.sword
+  const waiting = (request.action === 'sword' || request.action === 'shield') && !pose.sword
   const rest = waiting ? sampleChains(rig,{...request,phase:.14}).points : undefined
   return { ...pose, waiting: rest }
 }

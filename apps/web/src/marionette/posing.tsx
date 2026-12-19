@@ -132,13 +132,15 @@ export function PosingRoom() {
     return ()=>{ observer.disconnect();view.destroy();stage.current=null }
   },[])
   useLayoutEffect(()=>stage.current!.resize(width,height),[width,height])
+  useEffect(()=>{ if (action==='stop' && phase===1) play(false) },[action,phase])
   useEffect(()=>{
     if (!playing) return
     let frame = 0, last = performance.now()
     const tick = (now:number) => {
       const delta = Math.min(80,now-last)
       last = now
-      seek(t=>(t+delta/(action==='walk'?900:2700))%1)
+      const duration = action==='walk'?900:action==='turn'?5400:2700
+      seek(t=>action==='stop'?Math.min(1,t+delta/duration):(t+delta/duration)%1)
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -192,7 +194,7 @@ export function PosingRoom() {
     let nearest = 16
     drag.current = ''
     for (const name of selected.puppet.bones.keys()) {
-      const tool = action === 'axe' || action === 'spear'
+      const tool = action === 'axe' || action === 'spear' || action === 'bow'
       if (anatomy ? !name.endsWith('Shoulder') :
         !/Sole|Hoof/.test(name) && !(tool ? name==='rightGrip' : name.endsWith('Wrist'))) continue
       const point = selected.puppet.socket(name)
@@ -271,7 +273,7 @@ export function PosingRoom() {
       </select>
       <button aria-label="Replay" onClick={()=>{seek(0);play(true)}}><ChevronFirst/></button>
       <button aria-label="Previous frame" onClick={()=>jump(phase-1/60)}><ChevronLeft/></button>
-      <button aria-label={playing?'Pause':'Play'} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}</button>
+      <button aria-label={playing?'Pause':'Play'} onClick={()=>{if(phase===1)seek(0);play(!playing)}}>{playing?<Pause/>:<Play/>}</button>
       <button aria-label="Next frame" onClick={()=>jump(phase+1/60)}><ChevronRight/></button>
       <input className="grow" aria-label="Phase" type="range" min={0} max={1} step=".001" value={phase} onChange={e=>jump(+e.target.value)}/>
       <output>{(phase*100).toFixed(1)}% · {scale.toFixed(2)}×</output>

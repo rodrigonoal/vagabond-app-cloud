@@ -159,7 +159,7 @@ export class PoseStage {
             b.y -= scale*(6+4*Math.sin(f*Math.PI))
             bar(a,b,4,2.5,i%2 ? core : color)
           }
-          bar(root,tip,1,1,skull)
+          bar(root,tip,.65,.65,color)
         }
         limb(side+'Shoulder',side+'Elbow',width+1,width,color)
         limb(side+'Elbow',side+'Wrist',width,width*.74,color)
@@ -171,7 +171,7 @@ export class PoseStage {
       arm('left')
       const width = rig.span/2
       if (fluid) {
-        const rings = fluidCage(rig,pose.points,fluid,phase)
+        const rings = fluidCage(rig,pose.points,fluid,pose.action==='restrained'?0:phase)
         const edge = (index:number, sign:number) => {
           const ring = rings[index]
           return at(p.ground,ring.x+sign*ring.radius,ring.y)
@@ -195,9 +195,51 @@ export class PoseStage {
       oval(head,rig.head[0]/2,rig.head[1]/2,0x40525c)
       oval(head,rig.head[0]/2-1.4,rig.head[1]/2-1.4,skull)
       oval(at(p.chin,0,5),6,4,skull)
-      bar(at(p.iris,-10,0),at(p.iris,21,0),.5,.5,0xaab8b8)
-      bar(at(head,-11,20),at(head,-11,-20),.5,.5,0xaab8b8)
+      const facing = Math.cos(pose.yaw)
+      bar(at(p.iris,-10*facing,0),at(p.iris,21*facing,0),.5,.5,0xaab8b8)
+      bar(at(head,-11*facing,20),at(head,-11*facing,-20),.5,.5,0xaab8b8)
       arm('right')
+      if (pose.action==='bow') {
+        const handle=p.rightGrip, nock=p.bowString
+        bar(p.leftElbow,p.leftWrist,rig.palm*.92,rig.palm*.72,far)
+        bar(p.leftWrist,p.leftGrip,rig.palm*.72,rig.palm*.7,far)
+        for (const end of [p.bowUpper,p.bowLower]) {
+          const middle=handle.clone().lerp(end,.58)
+          middle.x += (east?1:-1)*4*scale
+          bar(handle,middle,1.3,1,0x76432b)
+          bar(middle,end,1,.5,0x76432b)
+          bar(end,nock,.36,.36,0x283349)
+        }
+        if (phase<=.63) {
+          bar(nock,p.arrowTip,.7,.7,0x283349)
+          bar(at(p.arrowTip,4,0),p.arrowTip,2,0,0x283349)
+        }
+        for (const side of sides) oval(p[side+'Grip'],3.6,3.8,0xe5bc87)
+      }
+      if (pose.action==='staff') {
+        const hand=p.leftGrip
+        const staffHeight=(hand.y-p.ground.y)/scale
+        const foot=at(hand,-staffHeight*Math.tan(Math.PI/12),-staffHeight)
+        bar(foot,p.leftTip,1.35,1.6,0x78462a)
+        oval(p.leftTip,4,5,0x2d6875)
+        oval(hand,4,3.5,0xe5bc87)
+      }
+      if (pose.action==='shield') {
+        oval(p.leftGrip,10,15,0x35425e)
+        oval(p.leftGrip,8.5,13,0x917456)
+        oval(p.leftGrip,3,4,0x35425e)
+      }
+      if (pose.action==='dual') for (const side of sides) {
+        const grip=p[side+'Grip']
+        const end=puppet.socket(side+'Grip',20)
+        bar(grip,end,1.3,1.3,0x654128)
+        const dx = (end.y-grip.y)*.25, dy = (grip.x-end.x)*.25
+        bar({x:end.x-dx,y:end.y-dy},{x:end.x+dx,y:end.y+dy},4,5,0x35425e)
+      }
+      if (pose.action==='brawl') {
+        bar(p.rightWrist,p.rightKnuckles,4,5,0x33405b)
+        bar(p.rightGrip,p.rightKnuckles,4.7,4.7,mark)
+      }
       if (pose.tool) {
         const grip = p.rightGrip, tip = p.rightTip
         const base = puppet.socket('rightGrip',-20)

@@ -9,7 +9,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 87,
       "shoulders": 31,
@@ -24,7 +26,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 87,
       "shoulders": 27.28,
@@ -39,7 +43,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 87,
       "shoulders": 24.18,
@@ -54,7 +60,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 87,
       "shoulders": 37.82,
@@ -69,7 +77,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 72.21,
       "shoulders": 36.27,
@@ -84,7 +94,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 72.21,
       "shoulders": 31,
@@ -99,7 +111,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 67.86,
       "shoulders": 25.42,
@@ -115,6 +129,8 @@
         "grip",
         "reach",
         "strike",
+        "draw",
+        "staff",
         "brace"
       ],
       "height": 98,
@@ -131,6 +147,8 @@
         "grip",
         "reach",
         "strike",
+        "draw",
+        "staff",
         "brace"
       ],
       "height": 97.64,
@@ -147,6 +165,8 @@
         "grip",
         "reach",
         "strike",
+        "draw",
+        "staff",
         "downstroke"
       ],
       "height": 87,
@@ -163,6 +183,8 @@
         "grip",
         "reach",
         "strike",
+        "draw",
+        "staff",
         "downstroke"
       ],
       "height": 87,
@@ -179,7 +201,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 87,
       "shoulders": 31,
@@ -195,7 +219,9 @@
         "mirror",
         "grip",
         "reach",
-        "strike"
+        "strike",
+        "draw",
+        "staff"
       ],
       "height": 87,
       "shoulders": 31,

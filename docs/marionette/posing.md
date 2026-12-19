@@ -30,3 +30,14 @@ The test compares the projected anchor witnesses of all three parts to the sampl
 - [Lineup](evidence/proxy-lineup.png), [human overlay](evidence/proxy-human.png) and [short profiles](evidence/proxy-short.png).
 - Reimported [standard](evidence/proxy-standard.png), [broad](evidence/proxy-broad.png), [short broad](evidence/proxy-short-broad.png), [very slender](evidence/proxy-very-slender.png) and [wing](evidence/proxy-wing-standard.png).
 - The [first wing capture](evidence/wing-before.png) hid the far grip despite exact joint math. The revised tool retains its rear handle and brings the far forearm and glove forward at contact. The short broad axe used to slide from 12 to 14 pixels of separation. It now keeps a 14-pixel span throughout the clip.
+
+## Motion review
+
+With Vite running, use `node scripts/marionette/reel.mjs` to refresh the [25.5-second control reel](evidence/controls.webm). Set STUDIO_URL or FFMPEG if using a different server or encoder. The capture samples 612 frames at 24 fps. Its speed is authored for inspection and does not measure renderer throughput.
+
+- Sword starts west, then repeats east with the skeleton. At 5 seconds the walk leads into a stop. The stop begins on the first frame of the walk cycle and ends at rest. The supporting foot moves backward in local space as the actor travels forward. The stage shows local motion only.
+- Turn starts at 7 seconds. A single actor turns 180 degrees and back. One support pair stays planted while the other steps. The first version stepped too quickly. The revision uses six increments per half-turn for bipeds and twelve for the longer centaur chassis. Reach starts at 12.5 seconds. The first test missed eye height on every body. Shoulder rotation now lets the hand clear the eyes with unchanged link lengths.
+- Axe, spear, bow and staff start at 14, 16, 17.5 and 19.5 seconds. The bow hand holds between phases 0.42 and 0.78. The string leaves the fingers at 0.63. Projectile flight is outside this proof. The staff remains planted during the free-hand gesture.
+- Flight starts at 21 seconds. The old outer fan had a pale edge that read as a gap. The wing planes now overlap the arms continuously. Elbow, wrist, fan and tip follow the shoulder in sequence. At 23.14 seconds the wing control glides and all other forms stay grounded. Crouch and rise begin at 24 seconds.
+
+Shield, dual, brawl, restrained, cast, punch, brace and breathing are available from Motion. Restrained freezes secondary fluid movement too. Automated constraints and selected playback frames leave actual-size silhouette, grip clearance, swing timing, collision and family review open.

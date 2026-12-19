@@ -35,6 +35,7 @@ for(const body of bodies) {
 const samples = [
   ['rest','rest',0,false],['mirror','rest',0,true],['grip','axe',.28,false],
   ['reach','cast',.52,false],['strike','sword',.66,false],
+  ['draw','bow',.6,false],['staff','staff',.52,true],
 ]
 const index = {}
 for (const [id,{profile,graph,fluid}] of forms) {
@@ -66,7 +67,7 @@ for (const [id,{profile,graph,fluid}] of forms) {
     const pose = sampleBody(rig,{action,phase})
     puppet.update(pose.points,east)
     const xy = point=>[rounded(x+point.x),rounded(y-point.y)]
-    const anchors=Object.fromEntries([...puppet.bones.keys()].map(key=>{
+    const anchors=Object.fromEntries([...puppet.bones.keys()].filter(key=>action==='bow'||!/^(bow|arrow)/.test(key)).map(key=>{
       const pt=puppet.socket(key)
       const [a,b]=xy(pt), [u,v]=xy(puppet.socket(key,1))
       return [key,{at:[a,b],axis:[rounded(u-a),rounded(v-b)],z:rounded(pt.z)}]
@@ -93,7 +94,10 @@ for (const [id,{profile,graph,fluid}] of forms) {
     const [hx,hy]=points('skull')
     const order = Object.keys(rig.joints).sort((a,b)=>rig.joints[a].order-rig.joints[b].order)
     spec.samples[name]={action,phase,east,anchors,order,outer}
-    const props = sides.map(side=>segment(points(side+'Grip'),points(side+'Tip')))
+    const props = action==='bow'
+      ? [['bowUpper','bowString'],['bowLower','bowString'],['bowString','arrowTip'],['rightGrip','bowUpper'],['rightGrip','bowLower']]
+        .map(([a,b])=>segment(points(a),points(b)))
+      : sides.map(side=>segment(points(side+'Grip'),points(side+'Tip')))
     const group=(key,attrs,children)=>`<g id="${name}-${key}" ${attrs}>${children.join('')}</g>`
     const body = [
       `<rect width="${width}" height="${height}" stroke="#87999e" stroke-width=".4"/>`,

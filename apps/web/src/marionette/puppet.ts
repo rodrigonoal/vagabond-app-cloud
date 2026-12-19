@@ -22,6 +22,12 @@ export class Puppet {
       parent.add(node)
       this.bones.set(id,node)
     }
+    for (const name of ['bowString','arrowTip','bowUpper','bowLower']) {
+      const node = new Object3D()
+      node.name = name
+      this.bones.get('rightGrip')!.add(node)
+      this.bones.set(name,node)
+    }
     for (const side of ['right','left']) {
       const grip = this.bones.get(side+'Grip')!
       for (const tag of ['Base','Tip']) {

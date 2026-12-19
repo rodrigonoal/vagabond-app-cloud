@@ -49,10 +49,73 @@ it('preserves both link lengths and flags impossible targets including a collaps
   expect(sampleBody(human,{action:'rest',phase:0,targets:{rightWrist:[200,0,0]}}).failures).toEqual(['rightWrist'])
 })
 
-const rigs = [...profiles.map(profile=>skeleton(profile)), skeleton('standard','wing'),skeleton('standard','centaur')]
+const rigs = [...profiles.map(profile=>skeleton(profile)), ...(['standard','slender'] as const).flatMap(p=>[skeleton(p,'wing'),skeleton(p,'centaur')])]
 for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
   const original = JSON.stringify(rig)
   const rest = restPose(rig)
+  it('brakes from the walking stride on one support pair and reaches above the eyes', () => {
+    const start = sampleBody(rig,{action:'walk',phase:0}).points
+    const end = sampleBody(rig,{action:'stop',phase:1}).points
+    const first = sampleBody(rig,{action:'stop',phase:0}).points
+    const reach = sampleBody(rig,{action:'reach',phase:.52}).points
+    for (const id of Object.keys(rest)) {
+      expect(first[id].distanceTo(start[id]),id).toBeLessThan(1e-8)
+      expect(end[id].distanceTo(rest[id]),id).toBeLessThan(1e-8)
+    }
+    const contact = rig.graph==='centaur'?'forerightHoof':'rightSole'
+    for (let i=0;i<=60;i++) {
+      const p=sampleBody(rig,{action:'stop',phase:i/60}).points
+      expect(p[contact].y).toBeCloseTo(0,8)
+    }
+    expect(reach.rightGrip.y).toBeGreaterThan(reach.iris.y)
+  })
+  it('pivots around alternating contacts without exchanging anatomical sides', () => {
+    const contacts=Object.keys(rig.joints).filter(id=>rig.joints[id].kind==='contact')
+    let previous = sampleBody(rig,{action:'turn',phase:0}).points
+    let slip = 0
+    for (let i=1;i<=480;i++) {
+      const {points} = sampleBody(rig,{action:'turn',phase:i/480})
+      slip = Math.max(slip,Math.min(...contacts.map(id=>points[id].distanceTo(previous[id]))))
+      if (i===240) for (const side of sides) {
+        const id=side+'Grip'
+        expect(points[id].x).toBeCloseTo(-rest[id].x,8)
+        expect(points[id].z).toBeCloseTo(-rest[id].z,8)
+      }
+      previous=points
+    }
+    expect(slip).toBeLessThan(1e-8)
+  })
+  if (rig.graph==='wing') it('folds at landing and clears occupied hands through flight',()=>{
+    for (const phase of [0,1]) {
+      const landed = sampleBody(rig,{action:'flight',phase})
+      expect(landed.gripsEnabled).toBe(true)
+      for (const id of Object.keys(rest)) expect(landed.points[id].distanceTo(rest[id])).toBeLessThan(1e-8)
+    }
+    const glide = sampleBody(rig,{action:'flight',phase:.72})
+    expect(glide.gripsEnabled).toBe(false)
+    expect(glide.points.leftWingTip.x-glide.points.rightWingTip.x).toBeGreaterThan(130)
+    expect(glide.points.leftSole.y).toBeGreaterThan(14)
+  })
+  it('plants the staff and separates the arrow from the drawing hand after release', () => {
+    const braced = sampleBody(rig,{action:'bow',phase:.6}).points
+    const staff = sampleBody(rig,{action:'staff',phase:0}).points
+    let drift = 0, separation = Infinity, bottom = Infinity
+    for (let frame=0;frame<=100;frame++) {
+      const phase = frame/100
+      const p = sampleBody(rig,{action:'bow',phase}).points
+      const cast = sampleBody(rig,{action:'staff',phase}).points
+      bottom = Math.min(bottom,p.bowLower.y)
+      separation = Math.min(separation,p.leftGrip.distanceTo(p.rightGrip))
+      if (phase<=.63) drift = Math.max(drift,p.bowString.distanceTo(p.leftGrip))
+      if (phase>=.42 && phase<=.78) drift = Math.max(drift,p.rightGrip.distanceTo(braced.rightGrip))
+      drift = Math.max(drift,cast.leftGrip.distanceTo(staff.leftGrip),cast.leftTip.distanceTo(staff.leftTip))
+    }
+    expect(drift).toBeLessThan(1e-8)
+    expect(bottom).toBeGreaterThan(0)
+    expect(separation).toBeGreaterThan(8)
+    const after = sampleBody(rig,{action:'bow',phase:.7}).points
+    expect(after.bowString.distanceTo(after.leftGrip)).toBeGreaterThan(10)
+  })
   it('keeps both hands on the same rigid haft through a strike', () => {
     let maxMiss = 0
     for (const action of ['axe','spear'] as const) {
@@ -110,7 +173,7 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
           if (joint.parent && joint.parent !== 'ground') {
             drift = Math.max(drift,Math.abs(points[name].distanceTo(points[joint.parent])-joint.length))
           }
-          if (joint.kind === 'contact' && action !== 'walk' && action !== 'flight') {
+          if (joint.kind === 'contact' && !['walk','flight','turn','stop'].includes(action)) {
             drift = Math.max(drift,points[name].distanceTo(rest[name]))
           }
         }
