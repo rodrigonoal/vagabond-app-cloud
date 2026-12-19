@@ -26,6 +26,7 @@ import type { GmSurface } from '@vagabond/domain/gm-table'
 
 // Only data supplied by this view. The public adapter never fetches a GM encounter.
 export type BattlefieldScene = {
+  sceneId?: string
   atmosphere?: import('@vagabond/domain/gm-atmosphere').Atmosphere
   weather?: import('@vagabond/domain/gm-presentation').GmPublicScene['weather']
   hex: boolean

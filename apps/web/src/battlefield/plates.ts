@@ -66,6 +66,11 @@ export class Plates extends Container {
   }
 
   private movingCuts = new Map<number, number>()
+  retireTexture(texture: Texture) {
+    const group = this.renderGroup ?? this.parentRenderGroup
+    if (group) group.structureDidChange = true
+    texture.destroy(true)
+  }
   pose(id: number, texture?: Texture) {
     const item = this.sprites.get('actor' + id)
     if (!item?.base) return

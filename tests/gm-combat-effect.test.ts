@@ -90,6 +90,12 @@ it('rejects expired or misidentified impacts and stale or malformed cue packets'
   const stamp = impactStamp(4,7,1000)
   const event = {type:'impact',revision:4,sequence:7,attacker:1,targets:[2],damageType:'fire',result:'damage',stamp}
   expect(acceptsImpact(event,scene,4,6,1050)).toBe(true)
+  const scoped = { ...scene, sceneId: 'a'.repeat(24) }
+  const identified = { ...event, stamp: impactStamp(4,7,1000,scoped.sceneId) }
+  expect(acceptsImpact(identified,scoped,4,6,1050)).toBe(true)
+  expect(acceptsImpact(identified,{...scoped,sceneId:'b'.repeat(24)},4,6,1050)).toBe(false)
+  expect(acceptsImpact(event,scoped,4,6,1050)).toBe(false)
+  expect(acceptsImpact({...identified,stamp:{...identified.stamp,eventId:6}},scoped,4,6,1050)).toBe(false)
   expect(acceptsImpact(event,scene,4,6,2500)).toBe(false)
   expect(acceptsImpact(event,scene,4,6,100)).toBe(false)
   expect(acceptsImpact({...event,sequence:8},scene,4,6,1050)).toBe(false)

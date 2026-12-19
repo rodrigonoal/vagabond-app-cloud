@@ -1,6 +1,6 @@
 import { marginX, marginY } from '../sheet/gm-perimeter'
 import { Mesh, MeshGeometry, Shader, Texture } from 'pixi.js'
-import { floorLightKey, type Film } from '../sheet/gm-light-film'
+import { floorLightKey, LampVisibility, type Film } from '../sheet/gm-light-film'
 import { routeClocks, sampleRoute, type Trip } from './motion'
 import type { Textures } from './textures'
 import { renderLight } from './lighting'
@@ -51,6 +51,7 @@ function filmAt(film: Film, trips: Trip[], progress: (trip: Trip) => number): Fi
 }
 
 export class LightField {
+  private visibility = new LampVisibility()
   private shader = Shader.from({
     gl: { vertex, fragment },
     resources: {
@@ -85,6 +86,7 @@ export class LightField {
   ) {
     const generation = ++this.generation
     if (!input) {
+      this.visibility.reset()
       this.mesh.visible = false
       this.last = undefined
       this.frames = []
@@ -105,7 +107,7 @@ export class LightField {
         key,
         () => {
           this.builds++
-          return renderLight(state, smooth, extended)
+          return renderLight({ ...state, visibility: this.visibility }, smooth, extended)
         },
         true,
       ).ready
@@ -144,6 +146,7 @@ export class LightField {
   }
   destroy() {
     this.generation++
+    this.visibility.reset()
     this.mesh.destroy()
     this.geometry.destroy()
     this.shader.destroy()

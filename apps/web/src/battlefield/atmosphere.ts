@@ -119,6 +119,11 @@ export class AtmosphereLayer extends Container {
   private budget = 320
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
+  reset() {
+    this.cue = undefined
+    this.preview = undefined
+  }
+
   change({preview,cue,preferences}:AtmosphereChange) {
     if (cue) this.cue = {kind:cue,start:performance.now()}
     else if (!preferences) this.preview = preview

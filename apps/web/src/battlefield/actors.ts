@@ -216,7 +216,7 @@ export class Actors {
       delete frame.marker.dataset.motion
       delete frame.marker.dataset.phase
       delete frame.marker.dataset.gesture
-      frame.texture.destroy(true)
+      pieces.retireTexture(frame.texture)
       this.active.delete(id)
     }
   }
@@ -251,7 +251,13 @@ export class Actors {
         }
         invalidate()
       } })
-      this.idle.set(id, { source, marker, stop: () => { stop?.(); texture?.destroy(true) } })
+      this.idle.set(id, { source, marker, stop: () => {
+        stop?.()
+        if (texture) {
+          if (pieces.actor(id)?.texture === texture) pieces.idle(id, undefined, 0)
+          pieces.retireTexture(texture)
+        }
+      } })
     }
   }
   interrupt(id: number, duration: number) {

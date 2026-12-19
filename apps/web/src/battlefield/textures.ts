@@ -52,12 +52,20 @@ export class Textures {
   }
 
   sweep() {
-    for (const [name, entry] of this.entries)
-      if (entry.used < this.revision - 2 && entry.texture) {
-        this.bytes -= entry.texture.width * entry.texture.height * 4
-        entry.texture.destroy(true)
-        this.entries.delete(name)
+    let reserve = 8 * 1024 * 1024
+    const expired = [...this.entries].filter(([, entry]) => entry.used < this.revision - 2 && entry.texture)
+    expired.sort(([, left], [, right]) => right.used - left.used)
+    for (const [name, entry] of expired) {
+      const texture = entry.texture!
+      const bytes = texture.width * texture.height * 4
+      if (entry.used >= this.revision - 12 && bytes <= reserve && (name.startsWith('film') || name.includes('/receiver/'))) {
+        reserve -= bytes
+        continue
       }
+      this.bytes -= bytes
+      texture.destroy(true)
+      this.entries.delete(name)
+    }
     this.revision++
   }
 

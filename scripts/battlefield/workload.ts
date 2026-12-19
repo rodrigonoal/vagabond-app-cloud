@@ -5,7 +5,7 @@ import {
   isPresentationMessage,
   type GmPublicScene,
 } from '@vagabond/domain/gm-presentation'
-import { placeParticipant, readGmBackup } from '@vagabond/domain/gm-table'
+import { gmBackup, placeParticipant, readGmBackup } from '@vagabond/domain/gm-table'
 import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { expect, type Page } from '@playwright/test'
 import { fixture } from './fixture'
@@ -40,7 +40,23 @@ export function workload(count: number) {
     !isPresentationMessage({ type: 'scene', revision: 1, scene })
   )
     throw Error('Invalid public workload ' + ids.length + ' of ' + count)
-  return { scene, ids, paths: f.paths.map(({ id, x, y, to }) => ({ id, path: [{ x, y }, to] })) }
+  table.sessions[0].encounters[0] = board
+  return { scene, ids, table, sample: f, paths: f.paths.map(({ id, x, y, to }) => ({ id, path: [{ x, y }, to] })) }
+}
+
+export function liveWorkload(storm: boolean, extraLights: number) {
+  const { table, sample, ids } = workload(storm ? 60 : 30)
+  const board = table.sessions[0].encounters[0]
+  const available = board.tokens.filter(token => ids.includes(token.id) && !token.lights?.length && token.enemyId)
+  if (extraLights < 0 || extraLights > available.length) throw Error('Invalid light count')
+  for (const token of available.slice(0,extraLights)) token.lights = [{id:'torch-basic',on:true}]
+  if (storm) board.surface = 'water'
+  board.weather = {rain:true, snow:false, fog:storm}
+  board.atmosphere = {climate:storm ? 'storm':'rain', sky:storm ? 'dusk':'clear', intensity:storm ? 90:25,
+    wind:storm ? 55:16, seconds:0, paused:false}
+  const stored = gmBackup(table)
+  if (!readGmBackup(stored)) throw Error('Invalid live benchmark backup')
+  return {...sample, board, stored, ids}
 }
 
 declare global {

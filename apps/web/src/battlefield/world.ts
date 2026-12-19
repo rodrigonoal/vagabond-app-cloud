@@ -149,6 +149,14 @@ export class World {
 
   sync(scene: BattlefieldScene) {
     const previous = this.scene
+    const replaced = previous && previous.sceneId !== scene.sceneId
+    if (replaced) {
+      this.effects.reset()
+      this.wakes.clear()
+      this.atmosphere.reset()
+      this.movement = new Movement()
+      this.invalidate()
+    }
     this.scene = scene
     if (previous?.weather !== scene.weather || previous?.atmosphere !== scene.atmosphere) this.invalidate()
     const guideKey = JSON.stringify([scene.hex, scene.pitch, scene.guides])
@@ -161,7 +169,7 @@ export class World {
       this.invalidate()
     }
     if (
-      previous &&
+      previous && !replaced &&
       previous.appearances === scene.appearances &&
       previous.placement === scene.placement &&
       previous.light === scene.light &&
@@ -221,6 +229,14 @@ export class World {
         this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
         actorBounds.set(this.board, boxes)
         this.canvas.dataset.actorIds = [...boxes.keys()].sort((a, b) => a - b).join(',')
+        if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
+          const battlefieldProfiles = new Map<number, string>()
+          for (const id of boxes.keys()) {
+            const sprite = scene.appearances.get(id)?.sprite
+            if (sprite && 'id' in sprite) battlefieldProfiles.set(id, sprite.id)
+          }
+          Object.assign(this.canvas, { battlefieldProfiles })
+        }
         this.board.dispatchEvent(new Event('battlefield-actors'))
         if (this.stopped || rev !== this.revision) return
         this.textures.sweep()

@@ -24,7 +24,7 @@ export function spellVisual(id: string | undefined) {
   return spellVisuals.find(key => key === id)
 }
 export type CombatEffect = {
-  stamp?: { time: number; seed: number }
+  stamp?: { time: number; seed: number; sceneId?: string; eventId?: number }
   drain?: 'loss' | 'return'
   bolts?: number
   mode?: SpellMode
@@ -44,8 +44,9 @@ export type CombatEffect = {
 }
 export type CombatMessage = CombatEffect & { type: 'impact'; sequence: number; revision: number }
 
-export function impactStamp(revision: number, sequence: number, time: number) {
-  return { time, seed: (Math.imul(revision, 0x9e3779b1) ^ Math.imul(sequence, 0x85ebca6b)) >>> 0 }
+export function impactStamp(revision: number, sequence: number, time: number, sceneId?: string) {
+  return { time, seed: (Math.imul(revision, 0x9e3779b1) ^ Math.imul(sequence, 0x85ebca6b)) >>> 0,
+    ...(sceneId && { sceneId, eventId: sequence }) }
 }
 
 // Only confirmed consequences choose an outcome. A zero entered by hand
@@ -74,7 +75,9 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
   if (effect.stamp !== undefined) {
     const stamp = effect.stamp
     if (!stamp || !Number.isSafeInteger(stamp.time) || stamp.time < 0 || stamp.seed !== (stamp.seed >>> 0)) return
-    projected.stamp = { time: stamp.time, seed: stamp.seed }
+    if (stamp.sceneId !== scene.sceneId || (stamp.sceneId === undefined ? stamp.eventId !== undefined :
+      !Number.isSafeInteger(stamp.eventId) || stamp.eventId! <= 0)) return
+    projected.stamp = { time: stamp.time, seed: stamp.seed, ...(stamp.sceneId && {sceneId:stamp.sceneId,eventId:stamp.eventId}) }
   }
   if (effect.visual !== undefined) {
     if (!spellVisuals.includes(effect.visual)) return
@@ -140,7 +143,8 @@ export function acceptsImpact(value: unknown, scene: GmPublicScene, revision: nu
   if (!value || typeof value !== 'object') return false
   const event = value as CombatMessage
   return event.type === 'impact' && event.revision === revision && Number.isSafeInteger(event.sequence) && event.sequence > last &&
-    (event.stamp === undefined || !!event.stamp && event.stamp.time <= now + 100 && now - event.stamp.time < 1500 &&
+    (event.stamp === undefined ? scene.sceneId === undefined : !!event.stamp && (!scene.sceneId || event.stamp.eventId === event.sequence) &&
+      event.stamp.time <= now + 100 && now - event.stamp.time < 1500 &&
       event.stamp.seed === impactStamp(revision,event.sequence,event.stamp.time).seed) &&
     (event.damageType === 'untyped' || gmDruidDamageTypes.includes(event.damageType)) && impactResults.includes(event.result) &&
     Array.isArray(event.targets) && (event.targets.length > 0 || !!event.field) && event.targets.length <= scene.tokens.length &&

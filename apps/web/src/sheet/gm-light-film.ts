@@ -76,6 +76,7 @@ export function windowLights(
   return panes
 }
 export type Film = {
+  visibility?: LampVisibility
   surface?: GmSurface
   windows?: Pane[]
   columns: number
@@ -88,6 +89,40 @@ export type Film = {
   decorations: DecorativeLight[]
   lights?: ReturnType<typeof visualLights>
   offsets?: ReadonlyMap<number, { x: number; y: number }>
+}
+
+export class LampVisibility {
+  private samples = new Map<string, Float32Array>()
+  private geometry = ''
+  private bytes = 0
+
+  reset(geometry = '') {
+    if (geometry === this.geometry) return
+    this.geometry = geometry
+    this.bytes = 0
+    this.samples.clear()
+  }
+
+  get(key: string) {
+    const value = this.samples.get(key)
+    if (value) {
+      this.samples.delete(key)
+      this.samples.set(key, value)
+    }
+    return value
+  }
+
+  put(key: string, samples: Float32Array) {
+    const budget = 4 * 1024 * 1024
+    if (samples.byteLength > budget) return
+    while (this.bytes + samples.byteLength > budget || this.samples.size >= 64) {
+      const oldest = this.samples.keys().next().value!
+      this.bytes -= this.samples.get(oldest)!.byteLength
+      this.samples.delete(oldest)
+    }
+    this.samples.set(key, samples)
+    this.bytes += samples.byteLength
+  }
 }
 
 // Only surfaces, occluders and emitters affect this raster. Moving an
@@ -294,6 +329,8 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
   const obstacles = height.slice()
   for (const i of walls) obstacles[i] = Infinity
   const yAt = floorSamples(film)
+  const visibility = film.visibility
+  visibility?.reset(JSON.stringify([columns, rows, ground.pitch, ground.relief, [...height], [...walls]]))
   const pixel = (u: number, v: number) => (v + padY) * w + u + padX
   // Interpolate projected columns and receiver heights only for the film.
   // Terrain art, the aperture mask and GM-painted regions keep their geometry.
@@ -399,8 +436,12 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
           break
         }
     const stride = right - left
-    const samples = new Float32Array(stride * (bottom - top))
-    for (let v = top; v < bottom; v++) {
+    const key = visibility ? JSON.stringify([left, right, top, bottom, sx, sy, limit, lift, body,
+      pane?.nx, pane?.ny, source?.beam && [source, field.emitters[index].origin, field.emitters[index].feet, gmTokenFacing(actor)],
+      shape && point]) : ''
+    const cached = visibility?.get(key)
+    const samples = cached ?? new Float32Array(stride * (bottom - top))
+    if (!cached) for (let v = top; v < bottom; v++) {
       for (let u = left; u < right; u++) {
         const y = worldY(v, u),
           x = (u + 0.5) / density
@@ -419,6 +460,7 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
         samples[(v - top) * stride + u - left] = beam * exposed
       }
     }
+    if (!cached) visibility?.put(key, samples)
     for (let v = top; v < bottom; v++) {
       for (let u = left; u < right; u++) {
         const i = pixel(u, v)

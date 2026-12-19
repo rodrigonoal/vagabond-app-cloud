@@ -23,7 +23,19 @@ M3 Pro, macOS, Chromium 159, ANGLE Metal WebGL2, 1920x1080 DPR 1, about 60 Hz, s
 
 Storm now uses a flooded tavern and heavy rain. Previous Storm measurements used a different fixture. The local comparison page contains 79 real images in 10 scenes, checked at 390 and 1440 px. Fixed-clock samples are replays, not evidence of every spell form. The smoke timing is not a sustained result.
 
-Open: full spell and delivery interactions, persistent focus lifecycle, moving receivers, weather details, two scored calibration rounds and family reviews, monochrome/phone comparisons, motion clips, live editor and two-window workloads, 15-minute endurance, recovery and independent final optimization. Rebuild standard output after changes. Keep traces and captures external.
+## Live Desk follow-up to 3083933f
+
+Public snapshots carry an opaque scene nonce. Map changes, restore, import, undo and redo invalidate previous effects, travel and marks. Patches require the same nonce and base revision. New public impact stamps also bind the event sequence to the scene. Local-only dispatch uses an independent counter. The health regression observes both canvases throughout undo and redo, then requires a real positive recovery to animate. Public/private saved Glyph history still passes.
+
+The production Missile form bought three dice, assigned one to token 2 and two to token 3, and applied separately reported damage 3 and 4 to leave HP 8 and 7. Both views received the same two stamped events. Original playback lost both native canvases: Pixi reused an existing texture slot but still bound a destroyed animation source. Retiring a pose now invalidates the owning render group. Fixed-clock comparison at 192 and 336 ms: rejected a dart across the caster's eyes and an enlarged dart obscuring the target; the revised arc passes below the face and ends with a short outlined glint. Inspect `split-missile.png` and `split-contact.png` in the browser output. Gas, Frostburn, Ward and Polymorph use real forms; cold pixels are checked in both windows. The profile readback is QA-only.
+
+The live driver uses saved seed-32 taverns, native GM plus a separate Low viewer, public actor and emitter checks, one manual GM dispatch per cycle, repeated keyboard movement of two torch carriers, map swaps and viewer replacement. Re-select Diorama after the GM changes encounters. Renderer stress events are synthetic and counted separately; command-to-public-DOM time includes Playwright and is not pointer-to-display time. The two CDP sessions can share one renderer process: do not sum their heaps.
+
+Four-second live Play profiles on 3083933f showed 66.7 ms frame p95 and 12 GM long tasks during 12 moves. Exact per-lamp visibility reuse (4 MiB, 64 masks per board) reduced that sample to 33.4 ms; 81 comparisons against the uncached raster matched byte for byte. Copying source pixels directly and retaining displaced lighting textures for up to 12 revisions (8 MiB extra) gave 33.4 ms p95 and 50 ms p99 during 18 moves. Short runs do not establish sustained targets.
+
+Intermediate shipping live Storm, before the split-cast fix: 15 x 60 s measured after 10 s warmups, 60 public actors plus one private, 16 lights, 3,659 real moves, 11,055 synthetic events per view, 15 manual public dispatches. Frame p95 33.3 ms, worst p99 50 ms. **Not accepted**: peaks to 133.4 ms, 299 editor long tasks (17 at least 100 ms), 72 viewer long tasks. Post-GC: two documents, 4,222-4,231 nodes, 1,002-1,006 listeners. Heap bytes 73,742,888 / 82,917,160 / 85,172,904 in cycles 1 / 2 / 15. Recheck after further changes. This is not 11,055 production form submissions or a focus-spell lifecycle test.
+
+Open: full spell and delivery interactions, persistent focus lifecycle, moving receivers, weather details, two scored calibration rounds and family reviews, monochrome/phone comparisons, motion clips, full interactive performance matrix, first-move stalls, recovery and independent final optimization. Rebuild standard output after changes. Keep traces and captures external.
 
 ## Reproduce from develop with Node 24
 
@@ -33,6 +45,9 @@ node --import tsx scripts/battlefield/spell-matrix.ts --manifest
 node --import tsx scripts/battlefield/lab.ts --check --atlas --iceCave
 node --import tsx scripts/battlefield/lab.ts --check --dark
 node --import tsx scripts/battlefield/lab.ts --check --dense
+VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-spell-use.spec.ts --workers=1 --output=/tmp/vag-spell-forms
+PROFILE=editor REPLAY=live SMOKE=1 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-live-editor.json node --import tsx scripts/battlefield/performance.ts
+REPLAY=live-storm RUNS=1 CYCLES=15 SECONDS_PER_RUN=60 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-live-storm-15min.json node --import tsx scripts/battlefield/performance.ts
 SPELL_MATRIX=1 SPELL_CAPTURES=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-spell-ink.spec.ts tests/e2e/gm-pixi.spec.ts --workers=1 --output=/tmp/vag-review
 REPLAY=storm RUNS=1 CYCLES=5 SECONDS_PER_RUN=12 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-plateau.json node --import tsx scripts/battlefield/performance.ts
 REPLAY=storm SMOKE=1 CAPTURE=/tmp/vag-storm.png URL=http://127.0.0.1:5240 REPORT=/tmp/vag-storm-smoke.json node --import tsx scripts/battlefield/performance.ts

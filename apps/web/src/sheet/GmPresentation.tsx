@@ -176,8 +176,9 @@ function onResume(callback: () => void) {
 }
 
 export function useGmPresentation({ encounter, heroes, clocks, actionArea, previewArea }: Omit<GmPresentationSource, 'camera'>,
-  scope: string, ready: boolean) {
+  scope: string, ready: boolean, encounterScope: string, restoration = 0) {
   const language = useLanguage()
+  const sceneId = useMemo(() => createGmPresentationId(), [encounterScope, restoration])
   const key = 'gm-display/' + scope
   const [resume] = useState(() => resumeChannel(key))
   const [id] = useState(() => resume ?? createGmPresentationId())
@@ -195,14 +196,14 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   // the previous document below the new scene and impact sequences.
   const revision = useRef(Date.now() * 1000)
   const camera = useRef<GmPresentationCamera>(undefined)
-  const scene = useMemo(() => open ? projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea }, settings, language) : undefined,
-    [encounter, heroes, clocks, actionArea, previewArea, language, open, settings, view])
+  const scene = useMemo(() => open ? { ...projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea }, settings, language), sceneId } : undefined,
+    [encounter, heroes, clocks, actionArea, previewArea, language, open, settings, view, sceneId])
   const publish = useCallback((scene: GmPublicScene, cameraOnly = false, moves?:GmPresentationSource['encounter']['tokens']) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
     const next = { type: 'scene', revision: ++revision.current, scene } satisfies PresentationFrame
     latest.current = next
-    const travel=moves&&projectTravel(moves,previous?.scene,scene)
+    const travel = moves && previous?.scene.sceneId === scene.sceneId ? projectTravel(moves, previous?.scene, scene) : undefined
     const update=presentationUpdate(previous,next)
     channel.current.postMessage(travel?.length ? {...update,travel}:update)
   }, [])
@@ -287,6 +288,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     } catch { setIssue('preferences') }
   }
   const sequence = useRef(Date.now() * 1000)
+  const privateSequence = useRef(0)
   const cue = (kind:SceneCue) => {
     changeAtmosphere({cue:kind})
     const frame = latest.current
@@ -296,16 +298,18 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const send = (effect: import('./gm-effect-field').StagedEffect) => {
     const frame = latest.current
     if (!settings.combatEffects) return
-    const stamp = impactStamp(frame?.revision ?? 0, sequence.current + 1, Date.now())
+    const impact = frame && frame.scene.sceneId === sceneId && channel.current && (!effect.field || effect.audience)
+      ? projectImpact(effect.field ? { ...effect, field: effect.audience } : effect, frame.scene) : undefined
+    const eventId = impact ? ++sequence.current : ++privateSequence.current
+    const stamp = impactStamp(frame?.revision ?? 0, eventId, Date.now(), sceneId)
     // Let the player start painting while the GM resolves local ink bounds.
-    if (frame && channel.current && (!effect.field || effect.audience)) {
-      const impact = projectImpact(effect.field ? { ...effect, field: effect.audience } : effect, frame.scene)
-      if (impact) channel.current.postMessage({ ...impact, stamp, type: 'impact', revision: frame.revision,
-        sequence: ++sequence.current } satisfies CombatMessage)
+    if (frame && impact) {
+      channel.current?.postMessage({ ...impact, stamp, type: 'impact', revision: frame.revision,
+        sequence: eventId } satisfies CombatMessage)
     }
     showImpact({ ...effect, stamp }, '.gm-grid:not(.gm-public-map)')
   }
-  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, cue, scene, connection }
+  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, cue, scene, sceneId, connection }
 }
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {
@@ -384,14 +388,14 @@ function usePublicScene(id: string) {
       if ((data.type === 'scene' || data.type === 'patch') && data.revision > seen) {
         const scene = applyPresentationUpdate(displayed, seen, data)
         if (!scene) { ask(); return }
-        if('travel' in data)receiveTravel(data.travel,displayed,scene)
+        if('travel' in data && displayed?.sceneId===scene.sceneId)receiveTravel(data.travel,displayed,scene)
         displayed = scene
         const first = seen === -1 || !heartbeat || Date.now() - heartbeat > staleAfterMs
         seen = data.revision
         if (first) ask()
         setFrame(previous => ({
           scene,
-          drawing: previous && samePublicDrawing(previous.drawing, scene.tokens) ? previous.drawing : scene.tokens,
+          drawing: previous && previous.scene.sceneId === scene.sceneId && samePublicDrawing(previous.drawing, scene.tokens) ? previous.drawing : scene.tokens,
         }))
       }
       if (seen === -1) return
@@ -565,7 +569,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         ...(zooming && { transform: `scale(${scale})`, willChange: 'transform',
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
-        {native?.({hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
+        {native?.({sceneId:scene.sceneId,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
           guides:{threats,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}

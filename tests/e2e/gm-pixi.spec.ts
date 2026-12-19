@@ -120,6 +120,20 @@ test('Pixi uses published health and facing through recovery and Desk camera cha
   await page.locator(target(enemy.id)).press('Enter')
   await button('Reduzir PV em 1').click()
   await expect.poll(fraction).toBeCloseTo(0.5, 2)
+  const historyFrames = await Promise.all([page,viewer].map(view=>view.locator(stage).evaluateHandle(node=>{
+    let played=false
+    const observer=new MutationObserver(records=>{
+      if (node.hasAttribute('data-effects') || records.some(record=>record.oldValue==='true')) played=true
+    })
+    observer.observe(node,{attributes:true,attributeFilter:['data-effects'],attributeOldValue:true})
+    return () => { observer.disconnect(); return played }
+  })))
+  await page.getByRole('button', { name: /^Desfazer/ }).first().click()
+  await expect.poll(fraction).toBeCloseTo(7 / 12, 2)
+  await page.getByRole('button', { name: /^Refazer/ }).first().click()
+  await expect.poll(fraction).toBeCloseTo(0.5, 2)
+  for (const view of [page,viewer]) await expect(view.locator(stage)).not.toHaveAttribute('data-effects','true')
+  for (const frames of historyFrames) expect(await frames.evaluate(stop=>stop())).toBe(false)
   await button('Aumentar PV em 1').click()
   await expect(canvas).toHaveAttribute('data-effects', 'true')
   await expect.poll(fraction).toBeCloseTo(7 / 12, 2)

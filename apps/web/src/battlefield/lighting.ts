@@ -43,9 +43,9 @@ function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:Battlefield
       const original=source ? await source() : await pixels(art)
       const {width,height}=original
       const ctx=paint(width,height)
-      if (original instanceof HTMLCanvasElement) ctx.drawImage(original,0,0)
-      else ctx.putImageData(original,0,0)
-      const image=ctx.getImageData(0,0,width,height)
+      const image=original instanceof HTMLCanvasElement
+        ? original.getContext('2d')!.getImageData(0,0,width,height)
+        : new ImageData(original.data.slice(),width,height)
       const data=image.data
       for (let row=0;row<height;row++) {
         const down=(row+.5)*(side-1)/height, top=Math.floor(down), dy=down-top

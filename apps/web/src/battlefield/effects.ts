@@ -34,9 +34,9 @@ function volleyMesh(count: number, texture: Texture) {
   mesh.visible = false
   return {
     mesh,
-    place(index: number, x: number, y: number, angle: number) {
-      const along = Math.cos(angle) * .35
-      const down = Math.sin(angle) * .35
+    place(index: number, x: number, y: number, angle: number, size: number) {
+      const along = Math.cos(angle) * size * .5
+      const down = Math.sin(angle) * size * .5
       const offset = index * 8
       vertices[offset] = x - along + down
       vertices[offset + 1] = y - down - along
@@ -245,6 +245,17 @@ export class Effects {
     this.invalidate()
   }
 
+  reset() {
+    this.cancel()
+    this.scene = undefined
+    this.priorArt = undefined
+    for (const marks of this.residues.values()) {
+      marks.fire?.destroy()
+      marks.ward?.destroy()
+    }
+    this.residues.clear()
+  }
+
   sync(scene: BattlefieldScene) {
     const prior = this.scene
     const art = this.priorArt
@@ -305,6 +316,7 @@ export class Effects {
     if (!reduced && (!event.visual || event.flight || imbued)) await (this.loading ??= this.load())
     const scene = this.scene
     if (!scene || this.dead || generation !== this.generation) return
+    if (event.stamp?.sceneId && event.stamp.sceneId !== scene.sceneId) return
     const { damageType: type, attacker, targets, field, result, flight } = event
     const origin = this.pose(attacker, type)
     if (!origin && attacker) return
@@ -412,7 +424,7 @@ export class Effects {
         return this.stamp(frame, point.x, point.y, depth, size, height, 0, false, alpha)
       }
       const failed = result === 'miss'
-      if (origin && source && event.delivery !== 'wave') {
+      if (origin && source && event.delivery !== 'wave' && (visual !== 'missile' || failed || !targets.length)) {
         const duration = reduced ? 200 : failed ? 235 : release + 85
         queue(duration, owners, age => {
           const phase = age / duration
@@ -471,12 +483,12 @@ export class Effects {
         const direct = reduced || !!field || event.delivery === 'wave' || event.delivery === 'touch' || attacker === id
         const bolt = visual === 'missile' || visual === 'burn' || visual === 'frostburn' || visual === 'zap'
         const darts = visual === 'missile' ? event.bolts ?? 1 : 1
-        const travel = direct ? 0 : bolt ? Math.min(300, 80 + distance*24) : 65
+        const travel = direct ? 0 : visual === 'missile' ? Math.min(320, 148 + distance*24) : bolt ? Math.min(300, 80 + distance*24) : 65
         const delay = reduced ? 0 : event.delivery === 'wave' ? 335 : release + travel
         react(id,delay)
         const immune = result === 'immune' || result === 'absorb'
         const fire = visual === 'burn' || visual === 'frostburn'
-        const duration = reduced ? 235 : immune ? 190 : visual === 'polymorph' || visual === 'raise' ? 540 : fire ? 435 : 390
+        const duration = reduced ? 235 : immune ? 190 : visual === 'missile' ? 165 : visual === 'polymorph' || visual === 'raise' ? 540 : fire ? 435 : 390
         const ground = ['raise','sprout','goop','fog','freeze','beast','erupt','terraform'].includes(visual)
         const head = ['sleep','apoplex','doom','confuse','babble','color','mute','speak'].includes(visual)
         const facing = Math.sign(start.x-chest.x) || (scene.appearances.get(id)?.east ? 1 : -1)
@@ -485,6 +497,8 @@ export class Effects {
         if (visual === 'portal') point.y=foot-target.height*.44
         const originGate = origin && {x:origin.chest.x,y:origin.foot-origin.height*.44}
         const flightZ = Math.max(z,origin?.z ?? z) + .17
+        const acrossCaster = visual === 'missile' && origin && (origin.chest.x-start.x)*deltaX > 0 &&
+          Math.abs(origin.chest.x-start.x) < Math.abs(deltaX)
         if (visual === 'leech' && event.drain && origin && !reduced && !immune) {
           const returning = event.drain === 'return'
           const span = returning ? 370 : 165
@@ -532,18 +546,24 @@ export class Effects {
                 const progress = (age-release-stagger)/(travel-stagger)
                 if (progress < 0) break
                 const spread = darts === 1 ? 0 : (ratio-.5)*Math.min(1.65,darts*.5)
-                const rise = Math.min(distance*.18,.8)*(visual === 'frostburn' ? -.45 : 1)
+                const rise = acrossCaster ? -Math.min(.28,origin!.height*.23) : Math.min(distance*.18,.8)*(visual === 'frostburn' ? -.45 : 1)
                 const normalX = -deltaY/(distance || 1)*spread
                 const normalY = deltaX/(distance || 1)*spread-rise
                 const bend = Math.sin(progress*Math.PI)
                 const across = start.x+(point.x-start.x)*progress+normalX*bend
                 const down = start.y+(point.y-start.y)*progress+normalY*bend
                 const slope = Math.cos(progress*Math.PI)*Math.PI
-                if (volley) {
-                  volley.place(index, across, down, Math.atan2(deltaY+normalY*slope,deltaX+normalX*slope)+.7)
+                if (visual === 'missile') {
+                  const heading = Math.atan2(deltaY+normalY*slope,deltaX+normalX*slope)
+                  const angle = heading + Math.atan2(13,15)
+                  const span = Math.min(.69,distance*.51)*Math.min(1,.25+progress*1.35)
+                  const tip = span*Math.hypot(15,13)/spellPixels
+                  const x = across-Math.cos(heading)*tip, y = down-Math.sin(heading)*tip
+                  if (volley) volley.place(index,x,y,angle,span)
+                  else this.stamp(frames[5],x,y,flightZ,span,span,angle)
                   continue
                 }
-                const dart = symbol({x:across,y:down},flightZ,visual === 'missile' ? .7 : .84,progress)
+                symbol({x:across,y:down},flightZ,.84,progress)
                 if (fire && options.quality!=='low') {
                   const side = visual==='burn' ? 1 : -1
                   for (let trail=1;trail<=3;trail++) {
@@ -556,9 +576,6 @@ export class Effects {
                     spark.tint=side===1 ? 0xffb539 : 0x9bf1ff
                   }
                 }
-                if (visual === 'missile') {
-                  dart.rotation = Math.atan2(deltaY+normalY*slope,deltaX+normalX*slope)+.7
-                }
               }
             }
             return
@@ -566,6 +583,19 @@ export class Effects {
           const phase = (age-delay)/duration
           const fade = Math.min(1,(1-phase)*3)
           const accent = !reduced && event.critical && !immune ? .23*Math.sin(phase*Math.PI*2)*(1-phase) : 0
+          if (visual === 'missile' && travel) {
+            const radius = (.055+.14*phase)*(1+accent)*(result==='weak'?1.3:1)
+            const angle = Math.atan2(deltaY,deltaX)
+            const tint = immune ? 0xadbed4 : result==='resist' ? 0x9d8ab4 : 0xe2acff
+            this.stamp(Texture.WHITE,point.x,point.y,z+.13,.15,.15,Math.PI/4,false,fade).tint = 0x351f53
+            this.stamp(Texture.WHITE,point.x,point.y,z+.14,.095,.095,Math.PI/4,false,fade).tint = immune ? tint : 0xfff9d9
+            for (const side of [-1,1]) {
+              const stroke=angle+side*(immune ? 2.5 : 1.14)
+              this.stamp(Texture.WHITE,point.x+Math.cos(stroke)*radius,point.y+Math.sin(stroke)*radius,
+                z+.13,.13*(1-phase),.033,stroke,false,fade).tint=tint
+            }
+            return
+          }
           const extent = size * ((immune ? .65 : result === 'weak' ? 1.3 : result === 'resist' ? .86 : ground ? 1 : 1.17) + accent)
           const beat = reduced || immune ? 0 : Math.sin(phase*Math.PI)
           let contactX=point.x, contactY=point.y
@@ -906,12 +936,7 @@ export class Effects {
 
   destroy() {
     this.dead = true
-    this.cancel()
-    for (const marks of this.residues.values()) {
-      marks.fire?.destroy()
-      marks.ward?.destroy()
-    }
-    this.residues.clear()
+    this.reset()
     for (const frame of this.frames.values()) frame.destroy()
     for (const strip of this.spells.values()) {
       const source = strip[0].source

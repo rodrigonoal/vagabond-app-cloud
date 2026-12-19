@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { illumination } from '@vagabond/domain/gm-lights'
 import { reliefIndex, type GmRelief } from '@vagabond/domain/gm-relief'
 import type { GmSurface, GmToken } from '@vagabond/domain/gm-table'
-import { density, paintLightFilm } from '../apps/web/src/sheet/gm-light-film'
+import { density, LampVisibility, paintLightFilm } from '../apps/web/src/sheet/gm-light-film'
 import { castShadow, visualLights, type CastLamp } from '../apps/web/src/sheet/gm-light-model'
 
 const lamp: GmToken = {
@@ -15,16 +15,17 @@ const lamp: GmToken = {
   y: 4,
   lights: [{ id: 'fixture', band: 'near', on: true }],
 }
-function raster(surface: GmSurface, relief: GmRelief = [], actor = lamp, ambient: 'lit' | 'dark' = 'lit') {
+function raster(surface: GmSurface, relief: GmRelief = [], actor = lamp, ambient: 'lit' | 'dark' = 'lit', visibility?: LampVisibility, extra: GmToken[] = []) {
   const columns = 13,
     rows = 9
-  const actors = [actor]
+  const actors = [actor, ...extra]
   const field = illumination(columns, rows, actors, relief, ambient)
   const coverage = JSON.stringify(field)
   const pixels = new Uint8ClampedArray(columns * rows * density * density * 4)
   const at = reliefIndex(relief)
   paintLightFilm(
     {
+      visibility,
       actors,
       columns,
       rows,
@@ -45,12 +46,30 @@ function raster(surface: GmSurface, relief: GmRelief = [], actor = lamp, ambient
     pixels,
   )
   expect(JSON.stringify(field)).toBe(coverage)
-  return (x: number, y = 4.5) => {
+  const read = (x: number, y = 4.5) => {
     const i = 4 * (Math.floor(y * density) * columns * density + Math.floor(x * density))
     return [...pixels.slice(i, i + 4)]
   }
+  return Object.assign(read, { pixels })
 }
 describe('visual lighting', () => {
+  it('preserves every light sample across movement, facing, blocker and relief edits', () => {
+    const cache = new LampVisibility()
+    const wall: GmToken = { ...lamp, id: 3, lights: [], terrain: 'wall', x: 5 }
+    const torch: GmToken = { ...lamp, id: 2, x: 8, kind: 'hero', lights: [{ id: 'bullseye-lantern', on: true }] }
+    for (const raised of [false, true, false]) {
+      const relief: GmRelief = raised ? [{x: 6, y: 4, level: 2, walkable: true, material: 'stone', rim: 'climb'}] : []
+      for (const facing of ['east', 'west', 'east'] as const) {
+        for (const x of [5, 6, 5]) {
+          const actors = [{ ...torch, facing }, { ...wall, x }]
+          for (const position of [3, 4, 3]) {
+            const render = (visibility?: LampVisibility) => raster('water', relief, { ...lamp, x: position }, 'dark', visibility, actors).pixels
+            expect(Buffer.compare(new Uint8Array(render(cache).buffer), new Uint8Array(render().buffer))).toBe(0)
+          }
+        }
+      }
+    }
+  })
   it('centres a wide fire and follows a carried flame without moving mechanical coverage', () => {
     const hearth = { ...lamp, scenery: 'fireplace' as const, width: 2 }
     const field = illumination(13, 9, [hearth], undefined, 'dark')

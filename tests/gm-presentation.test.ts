@@ -236,6 +236,14 @@ describe('projeção pública da Mesa', () => {
     const update = structuredClone(presentationUpdate(before, after))
     expect(isPresentationMessage(update)).toBe(true)
     expect(update.type).toBe('patch')
+    const scoped = { ...before, scene: { ...before.scene, sceneId: 'a'.repeat(24) } }
+    const movedScoped = { ...after, scene: { ...after.scene, sceneId: scoped.scene.sceneId } }
+    const replaced = { ...after, scene: { ...after.scene, sceneId: 'b'.repeat(24) } }
+    const delta = presentationUpdate(scoped, movedScoped)
+    expect(isPresentationMessage(delta)).toBe(true)
+    expect(applyPresentationUpdate(replaced.scene, scoped.revision, delta)).toBeUndefined()
+    expect(presentationUpdate(scoped, replaced)).toBe(replaced)
+    expect(isPresentationMessage({ ...delta, scene: { ...delta.scene, sceneId: 'private:123' } })).toBe(false)
     expect(isPresentationMessage({ ...update, baseRevision: 4 })).toBe(false)
     expect(isPresentationMessage({ ...update, scene: { ...update.scene, camera: { zoom: Infinity } } })).toBe(false)
     expect(isPresentationMessage({ ...update, scene: { tokens: [{}] } })).toBe(false)

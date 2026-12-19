@@ -232,9 +232,12 @@ export class Wakes {
     })
     return !!this.active.length
   }
-  destroy() {
+  clear() {
     for (const mark of this.active) mark.sprite.destroy()
     this.active.length = 0
+  }
+  destroy() {
+    this.clear()
     for (const texture of this.textures.values()) texture.destroy(true)
   }
 }

@@ -73,6 +73,7 @@ function publicAreaGeometry({ wall, tool, origin, end, steps, widthSteps, height
 export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
 export type GmPublicScene = {
+  sceneId?: string
   atmosphere?: Atmosphere
   noIdle?: true
   neutral?: boolean
@@ -306,7 +307,7 @@ export type PresentationRequest = { type: 'request'; revision: number }
 export type PresentationFrame = { type: 'scene'; revision: number; scene: GmPublicScene; baseRevision?: number }
 type PresentationPatch = {
   type: 'patch'; revision: number; baseRevision: number
-  scene: Pick<GmPublicScene, 'tokens' | 'camera'>
+  scene: Pick<GmPublicScene, 'tokens' | 'camera' | 'sceneId'>
 }
 export type PresentationMessage =
   | PresentationFrame
@@ -314,7 +315,7 @@ export type PresentationMessage =
   | { type: 'alive' | 'closed'; revision: number }
 
 export function presentationUpdate(previous: PresentationFrame | undefined, next: PresentationFrame): PresentationFrame | PresentationPatch {
-  if (!previous || !sameBackground(previous.scene.background, next.scene.background)) return next
+  if (!previous || previous.scene.sceneId !== next.scene.sceneId || !sameBackground(previous.scene.background, next.scene.background)) return next
   if (!next.scene.background) {
     const { tokens: before, camera: _camera, ...oldMap } = previous.scene
     const { tokens, camera, ...map } = next.scene
@@ -322,14 +323,14 @@ export function presentationUpdate(previous: PresentationFrame | undefined, next
     if (before.length !== tokens.length || !sameValue(oldMap, map) ||
         !tokens.every((token, i) => token.id === before[i].id)) return next
     return { type: 'patch', revision: next.revision, baseRevision: previous.revision,
-      scene: { camera, tokens: tokens.filter((token, i) => !sameValue(token, before[i])) } }
+      scene: { ...(next.scene.sceneId && {sceneId:next.scene.sceneId}), camera, tokens: tokens.filter((token, i) => !sameValue(token, before[i])) } }
   }
   const { background: _reused, ...scene } = next.scene
   return { ...next, scene, baseRevision: previous.revision }
 }
 
 export function applyPresentationUpdate(previous: GmPublicScene | undefined, seen: number, update: PresentationFrame | PresentationPatch) {
-  if (update.baseRevision !== undefined && (!previous || seen !== update.baseRevision)) return
+  if (update.baseRevision !== undefined && (!previous || seen !== update.baseRevision || previous.sceneId !== update.scene.sceneId)) return
   if (update.type === 'scene') return update.baseRevision === undefined ? update.scene : { ...update.scene, background: previous?.background }
   if (!previous) return
   const changes = new Map(update.scene.tokens.map(t => [t.id, t]))
@@ -427,6 +428,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   if (!record(value) || !nonNegativeInteger(value.revision)) return false
   if (value.type === 'alive' || value.type === 'closed') return true
   if (!record(value.scene) || !validCamera(value.scene.camera)) return false
+  if (value.scene.sceneId !== undefined && (typeof value.scene.sceneId !== 'string' || !/^[0-9a-f]{24}$/.test(value.scene.sceneId))) return false
   if (value.type === 'patch') return nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision
     && validPublicTokens(value.scene.tokens, true)
   return value.type === 'scene' && record(value.scene.grid)

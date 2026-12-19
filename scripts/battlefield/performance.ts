@@ -1,7 +1,10 @@
 import { chromium, expect } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 import { cpus, platform, release } from 'node:os'
-import { openDisplay, viewport } from './workload'
+import { gmBackup, gmStorageKey, readGmBackup } from '@vagabond/domain/gm-table'
+import { gmPresentationSettingsKey } from '@vagabond/domain/gm-presentation'
+import { selectChoice } from '../../tests/e2e/selection'
+import { liveWorkload, openDisplay, url, viewport } from './workload'
 
 type Draw = {
   time: number
@@ -110,6 +113,176 @@ const results = []
 const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-precise-memory-info'] })
 const replay=process.env.REPLAY
 const report=process.env.REPORT ?? '/tmp/vag-replay.json'
+async function runLive(storm: boolean, run: number) {
+  const context = await browser.newContext({viewport:{width:1920,height:1080}})
+  const errors: string[] = []
+  context.on('page', page => page.on('pageerror', error => errors.push(error.stack ?? error.message)).on('console', message => {
+    if (/Battlefield unavailable|Combat art unavailable|WebGL: CONTEXT_LOST/.test(message.text())) {
+      errors.push(`${new URL(page.url()).pathname}: ${message.text()}`)
+      console.error(errors.at(-1))
+    }
+  }))
+  await context.addInitScript({content:'window.__name=fn=>fn'})
+  await context.addInitScript(instrument)
+  const gm = await context.newPage()
+  const sample = liveWorkload(storm, storm ? 12 : 4)
+  const table = readGmBackup(sample.stored)!
+  const session = table.sessions[0]
+  const other = liveWorkload(!storm, storm ? 4 : 12).board
+  session.encounters.push({...other, id:session.nextEncounterId++,name:'Alternate'})
+  const backup = gmBackup(table)
+  if (!readGmBackup(backup)) throw Error('Invalid scene switch fixture')
+  await gm.goto(url+'/sobre')
+  await gm.evaluate(([key,stored,settingsKey,settings])=>{
+    localStorage.setItem(key,stored)
+    localStorage.setItem(settingsKey,settings)
+  },[gmStorageKey,backup,gmPresentationSettingsKey,JSON.stringify({...sample.settings, idleAnimations:false})])
+  const stage = (page: typeof gm) => page.locator('canvas[data-battlefield=ready][data-board=diorama]')
+  const button = (page: typeof gm, name: string) => page.getByRole('button',{name,exact:true}).first()
+  await gm.goto(url+'/mesa-local/gm')
+  await button(gm,'Diorama').click()
+  await expect(stage(gm)).toHaveAttribute('data-sources',storm?'16':'8')
+  const check = async (page: typeof gm, heavy: boolean) => {
+    await expect(stage(page)).toHaveAttribute('data-sources',heavy?'16':'8')
+    const ids = (await stage(page).getAttribute('data-actor-ids'))!.split(',').map(Number)
+    expect(ids).not.toContain(sample.privateId)
+    expect(ids).toHaveLength(heavy?60:30)
+  }
+  const open = async () => {
+    const [page] = await Promise.all([context.waitForEvent('page'),button(gm,'Exibir aos jogadores').click()])
+    await check(page,storm)
+    await button(page,'Efeitos locais').click()
+    await page.getByRole('combobox',{name:'Qualidade'}).selectOption('low')
+    await page.keyboard.press('Escape')
+    await page.evaluate(()=>{
+      document.addEventListener('battlefield-impact',event=>{
+        const stamp=(event as CustomEvent).detail.stamp
+        if (stamp) {
+          document.body.dataset.received=String(Number(document.body.dataset.received ?? 0)+1)
+          document.body.dataset.delay=String(Date.now()-stamp.time)
+        }
+      },true)
+    })
+    return page
+  }
+  let player = await open()
+  const manual = async () => {
+    const settings=gm.locator('.gm-presentation-settings')
+    await settings.locator(':scope > summary').click()
+    const picker=settings.locator('.gm-impact-picker')
+    await picker.locator('summary').click()
+    await picker.locator('input[type=checkbox]').first().check()
+    await button(gm,'Exibir efeito').click()
+    await expect(player.locator('body')).toHaveAttribute('data-received','1')
+    const delay=Number(await player.locator('body').getAttribute('data-delay'))
+    await picker.locator('summary').click()
+    await settings.locator(':scope > summary').click()
+    return delay
+  }
+  const switchMap=async (index:number)=>{
+    const selector=gm.getByRole('combobox',{name:'Encontro',exact:true})
+    if (!await selector.isVisible()) await gm.locator('summary[aria-label="Encontros"]').click()
+    await selectChoice(selector,String(session.encounters[index].id))
+    await gm.keyboard.press('Escape')
+    const heavy=index===0?storm:!storm
+    const canvas=gm.locator('canvas[data-battlefield=ready]')
+    await expect.poll(async()=> (await canvas.getAttribute('data-actor-ids'))?.split(',').length).toBe(heavy?61:31)
+    if (await canvas.getAttribute('data-board')==='flat') await button(gm,'Diorama').click()
+    await expect(stage(gm)).toHaveAttribute('data-sources',heavy?'16':'8')
+    await check(player,heavy)
+  }
+  const memory=async (page:typeof gm)=>{
+    const session=await context.newCDPSession(page)
+    await session.send('HeapProfiler.collectGarbage')
+    const counters={heap:(await session.send('Runtime.getHeapUsage')).usedSize,...await session.send('Memory.getDOMCounters')}
+    await session.detach()
+    return counters
+  }
+  const render=(page:typeof gm,duration:number)=>page.evaluate(async ({duration,ids,storm})=>{
+    const trace=window.trace
+    trace.draws.length=trace.decodes.length=trace.tasks.length=trace.calls=trace.uploads=0
+    const board=document.querySelector<HTMLElement>('.gm-grid')!
+    const visuals=['burn','zap','raise','ward','portal','frostburn','missile','gas','leech','freeze']
+    const start=performance.now()
+    let next=0,casts=0
+    while (performance.now()-start<duration) {
+      const now=await new Promise<number>(resolve=>requestAnimationFrame(resolve))
+      if (now-start<next) continue
+      for (let index=0;index<(storm?11:1);index++) {
+        const field=index===10 ? {shape:'cube',origin:{x:2,y:2},cells:Array.from({length:96},(_,cell)=>({x:2+cell%12,y:2+Math.floor(cell/12)}))} : undefined
+        const visual=field?'fog':visuals[casts%visuals.length]
+        const detail={attacker:ids[0],targets:field?[]:[ids[1+casts%(ids.length-1)]],field,visual,
+          delivery:'remote',gesture:'cast',damageType:'magic',result:'contact'}
+        if (board.dispatchEvent(new CustomEvent('battlefield-impact',{cancelable:true,detail}))) throw Error('Missing native stage')
+        casts++
+      }
+      next+=storm?900:600
+    }
+    const data={casts,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks.slice()}
+    trace.draws=[]
+    return data
+  },{duration,ids:sample.ids,storm})
+  const smoke=process.env.SMOKE==='1'
+  const seconds=smoke?4:Number(process.env.SECONDS_PER_RUN ?? 60)
+  const cycles=smoke?1:Number(process.env.CYCLES ?? 1)
+  const records=[]
+  for (let cycle=0;cycle<cycles;cycle++) {
+    if (cycle) player=await open()
+    const publicDispatchMs=await manual()
+    await Promise.all([gm,player].map(page=>render(page,smoke?1300:10000)))
+    const travel=async()=>{
+      const times:number[]=[]
+      const start=performance.now()
+      let step=0
+      while (performance.now()-start<seconds*1000) {
+        const path=sample.paths[step%2]
+        const selector=`.gm-grid > [data-token="${path.id}"]`
+        const actor=gm.locator(selector)
+        const forward=Number(await actor.getAttribute('data-x'))===path.x && Number(await actor.getAttribute('data-y'))===path.y
+        const destination=forward?path.to:path
+        const sent=performance.now()
+        await actor.press(forward?path.key:path.reverse)
+        await player.waitForFunction(({selector,destination})=>{
+          const token=document.querySelector<HTMLElement>(selector)
+          return token?.dataset.x===String(destination.x) && token.dataset.y===String(destination.y)
+        },{selector,destination:{x:destination.x,y:destination.y}},{timeout:5000})
+        times.push(performance.now()-sent)
+        await expect(stage(player)).not.toHaveAttribute('data-moving',/./)
+        step++
+      }
+      return times
+    }
+    const profiler=process.env.PROFILE ? await context.newCDPSession(process.env.PROFILE==='viewer'?player:gm) : undefined
+    if (profiler) {
+      await profiler.send('Profiler.enable')
+      await profiler.send('Profiler.start')
+    }
+    const [editor,viewer,moves]=await Promise.all([render(gm,seconds*1000),render(player,seconds*1000),travel()])
+    if (profiler) {
+      const {profile}=await profiler.send('Profiler.stop')
+      await writeFile(`${report}.${run}.${cycle}.cpuprofile`,JSON.stringify(profile))
+      await profiler.detach()
+    }
+    for (const data of [editor,viewer]) expect(data.draws.some(draw=>draw.effects)).toBe(true)
+    const stats=(data:typeof editor)=>({...summarize(data.draws),syntheticCasts:data.casts,calls:data.calls,uploads:data.uploads,
+      slowestSubmissions:data.draws.slice().sort((left,right)=>right.cpu-left.cpu).slice(0,Math.ceil(data.draws.length*.01)),
+      tasks:data.tasks,peakBytes:data.draws.reduce((peak,draw)=>Math.max(peak,draw.bytes),0)})
+    expect(errors).toEqual([])
+    for (const page of [gm,player]) await expect(stage(page),page===gm?'GM':'viewer').not.toHaveAttribute('data-effects','true')
+    await expect(player.locator('body')).toHaveAttribute('data-received','1')
+    await switchMap(1)
+    await switchMap(0)
+    const record={cycle,publicDispatchMs,commandToPublicDomMs:quantiles(moves),editor:stats(editor),viewer:stats(viewer),
+      gmMemory:await memory(gm),viewerMemory:await memory(player)}
+    records.push(record)
+    console.log('cycle',cycle+1,record.editor.frameMs,record.viewer.frameMs,'moves',moves.length,'dispatch',publicDispatchMs,'heap',record.gmMemory.heap)
+    await player.close()
+    expect(errors).toEqual([])
+  }
+  await context.close()
+  return {replay,run,seconds,seed:32,storm,browser:browser.version(),cpu:cpus()[0].model,records}
+}
+
 async function runReplay(storm:boolean, run:number) {
   const mobile=process.env.PHONE==='1'
   const page=await browser.newPage(mobile?viewport(true):{viewport:{width:1920,height:1080}})
@@ -262,7 +435,7 @@ async function runReplay(storm:boolean, run:number) {
 try {
   if (replay) {
     for (let run=1;run<=(process.env.SMOKE?1:Number(process.env.RUNS ?? 3));run++) {
-      results.push(await runReplay(replay==='storm',run))
+      results.push(replay==='live' || replay==='live-storm' ? await runLive(replay==='live-storm',run) : await runReplay(replay==='storm',run))
       await writeFile(report,JSON.stringify(results,null,2)+'\n')
     }
   } else for (const mobile of [false, true])
