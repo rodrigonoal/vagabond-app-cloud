@@ -121,11 +121,19 @@ test('snowy lighthouse publishes one bell and keeps player preferences independe
     })
     return received
   })))
+  const openAtmosphere = async (target: Page) => {
+    const mapTools = target.getByRole('button', { name: 'Ferramentas do mapa', exact: true })
+    if (await mapTools.isVisible() && await mapTools.getAttribute('aria-expanded') === 'false') await mapTools.click()
+    const env = target.locator('.gm-environment:not([open]) > summary')
+    if (await env.isVisible()) await env.click()
+    const btn = target.getByRole('button', { name: 'Atmosfera', exact: true })
+    await btn.click()
+    return btn
+  }
   await player.getByRole('button',{name:'Efeitos locais'}).click()
   await expect(player.getByRole('combobox',{name:'Qualidade'})).toHaveValue('low')
   await player.keyboard.press('Escape')
-  const open=page.getByRole('button',{name:'Atmosfera',exact:true})
-  await open.click()
+  const open = await openAtmosphere(page)
   const dialog=page.getByRole('dialog',{name:'Atmosfera'})
   await expect(dialog.getByRole('combobox',{name:'Qualidade'})).toHaveValue('auto')
   await dialog.getByRole('combobox',{name:'Clima'}).selectOption('sugarfall')
@@ -167,10 +175,18 @@ for (const width of [1440,390]) test(`atmosphere stays local until applied and s
       const dock = (await player.locator('.gm-public-inspection-dock').boundingBox())!
       expect(dock.y + dock.height).toBeLessThan(controls.y)
     }
+    const ensureEnv = async () => {
+      if (await compact.isVisible() && await compact.getAttribute('aria-expanded') === 'true') await compact.tap()
+      const mapTools = gm.getByRole('button', { name: 'Ferramentas do mapa', exact: true })
+      if (await mapTools.isVisible() && await mapTools.getAttribute('aria-expanded') !== 'true') await mapTools.tap()
+      const env = gm.locator('.gm-environment:not([open]) > summary')
+      if (await env.isVisible()) await env.tap()
+    }
     const open = gm.getByRole('button',{name:'Atmosfera',exact:true})
     const dialog = gm.getByRole('dialog',{name:'Atmosfera'})
     const climate = dialog.getByRole('combobox',{name:'Clima'})
     const before = await player.locator(canvas).screenshot()
+    await ensureEnv()
     await open.tap()
     await climate.selectOption('sugarfall')
     const buildup = dialog.getByRole('checkbox',{name:'Acumular neve'})
@@ -183,6 +199,7 @@ for (const width of [1440,390]) test(`atmosphere stays local until applied and s
     expect((await player.locator(canvas).screenshot()).equals(before)).toBe(true)
     await dialog.getByRole('button',{name:'Aplicar'}).tap()
     await expect.poll(async () => (await player.locator(canvas).screenshot()).equals(before)).toBe(false)
+    await ensureEnv()
     await open.tap()
     await dialog.getByRole('button',{name:'Acionar'}).tap()
     await player.screenshot({path:info.outputPath('bell.png')})
@@ -192,12 +209,14 @@ for (const width of [1440,390]) test(`atmosphere stays local until applied and s
     await gm.reload()
     await expect(gm.locator(canvas)).toBeVisible()
     if (await compact.isVisible()) await compact.tap()
+    await ensureEnv()
     await open.tap()
     await expect(climate).toHaveValue('sugarfall')
     await expect(buildup).toBeChecked()
     await dialog.getByRole('button',{name:'Restaurar padrão'}).tap()
     await expect(buildup).toHaveCount(0)
     await dialog.getByRole('button',{name:'Aplicar'}).tap()
+    await ensureEnv()
     await open.tap()
     await climate.selectOption('snow')
     await expect(buildup).not.toBeChecked()
