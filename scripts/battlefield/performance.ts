@@ -13,6 +13,7 @@ type Draw = {
   moving: boolean
   effects: boolean
   uploads: number
+  films: number
   bytes: number
 }
 declare global {
@@ -81,6 +82,7 @@ function instrument() {
         moving: !!d.moving,
         effects: !!d.effects,
         uploads: trace.uploads,
+        films: Number(d.films ?? 0),
         bytes: Number(d.textureBytes),
       })
     }
@@ -101,7 +103,14 @@ function quantiles(samples: number[]) {
 function summarize(draws: Draw[]) {
   const times = [...new Set(draws.map((d) => d.time))]
   const gaps = times.slice(1).map((t, i) => t - times[i])
+  const intervals = draws.slice(1).map((draw,index)=>({
+    time:draw.time, ms:+(draw.time-draws[index].time).toFixed(2),
+    moving:draw.moving, effects:draw.effects, uploads:draw.uploads-draws[index].uploads,
+    films:draw.films-draws[index].films, submission:+draw.cpu.toFixed(2),
+  }))
   return {
+    slowestIntervals:intervals.sort((left,right)=>right.ms-left.ms).slice(0,Math.ceil(gaps.length*.01)),
+    filmBuilds:intervals.reduce((sum,interval)=>sum+interval.films,0),
     fps: +((1000 * gaps.length) / (times.at(-1)! - times[0] || 1)).toFixed(1),
     frameMs: quantiles(gaps),
     missed60HzIntervals: gaps.reduce((sum,ms)=>sum+Math.max(0,Math.round(ms*60/1000)-1),0),
@@ -202,6 +211,9 @@ async function runLive(storm: boolean, run: number) {
     const trace=window.trace
     trace.draws.length=trace.decodes.length=trace.tasks.length=trace.calls=trace.uploads=0
     const board=document.querySelector<HTMLElement>('.gm-grid')!
+    const pointers:{time:number;received:number}[]=[]
+    const pointer=(event:PointerEvent)=>{ if (event.isTrusted) pointers.push({time:event.timeStamp,received:performance.now()}) }
+    window.addEventListener('pointermove',pointer,true)
     const visuals=['burn','zap','raise','ward','portal','frostburn','missile','gas','leech','freeze']
     const start=performance.now()
     let next=0,casts=0
@@ -218,7 +230,16 @@ async function runLive(storm: boolean, run: number) {
       }
       next+=storm?900:600
     }
-    const data={casts,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks.slice()}
+    window.removeEventListener('pointermove',pointer,true)
+    const canvas=document.querySelector<HTMLCanvasElement>('canvas[data-battlefield=ready]')!
+    const resolution=[canvas.width,canvas.height,window.devicePixelRatio]
+    const delays:number[]=[]
+    let draw=0
+    for (const {time,received} of pointers) {
+      while (draw<trace.draws.length && trace.draws[draw].end<received) draw++
+      if (draw<trace.draws.length) delays.push(trace.draws[draw].end-time)
+    }
+    const data={casts,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks.slice(),resolution,delays,unrendered:pointers.length-delays.length}
     trace.draws=[]
     return data
   },{duration,ids:sample.ids,storm})
@@ -230,6 +251,15 @@ async function runLive(storm: boolean, run: number) {
     if (cycle) player=await open()
     const publicDispatchMs=await manual()
     await Promise.all([gm,player].map(page=>render(page,smoke?1300:10000)))
+    const point=async(page:typeof gm)=>{
+      if (process.env.POINTER!=='1') return
+      const bounds=(await stage(page).boundingBox())!
+      const start=performance.now()
+      while (performance.now()-start<seconds*1000) {
+        const phase=(performance.now()-start)/500
+        await page.mouse.move(bounds.x+bounds.width*(.5+.15*Math.sin(phase)),bounds.y+bounds.height*(.5+.13*Math.cos(phase)))
+      }
+    }
     const travel=async()=>{
       const times:number[]=[]
       const start=performance.now()
@@ -257,14 +287,15 @@ async function runLive(storm: boolean, run: number) {
       await profiler.send('Profiler.enable')
       await profiler.send('Profiler.start')
     }
-    const [editor,viewer,moves]=await Promise.all([render(gm,seconds*1000),render(player,seconds*1000),travel()])
+    const [editor,viewer,moves]=await Promise.all([render(gm,seconds*1000),render(player,seconds*1000),travel(),point(gm),point(player)])
     if (profiler) {
       const {profile}=await profiler.send('Profiler.stop')
       await writeFile(`${report}.${run}.${cycle}.cpuprofile`,JSON.stringify(profile))
       await profiler.detach()
     }
     for (const data of [editor,viewer]) expect(data.draws.some(draw=>draw.effects)).toBe(true)
-    const stats=(data:typeof editor)=>({...summarize(data.draws),syntheticCasts:data.casts,calls:data.calls,uploads:data.uploads,
+    const stats=(data:typeof editor)=>({...summarize(data.draws),resolution:data.resolution,syntheticCasts:data.casts,calls:data.calls,uploads:data.uploads,
+      pointerToSubmissionMs:quantiles(data.delays),unrenderedPointers:data.unrendered,
       slowestSubmissions:data.draws.slice().sort((left,right)=>right.cpu-left.cpu).slice(0,Math.ceil(data.draws.length*.01)),
       tasks:data.tasks,peakBytes:data.draws.reduce((peak,draw)=>Math.max(peak,draw.bytes),0)})
     expect(errors).toEqual([])
@@ -280,7 +311,7 @@ async function runLive(storm: boolean, run: number) {
     expect(errors).toEqual([])
   }
   await context.close()
-  return {replay,run,seconds,seed:32,storm,browser:browser.version(),cpu:cpus()[0].model,records}
+  return {replay,run,seconds,seed:32,storm,browser:browser.version(),os:[platform(),release()],cpu:cpus()[0].model,records}
 }
 
 async function runReplay(storm:boolean, run:number) {

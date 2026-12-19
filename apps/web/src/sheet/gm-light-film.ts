@@ -318,8 +318,9 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     )
       for (const p of gmFootprintCells(a)) materials[p.y * columns + p.x] = a.scenery
   }
+  const palette = new Map(Array.from(new Set(materials), name => [name, materialResponse(name)]))
   const response = materials.map((name,i) => {
-    const base=materialResponse(name)
+    const base=palette.get(name)!
     if (!['stone','rock','cobblestone'].includes(name)) return base
     // Broken highlights on exposed masonry immediately touching water.
     const wet = [i-columns,i+columns,i%columns ? i-1 : -1,(i+1)%columns ? i+1 : -1]
@@ -532,6 +533,15 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
     for (const i of body) obstacles[i] = walls.has(i) ? Infinity : height[i]
   }
   for (let i = 0; i < n; i++) {
+    if (!dim[i] && !energy[i] && !glow[i] && !cool[i] && !warmth[i]) {
+      if (!day) {
+        pixels[4*i] = dark ? 9 : 32
+        pixels[4*i+1] = dark ? 13 : 36
+        pixels[4*i+2] = dark ? 42 : 68
+        pixels[4*i+3] = dark ? 150 : 52
+      }
+      continue
+    }
     const base = day ? dim[i] * 52 : dark ? 150 - 98 * dim[i] : 52
     const amount = base * (1 - energy[i])
     const night = smooth(52, 150, amount)
@@ -556,13 +566,20 @@ export function paintLightFilm(film: Film, pixels: Uint8ClampedArray, marginX = 
       const y = Math.min(rows-1,Math.max(0,worldY(v,u)-.5))
       const a = Math.floor(y)*columns, b = Math.ceil(y)*columns
       const l = Math.floor(x), r = Math.ceil(x)
-      const tx = smooth(0,1,x-l), ty = smooth(0,1,y-Math.floor(y))
-      const mix = (key: 'gain'|'gloss'|'neutral') =>
-        (1-ty)*((1-tx)*response[a+l][key]+tx*response[a+r][key])+
-        ty*((1-tx)*response[b+l][key]+tx*response[b+r][key])
-      gain=mix('gain')
-      neutral=mix('neutral')
-      const gloss=mix('gloss')
+      const local = response[a+l]
+      let gloss = local.gloss
+      if (local === response[a+r] && local === response[b+l] && local === response[b+r]) {
+        gain = local.gain
+        neutral = local.neutral
+      } else {
+        const tx = smooth(0,1,x-l), ty = smooth(0,1,y-Math.floor(y))
+        const mix = (key: 'gain'|'gloss'|'neutral') =>
+          (1-ty)*((1-tx)*local[key]+tx*response[a+r][key])+
+          ty*((1-tx)*response[b+l][key]+tx*response[b+r][key])
+        gain=mix('gain')
+        neutral=mix('neutral')
+        gloss=mix('gloss')
+      }
       if (gloss) {
         // Short, staggered reflections, with no animated noise on static terrain.
         const band = Math.imul(v, 1597334677) >>> 0

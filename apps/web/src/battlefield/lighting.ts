@@ -17,6 +17,32 @@ export function mineral(scene: BattlefieldScene, id: number) {
   return { id, ...fixturePosition(actor), radius: 1.84, color: actor.scenery === 'crystal' ? '#69ddfa' : '#c999ff' }
 }
 
+const furniturePixels = new Map<string, ImageData>()
+let furnitureBytes = 0
+
+async function receiverPixels(art: string, source: Plate['source']) {
+  if (!source) return pixels(art)
+  const cached = furniturePixels.get(art)
+  if (cached) {
+    furniturePixels.delete(art)
+    furniturePixels.set(art, cached)
+    return cached
+  }
+  const canvas = await source()
+  const image = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height)
+  const budget = 2 * 1024 * 1024
+  if (art.startsWith('furniture/') && image.data.byteLength <= budget && !furniturePixels.has(art)) {
+    while (furnitureBytes + image.data.byteLength > budget) {
+      const [oldest, previous] = furniturePixels.entries().next().value!
+      furnitureBytes -= previous.data.byteLength
+      furniturePixels.delete(oldest)
+    }
+    furniturePixels.set(art, image)
+    furnitureBytes += image.data.byteLength
+  }
+  return image
+}
+
 function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:BattlefieldScene, plates:Plate[]) {
   const actors=new Map(scene.light.actors.map(actor=>[actor.id,actor]))
   const side=5
@@ -40,12 +66,10 @@ function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:Battlefield
     const shaded = {...plate,art:art+'/receiver/'+String.fromCharCode(...mesh)}
     plates[index]=shaded
     shaded.source=async()=>{
-      const original=source ? await source() : await pixels(art)
+      const original=await receiverPixels(art,source)
       const {width,height}=original
       const ctx=paint(width,height)
-      const image=original instanceof HTMLCanvasElement
-        ? original.getContext('2d')!.getImageData(0,0,width,height)
-        : new ImageData(original.data.slice(),width,height)
+      const image=source && !art.startsWith('furniture/') ? original : new ImageData(original.data.slice(),width,height)
       const data=image.data
       for (let row=0;row<height;row++) {
         const down=(row+.5)*(side-1)/height, top=Math.floor(down), dy=down-top
