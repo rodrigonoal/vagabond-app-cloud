@@ -83,7 +83,7 @@ export class Effects {
   private swaps = new Map<number, object>()
   private board: HTMLElement
   private generation = 0
-  private residues = new Map<number,{fire?:Sprite;ward?:Sprite;focus?:Sprite}>()
+  private residues = new Map<number,{fire?:Sprite;ward?:Sprite;focus:Sprite[]}>()
   private pieces: Plates
   private actors: Actors
   private invalidate: () => void
@@ -252,7 +252,7 @@ export class Effects {
     for (const marks of this.residues.values()) {
       marks.fire?.destroy()
       marks.ward?.destroy()
-      marks.focus?.destroy()
+      for (const mark of marks.focus) mark.destroy()
     }
     this.residues.clear()
   }
@@ -264,15 +264,15 @@ export class Effects {
     this.scene = scene
     for (const [id,marks] of this.residues) {
       const look=scene.appearances.get(id)
-      if (look && !look.remains && look.health!==0 && (look.burning || look.warded || look.focus)) continue
+      if (look && !look.remains && look.health!==0 && (look.burning || look.warded || look.focus?.length)) continue
       marks.fire?.destroy()
       marks.ward?.destroy()
-      marks.focus?.destroy()
+      for (const mark of marks.focus) mark.destroy()
       this.residues.delete(id)
     }
     for (const [id,look] of scene.appearances) {
-      if (look.remains || look.health===0 || !look.burning && !look.warded && !look.focus) continue
-      const marks=this.residues.get(id) ?? {}
+      if (look.remains || look.health===0 || !look.burning && !look.warded && !look.focus?.length) continue
+      const marks=this.residues.get(id) ?? {focus:[]}
       const attach=(visual:SpellVisual) => {
         const mark=this.pieces.addChild(new Sprite(this.spellFrames(visual)[5]))
         mark.anchor.set(.5)
@@ -283,11 +283,19 @@ export class Effects {
         const texture=this.spellFrames(look.frostburn ? 'frostburn':'burn')[5]
         marks.fire ??= attach(look.frostburn ? 'frostburn':'burn')
         marks.fire.texture=texture
+      } else if (marks.fire) {
+        marks.fire.destroy()
+        delete marks.fire
       }
       if (look.warded) marks.ward ??= attach('ward')
-      if (look.focus) {
-        marks.focus ??= attach(look.focus)
-        marks.focus.texture=this.spellFrames(look.focus)[look.focus === 'life' ? 3 : 5]
+      else if (marks.ward) {
+        marks.ward.destroy()
+        delete marks.ward
+      }
+      while (marks.focus.length > (look.focus?.length ?? 0)) marks.focus.pop()!.destroy()
+      for (const [index,visual] of (look.focus ?? []).entries()) {
+        const mark = marks.focus[index] ??= attach(visual)
+        mark.texture=this.spellFrames(visual)[visual === 'life' ? 3 : 5]
       }
       this.residues.set(id,marks)
     }
@@ -905,7 +913,7 @@ export class Effects {
   update() {
     for (const [id,marks] of this.residues) {
       const look=this.scene?.appearances.get(id)
-      const body=options.quality!=='off' && look && this.pose(id,'magic')
+      const body=look && this.pose(id,'magic')
       const place=(mark:Sprite|undefined,ward:boolean)=>{
         if (!mark) return
         mark.visible=!!(body && body.sprite.visible && (ward ? look?.warded : look?.burning))
@@ -919,12 +927,12 @@ export class Effects {
       }
       place(marks.fire,false)
       place(marks.ward,true)
-      if (marks.focus) {
-        const mark = marks.focus
-        mark.visible = !!(body && body.sprite.visible && look?.focus && !(look.focus === 'ward' && look.warded))
+      for (const [index,mark] of marks.focus.entries()) {
+        mark.visible = !!(body && body.sprite.visible && look?.focus?.[index])
         if (mark.visible && body) {
-          mark.position.set(body.chest.x + (look?.east ? -1 : 1)*body.span*.48, body.chest.y - body.height*.18)
-          mark.scale.set(Math.min(.51,body.size*.44)/spellPixels)
+          const size = Math.min(.51, body.size*.44, body.height*.68/marks.focus.length)
+          mark.position.set(body.chest.x + (look?.east ? -1 : 1)*body.span*.48, body.chest.y - body.height*.18 + index*size*.91)
+          mark.scale.set(size/spellPixels)
           mark.zIndex = body.z+.05
           mark.alpha = .92
         }

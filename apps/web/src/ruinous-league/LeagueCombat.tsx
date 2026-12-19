@@ -517,10 +517,11 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
     const shown = acting ? leagueBattleHeroes({ ...battle, heroes: battle.heroes.map(hero => hero.id === acting.id ? acting : hero) }) : heroes
     if (!battle.focus && !activeWards.length) return shown
     return shown.map(hero => {
-      const spell = battle.focus?.[hero.id]?.[0]?.spell
       const warded = activeWards.some(ward => ward.targets.includes(hero.id))
-      if ((!spell && !warded) || leagueHeroInAntimagic(battle.encounter, hero.id)) return hero
-      return { ...hero, mapMagic: { focus: spell && spellVisual(spell), warded } }
+      const focus = battle.focus?.[hero.id]?.map(effect => spellVisual(effect.spell))
+        .filter(visual => visual !== undefined && !(warded && visual === 'ward'))
+      if ((!focus?.length && !warded) || leagueHeroInAntimagic(battle.encounter, hero.id)) return hero
+      return { ...hero, mapMagic: { focus, warded } }
     })
   }, [battle, heroes, activeWards])
   useEffect(()=>{
