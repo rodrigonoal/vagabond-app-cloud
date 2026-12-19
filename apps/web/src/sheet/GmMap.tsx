@@ -5,6 +5,7 @@ import {civilianPortrait} from '@vagabond/domain/gm-civilian'
 import {idleBlocked} from '../art/idle-profile'
 import {gmFlying} from './gm-contact'
 import { GmWeather } from './GmWeather'
+import { GmAtmosphere } from './GmAtmosphere'
 import { GmSpellZones } from './GmSpellZones'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
@@ -128,7 +129,7 @@ type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'sp
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
   turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker, targetMarkers,
-  highlights, threatAreas, castingArea, onTokenMove, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
+  highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
   enemyHealthBars?: boolean
@@ -168,6 +169,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   threatAreas?: readonly GmArea[]
   castingArea?: GmArea
   onTokenMove?: (tokens: readonly GmToken[], point: Square, via?: Square[]) => void
+  atmosphereCue?: (kind: import('@vagabond/domain/gm-atmosphere').SceneCue) => void
 }) {
   const t = useT()
   const locale = useLanguage()
@@ -1297,8 +1299,19 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const discoveriesButton = !hex && (sizedParticipants || previewOnly) && (!previewProjection || !!encounter.discoveries?.length) &&
     <button className="gm-button gm-discoveries-button" type="button" aria-pressed={showFinds}
       onClick={() => setShowFinds(!showFinds)}>{t('Descobertas', 'Discoveries')}</button>
+  const atmosphereControl = !hex && <GmAtmosphere value={encounter.atmosphere} cue={atmosphereCue}
+    apply={atmosphere => edit(board => ({...board, atmosphere}), true, t('Atmosfera', 'Atmosphere'))} />
   const environmentControls = supportsDiorama && !encounter.underlay &&
-    <GroundControls coverage={coverage} setCoverage={setCoverage} board={encounter} edit={edit} overlay={elevationOverlay} setOverlay={setElevationOverlay} jump={jump} setJump={setJump} diorama={diorama}/>
+    <GroundControls coverage={coverage} setCoverage={setCoverage} board={encounter} edit={edit} overlay={elevationOverlay} setOverlay={setElevationOverlay} jump={jump} setJump={setJump} diorama={diorama}
+      extra={atmosphereControl}/>
+  const atmosphereOnly = !environmentControls && atmosphereControl && <div className="gm-map-tool-group gm-light-controls">{atmosphereControl}</div>
+  const environmentMenu = (environmentControls || atmosphereControl) && <details className="gm-environment">
+    <summary className="gm-button" title={t('Ambiente e atmosfera', 'Environment and atmosphere')}>
+      {t('Ambiente', 'Environment')}
+    </summary>
+    {environmentControls}
+    {atmosphereOnly}
+  </details>
   const mapScale = <span>{hex ? t(`Jornada · ${distance(settings.hexKm)} por hex`, `Travel · ${distance(settings.hexKm)} per hex`) : english ? '5 ft / square' : '2 m / quadrado'}</span>
   const mapLegend =
     <GmMapLegend tokens={encounter.tokens} geometry={encounter} hasAreas={!!areas.length && !hex} openType={(type) => {
@@ -1642,12 +1655,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
               changeTool(pressed ? 'move' : item)
             }}><Icon size={18} aria-hidden="true" /></button>
         }))}
-        {!previewOnly && !compact && environmentControls && <details className="gm-environment">
-          <summary className="gm-button" title={t('Iluminação e elevação', 'Lighting and elevation')}>
-            {t('Ambiente', 'Environment')}
-          </summary>
-          {environmentControls}
-        </details>}
+        {!previewOnly && !compact && environmentMenu}
         {diorama && previewProjection?.controls}
         {(previewOnly || sizedParticipants) && cameraControls}
         {!previewOnly && compact && <button type="button" className="gm-button gm-map-tools-toggle" ref={mapToolsToggle}
@@ -1709,7 +1717,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       <output aria-label={t('Frente', 'Facing')}>{orientation ? gmFacingLabel(gmTokenFacing(orientation), english) : '—'}</output>
     </div>}
     {compact && <div className="gm-map-setup">{setupControls}{discoveriesInMenu && discoveriesButton}
-      {environmentControls}
+      {!previewOnly && environmentMenu}
     </div>}
     {shortScreen && <>{mapScale}{mapLegend}</>}
     {compact && labelOptions}

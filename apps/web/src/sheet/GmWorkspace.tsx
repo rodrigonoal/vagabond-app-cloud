@@ -79,7 +79,6 @@ import { beastSize } from './BeastReference'
 import { GmEnemyAdvice } from './GmTacticalOpposition'
 import { gmActionField } from './gm-map-geometry'
 import { GmPresentationControls, useGmPresentation } from './GmPresentation'
-import { GmAtmosphere } from './GmAtmosphere'
 import { GmCounters } from './GmCounters'
 import { GmDiceRolls } from './GmDiceRolls'
 import { HelperText } from './HelperText'
@@ -679,8 +678,6 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           if (redo) { dispatch({ redo }); setNotice('') }
         }}><Redo2 size={16} aria-hidden="true" /></button></HelperText>
         {generateButton}
-        {encounter.grid?.mode !== 'hex' && <GmAtmosphere key={encounterScope} value={encounter.atmosphere} cue={presentation.cue}
-          apply={atmosphere => editEncounter(board => ({...board,atmosphere}),true,t('Atmosfera','Atmosphere'))}/>}
         <GmPresentationControls presentation={presentation} />
         <HelperText text={t('Backup da mesa', 'Table backup')}><button type="button" className="gm-button gm-header-icon" disabled={backupExporting} onClick={() => void download()}
           aria-label={t('Backup da mesa', 'Table backup')}><Download size={16} aria-hidden="true" /></button></HelperText>
@@ -758,7 +755,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     {view && notice && <Toast onDismiss={() => setNotice('')}>{notice}</Toast>}
     {view === 'gm' && cloud && <Toast role="status" severity={syncSeverity ?? (pendingSync ? 'info' : 'success')}
       action={syncAction}>{syncMessage}</Toast>}
-    <GmEncounterPanels board={boardView} round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay}
+    <GmEncounterPanels board={boardView} round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay} atmosphereCue={presentation.cue}
         emptyAction={!tableToolsOpen && generateButton}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
@@ -970,7 +967,7 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 
 function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
-  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm }: {
+  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
   sceneId: string
   board:ReturnType<typeof currentGmEncounter>
   round: number; nextRound: () => void
@@ -983,6 +980,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   deleteHero: (id: number) => void; onMorale: () => void
   audience?:import('@vagabond/domain/gm-presentation').GmPublicScene
   playEffect?:(effect:StagedEffect)=>void
+  atmosphereCue: (kind: import('@vagabond/domain/gm-atmosphere').SceneCue) => void
   triggerGlyph:(id:number)=>void
   commitOffense: (strike: Strike,cue?:Cue) => void
   stowAndFly: (heroId: number, tokenId: number, mode: NonNullable<GmToken['movementMode']>) => void
@@ -1407,7 +1405,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
           : assistance && inspectorOpen && measuring ? (point) => setMeasurement(point ? { token: measurement.token,
             point: selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point } : undefined) : undefined}
         mapLibrary={mapLibrary} mapAssetInUse={mapAssetInUse} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
-        sceneId={sceneId} triggerGlyph={triggerGlyph} playArea={playEffect && (request=>{
+        sceneId={sceneId} triggerGlyph={triggerGlyph} atmosphereCue={atmosphereCue} playArea={playEffect && (request=>{
           const cue=hazardField(encounter,audience,request)
           if(cue)playEffect({attacker:0,targets:[],damageType:request.type,result:'contact',...cue})
         })}
