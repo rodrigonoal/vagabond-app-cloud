@@ -34,9 +34,16 @@ const ranged = (prop?: Prop): prop is 'bow' | 'crossbow' | 'gun' => prop === 'bo
 function equipment(look: Portrait, lights: Lights, aimLeft = false) {
   const items: Partial<Record<WeaponHand, Item>> = {}
   if (!look.right && !look.left) return items
-  const planes = hands.map(() => {
+  const planes = hands.map(hand => {
     const image = Object.assign(document.createElement('canvas'), { width, height: portraitHeight })
-    return { image, brush: pixels(image.getContext('2d')!, undefined, { top: headroom }), sockets: [] as number[][] }
+    const point:Point = [Infinity,0]
+    const leading = look.both && look[hand] === 'spear' ? (column:number,row:number) => {
+      if (column < point[0]) {
+        point[0] = column
+        point[1] = row + .5
+      }
+    } : undefined
+    return { image, brush: pixels(image.getContext('2d')!, leading, { top: headroom }), point, sockets: [] as number[][] }
   })
   let current = planes[0], equipped = false
   let gemX = 0, gemY = 0, gemCount = 0
@@ -54,7 +61,7 @@ function equipment(look: Portrait, lights: Lights, aimLeft = false) {
     box(left, row, wide, high, color) { if (equipped) current.brush.box(left, row, wide, high, color) },
   }, look)
   for (const [index, hand] of hands.entries()) {
-    const { image, brush, sockets } = planes[index]
+    const { image, brush, sockets, point } = planes[index]
     const [first, second] = sockets
     if (!first) continue
     const bounds = brush.finish()
@@ -67,7 +74,8 @@ function equipment(look: Portrait, lights: Lights, aimLeft = false) {
       items[hand] = { image, pivot, socket, tip: [inset, bounds.top - pivot[1]], span: [2 * inset, 0] }
       continue
     }
-    const tip: Point = gemCount && look[hand] === 'staff' ? sub([gemX / gemCount, gemY / gemCount], socket)
+    const tip: Point = Number.isFinite(point[0]) ? sub(point,socket)
+      : gemCount && look[hand] === 'staff' ? sub([gemX / gemCount, gemY / gemCount], socket)
       : ranged(look[hand]) ? [bounds.left - pivot[0], (bounds.top + bounds.bottom) / 2 - pivot[1]]
       : [(bounds.left + bounds.right) / 2 - pivot[0], bounds.top - pivot[1]]
     items[hand] = { image, pivot, socket, tip, span: second && [second[0] - first[0], second[1] - first[1]] }

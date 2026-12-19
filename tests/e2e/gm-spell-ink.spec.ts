@@ -49,6 +49,30 @@ function resolvedSpell(sample:ReturnType<typeof fixture>, visual:SpellVisual) {
   return {scene,event:event!}
 }
 
+test('Portal never renders a concealed destination in the public view',async ({page,context,baseURL})=>{
+  const sample = fixture(32)
+  const {scene,event} = resolvedSpell(sample,'portal')
+  const hidden = {...event,targets:[sample.privateId]}
+  expect(projectImpact(hidden,scene)).toBeUndefined()
+  expect(projectImpact({...event,targets:[sample.privateId,...event.targets]},scene)).toEqual(event)
+  await openDisplay(page,6,true,baseURL)
+  await page.evaluate(scene=>window.emitScene(scene),scene)
+  const stage = page.locator(canvas)
+  await expect(stage).toBeVisible()
+  await expect(page.locator(`[data-token="${sample.privateId}"]`)).toHaveCount(0)
+  await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+  await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
+  const before = await stage.screenshot()
+  await page.evaluate(event=>window.emitImpact(event),hidden)
+  await context.clock.runFor(320)
+  expect(await stage.getAttribute('data-effects')).toBeNull()
+  expect((await stage.screenshot()).equals(before)).toBe(true)
+  await page.evaluate(event=>window.emitImpact(event),event)
+  await context.clock.runFor(320)
+  expect(await stage.getAttribute('data-effects')).toBe('true')
+  expect((await stage.screenshot()).equals(before)).toBe(false)
+})
+
 test('committed GM spell receipts render through the public channel',async ({page,context,baseURL},info)=>{
   test.setTimeout(240_000)
   const sample = fixture(32)

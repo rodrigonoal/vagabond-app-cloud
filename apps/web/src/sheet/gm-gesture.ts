@@ -41,7 +41,8 @@ export function playerGesture(player: PlayerRig, event: CombatEffect, kind: Gest
   if (!player.carry && (kind === 'fist' && player.portrait[hand] || prop && !player.portrait[hand])) {
     player = playerRig({ ...player.portrait, [hand]: kind === 'fist' ? undefined : prop, both: false }, player.east, undefined, player.lights)
   }
-  const motion = kind === 'swing' && player.gear === 'dual' ? 'Thrust' : motions[kind]
+  const motion = kind === 'swing' && player.gear === 'axe' ? 'Great axe'
+    : kind === 'swing' && player.gear === 'dual' ? 'Thrust' : motions[kind]
   const item = player.portrait[hand]
   const tip = kind !== 'throw' && (!magic || !!item && ['staff', 'focus', 'cards', 'wand'].includes(item))
   return { player, hand, motion, tip, kind }

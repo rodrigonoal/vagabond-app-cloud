@@ -138,3 +138,13 @@ VAGABOND_TEST_OFFLINE_LEAGUE=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/
 REPLAY=storm SMOKE=1 CAPTURE=/tmp/vag-storm-current.png URL=http://127.0.0.1:5240 REPORT=/tmp/vag-storm-current.json node --import tsx scripts/battlefield/performance.ts
 node scripts/battlefield/highlights.mjs /tmp/vag-worker-native-full /tmp/vag-storm-current.png /tmp/vag-storm-current.json /tmp/vag-highlights-current /tmp/vag-league-worker-final
 ```
+
+## After 7e25813c: release and recovery
+
+At 1320 by 900 the braced spear and hammer were cropped at the bottom of a one-handed slash. Reuse the fitted Great axe motion and the leading painted spear column. No changed handles or anatomy. See `/tmp/vag-native-gesture-b`, `/tmp/vag-native-gesture-f` and `/tmp/vag-spear-gesture.png`. Attack traces use the displayed phases, pressure follows the spearhead, and flight streaks end behind the projectile. Shield contacts use the recipient grip. Instant Imbue had skipped the tip flare because release and contact shared a timestamp. It now pulses once on release, separately from confirmed recipient effects.
+
+The initial mirrored study changed only facing on an already projected scene; the images were identical. Project both directions first and require distinct rest frames. Native test checks four warm tip regions at 128 ms, exact resting pixels after 14 simultaneous gestures per facing, block ownership and reduced motion. Legacy DOM assertions run explicitly on legacy. Independent Pixi marks with FX off: counts 4,2,1,0,1,0 through removal, death, reconstruction and reset. Concealed-only Portal produced identical public pixels; a visible control changed them. These are renderer and projection checks, not new gameplay mechanics. Integration 82 and combined browser group 55 passed.
+
+```sh
+VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/gm-gestures.spec.ts tests/e2e/marionette.spec.ts tests/e2e/gm-pixi.spec.ts tests/e2e/gm-spell-ink.spec.ts tests/e2e/gm-spell-use.spec.ts --workers=1 --output=/tmp/vag-combat-parity
+```

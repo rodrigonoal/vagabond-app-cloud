@@ -11,6 +11,57 @@ import { livingFixture } from '../fixtures/gm-living'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 
 test.use({ viewport: { width: 1490, height: 1090 } })
+test('Pixi retains independent focus, Ward and burning marks with FX off', async ({page}) => {
+  await page.goto('/sobre')
+  const result = await page.evaluate(async () => {
+    const moduleAt = (path:string) => import(path)
+    const {Effects} = await moduleAt('/src/battlefield/effects.ts')
+    const {Actors} = await moduleAt('/src/battlefield/actors.ts')
+    const {Plates,paint} = await moduleAt('/src/battlefield/plates.ts')
+    const {Textures} = await moduleAt('/src/battlefield/textures.ts')
+    const {LightField} = await moduleAt('/src/battlefield/light-field.ts')
+    const {options} = await moduleAt('/src/battlefield/view-options.ts')
+    options.quality = 'off'
+    const pieces = new Plates(), actors = new Actors(), textures = new Textures(), field = new LightField()
+    const effects = new Effects(document.createElement('div'),pieces,actors,()=>{})
+    await pieces.reconcile([{key:'actor1',art:'test-actor',x:2,y:3,w:1,h:1,z:8,source:()=>paint(32,32).canvas}],textures,field)
+    const body = pieces.actor(1)
+    const counts:number[] = []
+    const sync = (focus:string[],warded=false,burning=false,health=1) => {
+      effects.sync({appearances:new Map([[1,{east:true,focus,warded,burning,health}]])})
+      if (effects.update()) throw Error('Reconstruction scheduled a transient')
+      counts.push(pieces.children.length-1)
+    }
+    sync(['life','bless'],true,true)
+    const {ward,fire,focus} = effects.residues.get(1)
+    const blessing = focus[1].texture
+    const distinct = focus[0].texture !== blessing && focus[0].y < focus[1].y
+    const left = focus[1].x
+    body.x += 1
+    effects.update()
+    const followed = Math.abs(focus[1].x-left-1)<.001
+    sync(['bless'],true)
+    const retained = focus[0].visible && focus[0].texture===blessing && ward.visible && fire.destroyed
+    sync(['bless'])
+    const detached = ward.destroyed && focus[0].visible
+    body.visible = false
+    effects.update()
+    const hidden = !focus[0].visible
+    body.visible = true
+    sync(['bless'],true,true,0)
+    sync(['life'])
+    effects.reset()
+    counts.push(pieces.children.length-1)
+    effects.destroy()
+    actors.destroy()
+    pieces.destroy({children:true})
+    field.destroy()
+    textures.destroy()
+    return {distinct,followed,retained,detached,hidden,counts}
+  })
+  expect(result).toEqual({distinct:true,followed:true,retained:true,detached:true,hidden:true,counts:[4,2,1,0,1,0]})
+})
+
 test('Pixi worker matches directional lighting across relief and aperture edits', async ({page}) => {
   const compiled = process.env.LIGHT_WORKER
   if (compiled) await page.route('**/compiled-worker.js', route => route.fulfill({path:compiled,contentType:'text/javascript'}))

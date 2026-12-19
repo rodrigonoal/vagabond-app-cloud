@@ -28,6 +28,14 @@ test('every two-handed melee grip keeps the rear wrist fixed and fits the right 
           const span = right === 'axe' ? add(grips.axe.second, hafts[rig.axe]) : mounts.right.span
           const expected = sub(wrist, rotate(span, rig.angle))
           const actual = rig.world.hand.position
+          if (right === 'spear') {
+            const {image,pivot,tip} = mounts.right
+            const pixels = image.getContext('2d').getImageData(0,0,image.width,image.height).data
+            let first = image.width
+            for (let offset=3;offset<pixels.length;offset+=4) if (pixels[offset]) first=Math.min(first,(offset-3)/4%image.width)
+            const column = Math.floor(pivot[0]+tip[0]), row = Math.floor(pivot[1]+tip[1])
+            if (column !== first+1 || !pixels[(row*image.width+column)*4+3]) errors.push(`${actor}: spear tip misses leading ink`)
+          }
           if (Math.hypot(actual[0] - expected[0], actual[1] - expected[1]) > Math.SQRT1_2)
             errors.push(`${actor} ${east ? 'east' : 'west'} ${right}: ${actual} misses the grip at ${expected}`)
         }

@@ -353,27 +353,31 @@ export class Effects {
         look.attachment?.parent === id && look.attachment.pose === 'two-handed')?.[0] : undefined
       const source = this.actors.art.get(id)!
       const cutting = kind === 'swing' || kind === 'two' || kind === 'bash'
-      const tipPath = cutting ? [0,.18,.32,.42,.52,.66,.76,.9].map(phase => {
-        const [across,down] = player.grip(player.frame(motion,phase,hand).rig,hand,true)
-        return {x:(.5-origin!.sprite.anchor.x)*source.canvas.width+(player.east ? -1 : 1)*(across-48),
-          y:down+headroom-origin!.sprite.anchor.y*source.canvas.height}
-      }) : undefined
+      const thrust = cutting && (motion === 'Thrust' || player.portrait[hand] === 'spear')
+      const heavy = motion === 'Great axe' && !thrust
+      const phases = [0,motion === 'Great axe' ? .4 : .28,.52,.76,.9]
+      const owner = blockAt === undefined ? origin : this.pose(id,type)
+      if (!owner) return
+      const socket = (phase:number, end:boolean) => {
+        const [across,down] = player.grip(player.frame(motion,phase,hand).rig,hand,end)
+        return {x:(.5-owner.sprite.anchor.x)*source.canvas.width+(player.east ? -1 : 1)*(across-48),
+          y:down+headroom-owner.sprite.anchor.y*source.canvas.height}
+      }
+      const tipPath = cutting && !thrust ? phases.map(phase=>socket(phase,true)) : undefined
       this.actors.interrupt(id, (release + 220) * scale)
       queue(release + 160, held === undefined ? [id] : [id, held], age => {
         if (this.actors.art.get(id) !== source) return
-        const phase = age < release * .55 ? 0 : age < release ? motion === 'Great axe' ? .4 : .28
-          : age < release + 80 ? .52 : age < release + 120 ? .76 : .9
-        const delta = this.actors.animate(this.board, this.pieces, id, player, motion, phase, hand, kind)
-        if (tipPath && origin && age > 55 && options.motion && options.quality !== 'off') {
+        const frame = age < release * .55 ? 0 : age < release ? 1 : age < release + 80 ? 2 : age < release + 120 ? 3 : 4
+        const delta = this.actors.animate(this.board, this.pieces, id, player, motion, phases[frame], hand, kind)
+        if (tipPath && origin && frame >= 2 && age >= release+(heavy ? 24 : 0)) {
           const pixel = Math.abs(origin.sprite.scale.x)
-          const front = Math.min(tipPath.length-1,1+Math.floor((age-55)/23))
-          for (let index=Math.max(1,front-2);index<=front;index++) {
+          for (let index=Math.max(2,frame-1);index<=frame;index++) {
             const from = tipPath[index-1], to = tipPath[index]
             const across = to.x-from.x, down = to.y-from.y
-            const strength = (1-(front-index)*.3)*Math.min(1,(release+160-age)/65)
+            const strength = (1-(frame-index)*.45)*Math.min(1,(release+160-age)/65)
             const trail = this.stamp(Texture.WHITE,origin.sprite.x+(from.x+to.x)*pixel*.5,
-              origin.sprite.y+(from.y+to.y)*pixel*.5,origin.z+.11,Math.hypot(across,down)*pixel,
-              strength*(kind === 'two' ? .058 : .026),Math.atan2(down,across),false,strength*.72)
+              origin.sprite.y+(from.y+to.y)*pixel*.5,origin.z-.01,Math.hypot(across,down)*pixel,
+              strength*(heavy ? .071 : .026),Math.atan2(down,across),false,strength*.72)
             trail.tint = imbued ? 0xffda81 : result === 'miss' ? 0xc6b8a4 : 0xfaf2d7
           }
         }
@@ -382,12 +386,39 @@ export class Effects {
         if (held !== undefined && this.scene?.appearances.get(held)?.attachment?.parent === id)
           this.pieces.hold(held, { x: 0, y: 0, angle: 0 })
       })
-      if (blockAt === undefined && origin) {
-        const [across, down] = player.grip(player.frame(motion, .52, hand).rig, hand, tip)
+      if (blockAt !== undefined && player.portrait[hand] === 'shield' && result !== 'miss') {
+        const grip = socket(.52,false)
+        const side = Math.sign((origin?.chest.x ?? owner.chest.x)-owner.chest.x) || (player.east ? 1 : -1)
+        queue(release+106,[id],age=>{
+          if (age<release || this.actors.art.get(id)!==source) return
+          const phase = (age-release)/106
+          const pixel = Math.abs(owner.sprite.scale.x)
+          const x = owner.sprite.x+grip.x*pixel, y = owner.sprite.y+grip.y*pixel
+          for (const slope of [-1.1,-.34,.65]) {
+            const radius = .1+.23*phase
+            this.stamp(Texture.WHITE,x+side*radius*Math.cos(slope),y+radius*Math.sin(slope),owner.z+.18,
+              .13*(1-phase),.035,slope*side,false,1-phase*phase).tint = result==='resist' ? 0xbaf4ff : 0xffcd63
+          }
+        })
+      } else if (blockAt === undefined && origin) {
+        const end = socket(.52,tip)
         const pixel = Math.abs(origin.sprite.scale.x)
-        origin.cast = {
-          x: origin.sprite.x + ((.5 - origin.sprite.anchor.x) * source.canvas.width + (player.east ? -1 : 1) * (across - 48)) * pixel,
-          y: origin.sprite.y + (down + headroom - origin.sprite.anchor.y * source.canvas.height) * pixel,
+        origin.cast = { x: origin.sprite.x + end.x*pixel, y: origin.sprite.y + end.y*pixel }
+        if (thrust || kind === 'fist') {
+          const wrist = socket(.52,false)
+          const angle = thrust ? Math.atan2(end.y-wrist.y,end.x-wrist.x) : player.east ? 0 : Math.PI
+          queue(release+80,[id],age=>{
+            if (age<release || this.actors.art.get(id)!==source) return
+            const progress = (age-release)/80
+            for (const side of [-1,1]) {
+              const direction = angle+(thrust ? 0 : side*.68)
+              const distance = thrust ? -.16+.2*progress : .08+.1*progress
+              const x = origin.cast.x+Math.cos(direction)*distance-side*Math.sin(angle)*.055
+              const y = origin.cast.y+Math.sin(direction)*distance+side*Math.cos(angle)*.055
+              this.stamp(Texture.WHITE,x,y,origin.z+.09,thrust ? .27 : .09,.028,direction,false,1-progress)
+                .tint = result==='miss' ? 0xc6b8a4 : 0xffefc7
+            }
+          })
         }
       }
       return release
@@ -639,17 +670,40 @@ export class Effects {
       texture.source.scaleMode = 'nearest'
       const flash = shot.flash && Texture.from(shot.flash, true)
       const z = Math.max(origin.z, target.z) + .2
+      const shaft = event.gesture==='bow' || event.gesture==='bolt'
+      const reach = Math.hypot(shot.dx,shot.dy)
+      const along = Math.cos(shot.angle), down = Math.sin(shot.angle)
+      if (flash && options.quality!=='low') queue(release+290,[attacker],age=>{
+        if (age<release) return
+        const phase = (age-release)/290
+        const wind = (scene.atmosphere?.wind ?? 0)/320
+        for (const offset of [0,.13]) {
+          const span = .13+.31*phase+offset
+          const x = origin.cast.x+along*(offset+phase*.16)+wind*phase
+          const y = origin.cast.y+down*offset-phase*(.34+offset)
+          this.stamp(this.glow!,x,y,origin.z-.01,span,span,0,false,.48*(1-phase)).tint = 0xc6babc
+        }
+      })
       queue(release + shot.duration, [attacker, target.id], age => {
         if (age < release) return
         const progress = (age - release) / shot.duration
         const distance = shot.touch ? 0 : progress
+        if (shaft || flash) {
+          const tail = reach*progress-shot.span*.5
+          const length = Math.min(flash ? .68 : .39,tail)
+          if (length>0) {
+            const center = tail-length*.5
+            this.stamp(Texture.WHITE,origin.cast.x+along*center,origin.cast.y+down*center,z-.01,
+              length,flash ? .028 : .019,shot.angle,false,.55*(1-progress*progress)).tint = flash ? 0xffd075 : 0xe3f5ff
+          }
+        }
         this.stamp(texture, origin.cast.x + shot.dx * distance, origin.cast.y + shot.dy * distance, z,
           shot.span, shot.span * texture.height / texture.width, shot.angle + shot.spin * progress)
         if (flash) this.stamp(flash, origin.cast.x, origin.cast.y, z, .4, .4, 0, false,
           Math.min(progress / .12, (1 - progress) / .88))
       }, () => {
-        texture.destroy(true)
-        flash?.destroy(true)
+        this.pieces.retireTexture(texture)
+        if (flash) this.pieces.retireTexture(flash)
       })
       return shot.touch ? release : release + shot.duration
     }
@@ -805,8 +859,8 @@ export class Effects {
               if (hidden) {
                 this.pieces.release(attacker, flight.hand, false)
               }
-              unarmed?.destroy(true)
-              texture.destroy(true)
+              if (unarmed) this.pieces.retireTexture(unarmed)
+              this.pieces.retireTexture(texture)
             },
           )
         }
@@ -814,14 +868,14 @@ export class Effects {
       if (actual) react(id,delay)
       if (actual && imbued && event.visual && origin && result !== 'miss') {
         const frames = this.spellFrames(event.visual)
+        if (id===targets[0] && release) queue(release+80,[attacker],age=>{
+          if (age < release) return
+          const progress = (age-release)/80
+          this.stamp(frames[4],from.x,from.y,origin.z+.18,.46,.46,0,false,1-progress*progress)
+        })
         queue(delay+310,ids,age=>{
-          if (age < release || options.quality === 'off' || !options.motion) return
+          if (age < delay || options.quality === 'off' || !options.motion) return
           const phase = (age-delay)/310
-          if (phase < 0) {
-            const flare = Math.max(0,1-(age-release)/85)
-            if (flare) this.stamp(frames[4],from.x,from.y,origin.z+.18,.46,.46,0,false,flare)
-            return
-          }
           const span = size*(event.critical ? 1.12 : .9)
           this.stamp(frames[Math.min(spellFrames-1,Math.floor(phase*spellFrames))],chest.x,chest.y,
             z+.13,span,span,0,false,Math.min(1,(1-phase)*3))
