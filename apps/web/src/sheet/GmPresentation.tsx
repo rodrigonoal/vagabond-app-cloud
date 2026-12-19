@@ -290,10 +290,11 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const sequence = useRef(Date.now() * 1000)
   const privateSequence = useRef(0)
   const cue = (kind:SceneCue) => {
-    changeAtmosphere({cue:kind})
+    const time = Date.now()
+    changeAtmosphere({cue:kind,time})
     const frame = latest.current
-    if (settings.background && settings.combatEffects && frame && !frame.scene.grid.hex)
-      channel.current?.postMessage({type:'cue',kind,revision:frame.revision,sequence:++sequence.current})
+    if (settings.background && settings.combatEffects && frame && frame.scene.sceneId === sceneId && !frame.scene.grid.hex)
+      channel.current?.postMessage({type:'cue',kind,sceneId,time,revision:frame.revision,sequence:++sequence.current})
   }
   const send = (effect: import('./gm-effect-field').StagedEffect) => {
     const frame = latest.current
@@ -372,9 +373,9 @@ function usePublicScene(id: string) {
     channel.onmessageerror = ask
     let lastImpact = 0
     channel.onmessage = ({ data }: MessageEvent<unknown>) => {
-      if (displayed && acceptsCue(data,seen,lastImpact)) {
+      if (displayed && acceptsCue(data,seen,lastImpact,displayed.sceneId)) {
         lastImpact = data.sequence
-        if (!document.hidden) changeAtmosphere({cue:data.kind})
+        if (!document.hidden) changeAtmosphere({cue:data.kind,time:data.time})
         return
       }
       if (displayed && acceptsImpact(data, displayed, seen, lastImpact)) {

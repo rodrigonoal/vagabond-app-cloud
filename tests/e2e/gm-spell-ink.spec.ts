@@ -148,6 +148,9 @@ for (const width of [1440,390]) test(`atmosphere stays local until applied and s
     const before = await player.locator(canvas).screenshot()
     await open.tap()
     await climate.selectOption('sugarfall')
+    const buildup = dialog.getByRole('checkbox',{name:'Acumular neve'})
+    await expect(buildup).not.toBeChecked()
+    await buildup.check()
     await dialog.getByRole('combobox',{name:'Iluminação'}).selectOption('dusk')
     await dialog.getByRole('button',{name:'Prévia',exact:true}).tap()
     expect(await dialog.evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true)
@@ -166,6 +169,13 @@ for (const width of [1440,390]) test(`atmosphere stays local until applied and s
     if (await compact.isVisible()) await compact.tap()
     await open.tap()
     await expect(climate).toHaveValue('sugarfall')
+    await expect(buildup).toBeChecked()
+    await dialog.getByRole('button',{name:'Restaurar padrão'}).tap()
+    await expect(buildup).toHaveCount(0)
+    await dialog.getByRole('button',{name:'Aplicar'}).tap()
+    await open.tap()
+    await climate.selectOption('snow')
+    await expect(buildup).not.toBeChecked()
   } finally { await context.close() }
 })
 

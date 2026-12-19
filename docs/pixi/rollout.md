@@ -74,3 +74,25 @@ Installed League: 136 distinct passing IDs across six reports (50 + 22 + 22 + 21
 VAGABOND_TEST_OFFLINE_LEAGUE=1 VAGABOND_E2E_PORT=4199 npm run test:e2e -- tests/e2e/ruinous-league-party.spec.ts --workers=1
 node scripts/battlefield/highlights.mjs /tmp/vag-review /tmp/vag-storm.png /tmp/vag-storm-smoke.json /tmp/vag-highlights-updated /tmp/vag-cache-retain /tmp/vag-life-peak /tmp/vag-cues-anchors
 ```
+
+## After 2ce031ee: surface and playback checks
+
+- A fixed single-route sample grid did not reduce film churn (13 builds in 18 moves versus 10 in 16); discarded. Tracing showed mostly new optical positions. Ambient and uniform-material shortcuts matched the original SHA-256 across 108 complete 24x16 extended films (dark/lit/dim, wood/snow/water, twelve torch positions): `b7bff1d842e50712ccddfc03bb4c8e7a641d4abd333ada4185928eba1a0ad161`. The single diagnostic loop fell from 1083 to 629 ms. A 2 MiB normalized furniture pixel cache excludes dynamic apertures.
+- `POINTER=1` records trusted moves in each window. Match the first submission ending after handler receipt, then subtract the original event timestamp. Earlier timestamp-only matching was invalid. This includes queueing, not physical presentation or proof of a drag response. Reports include actual slowest intervals and film deltas. Shipping live Play, seed 32, one 12 s sample per build, milliseconds:
+
+| Build | GM frame p95/p99 | Player frame p95/p99 | GM/player pointer p95 | Moves |
+| --- | --- | --- | --- | --- |
+| 2ce031ee | 33.3/66.7 | 16.8/66.7 | 50.1/45.0 | 54 |
+| Floor | 33.3/66.7 | 16.8/66.7 | 50.7/45.5 | 55 |
+| Floor + furniture | 33.3/50.0 | 16.8/66.6 | 47.3/43.4 | 54 |
+
+Desktop targets remain unmet. These samples predate the later weather changes. Investigate recurring stalls and the earlier isolated 417 ms player task. Resume on the normal build served on 5240:
+
+```sh
+POINTER=1 PROFILE=editor REPLAY=live RUNS=1 SECONDS_PER_RUN=12 URL=http://127.0.0.1:5240 REPORT=/tmp/vag-next-profile.json node --import tsx scripts/battlefield/performance.ts
+```
+
+- Actual torch routes in both windows checked at 25% and 75%. GM mouse selection succeeded on the first click before either clock resumed. Static marks include all supported League foci and survive FX Off. Phone Life Auto/Off captures and saved battles matched, without replay on reload. All 136 installed League cases passed uninterrupted. All 14 native GM cases passed with `SPELL_MATRIX=1 SPELL_CAPTURES=1` before the final shelter and foam changes.
+- All nine cues use the scene nonce, event sequence and send time. A receiver skips expired cues at 1100 ms and starts live ones at elapsed time. Snow, quiet and Sugarfall have optional cosmetic buildup. Reject the detached finial dash and dotted roof outline: require opaque support and inset the patch. Up to 256 candidates, 192 patches (48 Low or high contrast). Only the preference persists. On the generated lighthouse each climate grew from 0 to 61 patches in a fixed-step browser check, held on pause, hid under shelter and cleared on reset. Use actual footprint cells, not projected sprite rows. Mechanical snow alone produced none. Preview removal returned identical pixels.
+- The repeated cyan arches survived removal of all Pixi layers. The semantic water button painted a scaled CSS gradient. Remove the redundant background only on paved water in ready native dioramas. Keep the semantic attributes, inspection and legend. Compare `/tmp/vag-shore-semantic.png`, `/tmp/vag-coast-flow` (rejected vertical ticks) and `/tmp/vag-coast-crest` (curved foam). Banks use the same top material as actor contact, including dry bridges. Current accents stay below the grid, actors and light field. Focused weather and crossing cases passed, including 390 and 1440 widths, and the final crest passed the crossing rerun.
+- 24 quick, 161 focused and 81 integration tests passed. Dedicated and normal builds succeeded with size warnings. No known QA hooks in 50 shipping chunks. Installed GM/League recovery, deliberate WebGL fallback and restored WebGL passed. Formal visual scoring, sustained performance, active-instance coverage and independent optimization remain open.

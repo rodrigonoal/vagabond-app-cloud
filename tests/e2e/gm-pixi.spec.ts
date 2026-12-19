@@ -55,10 +55,14 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
   const token=`.gm-grid [data-token="${bearer.id}"]`
   for (const view of [page,viewer]) {
     await expect(view.locator(stage)).toBeVisible()
+    const sea = view.locator('.gm-grid > [data-paving="sea"]')
+    await expect(sea.first()).toBeAttached()
+    if (view === page) await expect(sea.first()).toHaveAttribute('data-semantic','water')
+    expect(await sea.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundImage === 'none'))).toBe(true)
     await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','5'))
   }
   await viewer.screenshot({path:info.outputPath('cart-before.png')})
-  const route = await viewer.locator('.gm-grid').evaluateHandle((grid, id) => {
+  const routes = await Promise.all([page,viewer].map(view => view.locator('.gm-grid').evaluateHandle((grid, id) => {
     const clocks: Animation[] = []
     grid.addEventListener('battlefield-travel', event => {
       const trip = (event as CustomEvent).detail
@@ -68,26 +72,29 @@ test('Pixi snowy cart keeps the moving torch bearer selectable on the first clic
       clocks.push(trip.animation)
     }, { once: true })
     return clocks
-  }, bearer.id)
-  const weight = () => viewer.locator(stage).evaluate((canvas, id) => Reflect.get(canvas, 'battlefieldReceivers')?.get(id), cart.id)
+  }, bearer.id)))
+  const weight = (view: typeof page) => view.locator(stage).evaluate((canvas, id) => Reflect.get(canvas, 'battlefieldReceivers')?.get(id), cart.id)
   await page.locator(token).press('ArrowRight')
   await expect(viewer.locator(token)).toHaveAttribute('data-x','10')
   await expect(viewer.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
   for (const phase of [.25, .75]) {
-    await route.evaluate(([clock], fraction) => { clock.currentTime = fraction * Number(clock.effect!.getComputedTiming().duration) }, phase)
-    await expect.poll(weight).toBeCloseTo(phase, 2)
+    await Promise.all(routes.map(route => route.evaluate(([clock], fraction) => { clock.currentTime = fraction * Number(clock.effect!.getComputedTiming().duration) }, phase)))
+    for (const view of [page,viewer]) await expect.poll(()=>weight(view)).toBeCloseTo(phase, 2)
     await viewer.screenshot({path:info.outputPath(phase === .25 ? 'cart-approach.png' : 'cart-step.png')})
   }
-  await route.evaluate(([clock]) => clock.play())
-  await expect(viewer.locator(stage)).not.toHaveAttribute('data-moving',String(bearer.id))
-  expect(await weight()).toBeUndefined()
-  await viewer.screenshot({path:info.outputPath('cart-after.png')})
   await diorama.focus()
   await expect(page.locator(token)).not.toBeFocused()
+  await expect(page.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
   const bounds=(await page.locator(token).boundingBox())!
   await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height*.56)
   await expect(page.locator(token)).toBeFocused()
   await expect(page.locator(`.gm-grid [data-token="${cart.id}"]`)).toHaveAttribute('data-x','10')
+  await Promise.all(routes.map(route => route.evaluate(([clock]) => clock.play())))
+  for (const view of [page,viewer]) {
+    await expect(view.locator(stage)).not.toHaveAttribute('data-moving',String(bearer.id))
+    expect(await weight(view)).toBeUndefined()
+  }
+  await viewer.screenshot({path:info.outputPath('cart-after.png')})
 })
 
 test('Pixi uses published health and facing through recovery and Desk camera changes', async ({

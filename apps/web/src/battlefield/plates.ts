@@ -59,11 +59,42 @@ function samePlate(a: Plate, b: Plate) {
   )
 }
 
+type SnowEdge = { sprite:Sprite; across:number; down:number; width:number; id:number; cell:number }
+
 export class Plates extends Container {
   private sprites = new Map<string, { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture; mask?: ImageData }>()
   waterlines = new Waterlines()
   private fading = new Set<Sprite>()
   private lastFade = 0
+  private edges?: SnowEdge[]
+
+  snowEdges(placement: BattlefieldScene['placement']) {
+    if (this.edges) return this.edges
+    const edges: SnowEdge[] = []
+    const props = new Map(placement.positioned.map(token => [token.id,token]))
+    for (const {plate,sprite,mask} of this.sprites.values()) {
+      if (!mask || !plate.receiver || plate.angle || plate.skew || plate.z <= 2) continue
+      const prop = props.get(plate.receiver)
+      if (!prop) continue
+      const front = prop.y + (prop.height ?? 1) - 1
+      const count = Math.min(16, Math.ceil(plate.w*6))
+      for (let index=0;index<count;index++) {
+        const across = (index+.5)/count
+        const column = Math.floor(across*mask.width)
+        let row = 0
+        while (row<mask.height && mask.data[(row*mask.width+column)*4+3]<180) row++
+        if (row>=mask.height*.78 || row+1>=mask.height) continue
+        const half = Math.max(1,Math.floor(mask.width/(count*2)))
+        const support = (row+1)*mask.width+column
+        if (column<half || column+half>=mask.width || mask.data[(support-half)*4+3]<180 || mask.data[(support+half)*4+3]<180) continue
+        const cell = front*65536+prop.x+Math.floor((plate.flip ? 1-across : across)*(prop.width ?? 1))
+        edges.push({sprite,across,down:(row+1)/mask.height,width:plate.w/count,id:plate.receiver,cell})
+        if (edges.length===256) break
+      }
+      if (edges.length===256) break
+    }
+    return this.edges = edges
+  }
 
   actor(id: number) {
     return this.sprites.get('actor' + id)?.sprite
@@ -256,5 +287,6 @@ export class Plates extends Container {
         item.sprite.destroy()
       }
     await Promise.all(loading)
+    this.edges = undefined
   }
 }

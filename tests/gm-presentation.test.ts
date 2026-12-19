@@ -14,7 +14,7 @@ describe('projeção pública da Mesa', () => {
   it('separates cosmetic snow from game weather and withholds private shelter', () => {
     const heroes = party()
     const encounter = tavernEncounter(1,heroes,false)
-    encounter.atmosphere = { ...clearAtmosphere, climate:'sugarfall' }
+    encounter.atmosphere = { ...clearAtmosphere, climate:'sugarfall', accumulate:true }
     encounter.weather = { sheltered:[{x:2,y:3}] }
     const project = (background = true) => projectGmScene({encounter,heroes},{...initialGmPresentationSettings,background},'pt')
     const scene = project()
@@ -23,7 +23,7 @@ describe('projeção pública da Mesa', () => {
     expect(project(false).atmosphere).toBeUndefined()
     expect(encounter.weather.snow).toBeUndefined()
     expect(isPresentationMessage({type:'scene', revision:1, scene})).toBe(true)
-    for (const patch of [{ wind:101 },{ seconds:Infinity },{ intensity:-1 },{ notes:'secret' },{ climate:'invalid' }])
+    for (const patch of [{ wind:101 },{ seconds:Infinity },{ intensity:-1 },{ accumulate:1 },{ notes:'secret' },{ climate:'invalid' }])
       expect(isPresentationMessage({type:'scene',revision:1,scene:{...scene,atmosphere:{...scene.atmosphere,...patch}}})).toBe(false)
     Object.assign(encounter.atmosphere,{notes:'private'})
     expect(project().atmosphere).toBeUndefined()

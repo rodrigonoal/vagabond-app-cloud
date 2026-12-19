@@ -65,6 +65,8 @@ export function GmAtmosphere({ value, apply, cue, language }:Controls) {
             onChange={event => setDraft({...draft,[key]:event.target.valueAsNumber})}/><output>{draft[key]}{key==='seconds'?'s':'%'}</output>
         </label>)}
         <label><input type="checkbox" checked={draft.paused} onChange={event => setDraft({...draft,paused:event.target.checked})}/>{text('Pausar clima','Pause weather')}</label>
+        {['snow','sugarfall','quiet'].includes(draft.climate) && <label><input type="checkbox" checked={draft.accumulate ?? false}
+          onChange={event => setDraft({...draft,accumulate:event.target.checked})}/>{text('Acumular neve','Snow buildup')}</label>}
         <div>
           <button className="gm-button" type="button" title={text('Restaurar padrão','Reset')} aria-label={text('Restaurar padrão','Reset')} onClick={() => setDraft(clearAtmosphere)}><RotateCcw size={15}/></button>
           <button className="gm-button" type="button" title={text('Desfazer prévia','Undo preview')} aria-label={text('Desfazer prévia','Undo preview')} onClick={() => setDraft(value ?? clearAtmosphere)}><Undo2 size={15}/></button>

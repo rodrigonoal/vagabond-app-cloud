@@ -18,7 +18,7 @@ function readOptions(): ViewOptions {
   return defaults
 }
 export const options = readOptions()
-export type AtmosphereChange = { preview?: Atmosphere; cue?: SceneCue; preferences?: ViewOptions }
+export type AtmosphereChange = { preview?: Atmosphere; cue?: SceneCue; time?: number; preferences?: ViewOptions }
 
 export function changeAtmosphere(detail: AtmosphereChange) {
   if (detail.preferences) {

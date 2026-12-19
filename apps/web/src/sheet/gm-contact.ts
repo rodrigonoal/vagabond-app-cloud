@@ -82,6 +82,17 @@ export function materialField(tokens: Piece[], surface: GmSurface | undefined, a
   }
 }
 
+export function waterBank(terrain: ReturnType<typeof materialField>, x:number, y:number, columns:number, rows:number) {
+  const wet = (material:string|undefined) => material==='water' || material==='sea' || material==='shallow'
+  const here = terrain(x,y)
+  if (here!=='water' && here!=='sea') return
+  const left = x>0 && !wet(terrain(x-1,y))
+  const right = x+1<columns && !wet(terrain(x+1,y))
+  const back = y>0 && !wet(terrain(x,y-1))
+  const front = y+1<rows && !wet(terrain(x,y+1))
+  return { left,right,back,front }
+}
+
 export function bodyContact(
   t: Piece,
   profile: string | undefined,

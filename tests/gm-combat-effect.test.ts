@@ -104,6 +104,13 @@ it('rejects expired or misidentified impacts and stale or malformed cue packets'
   for (const patch of [{sequence:7.5},{sequence:6},{revision:3},{kind:'unknown'},{private:true},{type:'impact'}])
     expect(acceptsCue({...cue,...patch},4,6)).toBe(false)
   expect(acceptsCue(cue,4,7)).toBe(false)
+  const published = {...cue,sceneId:scoped.sceneId,time:1000}
+  expect(acceptsCue(published,4,6,scoped.sceneId,2099)).toBe(true)
+  expect(acceptsCue(published,4,6,scoped.sceneId,2100)).toBe(false)
+  expect(acceptsCue(published,4,6,scoped.sceneId,899)).toBe(false)
+  expect(acceptsCue(published,4,6,'b'.repeat(24),1100)).toBe(false)
+  expect(acceptsCue(cue,4,6,scoped.sceneId,1100)).toBe(false)
+  expect(acceptsCue({...published,private:true},4,6,scoped.sceneId,1100)).toBe(false)
 })
 
 it('uses adjudicated outcomes and never assumes a defense from missing HP loss', () => {
