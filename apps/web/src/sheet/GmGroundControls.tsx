@@ -1,6 +1,7 @@
 import { metersPerSquare } from '@vagabond/domain/distance'
 import { beacon, hasWindow, lamps as lampColors } from './gm-emission'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import {
   defaultGmLighting,
   reliefDirections,
@@ -28,6 +29,7 @@ export function GroundControls({
   diorama,
   coverage,
   setCoverage,
+  extra,
 }: {
   board: GmEncounter
   edit: EncounterEdit
@@ -38,6 +40,7 @@ export function GroundControls({
   diorama: boolean
   coverage: boolean
   setCoverage: (v: boolean) => void
+  extra?: ReactNode
 }) {
   const t = useT()
   const lights = board.lighting ?? defaultGmLighting(board.surface)
@@ -93,6 +96,7 @@ export function GroundControls({
       {coverage && (
         <small>{t('I · Iluminado  /  P · Penumbra  /  E · Escuro', 'L · Lit  /  M · Dim  /  D · Dark')}</small>
       )}
+      {extra}
       <button
         type="button"
         className="gm-button"
