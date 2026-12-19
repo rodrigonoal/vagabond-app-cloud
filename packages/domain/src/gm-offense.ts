@@ -60,6 +60,7 @@ export type StrikeTarget = GmLink &
     countdown?: GmCountdownFace
     secondary?: GmResolutionDraft['secondary']
     damage?: number
+    bolts?: number
   }
 export type StrikePart = { type: DamageKind; raw?: number; weak?: number; dice?: number }
 export type Strike = Report & {
@@ -652,9 +653,11 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const bodies = bodySpell && hero && spellBodies(encounter,heroes,hero,{...strike,targets: strike.targets.filter(t=>results.some(r=>r.target===t && r.hit))})
   const groundSpell = !resourcesOnly && effect && (spell === 'gas' || spell === 'aqua')
   const ground = groundSpell && spellGround(encounter, heroes, {...strike,outcome:check})
+  const allocations = missile && !resourcesOnly ? targets.map(target => target.bolts ?? 1) : []
+  if (allocations.length) allocations[0] = (cast?.damageDice?.count ?? 0) - allocations.slice(1).reduce((sum,count) => sum+count,0)
   const ready =
     (!bodySpell || check==='fail' || !!bodies) && (!groundSpell || !!ground && !!check) &&
-    (!missile || targets.length <= (cast?.damageDice?.count ?? 0)) &&
+    allocations.every(count => Number.isSafeInteger(count) && count > 0) &&
     (targets.length > 0 || groundSpell && !deals || resourcesOnly) &&
     (!strike.exceptionTarget || resourcesOnly) &&
     victims.length === results.length &&
@@ -664,7 +667,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   return {
     collateral: collateral && results.find(row => row.target === collateral),
     bodies: check && check !== 'fail' ? bodies : undefined, ready: !!ready, ground: check && check !== 'fail' ? ground : undefined,
-    recovered,
+    recovered, allocations,
     caster,
     check,
     difficulty,
@@ -719,14 +722,33 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
   if (!review?.ready || !table.sessions.find((s) => s.id === sessionId)?.encounters.includes(board)) return
   const { actor, action } = strike
   const effects: CombatEffect[] = []
+  let recovery = review.recovered
   for (const row of review.results) {
+    const loss = review.spell === 'leech' && strike.mode !== 'damage' && row.hp != null && row.next != null
+      ? Math.max(0,row.hp-row.next) : 0
+    const returned = Math.min(recovery, Math.floor(loss/2))
+    recovery -= returned
+    const drain = returned ? 'return' : loss ? 'loss' : undefined
+    const bolts = review.allocations[strike.targets.indexOf(row.target)]
     if (!review.source || !row.token) continue
-    const previous = effects.find((f) => f.result === row.result && f.damageType === row.type)
+    const previous = effects.find((f) => f.result === row.result && f.damageType === row.type && f.drain === drain && f.bolts === bolts)
     if (previous) previous.targets.push(row.token.id)
-    else effects.push({ attacker: review.source.id, targets: [row.token.id], damageType: row.type, result: row.result })
+    else effects.push({ attacker: review.source.id, targets: [row.token.id], damageType: row.type, result: row.result,
+      ...(drain && {drain}), ...(bolts && {bolts}) })
   }
   const visual = spellVisuals.find(id=>id===review.spell)
-  if (visual) for (const effect of effects) effect.visual = visual
+  if (visual && review.source && !strike.resourcesOnly && !review.results.length && (review.ground || review.check === 'fail')) {
+    effects.push({ attacker: review.source.id, targets: [], damageType: strike.parts[0]?.type ?? 'magic',
+      result: review.check === 'fail' ? 'miss' : 'contact' })
+  }
+  for (const effect of effects) {
+    if (visual) {
+      effect.visual = visual
+      effect.mode = strike.mode ?? 'effect'
+      effect.method = strike.delivery
+    }
+    if (review.check === 'critical' && effect.result !== 'miss') effect.critical = true
+  }
   const {release}=review
   const returning=release?.recall==='automatic'||release?.recall==='willed'&&!!strike.recall
   if(release&&effects.length)effects[0].flight={prop:release.prop,hand:release.hand,element:release.element,returning}

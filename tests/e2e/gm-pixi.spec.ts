@@ -5,8 +5,73 @@ import { tavernEncounter } from '../fixtures/legacy-tavern'
 import { bullyTable } from '../fixtures/gm-bully'
 import { selectChoice } from './selection'
 import { presentationFixture } from '../fixtures/gm-presentation'
+import { fixture, locationFixture } from '../../scripts/battlefield/fixture'
+import { livingFixture } from '../fixtures/gm-living'
+import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 
 test.use({ viewport: { width: 1490, height: 1090 } })
+test('Pixi flat multi-cell footprints leave the artwork visible and steady', async ({page}, info) => {
+  await page.setViewportSize({width:1440,height:960})
+  await page.addInitScript(([key, stored]) => localStorage.setItem(key, stored), [gmStorageKey, fixture(32).stored])
+  await page.goto('/mesa-local/gm')
+  const stage = page.locator('canvas[data-battlefield=ready][data-board=flat]')
+  await stage.screenshot({path:info.outputPath('wide-actors.png')})
+  const cells = page.locator('[data-world-actor] .gm-footprint-cell')
+  await expect(cells).toHaveCount(8)
+  expect(await cells.evaluateAll(elements => elements.every(element =>
+    getComputedStyle(element, '::before').backgroundColor === 'rgba(0, 0, 0, 0)'))).toBe(true)
+  expect(await stage.evaluate(async canvas => {
+    const sizes = new Set<string>()
+    for (let frame = 0; frame < 30; frame++) {
+      await new Promise(requestAnimationFrame)
+      const {x, y, width, height} = canvas.getBoundingClientRect()
+      sizes.add([x, y, width, height].join(','))
+    }
+    return sizes.size
+  })).toBe(1)
+})
+
+test('Pixi snowy cart keeps the moving torch bearer selectable on the first click', async ({page,context},info)=>{
+  const table=readGmBackup(locationFixture('snowyLight').stored)!
+  const board=table.sessions[0].encounters[0]
+  const bearer=board.tokens.find(token=>token.kind==='hero' && !token.height)!
+  const hero=table.heroes.find(entry=>entry.id===bearer.heroId)!
+  hero.combat={...hero.combat!,...livingFixture('torch').hero.combat!}
+  Object.assign(bearer,{x:9,y:8,facing:'east',lights:[{id:'torch-basic',on:true,slot:'left'}]})
+  const cart=board.tokens.find(token=>token.scenery==='bench')!
+  Object.assign(board.tokens.find(token=>token.kind==='enemy')!,{x:13,y:7})
+  Object.assign(cart,{scenery:'cart',x:10,y:9,width:2,height:1})
+  const slush=board.tokens.find(token=>token.scenery==='slush')!
+  Object.assign(slush,{x:9,y:9,width:1,height:1})
+  board.atmosphere={...clearAtmosphere,climate:'sugarfall',wind:52,intensity:80}
+  const saved=gmBackup(table)
+  expect(readGmBackup(saved)).toBeTruthy()
+  await page.addInitScript(([key,value])=>localStorage.setItem(key,value),[gmStorageKey,saved])
+  await page.goto('/mesa-local/gm')
+  const diorama=page.getByRole('button',{name:'Diorama',exact:true}).first()
+  if (await diorama.getAttribute('aria-pressed')!=='true') await diorama.click()
+  const [viewer]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
+  const stage='canvas[data-battlefield=ready][data-board=diorama]'
+  const token=`.gm-grid [data-token="${bearer.id}"]`
+  for (const view of [page,viewer]) {
+    await expect(view.locator(stage)).toBeVisible()
+    await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','5'))
+  }
+  await viewer.screenshot({path:info.outputPath('cart-before.png')})
+  await page.locator(token).press('ArrowRight')
+  await expect(viewer.locator(token)).toHaveAttribute('data-x','10')
+  await expect(viewer.locator(stage)).toHaveAttribute('data-moving',String(bearer.id))
+  await viewer.screenshot({path:info.outputPath('cart-step.png')})
+  await expect(viewer.locator(stage)).not.toHaveAttribute('data-moving',String(bearer.id))
+  await viewer.screenshot({path:info.outputPath('cart-after.png')})
+  await diorama.focus()
+  await expect(page.locator(token)).not.toBeFocused()
+  const bounds=(await page.locator(token).boundingBox())!
+  await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height*.56)
+  await expect(page.locator(token)).toBeFocused()
+  await expect(page.locator(`.gm-grid [data-token="${cart.id}"]`)).toHaveAttribute('data-x','10')
+})
+
 test('Pixi uses published health and facing through recovery and Desk camera changes', async ({
   page,
   context,

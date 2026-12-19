@@ -1,5 +1,5 @@
 import { gestureCue } from '../sheet/gm-gesture-cue'
-import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
+import { spellVisual, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { linkedToken, type GmEncounter } from '@vagabond/domain/gm-table'
 import { gmSpellDamageType, heldKey, handMagic } from '@vagabond/domain/weapon-magic'
 import { isAreaDelivery, leagueSpellArea } from './spell-area'
@@ -41,12 +41,15 @@ export function recordLeagueInk(
     const cue = gestureCue({id:request.thrown?'throw-league':'attack', kind: attack?.ranged ? 'ranged':'melee', weapon:request.weapon,
       names:attack?.names ?? [request.weapon,request.weapon]},combat)
     const element = !hand || leagueHeroInAntimagic(board, id) ? undefined : handMagic(combat)?.[hand]
+    const charge = receipt.strike.hit && receipt.imbue?.passed ? spellVisual(receipt.imbue.spell) : undefined
     playback.set(receipt, [
       {
         attacker,
         targets: [target.id],
         damageType: request.source,
-        result: !receipt.strike.hit ? 'miss' : receipt.strike.immune ? 'immune' : receipt.hpLost ? 'damage' : 'contact',
+        result: !receipt.strike.hit ? 'miss' : receipt.hpLost ? 'damage' : receipt.strike.immune ? 'immune' : 'contact',
+        ...(charge && {visual:charge,method:'imbue',mode:'damage'}),
+        ...(receipt.strike.hit && action.outcome === 'critical' && {critical:true}),
         ...cue,
         ...(request.thrown && cue.gesture !== 'card' && prop && hand && {flight: { hand, prop, element, returning: !receipt.thrown }}),
       },
@@ -54,9 +57,14 @@ export function recordLeagueInk(
     return
   }
   const receipt = updated.lastCast
-  if (!receipt || receipt === state.lastCast || receipt.antimagic || action.outcome === 'fail') return
+  if (!receipt || receipt === state.lastCast) return
   const events: CombatEffect[] = []
   const damageType = gmSpellDamageType(request.spell) ?? 'magic'
+  const visual = spellVisual(request.spell)
+  if (receipt.antimagic || action.outcome === 'fail') {
+    if (visual) playback.set(receipt,[{ attacker, targets:[], damageType, visual, method:request.delivery, mode:request.mode, result:'miss', gesture:'cast' }])
+    return
+  }
   const { delivery, aim } = request
   if (isAreaDelivery(delivery)) {
     const area = leagueSpellArea(board, id, request, !!request.iceTargets)
@@ -85,9 +93,26 @@ export function recordLeagueInk(
       delivery: isAreaDelivery(delivery) ? 'wave' : delivery,
     })
   }
+  const recipients = new Set(receipt.restored?.map(entry => entry.target))
+  for (const hero of receipt.depetrified ?? []) recipients.add(hero)
+  if ('ward' in action && action.ward) {
+    for (const hero of action.ward.targets) recipients.add(hero)
+  }
+  for (const hero of recipients) {
+    const target = linkedToken(updated.encounter, { type: 'hero', id: hero })
+    if (!target || target.publication?.visible === false) continue
+    events.push({ attacker, targets: [target.id], damageType, result: 'contact',
+      delivery: isAreaDelivery(delivery) ? 'wave' : delivery })
+  }
   // A non-damaging spell still has a caster. Don't invent a target or an impact.
   if (!events.length && !receipt.damage.length) events.push({attacker, targets:[], damageType:'magic', result:'contact'})
   if (events.length) {
+    if (visual) for (const event of events) {
+      event.visual = visual
+      event.method = delivery
+      if (request.mode) event.mode = request.mode
+      if (action.outcome === 'critical') event.critical = true
+    }
     events[0].gesture = request.spell === 'missile' ? 'missile' : 'cast'
     playback.set(receipt, events)
   }

@@ -109,7 +109,7 @@ it('resolves mixed outcomes with a single cast, caps absorption and undoes the e
   const failed = plan()!
   expect(failed.next.heroes[0].mana).toBe(7)
   expect(failed.next.sessions[0].encounters[0].enemies).toEqual(encounter.enemies)
-  expect(failed.effects).toEqual([{ attacker: 1, targets: [2, 3, 4, 5], result: 'miss', damageType: 'fire' }])
+  expect(failed.effects).toEqual([{ attacker: 1, targets: [2, 3, 4, 5], result: 'miss', damageType: 'fire', visual: 'burn', mode:'both', method:draft.delivery }])
 })
 it('prices remote casts and refuses insufficient Mana and unknown spells', () => {
   const { hero, preview, draft, plan } = combat('spell-zap', [1, 2, 3])
@@ -188,6 +188,17 @@ it('requires a separate reported amount per missile and enough purchased dice', 
   draft.targets[1].damage = 4
   expect(preview().results.map((r) => r.next)).toEqual([8, 7])
   expect(plan()?.next.heroes[0].mana).toBe(9)
+  expect(plan()?.effects).toMatchObject([{targets:[2,3],bolts:1}])
+  draft.damageSteps = 2
+  draft.targets[1].bolts = 2
+  expect(plan()?.effects).toMatchObject([{targets:[2],bolts:1},{targets:[3],bolts:2}])
+  expect(preview().results.map(row => row.next)).toEqual([8,7])
+  for (const bolts of [0,1.5,3]) {
+    draft.targets[1].bolts = bolts
+    expect(plan()).toBeUndefined()
+  }
+  draft.targets.pop()
+  expect(plan()?.effects).toMatchObject([{targets:[2],bolts:3}])
 })
 it('keeps ongoing effects on the table and applies temporary immunity and resistance', () => {
   const { draft, ally, plan, preview } = combat('spell-zap', [])
@@ -230,17 +241,21 @@ it('heals Leech from actual HP lost and tracks frostburn independently of the ca
   const { draft, plan, hero } = combat('spell-zap')
   hero.hp = 3
   hero.combat!.spells.push('leech', 'frostburn')
-  const cast = (id: string) => {
+  const cast = (id: string, raw = 15) => {
     const action = gmHeroActions(hero, 'remote').find((a) => a.id === 'spell-' + id)!
     const s = startStrike(draft.actor, action, 'remote', hero)
     s.targets = draft.targets
     s.mode = 'both'
     s.outcome = 'pass'
-    s.parts[0].raw = 15
-    return plan(s)!.next
+    s.parts[0].raw = raw
+    return plan(s)!
   }
-  expect(cast('leech').heroes[0].hp).toBe(7)
-  const frozen = cast('frostburn')
+  expect(cast('leech').next.heroes[0].hp).toBe(7)
+  expect(cast('leech').effects[0].drain).toBe('return')
+  expect(cast('leech',0).effects[0].drain).toBeUndefined()
+  hero.hp = hero.maxHp
+  expect(cast('leech').effects[0].drain).toBe('loss')
+  const frozen = cast('frostburn').next
   expect(frozen.sessions[0].encounters[0].enemies[0].effects).toMatchObject([
     { condition: 'burning', die: 4 },
     { speedPenalty: 10 },

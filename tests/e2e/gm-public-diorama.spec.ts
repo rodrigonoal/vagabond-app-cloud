@@ -45,7 +45,7 @@ async function alignment(marker: Locator, x: number, y: number) {
   expect(center[1]).toBeCloseTo(y, 1)
   expect(center[2]).toBeLessThan(0.03)
 }
-test('public diorama syncs art, facing, projection, damage and private visibility', async ({ page, context }, info) => {
+test('legacy public diorama syncs art, facing, projection, damage and private visibility', async ({ page, context }, info) => {
   await enableGmAccount(context)
   const table = initialGmTable()
   table.heroes = party()
@@ -74,7 +74,7 @@ test('public diorama syncs art, facing, projection, damage and private visibilit
     [gmStorageKey, gmBackup(table)],
   )
   await page.setViewportSize({ width: 1490, height: 1090 })
-  await page.goto('/#gm')
+  await page.goto('/?battlefield=legacy#gm')
   await button(page, 'Diorama').click()
   const opened = context.waitForEvent('page')
   await button(page, 'Exibir aos jogadores').click()
@@ -151,7 +151,7 @@ test('public diorama syncs art, facing, projection, damage and private visibilit
   const stored = (await savedGmTable(page))!.sessions[0].encounters[0]
   expect(gmFootprintCells(stored.tokens.find((t) => t.id === rider.id)!)).toHaveLength(2)
 })
-test('horses keep their midpoint while serpents and dragons register their oriented bodies in both windows', async ({
+test('legacy horses keep their midpoint while serpents and dragons register their oriented bodies in both windows', async ({
   page,
   context,
 }, info) => {
@@ -175,7 +175,7 @@ test('horses keep their midpoint while serpents and dragons register their orien
     [gmStorageKey, gmBackup(table)],
   )
   await page.setViewportSize({ width: 1490, height: 1090 })
-  await page.goto('/#gm')
+  await page.goto('/?battlefield=legacy#gm')
   const opened = context.waitForEvent('page')
   await button(page, 'Exibir aos jogadores').click()
   const display = await opened
@@ -264,7 +264,7 @@ test('horses keep their midpoint while serpents and dragons register their orien
   expect(gmFootprintCells(moved)).toHaveLength(8)
 })
 
-test('the public floor, vegetation and material seams use the same projected geometry', async ({
+test('legacy public floor, vegetation and material seams use the same projected geometry', async ({
   page,
   context,
 }, info) => {
@@ -305,7 +305,7 @@ test('the public floor, vegetation and material seams use the same projected geo
     [gmStorageKey, gmBackup(table)],
   )
   await page.setViewportSize({ width: 1490, height: 1090 })
-  await page.goto('/#gm')
+  await page.goto('/?battlefield=legacy#gm')
   await button(page, 'Diorama').click()
   const opened = context.waitForEvent('page')
   await button(page, 'Exibir aos jogadores').click()
@@ -414,7 +414,7 @@ test('the public stage projects a hex grid and keeps odd rows registered without
   await pub.screenshot({ path: info.outputPath('hex.png') })
 })
 
-test('track ends stay aligned on the Desk and public map through zoom changes', async ({ page, context }, info) => {
+test('legacy track ends stay aligned on the Desk and public map through zoom changes', async ({ page, context }, info) => {
   await enableGmAccount(context)
   const table = initialGmTable()
   const board = generateGmTacticalDraft(
@@ -436,7 +436,7 @@ test('track ends stay aligned on the Desk and public map through zoom changes', 
     [gmStorageKey, gmBackup(table)],
   )
   await page.setViewportSize({ width: 1490, height: 1090 })
-  await page.goto('/#gm')
+  await page.goto('/?battlefield=legacy#gm')
   await button(page, 'Diorama').click()
   const opened = context.waitForEvent('page')
   await button(page, 'Exibir aos jogadores').click()

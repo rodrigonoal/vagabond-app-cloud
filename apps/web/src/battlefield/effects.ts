@@ -1,7 +1,9 @@
-import { Rectangle, Sprite, Texture } from 'pixi.js'
+import { MeshSimple, Rectangle, Sprite, Texture } from 'pixi.js'
 import smokeUrl from '../assets/form-smoke.svg'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
-import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
+import type { CombatEffect, SpellVisual } from '@vagabond/domain/gm-combat-effect'
+import { drawSpell, spellFrames, spellPixels } from './spell-ink'
+import { options } from './view-options'
 import { weaponCanvas } from '../art/weapon-light'
 import { playerGesture } from '../sheet/gm-gesture'
 import { projectile } from '../sheet/gm-projectile'
@@ -11,12 +13,47 @@ import { impactDuration } from '../sheet/GmCombatEffects'
 import { castSocket } from '../sheet/gm-impact-pose'
 import { tempo } from '../sheet/gm-travel'
 import { combatAtlas, lights, rhythm, rows, strikeFrame, waveFrame } from '../sheet/gm-vfx'
-import { wavePlan } from '../sheet/gm-wave'
+import { spellWave, wavePlan } from '../sheet/gm-wave'
 import { compose, type Actors } from './actors'
 import { paint, type Plates } from './plates'
 import { actorBounds, type ActorBox, type BattlefieldScene } from './scene'
 
 type Point = { x: number; y: number }
+function volleyMesh(count: number, texture: Texture) {
+  const vertices = new Float32Array(count * 8)
+  const uvs = new Float32Array(vertices.length)
+  const indices = new Uint32Array(count * 6)
+  const corners = [0, 0, 1, 0, 1, 1, 0, 1]
+  for (let index = 0; index < count; index++) {
+    uvs.set(corners, index * 8)
+    const base = index * 4
+    indices.set([base, base + 1, base + 2, base, base + 2, base + 3], index * 6)
+  }
+  const mesh = new MeshSimple({ texture, vertices, uvs, indices })
+  mesh.eventMode = 'none'
+  mesh.visible = false
+  return {
+    mesh,
+    place(index: number, x: number, y: number, angle: number) {
+      const along = Math.cos(angle) * .35
+      const down = Math.sin(angle) * .35
+      const offset = index * 8
+      vertices[offset] = x - along + down
+      vertices[offset + 1] = y - down - along
+      vertices[offset + 2] = x + along + down
+      vertices[offset + 3] = y + down - along
+      vertices[offset + 4] = x + along - down
+      vertices[offset + 5] = y + down + along
+      vertices[offset + 6] = x - along - down
+      vertices[offset + 7] = y - down + along
+    },
+    dispose() {
+      mesh.geometry.destroy()
+      mesh.destroy()
+    },
+  }
+}
+
 type Animation = {
   start: number
   scale: number
@@ -35,6 +72,7 @@ export class Effects {
   private loading?: Promise<void>
   private glow?: Texture
   private frames = new Map<number, Texture>()
+  private spells = new Map<SpellVisual, Texture[]>()
   private jobs: Animation[] = []
   private pool: Sprite[] = []
   private used = 0
@@ -44,6 +82,8 @@ export class Effects {
   private smoke?: Promise<Texture[]>
   private swaps = new Map<number, object>()
   private board: HTMLElement
+  private generation = 0
+  private residues = new Map<number,{fire?:Sprite;ward?:Sprite}>()
   private pieces: Plates
   private actors: Actors
   private invalidate: () => void
@@ -70,7 +110,23 @@ export class Effects {
   }
 
   get bytes() {
-    return this.sheet ? 4 * (this.sheet.width * this.sheet.height + 4096) : 0
+    return this.spells.size * spellFrames * spellPixels ** 2 * 4 + (this.sheet ? 4 * (this.sheet.width * this.sheet.height + 4096) : 0)
+  }
+
+  private spellFrames(id: SpellVisual) {
+    const cached = this.spells.get(id)
+    if (cached) return cached
+    const ctx = paint(spellPixels * spellFrames, spellPixels)
+    const strip = Texture.from(ctx.canvas, true)
+    strip.source.scaleMode = 'nearest'
+    const frames = Array.from({ length: spellFrames }, (_, index) => {
+      drawSpell(ctx, id, index / (spellFrames - 1))
+      ctx.translate(spellPixels, 0)
+      return new Texture({ source: strip.source, frame: new Rectangle(index * spellPixels, 0, spellPixels, spellPixels) })
+    })
+    strip.destroy()
+    this.spells.set(id, frames)
+    return frames
   }
 
   private cel(row: number, index: number) {
@@ -123,15 +179,21 @@ export class Effects {
     const cast = tips?.find((t) => t.element === type) ??
       tips?.find((t) => t.staff) ??
       tips?.[0] ?? { x: x + width * socket.x, y: y + height * socket.y }
-    const chest = { x: x + width * 0.5, y: y + height * (width > height * 1.5 ? 0.6 : 0.56) }
+    const box = actorBounds.get(this.board)?.get(id)
+    const ink = box?.ink
+    const left = box && ink ? x+ink.x-box.x : x
+    const top = box && ink ? y+ink.y-box.y : y
+    const span = ink?.width ?? width, tall = ink?.height ?? height
+    const chest = { x: left + span*.5, y: top + tall*(span > tall*1.5 ? .6 : .56) }
     return {
       id,
       sprite,
       cast,
       chest,
-      height,
-      foot: y + height,
-      size: Math.max(0.54, Math.min(1.7, Math.max(width, height) * 0.72)),
+      height:tall,
+      span,
+      foot: top+tall,
+      size: Math.max(.72, Math.min(1.7, Math.max(span,tall)*.96)),
       z: sprite.zIndex,
     }
   }
@@ -188,8 +250,32 @@ export class Effects {
     const art = this.priorArt
     this.priorArt = this.actors.art
     this.scene = scene
+    for (const [id,marks] of this.residues) {
+      const look=scene.appearances.get(id)
+      if (look && !look.remains && look.health!==0 && (look.burning || look.warded)) continue
+      marks.fire?.destroy()
+      marks.ward?.destroy()
+      this.residues.delete(id)
+    }
+    for (const [id,look] of scene.appearances) {
+      if (look.remains || look.health===0 || !look.burning && !look.warded) continue
+      const marks=this.residues.get(id) ?? {}
+      const attach=(visual:SpellVisual) => {
+        const mark=this.pieces.addChild(new Sprite(this.spellFrames(visual)[5]))
+        mark.anchor.set(.5)
+        mark.visible=false
+        return mark
+      }
+      if (look.burning) {
+        const texture=this.spellFrames(look.frostburn ? 'frostburn':'burn')[5]
+        marks.fire ??= attach(look.frostburn ? 'frostburn':'burn')
+        marks.fire.texture=texture
+      }
+      if (look.warded) marks.ward ??= attach('ward')
+      this.residues.set(id,marks)
+    }
     if (!prior) return
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = !options.motion || options.quality === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches
     for (const [id, look] of scene.appearances) {
       const previous = prior.appearances.get(id)
       const old = art?.get(id)
@@ -212,13 +298,19 @@ export class Effects {
   }
 
   private async play(event: CombatEffect, heal = false) {
-    await (this.loading ??= this.load())
+    const reduced = !options.motion || options.quality === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (document.hidden) return
+    const generation = this.generation
+    const imbued = event.method === 'imbue' && event.visual && event.gesture && event.gesture !== 'cast' && !reduced
+    if (!reduced && (!event.visual || event.flight || imbued)) await (this.loading ??= this.load())
     const scene = this.scene
-    if (!scene || this.dead) return
+    if (!scene || this.dead || generation !== this.generation) return
     const { damageType: type, attacker, targets, field, result, flight } = event
     const origin = this.pose(attacker, type)
     if (!origin && attacker) return
-    const start = performance.now(),
+    const elapsed = event.stamp ? Math.max(0, Date.now() - event.stamp.time) : 0
+    if (elapsed >= 1500) return
+    const start = performance.now() - elapsed,
       scale = tempo(this.board)
     const queue = (duration: number, ids: number[], draw: Animation['draw'], finish?: () => void) => {
       this.jobs.push({ start, scale, duration, ids, draw, finish })
@@ -234,12 +326,31 @@ export class Effects {
       const held = player.carry === 'front' ? [...scene.appearances].find(([, look]) =>
         look.attachment?.parent === id && look.attachment.pose === 'two-handed')?.[0] : undefined
       const source = this.actors.art.get(id)!
+      const cutting = kind === 'swing' || kind === 'two' || kind === 'bash'
+      const tipPath = cutting ? [0,.18,.32,.42,.52,.66,.76,.9].map(phase => {
+        const [across,down] = player.grip(player.frame(motion,phase,hand).rig,hand,true)
+        return {x:(.5-origin!.sprite.anchor.x)*source.canvas.width+(player.east ? -1 : 1)*(across-48),
+          y:down+headroom-origin!.sprite.anchor.y*source.canvas.height}
+      }) : undefined
       this.actors.interrupt(id, (release + 220) * scale)
       queue(release + 160, held === undefined ? [id] : [id, held], age => {
         if (this.actors.art.get(id) !== source) return
         const phase = age < release * .55 ? 0 : age < release ? motion === 'Great axe' ? .4 : .28
           : age < release + 80 ? .52 : age < release + 120 ? .76 : .9
         const delta = this.actors.animate(this.board, this.pieces, id, player, motion, phase, hand, kind)
+        if (tipPath && origin && age > 55 && options.motion && options.quality !== 'off') {
+          const pixel = Math.abs(origin.sprite.scale.x)
+          const front = Math.min(tipPath.length-1,1+Math.floor((age-55)/23))
+          for (let index=Math.max(1,front-2);index<=front;index++) {
+            const from = tipPath[index-1], to = tipPath[index]
+            const across = to.x-from.x, down = to.y-from.y
+            const strength = (1-(front-index)*.3)*Math.min(1,(release+160-age)/65)
+            const trail = this.stamp(Texture.WHITE,origin.sprite.x+(from.x+to.x)*pixel*.5,
+              origin.sprite.y+(from.y+to.y)*pixel*.5,origin.z+.11,Math.hypot(across,down)*pixel,
+              strength*(kind === 'two' ? .058 : .026),Math.atan2(down,across),false,strength*.72)
+            trail.tint = imbued ? 0xffda81 : result === 'miss' ? 0xc6b8a4 : 0xfaf2d7
+          }
+        }
         if (delta && held !== undefined) this.pieces.hold(held, delta)
       }, () => {
         if (held !== undefined && this.scene?.appearances.get(held)?.attachment?.parent === id)
@@ -255,7 +366,227 @@ export class Effects {
       }
       return release
     }
-    const release = gesture(attacker) ?? 0
+    const release = reduced ? 0 : gesture(attacker) ?? 0
+    if (reduced && !event.visual) {
+      const marks = targets.flatMap(id => {
+        const target = this.pose(id,type)
+        return target ? [target] : []
+      })
+      const cells = field && spellWave(field,scene.light.ground).tiles
+      queue(220,attacker ? [attacker] : [],()=>{
+        for (const tile of cells ?? []) this.stamp(Texture.WHITE,tile.x,tile.y,2,.96,scene.pitch*.96,0,false,.28).tint = 0xf8ce85
+        for (const mark of marks) {
+          if (!this.scene?.appearances.has(mark.id)) continue
+          const damage = result === 'damage' || result === 'weak'
+          const ink = damage ? 0xff7456 : result === 'absorb' ? 0x91f1cc : 0xddeeff
+          const width = mark.size * .31
+          const angle = result === 'miss' ? -.7 : 0
+          this.stamp(Texture.WHITE,mark.chest.x,mark.chest.y,mark.z+.15,width,.055,angle).tint = ink
+          if (event.guard || result === 'immune' || result === 'resist')
+            this.stamp(Texture.WHITE,mark.chest.x,mark.chest.y+.07,mark.z+.15,width,.035).tint = ink
+        }
+      })
+      this.invalidate()
+      return
+    }
+    const react = (id: number, delay: number) => {
+      if (reduced || heal || id === attacker) return
+      if (event.guard) gesture(id, delay)
+      else if (result === 'damage' || result === 'weak') {
+        const motion = scene.appearances.get(id)?.health === 0 ? 'Defeat' : 'Hit'
+        const duration = clips[motion].duration
+        this.actors.interrupt(id, (delay + duration + 60) * scale)
+        queue(delay + duration, [id], age => {
+          const rig = this.actors.art.get(id)?.player
+          if (age >= delay && rig) this.actors.animate(this.board, this.pieces, id, rig, motion, Math.floor((age - delay) / duration * 12) / 12)
+        })
+      }
+    }
+    if (event.visual && (!flight || reduced) && !imbued) {
+      const visual = event.visual
+      const frames = this.spellFrames(visual)
+      const source = origin?.cast
+      const owners = attacker ? [attacker] : []
+      const symbol = (point: Point, depth: number, size: number, phase: number, alpha = 1, height = size) => {
+        const frame = frames[reduced ? 5 : Math.min(spellFrames - 1, Math.floor(phase * spellFrames))]
+        return this.stamp(frame, point.x, point.y, depth, size, height, 0, false, alpha)
+      }
+      const failed = result === 'miss'
+      if (origin && source && event.delivery !== 'wave') {
+        const duration = reduced ? 200 : failed ? 235 : release + 85
+        queue(duration, owners, age => {
+          const phase = age / duration
+          symbol(source, origin.z + .16, reduced ? .6 : .25 + .47 * Math.sin(phase * Math.PI), phase, 1 - phase ** 3)
+        })
+      }
+      if (failed) {
+        this.invalidate()
+        return
+      }
+      if (field?.cells.length) {
+        const pitch = scene.pitch
+        const layout = spellWave(field,scene.light.ground)
+        const anchor = layout.aura && origin ? {x:origin.sprite.x,y:origin.sprite.y} : undefined
+        const guide = [field.shape === 'wall' ? 'line' : field.shape, field.origin.x, field.origin.y].join(',')
+        this.paused = guide
+        const cold = type === 'cold' || type === 'shock'
+        const tint = cold ? 0x9adfff : type === 'fire' ? 0xff995a : type === 'acid' ? 0xcbe875 : 0xffedbb
+        const duration = reduced ? 220 : 410
+        queue(release + duration + (reduced ? 0 : 310), owners, age => {
+          const actor = anchor && this.pieces.actor(attacker)
+          const offsetX = actor && anchor ? actor.x-anchor.x : 0
+          const offsetY = actor && anchor ? actor.y-anchor.y : 0
+          for (const point of layout.tiles) {
+            const phase = (age - release - (reduced ? 0 : point.delay)) / duration
+            if (phase < 0 || phase >= 1) continue
+            const alpha = Math.min(1, (1-phase)*3)
+            const x = point.x+offsetX, y = point.y+offsetY
+            const front = reduced || layout.aura ? 0 : Math.max(0,1-phase*5)
+            const tile = this.stamp(Texture.WHITE, x, y, 2, 1, pitch, 0, false, alpha*(.1+front*.24))
+            tile.tint = tint
+            for (const [dx,dy] of point.sides) {
+              const edge = this.stamp(Texture.WHITE, x+dx*.48, y+dy*(pitch-.04)/2, 2.01,
+                dx ? .04 : 1, dy ? .04 : pitch, 0, false, alpha*(options.contrast ? 1 : .8))
+              edge.tint = tint
+            }
+          }
+          for (const cluster of layout.plan) {
+            const simultaneous = reduced || field.shape === 'cube' || field.shape === 'glyph'
+            const phase = (age-release-(simultaneous ? 0 : cluster.start))/duration
+            if (phase < 0 || phase >= 1) continue
+            const size = field.shape === 'glyph' ? .64 : Math.min(.96,cluster.size*.82)
+            const sprite = symbol(cluster,2.02,size,phase,Math.min(.91,(1-phase)*3),pitch*size)
+            sprite.x += offsetX
+            sprite.y += offsetY
+          }
+        }, () => { if (this.paused === guide) this.paused = '' })
+      }
+      for (const id of targets) {
+        const target = this.pose(id, type)
+        if (!target) continue
+        const { chest, foot, size, z } = target
+        const start = source ?? chest
+        const deltaX = chest.x - start.x, deltaY = chest.y - start.y
+        const distance = Math.hypot(deltaX, deltaY)
+        const direct = reduced || !!field || event.delivery === 'wave' || event.delivery === 'touch' || attacker === id
+        const bolt = visual === 'missile' || visual === 'burn' || visual === 'frostburn' || visual === 'zap'
+        const darts = visual === 'missile' ? event.bolts ?? 1 : 1
+        const travel = direct ? 0 : bolt ? Math.min(300, 80 + distance*24) : 65
+        const delay = reduced ? 0 : event.delivery === 'wave' ? 335 : release + travel
+        react(id,delay)
+        const immune = result === 'immune' || result === 'absorb'
+        const fire = visual === 'burn' || visual === 'frostburn'
+        const duration = reduced ? 235 : immune ? 190 : visual === 'polymorph' || visual === 'raise' ? 540 : fire ? 435 : 390
+        const ground = ['raise','sprout','goop','fog','freeze','beast','erupt','terraform'].includes(visual)
+        const head = ['sleep','apoplex','doom','confuse','babble','color','mute','speak'].includes(visual)
+        const facing = Math.sign(start.x-chest.x) || (scene.appearances.get(id)?.east ? 1 : -1)
+        const point = { x: chest.x, y: ground ? foot - size*.34 : head ? chest.y - target.height*.3 : chest.y }
+        if (visual === 'ward' || fire) point.x += facing*target.span*.33
+        if (visual === 'portal') point.y=foot-target.height*.44
+        const originGate = origin && {x:origin.chest.x,y:origin.foot-origin.height*.44}
+        const flightZ = Math.max(z,origin?.z ?? z) + .17
+        if (visual === 'leech' && event.drain && origin && !reduced && !immune) {
+          const returning = event.drain === 'return'
+          const span = returning ? 370 : 165
+          queue(delay + span + 60, [...owners,id], age => {
+            for (let drop=0; drop<3; drop++) {
+              const progress = (age-delay-drop*30)/span
+              if (progress < 0 || progress >= 1) continue
+              const path = returning ? progress*progress : 0
+              const arc = Math.sin(progress*Math.PI)
+              const across = chest.x+(origin.chest.x-chest.x)*path+(drop-1)*.13*arc
+              const down = chest.y+(origin.chest.y-chest.y)*path-arc*size*(.3+drop*.08)
+              const glint = returning && progress>.38
+              const bead = this.stamp(Texture.WHITE,across,down,flightZ,glint ? .045 : .076,.1,
+                Math.PI*.25,false,Math.min(1,arc*4))
+              bead.tint = glint ? 0x93ffce : 0x521937
+            }
+          })
+        }
+        const spine = visual === 'zap' && travel ? lightning(start, chest, (event.stamp?.seed ?? attacker * 65537) ^ id) : []
+        if (!Number.isSafeInteger(darts) || darts < 1 || darts * targets.length > 10_000) continue
+        const volley = travel && darts > 32 ? volleyMesh(darts, frames[5]) : undefined
+        if (volley) {
+          volley.mesh.zIndex = flightZ
+          this.pieces.addChild(volley.mesh)
+        }
+        queue(delay + duration, [...owners,id], age => {
+          if (volley) volley.mesh.visible = age >= release && age < delay
+          if (age < release) return
+          if (spine.length && age < delay+80) {
+            const front = Math.min(1,(age-release)/travel)
+            for (const segment of spine) {
+              if (segment.at > front) continue
+              const width = age < delay ? .027 : .067
+              const edge = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ-.01,segment.length+.02,width+.043,segment.angle)
+              edge.tint = 0x2c244c
+              const stroke = this.stamp(Texture.WHITE,segment.x,segment.y,flightZ,segment.length,width,segment.angle)
+              stroke.tint = age < delay ? 0x96cefa : 0xfffdda
+            }
+          }
+          if (age < delay) {
+            if (travel && bolt && visual !== 'zap') {
+              for (let index=0; index<darts; index++) {
+                const ratio = darts === 1 ? .5 : index/(darts-1)
+                const stagger = Math.min(index*19,ratio*travel*.36)
+                const progress = (age-release-stagger)/(travel-stagger)
+                if (progress < 0) break
+                const spread = darts === 1 ? 0 : (ratio-.5)*Math.min(1.65,darts*.5)
+                const rise = Math.min(distance*.18,.8)*(visual === 'frostburn' ? -.45 : 1)
+                const normalX = -deltaY/(distance || 1)*spread
+                const normalY = deltaX/(distance || 1)*spread-rise
+                const bend = Math.sin(progress*Math.PI)
+                const across = start.x+(point.x-start.x)*progress+normalX*bend
+                const down = start.y+(point.y-start.y)*progress+normalY*bend
+                const slope = Math.cos(progress*Math.PI)*Math.PI
+                if (volley) {
+                  volley.place(index, across, down, Math.atan2(deltaY+normalY*slope,deltaX+normalX*slope)+.7)
+                  continue
+                }
+                const dart = symbol({x:across,y:down},flightZ,visual === 'missile' ? .7 : .84,progress)
+                if (fire && options.quality!=='low') {
+                  const side = visual==='burn' ? 1 : -1
+                  for (let trail=1;trail<=3;trail++) {
+                    const behind=progress-trail*.036
+                    if (behind<=0) break
+                    const bow=Math.sin(behind*Math.PI)
+                    const spark=this.stamp(Texture.WHITE,start.x+(point.x-start.x)*behind+normalX*bow,
+                      start.y+(point.y-start.y)*behind+normalY*bow+side*.04*trail,flightZ-.02,.13-trail*.025,.052,
+                      Math.atan2(deltaY,deltaX),false,.9-trail*.17)
+                    spark.tint=side===1 ? 0xffb539 : 0x9bf1ff
+                  }
+                }
+                if (visual === 'missile') {
+                  dart.rotation = Math.atan2(deltaY+normalY*slope,deltaX+normalX*slope)+.7
+                }
+              }
+            }
+            return
+          }
+          const phase = (age-delay)/duration
+          const fade = Math.min(1,(1-phase)*3)
+          const accent = !reduced && event.critical && !immune ? .23*Math.sin(phase*Math.PI*2)*(1-phase) : 0
+          const extent = size * ((immune ? .65 : result === 'weak' ? 1.3 : result === 'resist' ? .86 : ground ? 1 : 1.17) + accent)
+          const beat = reduced || immune ? 0 : Math.sin(phase*Math.PI)
+          let contactX=point.x, contactY=point.y
+          if (fire && !reduced && !immune) {
+            const sign=visual==='burn' ? 1 : -1
+            contactY=foot-target.height*(.49-sign*(.19-.38*Math.min(1,phase*1.52)))
+            contactX+=target.span*phase*phase*(scene.atmosphere?.wind ?? 0)/290
+          } else if (visual==='raise') contactY-=beat*target.height*.18
+          else if (visual==='ward') contactX+=facing*beat*.06
+          const inward = event.delivery==='touch' && attacker===id ? 1.19-.47*beat : 1
+          const width = extent*(fire ? 1.04 : visual==='portal' ? .81 : 1)*inward
+          const height = visual==='portal' ? Math.max(.88,target.height*1.19) : fire ? Math.min(width,target.height*1.09) : width
+          const sprite = symbol({x:contactX,y:contactY},z+.12,width,phase,fade*(immune ? .62 : 1),height)
+          if (immune) sprite.tint = 0xadbed4
+          if (visual === 'portal' && originGate && !immune && distance > .7 && event.delivery === 'remote' && attacker!==id)
+            symbol(originGate,origin!.z+.12,width,phase,fade,height).scale.x *= -1
+          }, volley?.dispose)
+      }
+      this.invalidate()
+      return
+    }
     const launch = (target: NonNullable<ReturnType<Effects['pose']>>) => {
       if (!origin || !release) return release
       const shot = projectile(event, origin, target, 1)
@@ -392,7 +723,7 @@ export class Effects {
               { ...look, sprite: { ...look.sprite, portrait } },
               scene.light.surfaces.get(attacker),
             )
-            if (this.dead) {
+            if (this.dead || generation !== this.generation) {
               texture.destroy(true)
               return
             }
@@ -436,25 +767,20 @@ export class Effects {
           )
         }
       }
-      if (!heal && actual && id !== attacker) {
-        if (event.guard) gesture(id, delay)
-        else if (result === 'damage' || result === 'weak') {
-          const motion = scene.appearances.get(id)?.health === 0 ? 'Defeat' : 'Hit'
-          const duration = clips[motion].duration
-          this.actors.interrupt(id, (delay + duration + 60) * scale)
-          queue(delay + duration, [id], age => {
-            const rig = this.actors.art.get(id)?.player
-            if (age >= delay && rig) this.actors.animate(this.board, this.pieces, id, rig, motion, Math.floor((age - delay) / duration * 12) / 12)
-          })
-        }
-      }
-      if (origin && event.visual === 'leech' && result !== 'miss' && result !== 'immune') {
-        queue(delay + 640, ids, age => {
-          const progress = (age - delay - 100) / 540
-          if (progress < 0) return
-          this.stamp(this.glow!, chest.x + (origin.chest.x - chest.x) * progress,
-            chest.y + (origin.chest.y - chest.y) * progress - Math.sin(Math.PI * progress) * size * .5,
-            Math.max(z, origin.z) + .2, .46, .46, 0, false, Math.sin(progress * Math.PI), '#74ffc0')
+      if (actual) react(id,delay)
+      if (actual && imbued && event.visual && origin && result !== 'miss') {
+        const frames = this.spellFrames(event.visual)
+        queue(delay+310,ids,age=>{
+          if (age < release || options.quality === 'off' || !options.motion) return
+          const phase = (age-delay)/310
+          if (phase < 0) {
+            const flare = Math.max(0,1-(age-release)/85)
+            if (flare) this.stamp(frames[4],from.x,from.y,origin.z+.18,.46,.46,0,false,flare)
+            return
+          }
+          const span = size*(event.critical ? 1.12 : .9)
+          this.stamp(frames[Math.min(spellFrames-1,Math.floor(phase*spellFrames))],chest.x,chest.y,
+            z+.13,span,span,0,false,Math.min(1,(1-phase)*3))
         })
       }
       if (!field && !flight && type === 'shock' && result !== 'miss' && event.delivery !== 'touch' && event.delivery !== 'wave' && distance > 0.55) {
@@ -524,7 +850,40 @@ export class Effects {
     this.invalidate()
   }
 
+  cancel() {
+    this.generation++
+    for (const job of this.jobs) job.finish?.()
+    this.jobs.length = 0
+    this.paused = ''
+    for (const sprite of this.pool) {
+      sprite.visible = false
+      sprite.texture = Texture.EMPTY
+    }
+    this.trimPool()
+  }
+
+  private trimPool() {
+    while (this.pool.length > 128) this.pool.pop()!.destroy()
+  }
+
   update() {
+    for (const [id,marks] of this.residues) {
+      const look=this.scene?.appearances.get(id)
+      const body=options.quality!=='off' && look && this.pose(id,'magic')
+      const place=(mark:Sprite|undefined,ward:boolean)=>{
+        if (!mark) return
+        mark.visible=!!(body && body.sprite.visible && (ward ? look?.warded : look?.burning))
+        if (!mark.visible || !body) return
+        const side=look?.east ? 1 : -1
+        mark.position.set(body.chest.x+side*body.span*(ward ? .36 : -.31),
+          ward ? body.chest.y : body.foot-body.height*.28)
+        mark.scale.set(Math.min(.62,body.size*(ward ? .51 : .38))/spellPixels)
+        mark.zIndex=body.z+.05
+        mark.alpha=ward ? .75 : .96
+      }
+      place(marks.fire,false)
+      place(marks.ward,true)
+    }
     if (!this.jobs.length) return false
     this.used = 0
     const now = performance.now()
@@ -537,6 +896,7 @@ export class Effects {
       job.draw(age)
       return true
     })
+    if (!this.jobs.length) this.trimPool()
     for (let i = this.used; i < this.pool.length; i++) {
       this.pool[i].visible = false
       this.pool[i].texture = Texture.EMPTY
@@ -546,10 +906,39 @@ export class Effects {
 
   destroy() {
     this.dead = true
-    for (const job of this.jobs) job.finish?.()
+    this.cancel()
+    for (const marks of this.residues.values()) {
+      marks.fire?.destroy()
+      marks.ward?.destroy()
+    }
+    this.residues.clear()
     for (const frame of this.frames.values()) frame.destroy()
+    for (const strip of this.spells.values()) {
+      const source = strip[0].source
+      for (const frame of strip) frame.destroy()
+      source.destroy()
+    }
+    this.spells.clear()
     this.sheet?.destroy(true)
     this.glow?.destroy(true)
     void this.smoke?.then(frames => frames.forEach(frame => frame.destroy(true))).catch(() => {})
   }
+}
+
+function lightning(start: Point, end: Point, seed: number) {
+  const dx = end.x - start.x, dy = end.y - start.y
+  const distance = Math.max(.01, Math.hypot(dx,dy))
+  const count = Math.min(48, Math.max(3, Math.ceil(distance*4)))
+  let previous = start
+  return Array.from({length:count}, (_,index) => {
+    seed = (Math.imul(seed,1664525)+1013904223) >>> 0
+    const at = (index+1)/count
+    const offset = at === 1 ? 0 : (seed/4294967296-.5)*Math.min(.42,distance*.24)
+    const next = { x:start.x+dx*at-dy*offset/distance, y:start.y+dy*at+dx*offset/distance }
+    const across = next.x-previous.x, down = next.y-previous.y
+    const segment = { x:(next.x+previous.x)/2, y:(next.y+previous.y)/2, at,
+      angle:Math.atan2(down,across), length:Math.hypot(across,down)+.02 }
+    previous = next
+    return segment
+  })
 }

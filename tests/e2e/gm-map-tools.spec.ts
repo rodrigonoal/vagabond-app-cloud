@@ -177,6 +177,61 @@ test('desenha os raios e acrescenta um quadrado por cubo de amplificação', asy
   await expect(map.locator('.gm-saved-shape .gm-map-area-cube')).toHaveCount(3)
 })
 
+for (const published of [false,true]) test(`saved empty-cell glyph triggers once after reload (public: ${published})`, async ({page,context}) => {
+  const observe = () => {
+    if ('glyphObserver' in document) return
+    Object.assign(document, { glyphObserver: true })
+    document.addEventListener('battlefield-impact', () => console.log('glyph received'), true)
+  }
+  await context.addInitScript(observe)
+  const impacts = new Map<Page,number>()
+  context.on('console',message => {
+    const view = message.page()
+    if (view && message.text() === 'glyph received') impacts.set(view,(impacts.get(view) ?? 0)+1)
+  })
+  await tool(page,'Glifo').click()
+  await clickCell(page,5,3)
+  await page.getByRole('button',{name:'Manter no mapa'}).click()
+  await page.getByRole('checkbox',{name:'Exibir aos jogadores'}).setChecked(published)
+  await page.getByRole('button',{name:'Salvar sobreposição'}).click()
+  await page.reload()
+  const [player] = await Promise.all([context.waitForEvent('page'),
+    page.getByRole('button',{name:'Exibir aos jogadores',exact:true}).click()])
+  const stage = player.locator('canvas[data-battlefield=ready]')
+  await expect(stage).toBeVisible()
+  await player.evaluate(observe)
+  const glyphs = () => stage.evaluate(canvas => {
+    const { battlefieldGuides } = canvas as HTMLCanvasElement & {
+      battlefieldGuides: { areas: { tool: string; origin: { x: number; y: number } }[] }
+    }
+    return battlefieldGuides.areas.filter(area => area.tool === 'glyph').map(area => area.origin)
+  })
+  const visible = published ? [{x:5,y:3}] : []
+  await expect.poll(glyphs).toEqual(visible)
+  await page.locator('.gm-saved-areas summary').click()
+  const trigger = page.getByRole('button',{name:'Acionar glifo'})
+  await expect(trigger).toHaveCount(1)
+  await trigger.click()
+  await expect(trigger).toHaveCount(0)
+  await expect.poll(()=>impacts.get(page)).toBe(1)
+  await expect.poll(glyphs).toEqual([])
+  if (published) await expect.poll(()=>impacts.get(player)).toBe(1)
+  await page.getByRole('button',{name:'Desfazer',exact:true}).click()
+  await expect(page.locator('.gm-saved-areas')).toHaveCount(1)
+  await expect.poll(glyphs).toEqual(visible)
+  await player.reload()
+  await expect(stage).toBeVisible()
+  await expect.poll(glyphs).toEqual(visible)
+  await page.getByRole('button',{name:'Refazer',exact:true}).click()
+  await expect(page.locator('.gm-saved-areas')).toHaveCount(0)
+  await expect.poll(glyphs).toEqual([])
+  await page.reload()
+  await expect(grid(page).locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await expect(page.locator('.gm-saved-areas')).toHaveCount(0)
+  expect(impacts.get(page)).toBe(1)
+  expect(impacts.get(player) ?? 0).toBe(published ? 1 : 0)
+})
+
 test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async ({ context, page }) => {
   const opened = context.waitForEvent('page')
   await page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click()

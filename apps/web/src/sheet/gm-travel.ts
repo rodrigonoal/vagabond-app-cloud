@@ -101,7 +101,7 @@ export function travelFrames(
       depth: contact?.depth ?? 0,
       lip: contact?.lip ?? 0,
       row,
-      material: contact?.material ?? (!flight && field(p.x, p.y) === 'grass' ? 'grass' : undefined),
+      material: flight ? 'air' : contact?.material ?? field(p.x, p.y),
     })
   }
   append(path[0].x, path[0].y, 0)

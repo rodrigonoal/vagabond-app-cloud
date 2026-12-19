@@ -75,6 +75,11 @@ it('crosses shallows in order, holds a level flight and bounds long trips', () =
   const path = [point(1, 3), point(5, 3)]
   const walk = travelFrames(t, path, ground, terrain)
   const glide = travelFrames({ ...t, movementMode: 'fly' }, path, ground, terrain)
+  expect(glide.samples.every(step => step.material === 'air')).toBe(true)
+  expect(walk.samples.find(step => step.depth > 0)?.material).toBe('water')
+  const bridge = materialField([{kind:'object',x:3,y:3,scenery:'bridge'}], 'water')
+  const crossing = travelFrames(t,path,ground,bridge)
+  expect(crossing.samples.some(step => step.material === 'deck' && step.depth === 0)).toBe(true)
   expect(walk.duration).toBeGreaterThan(glide.duration)
   expect(walk.samples.map((p) => p.depth > 0)).toEqual([false, false, true, false, false])
   expect(glide.samples.every((p) => !p.depth)).toBe(true)

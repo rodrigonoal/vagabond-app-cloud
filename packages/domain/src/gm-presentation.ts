@@ -1,4 +1,5 @@
 import {civilianPortrait} from './gm-civilian'
+import { validAtmosphere, type Atmosphere } from './gm-atmosphere'
 import { actorAttachments, type ActorAttachment } from './gm-grapple'
 import {gmBattleFlanks,gmFlankVulnerable} from './gm-size'
 import { remainsFor, remainsPlates, type RemainsPlate } from './gm-remains'
@@ -72,6 +73,7 @@ function publicAreaGeometry({ wall, tool, origin, end, steps, widthSteps, height
 export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
 export type GmPublicScene = {
+  atmosphere?: Atmosphere
   noIdle?: true
   neutral?: boolean
   diorama?: boolean
@@ -252,9 +254,10 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
     overlays: !hex && settings.overlays ? (encounter.overlays ?? []).flatMap((overlay) => overlay.public === true && sourceVisible(overlay) ? [{
       ...publicAreaGeometry(overlay), id: overlay.id, color: overlay.color, opacity: overlay.opacity,
     }] : []) : [],
-    ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog || encounter.weather?.rain) &&
+    ...(!hex && settings.background && validAtmosphere(encounter.atmosphere) && { atmosphere: { ...encounter.atmosphere } }),
+    ...(!hex && settings.background && (encounter.weather?.snow || encounter.weather?.fog || encounter.weather?.rain || encounter.atmosphere && encounter.weather?.publicShelter) &&
       {weather:{snow:!!encounter.weather.snow,fog:!!encounter.weather.fog,...(encounter.weather.rain && {rain:true}),
-        ...((encounter.weather.snow || encounter.weather.rain) && encounter.weather.publicShelter && encounter.weather.sheltered && {
+        ...((encounter.weather.snow || encounter.weather.rain || encounter.atmosphere) && encounter.weather.publicShelter && encounter.weather.sheltered && {
           sheltered:encounter.weather.sheltered.map(({x,y})=>({x,y})),
         })}}),
     ...(!hex && settings.overlays && encounter.spellZones?.length && {
@@ -430,6 +433,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
     && (value.scene.noIdle === undefined || value.scene.noIdle === true)
+    && (value.scene.atmosphere === undefined || validAtmosphere(value.scene.atmosphere))
     && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')
     && (value.scene.diorama === undefined || typeof value.scene.diorama === 'boolean')
     && (value.scene.lighting===undefined||validLighting(value.scene.lighting,value.scene.grid.columns,value.scene.grid.rows))

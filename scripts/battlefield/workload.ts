@@ -6,6 +6,7 @@ import {
   type GmPublicScene,
 } from '@vagabond/domain/gm-presentation'
 import { placeParticipant, readGmBackup } from '@vagabond/domain/gm-table'
+import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { expect, type Page } from '@playwright/test'
 import { fixture } from './fixture'
 
@@ -46,6 +47,7 @@ declare global {
   interface Window {
     testScene: GmPublicScene
     emitScene: (scene: GmPublicScene, travel?: unknown) => void
+    emitImpact: (effect: CombatEffect) => void
     camera: (zoom: number, centerX?: number) => void
   }
 }
@@ -55,7 +57,7 @@ export const viewport = (mobile: boolean) =>
   mobile
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
     : { viewport: { width: 1440, height: 960 } }
-export async function openDisplay(page: Page, count: number, native = true) {
+export async function openDisplay(page: Page, count: number, native = true, base = url) {
   const { scene, paths, ids } = workload(count)
   const id = createGmPresentationId()
   await page.addInitScript({ content: 'window.__name=fn=>fn' })
@@ -65,6 +67,8 @@ export async function openDisplay(page: Page, count: number, native = true) {
       window.name = 'vagabond-player-view-' + id
       const transmitter = new BroadcastChannel(name)
       let revision = 1
+      let sequence = 0
+      window.emitImpact = effect => transmitter.postMessage({...effect,type:'impact',revision,sequence:++sequence})
       window.testScene = scene
       transmitter.onmessage = ({ data }) => {
         if (data.type !== 'request') return
@@ -91,7 +95,7 @@ export async function openDisplay(page: Page, count: number, native = true) {
     },
     { scene, id, name: gmPresentationChannel(id) },
   )
-  await page.goto(url + '/mesa-local/gm-apresentacao?battlefield=' + (native ? 'pixi' : 'legacy'))
+  await page.goto(base + '/mesa-local/gm-apresentacao?battlefield=' + (native ? 'pixi' : 'legacy'))
   await page.locator(native ? 'canvas[data-battlefield=ready]' : '.gm-public-map').waitFor({ timeout: 15000 })
   if (native)
     expect(

@@ -18,7 +18,25 @@ const moves = [
   [0, -1, 'ArrowUp'],
 ] as const
 
-export function fixture(seed = 32, dense = false, west = false, materials = false) {
+export const locations = ['snowyLight','sailingShip','woodlandCamp','iceCave'] as const
+
+export function locationFixture(environment:typeof locations[number]) {
+  const table = initialGmTable()
+  const heroes = gmRepresentativeHeroes()
+  const {board} = generateGmTacticalDraft({seed:32,heroes,size:'medium',distance:'standard',mode:'full',
+    layout:{environment,ambient:environment==='woodlandCamp'?'lit':'dark'},
+    manual:[{profileId:'bandit',copies:1,variant:0}]},gmAreaCoverage)
+  if (!board) throw Error(`No board for ${environment}`)
+  table.heroes=heroes
+  table.sessions[0].encounters=[{...board,id:1,name:environment,notes:''}]
+  table.sessions[0].nextEncounterId=2
+  const stored=gmBackup(table)
+  if (!readGmBackup(stored)) throw Error(`Invalid ${environment} fixture`)
+  return {stored,board,privateId:-1,paths:board.tokens.filter(token=>token.kind==='hero'),
+    settings:{...initialGmPresentationSettings,followCamera:false}}
+}
+
+export function fixture(seed = 32, dense = false, west = false, materials = false, ambient: 'dim' | 'dark' = 'dim') {
   const table = initialGmTable()
   const heroes = gmRepresentativeHeroes()
   heroes.forEach((hero, index) => {
@@ -44,7 +62,7 @@ export function fixture(seed = 32, dense = false, west = false, materials = fals
       size: 'medium',
       distance: 'standard',
       mode: 'full',
-      layout: { environment: 'tavern', ambient: 'dim' },
+      layout: { environment: 'tavern', ambient },
       manual,
     },
     gmAreaCoverage,

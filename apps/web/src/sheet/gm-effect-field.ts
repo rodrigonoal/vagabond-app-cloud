@@ -55,10 +55,10 @@ export type StagedEffect = CombatEffect & { audience?: SpatialEffect }
 export function stageArea(events: CombatEffect[], cue?: Cue, type?: CombatEffect['damageType']): StagedEffect[] {
   // Only an explicit GM playback may use an anonymous origin. A resolution
   // with no actor on the map must not expose its private aiming point.
-  if (!cue || !events.length) return events
+  if (!cue || !events.length || events.every(event => event.visual && event.result === 'miss')) return events
   const attacker = events[0].attacker
   return [
-    { attacker, ...(events[0].visual && {visual:events[0].visual}), ...(events[0].gesture && {gesture: events[0].gesture, hand: events[0].hand}), targets: [], damageType: type ?? events[0]?.damageType ?? 'magic', result: 'contact', ...cue },
-    ...events.map((e) => ({ ...e, delivery: 'wave' as const })),
+    { attacker, ...(events[0].visual && {visual:events[0].visual, mode:events[0].mode, method:events[0].method}), ...(events[0].gesture && {gesture: events[0].gesture, hand: events[0].hand}), targets: [], damageType: type ?? events[0]?.damageType ?? 'magic', result: 'contact', ...cue },
+    ...events.filter(event => event.targets.length).map((e) => ({ ...e, delivery: 'wave' as const })),
   ]
 }

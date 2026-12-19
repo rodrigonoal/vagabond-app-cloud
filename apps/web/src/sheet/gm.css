@@ -213,9 +213,8 @@
 .gm-grid-type { grid-column: 1 / -1; }
 .gm-map-scroll {
   display: flex;
-  overflow: auto;
   /* Keep the width measured by the grid steady as vertical overflow changes. */
-  scrollbar-gutter: stable;
+  overflow: auto scroll;
   overflow-anchor: none;
   block-size: max(14rem, min(72dvh, calc(100dvh - 13rem)));
   border: 1px solid var(--rule);

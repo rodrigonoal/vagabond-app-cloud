@@ -186,7 +186,7 @@ test('native two-hand illustrations keep their labels and recover after contact'
 })
 
 for (const facing of ['east', 'west'] as const) {
-  test('two-handed Orc keeps her stance in GM and player windows facing ' + facing, async ({ page, context }, info) => {
+  for (const renderer of ['pixi','legacy']) test(renderer+' two-handed Orc keeps her stance in GM and player windows facing ' + facing, async ({ page, context }, info) => {
     const { table, hero, encounter } = battleFixture()
     hero.combat!.attacks = [{ names: ['Martelo', 'Hammer'], damage: 'd8', range: 5, difficulty: 11, crit: 20 }]
     hero.combat!.sprite = { ancestry: 'orc', gender: 'feminine', right: 'hammer', both: true }
@@ -199,7 +199,7 @@ for (const facing of ['east', 'west'] as const) {
       localStorage.setItem('vagabond-gm-presentation-settings',JSON.stringify({idleAnimations:false}))
       localStorage.setItem('vagabond-gm-map-labels', JSON.stringify({ names: false, conditions: false, health: false }))
     }, [gmStorageKey, gmBackup(table)])
-    await page.goto('/mesa-local/gm')
+    await page.goto('/mesa-local/gm?battlefield='+renderer)
     const button = (name: string) => page.getByRole('button', { name, exact: true }).first()
     await button('Diorama').click()
     await page.locator('.gm-grid [data-token="1"]').first().click()
@@ -220,6 +220,24 @@ for (const facing of ['east', 'west'] as const) {
         clip: { x: x + width / 2 - 200, y: y + height / 2 - 175, width: 400, height: 280 },
       })
     }))
+    if (renderer === 'pixi') {
+      const stages = views.map(view => view.locator('canvas[data-battlefield=ready]'))
+      for (const stage of stages) await expect(stage).toHaveAttribute('data-actor-ids',/(^|,)1(,|$)/)
+      await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+      await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
+      await shot('rest')
+      await button('Confirmar ataque').click()
+      await context.clock.runFor(64)
+      for (const stage of stages) await expect(stage).toHaveAttribute('data-effects','true')
+      const prep = await Promise.all(actors.map(actor=>actor.screenshot()))
+      await context.clock.runFor(80)
+      await shot('action')
+      for (const [index,actor] of actors.entries()) expect((await actor.screenshot()).equals(prep[index])).toBe(false)
+      await context.clock.runFor(1800)
+      for (const stage of stages) await expect(stage).not.toHaveAttribute('data-effects','true')
+      await player.close()
+      return
+    }
     const image = (stage: string) => Promise.all(actors.map(actor =>
       actor.locator(stage).evaluate(el => (el as HTMLCanvasElement).toDataURL())))
     const original = await image('canvas.pixel-sprite')
@@ -245,7 +263,7 @@ for (const facing of ['east', 'west'] as const) {
   test('equipment and gesture planes share the same scale and origin facing ' + facing, async ({ page }, info) => {
     await page.setViewportSize({ width: 1260, height: 900 })
     await page.addInitScript((k) => { window.name = 'vagabond-player-view-' + k }, key)
-    await page.goto('/gm-apresentacao')
+    await page.goto('/gm-apresentacao?battlefield=legacy')
     const grid = page.locator('.gm-public-map')
     const send = async (messages: object[]) => page.evaluate(([k, batch]) => {
       const bc = new BroadcastChannel(k)

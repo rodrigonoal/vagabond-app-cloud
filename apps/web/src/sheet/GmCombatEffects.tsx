@@ -101,8 +101,9 @@ const casting=new WeakMap<HTMLElement,Map<number,CombatEffect[]>>()
 // Batch geometry reads before writing. No animation state goes through the map.
 export function showImpact(event: CombatEffect, selector = '.gm-public-map', elapsed=0) {
   const grid = document.querySelector<HTMLElement>(selector)
-  if (!grid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!grid) return
   if (!grid.dispatchEvent(new CustomEvent('battlefield-impact', { detail: event, cancelable: true }))) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const pending=casting.get(grid)
   const batch=pending?.get(event.attacker)
   if (event.delivery==='wave' && batch && !elapsed) {
@@ -156,7 +157,7 @@ export function showImpact(event: CombatEffect, selector = '.gm-public-map', ela
     const duration=impactDuration(event)*factor
     const delay = event.flight && event.gesture !== 'card' && id===event.targets[0] ? throwPlate(grid,event.flight,origin,{...target,...target.chest},event.result==='miss',origin.cast,release)
       : event.delivery==='wave' ? Math.max(0,530*factor-elapsed) : release ? launch(grid,event,origin,target,release) : event.delivery==='remote' ? 155*factor : 0
-    if (event.result!=='miss' && event.result!=='immune' && event.visual==='leech') {
+    if (event.visual==='leech' && event.drain==='return') {
       const spark = document.createElement('span')
       spark.className = 'gm-life-return'
       spark.style.left = target.chest.x+'px'

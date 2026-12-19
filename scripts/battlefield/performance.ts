@@ -1,5 +1,6 @@
 import { chromium, expect } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
+import { cpus, platform, release } from 'node:os'
 import { openDisplay, viewport } from './workload'
 
 type Draw = {
@@ -13,13 +14,13 @@ type Draw = {
 }
 declare global {
   interface Window {
-    trace: { draws: Draw[]; decodes: number[]; uploads: number; first: number; ready: number; tasks: number[][] }
+    trace: { draws: Draw[]; decodes: number[]; uploads: number; first: number; ready: number; tasks: number[][]; calls:number }
   }
 }
 
 // Test-only counters. No trace arrays or continuous measurement in the application.
 function instrument() {
-  const trace: Window['trace'] = (window.trace = { draws: [], decodes: [], uploads: 0, first: 0, ready: 0, tasks: [] })
+  const trace: Window['trace'] = (window.trace = { draws: [], decodes: [], uploads: 0, first: 0, ready: 0, tasks: [], calls:0 })
   new PerformanceObserver((list) => {
     for (const t of list.getEntries()) trace.tasks.push([Math.round(t.startTime), Math.round(t.duration)])
   }).observe({ type: 'longtask' })
@@ -33,6 +34,15 @@ function instrument() {
     }
   }
   for (const type of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    for (const name of ['drawArrays','drawElements'] as const) {
+      const draw=type.prototype[name]
+      Reflect.set(type.prototype,name,new Proxy(draw,{
+        apply(fn,self,args) {
+          if (self.canvas.dataset?.battlefield) trace.calls++
+          return Reflect.apply(fn,self,args)
+        },
+      }))
+    }
     for (const name of ['texSubImage2D', 'texImage2D'] as const) {
       const original = type.prototype[name]
       Reflect.set(
@@ -91,14 +101,171 @@ function summarize(draws: Draw[]) {
   return {
     fps: +((1000 * gaps.length) / (times.at(-1)! - times[0] || 1)).toFixed(1),
     frameMs: quantiles(gaps),
+    missed60HzIntervals: gaps.reduce((sum,ms)=>sum+Math.max(0,Math.round(ms*60/1000)-1),0),
     cpuMs: quantiles(draws.map((d) => d.cpu)),
   }
 }
 
 const results = []
 const browser = await chromium.launch({ args: ['--enable-gpu', '--enable-precise-memory-info'] })
+const replay=process.env.REPLAY
+const report=process.env.REPORT ?? '/tmp/vag-replay.json'
+async function runReplay(storm:boolean, run:number) {
+  const mobile=process.env.PHONE==='1'
+  const page=await browser.newPage(mobile?viewport(true):{viewport:{width:1920,height:1080}})
+  const errors:string[]=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.addInitScript({content:'window.__name=fn=>fn'})
+  await page.addInitScript(instrument)
+  const {ids,paths}=await openDisplay(page,storm?60:30)
+  const stage=page.locator('canvas[data-battlefield=ready]')
+  const lights=storm?16:8
+  const extra=lights-Number(await stage.getAttribute('data-sources'))
+  const metadata=await page.evaluate(({storm,extra})=>{
+    const canvas=document.querySelector<HTMLCanvasElement>('canvas[data-battlefield]')!
+    const gl=canvas.getContext('webgl2') ?? canvas.getContext('webgl')!
+    const debug=gl.getExtension('WEBGL_debug_renderer_info')
+    const scene=window.testScene
+    let remaining=extra
+    const tokens=scene.tokens.map(token=>{
+      if (!token.sprite || token.lights?.length || remaining<=0) return token
+      remaining--
+      return {...token,lights:[{id:'torch-basic' as const,on:true}]}
+    })
+    window.emitScene({...scene,tokens,weather:{rain:true,snow:false,fog:storm},noIdle:true,
+      ...(storm && {surface:'water' as const,atmosphere:{climate:'storm' as const,sky:'dusk' as const,
+        intensity:90,wind:55,seconds:0,paused:false}})})
+    return {gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
+      backend:gl.getParameter(gl.VERSION),width:canvas.width,height:canvas.height,dpr:devicePixelRatio,
+      coldReady:window.trace.ready,viewport:[innerWidth,innerHeight]}
+  },{storm,extra})
+  await expect(stage).toHaveAttribute('data-sources',String(lights))
+  const cdp=await page.context().newCDPSession(page)
+  const memory=async()=>{
+    await cdp.send('HeapProfiler.collectGarbage')
+    return {heap:(await cdp.send('Runtime.getHeapUsage')).usedSize,...await cdp.send('Memory.getDOMCounters')}
+  }
+  const workload=async (duration:number)=>page.evaluate(async ({paths,ids,storm,duration})=>{
+    const trace=window.trace
+    trace.draws.length=trace.tasks.length=trace.uploads=trace.calls=0
+    const board=document.querySelector<HTMLElement>('.gm-public-map')!
+    const view=document.querySelector<HTMLElement>('.gm-public-viewport')!
+    const timings:number[]=[],casts:number[]=[],inputs:number[]=[]
+    const pointer=(event:PointerEvent)=>{if (event.buttons) inputs.push(performance.now())}
+    view.addEventListener('pointermove',pointer)
+    const frame=()=>new Promise<number>(resolve=>requestAnimationFrame(resolve))
+    const visuals=['burn','zap','raise','ward','portal','frostburn','missile','gas','leech','freeze']
+    const cells=Array.from({length:96},(_,index)=>({x:2+index%12,y:2+Math.floor(index/12)}))
+    const start=await frame()
+    let prior=start, nextCast=0, nextStep=0, nextZoom=0
+    while (prior-start<duration) {
+      const now=await frame(), time=now-start
+      timings.push(now-prior)
+      prior=now
+      if (time>=nextStep) {
+        const scene=window.testScene
+        const travel=paths.map(({id,path})=>{
+          const token=scene.tokens.find(actor=>actor.id===id)!
+          return {id,path:token.x===path[0].x && token.y===path[0].y ? path : [...path].reverse()}
+        })
+        window.emitScene({...scene,tokens:scene.tokens.map(token=>{
+          const route=travel.find(step=>step.id===token.id)
+          return route?{...token,...route.path[1]}:token
+        })},travel)
+        nextStep+=1500
+      }
+      if (time>=nextZoom) {
+        if (nextZoom) window.camera(1.52+.25*Math.sin(nextZoom/1300),.5+.15*Math.cos(nextZoom/2000))
+        nextZoom+=650
+      }
+      if (time<nextCast) continue
+      casts.push(performance.now())
+      for (let index=0;index<(storm?11:1);index++) {
+        const field=index===10 ? {shape:'cube',origin:cells[0],cells} : undefined
+        const detail={attacker:ids[0],targets:field?[]:[ids[1+(casts.length+index)%(ids.length-1)]],field,
+          visual:field?'fog':visuals[(casts.length+index)%visuals.length],delivery:'remote',gesture:'cast',damageType:'magic',result:'contact'}
+        if (board.dispatchEvent(new CustomEvent('battlefield-impact',{cancelable:true,detail}))) throw Error('not native')
+      }
+      nextCast+=storm?900:600
+    }
+    view.removeEventListener('pointermove',pointer)
+    const nextDraw=(times:number[])=>{
+      const deltas:number[]=[]
+      let index=0
+      for (const time of times) {
+        while (index<trace.draws.length && trace.draws[index].end<time) index++
+        if (index===trace.draws.length) break
+        deltas.push(trace.draws[index].end-time)
+      }
+      return deltas
+    }
+    const data={timings,draws:trace.draws,uploads:trace.uploads,calls:trace.calls,tasks:trace.tasks,
+      pointer:nextDraw(inputs),cast:nextDraw(casts),casts:casts.length*(storm?11:1)}
+    trace.draws=[]
+    return data
+  },{paths,ids,storm,duration})
+  const smoke=process.env.SMOKE==='1'
+  if (process.env.CAPTURE && run===1) {
+    await Promise.all([workload(1800), (async()=>{
+      await expect(stage).toHaveAttribute('data-effects','true')
+      await page.evaluate(()=>new Promise<void>(resolve=>{
+        const start=performance.now()
+        const frame=(now:number)=>now-start>=350 ? resolve() : requestAnimationFrame(frame)
+        requestAnimationFrame(frame)
+      }))
+      await page.screenshot({path:process.env.CAPTURE!})
+    })()])
+    await expect(stage).not.toHaveAttribute('data-effects','true')
+  }
+  const warm=await workload(smoke?1500:10000)
+  await expect(stage).not.toHaveAttribute('data-effects','true')
+  const before=await memory()
+  if (process.env.PROFILE) { await cdp.send('Profiler.enable');await cdp.send('Profiler.start') }
+  const seconds=smoke?4:Number(process.env.SECONDS_PER_RUN ?? 60)
+  const {width,height}=page.viewportSize()!
+  const drive=async()=>{
+    const start=performance.now()
+    await page.mouse.move(width*.5,height*.5)
+    await page.mouse.down()
+    while (performance.now()-start<seconds*1000) {
+      const phase=(performance.now()-start)/570
+      await page.mouse.move(width*(.5+.17*Math.sin(phase)),height*(.5+.12*Math.cos(phase)))
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)))
+    }
+    await page.mouse.up()
+  }
+  const [data]=await Promise.all([workload(seconds*1000),drive()])
+  if (process.env.PROFILE) await writeFile(`${report}.${run}.cpuprofile`,JSON.stringify((await cdp.send('Profiler.stop')).profile))
+  await expect(stage).not.toHaveAttribute('data-effects','true')
+  const after=await memory()
+  const cycles=[after]
+  for (let cycle=1;cycle<Number(process.env.CYCLES ?? 1);cycle++) {
+    const [repeat]=await Promise.all([workload(seconds*1000),drive()])
+    await expect(stage).not.toHaveAttribute('data-effects','true')
+    const counters=await memory()
+    cycles.push(counters)
+    console.log('repeat',cycle+1,'heap',counters.heap,'listeners',counters.jsEventListeners,'casts',repeat.casts,'p95',summarize(repeat.draws).frameMs.p95)
+  }
+  expect(errors).toEqual([])
+  expect(data.draws.some(draw=>draw.effects)).toBe(true)
+  expect(data.pointer.length).toBeGreaterThan(0)
+  const result={run,replay,seconds,mobile,seed:32,lights,actors:ids.length,quality:'auto',
+    os:`${platform()} ${release()}`,cpu:cpus()[0].model,browser:browser.version(),...metadata,
+    firstCastMs:warm.cast[0],...summarize(data.draws),rafMs:quantiles(data.timings),pointerMs:quantiles(data.pointer),
+    castMs:quantiles(data.cast),casts:data.casts,uploads:data.uploads,calls:data.calls,
+    peakTextureBytes:data.draws.reduce((peak,draw)=>Math.max(peak,draw.bytes),0),tasks:data.tasks,before,after,cycles,
+    slowestSubmissions:[...data.draws].sort((left,right)=>right.cpu-left.cpu).slice(0,Math.ceil(data.draws.length*.01))}
+  console.log(run,replay,result.fps,result.frameMs,result.pointerMs,'cpu',result.cpuMs,'tasks',data.tasks.length)
+  await page.close()
+  return result
+}
 try {
-  for (const mobile of [false, true])
+  if (replay) {
+    for (let run=1;run<=(process.env.SMOKE?1:Number(process.env.RUNS ?? 3));run++) {
+      results.push(await runReplay(replay==='storm',run))
+      await writeFile(report,JSON.stringify(results,null,2)+'\n')
+    }
+  } else for (const mobile of [false, true])
     for (const count of [6, 30, 60]) {
       const label = (mobile ? 'phone' : 'desktop') + '-' + count
       if (process.env.ONLY && !label.includes(process.env.ONLY)) continue

@@ -673,6 +673,9 @@ canvas[data-profile=wolf] { --body-factor: 1.14; }
 }
 .gm-grid[data-grid] button.gm-marker[data-world-actor]::before,
 .gm-grid[data-grid] button.gm-marker[data-world-actor][data-facing]::after { content:none; }
+.gm-grid[data-grid]:not([data-diorama]) button.gm-marker[data-world-actor] .gm-footprint-cell::before {
+  background: transparent;
+}
 .gm-grid[data-diorama] button.gm-marker[data-world-actor] .gm-footprint-cell { opacity:0; }
 .gm-grid[data-grid] button.gm-marker[data-world-actor]:focus-visible {
   outline: 2px solid #ffedac;

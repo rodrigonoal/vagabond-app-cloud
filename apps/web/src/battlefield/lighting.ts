@@ -1,7 +1,8 @@
 import { marginX, marginY } from '../sheet/gm-perimeter'
 import { fixturePosition } from '../sheet/gm-light-model'
 import { grades, lightLayout, shadowLayout } from '../sheet/GmLighting'
-import { shadowLamps, surfaceField } from '../sheet/gm-surface-light'
+import { shadowLamps, surfaceField, surfaceSamples } from '../sheet/gm-surface-light'
+import { pixels } from '../sheet/GmCutaway'
 import { density, paintLightFilm, type Film } from '../sheet/gm-light-film'
 import { paint, type Plate } from './plates'
 import type { BattlefieldScene } from './scene'
@@ -14,6 +15,59 @@ export function mineral(scene: BattlefieldScene, id: number) {
     return
   if (actor.scenery !== 'amethyst' && actor.scenery !== 'crystal') return
   return { id, ...fixturePosition(actor), radius: 1.84, color: actor.scenery === 'crystal' ? '#69ddfa' : '#c999ff' }
+}
+
+function shadeReceivers(field:ReturnType<typeof surfaceField>, scene:BattlefieldScene, plates:Plate[]) {
+  const actors=new Map(scene.light.actors.map(actor=>[actor.id,actor]))
+  const side=5
+  const channel=(value:number)=>Math.max(0,Math.min(255,Math.round(value)))
+  for (const [index,plate] of plates.entries()) {
+    if (plate.receiver===undefined) continue
+    const actor=actors.get(plate.receiver)
+    if (!actor?.scenery) continue
+    const {sample,uniform}=surfaceSamples(field,actor)
+    if (uniform) {
+      const [red,green,blue]=sample(.5,.5)
+      plate.tint=channel(red)*65536+channel(green)*256+channel(blue)
+      continue
+    }
+    const mesh=new Uint16Array(side*side*3)
+    for (let row=0;row<side;row++) for (let column=0;column<side;column++) {
+      const rgb=sample(column/(side-1),row/(side-1))
+      for (let component=0;component<3;component++) mesh[(row*side+column)*3+component]=Math.round(rgb[component]/4)*4
+    }
+    const {art,source}=plate
+    const shaded = {...plate,art:art+'/receiver/'+String.fromCharCode(...mesh)}
+    plates[index]=shaded
+    shaded.source=async()=>{
+      const original=source ? await source() : await pixels(art)
+      const {width,height}=original
+      const ctx=paint(width,height)
+      if (original instanceof HTMLCanvasElement) ctx.drawImage(original,0,0)
+      else ctx.putImageData(original,0,0)
+      const image=ctx.getImageData(0,0,width,height)
+      const data=image.data
+      for (let row=0;row<height;row++) {
+        const down=(row+.5)*(side-1)/height, top=Math.floor(down), dy=down-top
+        for (let col=0;col<width;col++) {
+          const pixel=(row*width+col)*4
+          if (!data[pixel+3]) continue
+          const across=(col+.5)*(side-1)/width, left=Math.floor(across), dx=across-left
+          const snow=data[pixel+2]>195 && data[pixel+1]>175 && data[pixel+2]>=data[pixel]
+          const metal=!snow && data[pixel+2]>100 && Math.abs(data[pixel]-data[pixel+2])<21
+          const response=snow ? .71 : metal ? 1.16 : 1
+          for (let component=0;component<3;component++) {
+            const start=(top*side+left)*3+component, below=start+side*3
+            const upper=mesh[start]+dx*(mesh[start+3]-mesh[start])
+            const lower=mesh[below]+dx*(mesh[below+3]-mesh[below])
+            data[pixel+component]*=1+response*((upper+(lower-upper)*dy)/255-1)
+          }
+        }
+      }
+      ctx.putImageData(image,0,0)
+      return ctx.canvas
+    }
+  }
 }
 
 export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
@@ -32,7 +86,9 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
   )
   const film: Film = { field, ground, lighting, surface, columns, rows, actors, cold, offsets: light.offsets,
     lights: light.lights, windows, decorations: [...blooms, ...minerals] }
-  const lamps = lighting.dim?.length || (lighting.ambient ?? 'lit') !== 'lit' ? shadowLamps(surfaceField(film)) : []
+  const receivers = surfaceField(film)
+  if (pitch!==1 && lighting.level!=='off') shadeReceivers(receivers,scene,plates)
+  const lamps = lighting.dim?.length || (lighting.ambient ?? 'lit') !== 'lit' ? shadowLamps(receivers) : []
   const sun =
     (lighting.ambient ?? 'lit') === 'lit' &&
     !lighting.dim?.length &&

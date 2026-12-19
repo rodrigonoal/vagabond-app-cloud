@@ -18,6 +18,7 @@ export function grade(shade?: string) {
 // Stained glass, lamps and hearths use the same local pixel keys as the
 // authored plates. A change of pane mode replaces just the emission texture.
 function illuminated(scene: BattlefieldScene, plates: Plate[], p: Plate, id: number) {
+  if (p.z>2 && !p.art.startsWith('mask/')) p.receiver=id
   plates.push(p)
   const e = scene.light.emission.get(id)
   if (!e || !masks[p.art]) return
@@ -25,6 +26,7 @@ function illuminated(scene: BattlefieldScene, plates: Plate[], p: Plate, id: num
   if (!modes.length) return
   plates.push({
     ...p,
+    receiver: undefined,
     key: p.key + '-light',
     art: 'mask/' + p.art + '/' + modes.join('-') + e.soft,
     z: p.z + 0.001,

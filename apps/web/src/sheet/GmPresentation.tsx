@@ -4,11 +4,14 @@ import { unproject } from '../battlefield/projection'
 import {idleBlocked} from '../art/idle-profile'
 import {gmFlying} from './gm-contact'
 import { GmWeather } from './GmWeather'
+import { GmAtmosphere } from './GmAtmosphere'
+import { changeAtmosphere } from '../battlefield/view-options'
+import { acceptsCue, type SceneCue } from '@vagabond/domain/gm-atmosphere'
 import { FieldMist, GmSpellZones } from './GmSpellZones'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
 import { useAttachments } from './gm-attachments'
-import { acceptsImpact, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
+import { acceptsImpact, impactStamp, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
 import { GmRemains } from './GmRemains'
 import { routePath } from '../navigation'
@@ -126,11 +129,20 @@ function positionPublicLabels(map: HTMLElement) {
       [centered, marker.top + marker.height - height - gap],
     ]
     let best!: LabelBox, lowest = Infinity
-    for (const [left, top] of candidates) {
+    placement: for (const [left, top] of candidates) {
       const candidate = { left: edge(left!, clientWidth, width), top: edge(top!, clientHeight, height), width, height }
-      const score = (nativeBoxes ? (candidate.left-centered)**2*.2 + (candidate.top-middle)**2*.08 : 0)
-        + labels.reduce((sum, box) => sum + overlap(candidate, box) * (nativeBoxes ? 4 : 12), 0)
-        + obstacles.reduce((sum, box) => sum + overlap(candidate, box) * 7, 0)
+      const distance = nativeBoxes ? (candidate.left-centered)**2*.2 + (candidate.top-middle)**2*.08 : 0
+      if (distance >= lowest) continue
+      let labelCost = 0, actorCost = 0
+      for (const box of labels) {
+        labelCost += overlap(candidate, box) * (nativeBoxes ? 4 : 12)
+        if (distance + labelCost >= lowest) continue placement
+      }
+      for (const box of obstacles) {
+        actorCost += overlap(candidate, box) * 7
+        if (distance + labelCost + actorCost >= lowest) continue placement
+      }
+      const score = distance + labelCost + actorCost
       if (score >= lowest) continue
       best = candidate
       lowest = score
@@ -275,18 +287,25 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     } catch { setIssue('preferences') }
   }
   const sequence = useRef(Date.now() * 1000)
+  const cue = (kind:SceneCue) => {
+    changeAtmosphere({cue:kind})
+    const frame = latest.current
+    if (settings.background && settings.combatEffects && frame && !frame.scene.grid.hex)
+      channel.current?.postMessage({type:'cue',kind,revision:frame.revision,sequence:++sequence.current})
+  }
   const send = (effect: import('./gm-effect-field').StagedEffect) => {
     const frame = latest.current
     if (!settings.combatEffects) return
+    const stamp = impactStamp(frame?.revision ?? 0, sequence.current + 1, Date.now())
     // Let the player start painting while the GM resolves local ink bounds.
     if (frame && channel.current && (!effect.field || effect.audience)) {
       const impact = projectImpact(effect.field ? { ...effect, field: effect.audience } : effect, frame.scene)
-      if (impact) channel.current.postMessage({ ...impact, type: 'impact', revision: frame.revision,
+      if (impact) channel.current.postMessage({ ...impact, stamp, type: 'impact', revision: frame.revision,
         sequence: ++sequence.current } satisfies CombatMessage)
     }
-    showImpact(effect, '.gm-grid:not(.gm-public-map)')
+    showImpact({ ...effect, stamp }, '.gm-grid:not(.gm-public-map)')
   }
-  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, scene, connection }
+  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, cue, scene, connection }
 }
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {
@@ -349,9 +368,14 @@ function usePublicScene(id: string) {
     channel.onmessageerror = ask
     let lastImpact = 0
     channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+      if (displayed && acceptsCue(data,seen,lastImpact)) {
+        lastImpact = data.sequence
+        if (!document.hidden) changeAtmosphere({cue:data.kind})
+        return
+      }
       if (displayed && acceptsImpact(data, displayed, seen, lastImpact)) {
         lastImpact = data.sequence
-        showImpact(data)
+        if (!document.hidden) showImpact(data)
         return
       }
       if (!isPresentationMessage(data) || data.revision < seen) return
@@ -416,10 +440,11 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, prepare, clearance, gutter, contacts, panes, bodies, placement: layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const appearances = useMemo(() => new Map(scene.tokens.filter(token => token.sprite || token.remains)
-    .map(({id, sprite, remains, east, facing, health, attachment, rage, movementMode, hovering}) => {
+    .map(({id, sprite, remains, east, facing, health, attachment, rage, movementMode, hovering, conditions, frostburn, warded}) => {
       const held = attachment?.pose === 'two-handed'
       const mirrored = held ? scene.tokens.find(token => token.id === attachment.parent)?.east : gripFacing.get(id) ?? east
       return [id, { sprite, remains, east: mirrored, attachment, carry: carries.get(id), rage, health: health?.fraction,
+        burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,
         airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
         facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]
     })), [scene.tokens, carries, gripFacing])
@@ -451,14 +476,16 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useLayoutEffect(() => {
     const element = map.current
     if (!element || !element.querySelector('.gm-public-marker-label')) return
-    positionPublicLabels(element)
     let pending = 0
-    const observer = new ResizeObserver(() => {
+    const refresh = () => {
       if (!pending) pending = requestAnimationFrame(() => {
         pending = 0
         positionPublicLabels(element)
       })
-    })
+    }
+    if (native) refresh()
+    else positionPublicLabels(element)
+    const observer = new ResizeObserver(refresh)
     element.querySelectorAll('.gm-public-marker-label, .gm-public-marker canvas.pixel-sprite').forEach(node=>observer.observe(node))
     const loaded = new MutationObserver(changes=>{
       // Only a marker's own canvas can change the label anchor. Transient
@@ -466,8 +493,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
       for (const change of changes) for (const node of change.addedNodes)
         if (node instanceof HTMLCanvasElement && node.matches('.gm-public-marker canvas.pixel-sprite')) observer.observe(node)
     })
-    loaded.observe(element,{childList:true,subtree:true})
-    const refresh = () => positionPublicLabels(element)
+    if (!native) loaded.observe(element,{childList:true,subtree:true})
     element.addEventListener('battlefield-actors', refresh)
     return () => {
       observer.disconnect();loaded.disconnect();cancelAnimationFrame(pending)
@@ -539,7 +565,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         ...(zooming && { transform: `scale(${scale})`, willChange: 'transform',
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
-        {native?.({hex,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
+        {native?.({hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
           guides:{threats,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
@@ -569,7 +595,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           ground={ground} area={scene.previewArea} variant="public" color="amber" />}
         {scene.actionArea && <FieldMist kind="preview" cells={scene.actionArea} pitch={1} shift={ground.shift}/>}
         </div>}
-        {!hex && <GmWeather weather={scene.weather} columns={columns} rows={rows}/>}
+        {!native && !hex && <GmWeather weather={scene.weather} columns={columns} rows={rows}/>}
         {!hex && <GmSpellZones zones={scene.spellZones} pitch={pitch} shift={ground.shift} />}
         {scene.tokens.map((token) => {
           const { id, x, y, width = 1, height = 1, kind, color: tokenColor, symbol, shape, footprint, facing,
@@ -698,6 +724,7 @@ export default function GmPresentation({ id }: { id: string }) {
       </div>)}
     </aside>}
     <div className="gm-public-controls" role="group" aria-label={t('Controles de apresentação', 'Presentation controls')}>
+      <GmAtmosphere language={resolvedLanguage}/>
       {scene && !scene.camera && <>
         <button type="button" aria-label={t('Diminuir zoom', 'Zoom out')} disabled={zoom <= .5}
           onClick={() => setZoom((value) => Math.max(.5, value - .25))}><Minus size={18} aria-hidden="true" /></button>

@@ -8,6 +8,10 @@ const rehearsalOnly = artifactRehearsal || hostedRehearsal
 const offlineLeague = process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1' || process.env.npm_lifecycle_event === 'test:offline:league'
 const offline = process.env.VAGABOND_TEST_OFFLINE === '1' || process.env.npm_lifecycle_event === 'test:offline'
 const preview = offline || offlineLeague || process.env.VAGABOND_TEST_PREVIEW === '1'
+const leagueOutput = '../../node_modules/.cache/league-test'
+const server = offlineLeague
+  ? `vite build apps/web --mode league-test --outDir ${leagueOutput} --emptyOutDir && vite preview apps/web --outDir ${leagueOutput}`
+  : preview ? 'npm run preview --' : 'npm run start --'
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -21,7 +25,7 @@ export default defineConfig({
     ...(hostedRehearsal ? { actionTimeout: 15_000, navigationTimeout: 25_000 } : {}),
   },
   webServer: rehearsalOnly ? undefined : {
-    command: (preview ? 'npm run preview' : 'npm run start') + ' -- --host 127.0.0.1 --port ' + port + ' --strictPort',
+    command: server + ' --host 127.0.0.1 --port ' + port + ' --strictPort',
     env: { VITE_SOLO_TEST_DICE: 'true' },
     url: local,
     reuseExistingServer: false,

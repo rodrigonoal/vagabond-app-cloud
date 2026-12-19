@@ -3,6 +3,7 @@ import type { Contact } from '../sheet/gm-contact'
 import { paint, type Plate } from './plates'
 import type { Trip } from './motion'
 import type { BattlefieldScene } from './scene'
+import { options } from './view-options'
 
 function ripple() {
   const ctx = paint(80, 16)
@@ -133,65 +134,107 @@ export class Wakes {
     if (material === 'grass') {
       ctx.fillStyle = '#91b847'
       ctx.fill(new Path2D('M0 2L20 13L22 1L31 11L54 2L39 15L13 15Z'))
+    } else if (material === 'snow' || material === 'mud') {
+      ctx.fillStyle = material === 'snow' ? '#f4fafb' : '#b99965'
+      ctx.fillRect(14,6,13,5)
+      ctx.fillRect(31,7,6,4)
+      ctx.fillStyle = material === 'snow' ? '#67869a' : '#523d34'
+      ctx.fillRect(13,4,14,5)
+      ctx.fillRect(30,5,6,4)
+      ctx.fillStyle = material === 'snow' ? '#94b0c7' : '#866443'
+      ctx.fillRect(15,3,8,2)
+      ctx.fillRect(16,7,10,2)
+    } else if (material === 'air') {
+      ctx.fillStyle = '#d5efed99'
+      ctx.fillRect(2,7,13,1)
+      ctx.fillRect(11,9,8,1)
+      ctx.fillRect(35,6,16,1)
+      ctx.fillRect(27,11,10,1)
     } else {
-      ctx.fillStyle = '#46517499'
-      for (const [x, y] of [
-        [15, 5],
-        [39, 10],
-      ]) {
-        ctx.beginPath()
-        ctx.ellipse(x, y, 8, 4, 0, 0, 2 * Math.PI)
-        ctx.fill()
-      }
+      ctx.fillStyle = material === 'ice' ? '#d3f9ff' : material === 'metal' ? '#ffce74' : '#ceb58b'
+      ctx.fillRect(8,5,5,3)
+      ctx.fillRect(21,10,4,2)
+      ctx.fillRect(38,4,3,3)
+      ctx.fillRect(45,7,2,2)
+      ctx.fillStyle = material === 'ice' ? '#83afd2' : '#80674e'
+      ctx.fillRect(13,9,5,2)
+      ctx.fillRect(32,8,3,2)
     }
     const texture = Texture.from(material === 'water' ? ripple() : ctx.canvas, true)
+    texture.source.scaleMode = 'nearest'
     this.textures.set(material, texture)
     return texture
   }
-  private active: { sprite: Sprite; time: number; id: number; life: number; spread: number }[] = []
+  private active: { sprite: Sprite; time: number; id: number; life: number; spread: number; size:number; air:boolean }[] = []
+  private reduced = matchMedia('(prefers-reduced-motion: reduce)')
   add(trip: Trip, scene: BattlefieldScene, layer: import('pixi.js').Container) {
+    const actor = scene.appearances.get(trip.id)
+    if (!actor || actor.attachment || actor.remains || scene.hex || scene.pitch === 1 || this.reduced.matches ||
+      !options.motion || options.quality === 'off') return
     const token = scene.placement.positioned.find((t) => t.id === trip.id)
     if (!token) return
     const duration = Number(trip.animation.effect?.getTiming().duration) || 0
-    for (const step of trip.samples
-      .slice(0, -1)
-      .filter((s) => s.material === 'grass' || s.depth)
-      .slice(0, 12)) {
-      const water = step.material === 'water'
-      const sprite = layer.addChild(new Sprite(this.stamp(step.material ?? 'soil')))
+    if (!duration) return
+    const now = performance.now()
+    this.active = this.active.filter(mark => {
+      if (mark.id !== trip.id || mark.time < now) return true
+      mark.sprite.destroy()
+      return false
+    })
+    const stride = Math.max(1,Math.ceil((trip.samples.length-1)/24))
+    const mass = Math.sqrt((token.width ?? 1)*(token.height ?? 1))
+    const speed = Math.min(1.4,135*(trip.samples.length-1)/duration)
+    for (let index=0;index<trip.samples.length-1;index+=stride) {
+      const step = trip.samples[index], next = trip.samples[index+1]
+      const material = actor.airborne ? 'air' : step.material
+      if (!material || ['deck','wood','timber','planks','hollow'].includes(material)) continue
+      const water = material === 'water', air = material === 'air'
+      const track = material === 'snow' || material === 'mud'
+      const sprite = layer.addChild(new Sprite(this.stamp(material)))
+      sprite.visible = false
       sprite.anchor.set(0.5)
+      const angle = Math.atan2((next.worldY-step.worldY)*scene.pitch,next.x-step.x)
+      const side = track ? (index%2 ? .102 : -.102) : 0
+      if (track) sprite.rotation = angle+Math.PI
       sprite.position.set(
-        token.x + step.x + (token.width ?? 1) / 2,
-        (step.row + (token.height ?? 1) * 0.91) * scene.pitch,
+        token.x + step.x + (token.width ?? 1) / 2 - Math.sin(angle)*side,
+        (step.row + (token.height ?? 1) * 0.91 + Math.cos(angle)*side) * scene.pitch,
       )
       sprite.zIndex = 1.1
       this.active.push({
         sprite,
-        time: performance.now() + duration * step.offset,
+        time: now + duration * step.offset,
         id: trip.id,
-        life: water ? 670 : step.material === 'grass' ? 470 : 1720,
-        spread: water ? 0.98 : 0.55,
+        life: water ? 670 : track ? 3900 : air ? 250 : 410,
+        spread: track ? 0 : water || air ? .98 : .55,
+        size: Math.min(1.8,Math.sqrt(mass))*(track ? 1.28 : speed), air,
       })
+      if (this.active.length > 128) this.active.shift()!.sprite.destroy()
     }
   }
   update(scene: BattlefieldScene) {
+    if (!this.active.length) return false
     const now = performance.now()
-    this.active = this.active.filter(({ sprite, time, id, life, spread }) => {
+    const disabled = this.reduced.matches || !options.motion || options.quality === 'off'
+    this.active = this.active.filter(({ sprite, time, id, life, spread, size, air }) => {
       const t = (now - time) / life
-      if (t >= 1 || !scene.appearances.has(id)) {
+      const actor = scene.appearances.get(id)
+      if (disabled || t >= 1 || !actor || actor.attachment || actor.remains || (!air && actor.airborne)) {
         sprite.destroy()
         return false
       }
       sprite.visible = t >= 0
       if (t >= 0) {
-        sprite.alpha = 0.73 * Math.min(t / 0.19, (1 - t) / 0.81)
-        sprite.scale.set((0.45 + t * spread) / 80)
+        sprite.alpha = (air ? .38 : .76) * Math.min(1,t*life/65,(1-t)/(spread ? .81 : .27))
+        sprite.scale.set(size*(0.45 + t * spread) / 80)
       }
       return true
     })
     return !!this.active.length
   }
   destroy() {
+    for (const mark of this.active) mark.sprite.destroy()
+    this.active.length = 0
     for (const texture of this.textures.values()) texture.destroy(true)
   }
 }

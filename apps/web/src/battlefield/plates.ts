@@ -6,6 +6,7 @@ import type { Textures } from './textures'
 
 export type Plate = {
   key: string
+  receiver?: number
   art: string
   x: number
   y: number
@@ -58,6 +59,7 @@ export class Plates extends Container {
   private sprites = new Map<string, { art: string; sprite: Sprite; plate: Plate; bound: boolean; base?: Texture }>()
   waterlines = new Waterlines()
   private fading = new Set<Sprite>()
+  private lastFade = 0
 
   actor(id: number) {
     return this.sprites.get('actor' + id)?.sprite
@@ -135,27 +137,42 @@ export class Plates extends Container {
         }
       }
     }
-    if (!offsets.size && !this.fading.size) return
+    if (!offsets.size && !this.fading.size) return false
+    const now = performance.now()
+    const elapsed = Math.min(48,Math.max(0,now-this.lastFade))
+    this.lastFade=now
+    let changing=false
     for (const { sprite, plate: p } of this.sprites.values()) {
       if (!p.key.startsWith('prop') || p.z < 2) continue
-      if (this.fading.delete(sprite)) sprite.alpha = p.alpha ?? 1
+      const base = p.alpha ?? 1
+      const margin = this.fading.has(sprite) ? .29 : .21
+      let target = base
       for (const [id, m] of offsets) {
         if (m.progress >= 1) continue
         const box = this.sprites.get('actor' + id)
-        if (!box || box.sprite.zIndex >= p.z) continue
+        if (!box || !box.sprite.visible || box.sprite.zIndex >= p.z) continue
         const other = box.sprite
-        const dx = Math.abs(other.x - p.x)
-        const dy = p.y - other.y
-        if (dy < -0.08 || dy > sprite.height + 0.25 || dx > p.w / 2 + 0.24) continue
+        const dx = Math.abs(other.x - (sprite.x + (.5-sprite.anchor.x)*sprite.width*Math.sign(sprite.scale.x)))
+        const dy = sprite.y+(1-sprite.anchor.y)*sprite.height-other.y
+        if (dy < -.08 || dy > sprite.height+.18 || dx > p.w/2+margin) continue
         const strength = Math.min(
           1,
-          Math.max(0, (p.w / 2 + 0.24 - dx) * 4),
-          Math.max(0, (sprite.height + 0.25 - dy) * 4),
+          Math.max(0, (p.w / 2 + margin - dx) * 3),
+          Math.max(0, (sprite.height + .18 - dy) * 3),
         )
-        sprite.alpha = Math.min(sprite.alpha, 1 - 0.66 * strength)
-        this.fading.add(sprite)
+        target = Math.min(target,base*(1-.44*strength))
       }
+      if (target===base && !this.fading.has(sprite)) continue
+      const difference=target-sprite.alpha
+      if (Math.abs(difference)<.012) sprite.alpha=target
+      else {
+        sprite.alpha+=difference*(1-Math.exp(-elapsed/(difference<0 ? 24 : 55)))
+        changing=true
+      }
+      if (target===base && sprite.alpha===base) this.fading.delete(sprite)
+      else this.fading.add(sprite)
     }
+    return changing
   }
   constructor() {
     super({ sortableChildren: true })

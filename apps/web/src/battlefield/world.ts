@@ -2,6 +2,8 @@ import { gmGridSize } from '@vagabond/domain/gm-grid'
 import { Tactical, hexCell } from './tactical'
 import { Wakes } from './immersion'
 import { Effects } from './effects'
+import { AtmosphereLayer } from './atmosphere'
+import type { AtmosphereChange } from './view-options'
 import { LightField } from './light-field'
 import { Movement, type Trip } from './motion'
 import { tempo } from '../sheet/gm-living'
@@ -23,6 +25,18 @@ export class World {
   private ground = new Container()
   private field = new LightField()
   private effects: Effects
+  private atmosphere = new AtmosphereLayer()
+  private reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  private visibility = () => {
+    if (document.hidden || this.reduced.matches) this.effects.cancel()
+    this.invalidate()
+  }
+  private adjust = (event: Event) => {
+    const change = (event as CustomEvent<AtmosphereChange>).detail
+    if (change.preferences && (!change.preferences.motion || change.preferences.quality === 'off')) this.effects.cancel()
+    this.atmosphere.change(change)
+    this.invalidate()
+  }
   private wakes = new Wakes()
   private movement = new Movement()
   private dragOffset?: { id: number; x: number; y: number; end?: boolean }
@@ -95,6 +109,8 @@ export class World {
     this.grid.zIndex = -3
     this.pieces.addChild(this.grid, this.tactical.ghost, this.tactical.floor, this.tactical.over)
     this.pieces.addChild(this.field.mesh)
+    this.atmosphere.zIndex = 980
+    this.pieces.addChild(this.atmosphere)
   }
 
   async start() {
@@ -110,6 +126,9 @@ export class World {
     this.board.addEventListener('battlefield-flank', this.focus)
     this.focus()
     this.board.addEventListener('battlefield-impact', this.effects.handle)
+    window.addEventListener('battlefield-atmosphere',this.adjust)
+    document.addEventListener('visibilitychange',this.visibility)
+    this.reduced.addEventListener('change',this.visibility)
     this.board.addEventListener('battlefield-drag', this.drag)
     this.board.addEventListener('battlefield-travel', this.travel)
     this.viewport.addEventListener('scroll', this.invalidate)
@@ -131,7 +150,8 @@ export class World {
   sync(scene: BattlefieldScene) {
     const previous = this.scene
     this.scene = scene
-    const guideKey = JSON.stringify(scene.guides)
+    if (previous?.weather !== scene.weather || previous?.atmosphere !== scene.atmosphere) this.invalidate()
+    const guideKey = JSON.stringify([scene.hex, scene.pitch, scene.guides])
     if (this.guideKey !== guideKey) {
       this.guideKey = guideKey
       this.tactical.placement(scene.guides, scene.light.ground, this.textures, this.invalidate)
@@ -264,7 +284,7 @@ export class World {
   // The accessible scroll region supplies camera bounds and native touch
   // gestures. Only the visible area needs a framebuffer, even at 250%.
   private invalidate = () => {
-    if (this.frame || this.stopped || this.lost) return
+    if (this.frame || this.stopped || this.lost || document.hidden) return
     this.frame = requestAnimationFrame(this.draw)
   }
   private draw = () => {
@@ -301,13 +321,17 @@ export class World {
         if (end) this.dragOffset = undefined
       }
       this.actors.begin()
-      this.pieces.travel(offsets, this.scene)
+      if (this.pieces.travel(offsets, this.scene)) this.invalidate()
       if (this.movement.moving) this.actors.walk(this.board, this.pieces, this.movement.trips, tempo(this.board))
       if (this.wakes.update(this.scene)) this.invalidate()
       this.field.update()
+      if (this.atmosphere.sample(this.scene, performance.now(), this.board, this.pieces, offsets)) this.invalidate()
       const effects = this.effects.update()
       this.actors.end(this.pieces)
       this.tactical.update(this.scene.guides, this.scene.light.ground, cell, this.effects.paused, this.hover, this.scene.hex)
+      if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
+        Object.assign(this.canvas, { battlefieldGuides: this.scene.guides })
+      }
       if (effects) {
         this.invalidate()
         this.canvas.dataset.effects = 'true'
@@ -336,6 +360,10 @@ export class World {
     this.canvas.removeEventListener('webglcontextrestored', this.restore)
     this.resize.disconnect()
     this.board.removeEventListener('battlefield-impact', this.effects.handle)
+    window.removeEventListener('battlefield-atmosphere',this.adjust)
+    document.removeEventListener('visibilitychange',this.visibility)
+    this.reduced.removeEventListener('change',this.visibility)
+    this.atmosphere.dispose()
     this.wakes.destroy()
     this.actors.begin()
     this.actors.end(this.pieces)

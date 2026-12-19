@@ -3,6 +3,7 @@ import { initialGmTable } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
+import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { advanceLeagueBattle, beginLeagueBattle, beginLeagueContact, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
 import { advanceExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
@@ -117,6 +118,12 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     expect(damage.groups).toHaveLength(2)
     expect(applied.lastAttack?.hpLost).toBe(contextualDamageTotal(damage)! - 2)
     expect(applied.lastAttack?.imbue).toEqual({ spell: 'burn', passed: true, mana: 1 })
+    expect(takeLeagueInk(prepared.lastAttack)).toEqual([])
+    expect(takeLeagueInk(structuredClone(applied.lastAttack))).toEqual([])
+    expect(takeLeagueInk(applied.lastAttack)).toMatchObject([
+      {visual:'burn',method:'imbue',mode:'damage',gesture:'swing',damageType:'slash'},
+    ])
+    expect(takeLeagueInk(applied.lastAttack)).toEqual([])
     expect(applied.heroes[0].choices.tracking?.mana).toBe(1)
     expect(applied.heroes[0].choices.tracking?.details?.['imbued-spell']).toBe(heroClass === 'wizard' ? undefined : 'burn')
   })

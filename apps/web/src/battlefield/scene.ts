@@ -2,6 +2,9 @@ import type { PublicToken } from '@vagabond/domain/gm-presentation'
 import type { GmFacing } from '@vagabond/domain/gm-facing'
 
 export type Appearance = {
+  burning?: boolean
+  frostburn?: boolean
+  warded?: boolean
   carry?: 'front' | 'grapple'
   attachment?: PublicToken['attachment']
   rage?: boolean
@@ -23,6 +26,8 @@ import type { GmSurface } from '@vagabond/domain/gm-table'
 
 // Only data supplied by this view. The public adapter never fetches a GM encounter.
 export type BattlefieldScene = {
+  atmosphere?: import('@vagabond/domain/gm-atmosphere').Atmosphere
+  weather?: import('@vagabond/domain/gm-presentation').GmPublicScene['weather']
   hex: boolean
   columns: number
   rows: number
