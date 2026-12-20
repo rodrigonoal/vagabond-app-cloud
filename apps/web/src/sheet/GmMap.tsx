@@ -1532,7 +1532,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       data-footprint={width > 1 || (token.height ?? 1) > 1 ? 'large' : undefined}
       data-caption-row={point.y + (token.height ?? 1) === encounter.rows ? 'last' : undefined}
       data-caption-column={point.x === 0 ? 'first' : point.x + width === encounter.columns ? 'last' : undefined}
-      aria-pressed={selectedIds.has(token.id)} aria-haspopup="menu" aria-keyshortcuts="Shift+F10"
+      aria-pressed={selectedIds.has(token.id)} aria-haspopup="menu"
+      aria-keyshortcuts={selectable && !protectedObject(token) ? 'ArrowUp ArrowDown ArrowLeft ArrowRight Shift+F10' : 'Shift+F10'}
       aria-label={accessibleName}
       aria-describedby={helpId} title={relation || label}
       style={{ ...anchor?.style, ...contact?.style, '--support-color':ink, '--gm-shade':light.shades.get(token.id), '--scene-depth': depth, left: cells(center.x - (hex && markerWidth < 1 ? markerWidth / 2 : .5)), top: row(center.y - (hex ? hexRowStep / 2 : .5)-ground.base(point,contact?.flight?{...token,movementMode:'fly'}:token)),
@@ -1589,7 +1590,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         }
         if (tool === 'pan') { actions.panByKey(event); return }
         const direction = arrows[event.key]
-        if (!selectable || !direction || actions.protectedObject(token)) return
+        if (!selectable || !direction || event.altKey || event.ctrlKey || event.metaKey ||
+          drag.current || actions.protectedObject(token)) return
         event.preventDefault()
         if (!selectedIds.has(token.id)) actions.choose(token.id)
         actions.move(actions.movingTokens(token), token, { x: token.x + direction[0], y: token.y + direction[1] })
@@ -1652,8 +1654,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       : measureDestination && tool === 'move' ? t('Marque um destino para medir a distância.', 'Choose a destination to measure the distance.')
       : groupMode && tool === 'move' ? t('Selecione os marcadores para montar o grupo. Depois arraste um deles para mover todos.',
         'Select markers to build the group. Then drag one to move them all.')
-      : tool === 'move' ? t('Arraste ou use as setas para mover. Segure Shift ao clicar ou arrastar na grade para selecionar vários.',
-        'Drag or use arrow keys to move. Hold Shift while clicking or dragging on the grid to select multiple markers.')
+      : tool === 'move' ? t('Arraste ou clique em um personagem e use as setas para mover. Segure Shift ao clicar ou arrastar na grade para selecionar vários.',
+        'Drag or click a character and use the arrow keys to move. Hold Shift while clicking or dragging on the grid to select multiple markers.')
       : tool === 'pan' ? t('Arraste ou use as setas para deslocar. Roda ou pinça ajusta o zoom.',
         'Drag or use arrow keys to pan. Scroll or pinch to zoom.')
       : tool === 'ruler' ? hex ? t('Marque dois hexes para medir a distância em quilômetros.', 'Choose two hexes to measure the distance in kilometers.')
@@ -1911,8 +1913,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           event.stopPropagation()
           const id = Number(hit.dataset.token)
           if (targeting) onSelect(id)
-          else if (event.shiftKey || groupMode) toggleMarker(id)
-          else choose(id)
+          else {
+            // The painted sprite may be above its button or over another cell.
+            // Route keyboard movement to the figure that won the hit test.
+            hit.focus({ preventScroll: true })
+            if (event.shiftKey || groupMode) toggleMarker(id)
+            else choose(id)
+          }
         }}
         onPointerDown={(event) => {
           if (event.target !== event.currentTarget) return

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.3 — Fighter
+### Fixed
+- move a clicked character with the arrow keys in both map views
+
 ## v1.4.2 — Fighter
 ### Fixed
 - occlude flames, light sprite silhouettes and carry water beneath bridges

@@ -50,6 +50,5 @@ export function pickFigure(grid: HTMLElement, x: number, y: number) {
     if (pixels[(dy * (2 * dx + 1) + dx) * 4 + 3] > 24) return button
     if (!near && pixels.some((v, i) => i % 4 === 3 && v > 24)) near = button
   }
-  if (grid.parentElement?.hasAttribute('data-targeting')) return paintedFigure(grid, x, y) ?? near ?? base
-  return near ?? base
+  return paintedFigure(grid, x, y) ?? near ?? base
 }
