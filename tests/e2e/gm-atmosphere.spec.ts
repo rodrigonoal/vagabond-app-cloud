@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 import { expeditionTable } from '../fixtures/gm-expedition'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 
@@ -9,7 +10,8 @@ test('weather covers both viewports independently of zoom, pan, fullscreen and g
   test.setTimeout(150000)
   const table = expeditionTable()
   const board = table.sessions[0].encounters[0]
-  board.weather = { snow: true, rain: true, fog: true, publicShelter: true, sheltered: [{ x: 2, y: 3 }] }
+  board.atmosphere = { ...clearAtmosphere, climate: 'snow', intensity: 100 }
+  board.weather = { snow: true, publicShelter: true, sheltered: [{ x: 2, y: 3 }] }
   board.gridStyle = { visible: false }
   await page.addInitScript(
     ([k, v]) => {
@@ -23,7 +25,7 @@ test('weather covers both viewports independently of zoom, pan, fullscreen and g
   await button(page, 'Diorama').click()
   const [player] = await Promise.all([context.waitForEvent('page'), button(page, 'Exibir aos jogadores').click()])
   const verify = async (p: Page) => {
-    const canvas = p.locator('.gm-weather[data-snow][data-fog][data-rain]')
+    const canvas = p.locator('canvas[data-engine="three3d"][data-battlefield="ready"]')
     await expect(canvas).toBeVisible()
     await expect
       .poll(() =>
@@ -42,6 +44,7 @@ test('weather covers both viewports independently of zoom, pan, fullscreen and g
       .toBeLessThan(1.1)
   }
   for (const p of [page, player]) {
+    await p.bringToFront()
     const view = p.locator(p === page ? '.gm-map-scroll' : '.gm-public-viewport')
     if (p === page) await button(p, 'Restaurar zoom').click()
     for (const z of [100, 75, 50, 150]) {
@@ -53,26 +56,42 @@ test('weather covers both viewports independently of zoom, pan, fullscreen and g
       await expect(p.locator('output[aria-label="Zoom"]').first()).toHaveText(z + '%')
       await verify(p)
       if (z === 50) {
-        // Check real ink beyond the board, including all four bands. A
-        // full-size but empty canvas must fail the same as a clipped one.
-        const edges = await p.locator('.gm-weather').evaluate((c: HTMLCanvasElement) => {
-          const board = c.closest('.gm-grid')!.getBoundingClientRect()
-          const rect = c.getBoundingClientRect()
-          const { width: w, height: h } = c
-          const pixels = c.getContext('2d')!.getImageData(0, 0, w, h).data
+        // Compare rendered frames. A full-size canvas with static scenery beyond
+        // the grid must fail just like a clipped weather layer.
+        const first = await view.screenshot()
+        await p.waitForTimeout(300)
+        const second = await view.screenshot()
+        const edges = await view.evaluate(async (el, frames) => {
+          const board = el.querySelector('.gm-grid')!.getBoundingClientRect()
+          const rect = el.getBoundingClientRect()
+          const canvas = document.createElement('canvas')
+          const images = await Promise.all(frames.map(async frame => {
+            const img = new Image()
+            img.src = 'data:image/png;base64,' + frame
+            await img.decode()
+            return img
+          }))
+          const w = canvas.width = images[0].width
+          const h = canvas.height = images[0].height
+          const ctx = canvas.getContext('2d')!
+          const [a, b] = images.map(img => {
+            ctx.drawImage(img, 0, 0)
+            return ctx.getImageData(0, 0, w, h).data
+          })
           const bands = [0, 0, 0, 0]
           for (let y = 0; y < h; y++)
             for (let x = 0; x < w; x++) {
-              if (pixels[4 * (y * w + x) + 3] < 100) continue
+              const i = 4 * (y * w + x)
+              if (Math.abs(a[i + 1] - b[i + 1]) < 40) continue
               if (x < w * 0.075) bands[0]++
               if (x > w * 0.925) bands[1]++
               if (y < h * 0.075) bands[2]++
               if (y > h * 0.925) bands[3]++
             }
-          return { small: board.width < rect.width && board.height < rect.height, ink: Math.min(...bands) }
-        })
+          return { small: board.width < rect.width && board.height < rect.height, bands }
+        }, [first.toString('base64'), second.toString('base64')])
         expect(edges.small).toBe(true)
-        expect(edges.ink).toBeGreaterThan(0)
+        expect(Math.min(...edges.bands), String(edges.bands)).toBeGreaterThan(5)
       }
       if (z === 150) {
         await view.evaluate((el) => el.scrollTo(el.scrollWidth, el.scrollHeight))

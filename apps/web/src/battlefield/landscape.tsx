@@ -77,6 +77,8 @@ async function vectorMaterial(scene: BattlefieldScene, plan: NonNullable<ReturnT
   }
 }
 
+export const landscapeEdge = '25,24,34'
+
 function fade(w: number, h: number, outdoor: boolean) {
   const ctx = paint(w * 6, h * 6)
   for (const [horizontal, size, margin] of [
@@ -92,7 +94,7 @@ function fade(w: number, h: number, outdoor: boolean) {
     for (let i = 0; i <= 12; i++) {
       const t = i / 12,
         offset = ((1 - t * 0.85) * margin) / size
-      const color = 'rgba(25,24,34,' + (t * t * (3 - 2 * t)) ** (outdoor ? 1.38 : 1) + ')'
+      const color = 'rgba(' + landscapeEdge + ',' + (t * t * (3 - 2 * t)) ** (outdoor ? 1.38 : 1) + ')'
       gradient.addColorStop(offset, color)
       gradient.addColorStop(1 - offset, color)
     }
@@ -251,6 +253,8 @@ export function terrainLayers(scene: BattlefieldScene, plates: Plate[]) {
     }
     plates.push({
       ...base,
+      // Cover the projected lower edge of the recessed floor beneath the paint.
+      h: base.h + 0.15,
       key: 'fade',
       art: ['fade', columns, rows, kind].join('/'),
       z: 2,
