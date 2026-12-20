@@ -1,10 +1,10 @@
 # Dados 3D na ficha de jogo
 
-Código em `578a8512` e `f588a0de`, na branch `feature/dados-3d`, a partir de `37976fcd`. A alteração não inclui a branch de correção da mesa. Nenhuma publicação ou migração de dados foi feita.
+Código na branch `feature/dados-3d`, a partir de `37976fcd`. A alteração não inclui a branch de correção da mesa. Nenhuma publicação ou migração de dados foi feita.
 
 ## Como experimentar
 
-Entre em **Jogar**, abra **Rolador de dados**, selecione **Dados 3D** e use a mesma seleção de dados. **Rolar** aceita um novo lançamento mesmo se a animação anterior ainda estiver em movimento. **Pular animação** revela os valores já confirmados. O som começa desligado. A opção de modo e a de som ficam no dispositivo, fora do JSON da ficha.
+Entre em **Jogar**, abra **Rolador de dados**, selecione **Dados 3D** e use a mesma seleção de dados. **Rolar** aceita um novo lançamento mesmo se a animação anterior ainda estiver em movimento. **Pular animação** revela os valores já confirmados. As rolagens são silenciosas, inclusive em dispositivos com a antiga preferência de som ativada. A escolha entre Rápida e Dados 3D fica no dispositivo, fora do JSON da ficha.
 
 [Vídeo da ficha em velocidade normal](demo.webm) · [Janela do mestre](gm.webm)
 
@@ -31,7 +31,7 @@ Os polígonos coplanares são reconstruídos a partir dos triângulos do Three.j
 
 A bandeja usa trajetórias determinísticas com 97 amostras limitadas por dado. A rotação termina na orientação calculada para o resultado. O vértice mais baixo limita a queda e os ressaltos perdem altura. Cada dado tem uma área reservada para evitar sobreposição. Não há simulação livre de colisões entre corpos. A cena usa materiais compartilhados, um atlas de algarismos e sombras de contato. O módulo gráfico carrega sob demanda. A resolução é limitada a DPR 2 e o agendador para ao pousar.
 
-A comparação usou o mesmo lançamento com inclinações de câmera de aproximadamente 18 e 33 graus. A vista mais alta facilitou a leitura do d20. O marfim sobre feltro verde manteve os números legíveis no tema claro e no escuro. A alternativa ameixa aparece na última linha da folha de faces.
+A comparação usou o mesmo lançamento com inclinações de câmera de aproximadamente 18 e 33 graus. A vista mais alta facilitou a leitura do d20. O [tema claro](light.png) usa dados azul-ardósia com números claros sobre uma bandeja cinza-azulada. O [tema escuro](dark.png) usa dados azul-gelo com números em azul-noite. A bandeja, a borda e os números seguem a paleta da ficha. Mudar o tema em outra aba atualiza as cores dos dados já pousados sem refazer a rolagem.
 
 | Movimento | Duração observada | Intervalo p95 entre callbacks |
 | --- | ---: | ---: |
@@ -43,7 +43,7 @@ O primeiro caso também incluiu a inspeção anterior de todos os sólidos no me
 
 ## Verificação
 
-No Windows 11 com Node 24, Chromium e perfil móvel emulado de 360 × 780, os nove testes do recurso passaram, incluindo 100 ativações autenticadas com 100 identidades e uma repetição de chave por perda de resposta. A verificação numérica inferiu a face superior ou a ponta do d4 sem consultar o valor solicitado para decidir qual face estava para cima. Todas as faces, 1.200 trajetórias com sementes e o conjunto máximo de 160 dados lógicos passaram sem divergência. Os testes cobrem teclado, redução de movimento, redimensionamento, fechamento, resposta demorada, retomada, recusa de WebGL e perda de contexto. O teste de rede usa substitutos HTTP. Não houve ensaio em telefone físico ou validação auditiva em alto-falantes externos.
+No Windows 11 com Node 24, Chromium e perfil móvel emulado de 360 × 780, os dez testes do recurso passaram, incluindo 100 ativações autenticadas com 100 identidades e uma repetição de chave por perda de resposta. A verificação numérica inferiu a face superior ou a ponta do d4 sem consultar o valor solicitado para decidir qual face estava para cima. Todas as faces, 1.200 trajetórias com sementes e o conjunto máximo de 160 dados lógicos passaram sem divergência. Os testes cobrem teclado, redução de movimento, redimensionamento, fechamento, resposta demorada, retomada, recusa de WebGL e perda de contexto. O teste de rede usa substitutos HTTP. O teste do d6 verifica que uma preferência antiga de som não abre um contexto de áudio. Não houve ensaio em telefone físico.
 
 Lint, verificação de tipos, build de produção e os 15 testes focados passaram. O teste de troca de ficha reproduziu uma perda do resultado ao voltar para Hazel depois de abrir Bran. O último resultado agora fica por herói em memória até a troca de conta ou recarga. Em produção, a resposta atrasada de Hazel (4) permaneceu separada da de Bran (2), com uma operação por herói. A demonstração de três lançamentos também passou novamente em produção. A suíte ampla anterior a esse ajuste teve 4.783 aprovações e 22 falhas em `tests/marionette.test.ts:63` sobre o pulso em poses de duas mãos. As mesmas 22 falharam na árvore sem a funcionalidade de dados. O teste e a arte ficaram intactos.
 

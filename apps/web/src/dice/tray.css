@@ -15,16 +15,11 @@
   background: transparent;
   font: 600 0.92rem var(--sans);
 }
-.dice-mode .dice-audio {
-  flex: 0 0 2.45rem;
-  display: grid;
-  place-items: center;
-}
 .dice-mode [aria-pressed='true'],
 .dice-failure button {
   border-color: var(--border);
   background: var(--elevation);
-  box-shadow: 0 1px 3px #160e1b21;
+  box-shadow: 0 1px 3px var(--shadow);
 }
 .quick-dice-panel:has(.dice-felt, .dice-failure) {
   max-block-size: calc(
@@ -38,20 +33,20 @@
   border-radius: 1rem;
   height: clamp(6.6rem, 20dvh, 10.5rem);
   overflow: hidden;
-  background: radial-gradient(ellipse at 42% 38%, #295d4b, #184536 64%, #10382c);
-  border: 5px solid #5b3828;
-  outline: 1px solid #af8252;
+  background: radial-gradient(ellipse at 44% 34%, var(--action), var(--selection) 48%, var(--background));
+  border: 5px solid var(--rule);
+  outline: 1px solid var(--border);
   outline-offset: -3px;
   box-shadow:
-    inset 0 3px 10px #081e18c9,
-    inset 0 0 0 1px #b58b51,
-    0 1px 3px #21171747;
+    inset 0 3px 12px var(--shadow),
+    inset 0 0 0 1px var(--border),
+    0 1px 3px var(--shadow);
 }
 .dice-felt::after {
   content: '';
   position: absolute;
   inset: 6px;
-  border: 1px dashed #e2c99a45;
+  border: 1px dashed color-mix(in srgb, var(--accent) 32%, transparent);
   pointer-events: none;
   border-radius: 0.4rem;
 }
@@ -64,9 +59,9 @@
   position: absolute;
   bottom: 0.35rem;
   right: 0.35rem;
-  background: #0b241fee;
-  color: #fff6e3;
-  border: 1px solid #e8cf955c;
+  background: var(--elevation);
+  color: var(--ink);
+  border: 1px solid var(--border);
   padding: 0.4rem 0.6rem;
   border-radius: 0.5rem;
   font: 600 0.9rem var(--sans);
@@ -137,7 +132,7 @@
   inset: 0.85rem 1rem;
   margin: 0;
   max-block-size: none;
-  color: #fff6e3;
+  color: var(--ink);
   display: grid;
   align-items: safe center;
   padding-inline: 0.35rem;

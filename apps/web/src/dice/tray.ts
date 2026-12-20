@@ -14,6 +14,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
+import { nightRpgLightPalette, nightRpgPalette, type ColorMode } from '../sheet/theme-colors'
 import { solid, track } from './solids'
 import type { Solid } from './solids'
 
@@ -111,7 +112,7 @@ function sculpt(model: Solid) {
   return { model, body: geometry(positions), labels }
 }
 
-type Finish = { plum?: boolean; tilt?: number; duration?: number; bounce?: number }
+type Finish = { mode?: ColorMode; tilt?: number; duration?: number; bounce?: number }
 export function tray(canvas: HTMLCanvasElement, finish: Finish = {}) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(2, devicePixelRatio))
@@ -121,14 +122,14 @@ export function tray(canvas: HTMLCanvasElement, finish: Finish = {}) {
   camera.position.set(0, -tilt * 200, 200)
   camera.far = 400
   camera.lookAt(0, 0, 0)
-  const light = new DirectionalLight(0xfff3d9, 2.4)
+  const light = new DirectionalLight(0xf6faff, 2.4)
   light.position.set(-4, 5, 7)
-  const rim = new DirectionalLight(0xc3ebff, 1.3)
+  const rim = new DirectionalLight(0xbddcff, 1.3)
   rim.position.set(4, -3, 2)
   scene.add(light, rim, new AmbientLight(0xffffff, 1.25))
   const map = atlas()
-  const clay = new MeshStandardMaterial({ color: finish.plum ? 0x462139 : 0xfff3dc, roughness: 0.36 })
-  const ink = new MeshBasicMaterial({ map, color: finish.plum ? 0xffefd4 : 0x302233, transparent: true, depthWrite: false })
+  const clay = new MeshStandardMaterial({ roughness: 0.36 })
+  const ink = new MeshBasicMaterial({ map, transparent: true, depthWrite: false })
   const shadePage = document.createElement('canvas')
   shadePage.width = shadePage.height = 128
   const pen = shadePage.getContext('2d')!
@@ -166,6 +167,14 @@ export function tray(canvas: HTMLCanvasElement, finish: Finish = {}) {
   })
   let frame = 0
   let final: (() => void) | undefined
+  function setTheme(mode: ColorMode) {
+    const dark = mode === 'dark'
+    clay.color.set(dark ? nightRpgPalette.ink : nightRpgLightPalette.accent)
+    ink.color.set(dark ? nightRpgPalette.background : nightRpgPalette.actionInk)
+    shadow.opacity = dark ? 0.95 : 0.62
+    if (!frame) final?.()
+  }
+  setTheme(finish.mode ?? 'light')
   function stop() {
     cancelAnimationFrame(frame)
     frame = 0
@@ -176,7 +185,6 @@ export function tray(canvas: HTMLCanvasElement, finish: Finish = {}) {
     done: () => void,
     failed: () => void,
     still = false,
-    tap?: (strength: number) => void,
   ) {
     stop()
     if (!dice.length || dice.length > capacity) throw Error('Use numeric result')
@@ -234,17 +242,12 @@ export function tray(canvas: HTMLCanvasElement, finish: Finish = {}) {
       renderer.render(scene, camera)
     }
     const start = performance.now()
-    const impacts = still ? [] : [0.44, 0.74, 0.87]
     final = () => draw(1)
     function tick() {
       frame = 0
       try {
         const progress = still ? 1 : Math.min(1, (performance.now() - start) / (finish.duration ?? 800))
         draw(progress)
-        if (impacts.length && progress >= impacts[0]) {
-          tap?.(impacts.length / 3)
-          impacts.shift()
-        }
         if (progress === 1) done()
         else frame = requestAnimationFrame(tick)
       } catch {
@@ -259,6 +262,7 @@ export function tray(canvas: HTMLCanvasElement, finish: Finish = {}) {
       return { ...memory, programs: programs?.length, scheduled: !!frame }
     },
     play,
+    setTheme,
     stop,
     settle() {
       stop()

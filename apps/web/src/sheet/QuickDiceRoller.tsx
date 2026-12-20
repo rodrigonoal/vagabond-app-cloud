@@ -136,7 +136,6 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
     setLocalFallback(false)
     reject(false)
     embedded?.onRollState(true)
-    tray.unlockSound()
     const present=tray.forRequest()
     const commit=(result:QuickDiceResult)=>{
       if(sheetRoll) {

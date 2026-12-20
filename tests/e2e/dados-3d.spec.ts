@@ -30,6 +30,17 @@ async function open(page: Page, authenticated = false) {
 }
 
 test('d6 lands once in the existing player roller', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('vagabond:dice-3d:sound', 'on')
+    const audio = { attempts: 0 }
+    Object.assign(window, { audioProbe: audio })
+    window.AudioContext = new Proxy(window.AudioContext, {
+      construct(target, args) {
+        audio.attempts++
+        return Reflect.construct(target, args)
+      },
+    })
+  })
   const button = await open(page)
   await button('Dados 3D').click()
   await expect(page.locator('.dice-felt')).toHaveAttribute('data-ready', 'true', { timeout: 15000 })
@@ -39,7 +50,40 @@ test('d6 lands once in the existing player roller', async ({ page }, info) => {
   await button('Rolar').click()
   await expect(button('Pular animação')).toBeVisible()
   await expect(page.locator('.dice-order li')).toHaveText('d6 · 4')
+  expect(await page.evaluate(() => Reflect.get(window, 'audioProbe').attempts)).toBe(0)
   await page.locator('.quick-dice-panel').screenshot({ path: info.outputPath('d6.png') })
+})
+
+test('a settled mobile roll follows the sheet theme without rerolling', async ({ context, page }, info) => {
+  const button = await open(page)
+  await button('Dados 3D').click()
+  await button('Aumentar quantidade de d6').click()
+  await button('d8').click()
+  const felt = page.locator('.dice-felt')
+  await expect(felt).toHaveAttribute('data-ready', 'true', { timeout: 15000 })
+  await page.evaluate(() => {
+    const sequence = [0.51, 0.18, 0.8]
+    Math.random = () => sequence.shift() ?? 0
+  })
+  await button('Rolar').click()
+  const result = page.locator('.dice-order li')
+  await expect(result).toHaveText(['d6 · 4', 'd6 · 2', 'd8 · 7'])
+  const panel = page.locator('.quick-dice-panel')
+  const canvas = await felt.locator('canvas').elementHandle()
+  const background = () => felt.evaluate((node) => getComputedStyle(node).backgroundImage)
+  const light = await background()
+  await panel.screenshot({ path: info.outputPath('light.png') })
+  const other = await context.newPage()
+  await other.goto('/sobre')
+  await other.evaluate(() => localStorage.setItem('vagabond-color-mode', 'dark'))
+  await page.bringToFront()
+  await expect(page.locator('html')).toHaveAttribute('data-color-mode', 'dark')
+  await expect.poll(background).not.toEqual(light)
+  await expect(felt).toHaveAttribute('data-rolling', 'false')
+  expect(await canvas.evaluate((node) => node.isConnected)).toBe(true)
+  await expect(result).toHaveText(['d6 · 4', 'd6 · 2', 'd8 · 7'])
+  await panel.screenshot({ path: info.outputPath('dark.png') })
+  await other.close()
 })
 
 test('quick baseline single and mixed', async ({ page }, info) => {
@@ -68,7 +112,7 @@ test('reads every face at phone size and samples three motion profiles', async (
     const source = '/src/dice/tray.ts'
     const { tray } = await import(source)
     const panel = document.createElement('main')
-    panel.style.cssText = 'position:fixed;inset:0;background:#164734;z-index:9999;overflow:auto'
+    panel.style.cssText = 'position:fixed;inset:0;background:var(--selection);z-index:9999;overflow:auto'
     document.body.replaceChildren(panel)
     const view = document.createElement('canvas')
     view.style.cssText = 'width:278px;height:148px;display:block'
@@ -77,15 +121,15 @@ test('reads every face at phone size and samples three motion profiles', async (
     sheet.width = 800
     sheet.height = 1100
     sheet.id = 'review'
-    sheet.style.background = '#164734'
+    sheet.style.background = 'var(--selection)'
     panel.prepend(sheet)
     const ctx = sheet.getContext('2d')!
-    ctx.fillStyle = 'white'
+    ctx.fillStyle = getComputedStyle(panel).getPropertyValue('--ink')
     ctx.font = '14px sans-serif'
     const timings = []
     for (const [index, finish] of [
       { tilt: 0.32, duration: 800 },
-      { tilt: 0.64, duration: 940, bounce: 1.55, plum: true },
+      { tilt: 0.64, duration: 940, bounce: 1.55 },
       { tilt: 0.37, duration: 650, bounce: 0.75 },
     ].entries()) {
       const renderer = tray(view, finish)
@@ -320,8 +364,7 @@ test('retains the device preference, supports d66 and every type with reduced mo
   await expect(button('Rápida')).toHaveAttribute('aria-pressed', 'true')
   await button('Dados 3D').click()
   await expect(page.locator('.dice-felt')).toHaveAttribute('data-ready', 'true', { timeout: 15000 })
-  await expect(button('Som dos dados')).toHaveAttribute('aria-pressed', 'false')
-  await button('Som dos dados').click()
+  await expect(button('Som dos dados')).toHaveCount(0)
   await button('Rolar').click()
   await button('Fechar rolador').click()
   await button('Rolador de dados').click()
@@ -348,7 +391,7 @@ test('retains the device preference, supports d66 and every type with reduced mo
   if (await play.isVisible()) await play.click()
   await button('Rolador de dados').click()
   await expect(button('Dados 3D')).toHaveAttribute('aria-pressed', 'true')
-  await expect(button('Som dos dados')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button('Som dos dados')).toHaveCount(0)
 })
 
 test('steady GPU resources, idle scheduler and listener cleanup', async ({ page }) => {

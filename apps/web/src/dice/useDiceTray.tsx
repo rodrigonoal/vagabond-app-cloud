@@ -1,22 +1,22 @@
-import { Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
+import { colorMode, subscribeColorMode } from '../sheet/color-mode'
 import { useT } from '../sheet/language'
 import type { tray } from './tray'
 import { capacity, orderedDice } from './ordered'
 import './tray.css'
 
 const key = 'vagabond:dice-3d'
-function preference(name: string) {
+function preference() {
   try {
-    return localStorage.getItem(name) === 'on'
+    return localStorage.getItem(key) === 'on'
   } catch {
     return false
   }
 }
-function remember(name: string, value: boolean) {
+function remember(value: boolean) {
   try {
-    localStorage.setItem(name, value ? 'on' : 'off')
+    localStorage.setItem(key, value ? 'on' : 'off')
   } catch {
     /* use the current visit */
   }
@@ -24,10 +24,7 @@ function remember(name: string, value: boolean) {
 
 export function useDiceTray(player: boolean, open: boolean) {
   const t = useT()
-  const [sound, setSound] = useState(() => player && preference(key + ':sound'))
-  const audio = useRef<AudioContext>(undefined)
-  const taps = useRef(new Set<OscillatorNode>())
-  const [selected, select] = useState(() => player && preference(key))
+  const [selected, select] = useState(() => player && preference())
   const active = player && selected
   const [failed, fail] = useState(false)
   const [running, run] = useState(false)
@@ -37,40 +34,6 @@ export function useDiceTray(player: boolean, open: boolean) {
   const controller = useRef<ReturnType<typeof tray>>(undefined)
   const serial = useRef(0)
   const deadline = useRef(0)
-  function unlockSound() {
-    if (!sound || !active || !controller.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    try {
-      audio.current ??= new AudioContext()
-      void audio.current.resume().catch(() => undefined)
-    } catch {
-      /* sound is optional */
-    }
-  }
-  function tap(strength: number) {
-    const ctx = audio.current
-    if (ctx?.state !== 'running' || taps.current.size >= 3) return
-    try {
-      const osc = ctx.createOscillator(),
-        gain = ctx.createGain(),
-        now = ctx.currentTime
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(340 + 110 * strength, now)
-      osc.frequency.exponentialRampToValueAtTime(92, now + 0.04)
-      gain.gain.setValueAtTime(0.09 * strength, now)
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055)
-      osc.connect(gain).connect(ctx.destination)
-      taps.current.add(osc)
-      osc.onended = () => {
-        taps.current.delete(osc)
-        osc.disconnect()
-        gain.disconnect()
-      }
-      osc.start()
-      osc.stop(now + 0.06)
-    } catch {
-      /* don't interrupt a roll */
-    }
-  }
   const finish = () => {
     serial.current++
     clearTimeout(deadline.current)
@@ -93,7 +56,7 @@ export function useDiceTray(player: boolean, open: boolean) {
   const change = (value: boolean) => {
     finish()
     show(false)
-    remember(key, value)
+    remember(value)
     select(value)
     fail(false)
   }
@@ -105,6 +68,13 @@ export function useDiceTray(player: boolean, open: boolean) {
     }
     const node = canvas.current!
     let disposed = false
+    const unsubscribe = subscribeColorMode(() => {
+      try {
+        controller.current?.setTheme(colorMode())
+      } catch {
+        fallback()
+      }
+    })
     const loading = window.setTimeout(() => {
       if (!disposed && !controller.current) fallback()
     }, 6000)
@@ -126,7 +96,7 @@ export function useDiceTray(player: boolean, open: boolean) {
       .then(({ tray }) => {
         if (disposed) return
         clearTimeout(loading)
-        controller.current = tray(node)
+        controller.current = tray(node, { mode: colorMode() })
         setReady(true)
       })
       .catch(() => {
@@ -134,14 +104,13 @@ export function useDiceTray(player: boolean, open: boolean) {
       })
     return () => {
       disposed = true
+      unsubscribe()
       clearTimeout(loading)
       finish()
       resize.disconnect()
       document.removeEventListener('visibilitychange', hidden)
       window.removeEventListener('blur', skip)
       node.removeEventListener('webglcontextlost', lost)
-      void audio.current?.close().catch(() => undefined)
-      audio.current = undefined
       controller.current?.dispose()
       controller.current = undefined
       setReady(false)
@@ -181,7 +150,6 @@ export function useDiceTray(player: boolean, open: boolean) {
         },
         fallback,
         matchMedia('(prefers-reduced-motion: reduce)').matches,
-        tap,
       )
     } catch {
       fallback()
@@ -192,7 +160,6 @@ export function useDiceTray(player: boolean, open: boolean) {
     active,
     running,
     forRequest,
-    unlockSound,
     clear: () => {
       finish()
       show(false)
@@ -211,24 +178,6 @@ export function useDiceTray(player: boolean, open: boolean) {
         >
           {t('Dados 3D', '3D dice')}
         </button>
-        {active && (
-          <button
-            className="dice-audio"
-            type="button"
-            aria-pressed={sound}
-            aria-label={t('Som dos dados', 'Dice sounds')}
-            onClick={() => {
-              if (sound) {
-                void audio.current?.close().catch(() => undefined)
-                audio.current = undefined
-              }
-              remember(key + ':sound', !sound)
-              setSound(!sound)
-            }}
-          >
-            {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
-          </button>
-        )}
       </div>
     ),
     surface:
