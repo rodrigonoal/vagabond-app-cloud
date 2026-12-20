@@ -64,6 +64,10 @@ export const calibrations=[
   {id:'fiend/masculine',profile:'standard',span:28/31,crown:19,chin:54,width:36,iris:39.83,shoulder:58,
     chestX:45,neckX:44,arm:1.2,wristLift:4,foot:1.05,hand:.94,feet:[[30.5,92],[60,92]],
     horns:'upright',tail:true,rigidTip:true,radii:[4,4,4,3.5,3.5,3.5,3,5.5,.5]},
+  {id:'changeling/feminine',profile:'slender',outfit:'court',shieldDrop:23,hairEdge:true,span:28/31,crown:12,chin:47,width:34,iris:33.65,shoulder:53,
+    chestX:48,neckX:47,arm:1,foot:.75,hand:.92,referenceFeet:[[32.5,92],[61,90]],feet:[[32.5,92],[61,92]]},
+  {id:'changeling/masculine',profile:'standard',outfit:'court',shieldDrop:23,hairEdge:true,span:1,crown:11,chin:48,width:36,iris:34,shoulder:56,
+    chestX:47.5,neckX:47,arm:1.08,wristLift:1.8,feet:[[31.5,92],[64,92]]},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

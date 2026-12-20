@@ -347,8 +347,10 @@ export class PoseGeometry {
         oval(hand,4,3.5,0xe5bc87)
       }
       if (pose.action==='shield') {
-        oval(p.leftGrip,10,15,0x35425e)
-        oval(p.leftGrip,8.5,13,0x917456)
+        // Keep the grip socket on the palm even for a high-mounted strap.
+        const center=at(p.leftGrip,0,15-(study.mounts?.shieldDrop??15))
+        oval(center,10,15,0x35425e)
+        oval(center,8.5,13,0x917456)
         const boss=shieldBossHeight(rig)
         oval(p.leftGrip,boss*.75,boss,0x35425e)
       }

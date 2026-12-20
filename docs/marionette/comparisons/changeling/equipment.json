@@ -1,0 +1,21 @@
+{
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "report": {
+    "changeling/masculine/axe": {
+      "distance": 14,
+      "clearance": 0.95
+    },
+    "changeling/masculine/spear": {
+      "distance": 14,
+      "clearance": 0.95
+    },
+    "changeling/feminine/axe": {
+      "distance": 13,
+      "clearance": 0.994
+    },
+    "changeling/feminine/spear": {
+      "distance": 13,
+      "clearance": 0.994
+    }
+  }
+}

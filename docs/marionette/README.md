@@ -173,6 +173,20 @@ The [revision](comparisons/fiend/sequence.webm) and [first film](comparisons/fie
 
 With Vite running, `node scripts/marionette/verify-families.mjs` reproduced 15 family comparisons. `node scripts/marionette/verify-reels.mjs` checked 16 recordings with 80 motion comparisons. `npm run measure:marionette` on Node 24 reimported 300,656 proxy projections with maximum drift below 0.00001 px. The run passed 1,031 Marionette tests, 22 Chromium cases, lint, type checking, 82 integration tests, the production build and studio exclusion check. Bundles over 500 kB still trigger a warning.
 
+## Changeling and shape endpoints
+
+Starting from 3382be9a, [Changeling](comparisons/changeling/README.md) covers changeling/feminine and changeling/masculine. The [matrix](studies.md) has 32 of 44 IDs with comparisons and 30 fitted projects. Human uses the shared standard guide. The 43 guides contain 345 poses. The two court controls use slender and standard with spans of 28 and 31 px.
+
+Solo now has Shape change. Swapping the entire pose at the selected phase keeps the rig, modules and grip definitions of each destination together. [Chromium endpoints](comparisons/changeling/README.md#shape-endpoints) compare eight round trips across standard, harpy, centaur and water with direct profile selection. Nine named sockets are checked on all published guides in both directions. The game has no new form selector. The in-game effect and visibility rules remain for the integration stage.
+
+The male source shield leaves four outline pixels one row below the feet on all nine tested outfits. See the [original](comparisons/changeling/masculine-source-shield.png). The first centered proxy missed this when it allowed only 15 px under the grip. The new 23 px drop and higher forearm leave at least 2.44 px above ground. The [film](comparisons/changeling/sequence.webm) adds the reworked staff inclination and shield to the [first sequence](comparisons/changeling/before-sequence.webm). The shield covers part of the upper boot in projection. Retain the white anatomical right sleeve, check the shield depth and review alternate hair against the bow and staff when binding.
+
+With Vite running, `node scripts/marionette/verify-families.mjs` reproduced 16 family comparisons. `node scripts/marionette/verify-reels.mjs` checked 17 recordings with 90 motion comparisons. `npm run measure:marionette` on Node 24 reimported 315,296 proxy projections with maximum drift below 0.00001 px. The run passed 1,055 Marionette tests, 23 Chromium cases, lint, type checking, 82 integration tests, the production build and studio exclusion check. Bundles over 500 kB still trigger a warning.
+
+## Elemental source review
+
+The [Flame Kindled measurements](comparisons/flame-kindled/measurements.md) register both pairs of tips separately from the skull. The shield drop also measures 23 px here. These are source measurements only and do not increase the count of fitted or compared projects. The next motion study should verify lag on the exposed tips without moving the ties.
+
 ## Transfer and clean checkout
 
 At 023365e4 the local Node 24.23.0 build passed, as did `npm run test:quick` (25 tests). A second detached checkout used `npm ci --no-fund --no-audit --prefer-offline` with the same lockfile. npm reported unapproved postinstall scripts for two versions of esbuild. No approvals were added. The independent `npm run measure:marionette` at 023365e4 passed the archive, guides, study index, 720 Marionette tests, nine Chromium cases, 82 integration tests and production build. The build contained no development study entry or Pixi runtime. Git reported no changes in that checkout. Vite still warned about chunks over 500 kB. The separate [project transfer test](posing.md#moving-a-project-between-checkouts) preserved the full JSON and both projected stages on two runs. A new Vite origin and an empty Chromium context received the file each time. This covers the editor project format at this revision. It leaves gameplay save migration and the final release rehearsal open.
@@ -180,7 +194,7 @@ At 023365e4 the local Node 24.23.0 build passed, as did `npm run test:quick` (25
 ## Work queue
 
 1. Lock human bare/vest from the approved catalog. [Landmarks](evidence/landmarks.json), [isolated layers](evidence/layers.png), [native controls](evidence/approved-board-1.png) and [pose comparison](evidence/motion.png). At Punch 0.52 the vest retains 34 skin pixels near the old wrist, court 25, coat 19 and scarf zero under the same test. Inspect the hidden sleeve before final binding. No existing game art was changed.
-2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. Preserve separate counts for machines, captures and reviews.
+2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. After Changeling, the remaining pairs are flame-kindled, air-kindled, frost-kindled, spark-kindled, acid-kindled and water-kindled. Review crest response, lift and foot locks, crystal clearance, settling and both fluid envelopes before freezing the first rig contract. Preserve separate counts for machines, captures and reviews.
 3. Complete human end to end, then difficult families, then the remaining legal appearance and equipment matrix. Record sources, masks, manual reviews and unresolved cases per family.
 4. Implement world effects, starting with Burn, Zap, Raise, Ward, Portal and Frostburn. Test all legal modes, outcomes, recovery and privacy.
 5. Check full builds, cold start, 30 and 60 actors, phone emulation, 1,000 actions in 15 minutes, the final clean checkout and two consecutive clean art reviews. These checks remain open for the completed art and effects.

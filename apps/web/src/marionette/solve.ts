@@ -19,7 +19,7 @@ export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.
 export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = Pick<Mounts,'horns'|'ears'|'earRadii'|'muzzle'> & {
+export type PoseRequest = Pick<Mounts,'shieldDrop'|'hairEdge'|'horns'|'ears'|'earRadii'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
@@ -176,7 +176,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const raiseGuard=sword ? (elevation+clearance)*smooth(.42,.64,t)*(1-smooth(.83,.93,t))-tuckGuard : 0
   // A low wrist can put the rim on the ground. Raise the guard for
   // compact grips while retaining the same full-size shield.
-  const shieldAngle=16+5*Math.min(1,Math.max(0,4-rig.palm))
+  const shieldAngle=16+2*((request.shieldDrop??15)-15)+5*Math.min(1,Math.max(0,4-rig.palm))
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -352,14 +352,17 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     }
     // The shaft passes in front of the ear, but the gem must clear its
     // silhouette. Keep a fixed ferrule and slide the grip up the staff.
-    if(request.horns && points.leftSole){
+    if((request.horns || request.hairEdge) && points.leftSole){
       // The planted ferrule must clear the outer boot, while the
       // gemstone travels outside the horns and surrounding hair.
       const base=points.leftSole.x+rig.foot/2+3
-      const outer=Math.max(.86*rig.head[0],...request.horns.flat().map(([u,,r])=>u*rig.head[0]+r))
+      const edge=request.horns
+        ? Math.max(.86*rig.head[0],...request.horns.flat().map(([u,,r])=>u*rig.head[0]+r))+7.5
+        : -Infinity
+      const outer=Math.max(edge,request.hairEdge?request.hairEdge*rig.head[0]+6.6:-Infinity)
       hand.y=rest.leftShoulder.y-1
       hand.z=rest.leftShoulder.z
-      const slope=(rest.skull.x+outer+7.5-base)/(hand.y+37)
+      const slope=(rest.skull.x+outer-base)/(hand.y+37)
       hand.x=base+slope*hand.y
       staffAngle=90-Math.atan(slope)/rad
     }else if(request.ears && request.earRadii && points.leftSole){

@@ -348,6 +348,40 @@
       "heightRatio": 0.88506,
       "widthRatio": 0.87097
     },
+    "changeling-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 81,
+      "shoulders": 31,
+      "heightRatio": 0.93103,
+      "widthRatio": 1
+    },
+    "changeling-feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 80,
+      "shoulders": 28,
+      "heightRatio": 0.91954,
+      "widthRatio": 0.90323
+    },
     "elf-masculine": {
       "profile": "slender",
       "graph": "biped",

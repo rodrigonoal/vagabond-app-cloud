@@ -33,14 +33,25 @@ export type Mounts = {
   // Local displacement and optional outer radius at the end of each link.
   tail?: [number,number,number?][]
   rigidTip?: boolean
+  // Furthest rear ink edge in units of skull width from its center.
+  hairEdge?: number
+  shieldDrop?: number
 }
 function validAxis(value:unknown):value is Segment {
   return Array.isArray(value) && value.length===4 && value.every(n=>Number.isFinite(n) && Math.abs(n)<=2)
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
+export function readMounts({shieldDrop,hairEdge,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
   const mounts:Mounts={}
+  if(shieldDrop!==undefined){
+    if(!Number.isFinite(shieldDrop) || shieldDrop<15 || shieldDrop>25)throw Error('Invalid shield grip')
+    mounts.shieldDrop=shieldDrop
+  }
+  if(hairEdge!==undefined){
+    if(!Number.isFinite(hairEdge) || hairEdge<=0 || hairEdge>2)throw Error('Invalid hair edge')
+    mounts.hairEdge=hairEdge
+  }
   if(horns!==undefined){
     if(!Array.isArray(horns) || !horns.length || horns.length>8 || horns.some(branch=>
       !Array.isArray(branch) || branch.length<2 || branch.length>10 ||

@@ -458,6 +458,46 @@ test('posing room imports '+family+' horns and retains the tail setting in both 
 })
 }
 
+test('posing room swaps changeling endpoints across anatomies without retaining the other rig',async ({page},info)=>{
+  test.setTimeout(90000)
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const alternate=page.getByLabel('Alternate shape')
+  const stage=page.locator('.studio')
+  const swap=page.getByRole('button',{name:'Swap shape'})
+  const phase=page.getByLabel('Phase',{exact:true})
+  const press=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await page.getByRole('button',{name:/^solo$/i}).click()
+  await page.locator('summary').filter({hasText:'Shape change'}).click()
+  await page.getByLabel('Motion').selectOption('sword')
+  await phase.fill('0.54')
+  const style='.roster { visibility:hidden }'
+  for(const gender of ['feminine','masculine']){
+    const source='changeling/'+gender
+    await profile.selectOption(source)
+    const facing=gender==='feminine'?'West':'East'
+    const original=await stage.screenshot({style,path:info.outputPath(source.replace('/','-')+'.png')})
+    for(const target of ['standard','harpy/feminine','centaur/masculine','water']){
+      await alternate.selectOption(target)
+      await swap.click()
+      await expect(profile).toHaveValue(target)
+      await expect(alternate).toHaveValue(source)
+      await expect(phase).toHaveValue('0.54')
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      const changed=await stage.screenshot({style,path:info.outputPath(source.replace('/','-')+'-as-'+target.replace('/','-')+'.png')})
+      expect(changed.equals(original)).toBe(false)
+      await swap.click()
+      await expect(profile).toHaveValue(source)
+      expect((await stage.screenshot({style})).equals(original)).toBe(true)
+      await profile.selectOption(target)
+      expect((await stage.screenshot({style})).equals(changed)).toBe(true)
+      await profile.selectOption(source)
+    }
+    await press(facing)
+  }
+})
+
 test('posing room loads every archived reference at native dimensions in both facings',async ({page},info)=>{
   test.setTimeout(120000)
   await page.setViewportSize({width:1420,height:940})

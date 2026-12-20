@@ -117,6 +117,12 @@ try {
       // Measure from the solved skull in native source coordinates. Keep
       // the roots separate from the skull diameter and costume envelope.
       const attachments={}
+      if(entry.shieldDrop)attachments.shieldDrop=entry.shieldDrop
+      if(entry.hairEdge){
+        const {estimated}=measurements.measurements
+        const right=measurements.cleanCuts[measurements.cleanest.hair].headBounds[2]
+        attachments.hairEdge=(right+1-estimated.skullX)/definition.head[0]
+      }
       let hornOptions
       if(entry.horns){
         const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})

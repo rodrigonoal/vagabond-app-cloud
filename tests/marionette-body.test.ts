@@ -482,6 +482,8 @@ const registeredBipeds=[
   ['kobold','masculine','short-standard',29,72,13],
   ['fiend','feminine','slender',26,75,13],
   ['fiend','masculine','standard',28,73,13],
+  ['changeling','feminine','slender',28,80,13],
+  ['changeling','masculine','standard',31,81,14],
   ['draken','feminine','standard',27,77,14],
   ['draken','masculine','standard',29,76,14],
   ['ratman','feminine','short-slender',16,69,12],
@@ -613,6 +615,48 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(draw).toBeCloseTo(8.85,6)
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
+  })
+  if(family==='changeling')it('retains the changeling '+gender+' attachment names across shape endpoints',()=>{
+    const initial=sampleBody(rig,{...study,action:'rest',phase:0})
+    const at=(id:string)=>[48+initial.points[id].x,92-initial.points[id].y].map(n=>+n.toFixed(5))
+    expect(sides.map(side=>at(side+'Shoulder'))).toEqual(source.measurements.estimated.shoulders)
+    expect(at('neck')[0]).toBe(source.measurements.estimated.neck[0])
+    expect(at('chin')[0]).toBe(source.measurements.estimated.chinX)
+    const shield=source.gear.court.estimates.find((e:{loadout:{left?:string}})=>e.loadout.left==='shield')
+    expect(readMounts(study).shieldDrop).toBe(23)
+    if(gender==='masculine'){
+      expect(shield.full.bbox[3]+1-shield.grips[0][1]).toBe(study.shieldDrop)
+      expect(shield.belowGround.n).toBe(4)
+    }
+    const outer=source.cleanCuts[source.cleanest.hair].headBounds[2]+1
+    expect(readMounts(study).hairEdge).toBeCloseTo((outer-at('skull')[0])/rig.head[0])
+    expect(()=>readMounts({hairEdge:-1})).toThrow()
+    let margin=Infinity
+    for(let i=0;i<=200;i++){
+      const {points:p}=sampleBody(rig,{...study,action:'staff',phase:i/200})
+      const edge=p.skull.x-initial.points.skull.x+outer-48
+      margin=Math.min(margin,p.leftTip.x-edge-5)
+    }
+    expect(margin).toBeGreaterThan(1.5)
+    const sourceModel=new Puppet(rig)
+    const sockets=['ground','pelvis','sternum','neck','skull','rightGrip','leftGrip','rightPalm','leftPalm']
+    const frame=sampleBody(rig,{...study,action:'sword',phase:.54})
+    for(const east of [false,true]){
+      sourceModel.update(frame.points,east)
+      const original=sockets.map(key=>sourceModel.socket(key))
+      for(const id of guideIds){
+        const {rig:other,study:calibration}=JSON.parse(readFileSync(guideDir+id+'.json','utf8'))
+        const alternate=new Puppet(other)
+        const pose=sampleBody(other,{...calibration,action:'sword',phase:.54})
+        alternate.update(pose.points,east)
+        for(const [index,key] of sockets.entries()){
+          const joint=pose.points[key].clone()
+          if(east)joint.x*=-1
+          expect(alternate.socket(key).distanceTo(joint)).toBeLessThan(1e-8)
+          expect(sourceModel.socket(key).distanceTo(original[index])).toBeLessThan(1e-8)
+        }
+      }
+    }
   })
   if(family==='fiend')it('keeps the fiend '+gender+' arrowhead rigid through the step and strike',()=>{
     const mounts=readMounts(study)
@@ -874,7 +918,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(rig.height).toBe(height)
     const at=(id:string)=>[48+pose.points[id].x,92-pose.points[id].y].map(value=>+value.toFixed(2))
     expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
-    const vest=source.results[family==='ratman'?'scarf':'vest']
+    const vest=source.results[family==='ratman'?'scarf':family==='changeling'?'court':'vest']
     expect(vest.archiveMismatch).toBe(0)
     expect(at('rightPalm')).toEqual(vest.near.center)
     expect(at('leftPalm')).toEqual(vest.far.center)
@@ -884,7 +928,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken' || family==='fiend'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='draken' || family==='fiend' || family==='changeling'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]
@@ -903,7 +947,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     for(let i=0;i<=200;i++){
       const frame=sampleBody(rig,{...study,action:'shield',phase:i/200})
       expect(frame.failures).toEqual([])
-      bottom=Math.min(bottom,frame.points.leftGrip.y-15)
+      bottom=Math.min(bottom,frame.points.leftGrip.y-(study.shieldDrop??15))
     }
     expect(bottom).toBeGreaterThan(2)
     expect(shieldBossHeight(rig)).toBeLessThanOrEqual(rig.palm)

@@ -533,6 +533,109 @@
         ]
       }
     },
+    "changeling/masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.75,
+          "eyeShift": 5.875,
+          "skullHeight": 0.7551020408163265,
+          "eyeLine": 0.9945945945945946,
+          "neckLength": 1.4381141345427062,
+          "height": 0.9310344827586207,
+          "span": 1,
+          "leg": 1,
+          "hip": 1,
+          "arm": 1.08,
+          "hand": 1,
+          "foot": 1,
+          "head": 1,
+          "depth": 1,
+          "wristLift": 1.8,
+          "chestShift": 0,
+          "neckShift": 1,
+          "skullShift": 0,
+          "chinShift": 4.5
+        },
+        "targets": {
+          "rightWrist": [
+            -20.63,
+            21.980000000000004,
+            0.9028043508086787
+          ],
+          "leftWrist": [
+            21.119999999999997,
+            23.939999999999994,
+            -1.1577926032954693
+          ],
+          "rightSole": [
+            -16.5,
+            0,
+            1.3827319920455858
+          ],
+          "leftSole": [
+            16,
+            0,
+            -4.617268007954414
+          ]
+        },
+        "armAction": "rest",
+        "shieldDrop": 23,
+        "hairEdge": 0.9444444444444444
+      }
+    },
+    "changeling/feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.7227891156462585,
+          "eyeShift": 4.247500000000002,
+          "skullHeight": 0.728862973760933,
+          "eyeLine": 0.9897142857142857,
+          "neckLength": 1.2678571428571423,
+          "height": 0.9195402298850575,
+          "span": 0.9032258064516129,
+          "leg": 1.02,
+          "hip": 0.96,
+          "arm": 1,
+          "hand": 0.92,
+          "foot": 0.75,
+          "head": 0.98,
+          "depth": 0.87,
+          "chestShift": 0.5,
+          "neckShift": 0.5,
+          "skullShift": 0,
+          "chinShift": 2.8599999999999994
+        },
+        "targets": {
+          "rightWrist": [
+            -20.0412,
+            32.4064,
+            2.165902791342205
+          ],
+          "leftWrist": [
+            19.5444,
+            32.304,
+            -2.486894374382339
+          ],
+          "rightSole": [
+            -15.5,
+            0,
+            1.3503866318864945
+          ],
+          "leftSole": [
+            13,
+            0,
+            -4.6496133681135055
+          ]
+        },
+        "armAction": "rest",
+        "shieldDrop": 23,
+        "hairEdge": 1
+      }
+    },
     "elf/masculine": {
       "profile": "slender",
       "graph": "biped",

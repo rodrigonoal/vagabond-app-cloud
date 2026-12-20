@@ -120,6 +120,7 @@ export function PosingRoom() {
   const [focus,select] = useState('standard')
   const [layout,setLayout] = useState<'lineup'|'cast'|'pair'|'solo'>('lineup')
   const [against,compare] = useState('short-standard')
+  const [alternate,setAlternate] = useState('standard')
   const [playing,play] = useState(false)
   const [phase,seek] = useState(.28)
   const [motion,choose] = useState<Action|'sequence'>('sword')
@@ -213,7 +214,7 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction,heavy} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,study)
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
       if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
@@ -372,7 +373,7 @@ export function PosingRoom() {
       </select>}
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],shieldDrop:undefined,hairEdge:undefined,horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>
@@ -387,6 +388,18 @@ export function PosingRoom() {
           }}/>{pretty(id)}</label>
       })}</nav>
     </details>
+    {layout==='solo' && <details>
+      <summary>Shape change</summary>
+      <nav>
+        <select aria-label="Alternate shape" value={alternate} onChange={event=>setAlternate(event.target.value)}>{menu}</select>
+        <button disabled={focus===alternate} onClick={()=>{
+          // Swap the whole posed model at the same clock phase. A wing,
+          // hoof or fluid outline must never be copied into another rig.
+          setAlternate(focus)
+          select(alternate)
+        }}>Swap shape</button>
+      </nav>
+    </details>}
     <fieldset><legend>Rest anatomy · {pretty(focus)}</legend>
       <div className="sliders">{Object.entries(edit.proportions).map(([id,value])=>
         <label key={id}>{id} <strong>{value.toFixed(2)}</strong>
