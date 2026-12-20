@@ -16,6 +16,19 @@ The new controls separate skull width and height, iris height, horizontal iris s
 
 Load either [elf study](comparisons/elf/README.md) to compare the fitted pose. **walk + sword** plays a 7.5 second sequence once. Use individual motions to edit pose targets, then replay the sequence. It uses alternating steps in and out of the walk, with the blade waiting on a fixed stand through pickup and return. The studio camera follows the mannequin. The world camera stays fixed and the mannequin moves by two full steps and half a step during braking. Switching clips manually is still a direct cut.
 
+## Moving a project between checkouts
+
+Start the usual local server in the source checkout. In a separate checkout of the same revision run `npm ci` on Node 24. Install the Playwright Chromium browser if the machine does not yet have it. Run the following in the source checkout, substituting the directory of the second checkout.
+
+```powershell
+$env:MARIONETTE_CLEAN_ROOT = 'C:\path\to\second-checkout'
+node scripts/marionette/transfer.mjs
+```
+
+The script serves the second copy on loopback port 4227. It opens two isolated Chromium contexts and verifies that both start with empty storage. It imports the dwarf study and sleeve, glove and weapon polygons, changes the horizontal iris offset to 3.6 px, enables the beard and exports the study. A second export from the receiving checkout must preserve the project. The tool compares the two rendered stages at phase 0.52 of the axe swing in each facing. It checks equality between the two live captures on that machine. Font and GPU differences can change the hashes on a different machine.
+
+At 023365e4 both runs produced SHA-256 `7983e54cc689012bf90f0bba4edcc1e1f840ddbba9690c834f39e4d557eec23a` for west and `e1d043254c21f127895afaa1af848718d56a28f9ee5bc56aa00979514fcbe7ea` for east.
+
 ## From rig to editable guide
 
 The [index](guides/index.json) lists 17 guides with 123 poses. Thirteen shared combinations cover seven biped profiles, two upper body variants each for wings and centaurs, and two fluid controls. Four fitted guides preserve the [elf](comparisons/elf/README.md) and [dwarf](comparisons/dwarf/README.md) study dimensions and stances separately. Their parts carry a source axis for each polygon so a profile edit keeps the authored registration. Add a body by selecting an existing graph and defining independent ratios in body.ts. Declare the new origin in proportions.ts. Regenerate the catalog after reviewing the diff. Avoid using an implicit fallback for a new ID.
