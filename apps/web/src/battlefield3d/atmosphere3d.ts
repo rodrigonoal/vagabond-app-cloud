@@ -8,6 +8,12 @@ import type { FlameSource } from './lighting3d'
 
 const MAX_PARTICLES = 960
 
+// Keep particles anchored in world space while panning. Only recycle those
+// that leave the camera's padded field of view.
+function wrap(value: number, start: number, span: number) {
+  return value - Math.floor((value - start) / span) * span
+}
+
 const particleVertex = /* glsl */ `
   attribute float aSize;
   attribute vec3 aColor;
@@ -216,7 +222,10 @@ export class Atmosphere3D {
     return this.preview ?? scene.atmosphere
   }
 
-  update(scene: BattlefieldScene, dt: number, now: number, cellPx: number, flames: readonly FlameSource[], pieces: Plates): boolean {
+  update(
+    scene: BattlefieldScene, dt: number, now: number, cellPx: number,
+    flames: readonly FlameSource[], pieces: Plates, camera: THREE.OrthographicCamera,
+  ): boolean {
     this.wetness = 0
     for (const patch of this.snowCaps) patch.visible = false
     if (scene.hex || options.quality === 'off') {
@@ -279,7 +288,12 @@ export class Atmosphere3D {
       ? flames.reduce((sum, f) => sum + (f.kind === 'hearth' ? (low ? 4 : 14) : f.kind === 'torch' ? (low ? 2 : 7) : f.kind === 'magic' ? (low ? 1 : 4) : low ? 1 : 3), 0)
       : 0
     const climateBudget = Math.max(0, Math.min(qualityCap - sparkCount - burstSlots - cueSlots, MAX_PARTICLES - sparkCount - burstSlots - cueSlots))
-    const baseCount = climate === 'none' ? 0 : Math.min(climateBudget, Math.ceil(columns * rows * 1.6 * density * (climate === 'quiet' ? 0.35 : 1)))
+    const padding = climate === 'mist' || climate === 'clouds' ? 2 : 0.6
+    const left = camera.left - padding
+    const top = -camera.top / scene.pitch - padding
+    const width = camera.right - camera.left + 2 * padding
+    const depth = (camera.top - camera.bottom) / scene.pitch + 2 * padding
+    const baseCount = climate === 'none' ? 0 : Math.min(climateBudget, Math.ceil(width * depth * 1.6 * density * (climate === 'quiet' ? 0.35 : 1)))
 
     let cueActive = false
     let cuePhase = 0
@@ -331,52 +345,53 @@ export class Atmosphere3D {
     for (let i = 0; i < baseCount; i++) {
       const p = this.particles[i]
 
-      let wx: number
+      let wx = p.x * width
+      let wz = p.z * depth
       let wy: number
-      let wz: number
       if (isRain) {
-        const speed = 6.8 * p.vy
-        wx = (((p.x * columns + t * windX * 1.4) % columns) + columns) % columns
-        wy = (((p.y * maxH - t * speed) % maxH) + maxH) % maxH
-        wz = (((p.z * rows + t * 0.4) % rows) + rows) % rows
+        wx += t * windX * 1.4
+        wy = wrap(p.y * maxH - t * 6.8 * p.vy, 0, maxH)
+        wz += t * 0.4
       } else if (isRising) {
         const speed = (climate === 'fireflies' ? 0.35 : 0.75) * p.vy
-        wx = (((p.x * columns + Math.sin(t * 1.1 + p.phase) * 0.55 + t * windX * 0.25) % columns) + columns) % columns
-        wy = (((p.y * 4.5 + t * speed) % 4.5) + 4.5) % 4.5 + 0.15
-        wz = (((p.z * rows + Math.cos(t * 0.9 + p.phase) * 0.45) % rows) + rows) % rows
+        wx += Math.sin(t * 1.1 + p.phase) * 0.55 + t * windX * 0.25
+        wy = wrap(p.y * 4.5 + t * speed, 0, 4.5) + 0.15
+        wz += Math.cos(t * 0.9 + p.phase) * 0.45
       } else if (isMist) {
-        wx = (((p.x * columns + t * (0.28 + windX * 0.2)) % columns) + columns) % columns
+        wx += t * (0.28 + windX * 0.2)
         wy = 0.35 + p.y * 1.1
-        wz = (((p.z * rows + Math.sin(t * 0.3 + p.phase) * 0.2) % rows) + rows) % rows
+        wz += Math.sin(t * 0.3 + p.phase) * 0.2
       } else {
-        // Snow / sugarfall / leaves / petals / forest
-        const speed = 1.25 * p.vy
-        wx = (((p.x * columns + Math.sin(t * 1.3 + p.phase) * 0.65 + t * windX * 0.8) % columns) + columns) % columns
-        wy = (((p.y * maxH - t * speed) % maxH) + maxH) % maxH
-        wz = (((p.z * rows + Math.cos(t * 1.1 + p.phase) * 0.45) % rows) + rows) % rows
-      }
-
-      if (checkShelter && this.covered.has(Math.floor(wz) * 65536 + Math.floor(wx))) {
-        continue
+        wx += Math.sin(t * 1.3 + p.phase) * 0.65 + t * windX * 0.8
+        wy = wrap(p.y * maxH - t * 1.25 * p.vy, 0, maxH)
+        wz += Math.cos(t * 1.1 + p.phase) * 0.45
       }
 
       const splash = isRain && wy < 0.7
       const settled = canSettle && i % 4 === 0
       if (settled) {
-        wx = p.x * columns
-        wz = p.z * rows
-        if (checkShelter && this.covered.has(Math.floor(wz) * 65536 + Math.floor(wx))) continue
+        wx = p.x * width
+        wz = p.z * depth
       }
+      const altitude = splash || settled ? 0.05 : wy
+      wx = wrap(wx, left, width)
+      // In diorama view elevation projects toward the top of the screen.
+      // In tactical view simulate that movement directly along the map.
+      if (scene.pitch === 1 && !settled && !splash) wz -= wy
+      wz = wrap(wz, top + altitude * slope / scene.pitch, depth)
+
+      const onBoard = wx >= 0 && wx < columns && wz >= 0 && wz < rows
+      if (onBoard && checkShelter && this.covered.has(Math.floor(wz) * 65536 + Math.floor(wx))) continue
       let height = 0
-      if (hasRelief) {
+      if (onBoard && hasRelief) {
         this.cellScratch.x = Math.floor(wx)
         this.cellScratch.y = Math.floor(wz)
         height = scene.light.ground.shift(this.cellScratch) * pitchFactor
       }
       const o3 = used * 3
       this.positions[o3] = wx
-      this.positions[o3 + 1] = height + (splash || settled ? 0.05 : wy)
-      this.positions[o3 + 2] = scene.pitch === 1 && !settled && !splash ? (wz + rows - wy % rows) % rows : wz
+      this.positions[o3 + 1] = height + altitude
+      this.positions[o3 + 2] = wz
 
       const mixWarm = isTavern && i % 3 === 0 ? 0.8 : 0
       this.colors[o3] = baseColor.r * (1 - mixWarm) + warmColor.r * mixWarm

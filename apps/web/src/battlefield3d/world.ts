@@ -2,7 +2,7 @@ import { trace } from '../battlefield/trace'
 import * as THREE from 'three'
 import { gmCellCenter, gmGridSize } from '@vagabond/domain/gm-grid'
 import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
-import { terrainLayers } from '../battlefield/landscape'
+import { landscapeEdge, terrainLayers } from '../battlefield/landscape'
 import { reliefPlates } from '../battlefield/terrain'
 import { lightPlates } from '../battlefield/lighting'
 import { structures, furnishings } from '../battlefield/scenery'
@@ -212,6 +212,8 @@ export class World3D {
     if (trace) trace.counts.builds++
     const revision = ++this.revision
     const plates: Plate[] = []
+    // Continue the perimeter gradient behind weather at very low zoom.
+    this.scene3d.background = scene.surroundings ? new THREE.Color('rgb(' + landscapeEdge + ')') : null
     const paintedFloor = !scene.hex && !scene.background && terrainLayers(scene, plates)
     const floorReady = this.terrain.sync(scene, paintedFloor)
     if (!scene.hex) {
@@ -335,7 +337,7 @@ export class World3D {
         offsets.set(id, { x: dx, y: dy, row: 0, lip: 0, depth: 0, direction: 0, progress: end ? 1 : 0 })
         if (end) this.dragOffset = undefined
       }
-      const atmosphere = this.atmosphere.update(scene, delta, now, cell, this.lighting.flames, this.composition.pieces)
+      const atmosphere = this.atmosphere.update(scene, delta, now, cell, this.lighting.flames, this.composition.pieces, this.camera)
       const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
       this.composition.updateFilm(scene, this.elapsed, this.atmosphere.wetness)
       const wind = ((this.atmosphere.style(scene)?.wind ?? 16) / 100) * 1.4
