@@ -1,6 +1,6 @@
 # Dados 3D na ficha de jogo
 
-Código em `578a8512`, na branch `feature/dados-3d`, a partir de `37976fcd`. A alteração não inclui a branch de correção da mesa. Nenhuma publicação ou migração de dados foi feita.
+Código em `578a8512` e `f588a0de`, na branch `feature/dados-3d`, a partir de `37976fcd`. A alteração não inclui a branch de correção da mesa. Nenhuma publicação ou migração de dados foi feita.
 
 ## Como experimentar
 
@@ -39,13 +39,13 @@ A comparação usou o mesmo lançamento com inclinações de câmera de aproxima
 | Pesado e mais elástico | 957 ms | 16,8 ms |
 | Rápido | 661 ms | 16,8 ms |
 
-O primeiro caso também incluiu a inspeção anterior de todos os sólidos no mesmo renderizador. O tempo intermediário preservou a leitura do movimento, com menos espera que o pesado. A medição fria até a bandeja estar pronta foi de 251 ms incluindo a espera do Playwright. Em 20, 40 e 60 reproduções havia 13 geometrias, 3 texturas, 3 programas e zero quadros pendentes ao final. O contador de ouvintes de perda de foco voltou ao valor inicial. Esses contadores não medem VRAM.
+O primeiro caso também incluiu a inspeção anterior de todos os sólidos no mesmo renderizador. O tempo intermediário preservou a leitura do movimento, com menos espera que o pesado. As duas medições frias até a bandeja estar pronta foram de 251 e 164 ms incluindo a espera do Playwright. Em 20, 40 e 60 reproduções havia 13 geometrias, 3 texturas, 3 programas e zero quadros pendentes ao final. O contador de ouvintes de perda de foco voltou ao valor inicial. Esses contadores não medem VRAM.
 
 ## Verificação
 
-No Windows 11 com Node 24, Chromium e perfil móvel emulado de 360 × 780, os oito testes do recurso passaram, incluindo 100 ativações autenticadas com 100 identidades e uma repetição de chave por perda de resposta. A verificação numérica inferiu a face superior ou a ponta do d4 sem consultar o valor solicitado para decidir qual face estava para cima. Todas as faces, 1.200 trajetórias com sementes e o conjunto máximo de 160 dados lógicos passaram sem divergência. Os testes cobrem teclado, redução de movimento, redimensionamento, fechamento, resposta demorada, retomada, recusa de WebGL e perda de contexto. O teste de rede usa substitutos HTTP. Não houve ensaio em telefone físico ou validação auditiva em alto-falantes externos.
+No Windows 11 com Node 24, Chromium e perfil móvel emulado de 360 × 780, os nove testes do recurso passaram, incluindo 100 ativações autenticadas com 100 identidades e uma repetição de chave por perda de resposta. A verificação numérica inferiu a face superior ou a ponta do d4 sem consultar o valor solicitado para decidir qual face estava para cima. Todas as faces, 1.200 trajetórias com sementes e o conjunto máximo de 160 dados lógicos passaram sem divergência. Os testes cobrem teclado, redução de movimento, redimensionamento, fechamento, resposta demorada, retomada, recusa de WebGL e perda de contexto. O teste de rede usa substitutos HTTP. Não houve ensaio em telefone físico ou validação auditiva em alto-falantes externos.
 
-Lint, verificação de tipos, build de produção e os 15 testes focados passaram. A suíte ampla teve 4.783 aprovações e 22 falhas em `tests/marionette.test.ts:63` sobre o pulso em poses de duas mãos. As mesmas 22 falharam na árvore sem a funcionalidade de dados. O teste e a arte ficaram intactos.
+Lint, verificação de tipos, build de produção e os 15 testes focados passaram. O teste de troca de ficha reproduziu uma perda do resultado ao voltar para Hazel depois de abrir Bran. O último resultado agora fica por herói em memória até a troca de conta ou recarga. Em produção, a resposta atrasada de Hazel (4) permaneceu separada da de Bran (2), com uma operação por herói. A demonstração de três lançamentos também passou novamente em produção. A suíte ampla anterior a esse ajuste teve 4.783 aprovações e 22 falhas em `tests/marionette.test.ts:63` sobre o pulso em poses de duas mãos. As mesmas 22 falharam na árvore sem a funcionalidade de dados. O teste e a arte ficaram intactos.
 
 ```powershell
 npm test -- --maxWorkers=1 tests/dice-geometry.test.ts tests/quick-roll.test.ts
