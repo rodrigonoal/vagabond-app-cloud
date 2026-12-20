@@ -103,13 +103,16 @@ for (const touch of [false,true]) test.describe(touch?'Touch':'Mouse',()=>{
     await amount.fill('5')
     await pause()
     if(!touch && !process.env.GM_RECORD){
-      await page.evaluate(()=>{
+      await page.evaluate(key=>{
         const write=Storage.prototype.setItem
-        Storage.prototype.setItem=function(){
-          Storage.prototype.setItem=write
+        let attempts=0
+        Storage.prototype.setItem=function(item,value){
+          if(item!==key) return write.call(this,item,value)
+          // Also fail localRecord's retry after it frees the previous backup.
+          if(++attempts===2) Storage.prototype.setItem=write
           throw new DOMException('Full','QuotaExceededError')
         }
-      })
+      },gmStorageKey)
       await tap(outcome('pass'))
       await expect(strip.getByRole('alert')).toBeVisible()
       await expect(amount).toHaveValue('5')
