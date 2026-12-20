@@ -1,0 +1,42 @@
+{
+  "id": "flame-kindled-feminine",
+  "frames": 201,
+  "pixels": 1285,
+  "headPixels": 2527,
+  "standardHead": {
+    "string": {
+      "minimum": -0.5978,
+      "peakCoverage": 10,
+      "phase": 0.36
+    },
+    "wood": {
+      "minimum": -1.2464,
+      "peakCoverage": 4,
+      "phase": 0.155
+    }
+  },
+  "fitted": {
+    "string": {
+      "minimum": 9.3964,
+      "peakCoverage": 0,
+      "phase": 0.675
+    },
+    "wood": {
+      "minimum": 8.5964,
+      "peakCoverage": 0,
+      "phase": 0.675
+    }
+  },
+  "head": {
+    "string": {
+      "minimum": 5.2917,
+      "peakCoverage": 0,
+      "phase": 0.675
+    },
+    "wood": {
+      "minimum": 4.4917,
+      "peakCoverage": 0,
+      "phase": 0.675
+    }
+  }
+}

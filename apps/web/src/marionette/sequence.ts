@@ -3,7 +3,7 @@ import { sides, type Points, type Skeleton } from './body'
 import { bowSockets, sampleBody, solveLimb, strideLength, type PoseRequest } from './solve'
 
 type Pose = ReturnType<typeof sampleBody>
-type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'horns'|'ears'|'earRadii'|'muzzle'>
+type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
 const ease = (t:number) => {
   const x = Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)
@@ -65,12 +65,24 @@ function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number, clearance=3):Pos
 
 export const sequenceSeconds=7.5
 export function sampleSequence(rig:Skeleton,phase:number,study:Calibration={}) {
+  if(!study.crest)return sequenceFrame(rig,phase,study)
+  // Look back across contact and action boundaries, including blends.
+  const base={...study,crest:undefined}
+  const frame=sequenceFrame(rig,phase,base)
+  const past=sequenceFrame(rig,phase-.075/sequenceSeconds,base)
+  frame.previousHead={skull:past.points.skull,yaw:past.yaw}
+  return frame
+}
+function sequenceFrame(rig:Skeleton,phase:number,study:Calibration) {
   const time=Math.max(0,Math.min(1,phase))*sequenceSeconds
   const pose=(action:PoseRequest['action'],phase=0)=>sampleBody(rig,{...study,action,phase})
   // Keep the sword on the same stand throughout, including approach and return.
   const pickup=pose('sword',.14)
   // A loaded stance slides the boot forward with a shallower lift.
-  const clearance=study.heavy?1.5:3
+  // A low resting grip can overhang the first foot to leave the floor.
+  const wrist=study.targets?.leftWrist
+  const room=wrist?3*(wrist[1]+rig.joints.leftGrip.local[1]-14.5):3
+  const clearance=study.heavy?1.5:Math.min(3,Math.max(.75,room))
   const sample=()=>{
     if(time<.3) return pose('rest')
     if(time<1.1) return bridge(rig,pose('rest'),pose('walk'),(time-.3)/.8,clearance)

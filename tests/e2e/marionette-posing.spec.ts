@@ -458,6 +458,43 @@ test('posing room imports '+family+' horns and retains the tail setting in both 
 })
 }
 
+test('posing room restores flame crests and reproduces either facing after scrubbing',async ({page},info)=>{
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const phase=page.getByLabel('Phase',{exact:true})
+  const crest=page.getByLabel('crest',{exact:true})
+  const stage=page.locator('.studio')
+  const style='.roster { visibility:hidden }'
+  await page.getByRole('button',{name:/^solo$/i}).click()
+  await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
+  for(const gender of ['feminine','masculine']){
+    await profile.selectOption('flame-kindled/'+gender)
+    await page.getByLabel('Motion').selectOption('staff')
+    await phase.fill('0.52')
+    await expect(crest).toBeChecked()
+    const fitted=await stage.screenshot({style})
+    await profile.selectOption(gender==='feminine'?'slender':'standard')
+    await page.locator('input[accept=".json"]').setInputFiles('docs/marionette/comparisons/flame-kindled/'+gender+'-study.json')
+    await expect(page.getByText('Restored',{exact:true})).toBeVisible()
+    expect((await stage.screenshot({style})).equals(fitted)).toBe(true)
+    await page.getByLabel('Motion').selectOption('turn')
+    for(const side of ['West','East']){
+      await page.getByRole('button',{name:side,exact:true}).click()
+      await phase.fill('0.24')
+      const target=await stage.screenshot({style,path:info.outputPath('flame-'+gender+'-'+side+'.png')})
+      await phase.fill('0.61')
+      expect((await stage.screenshot({style})).equals(target)).toBe(false)
+      await phase.fill('0.24')
+      expect((await stage.screenshot({style})).equals(target)).toBe(true)
+      await crest.click()
+      expect((await stage.screenshot({style})).equals(target)).toBe(false)
+      await crest.click()
+      await expect(page.getByRole('alert')).toHaveCount(0)
+    }
+  }
+})
+
 test('posing room swaps changeling endpoints across anatomies without retaining the other rig',async ({page},info)=>{
   test.setTimeout(90000)
   await page.setViewportSize({width:1420,height:940})

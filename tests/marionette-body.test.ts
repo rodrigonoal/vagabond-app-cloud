@@ -482,6 +482,8 @@ const registeredBipeds=[
   ['kobold','masculine','short-standard',29,72,13],
   ['fiend','feminine','slender',26,75,13],
   ['fiend','masculine','standard',28,73,13],
+  ['flame-kindled','feminine','slender',31,74,13],
+  ['flame-kindled','masculine','standard',34,71,13],
   ['changeling','feminine','slender',28,80,13],
   ['changeling','masculine','standard',31,81,14],
   ['draken','feminine','standard',27,77,14],
@@ -571,7 +573,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
     expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
   })
-  if(study.muzzle)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
+  if(study.muzzle || study.crest)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
     const mounts=readMounts(study)
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
     const parts=controls(rig,rest,study.extras,0,mounts)
@@ -616,6 +618,76 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
   })
+  if(family==='flame-kindled'){
+    it('keeps the flame-kindled '+gender+' knees above the ankles throughout low stances',()=>{
+      let gap=Infinity
+      for(const action of ['crouch','shield','sword','bow'] as const)for(let i=0;i<=200;i++){
+        const {points:p}=sampleBody(rig,{...study,action,phase:i/200})
+        for(const side of sides)gap=Math.min(gap,p[side+'Knee'].y-p[side+'Ankle'].y)
+      }
+      expect(gap).toBeGreaterThan(2)
+    })
+    it('matches '+gender+' crest contours at rest and locks them under restraint',()=>{
+      expect(()=>readMounts({crest:[[[0,0,1],[0,1,1]]]})).toThrow()
+      expect(()=>readMounts({crest:[[[0,0,1],[0,0,1],[0,1,2]]]})).toThrow()
+      const mounts=readMounts(study)
+      const rest=sampleBody(rig,{...study,action:'rest',phase:0})
+      const parts=controls(rig,rest,['crest'],0,mounts)
+      expect(parts).toHaveLength(4)
+      const native=(v:Vector3)=>[48+v.x,92-v.y].map(n=>+n.toFixed(3))
+      for(const i of [0,1]){
+        const original=source.measurements.estimated.crest[i]
+        const base=parts[2*i],tip=parts[2*i+1]
+        expect([native(base.a),native(base.b),native(tip.b)]).toEqual([original.estimatedBase,original.mid,original.tip])
+        expect([base.width,tip.end]).toEqual([original.radii[0],original.radii[2]])
+        expect(base.end).toBeLessThanOrEqual(original.radii[1])
+        expect(tip.a.distanceTo(tip.b)-base.end).toBeGreaterThanOrEqual(1.499)
+      }
+      for(const phase of [.05,.49,.93]){
+        const still=sampleBody(rig,{...study,action:'restrained',phase})
+        const frozen=controls(rig,still,['crest'],phase,mounts)
+        for(const [i,{a,b}] of frozen.entries()){
+          expect(b.clone().sub(a).distanceTo(parts[i].b.clone().sub(parts[i].a))).toBeLessThan(1e-8)
+        }
+      }
+    })
+    it('keeps '+gender+' crest ties on the skull through turns and delayed secondary motion',()=>{
+      const up=new Vector3(0,1,0)
+      let lag=0,drift=0,jump=0,clearance=Infinity
+      for(const action of ['turn','staff','sequence'] as const){
+        let last:Vector3[]=[]
+        for(let i=0;i<=600;i++){
+          const phase=i/600
+          const pose=action==='sequence'?sampleSequence(rig,phase,study):sampleBody(rig,{...study,action,phase})
+          const parts=controls(rig,pose,['crest'],phase,study)
+          const synchronous=controls(rig,{...pose,previousHead:undefined},['crest'],phase,study)
+          for(const [n,{a,b,width,end}] of parts.entries()){
+            const chain=study.crest[Math.floor(n/2)]
+            const [x,y]=chain[n%2], [u,v]=chain[n%2+1]
+            const anchor=n%2?parts[n-1].b:new Vector3(x*rig.head[0],y*rig.head[1],0)
+              .applyAxisAngle(up,pose.yaw).add(pose.points.skull)
+            drift=Math.max(drift,a.distanceTo(anchor),Math.abs(a.distanceTo(b)-Math.hypot((u-x)*rig.head[0],(v-y)*rig.head[1])))
+            if(last[n])jump=Math.max(jump,last[n].distanceTo(b))
+            if(n%2)lag=Math.max(lag,synchronous[n].b.distanceTo(b))
+            if(action==='staff'){
+              const gem=pose.points.leftTip
+              clearance=Math.min(clearance,gem.x-pose.points.skull.x-study.hairEdge*rig.head[0]-5)
+              for(let k=0;k<=20;k++){
+                const v=a.clone().lerp(b,k/20)
+                clearance=Math.min(clearance,Math.hypot(gem.x-v.x,gem.y-v.y)-width-(end-width)*k/20-5)
+              }
+            }
+          }
+          last=parts.map(part=>part.b)
+        }
+      }
+      expect(clearance).toBeGreaterThan(1.5)
+      expect(drift).toBeLessThan(1e-8)
+      expect(lag).toBeGreaterThan(2)
+      expect(lag).toBeLessThan(6)
+      expect(jump).toBeLessThan(1)
+    })
+  }
   if(family==='changeling')it('retains the changeling '+gender+' attachment names across shape endpoints',()=>{
     const initial=sampleBody(rig,{...study,action:'rest',phase:0})
     const at=(id:string)=>[48+initial.points[id].x,92-initial.points[id].y].map(n=>+n.toFixed(5))
@@ -928,7 +1000,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken' || family==='fiend' || family==='changeling'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]

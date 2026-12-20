@@ -19,7 +19,7 @@ export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.
 export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = Pick<Mounts,'shieldDrop'|'hairEdge'|'horns'|'ears'|'earRadii'|'muzzle'> & {
+export type PoseRequest = Pick<Mounts,'shieldDrop'|'hairEdge'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
@@ -176,7 +176,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const raiseGuard=sword ? (elevation+clearance)*smooth(.42,.64,t)*(1-smooth(.83,.93,t))-tuckGuard : 0
   // A low wrist can put the rim on the ground. Raise the guard for
   // compact grips while retaining the same full-size shield.
-  const shieldAngle=16+2*((request.shieldDrop??15)-15)+5*Math.min(1,Math.max(0,4-rig.palm))
+  const rim=request.shieldDrop??15
+  const lowGuard=request.shieldDrop?Math.max(0,rim+13-rest.leftShoulder.y):0
+  const shieldAngle=16+2*(rim-15)+2.5*lowGuard+5*Math.min(1,Math.max(0,4-rig.palm))
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -326,6 +328,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     return result.error
   }
   let staffAngle=90
+  // For a wide flame silhouette, take the staff lower down the shaft.
+  const longStaff=action==='staff' && !!request.crest && (request.hairEdge??0)>1
+  const staffReach=longStaff?46:38
   if (action === 'staff') {
     // Keep the shaft outside the boots and the four-pixel gem
     // and its clearance independent of the width of the shoulders.
@@ -360,9 +365,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         ? Math.max(.86*rig.head[0],...request.horns.flat().map(([u,,r])=>u*rig.head[0]+r))+7.5
         : -Infinity
       const outer=Math.max(edge,request.hairEdge?request.hairEdge*rig.head[0]+6.6:-Infinity)
-      hand.y=rest.leftShoulder.y-1
+      hand.y=rest.leftShoulder.y-(longStaff?6:1)
       hand.z=rest.leftShoulder.z
-      const slope=(rest.skull.x+outer-base)/(hand.y+37)
+      const slope=(rest.skull.x+outer-base)/(hand.y+staffReach-(longStaff?5:1))
       hand.x=base+slope*hand.y
       staffAngle=90-Math.atan(slope)/rad
     }else if(request.ears && request.earRadii && points.leftSole){
@@ -419,7 +424,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const length = rig.joints.rightElbow.length+rig.joints.rightWrist.length+rig.palm
     // An extended muzzle occupies the upper limb's release path. Choose
     // a 21 px string so the released lower limb also clears the toes.
-    const compact=!!request.muzzle
+    const compact=!!request.muzzle || !!request.crest
     const radius = compact ? 10.5 : Math.min(21,rest.leftShoulder.y-6.5)
     const brace = 9
     const plane = 3.5
@@ -549,7 +554,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const direction = action === 'dual' ? (side==='right' ? 144+50*wave : 36-50*wave)
       : action === 'staff' && side === 'left' ? staffAngle : action === 'bow' && side === 'right' ? 90 : side === 'right' || tool ? toolAngle : 180
     points[side+'Base'] = grip.clone().add(axis(direction,6))
-    points[side+'Tip'] = grip.clone().add(axis(direction,38))
+    points[side+'Tip'] = grip.clone().add(axis(direction,side==='left'?staffReach:38))
   }
   points.staffFoot = points.leftGrip.clone()
   if (action === 'staff') {
@@ -585,5 +590,14 @@ export function sampleBody(rig: Skeleton, request: PoseRequest) {
     }
   }
   const pose = sampleChains(rig,request,pickupAngle)
-  return { ...pose, stand:rest?.rightBase, waiting:pose.sword ? undefined : rest }
+  // Evaluate the earlier root from the same clock, including when
+  // seeking backwards. Keep the extra solve out of rigid profiles.
+  let previousHead:{skull:Vector3,yaw:number}|undefined
+  if(request.crest && pose.tailMotion){
+    const time=request.phase-.055
+    const phase=time<0 && repeats(request.action)?time+1:Math.max(0,time)
+    const previous=sampleChains(rig,{...request,phase},pickupAngle)
+    previousHead={skull:previous.points.skull,yaw:previous.yaw}
+  }
+  return { ...pose, previousHead, stand:rest?.rightBase, waiting:pose.sword ? undefined : rest }
 }

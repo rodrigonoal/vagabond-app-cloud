@@ -1,0 +1,42 @@
+{
+  "id": "flame-kindled-masculine",
+  "frames": 201,
+  "pixels": 919,
+  "headPixels": 2037,
+  "standardHead": {
+    "string": {
+      "minimum": 5.4535,
+      "peakCoverage": 0,
+      "phase": 0.59
+    },
+    "wood": {
+      "minimum": 7.8503,
+      "peakCoverage": 0,
+      "phase": 0
+    }
+  },
+  "fitted": {
+    "string": {
+      "minimum": 20.8219,
+      "peakCoverage": 0,
+      "phase": 0.675
+    },
+    "wood": {
+      "minimum": 20.0219,
+      "peakCoverage": 0,
+      "phase": 0.675
+    }
+  },
+  "head": {
+    "string": {
+      "minimum": 2.1883,
+      "peakCoverage": 0,
+      "phase": 0.14
+    },
+    "wood": {
+      "minimum": 1.3883,
+      "peakCoverage": 0,
+      "phase": 0.14
+    }
+  }
+}

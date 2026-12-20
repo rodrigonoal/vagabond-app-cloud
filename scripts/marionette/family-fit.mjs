@@ -123,6 +123,18 @@ try {
         const right=measurements.cleanCuts[measurements.cleanest.hair].headBounds[2]
         attachments.hairEdge=(right+1-estimated.skullX)/definition.head[0]
       }
+      if(entry.crest){
+        const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
+        const [w,h]=definition.head
+        // The broad hair band can contain the entire tip on a turn.
+        // Leave the last 1.5 pixels of each link outside its bend.
+        attachments.crest=measurements.measurements.estimated.crest.map(({estimatedBase,mid,tip,radii})=>{
+          const bend=Math.min(radii[1],Math.hypot(tip[0]-mid[0],tip[1]-mid[1])-1.5)
+          return [estimatedBase,mid,tip].map(([x,y],i)=>[(x-48-skull.x)/w,(92-y-skull.y)/h,i===1?bend:radii[i]])
+        })
+        attachments.extras=['crest']
+        record('crest')
+      }
       let hornOptions
       if(entry.horns){
         const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})

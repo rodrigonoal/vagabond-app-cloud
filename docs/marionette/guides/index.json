@@ -600,6 +600,44 @@
       "heightRatio": 0.75862,
       "widthRatio": 0.87097
     },
+    "flame-kindled-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "cast"
+      ],
+      "height": 71,
+      "shoulders": 34,
+      "heightRatio": 0.81609,
+      "widthRatio": 1.09677
+    },
+    "flame-kindled-feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "cast"
+      ],
+      "height": 74,
+      "shoulders": 31,
+      "heightRatio": 0.85057,
+      "widthRatio": 1
+    },
     "fiend-masculine": {
       "profile": "standard",
       "graph": "biped",

@@ -26,6 +26,7 @@ export type EarMounts = [Segment,Segment]
 export type Mounts = {
   // Each branch carries skull-local points with a native radius.
   // Separate branches allow a fork or a curved horn without new bones.
+  crest?: [number,number,number][][]
   horns?: [number,number,number][][]
   ears?: EarMounts
   earRadii?: [number,number]
@@ -42,7 +43,7 @@ function validAxis(value:unknown):value is Segment {
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({shieldDrop,hairEdge,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
+export function readMounts({shieldDrop,hairEdge,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
   const mounts:Mounts={}
   if(shieldDrop!==undefined){
     if(!Number.isFinite(shieldDrop) || shieldDrop<15 || shieldDrop>25)throw Error('Invalid shield grip')
@@ -52,13 +53,14 @@ export function readMounts({shieldDrop,hairEdge,horns,ears,earRadii,muzzle,tail,
     if(!Number.isFinite(hairEdge) || hairEdge<=0 || hairEdge>2)throw Error('Invalid hair edge')
     mounts.hairEdge=hairEdge
   }
-  if(horns!==undefined){
-    if(!Array.isArray(horns) || !horns.length || horns.length>8 || horns.some(branch=>
-      !Array.isArray(branch) || branch.length<2 || branch.length>10 ||
+  for(const [name,chains] of [['horns',horns],['crest',crest]] as const){
+    if(chains===undefined)continue
+    if(!Array.isArray(chains) || !chains.length || chains.length>8 || chains.some(branch=>
+      !Array.isArray(branch) || (name==='crest' && branch.length!==3) || branch.length<2 || branch.length>10 ||
       branch.some((p,i)=>!Array.isArray(p) || p.length!==3 || !p.every(Number.isFinite) ||
         Math.abs(p[0])>2 || Math.abs(p[1])>2 || p[2]<=0 || p[2]>16 ||
-        (i>0 && Math.hypot(p[0]-branch[i-1][0],p[1]-branch[i-1][1])<1e-6))))throw Error('Invalid horn branches')
-    mounts.horns=horns
+        (i>0 && Math.hypot(p[0]-branch[i-1][0],p[1]-branch[i-1][1])<1e-6))))throw Error('Invalid '+name+' branches')
+    mounts[name]=chains
   }
   if(ears!==undefined){
     if (!Array.isArray(ears) || ears.length!==2 || !ears.every(validAxis))throw Error('Invalid ear mounts')
@@ -89,7 +91,7 @@ export function readMounts({shieldDrop,hairEdge,horns,ears,earRadii,muzzle,tail,
 
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts={}) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts={}) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -182,7 +184,32 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
           link('skull',a,offset(a,length*Math.sin(angle),length*Math.cos(angle)),5,module==='long-ears'?3:.3,'behind')
         }
         break
-      case 'crest': ray('crown',4*Math.sin(t-.7),14,7,.4,'behind'); break
+      case 'crest': {
+        if(!crest){
+          ray('crown',4*Math.sin(t-.7),14,7,.4,'behind')
+          break
+        }
+        // Keep the band on the skull. Bend each measured link towards
+        // the trailing root, with the tip flickering after the mid-point.
+        const [w,h]=rig.head
+        for(const [index,chain] of crest.entries()){
+          const [[x,y]]=chain
+          let a=offset(p.skull,x*w,y*h)
+          const past=pose.previousHead
+          const lag=past ? new Vector3(x*w,y*h,0).applyAxisAngle(up,past.yaw)
+            .add(past.skull).sub(a).applyAxisAngle(up,-pose.yaw).clampLength(0,6) : new Vector3()
+          for(let i=1;i<chain.length;i++){
+            const [u,v,r]=chain[i], [px,py,width]=chain[i-1]
+            const flicker=pose.tailMotion*(.065*Math.sin(3*t-.65*i+index*2)+.04*Math.sin(5*t-i+index))
+            const linkVector=new Vector3((u-px)*w,(v-py)*h,0)
+            const length=linkVector.length()
+            linkVector.applyAxisAngle(new Vector3(0,0,1),i*flicker)
+              .addScaledVector(lag,.29*i).setLength(length).applyAxisAngle(up,pose.yaw)
+            a=link('skull',a,linkVector.add(a),width,r,index===0?'head':'behind')
+          }
+        }
+        break
+      }
       case 'muzzle': {
         if(!muzzle)ray('iris',-27*head,-6,8,5,'head')
         else {

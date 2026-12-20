@@ -8,7 +8,7 @@ export function reelPasses(family) {
     for(const east of [false,true])for(const action of ['shield','staff'])passes.push([action,2.5,east,false])
   }
   if(family==='grimalkin')passes.push(['crouch',2,false,false],['turn',4,false,false],['crouch',2,true,false],['bow',3,false,false],['bow',3,true,false])
-  if(family==='draken' || family==='fiend'){
+  if(family==='flame-kindled' || family==='draken' || family==='fiend'){
     passes.push(['turn',4,false,false])
     for(const east of [false,true])for(const action of ['staff','bow'])passes.push([action,2.5,east,false])
   }

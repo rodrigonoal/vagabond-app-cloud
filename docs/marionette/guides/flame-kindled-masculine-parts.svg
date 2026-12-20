@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="186" height="106" data-guide="flame-kindled-masculine" data-profile="standard" data-version="1" data-pose="grip" data-ground="93,93">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="74.91014,64.07044,74.9219,73.68636" points="74.91014,64.07044 70.41014,64.07594 71.1219,73.69101 74.9219,73.68636 78.7219,73.68171 79.41014,64.06494" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="82.53096,72.8962,85.29002,76.09149" points="82.53096,72.8962 80.03325,75.05292 81.73267,79.16318 85.29002,76.09149 88.84737,73.0198 85.02867,70.73948" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="85.29002,76.09149,48.60751,66.17212" points="85.29002,76.09149 85.65547,74.74003 49.15569,64.14493 48.60751,66.17212 48.05933,68.19931 84.92457,77.44295" fill="#bf7526"/>
+</svg>
