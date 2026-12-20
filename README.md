@@ -12,3 +12,5 @@ Ficha digital, referência independente e Mesa do Mestre para **Vagabond**, de T
 - **Arquivos da ficha** reúne importação e exportação JSON, Markdown e PDF. O rascunho local funciona no navegador. A biblioteca autenticada salva fichas e campanhas separadamente e oferece recursos de compartilhamento conforme a autorização.
 
 [Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)
+
+[Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)
