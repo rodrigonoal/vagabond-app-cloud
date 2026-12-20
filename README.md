@@ -18,3 +18,5 @@ Ficha digital, referência independente e Mesa do Mestre para **Vagabond**, de T
 [Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)
 
 [Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)
+
+[Exemplo de ficha JSON](tests/fixtures/example-hazel.json) · [Licenças incluídas](apps/web/public/licenses/)
