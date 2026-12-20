@@ -1,3 +1,5 @@
+import { trace } from '../battlefield/trace'
+import { gesture } from './gm-drag-owner'
 import type { Appearance } from '../battlefield/scene'
 import { useBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
@@ -98,7 +100,7 @@ const archetypeNames = {
 const arrows: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
 type MarkerDraft = Omit<GmToken, 'id' | 'x' | 'y'>
 type Drag = { pointer: number; id: number; startX: number; startY: number; from: Square; tokens: GmToken[];
-  moved: boolean; lastCell?: Square; trace: Square[]; handle?: HTMLButtonElement }
+  moved: boolean; lastCell?: Square; trace: Square[]; handle: HTMLButtonElement; owner: ReturnType<typeof gesture>; released: boolean }
 type Square = { x: number; y: number }
 type MarkerPosition = Pick<GmToken, 'id' | 'x' | 'y'>
 type GroupSelection = { anchor: number; ids: number[] }
@@ -316,7 +318,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const activeStack = active ? encounter.tokens.filter((token) =>
     !protectedObject(token) && gmFootprintsOverlap(token, active, hex)) : []
   const selectedIds = new Set(active ? group?.anchor === active.id ? group.ids.filter((id) => markerById.has(id) && !protectedObject(markerById.get(id))) : [active.id] : [])
+  const native = useBattlefield()
   const previewById = useMemo(() => preview && new Map(preview.map((position) => [position.id, position])), [preview])
+  // Three already animates actors and carried lights with destination-relative offsets.
+  // Leave their authoritative anchors alone until the drop, including between cells.
+  const scenePreview = native && !hex && preview?.length === 1 && markerById.get(preview[0].id)?.kind !== 'object'
+    ? undefined : previewById
   const committedProfiles = useRef(new Map<number, string | undefined>())
   const mapProfiles = useMemo(() => {
     const previous = committedProfiles.current
@@ -345,8 +352,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [coverage,setCoverage]=useState(false)
   const lighting = useMemo(() => encounter.lighting ?? (diorama && !encounter.underlay ? defaultGmLighting(encounter.surface) : undefined),
     [encounter.lighting, diorama, encounter.underlay, encounter.surface])
-  const { actors, clearance, gutter, floor, prepare, contacts, panes, bodies, placement: layout } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,previewById,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
-  const light=useIllumination(encounter.columns,encounter.rows,visualTokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,previewById,east,mapProfiles,bodies)
+  const { actors, clearance, gutter, floor, prepare, contacts, panes, bodies, placement: layout } = useSceneArt(visualTokens,hex,diorama,encounter.underlay ? undefined : encounter.surface,scenePreview,mapProfiles,encounter.columns,ground,!!previewProjection && encounter.surface==='stone')
+  const light=useIllumination(encounter.columns,encounter.rows,visualTokens,ground,hex || encounter.underlay ? undefined : lighting,heroesById,scenePreview,east,mapProfiles,bodies)
   const piece = useMemo(() => prepare(light.emission, light.panels, active?.id), [prepare, light.emission, light.panels, active?.id])
   const captions = useMemo(() => {
     if (!actors.length) return
@@ -389,7 +396,6 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [encounter, heroes, mapProfiles, npcPortraits])
   const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(grid, attachments, encounter.tokens,
     id => tokenName(markerById.get(id)!))
-  const native = useBattlefield()
   const appearances = useMemo(() => {
     const map = new Map<number, Appearance>()
     if (!native) return map
@@ -530,6 +536,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     : [token]
   const [exception, setException] = useState<{board:GmEncounter; warning:string; landing?:boolean; apply:()=>void}>()
   const move = (tokens: GmToken[], from: Square, to: Square, via: readonly Square[] = [], dragged=false, approvedLanding=false):void => {
+    if (!dragged && !approvedLanding) trace?.start()
+    if (![from.x, from.y, to.x, to.y].every(Number.isFinite)) return
     setException(undefined)
     if (tokens.some(protectedObject)) return
     if (onTokenMove) {
@@ -602,7 +610,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       }
     }
     if(leaping)setJump(false)
+    trace?.stage('commit')
+    if (trace) trace.counts.commits++
     edit((current) => {
+      if (current.tokens !== encounter.tokens) return current
       let committed = current
       const updated = current.tokens.map((token) => {
         const point = next.get(token.id)
@@ -621,47 +632,91 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       'Difficult climb. The creature is Vulnerable while climbing. Vertical movement costs double.',
     ) : '')
   }
+  const dragPoint = (sample: {clientX:number; clientY:number}) => {
+    const bounds = grid.current?.getBoundingClientRect()
+    if (!bounds?.width || !bounds.height || !Number.isFinite(sample.clientX + sample.clientY)) return
+    const point = pointAt(sample)
+    return Number.isFinite(point.x + point.y) ? point : undefined
+  }
+  const beginDrag = (event: PointerEvent, token: GmToken, handle: HTMLButtonElement) => {
+    if (drag.current || pan.current || selectionBox.current) return
+    trace?.start(event.timeStamp)
+    const point = dragPoint(event)
+    if (!point) return
+    trace?.stage('picked')
+    const pointer = event.pointerId
+    const board = grid.current
+    const tokens = movingTokens(token)
+    const from = gmCellAt(point, hex)
+    const { clientX:startX, clientY:startY } = event
+    handle.setPointerCapture(pointer)
+    suppressClick.current = false
+    const current: Drag = {
+      pointer, id:token.id, handle, startX, startY, from, tokens, trace:[point], moved:false, released:false,
+      owner:gesture(pointer,handle,sample=>{
+        const target = dragPoint(sample)
+        if (!target) { current.owner.cancel(); return }
+        const cell = gmCellAt(target,hex)
+        trace?.preview(sample.timeStamp)
+        if (!hex && tokens.length === 1 && token.kind !== 'object') {
+          const dest = gmTranslatePoint(token,from,cell,false)
+          const fits = gmMarkerFits(encounter,{...token,...dest})
+          const dx = sample.clientX-startX
+          const dy = sample.clientY-startY
+          const offsetX = dx-(cell.x-from.x)*cellSize
+          const offsetY = dy-(cell.y-from.y-ground.base(dest,token)+ground.base(token,token))*cellSize*pitch
+          handle.style.translate = fits ? offsetX+'px '+offsetY+'px' : ''
+          if (native) board?.dispatchEvent(new CustomEvent('battlefield-drag',{
+            detail:{ id:token.id, x:fits?dx/cellSize:0, y:fits?dy/cellSize:0 },
+          }))
+        }
+        if (!gmHasDirection(current.lastCell ?? from,cell)) return
+        current.lastCell = cell
+        setPreview(gmTranslateMarkers(encounter,tokens,from,cell,hex))
+      },()=>{
+        drag.current = undefined
+        trace?.finish()
+        if (!current.released) trace?.stage('cancel')
+        suppressClick.current = current.moved || !current.released
+        groundPress.current = undefined
+        handle.style.removeProperty('translate')
+        setHoverMove(undefined)
+        setPreview(undefined)
+        if (native) board?.dispatchEvent(new CustomEvent('battlefield-drag',{
+          detail:{ id:token.id,x:0,y:0,end:true },
+        }))
+      }),
+    }
+    drag.current = current
+    trace?.stage('capture')
+  }
   const dragMove = (event: PointerEvent<HTMLButtonElement>) => {
     const current = drag.current
     if (!current || current.pointer !== event.pointerId) return
-    current.moved ||= Math.hypot(event.clientX - current.startX, event.clientY - current.startY) >= 5
+    current.moved ||= Math.hypot(event.clientX-current.startX,event.clientY-current.startY) >= 5
     if (!current.moved) return
-    const point = pointAt(event)
-    if (!hex) current.trace.push(point)
-    const cell = gmCellAt(point, hex)
-    // Keep the grabbed actor under the pointer between cell crossings.
-    // The preview and all rule calculations remain on the snapped grid.
-    if (!hex && current.tokens.length === 1 && current.tokens[0].kind !== 'object') {
-      const t=current.tokens[0]
-      const dest=gmTranslatePoint(t,current.from,cell,false)
-      const dx=event.clientX-current.startX-(cell.x-current.from.x)*cellSize
-      const dy=event.clientY-current.startY-(cell.y-current.from.y-ground.base(dest,t)+ground.base(t,t))*cellSize*pitch
-      current.handle=event.currentTarget
-      const fits=gmMarkerFits(encounter,{...t,...dest})
-      current.handle.style.translate=fits ? dx+'px '+dy+'px' : ''
-      if(native) grid.current?.dispatchEvent(new CustomEvent('battlefield-drag',{
-        detail:{id:t.id,x:fits?dx/cellSize:0,y:fits?dy/cellSize:0}
-      }))
+    if (!hex) {
+      // Preserve the actual order for waypoint tools, even within one frame.
+      const point = dragPoint(event)
+      if (!point) { current.owner.cancel(); return }
+      current.trace.push(point)
     }
-    if (!gmHasDirection(current.lastCell ?? current.from, cell)) return
-    current.lastCell = cell
-    setPreview(gmTranslateMarkers(encounter, current.tokens, current.from, cell, hex))
+    current.owner.sample({ clientX:event.clientX, clientY:event.clientY, timeStamp:event.timeStamp })
   }
   const endDrag = (event: PointerEvent<HTMLButtonElement>, cancelled = false) => {
-    setHoverMove(undefined)
     const current = drag.current
     if (!current || current.pointer !== event.pointerId) return
-    current.handle?.style.removeProperty('translate')
-    if(native && current.handle)grid.current?.dispatchEvent(new CustomEvent('battlefield-drag',{
-      detail:{id:current.id,x:0,y:0,end:true}
-    }))
-    drag.current = undefined
-    setPreview(undefined)
-    if (cancelled || !current.moved) return
-    suppressClick.current = true
+    if (cancelled) { current.owner.cancel(); return }
+    current.moved ||= Math.hypot(event.clientX-current.startX,event.clientY-current.startY) >= 5
+    current.released = true
+    if (!current.owner.finish(event.pointerId) || !current.moved) return
+    trace?.stage('release')
+    const point = dragPoint(event)
+    if (!point || current.tokens.some(token => markerById.get(token.id) !== token)) return
     if (!selectedIds.has(current.id)) choose(current.id)
-    const point = pointAt(event)
-    move(current.tokens, current.from, gmCellAt(point, hex), hex ? [] : gmDragWaypoints([...current.trace, point]),true)
+    const via = hex ? [] : gmDragWaypoints([...current.trace,point])
+    trace?.stage('waypoints')
+    move(current.tokens,current.from,gmCellAt(point,hex),via,true)
   }
   const markerEditorOpen = editor !== undefined
   const editedMarker = editor?.token
@@ -1163,6 +1218,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     return () => document.removeEventListener('keydown', escape, true)
   })
   const selectable = !previewOnly && !inspectMode && tool === 'move' && !placement && !moving && !measureDestination && !targeting
+  useLayoutEffect(() => () => { drag.current?.owner.cancel() },
+    [sceneId, encounter.id, encounter.tokens, encounter.relief, encounter.columns, encounter.rows, hex, pitch,
+      cellSize, selectable, sceneryLocked, markerEditorOpen, native])
   const anchoredTool = tool !== 'move' || placement || moving || measureDestination || onTokenMove && active
   const placementPreview = placement && placementFootprint && !hex ? gmFitFootprint(encounter, cursor, placementFootprint) : undefined
   const placingAt = placementPreview && gmCenterAnchor(cursor, placementPreview, encounter)
@@ -1206,7 +1264,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       if (exception) setException(undefined)
       else if (placement) cancelPlacement()
       else if (moving) setMovingArea(undefined)
-      else if (preview || marquee) { setHoverMove(undefined);drag.current?.handle?.style.removeProperty('translate'); drag.current = undefined; selectionBox.current = undefined; setPreview(undefined); setMarquee(undefined) }
+      else if (marquee) { selectionBox.current = undefined; setMarquee(undefined) }
       else if (origin) clearOverlay()
       else if (active) choose()
       else if (expanded) setExpanded(false)
@@ -1378,12 +1436,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     placingAt, rectangle, populationStart, startPoint, completeArea, endPoint, areas, threatAreas, castingArea, layout.positioned,
     targetMarker, targetMarkers, selectedIds, rangeTargets, hex])
   const markerActionsRef = useRef({
-    pointAt, cellAt, movingTokens, dragMove, endDrag, inspectPoint, openMarkerMenu,
+    beginDrag, pointAt, cellAt, movingTokens, dragMove, endDrag, inspectPoint, openMarkerMenu,
     selectSquare, toggleMarker, choose, panByKey, move, revealOnMap, onSelect,
     linked, centerOf, protectedObject, tokenName, semanticLabel, isPublic,
   })
   markerActionsRef.current = {
-    pointAt, cellAt, movingTokens, dragMove, endDrag, inspectPoint, openMarkerMenu,
+    beginDrag, pointAt, cellAt, movingTokens, dragMove, endDrag, inspectPoint, openMarkerMenu,
     selectSquare, toggleMarker, choose, panByKey, move, revealOnMap, onSelect,
     linked, centerOf, protectedObject, tokenName, semanticLabel, isPublic,
   }
@@ -1482,11 +1540,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         const actions = markerActionsRef.current
         if (liveMap && (actions.protectedObject(token) || token.kind !== 'object')) return
         if (!selectable || !event.isPrimary || event.button !== 0 || event.shiftKey) return
-        suppressClick.current = false
-        event.currentTarget.setPointerCapture(event.pointerId)
-        const point = actions.pointAt(event)
-        drag.current = { pointer: event.pointerId, id: token.id, startX: event.clientX, startY: event.clientY,
-          from: gmCellAt(point, hex), tokens: actions.movingTokens(token), moved: false, trace: [point] }
+        actions.beginDrag(event, token, event.currentTarget)
       }} onPointerMove={(event) => markerActionsRef.current.dragMove(event)} onPointerUp={(event) => markerActionsRef.current.endDrag(event)} onPointerCancel={(event) => markerActionsRef.current.endDrag(event, true)}
       onLostPointerCapture={(event) => markerActionsRef.current.endDrag(event, true)}
       onContextMenu={(event) => {
@@ -1789,6 +1843,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           } else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectSquare(cursor) }
         }}
         onPointerDownCapture={event => {
+          if (!(event.target instanceof Node && event.currentTarget.contains(event.target)) || grid.current?.querySelector('[data-context=lost]')) return
           if (!liveMap || !(selectable || targeting) || !event.isPrimary || event.button !== 0) return
           groundPress.current = undefined
           suppressClick.current = false
@@ -1800,12 +1855,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           }
           event.stopPropagation()
           if (!selectable || event.shiftKey) return
-          hit.setPointerCapture(event.pointerId)
-          const point = pointAt(event)
-          drag.current = { pointer:event.pointerId, id:token.id, startX:event.clientX, startY:event.clientY,
-            from:gmCellAt(point, hex), tokens:movingTokens(token), moved:false, trace:[point] }
+          beginDrag(event, token, hit)
         }}
         onClickCapture={event => {
+          if (!(event.target instanceof Node && event.currentTarget.contains(event.target))) return
+          if (grid.current?.querySelector('[data-context=lost]')) { event.stopPropagation(); return }
           if (event.detail && (measureDestination || areaTool)) {
             event.stopPropagation()
             const point = cellAt(event)

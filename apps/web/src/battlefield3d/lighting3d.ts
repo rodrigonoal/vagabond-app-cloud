@@ -167,6 +167,9 @@ export class Lighting3D {
   sun = new THREE.DirectionalLight(0xfff3d6, 1.2)
   private glowTexture = makeGlowTexture()
   private pool: ActivePointLight[] = []
+  get shadowTargets() {
+    return Number(!!this.sun.shadow.map) + this.pool.filter(entry => entry.light.shadow.map).length
+  }
   private flashLight = new THREE.PointLight(0xffb454, 0, 10, 1.6)
   private flashFade = 0
   private activeCount = 0

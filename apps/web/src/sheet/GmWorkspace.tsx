@@ -11,11 +11,12 @@ import { bullyAction, changeGrapple, reconcileGrapples, wieldedBeing, type Grapp
 import { Toast } from './Toast'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { effectField, hazardField, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
+import { trace } from '../battlefield/trace'
 import { gestureCue } from './gm-gesture-cue'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
 import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, RotateCcw, RotateCw, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
@@ -100,6 +101,8 @@ type Action = { change: (table: GmTable) => GmTable; history?: Pick<GmHistoryEnt
 const hasInlineImages = (table: GmTable) => table.sessions.some(({ encounters }) => encounters.some(({ underlay, prepared }) =>
   underlay && !underlay.assetId || prepared?.underlay && !prepared.underlay.assetId))
 
+const recoveryKey = gmStorageKey + ':previous'
+
 function readTable(record: ReturnType<typeof localRecord>): State {
   try {
     const saved = record.read()
@@ -140,7 +143,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const [tableToolsOpen, setTableToolsOpen] = useState(false)
   const language = useLanguage()
   const [record] = useState(() => localRecord(gmStorageKey))
-  const writeGmTable = useCallback((value: GmTable) => record.write(gmStoredTable(value)), [record])
+
   const [state, dispatch] = useReducer(reducer, cloud, (connection) => connection
     ? { table: connection.draft?.table ?? connection.initialTable, history: [], future: [], preserveInvalid: false } : readTable(record))
   useEffect(() => {
@@ -195,6 +198,24 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   }, [])
   const sessionMenu = useRef<HTMLDetailsElement>(null)
   const { table, preserveInvalid } = state
+  const [recovery, setRecovery] = useState<GmTable>()
+  const writeGmTable = useCallback((value: GmTable) => {
+    const started = performance.now()
+    record.write(gmStoredTable(value), preserveInvalid ? undefined : recoveryKey)
+    if (trace) trace.counts.saves++
+    trace?.stage('local-ack', started)
+  }, [record, preserveInvalid])
+  useEffect(() => {
+    if (cloud || !preserveInvalid) return
+    let closed = false
+    try {
+      const raw = localStorage.getItem(recoveryKey)
+      if (raw) void readGmStoredTable(parseGmArchive(raw)).then(value => {
+        if (!closed) setRecovery(value)
+      }).catch(() => undefined)
+    } catch { /* blocked storage */ }
+    return () => { closed = true }
+  }, [cloud, preserveInvalid])
   const persistedTable = useRef<GmTable>(cloud?.initialTable)
   const [sync, setSync] = useState<'saved' | 'saving' | 'failed' | 'conflict' | 'quota' | 'maps-unavailable'>(cloud?.recovery ?? 'saved')
   const recoveringDraft = sync === 'conflict' || sync === 'maps-unavailable'
@@ -348,7 +369,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     return () => { active = false }
   }, [state.reading, writeGmTable])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (cloud || preserveInvalid || state.reading) return
     try {
       if (persistedTable.current !== table) {
@@ -362,7 +383,10 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     if (!cloud || table === persistedTable.current || sync !== 'saved') return
     const timer = window.setTimeout(() => {
       setSync('saving')
+      const attempt = trace?.stamp()
+      trace?.stage('cloud-start')
       void cloud.save(table).then(() => {
+        trace?.stage('cloud-ack', attempt?.began, attempt?.serial)
         if (!cloudMounted.current) return
         persistedTable.current = table
         if (latestTable.current === table) void cloud.clearCache().catch(() => undefined)
@@ -693,6 +717,15 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         </div></details>
       </div>
     </header>
+    {view === 'gm' && !cloud && preserveInvalid && recovery &&
+      <button type="button" className="gm-button" onClick={() => {
+        try {
+          writeGmTable(recovery)
+          persistedTable.current = recovery
+          dispatch({ import: recovery })
+          setRecovery(undefined)
+        } catch { setSaved(false) }
+      }}>Recuperar sessão</button>}
     {view === 'gm' && (!saved || preserveInvalid) && <Toast severity="error">{preserveInvalid
       ? t('O registro local é incompatível e foi preservado. Importe um backup para substituí-lo.', 'The incompatible local record was preserved. Import a backup to replace it.')
       : record.conflict

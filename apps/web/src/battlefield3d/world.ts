@@ -1,3 +1,4 @@
+import { trace } from '../battlefield/trace'
 import * as THREE from 'three'
 import { gmCellCenter, gmGridSize } from '@vagabond/domain/gm-grid'
 import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
@@ -48,20 +49,31 @@ export class World3D {
   private scenery: Plate[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
-  constructor(canvas: HTMLCanvasElement, failed: (error: unknown) => void) {
+  private low = false
+  private listening = false
+  private resumeTimer = 0
+  private continuous = false
+
+  constructor(canvas: HTMLCanvasElement, failed: (error: unknown) => void, low = false) {
+    this.low = low
     this.canvas = canvas
     this.failed = failed
     this.board = canvas.parentElement!
     this.viewport = canvas.closest<HTMLElement>('.gm-map-scroll,.gm-public-viewport')!
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    this.renderer.shadowMap.enabled = true
+    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !low, powerPreference: 'high-performance' })
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : 2))
+    this.renderer.shadowMap.enabled = !low
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.shadowMap.autoUpdate = false
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.08
     this.composition = new Composition3D(this.board, this.invalidate)
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
+    if (trace) {
+      trace.counts.contexts++
+      trace.counts.observers++
+      trace.stage('mount')
+    }
   }
 
   private measureView() {
@@ -100,6 +112,9 @@ export class World3D {
 
   async start() {
     await this.composition.start()
+    if (this.stopped) return
+    this.listening = true
+    if (trace) trace.counts.listeners += 12 // incl. the composition's flank listener
     const listener = { signal: this.events.signal }
     this.board.addEventListener('battlefield-aim', event => {
       this.aim = (event as CustomEvent<Aim | null>).detail ?? undefined
@@ -124,7 +139,10 @@ export class World3D {
       this.invalidate()
     }, listener)
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.composition.effects.cancel()
+      if (document.hidden) {
+        this.composition.effects.cancel()
+        this.stopFrame()
+      }
       this.cameraChanged()
     }, listener)
     this.reduced.addEventListener('change', () => {
@@ -136,9 +154,20 @@ export class World3D {
     this.canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault()
       this.lost = true
+      this.stopFrame()
+      this.board.dispatchEvent(new Event('battlefield-cancel'))
+      this.dragOffset = undefined
+      trace?.stage('lost')
+      this.canvas.dataset.context = 'lost'
+      this.resumeTimer = window.setTimeout(() => {
+        if (this.lost && !this.stopped) this.failed(new Error('WebGL restore timeout'))
+      }, 8000)
     }, listener)
     this.canvas.addEventListener('webglcontextrestored', () => {
+      window.clearTimeout(this.resumeTimer)
       this.lost = false
+      trace?.stage('restored')
+      delete this.canvas.dataset.context
       this.renderer.shadowMap.needsUpdate = true
       this.cameraChanged()
     }, listener)
@@ -178,6 +207,7 @@ export class World3D {
       return
     }
     this.lastView = undefined
+    if (trace) trace.counts.builds++
     const revision = ++this.revision
     const plates: Plate[] = []
     const paintedFloor = !scene.hex && !scene.background && terrainLayers(scene, plates)
@@ -244,12 +274,24 @@ export class World3D {
     this.invalidate()
   }
 
+  private stopFrame() {
+    this.continuous = false
+    if (!this.frame) return
+    cancelAnimationFrame(this.frame)
+    this.frame = 0
+    if (trace) trace.counts.scheduled--
+  }
+
   private invalidate = () => {
-    if (!this.frame && !this.stopped && !this.lost && !document.hidden) this.frame = requestAnimationFrame(this.draw)
+    if (!this.frame && !this.stopped && !this.lost && !document.hidden) {
+      this.frame = requestAnimationFrame(this.draw)
+      if (trace) trace.counts.scheduled++
+    }
   }
 
   private draw = () => {
     this.frame = 0
+    if (trace) trace.counts.scheduled--
     if (!this.scene || this.lost || this.stopped || this.canvas.dataset.battlefield !== 'ready') return
     try {
       const scene = this.scene
@@ -262,6 +304,8 @@ export class World3D {
       const { width, height, boardWidth, x, y } = view
       if (!width || !height || !boardWidth) return
       const cell = boardWidth / gmGridSize(scene.columns, scene.rows, scene.hex).width
+      const dpr = Math.min(devicePixelRatio, this.low ? 1 : 2)
+      if (this.renderer.getPixelRatio() !== dpr) this.renderer.setPixelRatio(dpr)
       const style = this.canvas.style
       if (style.width !== `${width}px` || style.height !== `${height}px`) this.renderer.setSize(width, height)
       const left = Math.min(0, -x) + 'px'
@@ -301,6 +345,11 @@ export class World3D {
         this.lighting.shadowsDirty = false
       }
       this.renderer.render(this.scene3d, this.camera)
+      trace?.frame(performance.now(), this.continuous, () => {
+        const { memory, programs, render } = this.renderer.info
+        return { ...memory, programs: programs?.length ?? 0, calls: render.calls, targets: this.lighting.shadowTargets,
+          uploads: this.composition.textures.uploads + this.terrain.textures.uploads }
+      })
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
         Reflect.set(this.canvas, 'battlefieldAim', this.aim)
         if (import.meta.env.DEV) {
@@ -316,16 +365,25 @@ export class World3D {
       if (this.movement.moving) this.canvas.dataset.moving = [...offsets.keys()].join(',')
       else if (this.canvas.dataset.moving) delete this.canvas.dataset.moving
       this.canvas.dataset.draws = String(++this.draws)
-      if (atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && this.terrain.hasWater)) this.invalidate()
+      this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && this.terrain.hasWater)
+      if (this.continuous) this.invalidate()
     } catch (error) {
       this.failed(error)
     }
   }
 
   destroy() {
+    if (this.stopped) return
     actorBounds.delete(this.board)
     this.stopped = true
-    cancelAnimationFrame(this.frame)
+    this.stopFrame()
+    window.clearTimeout(this.resumeTimer)
+    if (trace) {
+      trace.counts.contexts--
+      trace.counts.observers--
+      if (this.listening) trace.counts.listeners -= 12
+      trace.stage('unmount')
+    }
     this.events.abort()
     this.resize.disconnect()
     this.composition.destroy()
@@ -333,5 +391,6 @@ export class World3D {
     this.lighting.destroy()
     this.atmosphere.destroy()
     this.renderer.dispose()
+    if (!this.canvas.isConnected && !this.lost) this.renderer.forceContextLoss()
   }
 }
