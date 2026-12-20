@@ -1,11 +1,13 @@
+import { useDiceTray } from '../dice/useDiceTray'
+import { orderedDice, capacity } from '../dice/ordered'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useRef, useState } from 'react'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import { ArrowDown, ArrowUp, Dice5, Dices, Flame, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { quickDiceCountLimit, quickDiceFaces, rollQuickDice } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace, QuickDieConfig, QuickDiceResult } from '@vagabond/domain/quick-roll'
-import type { DiceRollReceipt, DiceRollRequest } from '@vagabond/contracts/dice'
-import { cloud } from '../cloud/api'
+import { diceRetentionMs, type DiceRollReceipt, type DiceRollRequest } from '@vagabond/contracts/dice'
+import { cloud, CloudError } from '../cloud/api'
 import { DiceResults } from './DiceResults'
 import { DieShape } from './DieShape'
 import { HelperText } from './HelperText'
@@ -24,7 +26,16 @@ export function openQuickDice(pool: readonly QuickDieConfig[], onRolled?: (resul
   window.setTimeout(() => window.dispatchEvent(new CustomEvent<Prefill>(prefillEvent, { detail: { pool, onRolled } })), 0)
 }
 
-export function QuickDiceRoller({ account, heroId, embedded }: {
+type Attempt = { key:string; data:DiceRollRequest; started:number; callback?:Prefill['onRolled'] }
+export type SheetRoll = {
+  result?: QuickDiceResult
+  pool?: QuickDieConfig[]
+  uncertain?: Attempt
+  flight?: Promise<void>
+}
+
+export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
+  sheetRoll?: SheetRoll
   account?: string; heroId?: string
   embedded?: { initialPool: readonly QuickDieConfig[]; onRollState: (rolling: boolean) => void }
 }) {
@@ -33,14 +44,30 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
   const launcher = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLElement>(undefined)
-  const pending = useRef(false)
+  const pending = useRef(!!sheetRoll?.flight)
   const afterRoll = useRef<(result: QuickDiceResult) => void>(undefined)
   const [open, setOpen] = useState(false)
-  const [selection, setSelection] = useState<QuickDieConfig[]>(() => [...embedded?.initialPool ?? []])
-  const [result, setResult] = useState<QuickDiceResult>()
-  const [rolling, setRolling] = useState(false)
+  const [selection, setSelection] = useState<QuickDieConfig[]>(() => [...embedded?.initialPool ?? sheetRoll?.pool ?? []])
+  const [result, setResult] = useState<QuickDiceResult | undefined>(sheetRoll?.result)
+  const [rolling, setRolling] = useState(!!sheetRoll?.flight)
+  const [uncertain,setUncertain]=useState(sheetRoll?.uncertain)
+  const [rejected,reject]=useState(false)
+  useEffect(()=>{
+    // Reattach to a request if this roller remounted before its response.
+    if(!sheetRoll?.flight) return
+    let detached=false
+    void sheetRoll.flight.then(()=>{
+      if(detached) return
+      pending.current=false
+      setRolling(false)
+      setResult(sheetRoll.result)
+      setUncertain(sheetRoll.uncertain)
+    })
+    return ()=>{detached=true}
+  },[sheetRoll])
   const [localFallback, setLocalFallback] = useState(false)
   const [editingRange, setEditingRange] = useState<number>()
+  const tray=useDiceTray(!!sheetRoll,open)
   const pool = selection
 
   useEffect(() => {
@@ -51,13 +78,15 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
   useEffect(() => {
     if (embedded) return
     const prefill = (event: Event) => {
-      if (pending.current) return
+      if (pending.current || sheetRoll?.uncertain) return
       const { pool, onRolled } = (event as CustomEvent<Prefill>).detail
       afterRoll.current = onRolled
       if (document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement
       setSelection([...pool])
       setEditingRange(undefined)
       setResult(undefined)
+      tray.clear()
+      if(sheetRoll) {sheetRoll.result=undefined;sheetRoll.pool=undefined}
       setLocalFallback(false)
       openFloatingUtility('dice')
       setOpen(true)
@@ -71,7 +100,7 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
       window.removeEventListener(prefillEvent, prefill)
       window.removeEventListener(floatingUtilityEvent, dismiss)
     }
-  }, [embedded])
+  }, [embedded,sheetRoll])
 
   const close = () => {
     setOpen(false)
@@ -88,44 +117,65 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
       ? previous.filter((entry) => entry.sides !== sides || entry.count === 0)
       : [...previous, { sides, count: 1 }].sort((a, b) => a.sides - b.sides))
   }
-  const rolled = (result: QuickDiceResult) => {
-    const callback = afterRoll.current
-    afterRoll.current = undefined
-    callback?.(result)
+  const roll = () => {
+    if (!pool.length || pending.current || uncertain) return
+    const attempt={key:account ? crypto.randomUUID() : '',data:{pool,heroId},started:Date.now(),callback:afterRoll.current}
+    afterRoll.current=undefined
+    if(sheetRoll) sheetRoll.pool=pool
+    send(attempt)
   }
-  const roll = async () => {
-    if (!pool.length || pending.current) return
+  function send(attempt:Attempt) {
+    if (pending.current) return
+    pending.current=true
     setLocalFallback(false)
+    reject(false)
     embedded?.onRollState(true)
-    if (!account) {
-      const result = rollQuickDice(pool)
+    tray.unlockSound()
+    const present=tray.forRequest()
+    const commit=(result:QuickDiceResult)=>{
+      if(sheetRoll) {
+        sheetRoll.result=result
+        sheetRoll.uncertain=undefined
+      }
+      setUncertain(undefined)
       setResult(result)
-      embedded?.onRollState(false)
-      rolled(result)
-      return
+      attempt.callback?.(result)
+      present(result)
     }
-    pending.current = true
-    setRolling(true)
-    let resolved: QuickDiceResult
-    try {
-      const { result } = await cloud<DiceRollReceipt>('/dice/roll', {
-        method: 'POST', account, key: crypto.randomUUID(), signal: AbortSignal.timeout(6000),
-        data: { pool, heroId } satisfies DiceRollRequest,
-      })
-      resolved = result
-    } catch {
-      resolved = rollQuickDice(pool)
-      setLocalFallback(true)
-    } finally {
-      pending.current = false
+    const finish=()=>{
+      pending.current=false
+      if(sheetRoll) sheetRoll.flight=undefined
       setRolling(false)
       embedded?.onRollState(false)
     }
-    setResult(resolved)
-    rolled(resolved)
+    if (!account) {
+      try { commit(rollQuickDice(attempt.data.pool)) } finally { finish() }
+      return
+    }
+    setRolling(true)
+    const flight=cloud<DiceRollReceipt>('/dice/roll', {
+      method:'POST', account, key:attempt.key, signal:AbortSignal.timeout(6000), data:attempt.data,
+    }).then(({result})=>commit(result), (error:unknown)=>{
+      // The GM and embedded utilities keep their existing local fallback.
+      if(!sheetRoll) {
+        setLocalFallback(true)
+        commit(rollQuickDice(attempt.data.pool))
+        return
+      }
+      if(error instanceof CloudError && [400,401,403,404,409,422].includes(error.status)) {
+        reject(true)
+        sheetRoll.uncertain=undefined
+        setUncertain(undefined)
+        return
+      }
+      // A lost response can follow a successful write. Reuse its exact key and pool.
+      sheetRoll.uncertain=attempt
+      setUncertain(attempt)
+    }).finally(finish)
+    if(sheetRoll) sheetRoll.flight=flight
   }
-  const rollButton = <button type="button" className="quick-dice-roll" disabled={!pool.length} aria-disabled={rolling || undefined} onClick={roll}>
-    <Dices size={18} aria-hidden="true" />{rolling ? t('Rolando…', 'Rolling…') : t('Rolar dados', 'Roll dice')}
+  const rollButton = <button type="button" className="quick-dice-roll" disabled={!pool.length || !!uncertain} aria-disabled={rolling || undefined} onKeyDown={event=>{if(event.repeat)event.preventDefault()}} onClick={roll}>
+    <Dices size={18} aria-hidden="true" />{rolling ? t('Rolando…', 'Rolling…') : tray.active ? t('Rolar','Roll') : t('Rolar dados', 'Roll dice')}
   </button>
   const d20Index = pool.findIndex(({ sides }) => sides === 20)
   const d20 = pool[d20Index]
@@ -135,7 +185,9 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
     {localFallback && <small className="quick-dice-local">{t('Rolagem local, sem registro na nuvem.', 'Local roll, not saved to the cloud.')}</small>}
   </div>
 
+  const ordered=tray.active && result ? orderedDice(result) : undefined
   const controls = <>
+        {tray.modes}
         <div className="quick-dice-options">
           <div className="quick-dice-faces" role="group" aria-label={t('Tipos de dado', 'Die types')}>
             {quickDiceFaces.map((sides) => <button key={sides} type="button" aria-pressed={pool.some((entry) => entry.sides === sides && entry.count > 0)}
@@ -201,8 +253,36 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
               </button>)}
             </div>}
           </div>}
-          {results}
+          {!tray.active && results}
         </div>
+        {tray.active && <div className="dice-display" data-numeric={!!ordered && ordered.dice.length>capacity}>
+        {tray.surface}
+        <div role="status" aria-atomic="true" className="dice-output">
+          {result && !tray.running && <>
+            <ol className="dice-order">
+            {ordered?.values.map(({label,value},index)=><li key={index}>{label} · <strong>{value}</strong></li>)}
+            </ol>
+            {result.groups.map(({damage},i)=>damage && <small key={i}>
+              {damage.fixed!==0 && t('Fixo ','Fixed ')}{damage.fixed!==0 && damage.fixed}
+              {damage.perDie!==0 && t(' Por dado ',' Per die ')}{damage.perDie!==0 && damage.perDie}
+              {!!damage.armorIgnored && t(' Ignora Armadura ',' Ignore Armor ')}{!!damage.armorIgnored && damage.armorIgnored}
+            </small>)}
+            {result.capped && <small>{t('Limite de explosões atingido.','Explosion limit reached.')}</small>}
+          </>}
+        </div>
+        </div>}
+        {rejected && <div role="alert" className="dice-failure">{t('A rolagem foi recusada. Verifique a conta.','Roll declined. Check your account.')}</div>}
+        {uncertain && <div className="dice-failure" role="alert">
+          {t('Rolagem sem confirmação. O resultado anterior foi mantido.','Roll unconfirmed. Previous result retained.')}
+          <button type="button" disabled={rolling} onClick={()=>{
+            if(Date.now()-uncertain.started<diceRetentionMs) send(uncertain)
+            else reject(true)
+          }}>{t('Conferir rolagem','Check roll')}</button>
+          <button type="button" disabled={rolling} onClick={()=>{
+            if(sheetRoll) sheetRoll.uncertain=undefined
+            setUncertain(undefined)
+          }}>{t('Descartar tentativa','Discard attempt')}</button>
+        </div>}
         <footer className="quick-dice-footer">
           {account ? <HelperText interactive={false} text={t(
             'Rolagens feitas com a conta conectada ficam disponíveis por 24 horas para consulta autorizada.',
@@ -233,7 +313,7 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
           else {
             returnFocus.current = undefined
             // A fresh roller starts with the d20 Check ready; an earlier roll or selection is kept as it was.
-            if (!result && !pool.length) setSelection(defaultSelection)
+            if (!pool.length) setSelection(defaultSelection)
             openFloatingUtility('dice')
             setOpen(true)
           }
@@ -244,8 +324,8 @@ export function QuickDiceRoller({ account, heroId, embedded }: {
         <header className="quick-dice-heading">
           <h2 id={`${id}-title`}><Dices size={20} aria-hidden="true" />{t('Rolar dados', 'Roll dice')}</h2>
           <button type="button" className="icon-action" aria-label={t('Limpar dados', 'Clear dice')} title={t('Limpar dados', 'Clear dice')}
-            disabled={!result && JSON.stringify(selection) === JSON.stringify(defaultSelection)}
-            onClick={() => { setSelection(defaultSelection); setResult(undefined); setLocalFallback(false); setEditingRange(undefined) }}>
+            disabled={rolling || !!uncertain || !result && JSON.stringify(selection) === JSON.stringify(defaultSelection)}
+            onClick={() => { tray.clear(); if(sheetRoll){sheetRoll.result=undefined;sheetRoll.pool=undefined} setSelection(defaultSelection); setResult(undefined); setLocalFallback(false); setEditingRange(undefined) }}>
             <RotateCcw size={17} aria-hidden="true" />
           </button>
           <button ref={closeButton} type="button" className="icon-action" aria-label={t('Fechar rolador', 'Close dice roller')} onClick={close}>

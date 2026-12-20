@@ -1,0 +1,152 @@
+.dice-mode {
+  display: flex;
+  background: var(--recess);
+  border-radius: 0.55rem;
+  margin: 0.4rem 0.75rem 0.1rem;
+  padding: 0.15rem;
+}
+.dice-mode button,
+.dice-failure button {
+  flex: 1;
+  padding: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  color: var(--ink);
+  background: transparent;
+  font: 600 0.92rem var(--sans);
+}
+.dice-mode .dice-audio {
+  flex: 0 0 2.45rem;
+  display: grid;
+  place-items: center;
+}
+.dice-mode [aria-pressed='true'],
+.dice-failure button {
+  border-color: var(--border);
+  background: var(--elevation);
+  box-shadow: 0 1px 3px #160e1b21;
+}
+.quick-dice-panel:has(.dice-felt, .dice-failure) {
+  max-block-size: calc(
+    100dvh - var(--quick-dice-button) - 2 * var(--quick-dice-edge) - 0.5rem - env(safe-area-inset-bottom)
+  );
+}
+.dice-felt {
+  flex: none;
+  position: relative;
+  margin: 0 0.75rem;
+  border-radius: 1rem;
+  height: clamp(6.6rem, 20dvh, 10.5rem);
+  overflow: hidden;
+  background: radial-gradient(ellipse at 42% 38%, #295d4b, #184536 64%, #10382c);
+  border: 5px solid #5b3828;
+  outline: 1px solid #af8252;
+  outline-offset: -3px;
+  box-shadow:
+    inset 0 3px 10px #081e18c9,
+    inset 0 0 0 1px #b58b51,
+    0 1px 3px #21171747;
+}
+.dice-felt::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed #e2c99a45;
+  pointer-events: none;
+  border-radius: 0.4rem;
+}
+.dice-felt canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dice-skip {
+  position: absolute;
+  bottom: 0.35rem;
+  right: 0.35rem;
+  background: #0b241fee;
+  color: #fff6e3;
+  border: 1px solid #e8cf955c;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  font: 600 0.9rem var(--sans);
+}
+.dice-order {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.85rem;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.dice-order li {
+  white-space: nowrap;
+}
+.dice-output {
+  margin: 0.25rem 0.75rem;
+  min-block-size: 2rem;
+  max-block-size: 5rem;
+  overflow: auto;
+  text-align: center;
+}
+.dice-failure {
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.dice-failure span {
+  width: 100%;
+}
+
+.dice-output small {
+  display: block;
+}
+@media (max-height: 34rem) {
+  .quick-dice-panel:has(.dice-felt, .dice-failure) {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .quick-dice-panel:has(.dice-felt, .dice-failure) .quick-dice-options {
+    min-height: 6rem;
+  }
+  .dice-felt {
+    height: 5.5rem;
+  }
+  .quick-dice-panel:has(.dice-felt, .dice-failure) .quick-dice-footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--elevation);
+  }
+}
+@media (pointer: coarse) {
+  .dice-mode button,
+  .dice-skip {
+    min-height: 44px;
+  }
+}
+
+.dice-display {
+  position: relative;
+  flex: none;
+}
+.dice-display[data-numeric='true'] .dice-felt + .dice-output {
+  position: absolute;
+  inset: 0.85rem 1rem;
+  margin: 0;
+  max-block-size: none;
+  color: #fff6e3;
+  display: grid;
+  align-items: safe center;
+  padding-inline: 0.35rem;
+  overscroll-behavior: contain;
+}
+.dice-output strong {
+  font-weight: 800;
+}
+.dice-order li {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
