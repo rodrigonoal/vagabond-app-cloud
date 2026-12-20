@@ -228,6 +228,25 @@ export const corrections =
     ' '
   )
 export const fit = {
+  // Longest visible side in map cells. Keep small animals legible beside a
+  // standing human while preserving their full square for targeting.
+  badger: [0.46],
+  bat: [0.37],
+  boar: [0.8],
+  cat: [0.36],
+  chicken: [0.34],
+  dog: [0.53],
+  'dog/1': [0.71],
+  'frog-toad': [0.24],
+  hawk: [0.46],
+  owl: [0.38],
+  rabbit: [0.3],
+  rat: [0.27],
+  'snake-cobra': [0.49],
+  'snake-pit-viper': [0.39],
+  wolf: [0.78],
+  'beetle-bombardier': [0.26],
+  'electric-eel': [0.69],
   giant: [0.985, 0, 0.005],
   harpy: [0.98],
   gremlin: [0.81],

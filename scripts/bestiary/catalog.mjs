@@ -57,8 +57,10 @@ export async function register() {
     .split(/\s+/)
   const manifest = [],
     index = {}
-  if (profiles.size !== sources.size || profiles.size !== figures.size) throw Error('Update source inventory')
-  for (const [id, p] of profiles) {
+  // The winter adventure has its own plates and titio-fit.json.
+  const bestiary = [...profiles].filter(([, profile]) => profile.source !== 'titio')
+  if (bestiary.length !== sources.size || bestiary.length !== figures.size) throw Error('Update source inventory')
+  for (const [id, p] of bestiary) {
     const batch = batchOf(p),
       original = sources.get(id),
       plate = plates.get(id),
@@ -105,8 +107,9 @@ export async function register() {
     }
     index[id] = registration
     for (const [i, variant] of variants.entries()) {
-      variant.fit = variant.size === size ? registration : { ...registration, scale: 0.95, y: 0 }
-      index[id + '/' + (i + 1)] = variant.fit
+      const key = id + '/' + (i + 1)
+      variant.fit = variant.size === size ? registration : { ...registration, scale: fit[key]?.[0] ?? 0.95, y: 0 }
+      index[key] = variant.fit
     }
     manifest.push({
       id,

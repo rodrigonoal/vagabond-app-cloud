@@ -372,6 +372,11 @@ export class Actors {
           tint: grade(light.shades.get(id)),
         }
         const base = anchor && !pose ? y + (h * (bottom - top)) / (2 * canvas.height) : y
+        // A small animal still owns a full square. Keep its contact shadow
+        // under the visible body, excluding any animation padding.
+        const sole = fit && !pose && !anchor && !grounded
+          ? Math.min(width * 0.65, 0.84 * w * (right - left) / canvas.width)
+          : width * 0.65
         const output: Plate[] = drowned ? [actor] : [
           {
             key: 'sole' + id,
@@ -380,8 +385,8 @@ export class Actors {
             smooth: true,
             x,
             y: base - (body?.depth ?? 0),
-            w: pose ? Math.min(width * 0.96, pose.shadow * w) : anchor ? Math.min(width * 0.9, w * 0.76) : width * 0.65,
-            h: pose?.long ? pose.span * 0.76 : 0.14,
+            w: pose ? Math.min(width * 0.96, pose.shadow * w) : anchor ? Math.min(width * 0.9, w * 0.76) : sole,
+            h: pose?.long ? pose.span * 0.76 : Math.min(0.14, sole * 0.32),
             ax: 0.5,
             ay: 0.5,
             z: 1,
