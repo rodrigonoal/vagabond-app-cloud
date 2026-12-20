@@ -165,6 +165,11 @@ export class PoseGeometry {
           draw.triangle(left,base,at(b,-part.end,0),ink)
           continue
         }
+        if(part.pointed){
+          // A circular cap on a short, wide tail tip swallows the point.
+          bar(a,b,part.width,0,ink)
+          continue
+        }
         bar(a,b,part.width,part.end,ink)
         oval(a,part.width,part.width,ink)
         oval(b,part.end,part.end,ink)

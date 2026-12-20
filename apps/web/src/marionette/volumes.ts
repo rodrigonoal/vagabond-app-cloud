@@ -15,6 +15,7 @@ export type Control = {
   width: number
   end: number
   layer: Depth
+  pointed?: boolean
 }
 
 // Two directed segments in skull-local coordinates. X and Y are fractions
@@ -31,13 +32,14 @@ export type Mounts = {
   muzzle?: Segment
   // Local displacement and optional outer radius at the end of each link.
   tail?: [number,number,number?][]
+  rigidTip?: boolean
 }
 function validAxis(value:unknown):value is Segment {
   return Array.isArray(value) && value.length===4 && value.every(n=>Number.isFinite(n) && Math.abs(n)<=2)
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({horns,ears,earRadii,muzzle,tail}:Mounts):Mounts {
+export function readMounts({horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
   const mounts:Mounts={}
   if(horns!==undefined){
     if(!Array.isArray(horns) || !horns.length || horns.length>8 || horns.some(branch=>
@@ -67,12 +69,16 @@ export function readMounts({horns,ears,earRadii,muzzle,tail}:Mounts):Mounts {
       throw Error('Invalid tail chain')
     mounts.tail=tail
   }
+  if(rigidTip!==undefined){
+    if(typeof rigidTip!=='boolean' || !tail || tail.length<3)throw Error('Invalid tail tip')
+    mounts.rigidTip=rigidTip
+  }
   return mounts
 }
 
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {horns,ears,earRadii,muzzle,tail}:Mounts={}) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts={}) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -96,15 +102,22 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
           tail.forEach(([x,y,radius],i)=>{
             const length=Math.hypot(x,y)
             // Cap the angular excursion on long, many-link tails.
-            const sway=.07*Math.min(i,8)*Math.sin(t-.5*i)*pose.tailMotion
-            const angle=Math.atan2(y,x)+sway
+            // The broad base and the point of an arrowhead turn as one
+            // around its narrow neck, without flexing the tip itself.
+            const joint=rigidTip?Math.min(i,tail.length-2):i
+            const sway=.07*Math.min(joint,8)*Math.sin(t-.5*joint)*pose.tailMotion
+            // Sweep the free curl out past the planted staff. The
+            // hidden third nearest the pelvis stays on the same axis.
+            const sweep=rigidTip && pose.action==='staff' && i>=tail.length/3 ? -.72 : 0
+            const angle=Math.atan2(y,x)+sway+sweep
             const width=tail[i-1]?.[2]??(5-3.5*i/tail.length)
-            const end=radius??(5-3.5*(i+1)/tail.length)
+            const end=rigidTip && i===tail.length-2?width:radius??(5-3.5*(i+1)/tail.length)
             const dx=length*Math.cos(angle),dy=length*Math.sin(angle)
             const floor=Math.max(width,end)-a.y
             const lift=Math.max(-length,Math.min(length,Math.max(dy,floor)))
             const run=dy>=floor?dx:Math.sign(dx)*Math.sqrt(Math.max(0,length**2-lift**2))
             a=link('pelvis',a,offset(a,run,lift),width,end,'behind')
+            if(rigidTip && i===tail.length-1)parts[parts.length-1].pointed=true
           })
           break
         }

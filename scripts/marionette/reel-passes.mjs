@@ -4,7 +4,7 @@ export const fps=24
 export function reelPasses(family) {
   const passes=[['sequence',7.5,false,false],['sequence',7.5,true,false]]
   if(family==='grimalkin')passes.push(['crouch',2,false,false],['turn',4,false,false],['crouch',2,true,false],['bow',3,false,false],['bow',3,true,false])
-  if(family==='draken'){
+  if(family==='draken' || family==='fiend'){
     passes.push(['turn',4,false,false])
     for(const east of [false,true])for(const action of ['staff','bow'])passes.push([action,2.5,east,false])
   }

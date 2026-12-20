@@ -4,7 +4,9 @@ import { strict as assert } from 'node:assert'
 import { readFileSync,writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
-const dir='docs/marionette/comparisons/draken/'
+const family=process.argv[2]
+assert(['fiend','draken'].includes(family),'Provide a fitted horn family')
+const dir='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const read=file=>JSON.parse(readFileSync(file+'.json'))
 const browser=await chromium.launch()
@@ -14,13 +16,14 @@ try {
   for(const gender of ['feminine','masculine']){
     const prefix=dir+gender
     const source=read(prefix+'-source')
-    const {rig}=read('docs/marionette/guides/draken-'+gender)
-    const cases=['curved','ram','forked'].map(name=>({
-      name,study:read(prefix+(name===source.defaults.hornShape?'-study':'-horns-'+name)).studies.standard,
+    const {rig}=read('docs/marionette/guides/'+family+'-'+gender)
+    const cases=Object.keys(source.hornCuts).map(name=>({
+      name,study:read(prefix+(name===source.defaults.hornShape?'-study':'-horns-'+name)).studies[rig.profile],
       count:source.hornCuts[name].full.n,
     }))
-    const {report,board}=await page.evaluate(async ({sheet,rig,cases})=>{
+    const {report,board}=await page.evaluate(async ({sheet,profile,cases})=>{
       const {PoseStage}=await import('/src/marionette/pose-stage.ts')
+      const {skeleton}=await import('/src/marionette/body.ts')
       const {Puppet}=await import('/src/marionette/puppet.ts')
       const {sampleBody}=await import('/src/marionette/solve.ts')
       const {bowLimbs}=await import('/src/marionette/bow.ts')
@@ -37,7 +40,6 @@ try {
         }
         return pixels
       }
-      const puppet=new Puppet(rig)
       const w=168,h=162
       const canvas=document.createElement('canvas'),stage=new PoseStage(canvas)
       stage.resize(w,h)
@@ -51,6 +53,8 @@ try {
       ctx.font='bold 11px sans-serif'
       const report={}
       for(const [row,{name,study,count}] of cases.entries()){
+        const rig=skeleton(profile,'biped',study.proportions)
+        const puppet=new Puppet(rig)
         const full=mask(row,0)
         if(full.length!==count)throw Error('Incorrect head tile '+name)
         const face=[1,2,3,4].flatMap(col=>mask(row,col))
@@ -115,7 +119,7 @@ try {
       }
       stage.destroy()
       return {report,board:board.toDataURL().split(',')[1]}
-    },{sheet:readFileSync(prefix+'-source-horns.png','base64'),rig,cases})
+    },{sheet:readFileSync(prefix+'-source-horns.png','base64'),profile:rig.profile,cases})
     for(const [name,{gaps}] of Object.entries(report)){
       console.log(gender,name,gaps)
       for(const gap of Object.values(gaps))assert(gap>1 && Number.isFinite(gap))

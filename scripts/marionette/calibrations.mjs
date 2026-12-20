@@ -58,6 +58,12 @@ export const calibrations=[
   {id:'draken/masculine',profile:'standard',span:29/31,crown:16,chin:55,width:37,iris:40.45,shoulder:59,
     chestX:44.5,neckX:45,arm:1.2,wristLift:4,foot:18/16,feet:[[31,92],[65,92]],
     horns:'forked',tail:true,radii:[4,4.5,5.5,5.5,4.5,3,1]},
+  {id:'fiend/feminine',profile:'slender',span:26/31,crown:17,chin:52,width:34,iris:37.67,shoulder:55,
+    chestX:44,neckX:44,arm:1.05,wristLift:1.6,foot:.87,hand:.92,knees:[[-15.87,11.73,6.75],[11,20,-5]],referenceFeet:[[31.5,92],[50,90]],feet:[[31.5,92],[50,92]],
+    horns:'ram',tail:true,rigidTip:true,radii:[4,4,4,3.5,3.5,3.5,3,5,.5]},
+  {id:'fiend/masculine',profile:'standard',span:28/31,crown:19,chin:54,width:36,iris:39.83,shoulder:58,
+    chestX:45,neckX:44,arm:1.2,wristLift:4,foot:1.05,hand:.94,feet:[[30.5,92],[60,92]],
+    horns:'upright',tail:true,rigidTip:true,radii:[4,4,4,3.5,3.5,3.5,3,5.5,.5]},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

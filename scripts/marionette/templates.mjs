@@ -49,8 +49,8 @@ for(const body of bodies.filter(body=>fittedIds.has(body.id))){
     const comparison=JSON.parse(readFileSync(prefix+'-key.json','utf8'))
     assert(comparison.parents?.includes(fit.profile),fit.id+' untested parent')
   }
-  const {proportions,targets,armAction,extras,horns,ears,earRadii,muzzle,tail,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
-  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,horns,ears,earRadii,muzzle,tail,heavy}}
+  const {proportions,targets,armAction,extras,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }
@@ -131,8 +131,8 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
     const bow=action==='bow'?bowLimbs(pose.points).map(path=>path.map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld)))):undefined
     const feathers=graph==='wing'?sides.flatMap(side=>vanes(pose.points,side,pose.wingSpread)
       .map(ray=>ray.map(v=>xy(v.applyMatrix4(puppet.pose.matrixWorld))))):undefined
-    const attachments=study?.extras && mounts(pose,phase).map(({module,root,layer,a,b,width,end})=>({
-      module,root,layer,axis:[a,b].map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld))),width,end,
+    const attachments=study?.extras && mounts(pose,phase).map(({module,root,layer,a,b,width,end,pointed})=>({
+      module,root,layer,axis:[a,b].map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld))),width,end,pointed,
     }))
     spec.samples[name]={action,phase,east,anchors,order,outer,bow,feathers,attachments}
     const props = !pose.gripsEnabled ? [] : action==='bow'

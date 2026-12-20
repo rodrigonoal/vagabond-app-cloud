@@ -566,6 +566,44 @@
       "heightRatio": 0.75862,
       "widthRatio": 0.87097
     },
+    "fiend-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "cast"
+      ],
+      "height": 73,
+      "shoulders": 28,
+      "heightRatio": 0.83908,
+      "widthRatio": 0.90323
+    },
+    "fiend-feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "cast"
+      ],
+      "height": 75,
+      "shoulders": 26,
+      "heightRatio": 0.86207,
+      "widthRatio": 0.83871
+    },
     "kobold-masculine": {
       "profile": "short-standard",
       "graph": "biped",

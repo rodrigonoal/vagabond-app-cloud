@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="109" data-guide="fiend-masculine" data-profile="standard" data-version="1" data-pose="grip" data-ground="125,96">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="107.90419,62.07293,105.93976,72.28351" points="107.90419,62.07293 103.48523,61.22276 102.20819,71.56559 105.93976,72.28351 109.67133,73.00143 112.32315,62.9231" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="114.14238,71.65611,116.44536,75.19398" points="114.14238,71.65611 111.37672,73.45642 112.50639,77.75806 116.44536,75.19398 120.38433,72.6299 116.90804,69.8558" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="116.44536,75.19398,79.76285,65.2746" points="116.44536,75.19398 116.81081,73.84252 80.31103,63.24741 79.76285,65.2746 79.21467,67.30179 116.07991,76.54544" fill="#bf7526"/>
+</svg>

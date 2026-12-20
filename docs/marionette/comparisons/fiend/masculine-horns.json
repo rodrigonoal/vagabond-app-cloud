@@ -1,0 +1,62 @@
+{
+  "ram": {
+    "gaps": {
+      "guard": 10.6623,
+      "palm": 9.6091,
+      "blade": 12.7743,
+      "string": 6.2724,
+      "wood": 9.8885,
+      "shaft": 6.5394,
+      "gem": 3.1471
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  },
+  "upright": {
+    "gaps": {
+      "guard": 11.203,
+      "palm": 10.0662,
+      "blade": 14.91,
+      "string": 7.0165,
+      "wood": 9.9879,
+      "shaft": 14.5526,
+      "gem": 15.4329
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  },
+  "swept": {
+    "gaps": {
+      "guard": 10.6623,
+      "palm": 9.6091,
+      "blade": 14.5354,
+      "string": 6.4244,
+      "wood": 9.8885,
+      "shaft": 14.5526,
+      "gem": 11.2884
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  }
+}

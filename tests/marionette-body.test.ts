@@ -480,6 +480,8 @@ const registeredBipeds=[
   ['goblin','masculine','short-slender',29,70,13],
   ['kobold','feminine','short-standard',27,72,13],
   ['kobold','masculine','short-standard',29,72,13],
+  ['fiend','feminine','slender',26,75,13],
+  ['fiend','masculine','standard',28,73,13],
   ['draken','feminine','standard',27,77,14],
   ['draken','masculine','standard',29,76,14],
   ['ratman','feminine','short-slender',16,69,12],
@@ -612,6 +614,38 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
   })
+  if(family==='fiend')it('keeps the fiend '+gender+' arrowhead rigid through the step and strike',()=>{
+    const mounts=readMounts(study)
+    expect(mounts.rigidTip).toBe(true)
+    expect(()=>readMounts({rigidTip:true})).toThrow()
+    const samples=mounts.tail!.slice(-2)
+    const length=Math.hypot(samples[0][0]+samples[1][0],samples[0][1]+samples[1][1])
+    let drift=0
+    for(let i=0;i<=300;i++){
+      const phase=i/300
+      const pose=sampleSequence(rig,phase,study)
+      const [base,tip]=controls(rig,pose,['tail'],phase,mounts).slice(-2)
+      drift=Math.max(drift,Math.abs(base.a.distanceTo(tip.b)-length))
+    }
+    expect(drift).toBeLessThan(1e-8)
+  })
+  if(family==='fiend')it('clears the fiend '+gender+' glove at the staff and supports both knees in the strike',()=>{
+    let gap=Infinity,knee=Infinity
+    for(let i=0;i<=200;i++){
+      const phase=i/200
+      const cast=sampleBody(rig,{...study,action:'staff',phase})
+      const {points:p}=sampleBody(rig,{...study,action:'sword',phase})
+      const [base,tip]=controls(rig,cast,['tail'],phase,study).slice(-2)
+      if(!tip.pointed || tip.width<=base.end)throw Error('Missing triangular tail tip')
+      const palm=cast.points.leftGrip
+      for(const [point,radius] of [[tip.a,tip.width],[tip.b,tip.end]] as const){
+        gap=Math.min(gap,Math.hypot(point.x-palm.x,point.y-palm.y)-rig.palm*1.41-radius)
+      }
+      for(const side of sides)knee=Math.min(knee,p[side+'Knee'].y-p[side+'Ankle'].y)
+    }
+    expect(gap).toBeGreaterThan(1)
+    expect(knee).toBeGreaterThan(1)
+  })
   if(study.tail && study.extras.includes('tail'))it('blends the '+family+' '+gender+' tail through each transition to and from rest',()=>{
     for(const ticks of [179,900]){
       let peak=0
@@ -676,7 +710,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(floor).toBeGreaterThan(1)
     expect(bend).toBeGreaterThan(1)
   })
-  if(family==='draken')it('registers the draken '+gender+' shoulder line, neck, forks and optional tail',()=>{
+  if(family==='draken' || family==='fiend')it('registers the '+family+' '+gender+' shoulder line, neck, forks and optional tail',()=>{
     const pose=sampleBody(rig,{...study,action:'rest',phase:0})
     const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(5))
     const {estimated,observed}=source.measurements
@@ -690,9 +724,14 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(()=>readMounts({horns:[[[0,0,2],[0,1,-1]]]})).toThrow()
     const tail=controls(rig,pose,['tail'],0,readMounts(study))
     expect(tail.map(part=>at(part.b))).toEqual(observed.tail.estimatedCenterline)
-    for(const shape of ['curved','ram','forked']){
+    expect(Object.keys(source.hornCuts)).toHaveLength(3)
+    for(const shape of Object.keys(source.hornCuts)){
       const option=shape===source.defaults.hornShape?study:
         JSON.parse(readFileSync(prefix+'-horns-'+shape+'.json','utf8')).studies[profile]
+      const optionRig=skeleton(profile,'biped',option.proportions)
+      const optionPose=sampleBody(optionRig,{...option,action:'rest',phase:0})
+      const eye=optionPose.points.iris
+      expect([48+eye.x,92-eye.y].map(n=>+n.toFixed(2))).toEqual(source.hornCuts[shape].iris.center)
       const mounts=readMounts(option)
       const expected=source.hornCuts[shape].horns.flatMap((h:{estimatedAxis:number[][],branch?:number[][]})=>
         [...h.estimatedAxis,...(h.branch?.slice(1)??[])])
@@ -845,7 +884,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='draken' || family==='fiend'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]

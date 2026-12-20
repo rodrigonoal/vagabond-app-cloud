@@ -171,6 +171,7 @@ try {
         if(entry.radii && entry.radii.length!==knots.length)throw Error(entry.id+" tail radii")
         const chain=[[48+pelvis.x,92-pelvis.y],...knots]
         attachments.tail=knots.map(([x,y],i)=>[x-chain[i][0],chain[i][1]-y,...(entry.radii?[entry.radii[i]]:[])])
+        if(entry.rigidTip)attachments.rigidTip=true
         if(!entry.tailless){
           attachments.extras=[...(attachments.extras??[]),'tail']
           record('tail')
@@ -242,7 +243,14 @@ try {
     for(const [name,horns] of Object.entries(result.hornOptions??{})){
       if(entry.horns===name)continue
       const variant=structuredClone(study)
-      variant.studies[graphSlot(entry)].horns=horns
+      const option=variant.studies[graphSlot(entry)]
+      option.horns=horns
+      // An alternate horn tile also replaces the illustrated face.
+      // Keep its actual iris center in the variant's rest pose.
+      const [x,y]=measurements.hornCuts[name].iris.center
+      const d=option.proportions
+      d.eyeShift=x-(measurements.measurements.estimated.skullX-4.375*d.head)
+      d.eyeLine=(y-entry.crown)/((entry.chin-entry.crown)*.625)
       save(gender+'-horns-'+name+'.json',JSON.stringify(variant,null,2)+'\n')
     }
     if(entry.referenceFeet){
