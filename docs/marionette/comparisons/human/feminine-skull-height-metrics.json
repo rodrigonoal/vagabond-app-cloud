@@ -1,0 +1,410 @@
+{
+  "west-1": {
+    "crop": {
+      "headPixels": 1232,
+      "outside": 9,
+      "visibleSkin": 254,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 15,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "curls": {
+      "headPixels": 1232,
+      "outside": 10,
+      "visibleSkin": 379,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 8,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 10,
+      "missedSkinXY": []
+    },
+    "braids": {
+      "headPixels": 1232,
+      "outside": 28,
+      "visibleSkin": 487,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 10,
+      "outsideAboveChin": 6,
+      "outsideLowerJaw": 22,
+      "missedSkinXY": []
+    },
+    "tied": {
+      "headPixels": 1232,
+      "outside": 28,
+      "visibleSkin": 358,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 4,
+      "outsideAboveChin": 5,
+      "outsideLowerJaw": 23,
+      "missedSkinXY": []
+    },
+    "pixie": {
+      "headPixels": 1232,
+      "outside": 73,
+      "visibleSkin": 457,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 14,
+      "outsideAboveChin": 35,
+      "outsideLowerJaw": 38,
+      "missedSkinXY": []
+    },
+    "puffs": {
+      "headPixels": 1232,
+      "outside": 48,
+      "visibleSkin": 315,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 7,
+      "outsideAboveChin": 14,
+      "outsideLowerJaw": 34,
+      "missedSkinXY": []
+    }
+  },
+  "west-2": {
+    "crop": {
+      "headPixels": 1326,
+      "outside": 9,
+      "visibleSkin": 254,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 12,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "curls": {
+      "headPixels": 1326,
+      "outside": 10,
+      "visibleSkin": 379,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 5,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 10,
+      "missedSkinXY": []
+    },
+    "braids": {
+      "headPixels": 1326,
+      "outside": 26,
+      "visibleSkin": 487,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 7,
+      "outsideAboveChin": 5,
+      "outsideLowerJaw": 21,
+      "missedSkinXY": []
+    },
+    "tied": {
+      "headPixels": 1326,
+      "outside": 26,
+      "visibleSkin": 358,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 1,
+      "outsideAboveChin": 4,
+      "outsideLowerJaw": 22,
+      "missedSkinXY": []
+    },
+    "pixie": {
+      "headPixels": 1326,
+      "outside": 69,
+      "visibleSkin": 457,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 11,
+      "outsideAboveChin": 32,
+      "outsideLowerJaw": 37,
+      "missedSkinXY": []
+    },
+    "puffs": {
+      "headPixels": 1326,
+      "outside": 50,
+      "visibleSkin": 315,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 4,
+      "outsideAboveChin": 17,
+      "outsideLowerJaw": 33,
+      "missedSkinXY": []
+    }
+  },
+  "west-3": {
+    "crop": {
+      "headPixels": 1144,
+      "outside": 10,
+      "visibleSkin": 254,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 18,
+      "outsideAboveChin": 1,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "curls": {
+      "headPixels": 1144,
+      "outside": 10,
+      "visibleSkin": 379,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 11,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 10,
+      "missedSkinXY": []
+    },
+    "braids": {
+      "headPixels": 1144,
+      "outside": 30,
+      "visibleSkin": 487,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 13,
+      "outsideAboveChin": 7,
+      "outsideLowerJaw": 23,
+      "missedSkinXY": []
+    },
+    "tied": {
+      "headPixels": 1144,
+      "outside": 33,
+      "visibleSkin": 358,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 7,
+      "outsideAboveChin": 8,
+      "outsideLowerJaw": 25,
+      "missedSkinXY": []
+    },
+    "pixie": {
+      "headPixels": 1144,
+      "outside": 77,
+      "visibleSkin": 457,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 17,
+      "outsideAboveChin": 38,
+      "outsideLowerJaw": 39,
+      "missedSkinXY": []
+    },
+    "puffs": {
+      "headPixels": 1144,
+      "outside": 52,
+      "visibleSkin": 315,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 10,
+      "outsideAboveChin": 17,
+      "outsideLowerJaw": 35,
+      "missedSkinXY": []
+    }
+  },
+  "east-1": {
+    "crop": {
+      "headPixels": 1232,
+      "outside": 9,
+      "visibleSkin": 254,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 15,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "curls": {
+      "headPixels": 1232,
+      "outside": 9,
+      "visibleSkin": 379,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 9,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "braids": {
+      "headPixels": 1232,
+      "outside": 26,
+      "visibleSkin": 487,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 10,
+      "outsideAboveChin": 6,
+      "outsideLowerJaw": 20,
+      "missedSkinXY": []
+    },
+    "tied": {
+      "headPixels": 1232,
+      "outside": 28,
+      "visibleSkin": 358,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 4,
+      "outsideAboveChin": 6,
+      "outsideLowerJaw": 22,
+      "missedSkinXY": []
+    },
+    "pixie": {
+      "headPixels": 1232,
+      "outside": 72,
+      "visibleSkin": 457,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 14,
+      "outsideAboveChin": 36,
+      "outsideLowerJaw": 36,
+      "missedSkinXY": []
+    },
+    "puffs": {
+      "headPixels": 1232,
+      "outside": 47,
+      "visibleSkin": 315,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 8,
+      "outsideAboveChin": 15,
+      "outsideLowerJaw": 32,
+      "missedSkinXY": []
+    }
+  },
+  "east-2": {
+    "crop": {
+      "headPixels": 1326,
+      "outside": 9,
+      "visibleSkin": 254,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 12,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "curls": {
+      "headPixels": 1326,
+      "outside": 9,
+      "visibleSkin": 379,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 6,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "braids": {
+      "headPixels": 1326,
+      "outside": 25,
+      "visibleSkin": 487,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 7,
+      "outsideAboveChin": 5,
+      "outsideLowerJaw": 20,
+      "missedSkinXY": []
+    },
+    "tied": {
+      "headPixels": 1326,
+      "outside": 26,
+      "visibleSkin": 358,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 1,
+      "outsideAboveChin": 4,
+      "outsideLowerJaw": 22,
+      "missedSkinXY": []
+    },
+    "pixie": {
+      "headPixels": 1326,
+      "outside": 67,
+      "visibleSkin": 457,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 11,
+      "outsideAboveChin": 31,
+      "outsideLowerJaw": 36,
+      "missedSkinXY": []
+    },
+    "puffs": {
+      "headPixels": 1326,
+      "outside": 49,
+      "visibleSkin": 315,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 5,
+      "outsideAboveChin": 17,
+      "outsideLowerJaw": 32,
+      "missedSkinXY": []
+    }
+  },
+  "east-3": {
+    "crop": {
+      "headPixels": 1144,
+      "outside": 10,
+      "visibleSkin": 254,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 18,
+      "outsideAboveChin": 1,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "curls": {
+      "headPixels": 1144,
+      "outside": 9,
+      "visibleSkin": 379,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 12,
+      "outsideAboveChin": 0,
+      "outsideLowerJaw": 9,
+      "missedSkinXY": []
+    },
+    "braids": {
+      "headPixels": 1144,
+      "outside": 30,
+      "visibleSkin": 487,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 13,
+      "outsideAboveChin": 7,
+      "outsideLowerJaw": 23,
+      "missedSkinXY": []
+    },
+    "tied": {
+      "headPixels": 1144,
+      "outside": 33,
+      "visibleSkin": 358,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 7,
+      "outsideAboveChin": 8,
+      "outsideLowerJaw": 25,
+      "missedSkinXY": []
+    },
+    "pixie": {
+      "headPixels": 1144,
+      "outside": 78,
+      "visibleSkin": 457,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 17,
+      "outsideAboveChin": 39,
+      "outsideLowerJaw": 39,
+      "missedSkinXY": []
+    },
+    "puffs": {
+      "headPixels": 1144,
+      "outside": 52,
+      "visibleSkin": 315,
+      "missedSkin": 0,
+      "missedIris": 0,
+      "hairAboveAtSkull": 11,
+      "outsideAboveChin": 17,
+      "outsideLowerJaw": 35,
+      "missedSkinXY": []
+    }
+  }
+}

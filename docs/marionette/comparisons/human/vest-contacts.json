@@ -1,0 +1,1560 @@
+{
+  "subpixels": 8,
+  "unit": "square native pixels",
+  "checked": {
+    "bare": {
+      "rest": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 54.328125,
+            "i": 0
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.09375,
+            "i": 0
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 28.484375,
+            "i": 0
+          },
+          "torso-leftSleeve": {
+            "area": 55.65625,
+            "i": 0
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.625,
+            "i": 0
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 28.421875,
+            "i": 0
+          }
+        },
+        "obstructions": {}
+      },
+      "breathe": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 53.015625,
+            "i": 36
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.6875,
+            "i": 37
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 28.453125,
+            "i": 7
+          },
+          "torso-leftSleeve": {
+            "area": 55.203125,
+            "i": 12
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.21875,
+            "i": 36
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 28.40625,
+            "i": 3
+          }
+        },
+        "obstructions": {}
+      },
+      "crouch": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 50.109375,
+            "i": 47
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.59375,
+            "i": 4
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.046875,
+            "i": 1
+          },
+          "rightForearm-rightFist": {
+            "area": 28.140625,
+            "i": 6
+          },
+          "torso-leftSleeve": {
+            "area": 49.609375,
+            "i": 41
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.34375,
+            "i": 4
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 28.015625,
+            "i": 6
+          }
+        },
+        "obstructions": {}
+      },
+      "walk": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 49.5625,
+            "i": 49
+          },
+          "rightSleeve-rightForearm": {
+            "area": 61.46875,
+            "i": 48
+          },
+          "rightBoot-rightThigh": {
+            "area": 51.96875,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 36.109375,
+            "i": 34
+          },
+          "torso-leftSleeve": {
+            "area": 51.375,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 59.546875,
+            "i": 50
+          },
+          "leftBoot-leftThigh": {
+            "area": 53.96875,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 35.875,
+            "i": 46
+          }
+        },
+        "obstructions": {}
+      },
+      "stop": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 54.328125,
+            "i": 82
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.09375,
+            "i": 100
+          },
+          "rightBoot-rightThigh": {
+            "area": 51.890625,
+            "i": 6
+          },
+          "rightForearm-rightFist": {
+            "area": 28.28125,
+            "i": 98
+          },
+          "torso-leftSleeve": {
+            "area": 55.65625,
+            "i": 85
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.625,
+            "i": 100
+          },
+          "leftBoot-leftThigh": {
+            "area": 53.84375,
+            "i": 6
+          },
+          "leftForearm-leftFist": {
+            "area": 28.21875,
+            "i": 97
+          }
+        },
+        "obstructions": {}
+      },
+      "reach": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 47.390625,
+            "i": 23
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.984375,
+            "i": 35
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-reach": {
+            "area": 27.171875,
+            "i": 20
+          },
+          "torso-leftSleeve": {
+            "area": 45.015625,
+            "i": 45
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.265625,
+            "i": 21
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 27.984375,
+            "i": 11
+          }
+        },
+        "obstructions": {
+          "head-reach": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-reach": {
+            "area": 0,
+            "i": 0
+          },
+          "rightThigh-reach": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "sword": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.859375,
+            "i": 87
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.921875,
+            "i": 5
+          },
+          "rightBoot-rightThigh": {
+            "area": 70.296875,
+            "i": 54
+          },
+          "rightForearm-rightFist": {
+            "area": 28.125,
+            "i": 1
+          },
+          "torso-leftSleeve": {
+            "area": 45.890625,
+            "i": 15
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.328125,
+            "i": 5
+          },
+          "leftBoot-leftThigh": {
+            "area": 50.578125,
+            "i": 14
+          },
+          "leftForearm-leftFist": {
+            "area": 27.96875,
+            "i": 3
+          },
+          "rightForearm-rightGrip": {
+            "area": 40.921875,
+            "i": 16
+          }
+        },
+        "obstructions": {
+          "head-sword": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightFist": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightForearm": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "axe": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 77.578125,
+            "i": 51
+          },
+          "rightSleeve-rightForearm": {
+            "area": 61.375,
+            "i": 20
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.015625,
+            "i": 23
+          },
+          "rightForearm-rightGrip": {
+            "area": 34.65625,
+            "i": 21
+          },
+          "torso-leftSleeve": {
+            "area": 65.109375,
+            "i": 42
+          },
+          "leftSleeve-leftForearm": {
+            "area": 60.9375,
+            "i": 21
+          },
+          "leftBoot-leftThigh": {
+            "area": 70.9375,
+            "i": 52
+          },
+          "leftForearm-leftGrip": {
+            "area": 39.109375,
+            "i": 20
+          }
+        },
+        "obstructions": {
+          "head-axe": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-axe": {
+            "area": 0,
+            "i": 0
+          },
+          "rightGrip-leftGrip": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "spear": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 72.3125,
+            "i": 51
+          },
+          "rightSleeve-rightForearm": {
+            "area": 61.375,
+            "i": 20
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.015625,
+            "i": 23
+          },
+          "rightForearm-rightGrip": {
+            "area": 34.109375,
+            "i": 0
+          },
+          "torso-leftSleeve": {
+            "area": 64.046875,
+            "i": 22
+          },
+          "leftSleeve-leftForearm": {
+            "area": 64.015625,
+            "i": 21
+          },
+          "leftBoot-leftThigh": {
+            "area": 70.9375,
+            "i": 52
+          },
+          "leftForearm-leftGrip": {
+            "area": 39.984375,
+            "i": 51
+          }
+        },
+        "obstructions": {
+          "head-spear": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-spear": {
+            "area": 0,
+            "i": 0
+          },
+          "rightGrip-leftGrip": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "staff": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.9375,
+            "i": 34
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.03125,
+            "i": 43
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.03125,
+            "i": 23
+          },
+          "rightForearm-rightOpen": {
+            "area": 34.859375,
+            "i": 38
+          },
+          "torso-leftSleeve": {
+            "area": 48.03125,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 46.953125,
+            "i": 52
+          },
+          "leftBoot-leftThigh": {
+            "area": 67.828125,
+            "i": 52
+          },
+          "leftForearm-leftGrip": {
+            "area": 26.734375,
+            "i": 52
+          }
+        },
+        "obstructions": {
+          "head-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightThigh-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "head-staff": {
+            "area": 0,
+            "i": 0
+          },
+          "leftBoot-staff": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "shield": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.859375,
+            "i": 87
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.921875,
+            "i": 5
+          },
+          "rightBoot-rightThigh": {
+            "area": 70.296875,
+            "i": 54
+          },
+          "rightForearm-rightFist": {
+            "area": 28.125,
+            "i": 1
+          },
+          "torso-leftSleeve": {
+            "area": 42.453125,
+            "i": 14
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.53125,
+            "i": 31
+          },
+          "leftBoot-leftThigh": {
+            "area": 50.578125,
+            "i": 14
+          },
+          "rightForearm-rightGrip": {
+            "area": 40.921875,
+            "i": 16
+          }
+        },
+        "obstructions": {
+          "head-sword": {
+            "area": 0,
+            "i": 0
+          },
+          "head-shield": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightFist": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightForearm": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "dual": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.8125,
+            "i": 26
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.96875,
+            "i": 16
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightGrip": {
+            "area": 37.8125,
+            "i": 2
+          },
+          "torso-leftSleeve": {
+            "area": 50.15625,
+            "i": 32
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.59375,
+            "i": 5
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftGrip": {
+            "area": 35.25,
+            "i": 0
+          }
+        },
+        "obstructions": {
+          "rightGrip-leftGrip": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "restrained": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 54.328125,
+            "i": 0
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.09375,
+            "i": 0
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 28.484375,
+            "i": 0
+          },
+          "torso-leftSleeve": {
+            "area": 55.65625,
+            "i": 0
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.625,
+            "i": 0
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 28.421875,
+            "i": 0
+          }
+        },
+        "obstructions": {}
+      },
+      "punch": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 48.25,
+            "i": 65
+          },
+          "rightSleeve-rightForearm": {
+            "area": 49.1875,
+            "i": 44
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.03125,
+            "i": 23
+          },
+          "rightForearm-punch": {
+            "area": 24.296875,
+            "i": 46
+          },
+          "torso-leftSleeve": {
+            "area": 42.3125,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.046875,
+            "i": 11
+          },
+          "leftBoot-leftThigh": {
+            "area": 67.828125,
+            "i": 52
+          },
+          "leftForearm-leftFist": {
+            "area": 27.921875,
+            "i": 76
+          }
+        },
+        "obstructions": {}
+      },
+      "cast": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.9375,
+            "i": 34
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.03125,
+            "i": 43
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.03125,
+            "i": 23
+          },
+          "rightForearm-rightOpen": {
+            "area": 34.859375,
+            "i": 38
+          },
+          "torso-leftSleeve": {
+            "area": 49.71875,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.40625,
+            "i": 46
+          },
+          "leftBoot-leftThigh": {
+            "area": 67.828125,
+            "i": 52
+          },
+          "leftForearm-leftFist": {
+            "area": 28.140625,
+            "i": 29
+          }
+        },
+        "obstructions": {
+          "head-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightThigh-rightOpen": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "brace": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 53.59375,
+            "i": 12
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.625,
+            "i": 6
+          },
+          "rightBoot-rightThigh": {
+            "area": 73,
+            "i": 2
+          },
+          "rightForearm-rightFist": {
+            "area": 28,
+            "i": 33
+          },
+          "torso-leftSleeve": {
+            "area": 53.765625,
+            "i": 41
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.203125,
+            "i": 42
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.609375,
+            "i": 2
+          },
+          "leftForearm-leftFist": {
+            "area": 27.921875,
+            "i": 39
+          }
+        },
+        "obstructions": {}
+      },
+      "sequence": {
+        "samples": 451,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 47.03125,
+            "i": 328
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.015625,
+            "i": 242
+          },
+          "rightBoot-rightThigh": {
+            "area": 51.90625,
+            "i": 122
+          },
+          "rightForearm-rightFist": {
+            "area": 28.265625,
+            "i": 235
+          },
+          "torso-leftSleeve": {
+            "area": 45.953125,
+            "i": 257
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.25,
+            "i": 319
+          },
+          "leftBoot-leftThigh": {
+            "area": 50.40625,
+            "i": 41
+          },
+          "leftForearm-leftFist": {
+            "area": 27.875,
+            "i": 393
+          },
+          "rightForearm-rightGrip": {
+            "area": 40.890625,
+            "i": 382
+          }
+        },
+        "obstructions": {
+          "head-sword": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightFist": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightForearm": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      }
+    },
+    "gloves": {
+      "rest": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 54.328125,
+            "i": 0
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.09375,
+            "i": 0
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 30.703125,
+            "i": 0
+          },
+          "torso-leftSleeve": {
+            "area": 55.65625,
+            "i": 0
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.625,
+            "i": 0
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 29.421875,
+            "i": 0
+          }
+        },
+        "obstructions": {}
+      },
+      "breathe": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 53.015625,
+            "i": 36
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.6875,
+            "i": 37
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 30.65625,
+            "i": 8
+          },
+          "torso-leftSleeve": {
+            "area": 55.203125,
+            "i": 12
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.21875,
+            "i": 36
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 29.40625,
+            "i": 3
+          }
+        },
+        "obstructions": {}
+      },
+      "crouch": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 50.109375,
+            "i": 47
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.59375,
+            "i": 4
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.046875,
+            "i": 1
+          },
+          "rightForearm-rightFist": {
+            "area": 30.359375,
+            "i": 10
+          },
+          "torso-leftSleeve": {
+            "area": 49.609375,
+            "i": 41
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.34375,
+            "i": 4
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 29.015625,
+            "i": 6
+          }
+        },
+        "obstructions": {}
+      },
+      "walk": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 49.5625,
+            "i": 49
+          },
+          "rightSleeve-rightForearm": {
+            "area": 61.46875,
+            "i": 48
+          },
+          "rightBoot-rightThigh": {
+            "area": 51.96875,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 38.15625,
+            "i": 48
+          },
+          "torso-leftSleeve": {
+            "area": 51.375,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 59.546875,
+            "i": 50
+          },
+          "leftBoot-leftThigh": {
+            "area": 53.96875,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 36.875,
+            "i": 46
+          }
+        },
+        "obstructions": {}
+      },
+      "stop": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 54.328125,
+            "i": 82
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.09375,
+            "i": 100
+          },
+          "rightBoot-rightThigh": {
+            "area": 51.890625,
+            "i": 6
+          },
+          "rightForearm-rightFist": {
+            "area": 30.515625,
+            "i": 98
+          },
+          "torso-leftSleeve": {
+            "area": 55.65625,
+            "i": 85
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.625,
+            "i": 100
+          },
+          "leftBoot-leftThigh": {
+            "area": 53.84375,
+            "i": 6
+          },
+          "leftForearm-leftFist": {
+            "area": 29.21875,
+            "i": 97
+          }
+        },
+        "obstructions": {}
+      },
+      "reach": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 47.390625,
+            "i": 23
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.984375,
+            "i": 35
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightOpen": {
+            "area": 31.53125,
+            "i": 29
+          },
+          "torso-leftSleeve": {
+            "area": 45.015625,
+            "i": 45
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.265625,
+            "i": 21
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 28.984375,
+            "i": 11
+          }
+        },
+        "obstructions": {
+          "head-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightThigh-rightOpen": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "sword": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.859375,
+            "i": 87
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.921875,
+            "i": 5
+          },
+          "rightBoot-rightThigh": {
+            "area": 70.296875,
+            "i": 54
+          },
+          "rightForearm-rightFist": {
+            "area": 30.34375,
+            "i": 1
+          },
+          "torso-leftSleeve": {
+            "area": 45.890625,
+            "i": 15
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.328125,
+            "i": 5
+          },
+          "leftBoot-leftThigh": {
+            "area": 50.578125,
+            "i": 14
+          },
+          "leftForearm-leftFist": {
+            "area": 28.96875,
+            "i": 3
+          },
+          "rightForearm-rightGrip": {
+            "area": 41.8125,
+            "i": 42
+          }
+        },
+        "obstructions": {
+          "head-sword": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightFist": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightForearm": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "axe": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 77.578125,
+            "i": 51
+          },
+          "rightSleeve-rightForearm": {
+            "area": 61.375,
+            "i": 20
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.015625,
+            "i": 23
+          },
+          "rightForearm-rightGrip": {
+            "area": 33.84375,
+            "i": 21
+          },
+          "torso-leftSleeve": {
+            "area": 65.109375,
+            "i": 42
+          },
+          "leftSleeve-leftForearm": {
+            "area": 60.9375,
+            "i": 21
+          },
+          "leftBoot-leftThigh": {
+            "area": 70.9375,
+            "i": 52
+          },
+          "leftForearm-leftGrip": {
+            "area": 36.109375,
+            "i": 20
+          }
+        },
+        "obstructions": {
+          "head-axe": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-axe": {
+            "area": 0,
+            "i": 0
+          },
+          "rightGrip-leftGrip": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "spear": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 72.3125,
+            "i": 51
+          },
+          "rightSleeve-rightForearm": {
+            "area": 61.375,
+            "i": 20
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.015625,
+            "i": 23
+          },
+          "rightForearm-rightGrip": {
+            "area": 33.84375,
+            "i": 0
+          },
+          "torso-leftSleeve": {
+            "area": 64.046875,
+            "i": 22
+          },
+          "leftSleeve-leftForearm": {
+            "area": 64.015625,
+            "i": 21
+          },
+          "leftBoot-leftThigh": {
+            "area": 70.9375,
+            "i": 52
+          },
+          "leftForearm-leftGrip": {
+            "area": 37.46875,
+            "i": 22
+          }
+        },
+        "obstructions": {
+          "head-spear": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-spear": {
+            "area": 0,
+            "i": 0
+          },
+          "rightGrip-leftGrip": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "staff": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.9375,
+            "i": 34
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.03125,
+            "i": 43
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.03125,
+            "i": 23
+          },
+          "rightForearm-rightOpen": {
+            "area": 31.546875,
+            "i": 38
+          },
+          "torso-leftSleeve": {
+            "area": 48.03125,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 46.953125,
+            "i": 52
+          },
+          "leftBoot-leftThigh": {
+            "area": 67.828125,
+            "i": 52
+          },
+          "leftForearm-leftGrip": {
+            "area": 26.734375,
+            "i": 52
+          }
+        },
+        "obstructions": {
+          "head-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightThigh-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "head-staff": {
+            "area": 0,
+            "i": 0
+          },
+          "leftBoot-staff": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "shield": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.859375,
+            "i": 87
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.921875,
+            "i": 5
+          },
+          "rightBoot-rightThigh": {
+            "area": 70.296875,
+            "i": 54
+          },
+          "rightForearm-rightFist": {
+            "area": 30.34375,
+            "i": 1
+          },
+          "torso-leftSleeve": {
+            "area": 42.453125,
+            "i": 14
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.53125,
+            "i": 31
+          },
+          "leftBoot-leftThigh": {
+            "area": 50.578125,
+            "i": 14
+          },
+          "rightForearm-rightGrip": {
+            "area": 41.8125,
+            "i": 42
+          }
+        },
+        "obstructions": {
+          "head-sword": {
+            "area": 0,
+            "i": 0
+          },
+          "head-shield": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightFist": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightForearm": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "dual": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.8125,
+            "i": 26
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.96875,
+            "i": 16
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightGrip": {
+            "area": 37.8125,
+            "i": 2
+          },
+          "torso-leftSleeve": {
+            "area": 50.15625,
+            "i": 32
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.59375,
+            "i": 5
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftGrip": {
+            "area": 36.234375,
+            "i": 0
+          }
+        },
+        "obstructions": {
+          "rightGrip-leftGrip": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "restrained": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 54.328125,
+            "i": 0
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.09375,
+            "i": 0
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.0625,
+            "i": 0
+          },
+          "rightForearm-rightFist": {
+            "area": 30.703125,
+            "i": 0
+          },
+          "torso-leftSleeve": {
+            "area": 55.65625,
+            "i": 0
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.625,
+            "i": 0
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.640625,
+            "i": 0
+          },
+          "leftForearm-leftFist": {
+            "area": 29.421875,
+            "i": 0
+          }
+        },
+        "obstructions": {}
+      },
+      "punch": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 48.25,
+            "i": 65
+          },
+          "rightSleeve-rightForearm": {
+            "area": 49.1875,
+            "i": 44
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.03125,
+            "i": 23
+          },
+          "rightForearm-rightFist": {
+            "area": 22.0625,
+            "i": 53
+          },
+          "torso-leftSleeve": {
+            "area": 42.3125,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.046875,
+            "i": 11
+          },
+          "leftBoot-leftThigh": {
+            "area": 67.828125,
+            "i": 52
+          },
+          "leftForearm-leftFist": {
+            "area": 28.921875,
+            "i": 76
+          }
+        },
+        "obstructions": {}
+      },
+      "cast": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 46.9375,
+            "i": 34
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.03125,
+            "i": 43
+          },
+          "rightBoot-rightThigh": {
+            "area": 73.03125,
+            "i": 23
+          },
+          "rightForearm-rightOpen": {
+            "area": 31.546875,
+            "i": 38
+          },
+          "torso-leftSleeve": {
+            "area": 49.71875,
+            "i": 48
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.40625,
+            "i": 46
+          },
+          "leftBoot-leftThigh": {
+            "area": 67.828125,
+            "i": 52
+          },
+          "leftForearm-leftFist": {
+            "area": 29.140625,
+            "i": 29
+          }
+        },
+        "obstructions": {
+          "head-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightBoot-rightOpen": {
+            "area": 0,
+            "i": 0
+          },
+          "rightThigh-rightOpen": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      },
+      "brace": {
+        "samples": 101,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 53.59375,
+            "i": 12
+          },
+          "rightSleeve-rightForearm": {
+            "area": 53.625,
+            "i": 6
+          },
+          "rightBoot-rightThigh": {
+            "area": 73,
+            "i": 2
+          },
+          "rightForearm-rightFist": {
+            "area": 30.15625,
+            "i": 43
+          },
+          "torso-leftSleeve": {
+            "area": 53.765625,
+            "i": 41
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.203125,
+            "i": 42
+          },
+          "leftBoot-leftThigh": {
+            "area": 74.609375,
+            "i": 2
+          },
+          "leftForearm-leftFist": {
+            "area": 28.921875,
+            "i": 39
+          }
+        },
+        "obstructions": {}
+      },
+      "sequence": {
+        "samples": 451,
+        "contacts": {
+          "torso-rightSleeve": {
+            "area": 47.03125,
+            "i": 328
+          },
+          "rightSleeve-rightForearm": {
+            "area": 54.015625,
+            "i": 242
+          },
+          "rightBoot-rightThigh": {
+            "area": 51.90625,
+            "i": 122
+          },
+          "rightForearm-rightFist": {
+            "area": 30.375,
+            "i": 237
+          },
+          "torso-leftSleeve": {
+            "area": 45.953125,
+            "i": 257
+          },
+          "leftSleeve-leftForearm": {
+            "area": 53.25,
+            "i": 319
+          },
+          "leftBoot-leftThigh": {
+            "area": 50.40625,
+            "i": 41
+          },
+          "leftForearm-leftFist": {
+            "area": 28.875,
+            "i": 393
+          },
+          "rightForearm-rightGrip": {
+            "area": 41.796875,
+            "i": 300
+          }
+        },
+        "obstructions": {
+          "head-sword": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightFist": {
+            "area": 0,
+            "i": 0
+          },
+          "sword-rightForearm": {
+            "area": 0,
+            "i": 0
+          }
+        }
+      }
+    }
+  }
+}

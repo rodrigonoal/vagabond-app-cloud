@@ -129,7 +129,7 @@ export class World3D {
       const query = new URLSearchParams(location.search)
       const token = Number(query.get('marionette'))
       const cast = query.has('cast')
-      if (token>0) void showStudy({token,cast,action:cast?'sequence':'sword',playing:true})
+      if (token>0) void showStudy({token,cast,vest:query.has('vest'),action:cast?'sequence':'sword',playing:true})
     }
     this.board.addEventListener('battlefield-aim', event => {
       this.aim = (event as CustomEvent<Aim | null>).detail ?? undefined
@@ -331,7 +331,7 @@ export class World3D {
         this.lighting.shadowsDirty = false
       }
       if (import.meta.env.DEV && this.study) {
-        const {report,changed,playing}=this.study.update(this.board,scene,this.camera,this.composition.pieces,delta)
+        const {report,changed,playing}=this.study.update(this.board,scene,this.camera,this.composition,delta)
         if (changed) this.renderer.shadowMap.needsUpdate=true
         Reflect.set(this.canvas,'marionetteProjection',report)
         if (playing) this.invalidate()

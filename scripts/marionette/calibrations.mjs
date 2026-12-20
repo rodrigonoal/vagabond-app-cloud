@@ -3,6 +3,12 @@
 const wing={graph:'wing',span:22/31,shoulder:55,chin:52,feet:[[32.5,92],[58.5,92]],arm:1,hip:.85,leg:.95,foot:1.1875}
 const horse={graph:'centaur',arm:.82}
 export const calibrations=[
+  // The bald male is the original landmark reference. Keep its fractional
+  // iris centroid and unmodified wrists. Curls hide the female crown.
+  {id:'human/masculine',profile:'standard',shieldDrop:24,span:1,crown:5,chin:54,width:48,iris:35.63,eyeCenter:[41.625,35.625],shoulder:57,
+    guardLift:0,grips:'traveler',feet:[[30,92],[63,92]]},
+  {id:'human/feminine',profile:'slender',shieldDrop:24,span:.88,crown:11,chin:51,width:39,iris:36,shoulder:56,
+    chestX:47.5,neckX:46,guardLift:3.75,referenceFeet:[[29,92],[62.5,91]],feet:[[29,92],[62.5,92]]},
   {...horse,id:'centaur/feminine',profile:'slender',span:19/31,crown:13,chin:43,width:28,iris:33,shoulder:47,
     leg:27/26,feet:[[29.5,92],[15,92],[67,92],[49,92]],trot:[[29.5,92],[17.5,85],[67,92],[48,88]]},
   {...horse,id:'centaur/masculine',profile:'standard',span:23/31,crown:14,chin:44,width:29,iris:31.5,shoulder:49,

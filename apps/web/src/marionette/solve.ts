@@ -21,7 +21,7 @@ export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1
 export const brakeDuration=(request:Pick<PoseRequest,'crystals'>)=>request.crystals?.length ? .58 : .82
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = Pick<Mounts,'liquid'|'shieldDrop'|'hairEdge'|'bowNeck'|'bolts'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'> & {
+export type PoseRequest = Pick<Mounts,'grips'|'liquid'|'shieldDrop'|'hairEdge'|'bowNeck'|'bolts'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
@@ -42,22 +42,21 @@ export const swordKeys = [
   [1,0,0,0,0,194],
 ] as const
 
-// A long withdrawal after releasing the heavy weapon has little time
-// to accelerate. Ease over the first and last sixth at constant force.
-function withdraw(t:number) {
+// A long withdrawal leaves little time to accelerate. Keep a constant
+// speed between symmetric acceleration and deceleration ramps.
+function withdraw(t:number,ramp:number) {
   const x=Math.min(1,Math.max(0,(t-.93)/.07))
-  const ramp=1/6
   if(x<ramp)return x*x/(2*ramp*(1-ramp))
   if(x>1-ramp)return 1-(1-x)**2/(2*ramp*(1-ramp))
   return (x-ramp/2)/(1-ramp)
 }
 
-function keyAt(phase: number, heavy=false) {
+function keyAt(phase: number, release:number) {
   const end = swordKeys.findIndex(row => row[0] >= phase)
   if (end <= 0) return swordKeys[0]
   const a = swordKeys[end-1], b = swordKeys[end]
   const f = (phase-a[0])/(b[0]-a[0])
-  const t = heavy && phase>=.93 && a[0]===.93 ? withdraw(phase) : f*f*(3-2*f)
+  const t = a[0]===.93 ? release : f*f*(3-2*f)
   return a.map((n,i)=>n+(b[i]-n)*t)
 }
 
@@ -148,8 +147,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const flying = action === 'flight' && rig.graph === 'wing'
   const spread = flying ? opening(t) : 0
   const sword = action === 'sword' || action === 'shield'
-  const key = keyAt(t,request.heavy)
-  const release = request.heavy ? withdraw(t) : smooth(.93,1,t)
+  const traveler=request.grips==='traveler'
+  const release = traveler ? withdraw(t,.1) : request.heavy ? withdraw(t,1/6) : smooth(.93,1,t)
+  const key = keyAt(t,release)
   const pickup = t<.5 ? smooth(0,.14,t)*(1-smooth(.14,.28,t)) : smooth(.84,.93,t)*(1-release)
   const pulse = Math.sin(Math.PI*Math.min(1, Math.max(0, (t-.18)/.68)))**4
   const fist = action === 'punch' || action === 'brawl'
@@ -160,13 +160,20 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const water=request.liquid?.material==='water'
   const lowFringe=request.liquid?.lowFringe
   const castAngle=lowFringe ? (action==='staff'?-23:-29) : request.liquid ? -41 : request.bolts ? -(action==='staff'?30:43) : request.muzzle ? -92*Math.min(1,rig.span/(.6*rig.head[0])) : -92
+  // Start with the open palm outside the boot and thigh. The same
+  // angular offset eases out on extension and returns on release.
+  const open=traveler && (action==='cast'||action==='staff'||action==='reach')
+  const lead=open?20*(1-(action==='reach'?reach:pulse)):0
   const thrust = fist || action === 'staff' || action === 'cast' ? pulse : 0
   // Sink under the load as the free foot lands, then recover with
   // both contacts still locked. The stopping distance does not change.
   const settle=request.heavy && action==='stop'?1.65*smooth(.42,.79,t)*(1-smooth(.79,1,t)):0
   const drop = action === 'axe' || action === 'spear' ? 1.8*pulse : action === 'crouch' ? 4*wave : action === 'brace' ? 1.8*wave :
     moving ? .9*Math.cos(t*2*Math.PI)**2 : sword ? key[2] : .9*stop + settle + thrust + (turning ? 2.7*smooth(0,1,Math.min(step,count-step)) : 0)
-  const shift = sword ? key[1] : action === 'axe' || action === 'spear' ? -2*pulse : -2*thrust
+  // Transfer weight over the leading foot to collect the long pommel.
+  // Lifting the forearm alone brings the guard into the cheek.
+  const approach = traveler ? 4*pickup : 0
+  const shift = sword ? key[1]-approach : action === 'axe' || action === 'spear' ? -2*pulse : -2*thrust
   const lean = (action === 'breathe' ? -2*wave : drop + (sword ? -shift*2 : 3*thrust))
   const stride = strideLength(rig)
   const lift = flying ? 15*smooth(.12,.45,t)*(1-smooth(.76,.97,t)) : 0
@@ -188,7 +195,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // compact grips while retaining the same full-size shield.
   const rim=request.shieldDrop??15
   const lowGuard=request.shieldDrop?Math.max(0,rim+13-rest.leftShoulder.y):0
-  const shieldAngle=16+2*(rim-15)+2.5*lowGuard+5*Math.min(1,Math.max(0,4-rig.palm))
+  const shieldAngle=16+2*(rim-15)+3*Math.max(0,rim-23)+2.5*lowGuard+5*Math.min(1,Math.max(0,4-rig.palm))
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -223,9 +230,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     // Make room for the leading fist below the low cheek and fringe.
     if((request.liquid || request.bolts) && fist && (id==='skull' || id==='neck'))rot(delta,(water?-14:-8)*shoulder)
     // Narrow locks allow a more upright neck and leave room below the braid.
-    if(request.liquid && action==='staff' && (id==='skull' || id==='neck'))rot(delta,lowFringe?3:11)
+    if((request.liquid || traveler) && action==='staff' && (id==='skull' || id==='neck'))rot(delta,traveler?4:lowFringe?3:11)
     if(request.bolts && action==='staff' && (id==='skull' || id==='neck'))rot(delta,(request.hairEdge??1)<.92?6:16)
-    if (id.endsWith('Shoulder')) rot(delta,-26*reach-8*shoulder+5*windup)
+    if (id.endsWith('Shoulder')) rot(delta,-(traveler?9:26)*reach-8*shoulder+5*windup)
     if (id === 'tailTip') rot(delta,12*Math.sin(2*Math.PI*t)*Number(moving))
     const side = id.includes('right') ? 'right' : 'left'
     const near = side === 'right'
@@ -245,7 +252,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         // The last two degrees of windup would catch the tip of a Spark braid.
         rot(delta,windup*(upper ? 31 : lowFringe ? -57 : request.liquid || request.bolts ? -68 : -70))
         delta.normalize().lerp(goal,extension).setLength(joint.length)
-      } else rot(delta,attack + swing - (action==='crouch'?sign*14*wave:0) - (near ? 141 : -39)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
+      } else rot(delta,attack + swing - (action==='crouch'?sign*14*wave:0) - (near ? (traveler?72:141) : -39)*reach - (near?lead:0) + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
     }
     points[id] = offsets[id] ?? parent.clone().add(delta)
     if ((id.endsWith('Hip') && !id.startsWith('hind')) || id.endsWith('Stifle')) {
@@ -380,7 +387,14 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     }
     // The shaft passes in front of the ear, but the gem must clear its
     // silhouette. Keep a fixed ferrule and slide the grip up the staff.
-    if((request.horns || request.hairEdge) && points.leftSole){
+    if(traveler){
+      // The crystal is wider than the shaft. Incline it away from the
+      // temple, leaving the pommel beyond the heel at the fixed grip.
+      hand.x=bootEdge+9.4
+      hand.z=rest.leftShoulder.z
+      hand.y=rest.leftShoulder.y-2
+      staffAngle=83
+    }else if((request.horns || request.hairEdge) && points.leftSole){
       // The planted ferrule must clear the outer boot, while the
       // gemstone travels outside the horns and surrounding hair.
       // Water swells at the ankle. Keep the inclined shaft clear of
@@ -537,9 +551,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // position and angle may change within the grip's authored limits.
   const tool = action === 'axe' || action === 'spear'
   let toolAngle = sword ? key[5] : 180
-  if(sword && (request.liquid || request.horns || request.crystals || request.bolts)){
+  if(sword && (traveler || request.liquid || request.horns || request.crystals || request.bolts)){
     // Leave room for locks beside the forehead during windup.
-    const limit=request.liquid || request.bolts?127:request.crystals?122:112
+    const limit=traveler?108:request.liquid || request.bolts?127:request.crystals?122:112
     const band=Math.max(0,10-Math.abs(toolAngle-limit))
     toolAngle=Math.max(toolAngle,limit)+band*band/40
   }
@@ -569,7 +583,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const primary = points.sternum.clone().add(new Vector3(-6*radius-forward-(action==='spear'?2:1)*pulse,
       -9*rig.joints.rightElbow.length/9+2*pulse, 2))
     if (arms?.rightGrip) primary.set(...arms.rightGrip)
-    const preferred = action === 'axe' ? 164+22*pulse : 174+6*pulse
+    const preferred = action === 'axe' ? (traveler?169+6*pulse:164+22*pulse) : 174+6*pulse
     toolAngle=preferred+turn
     const contact=primary.clone().sub(axis(toolAngle,distance))
     const picks: Points = {}
@@ -725,7 +739,8 @@ export function sampleBody(rig: Skeleton, request: PoseRequest) {
       ? Math.min(base,request.targets.rightWrist[0]+rig.joints.rightGrip.local[0]) : base
     const arm=rest.rightGrip.clone().sub(rest.rightShoulder)
     const radius=Math.hypot(arm.x,arm.y)
-    const distance=rest.rightShoulder.x-guard+rig.palm*1.41+(request.heavy?2.55:2)
+    const pommel=request.grips==='traveler'?11:request.heavy?2.55:2
+    const distance=rest.rightShoulder.x-guard+rig.palm*1.41+pommel
     if(distance > -arm.x && radius>1e-6){
       const angle=-Math.PI+Math.acos(Math.min(.998,distance/radius))
       pickupAngle=(angle-Math.atan2(arm.y,arm.x))/rad

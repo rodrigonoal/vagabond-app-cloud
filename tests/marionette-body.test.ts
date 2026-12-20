@@ -482,6 +482,8 @@ const registeredBipeds=[
   ['kobold','masculine','short-standard',29,72,13],
   ['fiend','feminine','slender',26,75,13],
   ['fiend','masculine','standard',28,73,13],
+  ['human','feminine','slender',27.28,81,14],
+  ['human','masculine','standard',31,87,14],
   ['water-kindled','feminine','standard',28,73,13],
   ['water-kindled','masculine','standard',31,71,13],
   ['acid-kindled','feminine','standard',28,78,13],
@@ -1301,15 +1303,24 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
     const vest=source.results[family==='ratman'?'scarf':family==='changeling'?'court':family==='frost-kindled'?'coat':'vest']
     expect(vest.archiveMismatch).toBe(0)
-    expect(at('rightPalm')).toEqual(vest.near.center)
-    expect(at('leftPalm')).toEqual(vest.far.center)
+    if(family==='human' && gender==='feminine'){
+      // Use the rest targets selected across the four civilian outfits.
+      const trial=JSON.parse(readFileSync('docs/marionette/comparisons/human/vest-trial.json','utf8')).studies.slender
+      for(const [side,palm] of [['right',vest.near],['left',vest.far]] as const){
+        expect(study.targets[side+'Wrist']).toEqual(trial.targets[side+'Wrist'])
+        expect(Math.max(...at(side+'Palm').map((v,i)=>Math.abs(v-palm.center[i])))).toBeLessThan(1)
+      }
+    }else{
+      expect(at('rightPalm')).toEqual(vest.near.center)
+      expect(at('leftPalm')).toEqual(vest.far.center)
+    }
     for(const [index,side] of sides.entries()){
       // In crossed stances the two boots share a run of ink. The
       // isolated sole mask still gives a center and a bottom edge.
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled' || family==='frost-kindled' || family==='spark-kindled' || study.liquid?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='human' || family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled' || family==='frost-kindled' || family==='spark-kindled' || study.liquid?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]

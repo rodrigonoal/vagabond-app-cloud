@@ -61,7 +61,7 @@ try {
       const vertical=(chin-crown)/49
       d.skullHeight=vertical/d.head
       record('skull')
-      d.eyeLine=(iris-crown)/((chin-crown)*.625)
+      d.eyeLine=((entry.eyeCenter?.[1]??iris)-crown)/((chin-crown)*.625)
       record('eyes')
       d.neckLength=(shoulder-crown-46*vertical+2*d.arm)/(8*d.arm)
       record('neck')
@@ -84,15 +84,21 @@ try {
       }
       const eyes=measurements.cleanest ? measurements.cleanCuts[measurements.cleanest.hair].iris : measurements.cuts.crop.iris
       if(eyes.center[1]!==iris) throw Error('Iris measurement drift '+entry.id)
-      d.eyeShift=eyes.center[0]-((entry.neckX??(horse?30:46))+(d.skullShift??0)-4.375*d.head)
+      d.eyeShift=(entry.eyeCenter?.[0]??eyes.center[0])-((entry.neckX??(horse?30:46))+(d.skullShift??0)-4.375*d.head)
       record('eye X')
       const definition=skeleton(profile,graph,d)
       const rest=restPose(definition)
       const {near,far}=measurements.results[entry.outfit??'vest']
       for(const [side,{center:[x,y]}] of [['right',near],['left',far]]){
         const wrist=rest[side+'Wrist'].clone()
-        wrist.x+=x-48-rest[side+'Palm'].x
-        wrist.y+=92-y-rest[side+'Palm'].y
+        // A common rest guard fits the human civilian outfits. Keep the
+        // wrist depth and all non-rest trajectories on the original rig.
+        if(entry.guardLift===0)continue
+        if(entry.guardLift!==undefined)wrist.y=restPose(skeleton(profile,graph))[side+'Wrist'].y+entry.guardLift
+        else {
+          wrist.x+=x-48-rest[side+'Palm'].x
+          wrist.y+=92-y-rest[side+'Palm'].y
+        }
         targets[side+'Wrist']=wrist.toArray()
       }
       record('guard')
@@ -117,6 +123,7 @@ try {
       // Measure from the solved skull in native source coordinates. Keep
       // the roots separate from the skull diameter and costume envelope.
       const attachments={}
+      if(entry.grips)attachments.grips=entry.grips
       if(entry.shieldDrop)attachments.shieldDrop=entry.shieldDrop
       if(entry.hairEdge){
         const {estimated}=measurements.measurements

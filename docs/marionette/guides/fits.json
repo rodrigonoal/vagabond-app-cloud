@@ -1620,6 +1620,93 @@
         "armAction": "rest"
       }
     },
+    "human/masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 1,
+          "eyeShift": 0,
+          "skullHeight": 1,
+          "eyeLine": 1,
+          "neckLength": 1,
+          "height": 1,
+          "span": 1,
+          "leg": 1,
+          "hip": 1,
+          "arm": 1,
+          "hand": 1,
+          "foot": 1,
+          "head": 1,
+          "depth": 1
+        },
+        "targets": {
+          "rightSole": [
+            -18,
+            0,
+            1.3827319920455858
+          ],
+          "leftSole": [
+            15,
+            0,
+            -4.617268007954414
+          ]
+        },
+        "armAction": "rest",
+        "grips": "traveler",
+        "shieldDrop": 24
+      }
+    },
+    "human/feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.8290816326530612,
+          "eyeShift": 1.7875000000000014,
+          "skullHeight": 0.8329862557267805,
+          "eyeLine": 1,
+          "neckLength": 1.1811224489795915,
+          "height": 0.9310344827586207,
+          "span": 0.88,
+          "leg": 1.02,
+          "hip": 0.96,
+          "arm": 1,
+          "hand": 0.96,
+          "foot": 0.94,
+          "head": 0.98,
+          "depth": 0.87,
+          "chestShift": 0,
+          "neckShift": 0,
+          "skullShift": 1,
+          "chinShift": 2.3599999999999994
+        },
+        "targets": {
+          "rightWrist": [
+            -20.64,
+            27.17,
+            2.165902791342205
+          ],
+          "leftWrist": [
+            20.14,
+            27.17,
+            -2.486894374382339
+          ],
+          "rightSole": [
+            -19,
+            0,
+            1.3503866318864945
+          ],
+          "leftSole": [
+            14.5,
+            0,
+            -4.6496133681135055
+          ]
+        },
+        "armAction": "rest",
+        "shieldDrop": 24
+      }
+    },
     "flame-kindled/masculine": {
       "profile": "standard",
       "graph": "biped",

@@ -42,6 +42,7 @@ export type Mounts = {
   // Furthest rear ink edge in units of skull width from its center.
   hairEdge?: number
   bowNeck?: number
+  grips?: 'traveler'
   shieldDrop?: number
 }
 function validAxis(value:unknown):value is Segment {
@@ -49,8 +50,12 @@ function validAxis(value:unknown):value is Segment {
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({liquid,shieldDrop,hairEdge,bowNeck,wisps,bolts,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
+export function readMounts({liquid,grips,shieldDrop,hairEdge,bowNeck,wisps,bolts,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
   const mounts:Mounts={}
+  if(grips!==undefined){
+    if(grips!=='traveler')throw Error('Unknown grip profile')
+    mounts.grips=grips
+  }
   if(liquid!==undefined){
     if(!liquid || typeof liquid.lowFringe!=='boolean' || !['acid','water'].includes(liquid.material) || !Number.isFinite(liquid.rearScale) ||
       liquid.rearScale<.5 || liquid.rearScale>1.5)throw Error('Invalid liquid body')

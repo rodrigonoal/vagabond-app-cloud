@@ -6,6 +6,7 @@ import { cast, entries, shared, startingPose, type Fit } from './study-library'
 import { actions, repeats, sampleBody, usesStance, type Action } from './solve'
 import { sampleSequence, sequenceSeconds } from './sequence'
 import { Puppet } from './puppet'
+import { HumanVest, supportsVest } from './human-vest'
 import { PoseStage, type Display } from './pose-stage'
 import { readProxies } from './proxy-bindings'
 import originals from '../../../../docs/marionette/originals/index.json'
@@ -130,6 +131,16 @@ export function PosingRoom() {
   const action = sequence ? 'rest' : motion
   const [east,flip] = useState(false)
   const [display,setDisplay] = useState<Display>('solid')
+  const [gloves,wearGloves] = useState(false)
+  const [illustrated,showVest] = useState(false)
+  const canPaint=focus==='human/masculine' && supportsVest(action) && (layout==='solo'||layout==='pair') && display==='solid'
+  const vest=useRef<HumanVest|null>(null)
+  useLayoutEffect(()=>{
+    if(!illustrated)return
+    const skin=new HumanVest(undefined,false,gloves)
+    vest.current=skin
+    return ()=>{skin.dispose();vest.current=null}
+  },[illustrated,gloves])
   const [joints,showJoints] = useState(false)
   const [labels,showLabels] = useState(false)
   const [underlay,reference] = useState(false)
@@ -218,12 +229,13 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction,heavy} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,study)
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,liquid:study.liquid,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,bowNeck:study.bowNeck,bolts:study.bolts,crystals:study.crystals,wisps:study.wisps,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,grips:study.grips,liquid:study.liquid,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,bowNeck:study.bowNeck,bolts:study.bolts,crystals:study.crystals,wisps:study.wisps,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
       const earlier=Math.max(0,phase-(sequence?.03:.085))
       if (onion) view.draw({puppet,pose:sample(earlier),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,earlier,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
-      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts,mounts:study,heavy},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
+      const illustration=illustrated && canPaint && index===0 ? vest.current??undefined : undefined
+      const projected = view.draw({puppet,pose,illustration,east,x,fluid,proxies,extras:parts,mounts:study,heavy},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
       if (labels && layout==='solo') {
         for (const [id,point] of Object.entries(projected)) {
           if (!/Shoulder|Elbow|Wrist|Grip|Sole|Hoof|sternum|neck|pelvis|crown|Knee/.test(id)) continue
@@ -338,6 +350,8 @@ export function PosingRoom() {
       {layout==='pair' && <select aria-label="Compare" value={against} onChange={e=>compare(e.target.value)}>{menu}</select>}
       <button aria-pressed={east} onClick={()=>flip(!east)}><FlipHorizontal2/>{east?'East':'West'}</button>
       <span className="grow"/>
+      {canPaint && <label><input type="checkbox" checked={illustrated} onChange={e=>showVest(e.target.checked)}/>Vest art</label>}
+      {canPaint && illustrated && <label><input type="checkbox" checked={gloves} onChange={e=>wearGloves(e.target.checked)}/>Gloves</label>}
       <select aria-label="View" value={display} onChange={e=>setDisplay(e.target.value as Display)}>
         <option value="solid">Solid</option><option value="joints">Bones</option><option value="silhouette">Silhouette</option>
       </select>

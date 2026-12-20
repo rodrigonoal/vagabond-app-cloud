@@ -640,6 +640,40 @@
       "heightRatio": 0.75862,
       "widthRatio": 0.87097
     },
+    "human-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 87,
+      "shoulders": 31,
+      "heightRatio": 1,
+      "widthRatio": 1
+    },
+    "human-feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 81,
+      "shoulders": 27.28,
+      "heightRatio": 0.93103,
+      "widthRatio": 0.88
+    },
     "flame-kindled-masculine": {
       "profile": "standard",
       "graph": "biped",

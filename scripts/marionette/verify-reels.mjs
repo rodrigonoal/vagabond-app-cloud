@@ -7,6 +7,7 @@ import { fps, reelPasses } from './reel-passes.mjs'
 // A decoding and motion smoke test. Never count this as an artwork review.
 const families=new Set(calibrations.map(row=>row.id.split('/')[0]))
 const reels=[
+  ['comparisons/human/vest',1536,340,reelPasses('vest')],
   ['evidence/controls',1584,236,reelPasses()],
   ['evidence/formation',1320,540,[['west',7.5],['east',7.5]]],
   ...Array.from(families,id=>['comparisons/'+id+'/sequence',1536,340,reelPasses(id)]),
@@ -16,7 +17,7 @@ try {
   const page=await browser.newPage()
   for(const [name,width,height,passes] of reels){
     const data=readFileSync('docs/marionette/'+name+'.webm','base64')
-    const report=await page.evaluate(async ({data,passes,table})=>{
+    const report=await page.evaluate(async ({data,passes,table,vest})=>{
       const video=document.createElement('video')
       function wait(event) {
         return new Promise((resolve,reject)=>{
@@ -32,13 +33,13 @@ try {
       canvas.width=video.videoWidth
       canvas.height=video.videoHeight
       // Exclude the clock and labels. Test the GM and player rows independently.
-      const regions=table?[[44,220],[294,220]]:[[36,canvas.height-80]]
+      const regions=table?[[44,220],[294,220]]:vest?[[36,260,512,512],[36,260,1024,512]]:[[36,canvas.height-80]]
       async function sample(time) {
         const ready=wait('seeked')
         video.currentTime=time
         await ready
         ctx.drawImage(video,0,0)
-        return regions.map(([y,h])=>ctx.getImageData(0,y,canvas.width,h).data)
+        return regions.map(([y,h,x=0,w=canvas.width])=>ctx.getImageData(x,y,w,h).data)
       }
       const changes=[]
       let start=0
@@ -56,7 +57,7 @@ try {
       }
       await sample(start-.04)
       return {duration:video.duration,size:[canvas.width,canvas.height],changes}
-    },{data,passes,table:name==='evidence/formation'})
+    },{data,passes,table:name==='evidence/formation',vest:name==='comparisons/human/vest'})
     assert.deepEqual(report.size,[width,height],name)
     const expected=passes.reduce((sum,[,seconds])=>sum+seconds,0)
     assert(Math.abs(report.duration-expected)<1/fps,name+' duration '+report.duration)

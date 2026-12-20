@@ -30,7 +30,7 @@
   "samplesPerAction": 121,
   "samplesPerSequence": 901,
   "tolerance": 0.000001,
-  "projections": 353452,
+  "projections": 366252,
   "guides": {
     "standard": {
       "count": 6400,
@@ -407,6 +407,28 @@
       }
     },
     "halfling-feminine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "human-masculine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "human-feminine": {
       "count": 6400,
       "flight": "No flight clip on this anatomy",
       "maximumError": {

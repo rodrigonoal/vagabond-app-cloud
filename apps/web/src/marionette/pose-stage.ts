@@ -1,3 +1,4 @@
+import type { CutoutMesh } from './cutouts'
 import { shieldBossHeight } from './body'
 import { vanes } from './wing'
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, MeshLambertMaterial,
@@ -32,6 +33,7 @@ class Forms {
   private count = 0
   private tint = new Color()
   opacity = 1
+  depth = 0
   silhouette = false
   constructor(lit: boolean) {
     const capacity = lit ? 16000 : 200000
@@ -52,7 +54,7 @@ class Forms {
   private paint(color: number) { this.tint.setHex(this.silhouette ? 0x131e24 : color) }
   private vertex(x: number, y: number) {
     if (this.count >= this.positions.count) throw new RangeError('Too many mannequin vertices')
-    this.positions.setXYZ(this.count,x,y,0)
+    this.positions.setXYZ(this.count,x,y,this.depth)
     this.colors.setXYZW(this.count++,this.tint.r,this.tint.g,this.tint.b,this.opacity)
   }
   triangle(a: Point, b: Point, c: Point, color: number) {
@@ -99,7 +101,8 @@ class Forms {
   }
 }
 
-export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[]; heavy?: boolean; mounts?: Mounts }
+export type IllustratedBody = {batch:CutoutMesh; update(pose:Sample):void}
+export type Study = { illustration?: IllustratedBody; puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[]; heavy?: boolean; mounts?: Mounts }
 export class PoseGeometry {
   reach = false
   axes = false
@@ -111,6 +114,15 @@ export class PoseGeometry {
   }
   get mesh() { return this.forms.mesh }
   begin() { this.forms.clear() }
+  // A floor reference shared by the unpainted and illustrated studies.
+  // It sits behind the guard, even while the weapon is in the hand.
+  rack(base:Point,ground:number,scale:number){
+    const foot={x:base.x,y:ground}
+    this.forms.depth=-scale*.25
+    this.forms.bar(foot,base,1.7*scale,1.7*scale,0x71624e)
+    this.forms.bar({x:foot.x-5*scale,y:ground+scale},{x:foot.x+5*scale,y:ground+scale},scale,scale,0x71624e)
+    this.forms.depth=0
+  }
   draw(study: Study, scale: number, mode: Display, joints: boolean, phase: number, alpha: number) {
     const { puppet, pose, east, x, fluid } = study
     const { definition: rig } = puppet
@@ -190,14 +202,10 @@ export class PoseGeometry {
       }
       draw.opacity = alpha
     }
-    if (mode !== 'joints') {
-      // The empty rack stays on the floor when the sword is in the hand.
-      if (pose.stand) {
-        const base=pose.stand.clone().applyMatrix4(puppet.pose.matrixWorld)
-        const foot={x:base.x,y:p.ground.y}
-        bar(foot,base,1.7,1.7,0x71624e)
-        bar(at(foot,-5,1),at(foot,5,1),1,1,0x71624e)
-      }
+    if (mode !== 'joints' && pose.stand) {
+      this.rack(pose.stand.clone().applyMatrix4(puppet.pose.matrixWorld),p.ground.y,scale)
+    }
+    if (mode !== 'joints' && !study.illustration) {
       layer('behind')
       const limb = (name:string, next:string, width:number, narrow:number, ink:number) => {
         bar(p[name],p[next],width,narrow,ink)
@@ -482,6 +490,27 @@ export class PoseGeometry {
 }
 
 export class PoseStage extends PoseGeometry {
+  private painted=new Set<Puppet>()
+  override begin(){
+    super.begin()
+    for(const puppet of this.painted)this.scene.remove(puppet.world)
+    this.painted.clear()
+  }
+  override draw(study:Study,scale:number,mode:Display,joints:boolean,phase:number,alpha:number){
+    const points=super.draw(study,scale,mode,joints,phase,alpha)
+    if(study.illustration){
+      const {illustration,puppet,pose}=study
+      illustration.update(pose)
+      const mesh=illustration.batch.mesh
+      mesh.material.opacity=alpha
+      mesh.material.transparent=alpha<1
+      mesh.material.alphaTest=alpha<1 ? .1 : .5
+      if(mesh.parent!==puppet.pose)puppet.pose.add(mesh)
+      this.scene.add(puppet.world)
+      this.painted.add(puppet)
+    }
+    return points
+  }
   private renderer: WebGLRenderer
   private camera = new OrthographicCamera(-1,1,1,-1,.1,80)
   private scene = new Scene()

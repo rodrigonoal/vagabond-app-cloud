@@ -124,6 +124,58 @@ test('posing room compares the seven profiles at the measured GM and presentatio
         expect(await otherStage.evaluate(node=>Reflect.get(node,'marionetteProjection'))).toBeUndefined()
         await grid.screenshot({path:info.outputPath(role+'-cast-'+(east?'east':'west')+'.png')})
       }
+      for(const east of [false,true]){
+        await command({token:token.id,vest:true,east})
+        await expect.poll(async()=>{const v=await read();return v?.vest && v.east===east && v.action==='rest'}).toBe(true)
+        const vest=await read()
+        expect(vest.samples).toHaveLength(1)
+        const actor=vest.samples[0]
+        expect(actor.name).toBe('human/masculine')
+        expect(actor.vertices).toEqual(13*6)
+        expect(actor.crown[1]).toBeCloseTo(base-87*scale,6)
+        for(const [,y] of actor.contacts)expect(y).toBeCloseTo(base,6)
+        expect(actor.shadows).toBe(true)
+        const facing=east?'east':'west'
+        const neutral=await grid.screenshot({path:info.outputPath(role+'-vest-'+facing+'.png')})
+        expect(neutral.equals(baseFrame)).toBe(false)
+        // Compare registered skin, trim and cloth on the same board under the
+        // actual scene lights. Avoid thresholding against a fixed GPU color.
+        const pigments=await view.evaluate(async ({png,center,base,scale,cell})=>{
+          const image=new Image()
+          image.src='data:image/png;base64,'+png
+          await image.decode()
+          const canvas=document.createElement('canvas')
+          canvas.width=image.width
+          canvas.height=image.height
+          const ctx=canvas.getContext('2d',{willReadFrequently:true})!
+          ctx.drawImage(image,0,0)
+          return [center,center+2].map(x=>{
+            const mode=(top:number,bottom:number,accept:(r:number,g:number,b:number)=>boolean)=>{
+              const {data}=ctx.getImageData(Math.round(x*cell)-26,Math.round((base-top*scale)*cell),52,Math.round((top-bottom)*scale*cell))
+              const counts=new Map<string,number>()
+              for(let i=0;i<data.length;i+=4){
+                if(!accept(data[i],data[i+1],data[i+2]))continue
+                const color=data.slice(i,i+3).join(',')
+                counts.set(color,(counts.get(color)??0)+1)
+              }
+              return [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]
+            }
+            return [
+              mode(87,45,(r,g,b)=>r>130&&r>g+18&&g>b+14),
+              mode(39,0,(r,g,b)=>g>r+25&&g>b+12&&g>90),
+              mode(39,0,(r,g,b)=>g>r+30&&Math.abs(g-b)<6&&g>82),
+            ]
+          })
+        },{png:neutral.toString('base64'),center:vest.center,base,scale,cell:metrics.cell})
+        expect(pigments[0].every(Boolean)).toBe(true)
+        expect(pigments[1]).toEqual(pigments[0])
+        await command({token:token.id,vest:true,east,action:'axe',phase:.52})
+        await expect.poll(async()=> (await read())?.action).toBe('axe')
+        expect((await read()).samples[0].vertices).toEqual(14*6)
+        const swing=await grid.screenshot({path:info.outputPath(role+'-axe-'+facing+'.png')})
+        expect(swing.equals(neutral)).toBe(false)
+        expect(await otherStage.evaluate(node=>Reflect.get(node,'marionetteProjection'))).toBeUndefined()
+      }
       await command({token:token.id,action:'sword',playing:true})
       await expect.poll(async()=>{
         const data=await read()

@@ -8,14 +8,19 @@ const address = process.env.STUDIO_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage()
 const family = process.argv[2]
-const output = 'docs/marionette/comparisons/'+family+'/'
+const vest=family==='vest'
+const output = 'docs/marionette/comparisons/'+(vest?'human':family)+'/'
 const studies = family && ['feminine','masculine'].flatMap(gender=>{
   const fit = JSON.parse(readFileSync(output+gender+'-fit.json'))
   const graph=fit.graph??'biped'
   const study = JSON.parse(readFileSync(output+gender+'-study.json')).studies[graphSlot(fit)]
   return [{id:fit.profile,profile:fit.profile,graph},{id:fit.id,profile:fit.profile,graph,study}]
 })
-const dest = studies ? output+'sequence.webm' : 'docs/marionette/evidence/controls.webm'
+if(vest){
+  const male=studies.at(-1)
+  studies.splice(0,studies.length,...['skeleton','vest','gloves'].map(id=>({...male,id,illustration:id!=='skeleton'})))
+}
+const dest = vest?output+'vest.webm':studies ? output+'sequence.webm' : 'docs/marionette/evidence/controls.webm'
 try {
   await page.goto(address+'/marionette.html?pose')
   await page.locator('.studio').waitFor()
@@ -34,7 +39,9 @@ try {
     sheet.width=width
     sheet.height=height
     const ctx = sheet.getContext('2d')
-    const forms = studies ? studies.map(({id,profile,graph,study})=>({
+    const {HumanVest}=await import('/src/marionette/human-vest.ts')
+    const forms = studies ? studies.map(({id,profile,graph,study,illustration})=>({
+      illustration:illustration?new HumanVest(undefined,false,id==='gloves'):undefined,
       id,study,puppet:new Puppet(skeleton(profile,graph,study?.proportions))
     })) : [...profiles,'wing','centaur','water','acid'].map(id=>{
       const graph=id==='wing'||id==='centaur'?id:'biped'
@@ -51,13 +58,13 @@ try {
       ctx.fillStyle='#fff4d5'
       ctx.textAlign='center'
       view.begin()
-      forms.forEach(({id,fluid,puppet,study},i)=>{
+      forms.forEach(({id,fluid,puppet,study,illustration},i)=>{
         const margin=studies?260:120
         const x=margin+(width-2*margin)*i/(forms.length-1)
         const pose=action==='sequence' ? sampleSequence(puppet.definition,phase,study) : sampleBody(puppet.definition,{...study,action,phase})
         if(pose.failures.length)throw Error(id+' '+action+' '+pose.failures)
         const extras=armor?['beard','hood','pauldron','collar','plates','cloak']:study?.extras
-        view.draw({puppet,pose,x:x-width/2,east,fluid,extras,mounts:study,heavy:study?.heavy},studies?(puppet.definition.graph==='wing'?2.15:2.4):1.17,'solid',bones,phase,1)
+        view.draw({puppet,pose,illustration,x:x-width/2,east,fluid,extras,mounts:study,heavy:study?.heavy},studies?(puppet.definition.graph==='wing'?2.15:2.4):1.17,'solid',bones,phase,1)
         ctx.fillText(id,x,height-18)
       })
       view.finish()

@@ -1,6 +1,165 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
+test('posing room fits both human guides and keeps the vest preview local to the male study',async ({page},info)=>{
+  const errors:string[]=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  await page.goto('/marionette.html?pose')
+  await page.getByRole('button',{name:/^solo$/i}).click()
+  const profile=page.getByLabel('Profile',{exact:true})
+  const motion=page.getByLabel('Motion',{exact:true})
+  const phase=page.getByLabel('Phase',{exact:true})
+  const art=page.getByLabel('Vest art')
+  const canvas=page.locator('.studio canvas[aria-label]')
+  await profile.selectOption('human/masculine')
+  await motion.selectOption('rest')
+  const plain=await canvas.screenshot()
+  await art.check()
+  const west=await canvas.screenshot({path:info.outputPath('vest-rest-west.png')})
+  expect(west.equals(plain)).toBe(false)
+  await page.getByLabel('Gloves',{exact:true}).check()
+  const gloved=await canvas.screenshot({path:info.outputPath('vest-gloved.png')})
+  expect(gloved.equals(west)).toBe(false)
+  await page.getByLabel('Gloves',{exact:true}).uncheck()
+  expect((await canvas.screenshot()).equals(west)).toBe(true)
+  await page.getByRole('button',{name:/^west$/i}).click()
+  const east=await canvas.screenshot({path:info.outputPath('vest-rest-east.png')})
+  expect(east.equals(west)).toBe(false)
+  for(const action of ['walk','punch','sword','shield','axe','staff','spear','cast','sequence']){
+    await motion.selectOption(action)
+    await phase.fill(action==='sequence'?'0.76':'0.52')
+    await expect(art).toBeChecked()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    const frame=await canvas.screenshot({path:info.outputPath('vest-'+action+'.png')})
+    expect(frame.equals(east)).toBe(false)
+  }
+  await motion.selectOption('rest')
+  await page.getByRole('button',{name:/^east$/i}).click()
+  expect((await canvas.screenshot()).equals(west)).toBe(true)
+  await art.uncheck()
+  expect((await canvas.screenshot()).equals(plain)).toBe(true)
+  for(const gender of ['feminine','masculine']){
+    await profile.selectOption('human/'+gender)
+    if(gender==='feminine')await expect(art).toHaveCount(0)
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/human-'+gender+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
+    await expect(motion).toHaveValue('axe')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  }
+  expect(errors).toEqual([])
+})
+
+test('posing room keeps the floor stand under the illustrated sword throughout pickup and return',async ({page})=>{
+  await page.goto('/marionette.html?pose')
+  const stands=await page.evaluate(async ()=>{
+    const load=(name:string)=>import('/src/marionette/'+name+'.ts')
+    const {PoseStage}=await load('pose-stage')
+    const {HumanVest}=await load('human-vest')
+    const {skeleton}=await load('body')
+    const {Puppet}=await load('puppet')
+    const {lookup}=await load('study-library')
+    const {sampleBody}=await load('solve')
+    const {profile,graph,fit}=lookup('human/masculine')
+    const rig=skeleton(profile,graph,fit.proportions)
+    const puppet=new Puppet(rig)
+    const illustration=new HumanVest()
+    const canvas=document.createElement('canvas'),stage=new PoseStage(canvas)
+    stage.resize(384,252)
+    const copy=document.createElement('canvas')
+    copy.width=384
+    copy.height=252
+    const ctx=copy.getContext('2d',{willReadFrequently:true})!
+    try{
+      return [false,true].map(east=>[0,.14,.52,.93,1].map(phase=>{
+        const pose=sampleBody(rig,{...fit,action:'sword',phase})
+        stage.begin()
+        stage.draw({puppet,pose,x:0,east,mounts:fit,illustration},2,'solid',false,phase,1)
+        stage.finish()
+        ctx.clearRect(0,0,384,252)
+        ctx.drawImage(canvas,0,0,384,252)
+        const x=Math.round(192+(east?-2:2)*pose.stand.x)
+        // The studio's ground line is 44 px above the bottom.
+        const foot=ctx.getImageData(x-8,206,16,1).data
+        let filled=0
+        for(let i=3;i<foot.length;i+=4)if(foot[i]===255)filled++
+        return {x,filled}
+      }))
+    }finally{
+      stage.destroy()
+      illustration.dispose()
+    }
+  })
+  expect(stands[0][0].x+stands[1][0].x).toBe(384)
+  for(const series of stands)for(const sample of series){
+    expect(sample.x).toBe(series[0].x)
+    expect(sample.filled).toBe(16)
+  }
+})
+
+test('posing room isolates registered vest pigments, hands and the original face',async ({page})=>{
+  await page.goto('/marionette.html?pose')
+  const report=await page.evaluate(async ()=>{
+    const path='/src/marionette/human-vest.ts'
+    const {vestReference,HumanVest}=await import(path)
+    const original='/src/art/miniature.ts',brush='/src/art/pixels.ts'
+    const {miniature}=await import(original)
+    const {pixels}=await import(brush)
+    const originalFace=document.createElement('canvas')
+    originalFace.width=96
+    originalFace.height=120
+    const ctx=originalFace.getContext('2d')!
+    const b=pixels(ctx)
+    miniature(b,{ancestry:'human',gender:'masculine',appearance:vestReference})
+    b.finish()
+    const colors=(appearance:typeof vestReference)=>{
+      const skin=new HumanVest(appearance)
+      const {frames,atlas}=skin.art
+      const map=skin.batch.mesh.material.map
+      const paint=map.image.getContext('2d')
+      const parts:Record<string,string>={}
+      let faceErrors=0,collar=0
+      for(const [key,f] of Object.entries(frames) as [string,{x:number;y:number;width:number;height:number}][]){
+        const rgba=paint.getImageData(f.x,f.y,f.width,f.height).data
+        parts[key]=Array.from(rgba).join(',')
+        if(key==='head' && appearance===vestReference){
+          const control=ctx.getImageData(0,0,f.width,f.height).data
+          for(let i=0;i<rgba.length;i+=4){
+            if(!rgba[i+3])continue
+            if(!rgba.slice(i,i+4).every((v:number,c:number)=>v===control[i+c])){
+              // The isolated head receives its own one-pixel exterior ink
+              // where the old composed head met the collar.
+              if(i>=71*f.width*4 && rgba[i]===36 && rgba[i+1]===28 && rgba[i+2]===50)collar++
+              else faceErrors++
+            }
+          }
+        }
+      }
+      const size=atlas.size
+      let released=0
+      for(const resource of [map,skin.batch.mesh.geometry,skin.batch.mesh.material]){
+        resource.addEventListener('dispose',()=>released++)
+      }
+      skin.dispose()
+      return {parts,faceErrors,collar,size,released}
+    }
+    const base=colors(vestReference)
+    const delta=(key:string,value:string)=>{
+      const changed=colors({...vestReference,[key]:value})
+      return Object.keys(base.parts).filter(k=>base.parts[k]!==changed.parts[k])
+    }
+    return {faceErrors:base.faceErrors,collar:base.collar,released:base.released,size:base.size,
+      skin:delta('skin','ebony'),trim:delta('trimColor','crimson'),cloth:delta('fabric','pearl'),eyes:delta('eyes','azure')}
+  })
+  expect(report.faceErrors).toBe(0)
+  expect(report.collar).toBe(29)
+  expect(report.released).toBe(3)
+  expect(report.size).toBe(256)
+  expect(report.eyes).toEqual(['head'])
+  expect(report.skin.sort()).toEqual(['head','leftFist','leftForearm','leftGrip','leftOpen','pinch','punch','reach','rightFist','rightForearm','rightGrip','rightOpen'])
+  expect(report.trim.sort()).toEqual(['belt','leftSleeve','rightSleeve','torso'])
+  expect(report.cloth.sort()).toEqual(['leftSleeve','rightSleeve','torso'])
+})
+
 test('posing room compares profiles, mirrors and restores the edited skeleton', async ({page},info)=>{
   test.setTimeout(100_000)
   const errors:string[] = []

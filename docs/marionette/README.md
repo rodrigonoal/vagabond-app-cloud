@@ -235,16 +235,43 @@ The expanded `node --import tsx scripts/marionette/reimport.mjs` check imports 1
 
 Node 24.23.0 passed 1,233 Marionette tests, 29 Chromium checks, 82 integration tests and 25 quick tests. Lint, type checking, the production build and studio exclusion passed. Vite still reported minified chunks over 500 kB. The reimport extension also ran separately after the main measurement pass. The camera test measured 0.840125 and 1.03675 CSS pixels per native pixel for GM and player respectively.
 
+## Human guides and first painted binding
+
+Starting from f3c9948d, the [human comparison](comparisons/human/README.md#registered-guides) adds human/feminine and human/masculine. All 44 body IDs have a fitted development guide. The [57 guides](guides/index.json) contain 481 samples including the 13 shared or special controls. The female crown is an estimate based on six hairstyles. The 39 px width and Y 11 crown won separate blind comparisons in both facings. The bare male retains his original face.
+
+The [vest study](comparisons/human/README.md#illustrated-vest) binds one part of the 401 outfit slots. It covers the male human with vest, bare head, plain detail and no beard. The [source review](../sprite-studies/production/illustrated/marionette/human/review.md) links 16 costume and glove parts and nine bare hand drawings. Bare hands are the default. The posing room and a development-only reference in both table windows use the same atlas and skeleton. The saved actor, game editor, sheet, equipment rules and public projection are unchanged. The inventory above counts complete catalog entries. No finished skin has been accepted yet.
+
+Use Node 24 with Vite on port 5173 for the family and recording checks. The offline checks use the dependencies in scripts/player-art.
+
+```sh
+node scripts/player-art/marionette-human.mjs
+node scripts/player-art/marionette-human.mjs --hands
+npm --prefix scripts/player-art test
+node scripts/marionette/verify-families.mjs human
+node scripts/marionette/verify-reels.mjs
+npm run test:quick
+npm run measure:marionette
+```
+
+- The two offline packer comparisons, 53 player art tests and 25 quick tests passed. The 22 family checks ran during this stage. The human family ran again after the grip changes. The west and east controls and painted versions have [40 s](comparisons/human/sequence.webm) and [50 s](comparisons/human/vest.webm) recordings respectively. Chromium checked motion in 194 regions or intervals across 25 recordings.
+- The [matrix](evidence/motion-matrix.json) exercised 366,252 posed hierarchies. Reimport exercised 171 independent edits and 837,016 proxy projections with maximum contour error 0.0000144 px, socket error 0.00000566 px and zero reflection error. The painted pieces still need a separate editable round trip.
+- The [painted contact test](comparisons/human/vest-contacts.json) passed 4,134 samples for two hand treatments over 16 applicable actions and a sequence. It exposed the prior free palm and weapon intersections. Playback review caught the missing stand and early contact with the waiting sword. The [pickup revision](comparisons/human/README.md#waiting-sword-and-return) covers both. These measurements do not certify every item or identify an acceptable silhouette on their own.
+- The GM and player page used 0.840125 and 1.03675 CSS pixels per native pixel. Their main skin, trim and cloth colors matched the reference actor in both directions. The original lighting and cell alignment are preserved for comparison.
+
+The [second playback](comparisons/human/vest-playback.json) took 50.005 s at normal speed with zero dropped video frames. Frame series confirmed clearance at the former problem moments. The guard still passes in front of the rack tip briefly at full extension. This playback does not benchmark real-time rendering. Node 24 passed 1,255 Marionette tests, 32 Chromium scenarios and 82 integration tests, including the two-window comparison and separate rack check. Lint, type checking, production build and studio exclusion passed. Vite still reported chunks above 500 kB.
+
+The studio preview still excludes turn, bow and brawl. The real sheet and editor, live actor replacement, more clothing, item-specific choreography, a lit cast, elbow deformation alternatives, remaining family production, world effects and final performance trials remain open.
+
 ## Transfer and clean checkout
 
-At 2c609145 a fresh detached checkout with Node 24.23.0 used `npm ci --no-fund --no-audit --prefer-offline`. npm reported two unapproved esbuild postinstall scripts. The index and expanded reimport test reproduced all 165 edits and 807,736 projections. The [transfer procedure](posing.md#moving-a-project-between-checkouts) preserved the complete project and produced identical screenshots between checkouts in both directions. The clean checkout reported no tracked changes. The [human vest trial](comparisons/human/README.md#vest-registration-trial) was added afterwards. Check the female crown estimate against the isolated layers before publishing a fitted human guide.
+At 2c609145 a fresh detached checkout with Node 24.23.0 used `npm ci --no-fund --no-audit --prefer-offline`. npm reported two unapproved esbuild postinstall scripts. The index and expanded reimport test reproduced all 165 edits and 807,736 projections. The [transfer procedure](posing.md#moving-a-project-between-checkouts) preserved the complete project and produced identical screenshots between checkouts in both directions. The clean checkout reported no tracked changes. The [human vest trial](comparisons/human/README.md#vest-registration-trial) was added afterwards. The later human study checks the crown estimate against the isolated layers.
 
 At 023365e4 the local Node 24.23.0 build passed, as did `npm run test:quick` (25 tests). A second detached checkout used `npm ci --no-fund --no-audit --prefer-offline` with the same lockfile. npm reported unapproved postinstall scripts for two versions of esbuild. No approvals were added. The independent `npm run measure:marionette` at 023365e4 passed the archive, guides, study index, 720 Marionette tests, nine Chromium cases, 82 integration tests and production build. The build contained no development study entry or Pixi runtime. Git reported no changes in that checkout. Vite still warned about chunks over 500 kB. The separate [project transfer test](posing.md#moving-a-project-between-checkouts) preserved the full JSON and both projected stages on two runs. A new Vite origin and an empty Chromium context received the file each time. This covers the editor project format at this revision. It leaves gameplay save migration and the final release rehearsal open.
 
 ## Work queue
 
 1. Lock human bare/vest from the approved catalog. [Landmarks](evidence/landmarks.json), [isolated layers](evidence/layers.png), [native controls](evidence/approved-board-1.png) and [pose comparison](evidence/motion.png). At Punch 0.52 the vest retains 34 skin pixels near the old wrist, court 25, coat 19 and scarf zero under the same test. Inspect the hidden sleeve before final binding. No existing game art was changed.
-2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. All body IDs have width studies. Audit the exported proxy contract, the special demonstrations, joint continuity and any unresolved measurements before locking the first human binding. Preserve separate counts for machines, captures and reviews.
+2. All body IDs have width studies and fitted guides. Preserve the proxy contract, special demonstrations and joint continuity across painted changes. Add the editable painted round trip and compare rigid, deforming and swapped elbow variants.
 3. Complete human end to end, then difficult families, then the remaining legal appearance and equipment matrix. Record sources, masks, manual reviews and unresolved cases per family.
 4. Implement world effects, starting with Burn, Zap, Raise, Ward, Portal and Frostburn. Test all legal modes, outcomes, recovery and privacy.
 5. Check full builds, cold start, 30 and 60 actors, phone emulation, 1,000 actions in 15 minutes, the final clean checkout and two consecutive clean art reviews. These checks remain open for the completed art and effects.
