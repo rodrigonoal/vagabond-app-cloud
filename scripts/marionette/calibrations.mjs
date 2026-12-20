@@ -84,6 +84,14 @@ export const calibrations=[
     chestX:47.5,neckX:47,arm:.94,wristLift:1,foot:.75,hand:.82,feet:[[36,92],[60.5,92]]},
   {id:'spark-kindled/masculine',profile:'slender',bolts:true,shieldDrop:22,hairEdge:true,span:27/31,crown:15,chin:51,width:36,iris:38,shoulder:57,
     chestX:47.5,neckX:47,arm:.94,wristLift:1,foot:.75,hand:.82,feet:[[35,92],[60.5,92]]},
+  {id:'acid-kindled/feminine',profile:'standard',liquid:'acid',shieldDrop:22,hairEdge:true,span:28/31,crown:14,chin:50,width:36,iris:33.41,shoulder:54,
+    chestX:48,neckX:47,arm:.92,wristLift:1,foot:11/16,hand:.90,referenceFeet:[[33.5,92],[57,91]],feet:[[33.5,92],[57,92]]},
+  {id:'acid-kindled/masculine',profile:'standard',liquid:'acid',shieldDrop:22,hairEdge:true,span:1,crown:17,chin:53,width:36,iris:37.81,shoulder:57,
+    chestX:47.5,neckX:47,arm:.96,wristLift:1,foot:.75,hand:.92,feet:[[34,92],[60,92]]},
+  {id:'water-kindled/feminine',profile:'standard',liquid:'water',shieldDrop:22,hairEdge:true,span:28/31,crown:19,chin:54,width:35,iris:38.29,shoulder:58,
+    chestX:47,neckX:46,arm:.94,wristLift:2,foot:.5,hand:.90,knees:[[-14,21,4],[8,20,-4]],referenceFeet:[[33,92],[53.5,89]],feet:[[33,92],[53.5,92]]},
+  {id:'water-kindled/masculine',profile:'standard',liquid:'water',shieldDrop:22,hairEdge:true,span:1,crown:21,chin:57,width:36,iris:42.61,shoulder:60,
+    chestX:47.5,neckX:48,arm:.96,wristLift:2.5,foot:15/16,hand:.92,feet:[[31.5,92],[65.5,92]]},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

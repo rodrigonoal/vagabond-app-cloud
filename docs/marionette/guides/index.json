@@ -784,6 +784,48 @@
       "heightRatio": 0.75862,
       "widthRatio": 0.83871
     },
+    "water-kindled-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "compress",
+        "rebound",
+        "brake",
+        "settle"
+      ],
+      "height": 71,
+      "shoulders": 31,
+      "heightRatio": 0.81609,
+      "widthRatio": 1
+    },
+    "water-kindled-feminine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "compress",
+        "rebound",
+        "brake",
+        "settle"
+      ],
+      "height": 73,
+      "shoulders": 28,
+      "heightRatio": 0.83908,
+      "widthRatio": 0.90323
+    },
     "orc-masculine": {
       "profile": "broad",
       "graph": "biped",
@@ -935,6 +977,48 @@
       "shoulders": 25,
       "heightRatio": 0.89655,
       "widthRatio": 0.80645
+    },
+    "acid-kindled-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "compress",
+        "rebound",
+        "brake",
+        "settle"
+      ],
+      "height": 75,
+      "shoulders": 31,
+      "heightRatio": 0.86207,
+      "widthRatio": 1
+    },
+    "acid-kindled-feminine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "compress",
+        "rebound",
+        "brake",
+        "settle"
+      ],
+      "height": 78,
+      "shoulders": 28,
+      "heightRatio": 0.89655,
+      "widthRatio": 0.90323
     }
   }
 }

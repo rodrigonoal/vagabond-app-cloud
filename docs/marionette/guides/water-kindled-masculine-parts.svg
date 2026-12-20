@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="178" height="124" data-guide="water-kindled-masculine" data-profile="standard" data-version="1" data-pose="grip" data-ground="89,111">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="72.90607,79.06982,73.01322,87.46718" points="72.90607,79.06982 68.40644,79.12724 69.21353,87.51566 73.01322,87.46718 76.81291,87.4187 77.4057,79.0124" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="79.59955,86.48534,82.36659,89.55087" points="79.59955,86.48534 77.14989,88.69648 78.87767,92.70007 82.36659,89.55087 85.85551,86.40167 82.04921,84.2742" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="82.36659,89.55087,45.68409,79.6315" points="82.36659,89.55087 82.73204,88.19941 46.23227,77.60431 45.68409,79.6315 45.13591,81.65869 82.00114,90.90233" fill="#bf7526"/>
+</svg>

@@ -458,6 +458,64 @@ test('posing room imports '+family+' horns and retains the tail setting in both 
 })
 }
 
+for(const family of ['acid-kindled','water-kindled']){
+  test('posing room restores '+family+' leg contacts, rebound and matching guide',async ({page},info)=>{
+    test.setTimeout(120_000)
+    await page.setViewportSize({width:1420,height:940})
+    await page.goto('/marionette.html?pose')
+    const profile=page.getByLabel('Profile')
+    const motion=page.getByLabel('Motion')
+    const phase=page.getByLabel('Phase',{exact:true})
+    const picker=page.locator('input[accept=".json"]')
+    const stage=page.locator('.studio')
+    const style='.roster { visibility:hidden }'
+    await page.getByRole('button',{name:/^solo$/i}).click()
+    for(const gender of ['feminine','masculine']){
+      const prefix='docs/marionette/comparisons/'+family+'/'+gender
+      const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
+      await profile.selectOption(family+'/'+gender)
+      await motion.selectOption('crouch')
+      await phase.fill('0.5')
+      const compressed=await stage.screenshot({style})
+      const invalid=JSON.parse(readFileSync(prefix+'-study.json','utf8'))
+      invalid.studies.centaur.liquid=invalid.studies.standard.liquid
+      await picker.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(invalid))})
+      await expect(page.getByText('Invalid or missing study',{exact:true})).toBeVisible()
+      expect((await stage.screenshot({style})).equals(compressed)).toBe(true)
+      await phase.fill('0.75')
+      expect((await stage.screenshot({style})).equals(compressed)).toBe(false)
+      await profile.selectOption('standard')
+      await picker.setInputFiles(prefix+'-study.json')
+      await expect(page.getByText('Restored',{exact:true})).toBeVisible()
+      await phase.fill('0.5')
+      expect((await stage.screenshot({style})).equals(compressed)).toBe(true)
+      await motion.selectOption('restrained')
+      const frozen=await stage.screenshot({style})
+      await phase.fill('0.95')
+      expect((await stage.screenshot({style})).equals(frozen)).toBe(true)
+      await motion.selectOption('bow')
+      await phase.fill('0.61')
+      for(const name of Object.keys(source.gel)){
+        const suffix=name===source.cleanest.hair?'-study':'-gel-'+name
+        await picker.setInputFiles(prefix+suffix+'.json')
+        await expect(page.getByText('Restored',{exact:true})).toBeVisible()
+        for(const side of ['West','East']){
+          await page.getByRole('button',{name:side,exact:true}).click()
+          await expect(page.getByRole('alert')).toHaveCount(0)
+          await stage.screenshot({style,path:info.outputPath(family+'-'+gender+'-'+name+'-'+side+'.png')})
+        }
+      }
+      await profile.selectOption(family+'/'+gender)
+      await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/'+family+'-'+gender+'-parts.svg')
+      await expect(page.getByText('Three parts fitted',{exact:true})).toBeVisible()
+      await motion.selectOption('stop')
+      await phase.fill('0.16')
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      await stage.screenshot({style,path:info.outputPath(family+'-'+gender+'-armor.png')})
+    }
+  })
+}
+
 test('posing room restores spark-kindled bolts and settles before the last frame',async ({page},info)=>{
   test.setTimeout(100_000)
   await page.setViewportSize({width:1420,height:940})

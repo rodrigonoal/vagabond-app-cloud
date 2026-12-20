@@ -30,7 +30,7 @@
   "samplesPerAction": 121,
   "samplesPerSequence": 901,
   "tolerance": 0.000001,
-  "projections": 327852,
+  "projections": 353452,
   "guides": {
     "standard": {
       "count": 6400,
@@ -505,6 +505,28 @@
         "outside": 0
       }
     },
+    "water-kindled-masculine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "water-kindled-feminine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
     "orc-masculine": {
       "count": 6400,
       "flight": "No flight clip on this anatomy",
@@ -585,6 +607,28 @@
     "air-kindled-feminine": {
       "count": 6642,
       "flight": true,
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "acid-kindled-masculine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "acid-kindled-feminine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
       "maximumError": {
         "rigid": 0,
         "mirror": 0,

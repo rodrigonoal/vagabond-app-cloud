@@ -7,8 +7,9 @@ import { chromium } from '@playwright/test'
 const family=process.argv[2]
 const ice=family==='frost-kindled'
 const spark=family==='spark-kindled'
-const kind=ice?'crystals':spark?'bolts':'horns'
-assert(ice || spark || ['fiend','draken'].includes(family),'Provide a fitted horn, bolt or crystal family')
+const liquid=['acid-kindled','water-kindled'].includes(family)
+const kind=liquid?'gel':ice?'crystals':spark?'bolts':'horns'
+assert(liquid || ice || spark || ['fiend','draken'].includes(family),'Provide a fitted horn, liquid, bolt or crystal family')
 const dir='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const read=file=>JSON.parse(readFileSync(file+'.json'))
@@ -20,12 +21,12 @@ try {
     const prefix=dir+gender
     const source=read(prefix+'-source')
     const {rig}=read('docs/marionette/guides/'+family+'-'+gender)
-    const cases=Object.keys(ice || spark?source[kind]:source.hornCuts).map(name=>({
-      name,study:read(prefix+(name===(ice || spark?source.cleanest.hair:source.defaults.hornShape)?'-study':'-'+kind+'-'+name)).studies[rig.profile],
-      count:ice || spark?source[kind][name].head.n:source.hornCuts[name].full.n,
-      accentPixels:ice?source.crystals[name].ice.n:spark?source.bolts[name].mask.n:0,
+    const cases=Object.keys(liquid || ice || spark?source[kind]:source.hornCuts).map(name=>({
+      name,study:read(prefix+(name===(liquid || ice || spark?source.cleanest.hair:source.defaults.hornShape)?'-study':'-'+kind+'-'+name)).studies[rig.profile],
+      count:liquid?source.gel[name].fullHead.n:ice || spark?source[kind][name].head.n:source.hornCuts[name].full.n,
+      accentPixels:liquid?source.gel[name].iris.n:ice?source.crystals[name].ice.n:spark?source.bolts[name].mask.n:0,
     }))
-    const {report,board}=await page.evaluate(async ({sheet,profile,cases,ice,spark})=>{
+    const {report,board}=await page.evaluate(async ({sheet,profile,cases,ice,spark,liquid})=>{
       const {PoseStage}=await import('/src/marionette/pose-stage.ts')
       const {skeleton}=await import('/src/marionette/body.ts')
       const {Puppet}=await import('/src/marionette/puppet.ts')
@@ -48,6 +49,7 @@ try {
       const canvas=document.createElement('canvas'),stage=new PoseStage(canvas)
       stage.resize(w,h)
       const frames=[['rest',0],['turn',.25],['sword',.54],['staff',0],['staff',.52],['bow',.61]]
+      if(liquid)frames.push(['crouch',.5],['crouch',.72],['stop',.16])
       if(spark)frames.push(['punch',.345],['punch',.52])
       if(ice)frames.push(['stop',.58],['shield',.54])
       const board=document.createElement('canvas')
@@ -61,22 +63,38 @@ try {
       for(const [row,{name,study,count,accentPixels}] of cases.entries()){
         const rig=skeleton(profile,'biped',study.proportions)
         const puppet=new Puppet(rig)
-        const full=mask(row,0)
+        const full=mask(row,liquid?8:0)
         if(full.length!==count)throw Error('Incorrect head tile '+name)
-        if(accentPixels && mask(row,1).length!==accentPixels)throw Error('Incorrect accent mask '+name)
-        const face=(accentPixels?[1,2,3]:[1,2,3,4]).flatMap(col=>mask(row,col))
+        if(accentPixels && mask(row,liquid?2:1).length!==accentPixels)throw Error('Incorrect accent mask '+name)
+        const face=(liquid?[2]:accentPixels?[1,2,3]:[1,2,3,4]).flatMap(col=>mask(row,col))
         if(!face.length)throw Error('Empty face mask')
         const rest=sampleBody(rig,{...study,action:'rest',phase:0}).points
-        const gaps={},overlap={}
-        for(const action of ['sword','bow','staff',...(spark?['cast','punch']:[])]){
+        const gaps={},overlap={},handMargins=liquid?{}:undefined
+        for(const action of ['sword','bow','staff',...(spark || liquid?['cast','punch']:[])]){
           for(let tick=0;tick<=200;tick++){
             const phase=tick/200
             const pose=sampleBody(rig,{...study,action,phase})
             if(pose.failures.length)throw Error([name,action,phase,...pose.failures].join(' '))
             const p=pose.points
             const paths=[]
-            if(spark && ['staff','cast','punch'].includes(action)){
+            if((spark || liquid) && ['staff','cast','punch'].includes(action)){
               paths.push([action+'Palm',p.rightGrip,p.rightGrip,rig.palm*1.41])
+              // Include the complete square of each outline pixel. Keep
+              // the larger open-hand envelope even on the closed grip.
+              if(liquid)for(const side of ['right','left']){
+                const grip=p[side+'Grip']
+                const dx=p.skull.x-rest.skull.x-grip.x,dy=p.skull.y-rest.skull.y-grip.y
+                const rx=rig.palm*1.41,ry=rig.palm*1.32
+                const key=action+'-'+side
+                let minimum=handMargins[key]??Infinity
+                for(const [x,y] of full){
+                  const u=Math.max(0,Math.abs(x+dx)-.5)
+                  const v=Math.max(0,Math.abs(y+dy)-.5)
+                  if(v>ry+minimum)continue
+                  minimum=Math.min(minimum,(Math.hypot(u/rx,v/ry)-1)*ry)
+                }
+                handMargins[key]=minimum
+              }
             }
             if(action==='staff'){
               paths.push(['shaft',p.staffFoot,p.leftTip,1.6],['gem',p.leftTip,p.leftTip,5])
@@ -107,7 +125,8 @@ try {
           }
         }
         for(const key of Object.keys(gaps))gaps[key]=+gaps[key].toFixed(4)
-        report[name]={gaps,maxHeadPixelsPerSegment:overlap}
+        if(liquid)for(const key of Object.keys(handMargins))handMargins[key]=+handMargins[key].toFixed(4)
+        report[name]={gaps,maxHeadPixelsPerSegment:overlap,...(liquid?{handMargins}:{})}
         for(const east of [false,true]){
           const y=h*(2*row+Number(east))
           ctx.drawImage(image,96*(5+Number(east)),120*row,96,120,10,y+2,96,120)
@@ -131,15 +150,16 @@ try {
       }
       stage.destroy()
       return {report,board:board.toDataURL().split(',')[1]}
-    },{sheet:readFileSync(prefix+'-source-'+kind+'.png','base64'),profile:rig.profile,cases,ice,spark})
-    for(const [name,{gaps,maxHeadPixelsPerSegment}] of Object.entries(report)){
+    },{sheet:readFileSync(prefix+'-source-'+(liquid?'contour':kind)+'.png','base64'),profile:rig.profile,cases,ice,spark,liquid})
+    for(const [name,{gaps,maxHeadPixelsPerSegment,handMargins}] of Object.entries(report)){
+      if(liquid)for(const [key,value] of Object.entries(handMargins))assert(value>0,[name,key,value].join(' '))
       if(ice)assert(Object.values(maxHeadPixelsPerSegment).every(n=>n===0),gender+' '+name+' touches ice or hair')
       // Only the foreground shaft may pass over a long rear lock.
-      if(spark)for(const [part,count] of Object.entries(maxHeadPixelsPerSegment)){
-        if(part==='shaft' && (name==='tied' || name==='windswept'))continue
+      if(spark || liquid)for(const [part,count] of Object.entries(maxHeadPixelsPerSegment)){
+        if(part==='shaft' && (liquid || name==='tied' || name==='windswept'))continue
         assert.equal(count,0,[gender,name,part].join(' '))
       }
-      console.log(gender,name,gaps)
+      console.log(gender,name,gaps,maxHeadPixelsPerSegment)
       for(const gap of Object.values(gaps))assert(gap>1 && Number.isFinite(gap))
     }
     const filename=prefix+'-'+kind

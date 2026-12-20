@@ -1,3 +1,4 @@
+import {liquidSurface} from '../../apps/web/src/marionette/fluid.ts'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {Vector3} from 'three'
@@ -51,6 +52,11 @@ for(const id of Object.keys(index)){
       for(const {a,b,width,end} of controls(rig,pose,study?.extras??[],phase,study)){
         bounds(a,width)
         bounds(b,end)
+      }
+      if(study?.liquid){
+        for(const band of Object.values(liquidSurface(rig,p,study.liquid,phase,action))){
+          for(const row of band)bounds(row,row.radius,0)
+        }
       }
       for(const east of [false,true]){
         puppet.update(p,east)

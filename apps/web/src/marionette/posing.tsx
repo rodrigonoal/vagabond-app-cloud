@@ -57,7 +57,9 @@ function read(text:string): Document {
       if(!actions.includes(armAction))throw Error('Unknown motion')
       base.studies[name].armAction=armAction
     }
-    Object.assign(base.studies[name],readMounts(value.studies[name]))
+    const mounts=readMounts(value.studies[name])
+    if(mounts.liquid && (entry.graph!=='biped' || entry.fluid))throw Error('Liquid legs require a biped')
+    Object.assign(base.studies[name],mounts)
     if (parts !== undefined) {
       if (!Array.isArray(parts) || !parts.every(id=>extras.includes(id))) throw Error('Invalid attachment')
       base.studies[name].extras = [...new Set(parts)]
@@ -216,8 +218,9 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction,heavy} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,study)
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,bowNeck:study.bowNeck,bolts:study.bolts,crystals:study.crystals,wisps:study.wisps,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
-      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,phase,.16)
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,liquid:study.liquid,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,bowNeck:study.bowNeck,bolts:study.bolts,crystals:study.crystals,wisps:study.wisps,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
+      const earlier=Math.max(0,phase-(sequence?.03:.085))
+      if (onion) view.draw({puppet,pose:sample(earlier),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,earlier,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
       const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts,mounts:study,heavy},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
@@ -375,7 +378,7 @@ export function PosingRoom() {
       </select>}
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],shieldDrop:undefined,hairEdge:undefined,bowNeck:undefined,bolts:undefined,crystals:undefined,wisps:undefined,crest:undefined,horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],liquid:undefined,shieldDrop:undefined,hairEdge:undefined,bowNeck:undefined,bolts:undefined,crystals:undefined,wisps:undefined,crest:undefined,horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>

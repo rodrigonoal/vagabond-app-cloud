@@ -16,6 +16,10 @@ export function reelPasses(family) {
   if(family==='lepus')passes.push(['staff',2,false,false],['turn',4,false,false],['staff',2,true,false])
   if(family==='golem')passes.push(['punch',2,false,false],['axe',2,false,false],['turn',5.5,false,false],['punch',2,true,false],['axe',2,true,false])
   if(family==='kobold')passes.push(['bow',3,false,false],['bow',3,true,false])
+  if(family==='acid-kindled' || family==='water-kindled'){
+    for(const east of [false,true])for(const action of ['crouch','stop','bow','staff'])passes.push([action,action==='crouch'?3:2.5,east,false])
+    passes.push(['turn',5.5,true,false])
+  }
   if(family==='spark-kindled'){
     for(const east of [false,true])for(const action of ['punch','cast','staff','bow'])passes.push([action,2.5,east,false])
     passes.push(['turn',5.5,false,false])

@@ -12,7 +12,7 @@ import { profiles } from '../apps/web/src/marionette/proportions'
 import { Puppet } from '../apps/web/src/marionette/puppet'
 import { bowLimbs } from '../apps/web/src/marionette/bow'
 import { controls, extras, readMounts } from '../apps/web/src/marionette/volumes'
-import { area, fluidCage } from '../apps/web/src/marionette/fluid'
+import { area, fluidCage, liquidSurface, volume } from '../apps/web/src/marionette/fluid'
 import { actions, bowTiming, repeats, sampleBody, solveLimb } from '../apps/web/src/marionette/solve'
 
 const reference = JSON.parse(readFileSync('docs/marionette/evidence/landmarks.json','utf8'))
@@ -482,6 +482,10 @@ const registeredBipeds=[
   ['kobold','masculine','short-standard',29,72,13],
   ['fiend','feminine','slender',26,75,13],
   ['fiend','masculine','standard',28,73,13],
+  ['water-kindled','feminine','standard',28,73,13],
+  ['water-kindled','masculine','standard',31,71,13],
+  ['acid-kindled','feminine','standard',28,78,13],
+  ['acid-kindled','masculine','standard',31,75,13],
   ['spark-kindled','feminine','slender',25,78,12],
   ['spark-kindled','masculine','slender',27,77,12],
   ['frost-kindled','feminine','standard',31,76,13],
@@ -568,7 +572,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     const mounts=readMounts(study)
     const {estimated,observed}=source.measurements
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
-    const parts=controls(rig,rest,study.extras,0,mounts)
+    const parts=controls(rig,rest,study.extras??[],0,mounts)
     const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(2))
     expect(at(rest.points.skull)[0]).toBe(estimated.skullX)
     expect(at(rest.points.chin)).toEqual(observed.chinEdge)
@@ -579,10 +583,10 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
     expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
   })
-  if(study.muzzle || study.crest || study.wisps || study.crystals || study.bolts)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
+  if(study.muzzle || study.crest || study.wisps || study.crystals || study.bolts || study.liquid)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
     const mounts=readMounts(study)
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
-    const parts=controls(rig,rest,study.extras,0,mounts)
+    const parts=controls(rig,rest,study.extras??[],0,mounts)
     let drift=0,floor=Infinity,gap=Infinity
     const radius=10.5
     let lowerGap=Infinity,draw=0
@@ -591,7 +595,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const pose=sampleBody(rig,{...study,action:'bow',phase})
       expect(pose.failures).toEqual([])
       const p=pose.points
-      const moved=controls(rig,pose,study.extras,phase,mounts)
+      const moved=controls(rig,pose,study.extras??[],phase,mounts)
       moved.forEach(({a,b,width,end},j)=>{
         drift=Math.max(drift,Math.abs(a.distanceTo(b)-parts[j].a.distanceTo(parts[j].b)))
         floor=Math.min(floor,a.y-width,b.y-end)
@@ -624,6 +628,99 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
   })
+  if(study.liquid){
+    it('clears the entire '+family+' '+gender+' rear leg with the inclined staff for every crest',()=>{
+      const cuts=Object.keys(source.gel)
+      expect(cuts).toHaveLength(6)
+      for(const cut of cuts){
+        const fit=cut===source.cleanest.hair?study:
+          JSON.parse(readFileSync(prefix+'-gel-'+cut+'.json','utf8')).studies[profile]
+        const body=skeleton(profile,'biped',fit.proportions)
+        let clearance=Infinity
+        for(let i=0;i<=200;i++){
+          const phase=i/200
+          const {points:p,failures}=sampleBody(body,{...fit,phase,action:'staff'})
+          expect(failures).toEqual([])
+          const shaft=p.leftTip.clone().sub(p.staffFoot)
+          const length=Math.hypot(shaft.x,shaft.y)
+          // Project each edge onto the shaft normal. Include the maximum
+          // wood radius along its whole length and the ink on the leg.
+          for(const {x,y,radius} of liquidSurface(body,p,fit.liquid,phase,'staff').left){
+            const dx=p.staffFoot.x-x-radius,dy=y-p.staffFoot.y
+            clearance=Math.min(clearance,(dx*shaft.y+dy*shaft.x)/length-1.6-.4)
+          }
+        }
+        expect(clearance,cut).toBeGreaterThan(0)
+      }
+    })
+    it('conserves the '+family+' '+gender+' trunk and individual leg volumes without disturbing a socket',()=>{
+      const body=readMounts(study).liquid!
+      expect(body.material+'-kindled').toBe(family)
+      expect(()=>readMounts({liquid:{...body,rearScale:NaN}})).toThrow()
+      expect(()=>readMounts({liquid:{...body,material:'tar' as 'acid'}})).toThrow()
+      const start=sampleBody(rig,{...study,action:'rest',phase:0})
+      const rest=liquidSurface(rig,start.points,body,0,'rest')
+      const widths=source.measurements.observed.soleWidths
+      const base=volume(rest.trunk)
+      let error=0,gap=Infinity
+      for(const action of ['walk','stop','turn','crouch','bow','staff','sword','restrained'] as const){
+        for(let i=0;i<=100;i++){
+          const phase=i/100
+          const {points:p}=sampleBody(rig,{...study,action,phase})
+          const sockets=['iris','leftGrip','rightGrip','rightTip','leftTip','staffFoot','bowString','rightSole','leftSole']
+          const before=sockets.map(key=>p[key].clone())
+          const bands=liquidSurface(rig,p,body,phase,action)
+          error=Math.max(error,Math.abs(volume(bands.trunk)/base-1))
+          for(const [j,key] of sockets.entries())error=Math.max(error,before[j].distanceTo(p[key]))
+          for(const [j,side] of sides.entries()){
+            const leg=bands[side],sole=p[side+'Sole']
+            error=Math.max(error,Math.abs(volume(leg)/volume(rest[side])-1),Math.abs(leg[0].radius*2-widths[j]),
+              Math.hypot(sole.x-leg[0].x,sole.y-leg[0].y))
+          }
+          if(action==='crouch'){
+            const {left,right}=bands
+            gap=Math.min(gap,...right.slice(0,7).map((r,k)=>left[k].x-left[k].radius-r.x-r.radius))
+          }
+          if(action==='restrained' && i===60)expect(bands).toEqual(liquidSurface(rig,p,body,0,action))
+        }
+      }
+      expect(error).toBeLessThan(1e-8)
+      expect(gap).toBeGreaterThan(2)
+    })
+    it('synchronizes the '+family+' '+gender+' fluid impulse with each local action on the timeline',()=>{
+      for(const [action,time,duration] of [['walk',1.1,.9],['stop',2,.6],['sword',3.9,2.7]] as const){
+        for(const t of [.02,.16,.4,.52,.7,.98]){
+          const phase=(time+t*duration)/sequenceSeconds
+          const {points:p}=sampleSequence(rig,phase,study)
+          const inClip=liquidSurface(rig,p,study.liquid,phase,'sequence')
+          const isolated=liquidSurface(rig,p,study.liquid,t,action)
+          for(const part of ['trunk','left','right'] as const){
+            for(const [i,row] of inClip[part].entries()){
+              expect(row.x).toBeCloseTo(isolated[part][i].x,8)
+              expect(row.radius).toBeCloseTo(isolated[part][i].radius,8)
+            }
+          }
+        }
+      }
+    })
+    it('distinguishes viscous recovery and a traveling wave on identical '+family+' '+gender+' joints',()=>{
+      const p=sampleBody(rig,{...study,action:'crouch',phase:.5}).points
+      function measure(material:'acid'|'water',t:number){
+        return liquidSurface(rig,p,{...study.liquid,material},t,'crouch')
+      }
+      const acid=measure('acid',0)
+      const peak=measure('acid',.5)
+      expect(peak.trunk[2].radius).toBeGreaterThan(acid.trunk[2].radius+1)
+      expect(peak.trunk[10].radius).toBeLessThan(acid.trunk[10].radius-1)
+      for(const side of sides)expect(peak[side][2].radius).toBeGreaterThan(acid[side][2].radius)
+      const displacement=(m:'acid'|'water',t:number)=>measure(m,t).trunk[2].radius-measure(m,0).trunk[2].radius
+      expect(displacement('acid',.75)).toBeLessThan(-.1)
+      expect(Math.abs(displacement('water',.75))).toBeLessThan(.05)
+      const water=measure('water',.25)
+      expect(water.trunk[3].x-water.trunk[6].x).toBeGreaterThan(1)
+      for(const material of ['acid','water'] as const)expect(measure(material,1)).toEqual(measure(material,0))
+    })
+  }
   if(family==='spark-kindled'){
     it('replays the spark-kindled '+gender+' windup, contact and early recovery from any seek',()=>{
       for(const action of ['punch','brawl','cast','staff'] as const){
@@ -995,7 +1092,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     const {observed}=source.measurements
     const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
-    const parts=controls(rig,rest,study.extras,0,mounts)
+    const parts=controls(rig,rest,study.extras??[],0,mounts)
     const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(2))
     expect(parts.map(part=>part.module)).toEqual(['ears','ears','muzzle',...observed.tail.estimatedCenterline.map(()=>'tail')])
     for(const i of [0,1]){
@@ -1019,7 +1116,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     for(const action of ['walk','turn','crouch','restrained'] as const)for(let i=0;i<=200;i++){
       const phase=i/200
       const pose=sampleBody(rig,{...study,action,phase})
-      const moved=controls(rig,pose,study.extras,phase,mounts)
+      const moved=controls(rig,pose,study.extras??[],phase,mounts)
       for(const [index,{a,b,width,end}] of moved.entries()){
         const {a:start,b:finish}=parts[index]
         drift=Math.max(drift,Math.abs(a.distanceTo(b)-start.distanceTo(finish)))
@@ -1094,7 +1191,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const phase=tick/200
       const pose=sampleBody(rig,{...study,action,phase})
       const {points:p}=pose
-      const parts=controls(rig,pose,study.extras,phase,mounts)
+      const parts=controls(rig,pose,study.extras??[],phase,mounts)
       for(const side of sides) bend=Math.min(bend,p[side+'Knee'].y-p[side+'Ankle'].y)
       if(action==='staff'){
         const {b,end}=parts[1]
@@ -1114,7 +1211,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     const mounts=readMounts(study)
     const ears=source.measurements.observed.ears
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
-    const parts=controls(rig,rest,study.extras,0,mounts)
+    const parts=controls(rig,rest,study.extras??[],0,mounts)
     expect(parts).toHaveLength(4)
     for(const i of [0,1]){
       const {estimatedBase,tip}=ears[i]
@@ -1128,7 +1225,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     for(const action of ['walk','sword','turn','staff','restrained'] as const)for(let tick=0;tick<=100;tick++){
       const phase=tick/100
       const pose=sampleBody(rig,{...study,action,phase})
-      const moved=controls(rig,pose,study.extras,phase,mounts)
+      const moved=controls(rig,pose,study.extras??[],phase,mounts)
       for(const i of [0,1]){
         const {a,b}=moved[i*2],tip=moved[i*2+1].b
         drift=Math.max(drift,b.distanceTo(moved[i*2+1].a),
@@ -1148,7 +1245,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     const cut=source.ears[source.cleanest.hair]
     const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
-    const parts=controls(rig,rest,study.extras,0,mounts)
+    const parts=controls(rig,rest,study.extras??[],0,mounts)
     expect(parts).toHaveLength(2)
     for(const [i,{a,b,root}] of parts.entries()){
       const {tipSkin,baseEstimate}=i===0?cut.short:cut.long
@@ -1212,7 +1309,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled' || family==='frost-kindled' || family==='spark-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled' || family==='frost-kindled' || family==='spark-kindled' || study.liquid?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]

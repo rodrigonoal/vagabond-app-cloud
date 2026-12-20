@@ -2451,6 +2451,130 @@
         ]
       }
     },
+    "water-kindled/masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.75,
+          "eyeShift": 4.284999999999997,
+          "skullHeight": 0.7346938775510204,
+          "eyeLine": 0.9604444444444444,
+          "neckLength": 0.9276147959183669,
+          "height": 0.8160919540229885,
+          "span": 1,
+          "leg": 1,
+          "hip": 1,
+          "arm": 0.96,
+          "hand": 0.92,
+          "foot": 0.9375,
+          "head": 1,
+          "depth": 1,
+          "wristLift": 2.5,
+          "chestShift": 0,
+          "neckShift": 2,
+          "skullShift": 0,
+          "chinShift": 0.5
+        },
+        "targets": {
+          "rightWrist": [
+            -21.4012,
+            25.336400000000005,
+            0.6471331356148164
+          ],
+          "leftWrist": [
+            20.534399999999994,
+            26.323999999999998,
+            -0.8552527204567797
+          ],
+          "rightSole": [
+            -16.5,
+            0,
+            1.3827319920455858
+          ],
+          "leftSole": [
+            17.5,
+            0,
+            -4.617268007954414
+          ]
+        },
+        "armAction": "rest",
+        "liquid": {
+          "material": "water",
+          "rearScale": 1,
+          "lowFringe": false
+        },
+        "shieldDrop": 22,
+        "hairEdge": 0.8888888888888888
+      }
+    },
+    "water-kindled/feminine": {
+      "profile": "standard",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.7291666666666666,
+          "eyeShift": 5.774999999999999,
+          "skullHeight": 0.7142857142857143,
+          "eyeLine": 0.8818285714285714,
+          "neckLength": 1.0668693009118535,
+          "height": 0.8390804597701149,
+          "span": 0.9032258064516129,
+          "leg": 1,
+          "hip": 1,
+          "arm": 0.94,
+          "hand": 0.9,
+          "foot": 0.5,
+          "head": 1,
+          "depth": 1,
+          "wristLift": 2,
+          "chestShift": -0.5,
+          "neckShift": 0.5,
+          "skullShift": 0,
+          "chinShift": 5
+        },
+        "targets": {
+          "rightWrist": [
+            -19.369000000000003,
+            30.627999999999997,
+            0.9178171887555573
+          ],
+          "leftWrist": [
+            18.003000000000004,
+            29.485000000000007,
+            -1.1296181301797992
+          ],
+          "rightSole": [
+            -15,
+            0,
+            1.3827319920455858
+          ],
+          "leftSole": [
+            5.5,
+            0,
+            -4.617268007954414
+          ],
+          "rightKnee": [
+            -14,
+            21,
+            4
+          ],
+          "leftKnee": [
+            8,
+            20,
+            -4
+          ]
+        },
+        "armAction": "rest",
+        "liquid": {
+          "material": "water",
+          "rearScale": 1.125,
+          "lowFringe": true
+        },
+        "shieldDrop": 22,
+        "hairEdge": 0.8857142857142857
+      }
+    },
     "orc/masculine": {
       "profile": "broad",
       "graph": "biped",
@@ -3440,6 +3564,120 @@
             ]
           }
         ]
+      }
+    },
+    "acid-kindled/masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.75,
+          "eyeShift": 6.875,
+          "skullHeight": 0.7346938775510204,
+          "eyeLine": 0.924888888888889,
+          "neckLength": 1.0578231292517002,
+          "height": 0.8620689655172413,
+          "span": 1,
+          "leg": 1,
+          "hip": 1,
+          "arm": 0.96,
+          "hand": 0.92,
+          "foot": 0.75,
+          "head": 1,
+          "depth": 1,
+          "wristLift": 1,
+          "chestShift": 0,
+          "neckShift": 1,
+          "skullShift": 0,
+          "chinShift": 4
+        },
+        "targets": {
+          "rightWrist": [
+            -20.1912,
+            24.7964,
+            1.5710722153364083
+          ],
+          "leftWrist": [
+            20.254399999999993,
+            25.634,
+            -1.8173313866033345
+          ],
+          "rightSole": [
+            -14,
+            0,
+            1.3827319920455858
+          ],
+          "leftSole": [
+            12,
+            0,
+            -4.617268007954414
+          ]
+        },
+        "armAction": "rest",
+        "liquid": {
+          "material": "acid",
+          "rearScale": 0.8333333333333334,
+          "lowFringe": false
+        },
+        "shieldDrop": 22,
+        "hairEdge": 0.8611111111111112
+      }
+    },
+    "acid-kindled/feminine": {
+      "profile": "standard",
+      "graph": "biped",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.75,
+          "eyeShift": 5.844999999999999,
+          "skullHeight": 0.7346938775510204,
+          "eyeLine": 0.8626666666666665,
+          "neckLength": 1.0929458740017741,
+          "height": 0.896551724137931,
+          "span": 0.9032258064516129,
+          "leg": 1,
+          "hip": 1,
+          "arm": 0.92,
+          "hand": 0.9,
+          "foot": 0.6875,
+          "head": 1,
+          "depth": 1,
+          "wristLift": 1,
+          "chestShift": 0.5,
+          "neckShift": 0.5,
+          "skullShift": 0,
+          "chinShift": 3.5
+        },
+        "targets": {
+          "rightWrist": [
+            -17.899,
+            31.678,
+            1.5970481017424545
+          ],
+          "leftWrist": [
+            18.163,
+            31.964999999999996,
+            -1.831412576842613
+          ],
+          "rightSole": [
+            -14.5,
+            0,
+            1.3827319920455858
+          ],
+          "leftSole": [
+            9,
+            0,
+            -4.617268007954414
+          ]
+        },
+        "armAction": "rest",
+        "liquid": {
+          "material": "acid",
+          "rearScale": 0.9090909090909091,
+          "lowFringe": false
+        },
+        "shieldDrop": 22,
+        "hairEdge": 0.7777777777777778
       }
     }
   }

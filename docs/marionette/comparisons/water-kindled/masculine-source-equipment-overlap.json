@@ -1,0 +1,702 @@
+{
+  "description": "All 9 outfits and 6 hair choices per gender, catalog default skin, colors and detail. Number of final drawn registered head pixels changed by equipment against unarmed image, per action. Columns in panel are unarmed, changed head pixels, equipped west and east. A foreground curl can be covered intentionally.",
+  "all": {
+    "rest": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 0,
+      "peak": 0,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "tidalCurl",
+        "grips": []
+      }
+    },
+    "sword": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 9,
+      "peak": 5,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "drop",
+        "grips": [
+          [
+            21,
+            60
+          ]
+        ]
+      }
+    },
+    "sword-shield": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 216,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 9,
+      "peak": 5,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "drop",
+        "grips": [
+          [
+            71,
+            71
+          ],
+          [
+            21,
+            60
+          ]
+        ]
+      }
+    },
+    "axe": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 9,
+      "peak": 1,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "drop",
+        "grips": [
+          [
+            38,
+            65
+          ],
+          [
+            60,
+            74
+          ]
+        ]
+      }
+    },
+    "spear": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 9,
+      "peak": 1,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "drop",
+        "grips": [
+          [
+            35,
+            61
+          ],
+          [
+            63,
+            73
+          ]
+        ]
+      }
+    },
+    "bow": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 36,
+      "peak": 4,
+      "example": {
+        "outfit": "reefDiver",
+        "hair": "drop",
+        "grips": [
+          [
+            19,
+            64
+          ],
+          [
+            51,
+            64
+          ]
+        ]
+      }
+    },
+    "staff": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 9,
+      "peak": 1,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "drop",
+        "grips": [
+          [
+            39,
+            63
+          ],
+          [
+            62,
+            73
+          ]
+        ]
+      }
+    }
+  },
+  "failures": [
+    {
+      "outfit": "scarf",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "robe",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "court",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "vest",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "light-armor",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "medium-armor",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "heavy-armor",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "reefDiver",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "laurewind",
+      "hair": "wave",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "scarf",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "robe",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "court",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "vest",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "light-armor",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "medium-armor",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "heavy-armor",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "reefDiver",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "laurewind",
+      "hair": "drop",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "scarf",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "robe",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "court",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "vest",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "light-armor",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "medium-armor",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "heavy-armor",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "reefDiver",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "laurewind",
+      "hair": "foam",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "scarf",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "robe",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "court",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "vest",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "light-armor",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "medium-armor",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "heavy-armor",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "reefDiver",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "laurewind",
+      "hair": "swirl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "scarf",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "robe",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "court",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "vest",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "light-armor",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "medium-armor",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "heavy-armor",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "reefDiver",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "laurewind",
+      "hair": "splashCrown",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "scarf",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "robe",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "court",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "vest",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "light-armor",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "medium-armor",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "heavy-armor",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "reefDiver",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    },
+    {
+      "outfit": "laurewind",
+      "hair": "tidalCurl",
+      "label": "sword-shield",
+      "eyes": [],
+      "bottom": 4,
+      "cropped": 0,
+      "mirror": 0,
+      "errors": 0
+    }
+  ]
+}

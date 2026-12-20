@@ -2,13 +2,22 @@ import { tuck } from './wing'
 import type { Skeleton } from './body'
 import { brakeDuration, bridge, sampleBody, strideLength, type PoseRequest } from './solve'
 
-type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'bolts'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
+type Calibration = Pick<PoseRequest, 'liquid'|'targets'|'armAction'|'heavy'|'hairEdge'|'bolts'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
 const ease = (t:number) => {
   const x = Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)
 }
 
 export const sequenceSeconds=7.5
+// Use the same clip clock for contact solving and material response.
+// The intervening transfers have no impact pulse of their own.
+export function sequenceClip(phase:number) {
+  const time=Math.max(0,Math.min(1,phase))*sequenceSeconds
+  if(time>=1.1 && time<2)return {action:'walk',phase:(time-1.1)/.9} as const
+  if(time>=2 && time<2.6)return {action:'stop',phase:(time-2)/.6} as const
+  if(time>=3.9 && time<6.6)return {action:'sword',phase:(time-3.9)/2.7} as const
+  return {action:'rest',phase:0} as const
+}
 export function sampleSequence(rig:Skeleton,phase:number,study:Calibration={}) {
   if(!study.crest)return sequenceFrame(rig,phase,study)
   // Look back across contact and action boundaries, including blends.
@@ -28,14 +37,13 @@ function sequenceFrame(rig:Skeleton,phase:number,study:Calibration) {
   const wrist=study.targets?.leftWrist
   const room=wrist?3*(wrist[1]+rig.joints.leftGrip.local[1]-14.5):3
   const clearance=study.heavy || study.crystals ? 1.5:Math.min(3,Math.max(.75,room))
+  const clip=sequenceClip(phase)
   const sample=()=>{
+    if(clip.action!=='rest')return pose(clip.action,clip.phase)
     if(time<.3) return pose('rest')
     if(time<1.1) return bridge(rig,pose('rest'),pose('walk'),(time-.3)/.8,clearance)
-    if(time<2) return pose('walk',(time-1.1)/.9)
-    if(time<2.6) return pose('stop',(time-2)/.6)
     if(time<3.4) return bridge(rig,pose('stop',1),pose('rest'),(time-2.6)/.8,clearance)
     if(time<3.9) return bridge(rig,pose('rest'),pose('sword'),(time-3.4)/.5)
-    if(time<6.6) return pose('sword',(time-3.9)/2.7)
     if(time<7.1) return bridge(rig,pose('sword',1),pose('rest'),(time-6.6)/.5)
     return pose('rest')
   }

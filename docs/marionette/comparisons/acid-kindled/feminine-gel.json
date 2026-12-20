@@ -1,0 +1,206 @@
+{
+  "drop": {
+    "gaps": {
+      "guard": 20.6596,
+      "palm": 19.8247,
+      "blade": 24.8148,
+      "string": 15.6114,
+      "wood": 14.8114,
+      "staffPalm": 17.1937,
+      "shaft": 29.2135,
+      "gem": 55.849,
+      "castPalm": 20.4855,
+      "punchPalm": 20.1562
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "staffPalm": 0,
+      "shaft": 96,
+      "gem": 0,
+      "castPalm": 0,
+      "punchPalm": 0
+    },
+    "handMargins": {
+      "staff-right": 7.9151,
+      "staff-left": 5.5858,
+      "cast-right": 10.0372,
+      "cast-left": 11.6993,
+      "punch-right": 7.5707,
+      "punch-left": 12.7218
+    }
+  },
+  "swirl": {
+    "gaps": {
+      "guard": 19.7884,
+      "palm": 19.04,
+      "blade": 23.957,
+      "string": 16.5063,
+      "wood": 15.7063,
+      "staffPalm": 17.1178,
+      "shaft": 25.7809,
+      "gem": 51.1102,
+      "castPalm": 20.1158,
+      "punchPalm": 19.6662
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "staffPalm": 0,
+      "shaft": 0,
+      "gem": 0,
+      "castPalm": 0,
+      "punchPalm": 0
+    },
+    "handMargins": {
+      "staff-right": 2.4073,
+      "staff-left": 10.0035,
+      "cast-right": 5.1696,
+      "cast-left": 15.064,
+      "punch-right": 0.7935,
+      "punch-left": 14.279
+    }
+  },
+  "crown": {
+    "gaps": {
+      "guard": 20.6596,
+      "palm": 19.8247,
+      "blade": 24.8148,
+      "string": 16.6036,
+      "wood": 15.8036,
+      "staffPalm": 21.7839,
+      "shaft": 22.523,
+      "gem": 50.4933,
+      "castPalm": 21.9078,
+      "punchPalm": 20.5239
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "staffPalm": 0,
+      "shaft": 40,
+      "gem": 0,
+      "castPalm": 0,
+      "punchPalm": 0
+    },
+    "handMargins": {
+      "staff-right": 0.7192,
+      "staff-left": 3.4523,
+      "cast-right": 0.3804,
+      "cast-left": 6.9229,
+      "punch-right": 0.6583,
+      "punch-left": 5.8968
+    }
+  },
+  "foam": {
+    "gaps": {
+      "guard": 23.6454,
+      "palm": 23.1715,
+      "blade": 27.8443,
+      "string": 19.6565,
+      "wood": 18.8565,
+      "staffPalm": 21.1588,
+      "shaft": 28.0527,
+      "gem": 51.5695,
+      "castPalm": 24.287,
+      "punchPalm": 23.558
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "staffPalm": 0,
+      "shaft": 32,
+      "gem": 0,
+      "castPalm": 0,
+      "punchPalm": 0
+    },
+    "handMargins": {
+      "staff-right": 9.0317,
+      "staff-left": 18.0219,
+      "cast-right": 11.3409,
+      "cast-left": 21.5349,
+      "punch-right": 7.6345,
+      "punch-left": 20.469
+    }
+  },
+  "jellyBuns": {
+    "gaps": {
+      "guard": 18.6466,
+      "palm": 18.2027,
+      "blade": 22.8451,
+      "string": 17.4365,
+      "wood": 16.6365,
+      "staffPalm": 17.2604,
+      "shaft": 29.4132,
+      "gem": 55.0982,
+      "castPalm": 19.9365,
+      "punchPalm": 18.5585
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "staffPalm": 0,
+      "shaft": 15,
+      "gem": 0,
+      "castPalm": 0,
+      "punchPalm": 0
+    },
+    "handMargins": {
+      "staff-right": 9.0598,
+      "staff-left": 18.8387,
+      "cast-right": 12.0245,
+      "cast-left": 21.9939,
+      "punch-right": 7.6345,
+      "punch-left": 20.8516
+    }
+  },
+  "slimeSurge": {
+    "gaps": {
+      "guard": 18.4619,
+      "palm": 18.2027,
+      "blade": 22.6427,
+      "string": 17.4365,
+      "wood": 16.6365,
+      "staffPalm": 17.2604,
+      "shaft": 29.8127,
+      "gem": 55.0982,
+      "castPalm": 19.9365,
+      "punchPalm": 18.3779
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "staffPalm": 0,
+      "shaft": 92,
+      "gem": 0,
+      "castPalm": 0,
+      "punchPalm": 0
+    },
+    "handMargins": {
+      "staff-right": 9.0598,
+      "staff-left": 6.3874,
+      "cast-right": 12.3399,
+      "cast-left": 11.8218,
+      "punch-right": 8.4027,
+      "punch-left": 12.5814
+    }
+  }
+}

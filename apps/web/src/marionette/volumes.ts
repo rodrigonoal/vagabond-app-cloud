@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 import { sides, type Skeleton } from './body'
 import type { Module } from './proportions'
+import type { LiquidBody } from './fluid'
 import type { sampleBody } from './solve'
 
 export const extras = ['ears','long-ears','muzzle','horns','crest','hair','beard','hood','collar',
@@ -24,6 +25,7 @@ type Segment = [number,number,number,number]
 export type EarMounts = [Segment,Segment]
 
 export type Mounts = {
+  liquid?: LiquidBody
   // Each branch carries skull-local points with a native radius.
   // Separate branches allow a fork or a curved horn without new bones.
   wisps?: {root:'skull'|'spine'|'pelvis',path:[number,number,number][] }[]
@@ -47,8 +49,13 @@ function validAxis(value:unknown):value is Segment {
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({shieldDrop,hairEdge,bowNeck,wisps,bolts,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
+export function readMounts({liquid,shieldDrop,hairEdge,bowNeck,wisps,bolts,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
   const mounts:Mounts={}
+  if(liquid!==undefined){
+    if(!liquid || typeof liquid.lowFringe!=='boolean' || !['acid','water'].includes(liquid.material) || !Number.isFinite(liquid.rearScale) ||
+      liquid.rearScale<.5 || liquid.rearScale>1.5)throw Error('Invalid liquid body')
+    mounts.liquid={material:liquid.material,rearScale:liquid.rearScale,lowFringe:liquid.lowFringe}
+  }
   if(bolts!==undefined && wisps!==undefined)throw Error('Conflicting wisp mounts')
   if(wisps!==undefined){
     if(!Array.isArray(wisps) || !wisps.length || wisps.length>8)throw Error('Invalid wisp count')
@@ -67,7 +74,7 @@ export function readMounts({shieldDrop,hairEdge,bowNeck,wisps,bolts,crystals,cre
     mounts.shieldDrop=shieldDrop
   }
   if(bowNeck!==undefined){
-    if((!crystals && !bolts) || !Number.isFinite(bowNeck) || Math.abs(bowNeck)>30)throw Error('Invalid bow neck angle')
+    if((!liquid && !crystals && !bolts) || !Number.isFinite(bowNeck) || Math.abs(bowNeck)>30)throw Error('Invalid bow neck angle')
     mounts.bowNeck=bowNeck
   }
   if(hairEdge!==undefined){

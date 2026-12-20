@@ -1,0 +1,197 @@
+{
+  "reference": "West x,y image coordinates, (48,92) at floor. PoseGeometry bars at 1.35 to 1.6 against liquid outer rim 0.4. 60 samples per cut.",
+  "res": [
+    {
+      "project": "feminine-gel-drop.json",
+      "shieldFloor": 2.9337,
+      "shaftFoot": 61,
+      "shaftTilt": 12.7567,
+      "outlineGap": 0.9611,
+      "outlineGapBest": 1.3402,
+      "fillGap": 1.3647,
+      "frames": [
+        588,
+        840
+      ],
+      "shaftLeft": 61.8619,
+      "legRight": 60.9008,
+      "y": 81.9659
+    },
+    {
+      "project": "feminine-gel-foam.json",
+      "shieldFloor": 2.9337,
+      "shaftFoot": 61,
+      "shaftTilt": 13.5717,
+      "outlineGap": 1.1069,
+      "outlineGapBest": 1.3641,
+      "fillGap": 1.5126,
+      "frames": [
+        588,
+        840
+      ],
+      "shaftLeft": 62.0077,
+      "legRight": 60.9008,
+      "y": 81.9659
+    },
+    {
+      "project": "feminine-gel-swirl.json",
+      "shieldFloor": 2.9337,
+      "shaftFoot": 61,
+      "shaftTilt": 13.5717,
+      "outlineGap": 1.1069,
+      "outlineGapBest": 1.3641,
+      "fillGap": 1.5126,
+      "frames": [
+        588,
+        840
+      ],
+      "shaftLeft": 62.0077,
+      "legRight": 60.9008,
+      "y": 81.9659
+    },
+    {
+      "project": "feminine-gel-tidePools.json",
+      "shieldFloor": 2.9337,
+      "shaftFoot": 61,
+      "shaftTilt": 13.5717,
+      "outlineGap": 1.1069,
+      "outlineGapBest": 1.3641,
+      "fillGap": 1.5126,
+      "frames": [
+        588,
+        840
+      ],
+      "shaftLeft": 62.0077,
+      "legRight": 60.9008,
+      "y": 81.9659
+    },
+    {
+      "project": "feminine-gel-waterGlobe.json",
+      "shieldFloor": 2.9337,
+      "shaftFoot": 61,
+      "shaftTilt": 11.3597,
+      "outlineGap": 0.7131,
+      "outlineGapBest": 1.2412,
+      "fillGap": 1.1129,
+      "frames": [
+        588,
+        840
+      ],
+      "shaftLeft": 61.6139,
+      "legRight": 60.9008,
+      "y": 81.9659
+    },
+    {
+      "project": "feminine-study.json",
+      "shieldFloor": 2.9337,
+      "shaftFoot": 61,
+      "shaftTilt": 13.3388,
+      "outlineGap": 1.0652,
+      "outlineGapBest": 1.3566,
+      "fillGap": 1.4704,
+      "frames": [
+        588,
+        840
+      ],
+      "shaftLeft": 61.966,
+      "legRight": 60.9008,
+      "y": 81.9659
+    },
+    {
+      "project": "masculine-gel-drop.json",
+      "shieldFloor": 2.4326,
+      "shaftFoot": 76,
+      "shaftTilt": 6.0216,
+      "outlineGap": 1.2787,
+      "outlineGapBest": 1.3211,
+      "fillGap": 1.6877,
+      "frames": [
+        577,
+        829
+      ],
+      "shaftLeft": 74.6574,
+      "legRight": 73.3788,
+      "y": 91.8584
+    },
+    {
+      "project": "masculine-gel-splashCrown.json",
+      "shieldFloor": 2.4326,
+      "shaftFoot": 76,
+      "shaftTilt": 5.7898,
+      "outlineGap": 1.277,
+      "outlineGapBest": 1.3208,
+      "fillGap": 1.686,
+      "frames": [
+        577,
+        829
+      ],
+      "shaftLeft": 74.6569,
+      "legRight": 73.3799,
+      "y": 91.8638
+    },
+    {
+      "project": "masculine-gel-swirl.json",
+      "shieldFloor": 2.4326,
+      "shaftFoot": 76,
+      "shaftTilt": 6.0216,
+      "outlineGap": 1.2787,
+      "outlineGapBest": 1.3211,
+      "fillGap": 1.6877,
+      "frames": [
+        577,
+        829
+      ],
+      "shaftLeft": 74.6574,
+      "legRight": 73.3788,
+      "y": 91.8584
+    },
+    {
+      "project": "masculine-gel-tidalCurl.json",
+      "shieldFloor": 2.4326,
+      "shaftFoot": 76,
+      "shaftTilt": 6.0216,
+      "outlineGap": 1.2787,
+      "outlineGapBest": 1.3211,
+      "fillGap": 1.6877,
+      "frames": [
+        577,
+        829
+      ],
+      "shaftLeft": 74.6574,
+      "legRight": 73.3788,
+      "y": 91.8584
+    },
+    {
+      "project": "masculine-gel-wave.json",
+      "shieldFloor": 2.4326,
+      "shaftFoot": 76,
+      "shaftTilt": 5.7898,
+      "outlineGap": 1.277,
+      "outlineGapBest": 1.3208,
+      "fillGap": 1.686,
+      "frames": [
+        577,
+        829
+      ],
+      "shaftLeft": 74.6569,
+      "legRight": 73.3799,
+      "y": 91.8638
+    },
+    {
+      "project": "masculine-study.json",
+      "shieldFloor": 2.4326,
+      "shaftFoot": 76,
+      "shaftTilt": 6.0216,
+      "outlineGap": 1.2787,
+      "outlineGapBest": 1.3211,
+      "fillGap": 1.6877,
+      "frames": [
+        577,
+        829
+      ],
+      "shaftLeft": 74.6574,
+      "legRight": 73.3788,
+      "y": 91.8584
+    }
+  ]
+}

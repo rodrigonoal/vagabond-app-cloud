@@ -5,7 +5,7 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, M
 import { bowLimbs } from './bow'
 import { sides } from './body'
 import { controls, type Control, type Mounts, type Extra } from './volumes'
-import { fluidCage } from './fluid'
+import { fluidCage, liquidSurface } from './fluid'
 import { Puppet } from './puppet'
 import { projectProxy, type Proxy } from './proxy-bindings'
 import type { sampleBody } from './solve'
@@ -204,6 +204,27 @@ export class PoseGeometry {
         oval(p[name],width,width,ink)
         oval(p[next],narrow,narrow,ink)
       }
+      const gel=study.mounts?.liquid?.material==='acid'
+      const liquid=study.mounts?.liquid && liquidSurface(rig,pose.points,study.mounts.liquid,phase,
+        'approachOffset' in pose?'sequence':pose.action)
+      function surface(rings:ReturnType<typeof fluidCage>,ink:number) {
+        const edge = (index:number, sign:number) => {
+          const ring = rings[index]
+          return at(p.ground,ring.x+sign*ring.radius,ring.y)
+        }
+        draw.opacity = .76*alpha
+        for (let i=1;i<rings.length;i++) {
+          const a=edge(i-1,-1), b=edge(i-1,1), c=edge(i,1), d=edge(i,-1)
+          draw.triangle(a,b,c,ink)
+          draw.triangle(a,c,d,ink)
+          if(liquid){
+            const rim=ink===far?0x51637a:gel?0x785795:0x346775
+            bar(b,c,.4,.4,rim)
+            bar(a,d,.4,.4,rim)
+          }else bar(b,c,1,1,0x346775)
+        }
+        draw.opacity = alpha
+      }
       if (p.withers) {
         limb('croup','tail',4,6,far)
         limb('tail','tailArch',6,7,far)
@@ -222,6 +243,8 @@ export class PoseGeometry {
         }
         limb('withers','croup',9,10,core)
         limb('withers','spine',9,rig.span*.4,core)
+      } else if (liquid) {
+        for(const side of backToFront)surface(liquid[side],side===backToFront[0]?far:gel?0xaa7ad1:0x52aec9)
       } else if (!fluid) for (const side of backToFront) {
         const color = side === 'right' ? lead : far
         const sole=p[side+'Sole']
@@ -287,28 +310,29 @@ export class PoseGeometry {
         limb(side+'Shoulder',side+'Elbow',width+1,width,color)
         limb(side+'Elbow',side+'Wrist',width,width*.74,color)
         if (pose.gripsEnabled) {
-          oval(grip,rig.palm*1.41,rig.palm*1.32,0xe5bc87)
-          oval(p[side+'Thumb'],1.8,1.8,mark)
+          // Draw the closed fist once, above the held shaft or riser.
+          // An open palm underneath would leave a second outline.
+          if(pose.action==='bow' || pose.tool || (pose.action==='staff' && side==='left')){
+            bar(p[side+'Wrist'],grip,width*.74,rig.palm*.67,color)
+          }
+          else{
+            oval(grip,rig.palm*1.41,rig.palm*1.32,0xe5bc87)
+            oval(p[side+'Thumb'],1.8,1.8,mark)
+          }
           if(stone)gauntlet(side)
         }
+      }
+      // A flexible yoke bridges the sockets even when the gel pools.
+      if(liquid){
+        for(const side of arms)bar(p.sternum,p[side+'Shoulder'],6,rig.palm,gel?0x9e78bb:0x4297b1)
       }
       arm(arms[0])
       const width = rig.span/2
       if (fluid) {
         const rings = fluidCage(rig,pose.points,fluid,pose.action==='restrained'?0:phase)
-        const edge = (index:number, sign:number) => {
-          const ring = rings[index]
-          return at(p.ground,ring.x+sign*ring.radius,ring.y)
-        }
-        draw.opacity = .76*alpha
-        const ink = fluid==='acid'?0x71a734:0x338cbe
-        for (let i=1;i<rings.length;i++) {
-          const a=edge(i-1,-1), b=edge(i-1,1), c=edge(i,1), d=edge(i,-1)
-          draw.triangle(a,b,c,ink)
-          draw.triangle(a,c,d,ink)
-          bar(b,c,1,1,0x346775)
-        }
-        draw.opacity = alpha
+        surface(rings,fluid==='acid'?0x71a734:0x338cbe)
+      } else if (liquid) {
+        surface(liquid.trunk,gel ? 0x9567b8:0x338cbe)
       } else {
         oval(p.pelvis,width*.98,7,core)
         bar(p.sternum,p.pelvis,width,width*.92,core)
@@ -352,13 +376,20 @@ export class PoseGeometry {
           bar(p.arrowTip.clone().lerp(p.arrowTail,4*scale/p.arrowTip.distanceTo(p.arrowTail)),p.arrowTip,2,0,0x283349)
           draw.opacity = alpha
         }
-        for (const side of sides) oval(p[side+'Grip'],3.6,3.8,0xe5bc87)
+        for (const side of sides) {
+          const hand=p[side+'Grip']
+          const radius=Math.min(4.5,rig.palm*1.05)
+          oval(hand,radius,Math.min(3.55,radius),0xe5bc87)
+          oval(at(hand,radius*.42,1),1.25,1.25,mark)
+        }
       }
       if (pose.action==='staff') {
         const hand=p.leftGrip
         bar(p.staffFoot,p.leftTip,1.35,1.6,0x78462a)
         oval(p.leftTip,4,5,0x2d6875)
-        oval(hand,4,3.5,0xe5bc87)
+        const radius=Math.min(4.5,rig.palm*1.05)
+        oval(hand,radius,Math.min(3.55,radius),0xe5bc87)
+        oval(at(hand,-radius*.42,1),1.25,1.25,mark)
       }
       if (pose.action==='shield') {
         // Keep the grip socket on the palm even for a high-mounted strap.
@@ -410,7 +441,7 @@ export class PoseGeometry {
         const ink = part.id==='weapon' ? 0xbf7526 : part.id==='glove' ? 0xdab989 : 0x983f5b
         for (let i=2;i<polygon.length;i++) draw.triangle(polygon[0],polygon[i-1],polygon[i],ink)
       }
-      if (parts.length && pose.gripsEnabled && pose.action!=='brawl' && !study.proxies) {
+      if (parts.length && !pose.tool && pose.gripsEnabled && pose.action!=='brawl' && pose.action!=='bow' && !study.proxies) {
         const near=arms[1]
         oval(p[near+'Grip'],rig.palm*.92,rig.palm*.84,0xe5bc87)
         oval(p[near+'Thumb'],1.6,1.6,mark)

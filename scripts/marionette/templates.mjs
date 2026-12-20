@@ -8,7 +8,7 @@ import { profiles } from '../../apps/web/src/marionette/proportions'
 import { sampleBody, actions } from '../../apps/web/src/marionette/solve'
 import { Puppet } from '../../apps/web/src/marionette/puppet'
 import { bowLimbs } from '../../apps/web/src/marionette/bow'
-import { fluidCage } from '../../apps/web/src/marionette/fluid'
+import { fluidCage, liquidSurface } from '../../apps/web/src/marionette/fluid'
 
 const source = 'docs/marionette/'
 const {revision,bodies} = JSON.parse(readFileSync(source+'catalog.json','utf8'))
@@ -49,8 +49,8 @@ for(const body of bodies.filter(body=>fittedIds.has(body.id))){
     const comparison=JSON.parse(readFileSync(prefix+'-key.json','utf8'))
     assert(comparison.parents?.includes(fit.profile),fit.id+' untested parent')
   }
-  const {proportions,targets,armAction,extras,shieldDrop,hairEdge,bolts,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
-  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,shieldDrop,hairEdge,bolts,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}}
+  const {proportions,targets,armAction,extras,liquid,shieldDrop,hairEdge,bolts,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,liquid,shieldDrop,hairEdge,bolts,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }
@@ -69,6 +69,7 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
   if (graph === 'wing') poses.push(['takeoff','flight',.13,false],['upstroke','flight',.47,false],
     ['downstroke','flight',.6,false],['glide','flight',.72,true],['landing','flight',.92,false])
   if (graph === 'centaur') poses.push(['brace','brace',.5,false],['step','walk',.75,false])
+  if(study?.liquid)poses.push(['compress','crouch',.5,false],['rebound','crouch',.76,true],['brake','stop',.16,true],['settle','stop',1,false])
   if(study?.bolts)poses.push(['anticipate','punch',.345,false],['hit','punch',.52,true],['recover','punch',.82,false])
   if(study?.crystals)poses.push(['turn','turn',.25,false],['brake','stop',.35,true],['settle','stop',.58,false])
   if(study?.wisps)poses.push(['lift','flight',.25,false],['float','flight',.53,true],['landing','flight',.88,false])
@@ -81,6 +82,14 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
     for(let i=0;i<=100;i++) {
       const pose = sampleBody(rig,{...study,action,phase:i/100})
       assert.deepEqual(pose.failures,[],id+' '+action+' '+i)
+      if(study?.liquid){
+        const surface=liquidSurface(rig,pose.points,study.liquid,i/100,action)
+        for(const band of Object.values(surface))for(const {x,y,radius} of band){
+          halfWidth=Math.max(halfWidth,Math.abs(x)+radius)
+          top=Math.max(top,y)
+          bottom=Math.max(bottom,-y)
+        }
+      }
       for(const {a,b,width,end} of mounts(pose,i/100)){
         for(const [v,radius] of [[a,width],[b,end]]){
           halfWidth=Math.max(halfWidth,Math.abs(v.x)+radius)
@@ -126,9 +135,13 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
         cuts.push(segment([rounded(a-4*axis[1]),rounded(b+4*axis[0])],[rounded(a+4*axis[1]),rounded(b-4*axis[0])]))
       }
     }
-    const ring = fluid && fluidCage(rig,pose.points,fluid,phase)
+    const liquid=study?.liquid && liquidSurface(rig,pose.points,study.liquid,phase,action)
+    const ring = liquid?.trunk ?? (fluid && fluidCage(rig,pose.points,fluid,phase))
     const outer = ring && [-1,1].flatMap(sign=>(sign===1 ? [...ring].reverse() : ring)
       .map(row=>[rounded(x+(row.x+sign*row.radius)*(east?-1:1)),rounded(y-row.y)]))
+    const legs=liquid && Object.fromEntries(sides.map(side=>[side,[-1,1].flatMap(sign=>
+      (sign===1?[...liquid[side]].reverse():liquid[side]).map(row=>
+        [rounded(x+(row.x+sign*row.radius)*(east?-1:1)),rounded(y-row.y)]))]))
     const [hx,hy]=points('skull')
     const order = Object.keys(rig.joints).sort((a,b)=>rig.joints[a].order-rig.joints[b].order)
     const bow=action==='bow'?bowLimbs(pose.points).map(path=>path.map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld)))):undefined
@@ -137,7 +150,7 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
     const attachments=study?.extras && mounts(pose,phase).map(({module,root,layer,a,b,width,end,pointed})=>({
       module,root,layer,axis:[a,b].map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld))),width,end,pointed,
     }))
-    spec.samples[name]={action,phase,east,anchors,order,outer,bow,feathers,attachments}
+    spec.samples[name]={action,phase,east,anchors,order,outer,legs,bow,feathers,attachments}
     const props = !pose.gripsEnabled ? [] : action==='bow'
       ? [['bowUpper','bowString'],['bowLower','bowString'],['arrowTail','arrowTip']]
         .map(([a,b])=>segment(points(a),points(b)))
@@ -151,6 +164,7 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
       `<ellipse cx="${hx}" cy="${hy}" rx="${rig.head[0]/2}" ry="${rig.head[1]/2}" stroke="#244852"/>`,
       circle('neck',4).replace('<circle','<circle stroke="#244852"'),
       outer ? `<polygon points="${outer.join(' ')}" stroke="#2888a3"/>` : '',
+      ...(legs?[group('gel-legs','stroke="#2888a3"',sides.map(side=>'<polygon points="'+legs[side].join(' ')+'"/>'))]:[]),
       group('costume-envelope',`stroke="#738998" stroke-opacity=".15" stroke-linecap="round" stroke-width="${rig.span+5}"`,
         [segment(points('sternum'),points('pelvis'))]),
       ...(feathers?[group('primaries','stroke="#73518b" stroke-width=".8"',feathers.map(([a,b])=>segment(a,b)))]:[]),

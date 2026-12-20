@@ -228,6 +228,13 @@ try {
         record('plates')
         record('pauldron')
       }
+      if(entry.liquid){
+        const [front,rear]=measurements.measurements.observed.soleWidths
+        if(Math.abs(front-definition.foot)>1e-6)throw Error('Liquid contact width drift')
+        const hair=measurements.cleanCuts[measurements.cleanest.hair]
+        attachments.liquid={material:entry.liquid,rearScale:rear/front,lowFringe:hair.headBounds[3]>entry.shoulder-(entry.liquid==='water'?3:0)}
+        record(entry.liquid)
+      }
       const failures={}
       for(const action of actions) {
         if (action==='flight' && graph!=='wing' && !entry.wisps)continue
@@ -256,7 +263,7 @@ try {
           const extras=attachments.extras?.includes(col.label)?attachments.extras.slice(0,attachments.extras.indexOf(col.label)+1):[]
           const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets})
           stage.begin()
-          stage.draw({puppet,pose,x:0,east,extras,mounts:attachments,heavy:attachments.heavy},1,'solid',false,0,1)
+          stage.draw({puppet,pose,x:0,east,extras,mounts:entry.liquid && col.label!==entry.liquid?undefined:attachments,heavy:attachments.heavy},1,'solid',false,0,1)
           stage.finish()
           ctx.drawImage(tile,x,0)
           ctx.fillStyle='#20343c'
@@ -285,17 +292,21 @@ try {
     const study=structuredClone(initial)
     study.studies[graphSlot(entry)]={proportions:last.proportions,targets:last.targets,armAction:'rest',...result.attachments}
     save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
-    const kind=entry.bolts?'bolts':'crystals'
-    for(const [name,paths] of Object.entries(result.branchOptions??{})){
+    const kind=entry.liquid?'gel':entry.bolts?'bolts':'crystals'
+    const options=entry.liquid?measurements.gel:result.branchOptions
+    for(const [name,paths] of Object.entries(options??{})){
       if(name===measurements.cleanest.hair)continue
       const variant=structuredClone(study)
       const option=variant.studies[graphSlot(entry)]
       const {iris,headBounds}=measurements.cleanCuts[name]
       const {skullX}=measurements.measurements.estimated
       const d=option.proportions
-      option[kind]=paths
+      if(!entry.liquid)option[kind]=paths
+      else option.liquid.lowFringe=headBounds[3]>entry.shoulder-(entry.liquid==='water'?3:0)
       // The central braid needs the opposite clearance to the paired
       // side locks. Keep each bow posture with the measured haircut.
+      if(entry.liquid==='acid' && gender==='feminine' && name==='crown')option.bowNeck=3
+      if(entry.liquid==='water' && (name==='tidePools' || name==='drop' && gender==='masculine'))option.bowNeck=3
       if(entry.bolts && gender==='feminine' && name==='braids')option.bowNeck=3
       if(entry.crystals && name==='tips')option.bowNeck=1.5
       if(entry.crystals && name==='braids')option.bowNeck=-18
