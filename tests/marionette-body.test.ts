@@ -409,3 +409,85 @@ for(const gender of ['feminine','masculine'])it('blends the elf '+gender+' hand 
   const study=data.studies[profile]
   checkSequence(skeleton(profile,'biped',study.proportions),study)
 })
+
+for(const gender of ['feminine','masculine']){
+  const prefix='docs/marionette/comparisons/dwarf/'+gender
+  const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
+  const project=JSON.parse(readFileSync(prefix+'-study.json','utf8'))
+  const female=gender==='feminine'
+  const profile=female?'short-standard':'short-broad'
+  const study=project.studies[profile]
+  const rig=skeleton(profile,'biped',study.proportions)
+  it('joins the calibrated dwarf '+gender+' stance to a planted walk and strike',()=>{
+    checkSequence(rig,study)
+  })
+  it('registers dwarf '+gender+' at the unarmed vest and isolated head',()=>{
+    const pose=sampleBody(rig,{...study,action:'rest',phase:0})
+    expect(rig.span).toBeCloseTo(female?31:38.75)
+    expect(rig.height).toBe(female?74:76)
+    const at=(id:string)=>[48+pose.points[id].x,92-pose.points[id].y].map(value=>+value.toFixed(2))
+    expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
+    const vest=source.results.vest
+    expect(vest.archiveMismatch).toBe(0)
+    expect(at('rightPalm')).toEqual(vest.near.center)
+    expect(at('leftPalm')).toEqual(vest.far.center)
+    const [y,spans]=vest.ground[0]
+    for(const [index,side] of sides.entries()){
+      const [x0,x1]=spans[index]
+      expect(at(side+'Sole')).toEqual([(x0+x1+1)/2,y+1])
+    }
+  })
+  it('keeps the dwarf '+gender+' staff planted beyond the fitted boot through casting',()=>{
+    const original=sampleBody(rig,{...study,action:'staff',phase:0}).points
+    let clearance=Infinity,drift=0
+    for(let i=0;i<=100;i++){
+      const frame=sampleBody(rig,{...study,action:'staff',phase:i/100})
+      expect(frame.failures).toEqual([])
+      const p=frame.points
+      const shaft=p.leftTip.clone().sub(p.staffFoot)
+      const bootEdge=p.leftSole.x+rig.foot/2
+      const x=p.staffFoot.x+shaft.x*9/shaft.y
+      clearance=Math.min(clearance,x-bootEdge-1.6,p.leftTip.x-p.skull.x-rig.head[0]/2-4)
+      drift=Math.max(drift,p.staffFoot.distanceTo(original.staffFoot),p.leftTip.distanceTo(original.leftTip),
+        p.leftGrip.distanceTo(original.leftGrip),Math.abs(p.staffFoot.y))
+    }
+    expect(drift).toBeLessThan(1e-8)
+    expect(clearance).toBeGreaterThan(1)
+  })
+  it('keeps the dwarf '+gender+' hand clear of the rack and arrowhead',()=>{
+    const arrow=sampleBody(rig,{...study,action:'bow',phase:.61}).points
+    expect(arrow.rightGrip.x-arrow.arrowTip.x-rig.palm*1.41).toBeGreaterThan(2.99)
+    let gap=Infinity
+    for(let i=0;i<=300;i++){
+      const time=i/300*sequenceSeconds
+      if(time>3.9 && time<6.6)continue
+      const pose=sampleSequence(rig,i/300,study)
+      const delta=pose.points.rightGrip.clone().sub(pose.waiting!.rightGrip)
+      gap=Math.min(gap,Math.hypot(delta.x,delta.y)-rig.palm*1.41)
+    }
+    expect(gap).toBeGreaterThan(1.5)
+    for(let i=66;i<=84;i++){
+      const frame=sampleBody(rig,{...study,action:'sword',phase:i/100})
+      expect(frame.points.rightBase.y-frame.stand!.y).toBeGreaterThan(3)
+    }
+  })
+  for(const action of ['axe','spear'] as const)it('retains the support hand through the dwarf '+gender+' '+action,()=>{
+    const at=(phase:number)=>sampleBody(rig,{...study,action,phase})
+    let last=at(0).points
+    const spacing=last.rightGrip.distanceTo(last.leftGrip)
+    if(action==='axe')expect(spacing).toBeCloseTo(female?12:15,6)
+    let travel=0,drift=0
+    for(let i=1;i<=1000;i++){
+      const frame=at(i/1000)
+      if(frame.failures.length)throw Error(i+' '+frame.failures)
+      const p=frame.points
+      for(const id of ['leftGrip','rightGrip','leftElbow','rightElbow','rightTip']){
+        travel=Math.max(travel,p[id].distanceTo(last[id]))
+      }
+      drift=Math.max(drift,Math.abs(p.rightGrip.distanceTo(p.leftGrip)-spacing))
+      last=p
+    }
+    expect(travel).toBeLessThan(.15)
+    expect(drift).toBeLessThan(1e-8)
+  })
+}

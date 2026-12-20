@@ -228,6 +228,40 @@
       "heightRatio": 1,
       "widthRatio": 1
     },
+    "dwarf-masculine": {
+      "profile": "short-broad",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 76,
+      "shoulders": 38.75,
+      "heightRatio": 0.87356,
+      "widthRatio": 1.25
+    },
+    "dwarf-feminine": {
+      "profile": "short-standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 74,
+      "shoulders": 31,
+      "heightRatio": 0.85057,
+      "widthRatio": 1
+    },
     "elf-masculine": {
       "profile": "slender",
       "graph": "biped",

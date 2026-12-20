@@ -4,7 +4,9 @@ import { chromium } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
-const output='docs/marionette/comparisons/elf/'
+const family=process.argv[2]
+assert(['elf','dwarf'].includes(family),'Choose elf or dwarf')
+const output='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const source='docs/marionette/originals/'
 const {revision,sheets}=JSON.parse(readFileSync(source+'index.json'))
@@ -13,7 +15,12 @@ const save=(name,data)=>{
   else if (typeof data==='string')assert.equal(readFileSync(output+name,'utf8').replaceAll('\r\n','\n'),data,name)
   else assert(readFileSync(output+name).equals(data),name)
 }
-const candidates=[
+const candidates=family==='dwarf'?[
+  {id:'dwarf/feminine',profile:'short-standard',crown:18,chin:56,iris:41.79,shoulder:62,feet:[[29,92],[68,92]],
+    width:41,span:1,arm:.9,leg:.82,foot:1.25,hip:1.36},
+  {id:'dwarf/masculine',profile:'short-broad',crown:16,chin:60,iris:41.08,shoulder:64,feet:[[29.5,92],[66.5,92]],
+    width:45,span:1.25,arm:.86,leg:.74,foot:1.3125,hip:1.31},
+]:[
   {id:'elf/feminine',profile:'very-slender',crown:8,chin:44,iris:33.7,shoulder:51,feet:[[40,92],[51,90]]},
   {id:'elf/masculine',profile:'slender',crown:10,chin:48,iris:37.73,shoulder:54,feet:[[33.5,92],[61,92]]},
 ]
@@ -49,6 +56,11 @@ try {
         columns.push({label,proportions:{...d},targets:structuredClone(targets),joints,violations:pose.failures})
       }
       record('baseline')
+      for(const field of ['span','leg','foot','hip','arm']){
+        if(entry[field]===undefined || d[field]===entry[field])continue
+        d[field]=entry[field]
+        record(field)
+      }
       d.height=(92-crown)/87
       record('height')
       const vertical=(chin-crown)/49
@@ -58,9 +70,11 @@ try {
       record('eyes')
       d.neckLength=(shoulder-crown-46*vertical+2*d.arm)/(8*d.arm)
       record('neck')
-      d.skullWidth=(entry.id==='elf/feminine'?35:37)/(48*d.head)
+      d.skullWidth=(entry.width??(entry.id==='elf/feminine'?35:37))/(48*d.head)
       record('width')
-      d.eyeShift=measurements.cuts.crop.iris.center[0]-(46-4.375*d.head)
+      const eyes=measurements.cleanest ? measurements.cleanCuts[measurements.cleanest.hair].iris : measurements.cuts.crop.iris
+      if(eyes.center[1]!==iris) throw Error('Iris measurement drift '+entry.id)
+      d.eyeShift=eyes.center[0]-(46-4.375*d.head)
       record('eye X')
       const definition=skeleton(profile,'biped',d)
       const rest=restPose(definition)

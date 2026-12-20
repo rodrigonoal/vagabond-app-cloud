@@ -18,7 +18,7 @@ Load either [elf study](comparisons/elf/README.md) to compare the fitted pose. *
 
 ## From rig to editable guide
 
-The [index](guides/index.json) lists 15 guides with 109 poses. Thirteen shared combinations cover seven biped profiles, two upper body variants each for wings and centaurs, and two fluid controls. The other two guides preserve the elf study dimensions and stance separately. Their parts carry a source axis for each polygon so a profile edit keeps the authored registration. Add a body by selecting an existing graph and defining independent ratios in body.ts. Declare the new origin in proportions.ts. Regenerate the catalog after reviewing the diff. Avoid using an implicit fallback for a new ID.
+The [index](guides/index.json) lists 17 guides with 123 poses. Thirteen shared combinations cover seven biped profiles, two upper body variants each for wings and centaurs, and two fluid controls. Four fitted guides preserve the [elf](comparisons/elf/README.md) and [dwarf](comparisons/dwarf/README.md) study dimensions and stances separately. Their parts carry a source axis for each polygon so a profile edit keeps the authored registration. Add a body by selecting an existing graph and defining independent ratios in body.ts. Declare the new origin in proportions.ts. Regenerate the catalog after reviewing the diff. Avoid using an implicit fallback for a new ID.
 
 ```sh
 node --import tsx scripts/marionette/templates.mjs --write

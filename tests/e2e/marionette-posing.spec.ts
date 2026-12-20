@@ -148,3 +148,26 @@ test('posing room restores earlier head ratios and preserves independent knee gu
   await expect(page.getByLabel('Motion')).toHaveValue('axe')
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+test('posing room fits dwarf guides to their calibrated stance with optional beard',async ({page},info)=>{
+  await page.goto('/marionette.html?pose')
+  await page.getByRole('button',{name:/^solo$/i}).click()
+  const capture=page.locator('.studio')
+  for(const [gender,profile] of [['feminine','short-standard'],['masculine','short-broad']]){
+    await page.getByLabel('Profile').selectOption(profile)
+    await page.locator('input[accept=".json"]').setInputFiles('docs/marionette/comparisons/dwarf/'+gender+'-study.json')
+    await expect(page.getByText('Release targets (4)')).toBeVisible()
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/dwarf-'+gender+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
+    await page.getByLabel('Phase',{exact:true}).fill('0.52')
+    if(gender==='masculine'){
+      await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
+      await page.getByLabel('beard',{exact:true}).check()
+    }
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    const west=await capture.screenshot({path:info.outputPath(gender+'-west.png')})
+    await page.getByRole('button',{name:/^west$/i}).click()
+    expect((await capture.screenshot({path:info.outputPath(gender+'-east.png')})).equals(west)).toBe(false)
+    await page.getByRole('button',{name:/^east$/i}).click()
+  }
+})

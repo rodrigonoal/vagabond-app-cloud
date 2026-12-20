@@ -10,6 +10,8 @@ Then compare the [female](feminine-west-reference.png) and [male](masculine-west
 
 The art director chose the first female column and the third male column before opening the keys. The narrower chests merged the support arm with the torso on the axe. The wider options allowed more bow clearance but made the guard look too square. The differences were small at native resolution. Keep the candidate shoulder spans of 0.88 for [slender](feminine-key.json) and 1.00 for [standard](masculine-key.json). Each alternate differs by 0.08. This is a relative choice for these human references only.
 
+The arrow clearance update after b237db22 changed the second male column in the bow row only, 21 pixels in the west image. The selected human column and its registration are unchanged.
+
 ## Rest guard
 
 All three female poses placed the hands about 4.5 pixels below the vest reference. The horizontal difference stayed below one pixel. In the [west](feminine-west-guard.png) and [east](feminine-east-guard.png) studies the wrist targets rise by 4.5, 0, 2.25 and 3.75 native pixels. The shoulders and limb lengths stay fixed. From top to bottom the rows are bare controls, scarf, vest, court and coat.

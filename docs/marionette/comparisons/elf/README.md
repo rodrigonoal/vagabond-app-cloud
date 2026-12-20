@@ -41,7 +41,7 @@ Run these commands from the repository root with Node 24 and a running developme
 
 ```sh
 node scripts/marionette/compare.mjs elf
-node scripts/marionette/elf-fit.mjs
+node scripts/marionette/family-fit.mjs elf
 node scripts/marionette/reel.mjs elf
 ```
 

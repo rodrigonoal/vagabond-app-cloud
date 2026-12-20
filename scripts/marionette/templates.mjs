@@ -35,7 +35,7 @@ for(const body of bodies) {
 }
 // Family fits are separate from the shared profiles. Keep enough metadata
 // to solve the same planted stance after a guide has left the editor.
-for(const body of bodies.filter(body=>body.id.startsWith('elf/'))){
+for(const body of bodies.filter(body=>/^(elf|dwarf)\//.test(body.id))){
   const [family,gender]=body.id.split('/')
   const prefix=source+'comparisons/'+family+'/'+gender
   const fit=JSON.parse(readFileSync(prefix+'-fit.json','utf8'))

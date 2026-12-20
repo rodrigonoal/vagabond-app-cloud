@@ -165,9 +165,12 @@ export class PoseGeometry {
         limb('withers','croup',10,11,core)
       } else if (!fluid) for (const side of backToFront) {
         const color = side === 'right' ? lead : far
-        limb(side+'Hip',side+'Knee',7,6,color)
-        limb(side+'Knee',side+'Ankle',6,5.4,color)
         const sole=p[side+'Sole']
+        // Stop the joint caps at the underside of a short boot.
+        const radius=(id:string,r:number)=>Math.max(0,Math.min(r,(p[side+id].y-sole.y)/scale))
+        const knee=radius('Knee',6)
+        limb(side+'Hip',side+'Knee',radius('Hip',7),knee,color)
+        limb(side+'Knee',side+'Ankle',knee,radius('Ankle',5.4),color)
         const boot=at(sole,0,4.5)
         bar(sole,boot,rig.foot/2,rig.foot/2,0x293d54)
         oval(boot,rig.foot/2,4.5,0x293d54)

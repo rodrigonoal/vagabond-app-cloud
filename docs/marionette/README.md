@@ -63,7 +63,13 @@ World checkpoint 4de7bee4 passed the measurement command. The ten additional sce
 
 The [elf study](comparisons/elf/README.md) keeps two fitted bodies separate from the shared profiles. The [video](comparisons/elf/sequence.webm) shows 7.5 seconds per facing. The approach now keeps the stand in place, the wrist targets release when the attack begins and the supports change one at a time. The review found no remaining jump in this sequence. The skull estimates, hairstyle offsets and overlap under clothing still need actual illustrated bindings. The [pose guide](posing.md) describes the two fitted templates and project import. The fixed camera check compares [GM](evidence/gm-sequence.png) and [player](evidence/player-sequence.png) and tests the planted shoe in both directions. The original sprites remain active throughout the game.
 
-Node 24 `npm run measure:marionette` passed with 708 Marionette tests, eight Chromium scenarios, 82 integration tests, type checking and the normal build. The 15 guides now have 109 samples. Reimport exercised 110,068 proxy projections with maximum drift below 0.00001 px. The next comparison is the dwarf at standard female width, including beard clearance, shorter legs and planted feet.
+Node 24 `npm run measure:marionette` passed with 708 Marionette tests, eight Chromium scenarios, 82 integration tests, type checking and the normal build. The 15 guides now have 109 samples. Reimport exercised 110,068 proxy projections with maximum drift below 0.00001 px. This elf checkpoint landed in b237db22.
+
+The [body study index](studies.md) links all 44 body IDs to their controls and guide ratios. Six bodies have width comparisons and four have additional fitted guides. The [dwarf study](comparisons/dwarf/README.md) keeps the female span at 31 px. The male axe now uses a single 15 px grip spacing through the clip. Source masks show a potential conflict between the forked beard and the support hand. The next comparison is the broad orc, equipped and unarmed, followed by the short slender candidates and the specialized graphs. The human hidden sleeve and painted bindings remain open. No fitted project has been promoted into the playable catalog.
+
+The dwarf checkpoint passed 720 Marionette tests, nine Chromium cases, lint, type checking and 82 integration tests on Node 24. The 17 guides have 123 samples. The 124,708 attachment projections stayed within 0.00001 px at their registration witnesses. The browser test opens Attachment volumes before enabling the beard. Earlier it waited for the hidden checkbox. Repeat the three family comparisons with Vite running using the commands in each review. The previous elf-only script is now `node scripts/marionette/family-fit.mjs elf`.
+
+Regenerate the index with `node scripts/marionette/studies.mjs --write` after adding comparison evidence and rebuilding guides. The measurement command checks the index against the frozen catalog and fitted projects.
 
 ## Work queue
 
