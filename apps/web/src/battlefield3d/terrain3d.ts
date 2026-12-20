@@ -95,15 +95,23 @@ const waterFragment = /* glsl */ `
 
     vec4 edges = mix(vec4(1.0), vec4(vUv.x, 1.0 - vUv.x, 1.0 - vUv.y, vUv.y), vShore);
     float bank = min(min(edges.x, edges.y), min(edges.z, edges.w));
-    float foam = (1.0 - smoothstep(0.02, 0.13, bank + (n2 - 0.5) * 0.16)) * smoothstep(0.18, 0.78, n1);
+    // Keep foam and ripples inside the illustrated, irregular shoreline.
+    float distanceIn = bank + (n1 - 0.5) * 0.18;
+    float shoreFade = smoothstep(0.08, 0.53, distanceIn);
+    float foam = (1.0 - smoothstep(0.15, 0.34, distanceIn)) * smoothstep(0.36, 0.86, n2);
     col = mix(col, uHighlightColor * (0.35 + 0.65 * uAmbient), foam);
     // Ease the moving film into the continuous painted water beyond the play area.
     vec2 inset = min(p, uExtent - p);
     float apron = smoothstep(0.0, 2.4, min(inset.x, inset.y) * (0.75 + 0.55 * n1));
-    gl_FragColor = vec4(col, apron * (0.16 + band * 0.17 + foam * 0.34));
+    gl_FragColor = vec4(col, shoreFade * apron * (0.16 + band * 0.17 + foam * 0.34));
     #include <colorspace_fragment>
   }
 `
+
+// Shared by the sprite plane and the light anchored to its painted flame.
+export function plateLean(pitch: number) {
+  return pitch === 1 ? 1 : pitch * .25
+}
 
 const elevationCell = { x: 0, y: 0 }
 

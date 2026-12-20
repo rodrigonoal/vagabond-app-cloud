@@ -295,6 +295,13 @@ function materialResponse(name: string) {
   }
 }
 
+// Movement-blocking props cast their own cutout shadows in the diorama.
+// Keep grid occlusion for masonry, doors and tactical mode. Mechanical
+// lighting continues to use every blocker in the original encounter.
+export function visualWalls(columns: number, actors: readonly LightCarrier[], pitch: number) {
+  return lightWalls(columns, pitch === 1 ? actors : actors.filter(actor => !actor.scenery || actor.door))
+}
+
 // The raster may extend past the board. Sample the same falloff and
 // occlusion there, without adding any cells to the mechanical light field.
 export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marginX = 0, marginY = 0, crop?: {x:number;y:number;width:number;height:number}) {
@@ -307,7 +314,7 @@ export function paintLightFilm(film: RasterFilm, pixels: Uint8ClampedArray, marg
   const soft = lighting.level === 'soft',
     day = (lighting.ambient ?? 'lit') === 'lit'
   const dark = lighting.ambient === 'dark'
-  const walls = lightWalls(columns, actors)
+  const walls = visualWalls(columns, actors, ground.pitch)
   const height = new Float32Array(columns * rows)
   for (let index=0;index<height.length;index++) height[index]=ground.at(index%columns,Math.floor(index/columns))?.level ?? 0
   const materials: string[] = new Array(columns * rows).fill(film.surface ?? '')

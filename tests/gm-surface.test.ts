@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { projectGround } from '../apps/web/src/sheet/GmRelief'
 import { surfaceField, surfaceSamples } from '../apps/web/src/sheet/gm-surface-light'
-import { floorLightKey } from '../apps/web/src/sheet/gm-light-film'
-import { illumination } from '@vagabond/domain/gm-lights'
+import { floorLightKey, visualWalls } from '../apps/web/src/sheet/gm-light-film'
+import { illumination, lightWalls } from '@vagabond/domain/gm-lights'
 import type { GmReliefCell } from '@vagabond/domain/gm-relief'
 
 const floor = (x: number, y: number, level: number): GmReliefCell => ({
@@ -15,6 +15,19 @@ const floor = (x: number, y: number, level: number): GmReliefCell => ({
 })
 
 describe('orthographic terrain and light receivers', () => {
+  it('uses cutouts for props without weakening tactical walls or closed doors', () => {
+    const wall = { id: 1, x: 1, y: 1, kind: 'object', terrain: 'wall', symbol: 'box' } as const
+    const props = [
+      wall,
+      { ...wall, id: 2, x: 2, scenery: 'tent' as const, width: 2 },
+      { ...wall, id: 3, x: 4, scenery: 'fire' as const },
+      { ...wall, id: 4, x: 5, door: 'closed' as const },
+    ]
+    expect(visualWalls(8, props, .58)).toEqual(new Set([9, 13]))
+    expect(visualWalls(8, props, 1)).toEqual(new Set([9, 10, 11, 12, 13]))
+    expect(lightWalls(8, props)).toEqual(new Set([9, 10, 11, 12, 13]))
+  })
+
   it('keeps projected tops, cliff faces and openings selectable without moving the tactical grid', () => {
     const relief = [floor(1, 4, 1), floor(2, 4, 2), floor(3, 4, 3), floor(4, 4, -2)]
     const ground = projectGround(relief, 0.58)

@@ -12,7 +12,31 @@ import { Tactical, hexCell, type Aim } from '../battlefield/tactical'
 import { Textures } from '../battlefield/textures'
 import { tempo } from '../sheet/gm-living'
 import { surfaceSamples, type surfaceField } from '../sheet/gm-surface-light'
-import { elevationY } from './terrain3d'
+import { elevationY, plateLean } from './terrain3d'
+
+// Round the lit edges of a cutout using its original alpha. Sampling in
+// screen directions also handles mirrored and rotated plates.
+const spriteNormals: THREE.MeshLambertMaterial['onBeforeCompile'] = shader => {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+    #include <normal_fragment_maps>
+    #ifdef USE_MAP
+      vec2 dx = normalize(dFdx(vMapUv)) * 0.045;
+      vec2 dy = normalize(dFdy(vMapUv)) * 0.045;
+      vec2 rim = vec2(
+        texture2D(map, vMapUv - dx).a - texture2D(map, vMapUv + dx).a,
+        texture2D(map, vMapUv - dy).a - texture2D(map, vMapUv + dy).a
+      );
+      normal = normalize(normal + vec3(rim * 1.15, 0.0));
+    #endif
+  `)
+}
+
+// Three copies the colour material's alpha cutoff to the shadow material
+// before every draw. Reject faint fringes, and the emitter in its own cube map.
+const silhouetteShadow: THREE.Mesh['onBeforeShadow'] = (_, object, __, camera, ___, depth) => {
+  const owner = camera.userData.fixture
+  depth.alphaTest = owner !== undefined && owner === object.userData.fixture ? 2 : .38
+}
 
 type Card = {
   sprite: ProjectedSprite
@@ -42,6 +66,11 @@ export class Composition3D {
   readonly field = new LightField()
   private exposed?: THREE.DataTexture
   private weather?: BattlefieldScene['weather']
+  // The painted floor and ambient light film both contribute colour. Receive
+  // the depth maps over the film too, or the spill paints over the shadows.
+  private shade = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShadowMaterial({
+    color: 0x171427, opacity: .32, depthWrite: false, depthTest: false, toneMapped: false,
+  }))
   private film = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false,
     uniforms: {
@@ -133,7 +162,20 @@ export class Composition3D {
     this.film.visible = false
     this.film.renderOrder = -2
     this.film.rotation.x = -Math.PI / 2
-    this.group.add(this.film, this.fxGroup)
+    this.shade.visible = false
+    this.shade.receiveShadow = true
+    this.shade.renderOrder = -1.5
+    this.shade.rotation.x = -Math.PI / 2
+    this.shade.material.onBeforeCompile = shader => {
+      // Fade each point shadow with its own source. A small flame must not
+      // cast across the entire map or darken another source's distant pool.
+      const mask = THREE.ShaderChunk.shadowmask_pars_fragment
+        .replace('pointLight.shadowIntensity,', `pointLight.shadowIntensity *
+          (1.0 - smoothstep(0.55, min(4.4, pointLight.shadowCameraFar), length(vPointShadowCoord[i].xyz))),`)
+        .replace('directionalLight.shadowIntensity,', 'directionalLight.shadowIntensity * 0.32,')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <shadowmask_pars_fragment>', mask)
+    }
+    this.group.add(this.film, this.shade, this.fxGroup)
   }
 
   private initFxBuffers(capacity: number) {
@@ -212,6 +254,7 @@ export class Composition3D {
     this.field.update()
     const pair = this.field.projectedFilm
     this.film.visible = !!pair
+    this.shade.visible = !!pair && scene.pitch < 1 && scene.lighting?.level !== 'off'
     if (!pair) return
     const { weather, columns, rows } = scene
     const uniforms = this.film.material.uniforms
@@ -229,6 +272,8 @@ export class Composition3D {
     const { x, y, width, height } = this.field.bounds
     this.film.position.set(x + width / 2, 0, y + height / 2)
     this.film.scale.set(width, height, 1)
+    this.shade.position.copy(this.film.position)
+    this.shade.scale.copy(this.film.scale)
     uniforms.first.value = pair.start
     uniforms.last.value = pair.end
     uniforms.weight.value = pair.weight
@@ -398,7 +443,6 @@ export class Composition3D {
         if (card) this.remove(card)
         const material = new THREE.MeshLambertMaterial({
           map: originalMap, emissiveMap: originalMap, toneMapped: false, transparent: true,
-          depthTest: floor && plate.z < 0 && !relief, depthWrite: false,
           alphaTest: plate.smooth || glow ? 0.001 : 0.04, shadowSide: THREE.DoubleSide,
         })
         const mesh = new THREE.Mesh(this.plane, material)
@@ -435,21 +479,33 @@ export class Composition3D {
           const sb = Math.min(1, b / 255)
           material.emissive.setRGB(sr, sg, sb)
           material.emissiveIntensity = dark ? 0.34 : dim ? 0.52 : 0.72
-          material.color.setHex(tint).multiplyScalar(dark ? 0.85 : dim ? 0.62 : 0.34)
+          material.color.setHex(tint).multiplyScalar(dark ? 1 : dim ? 0.82 : 0.41)
         } else {
           material.emissive.setHex(tint)
           if (dark) material.emissive.multiplyScalar(0.32)
           else if (dim) material.emissive.multiplyScalar(0.58)
           material.emissiveIntensity = dark ? 0.42 : dim ? 0.62 : 0.75
-          material.color.setHex(tint).multiplyScalar(dark ? 0.82 : dim ? 0.58 : 0.32)
+          material.color.setHex(tint).multiplyScalar(dark ? 1 : dim ? 0.8 : 0.4)
         }
       } else {
-        material.color.setHex(tint).multiplyScalar(dark ? 0.9 : 0.75)
+        material.color.setHex(tint).multiplyScalar(floor ? (dark ? 0.9 : 0.75) : 1)
         material.emissive.setHex(tint)
         if (dark) material.emissive.multiply(this.darkTint)
         material.emissiveIntensity = dark ? 0.19 : dim ? 0.36 : 0.52
       }
-      card.mesh.castShadow = !floor && scene.pitch < 1 && !glow && !plate.smooth
+      const solid = !floor && scene.pitch < 1 && !glow && !plate.smooth
+      // Keep painter's ordering for the illustrations, but write the depth of
+      // their opaque pixels so flames, sparks and halos can pass behind them.
+      if (solid && material.onBeforeCompile !== spriteNormals) {
+        material.onBeforeCompile = spriteNormals
+        material.needsUpdate = true
+      }
+      material.depthWrite = solid
+      material.depthTest = solid || (floor && plate.z < 0 && !relief)
+      material.depthFunc = solid ? THREE.AlwaysDepth : THREE.LessEqualDepth
+      card.mesh.castShadow = solid && !unlit
+      card.mesh.userData.fixture = plate.receiver ?? (plate.key.startsWith('prop') ? Number.parseInt(plate.key.slice(4)) : undefined)
+      card.mesh.onBeforeShadow = silhouetteShadow
       card.mesh.receiveShadow = !unlit && !glow
       this.place(card, scene, false)
     }
@@ -527,15 +583,17 @@ export class Composition3D {
     const slope = Math.sqrt(1 - pitch * pitch)
     const lift = floor ? 0.01 : elevationY(scene, sprite.x, sprite.y / pitch)
     const depth = (sprite.y + lift * slope) / pitch
-    const down = floor ? 1 / pitch : pitch
-    const rise = floor ? 0 : slope
+    // Stand the plate up so shadows start at its foot. Preserve the exact
+    // projected pixel height (down * pitch + rise * slope = 1).
+    const down = floor ? 1 / pitch : plateLean(pitch)
+    const rise = floor || !slope ? 0 : (1 - down * pitch) / slope
     const { a, b, c, d } = sprite
     const across = (0.5 - ax) * width
     const along = (0.5 - ay) * height
     const offset = b * across + d * along
     mesh.matrix.set(
       a * width, -c * height, 0, sprite.x + a * across + c * along,
-      -b * width * rise, d * height * rise, floor ? 1 : pitch, lift - offset * rise,
+      -b * width * rise, d * height * rise, floor ? 1 : down, lift - offset * rise,
       b * width * down, -d * height * down, rise, depth + offset * down,
       0, 0, 0, 1,
     )
@@ -619,6 +677,8 @@ export class Composition3D {
     this.actors.destroy()
     this.field.destroy()
     this.exposed?.dispose()
+    this.shade.material.dispose()
+    this.shade.geometry.dispose()
     this.film.material.dispose()
     this.film.geometry.dispose()
     this.effects.destroy()
