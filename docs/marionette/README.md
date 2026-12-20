@@ -201,9 +201,17 @@ The new [motion matrix](evidence/motion-matrix.json) checked 302,252 posed hiera
 
 The Node 24 measurement run reproduced 345,308 proxy projections and passed 1,113 Marionette tests, 25 Chromium cases, lint, type checking, 82 integration tests, the production build and studio exclusion. The build still warns about bundles larger than 500 kB. The motion matrix command was tested separately during this run.
 
-## Frost Kindled source review
+## Frost Kindled
 
-The [Frost Kindled measurements](comparisons/frost-kindled/measurements.md) cover both coats, 12 hair options and the original shield outline. These are source measurements for the next pair and are excluded from the published comparison count.
+Starting from 3f256d62, [Frost Kindled](comparisons/frost-kindled/README.md) covers frost-kindled/feminine and frost-kindled/masculine. The [matrix](studies.md) has 38 of 44 IDs compared and 36 fitted guides. The two human controls use their shared parents. There are 49 guides and 403 poses.
+
+The [source record](comparisons/frost-kindled/measurements.md) maps the 12 hairstyles. The [recording](comparisons/frost-kindled/sequence.webm) shows the default profiles, early stop and both facings. Each project carries three rigid crystal mounts and its own eye and hair registration. Tests use the exposed ice pigment and separate full head masks for sword, staff and bow. The first bow intersected the female hair. The revised grip, shorter bow and neck angle cleared the sampled masks. Final painted parts and armor layering remain open.
+
+On Node 24, `npm run measure:marionette` verified 359,948 proxy projections across 49 guides and 315,052 posed hierarchies. It passed 1,141 Marionette tests, 26 Chromium cases, lint, type checking, 82 integration tests, the production build and studio exclusion. The build still warns about bundles larger than 500 kB. With the local studio running, `node scripts/marionette/verify-families.mjs` reproduced 19 family comparisons and `node scripts/marionette/verify-reels.mjs` checked 20 recordings with 117 motion samples.
+
+## Spark Kindled source
+
+The [control record](comparisons/spark-kindled/measurements.md) covers spark-kindled/feminine and spark-kindled/masculine. The original vest poses show narrower shoulders than the selected trials. Compare the measured widths and verify the covered eye and bolt paths during the sharp anticipation and short recovery before accepting a fit.
 
 ## Transfer and clean checkout
 
@@ -212,7 +220,7 @@ At 023365e4 the local Node 24.23.0 build passed, as did `npm run test:quick` (25
 ## Work queue
 
 1. Lock human bare/vest from the approved catalog. [Landmarks](evidence/landmarks.json), [isolated layers](evidence/layers.png), [native controls](evidence/approved-board-1.png) and [pose comparison](evidence/motion.png). At Punch 0.52 the vest retains 34 skin pixels near the old wrist, court 25, coat 19 and scarf zero under the same test. Inspect the hidden sleeve before final binding. No existing game art was changed.
-2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. After Air Kindled, the remaining pairs are frost-kindled, spark-kindled, acid-kindled and water-kindled. Review crystal clearance, settling and both fluid envelopes before freezing the first rig contract. Preserve separate counts for machines, captures and reviews.
+2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. After Frost Kindled, the remaining pairs are spark-kindled, acid-kindled and water-kindled. Review settling and both fluid envelopes before freezing the first rig contract. Preserve separate counts for machines, captures and reviews.
 3. Complete human end to end, then difficult families, then the remaining legal appearance and equipment matrix. Record sources, masks, manual reviews and unresolved cases per family.
 4. Implement world effects, starting with Burn, Zap, Raise, Ward, Portal and Frostburn. Test all legal modes, outcomes, recovery and privacy.
 5. Check full builds, cold start, 30 and 60 actors, phone emulation, 1,000 actions in 15 minutes, the final clean checkout and two consecutive clean art reviews. These checks remain open for the completed art and effects.

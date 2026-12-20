@@ -1,8 +1,8 @@
 import { tuck } from './wing'
 import type { Skeleton } from './body'
-import { bridge, sampleBody, strideLength, type PoseRequest } from './solve'
+import { brakeDuration, bridge, sampleBody, strideLength, type PoseRequest } from './solve'
 
-type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
+type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
 const ease = (t:number) => {
   const x = Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)
@@ -23,11 +23,11 @@ function sequenceFrame(rig:Skeleton,phase:number,study:Calibration) {
   const pose=(action:PoseRequest['action'],phase=0)=>sampleBody(rig,{...study,action,phase})
   // Keep the sword on the same stand throughout, including approach and return.
   const pickup=pose('sword',.14)
-  // A loaded stance slides the boot forward with a shallower lift.
+  // Heavy stances and the quicker ice stop use a shallow transfer.
   // A low resting grip can overhang the first foot to leave the floor.
   const wrist=study.targets?.leftWrist
   const room=wrist?3*(wrist[1]+rig.joints.leftGrip.local[1]-14.5):3
-  const clearance=study.heavy?1.5:Math.min(3,Math.max(.75,room))
+  const clearance=study.heavy || study.crystals ? 1.5:Math.min(3,Math.max(.75,room))
   const sample=()=>{
     if(time<.3) return pose('rest')
     if(time<1.1) return bridge(rig,pose('rest'),pose('walk'),(time-.3)/.8,clearance)
@@ -50,7 +50,7 @@ function sequenceFrame(rig:Skeleton,phase:number,study:Calibration) {
   // floor-relative rack at exactly the velocity of the planted shoe. The
   // braking contact travels another half stride before the actor stops.
   const approach = Math.min(1,Math.max(0,(2-time)/.9))
-  const brake = 1-ease((time-2)/(.6*.82))
+  const brake = 1-ease((time-2)/(.6*brakeDuration(study)))
   const distance = strideLength(rig)*(2*approach+.5*brake)
   for(const point of Object.values(pickup.points))point.x-=distance
   return {...frame,approachOffset:distance,stand:pickup.points.rightBase,waiting:frame.sword ? undefined : pickup.points}

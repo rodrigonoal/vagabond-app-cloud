@@ -272,6 +272,46 @@
       "heightRatio": 0.85057,
       "widthRatio": 1
     },
+    "frost-kindled-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "brake",
+        "settle"
+      ],
+      "height": 75,
+      "shoulders": 34,
+      "heightRatio": 0.86207,
+      "widthRatio": 1.09677
+    },
+    "frost-kindled-feminine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "brake",
+        "settle"
+      ],
+      "height": 76,
+      "shoulders": 31,
+      "heightRatio": 0.87356,
+      "widthRatio": 1
+    },
     "centaur-masculine": {
       "profile": "standard",
       "graph": "centaur",

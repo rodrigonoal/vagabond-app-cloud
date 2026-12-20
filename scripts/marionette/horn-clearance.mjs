@@ -5,7 +5,9 @@ import { readFileSync,writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
 const family=process.argv[2]
-assert(['fiend','draken'].includes(family),'Provide a fitted horn family')
+const ice=family==='frost-kindled'
+const kind=ice?'crystals':'horns'
+assert(ice || ['fiend','draken'].includes(family),'Provide a fitted horn or crystal family')
 const dir='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const read=file=>JSON.parse(readFileSync(file+'.json'))
@@ -17,11 +19,12 @@ try {
     const prefix=dir+gender
     const source=read(prefix+'-source')
     const {rig}=read('docs/marionette/guides/'+family+'-'+gender)
-    const cases=Object.keys(source.hornCuts).map(name=>({
-      name,study:read(prefix+(name===source.defaults.hornShape?'-study':'-horns-'+name)).studies[rig.profile],
-      count:source.hornCuts[name].full.n,
+    const cases=Object.keys(ice?source.crystals:source.hornCuts).map(name=>({
+      name,study:read(prefix+(name===(ice?source.cleanest.hair:source.defaults.hornShape)?'-study':'-'+kind+'-'+name)).studies[rig.profile],
+      count:ice?source.crystals[name].head.n:source.hornCuts[name].full.n,
+      icePixels:ice?source.crystals[name].ice.n:0,
     }))
-    const {report,board}=await page.evaluate(async ({sheet,profile,cases})=>{
+    const {report,board}=await page.evaluate(async ({sheet,profile,cases,ice})=>{
       const {PoseStage}=await import('/src/marionette/pose-stage.ts')
       const {skeleton}=await import('/src/marionette/body.ts')
       const {Puppet}=await import('/src/marionette/puppet.ts')
@@ -44,6 +47,7 @@ try {
       const canvas=document.createElement('canvas'),stage=new PoseStage(canvas)
       stage.resize(w,h)
       const frames=[['rest',0],['turn',.25],['sword',.54],['staff',0],['staff',.52],['bow',.61]]
+      if(ice)frames.push(['stop',.58],['shield',.54])
       const board=document.createElement('canvas')
       board.width=116+w*frames.length
       board.height=h*2*cases.length
@@ -52,12 +56,13 @@ try {
       ctx.fillRect(0,0,board.width,board.height)
       ctx.font='bold 11px sans-serif'
       const report={}
-      for(const [row,{name,study,count}] of cases.entries()){
+      for(const [row,{name,study,count,icePixels}] of cases.entries()){
         const rig=skeleton(profile,'biped',study.proportions)
         const puppet=new Puppet(rig)
         const full=mask(row,0)
         if(full.length!==count)throw Error('Incorrect head tile '+name)
-        const face=[1,2,3,4].flatMap(col=>mask(row,col))
+        if(icePixels && mask(row,1).length!==icePixels)throw Error('Incorrect crystal mask '+name)
+        const face=(icePixels?[1,2,3]:[1,2,3,4]).flatMap(col=>mask(row,col))
         if(!face.length)throw Error('Empty face mask')
         const rest=sampleBody(rig,{...study,action:'rest',phase:0}).points
         const gaps={},overlap={}
@@ -107,24 +112,27 @@ try {
             const pose=sampleBody(rig,{...study,action,phase})
             const x=116+w*col
             stage.begin()
-            stage.draw({puppet,pose,x:0,east,extras:study.extras,mounts:study},1,'solid',false,phase,1)
+            const mantle=ice && (action==='stop' || action==='shield')
+            const extras=mantle?['cloak','collar',...study.extras]:study.extras
+            stage.draw({puppet,pose,x:0,east,extras,mounts:study},1,'solid',false,phase,1)
             stage.finish()
             ctx.fillStyle='#597974'
             ctx.fillRect(x,y+h-44,w,1)
             ctx.drawImage(canvas,x,y)
             ctx.fillStyle='#20343c'
-            ctx.fillText(action+' '+phase,x+12,y+h-14)
+            ctx.fillText((mantle?'mantle / ':'')+action+' '+phase,x+12,y+h-14)
           }
         }
       }
       stage.destroy()
       return {report,board:board.toDataURL().split(',')[1]}
-    },{sheet:readFileSync(prefix+'-source-horns.png','base64'),profile:rig.profile,cases})
-    for(const [name,{gaps}] of Object.entries(report)){
+    },{sheet:readFileSync(prefix+'-source-'+kind+'.png','base64'),profile:rig.profile,cases,ice})
+    for(const [name,{gaps,maxHeadPixelsPerSegment}] of Object.entries(report)){
+      if(ice)assert(Object.values(maxHeadPixelsPerSegment).every(n=>n===0),gender+' '+name+' touches ice or hair')
       console.log(gender,name,gaps)
       for(const gap of Object.values(gaps))assert(gap>1 && Number.isFinite(gap))
     }
-    const filename=prefix+'-horns'
+    const filename=prefix+'-'+kind
     const bytes=Buffer.from(board,'base64')
     if(write){
       writeFileSync(filename+'.json',JSON.stringify(report,null,2)+'\n')

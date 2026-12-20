@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="186" height="113" data-guide="frost-kindled-masculine" data-profile="standard" data-version="1" data-pose="grip" data-ground="93,100">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="74.90637,68.07044,75.02798,77.51545" points="74.90637,68.07044 70.40674,68.12838 71.22829,77.56437 75.02798,77.51545 78.82767,77.46653 79.406,68.0125" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="82.49819,76.70171,85.28625,79.87149" points="82.49819,76.70171 80.02031,78.88119 81.75715,82.9756 85.28625,79.87149 88.81535,76.76738 84.97607,74.52223" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="85.28625,79.87149,48.60374,69.95212" points="85.28625,79.87149 85.6517,78.52003 49.15192,67.92493 48.60374,69.95212 48.05556,71.97931 84.9208,81.22295" fill="#bf7526"/>
+</svg>

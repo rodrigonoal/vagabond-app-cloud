@@ -30,7 +30,7 @@
   "samplesPerAction": 121,
   "samplesPerSequence": 901,
   "tolerance": 0.000001,
-  "projections": 302252,
+  "projections": 315052,
   "guides": {
     "standard": {
       "count": 6400,
@@ -187,6 +187,28 @@
       }
     },
     "dwarf-feminine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "frost-kindled-masculine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "frost-kindled-feminine": {
       "count": 6400,
       "flight": "No flight clip on this anatomy",
       "maximumError": {

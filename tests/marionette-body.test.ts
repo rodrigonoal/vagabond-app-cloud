@@ -482,6 +482,8 @@ const registeredBipeds=[
   ['kobold','masculine','short-standard',29,72,13],
   ['fiend','feminine','slender',26,75,13],
   ['fiend','masculine','standard',28,73,13],
+  ['frost-kindled','feminine','standard',31,76,13],
+  ['frost-kindled','masculine','standard',34,75,13],
   ['air-kindled','feminine','very-slender',25,78,13],
   ['air-kindled','masculine','slender',25,76,13],
   ['flame-kindled','feminine','slender',31,74,13],
@@ -575,7 +577,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
     expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
   })
-  if(study.muzzle || study.crest || study.wisps)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
+  if(study.muzzle || study.crest || study.wisps || study.crystals)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
     const mounts=readMounts(study)
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
     const parts=controls(rig,rest,study.extras,0,mounts)
@@ -620,6 +622,64 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
   })
+  if(family==='frost-kindled'){
+    it('sets frost-kindled '+gender+' feet before the standard stop without moving the planted sole',()=>{
+      const stop=(phase:number,ice=true)=>sampleBody(rig,{...study,crystals:ice?study.crystals:undefined,action:'stop',phase}).points
+      const ready=stop(.58),end=stop(1)
+      for(const id of Object.keys(rig.joints))expect(ready[id].distanceTo(end[id])).toBeLessThan(1e-8)
+      expect(stop(.58,false).leftSole.distanceTo(end.leftSole)).toBeGreaterThan(1)
+      expect(ready.leftSole.y).toBeCloseTo(0,8)
+      expect(ready.rightSole.y).toBeCloseTo(0,8)
+      const reach=(time:number)=>{
+        const frame=sampleSequence(rig,time/sequenceSeconds,study)
+        return frame.points.rightSole.x-frame.stand.x
+      }
+      for(let i=0;i<60;i++)expect(reach(2+i/100)).toBeCloseTo(reach(2),7)
+    })
+    it('rigidly mounts all frost-kindled '+gender+' shards and clears the mantle on both sides',()=>{
+      expect(()=>readMounts({crystals:[[[0,0,1],[0,1,1]]]})).toThrow()
+      expect(()=>readMounts({bowNeck:1})).toThrow()
+      expect(()=>readMounts({crystals:study.crystals,bowNeck:90})).toThrow()
+      const cuts=Object.keys(source.crystals)
+      expect(cuts).toHaveLength(6)
+      const up=new Vector3(0,1,0)
+      for(const name of cuts){
+        const fit=name===source.cleanest.hair?study:
+          JSON.parse(readFileSync(prefix+'-crystals-'+name+'.json','utf8')).studies[profile]
+        const mounts=readMounts(fit)
+        const model=skeleton(profile,'biped',fit.proportions)
+        const rest=sampleBody(model,{...fit,action:'rest',phase:0})
+        const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(2))
+        expect(at(rest.points.iris)).toEqual(source.cleanCuts[name].iris.center)
+        const frozen=controls(model,rest,['crystals'],0,mounts)
+        expect(frozen).toHaveLength(9)
+        for(const [j,{b,end}] of frozen.entries()){
+          const path=source.crystals[name].axes[Math.floor(j/3)].estimatedCenterline
+          expect([...at(b),end]).toEqual(path[j%3])
+        }
+        let drift=0,gap=Infinity
+        for(const action of ['turn','stop','bow','staff','sword','shield','crouch'] as const){
+          for(let tick=0;tick<=60;tick++){
+            const phase=tick/60
+            const pose=sampleBody(model,{...fit,action,phase})
+            if(pose.failures.length)throw Error([name,action,tick,...pose.failures].join(' '))
+            const [cloak,collar,...parts]=controls(model,pose,['cloak','collar','crystals'],phase,mounts)
+            for(const [i,{a,b,end}] of parts.entries()){
+              for(const [key,point] of [['a',a],['b',b]] as const){
+                const expected=frozen[i][key].clone().sub(rest.points.skull).applyAxisAngle(up,pose.yaw).add(pose.points.skull)
+                drift=Math.max(drift,point.distanceTo(expected))
+              }
+              for(const layer of [cloak,collar]){
+                gap=Math.min(gap,b.y-end-Math.max(layer.a.y+layer.width,layer.b.y+layer.end))
+              }
+            }
+          }
+        }
+        expect(drift).toBeLessThan(1e-8)
+        expect(gap).toBeGreaterThan(8)
+      }
+    })
+  }
   if(family==='air-kindled'){
     it('matches air-kindled '+gender+' locks and fabric to their own moving roots',()=>{
       expect(()=>readMounts({wisps:[{root:'skull',path:[[0,0,1],[0,0,2]]}]})).toThrow()
@@ -1077,7 +1137,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(rig.height).toBe(height)
     const at=(id:string)=>[48+pose.points[id].x,92-pose.points[id].y].map(value=>+value.toFixed(2))
     expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
-    const vest=source.results[family==='ratman'?'scarf':family==='changeling'?'court':'vest']
+    const vest=source.results[family==='ratman'?'scarf':family==='changeling'?'court':family==='frost-kindled'?'coat':'vest']
     expect(vest.archiveMismatch).toBe(0)
     expect(at('rightPalm')).toEqual(vest.near.center)
     expect(at('leftPalm')).toEqual(vest.far.center)
@@ -1087,7 +1147,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled' || family==='frost-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]

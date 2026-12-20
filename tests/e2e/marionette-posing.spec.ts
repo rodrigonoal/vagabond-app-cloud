@@ -458,6 +458,57 @@ test('posing room imports '+family+' horns and retains the tail setting in both 
 })
 }
 
+test('posing room restores each frost-kindled crystal set, mantle clearance and planted stop',async ({page},info)=>{
+  test.setTimeout(100_000)
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const motion=page.getByLabel('Motion')
+  const phase=page.getByLabel('Phase',{exact:true})
+  const crystals=page.getByLabel('crystals',{exact:true})
+  const picker=page.locator('input[accept=".json"]')
+  const stage=page.locator('.studio')
+  const style='.roster { visibility:hidden }'
+  await page.getByRole('button',{name:/^solo$/i}).click()
+  await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
+  for(const gender of ['feminine','masculine']){
+    const prefix='docs/marionette/comparisons/frost-kindled/'+gender
+    const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
+    await profile.selectOption('frost-kindled/'+gender)
+    await motion.selectOption('stop')
+    await phase.fill('0.58')
+    const frozen=await stage.screenshot({style})
+    await phase.fill('1')
+    expect((await stage.screenshot({style})).equals(frozen)).toBe(true)
+    await profile.selectOption('standard')
+    await picker.setInputFiles(prefix+'-study.json')
+    await expect(crystals).toBeChecked()
+    expect((await stage.screenshot({style})).equals(frozen)).toBe(true)
+    await motion.selectOption('bow')
+    await phase.fill('0.61')
+    for(const name of Object.keys(source.crystals)){
+      const suffix=name===source.cleanest.hair?'-study':'-crystals-'+name
+      await picker.setInputFiles(prefix+suffix+'.json')
+      await expect(page.getByText('Restored',{exact:true})).toBeVisible()
+      await expect(crystals).toBeChecked()
+      for(const side of ['West','East']){
+        await page.getByRole('button',{name:side,exact:true}).click()
+        await expect(page.getByRole('alert')).toHaveCount(0)
+        const full=await stage.screenshot({style,path:info.outputPath('ice-'+gender+'-'+name+'-'+side+'.png')})
+        await crystals.click()
+        expect((await stage.screenshot({style})).equals(full)).toBe(false)
+        await crystals.click()
+      }
+    }
+    await page.getByLabel('cloak',{exact:true}).click()
+    await page.getByLabel('collar',{exact:true}).click()
+    await motion.selectOption('shield')
+    await phase.fill('0.54')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await stage.screenshot({style,path:info.outputPath('ice-'+gender+'-mantle.png')})
+  }
+})
+
 test('posing room restores air-kindled wisps and single-foot landings in either facing',async ({page},info)=>{
   await page.setViewportSize({width:1420,height:940})
   await page.goto('/marionette.html?pose')

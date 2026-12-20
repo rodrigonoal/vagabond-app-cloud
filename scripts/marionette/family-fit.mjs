@@ -123,6 +123,22 @@ try {
         const right=measurements.cleanCuts[measurements.cleanest.hair].headBounds[2]
         attachments.hairEdge=(right+1-estimated.skullX)/definition.head[0]
       }
+      let crystalOptions
+      if(entry.crystals){
+        const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
+        const [w,h]=definition.head
+        crystalOptions=Object.fromEntries(Object.entries(measurements.crystals).map(([name,{axes}])=>
+          [name,axes.map(({estimatedCenterline})=>{
+            const path=estimatedCenterline.map(([x,y,r])=>[(x-48-skull.x)/w,(92-y-skull.y)/h,r])
+            // The hair hides the socket between the skull and the cut.
+            const [x,y,r]=path[0]
+            const k=Math.min(.85,.38/Math.hypot(x,y))
+            return [[x*k,y*k,r],...path]
+          })]))
+        attachments.crystals=crystalOptions[measurements.cleanest.hair]
+        attachments.extras=['crystals']
+        record('crystals')
+      }
       if(entry.wisps){
         const {points}=sampleBody(definition,{action:'rest',phase:0,targets})
         // Include the outlying outline in the expanded source render.
@@ -257,7 +273,7 @@ try {
         frames[east?'east':'west']=board.toDataURL().split(',')[1]
       }
       stage.destroy()
-      return {columns,failures,frames,attachments,hornOptions}
+      return {columns,failures,frames,attachments,hornOptions,crystalOptions}
     },{entry,measurements,sheet,image})
     const {frames,columns,failures}=result
     for(const [side,base64] of Object.entries(frames))save(gender+'-fit-'+side+'.png',Buffer.from(base64,'base64'))
@@ -268,6 +284,23 @@ try {
     const study=structuredClone(initial)
     study.studies[graphSlot(entry)]={proportions:last.proportions,targets:last.targets,armAction:'rest',...result.attachments}
     save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
+    for(const [name,crystals] of Object.entries(result.crystalOptions??{})){
+      if(name===measurements.cleanest.hair)continue
+      const variant=structuredClone(study)
+      const option=variant.studies[graphSlot(entry)]
+      const {iris,headBounds}=measurements.cleanCuts[name]
+      const {skullX}=measurements.measurements.estimated
+      const d=option.proportions
+      option.crystals=crystals
+      // The central braid needs the opposite clearance to the paired
+      // side locks. Keep each bow posture with the measured haircut.
+      if(name==='tips')option.bowNeck=1.5
+      if(name==='braids')option.bowNeck=-18
+      option.hairEdge=(headBounds[2]+1-skullX)/entry.width
+      d.eyeShift=iris.center[0]-(skullX-4.375*d.head)
+      d.eyeLine=(iris.center[1]-entry.crown)/((entry.chin-entry.crown)*.625)
+      save(gender+'-crystals-'+name+'.json',JSON.stringify(variant,null,2)+'\n')
+    }
     for(const [name,horns] of Object.entries(result.hornOptions??{})){
       if(entry.horns===name)continue
       const variant=structuredClone(study)

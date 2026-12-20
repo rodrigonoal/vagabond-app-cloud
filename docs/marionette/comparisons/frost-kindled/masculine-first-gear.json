@@ -1,0 +1,122 @@
+{
+  "sweep": {
+    "gaps": {
+      "guard": 14.279,
+      "palm": 12.3578,
+      "blade": 18.2147,
+      "string": 7.047,
+      "wood": 9.1684,
+      "shaft": 15.5085,
+      "gem": 12.1085
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  },
+  "crest": {
+    "gaps": {
+      "guard": 13.4041,
+      "palm": 11.4741,
+      "blade": 17.1095,
+      "string": 7.047,
+      "wood": 8.2525,
+      "shaft": 15.3658,
+      "gem": 11.9658
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  },
+  "sides": {
+    "gaps": {
+      "guard": 14.7487,
+      "palm": 12.8354,
+      "blade": 18.5893,
+      "string": 7.549,
+      "wood": 9.5909,
+      "shaft": 13.2892,
+      "gem": 11.2623
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  },
+  "crop": {
+    "gaps": {
+      "guard": 13.4041,
+      "palm": 11.4741,
+      "blade": 17.1095,
+      "string": 7.4097,
+      "wood": 8.2525,
+      "shaft": 14.7153,
+      "gem": 11.3153
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  },
+  "iceSwell": {
+    "gaps": {
+      "guard": 14.4805,
+      "palm": 12.5169,
+      "blade": 18.2147,
+      "string": 7.549,
+      "wood": 9.2483,
+      "shaft": 14.6635,
+      "gem": 11.2635
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  },
+  "pineTail": {
+    "gaps": {
+      "guard": 16.0696,
+      "palm": 14.158,
+      "blade": 20.0691,
+      "string": 8.4139,
+      "wood": 10.9461,
+      "shaft": 19.472,
+      "gem": 17.7421
+    },
+    "maxHeadPixelsPerSegment": {
+      "guard": 0,
+      "palm": 0,
+      "blade": 0,
+      "string": 0,
+      "wood": 0,
+      "shaft": 0,
+      "gem": 0
+    }
+  }
+}

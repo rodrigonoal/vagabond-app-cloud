@@ -1,0 +1,314 @@
+{
+  "version": 1,
+  "studies": {
+    "standard": {
+      "proportions": {
+        "skullWidth": 0.75,
+        "eyeShift": -0.7250000000000014,
+        "skullHeight": 0.7551020408163265,
+        "eyeLine": 0.8778378378378378,
+        "neckLength": 1.2066326530612248,
+        "height": 0.8620689655172413,
+        "span": 1.096774193548387,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1.08,
+        "hand": 0.94,
+        "foot": 1.06,
+        "head": 1,
+        "depth": 1,
+        "wristLift": 3.5,
+        "chestShift": -0.5,
+        "neckShift": 0.5,
+        "skullShift": 0,
+        "chinShift": -0.5
+      },
+      "targets": {
+        "rightWrist": [
+          -23.2634,
+          20.674799999999998,
+          0.08353677546827853
+        ],
+        "leftWrist": [
+          21.745800000000003,
+          19.613000000000007,
+          -0.30866631802479194
+        ],
+        "rightSole": [
+          -15.5,
+          0,
+          1.3827319920455858
+        ],
+        "leftSole": [
+          13.5,
+          0,
+          -4.617268007954414
+        ]
+      },
+      "armAction": "rest",
+      "shieldDrop": 23,
+      "hairEdge": 0.8055555555555556,
+      "crystals": [
+        [
+          [
+            0.0853151177861239,
+            0.37029897471791606,
+            0.59
+          ],
+          [
+            0.18305555555555564,
+            0.7945284059569773,
+            0.59
+          ],
+          [
+            0.1388888888888889,
+            0.8750689464975179,
+            3.14
+          ],
+          [
+            0.12166666666666674,
+            0.9604743519029232,
+            1.57
+          ]
+        ],
+        [
+          [
+            0.15225524964888043,
+            0.34816424134933377,
+            1.15
+          ],
+          [
+            0.30277777777777776,
+            0.692366243794815,
+            1.15
+          ],
+          [
+            0.3980555555555555,
+            0.8634473248758961,
+            4.96
+          ],
+          [
+            0.4669444444444445,
+            1.0447986762272476,
+            1.61
+          ]
+        ],
+        [
+          [
+            0.2390661932131923,
+            0.2953766328986649,
+            1.91
+          ],
+          [
+            0.5,
+            0.6177716492002208,
+            1.91
+          ],
+          [
+            0.5899999999999999,
+            0.706150027578599,
+            3.34
+          ],
+          [
+            0.6802777777777776,
+            0.7942581356867072,
+            1.21
+          ]
+        ]
+      ],
+      "extras": [
+        "crystals"
+      ]
+    },
+    "slender": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 1,
+        "span": 0.88,
+        "leg": 1.02,
+        "hip": 0.96,
+        "arm": 1,
+        "hand": 0.96,
+        "foot": 0.94,
+        "head": 0.98,
+        "depth": 0.87
+      },
+      "targets": {}
+    },
+    "very-slender": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 1,
+        "span": 0.78,
+        "leg": 1.06,
+        "hip": 0.9,
+        "arm": 0.98,
+        "hand": 0.93,
+        "foot": 0.9,
+        "head": 0.96,
+        "depth": 0.8
+      },
+      "targets": {}
+    },
+    "broad": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 1,
+        "span": 1.22,
+        "leg": 1,
+        "hip": 1.15,
+        "arm": 1.12,
+        "hand": 1.17,
+        "foot": 1.12,
+        "head": 1,
+        "depth": 1.26
+      },
+      "targets": {}
+    },
+    "short-broad": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.83,
+        "span": 1.17,
+        "leg": 0.69,
+        "hip": 1.12,
+        "arm": 0.86,
+        "hand": 1,
+        "foot": 1,
+        "head": 0.91,
+        "depth": 1.2
+      },
+      "targets": {}
+    },
+    "short-standard": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.83,
+        "span": 1,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.85,
+        "hand": 0.94,
+        "foot": 0.91,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {}
+    },
+    "short-slender": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.78,
+        "span": 0.82,
+        "leg": 0.74,
+        "hip": 0.82,
+        "arm": 0.79,
+        "hand": 0.9,
+        "foot": 0.84,
+        "head": 0.86,
+        "depth": 0.84
+      },
+      "targets": {}
+    },
+    "harpy": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    },
+    "centaur": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    },
+    "acid": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    },
+    "water": {
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    }
+  }
+}

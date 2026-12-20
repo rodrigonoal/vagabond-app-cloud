@@ -216,7 +216,7 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction,heavy} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,study)
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,wisps:study.wisps,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,bowNeck:study.bowNeck,crystals:study.crystals,wisps:study.wisps,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
       if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
@@ -375,7 +375,7 @@ export function PosingRoom() {
       </select>}
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],shieldDrop:undefined,hairEdge:undefined,wisps:undefined,crest:undefined,horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],shieldDrop:undefined,hairEdge:undefined,bowNeck:undefined,crystals:undefined,wisps:undefined,crest:undefined,horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>

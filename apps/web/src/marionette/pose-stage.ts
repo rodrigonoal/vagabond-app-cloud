@@ -141,7 +141,7 @@ export class PoseGeometry {
     function layer(depth: Control['layer']) {
       const ink = {behind:0x544d76,body:0x785339,head:0x934356,glove:0x643a66}[depth]
       draw.opacity = alpha * (draw.silhouette ? 1 : .68)
-      for (const part of parts) {
+      for (const [partIndex,part] of parts.entries()) {
         if (part.layer!==depth) continue
         const a = part.a.clone().applyMatrix4(puppet.pose.matrixWorld)
         const b = part.b.clone().applyMatrix4(puppet.pose.matrixWorld)
@@ -163,6 +163,20 @@ export class PoseGeometry {
           const base = at(b,part.end,0)
           draw.triangle(left,right,base,ink)
           draw.triangle(left,base,at(b,-part.end,0),ink)
+          continue
+        }
+        if(part.module==='crystals' && part.root==='skull'){
+          // Close the tip on the exact edge of the preceding facet.
+          // Recomputing a normal from the angled tip leaves a slit.
+          if(part.pointed){
+            const base=parts[partIndex-1].a.clone().applyMatrix4(puppet.pose.matrixWorld)
+            const length=Math.hypot(a.x-base.x,a.y-base.y)
+            if(length>1e-8){
+              const dx=part.width*scale*(a.y-base.y)/length
+              const dy=part.width*scale*(base.x-a.x)/length
+              draw.triangle({x:a.x-dx,y:a.y-dy},{x:a.x+dx,y:a.y+dy},b,ink)
+            }
+          }else bar(a,b,part.width,part.end,ink)
           continue
         }
         if(part.pointed){
