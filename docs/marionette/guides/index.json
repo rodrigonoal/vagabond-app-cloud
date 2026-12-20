@@ -310,6 +310,44 @@
       "heightRatio": 0.90805,
       "widthRatio": 0.6129
     },
+    "draken-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "cast"
+      ],
+      "height": 76,
+      "shoulders": 29,
+      "heightRatio": 0.87356,
+      "widthRatio": 0.93548
+    },
+    "draken-feminine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "turn",
+        "cast"
+      ],
+      "height": 77,
+      "shoulders": 27,
+      "heightRatio": 0.88506,
+      "widthRatio": 0.87097
+    },
     "elf-masculine": {
       "profile": "slender",
       "graph": "biped",

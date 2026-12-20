@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="107" data-guide="draken-masculine" data-profile="standard" data-version="1" data-pose="grip" data-ground="128,94">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="109.90543,61.07354,108.05237,71.30447" points="109.90543,61.07354 105.47747,60.27153 104.31321,70.62722 108.05237,71.30447 111.79153,71.98172 114.33339,61.87555" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="116.2422,70.471,118.75305,74.1946" points="116.2422,70.471 113.50612,72.31596 114.85621,76.82227 118.75305,74.1946 122.64989,71.56693 118.97828,68.62604" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="118.75305,74.1946,82.07055,64.27522" points="118.75305,74.1946 119.1185,72.84314 82.61873,62.24803 82.07055,64.27522 81.52237,66.30241 118.3876,75.54606" fill="#bf7526"/>
+</svg>

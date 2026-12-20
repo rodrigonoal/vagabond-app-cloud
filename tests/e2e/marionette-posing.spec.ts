@@ -413,6 +413,46 @@ test('posing room preserves '+family+' head offsets and tail axes on a fresh imp
 })
 }
 
+test('posing room imports draken horns and retains the optional tail in both facings',async ({page},info)=>{
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const stage=page.locator('.studio')
+  const picker=page.locator('input[accept=".json"]')
+  const tail=page.getByLabel('tail',{exact:true})
+  const press=(name:string)=>page.getByRole('button',{name:new RegExp('^'+name+'$','i')}).click()
+  const style='.roster { visibility:hidden }'
+  await press('Solo')
+  await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
+  for(const gender of ['feminine','masculine']){
+    const prefix='docs/marionette/comparisons/draken/'+gender
+    await profile.selectOption('draken/'+gender)
+    await page.getByLabel('Motion').selectOption('staff')
+    await page.getByLabel('Phase',{exact:true}).fill('0.52')
+    await expect(page.getByLabel('horns',{exact:true})).toBeChecked()
+    await expect(page.getByLabel('muzzle',{exact:true})).not.toBeChecked()
+    await expect(tail).toBeChecked({checked:gender==='masculine'})
+    const fitted=await stage.screenshot({style,path:info.outputPath('draken-'+gender+'-staff.png')})
+    await profile.selectOption('standard')
+    await picker.setInputFiles(prefix+'-study.json')
+    await expect(page.getByText('Restored',{exact:true})).toBeVisible()
+    expect((await stage.screenshot({style})).equals(fitted)).toBe(true)
+    await tail.click()
+    expect((await stage.screenshot({style})).equals(fitted)).toBe(false)
+    for(const shape of ['ram',gender==='feminine'?'forked':'curved']){
+      await picker.setInputFiles(prefix+'-horns-'+shape+'.json')
+      await expect(tail).toBeChecked({checked:gender==='masculine'})
+      await press('West')
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      await press('East')
+      expect((await stage.screenshot({style})).equals(fitted)).toBe(false)
+    }
+    await profile.selectOption('draken/'+gender)
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/draken-'+gender+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
+  }
+})
+
 test('posing room loads every archived reference at native dimensions in both facings',async ({page},info)=>{
   test.setTimeout(120000)
   await page.setViewportSize({width:1420,height:940})

@@ -24,9 +24,9 @@ type Document = { version:1; studies: Record<string,Edit> }
 function initial(): Document {
   return {version:1,studies:Object.fromEntries(shared.map(e=>[e.name,startingPose(e)]))}
 }
-const optionalSliders = ['skullShift','chinShift','wristLift','elbowMin','elbowMax']
+const optionalSliders = ['chestShift','neckShift','skullShift','chinShift','wristLift','elbowMin','elbowMax']
 function range(key:string) {
-  if(['eyeShift','skullShift','chinShift'].includes(key))return [-12,12]
+  if(['eyeShift','chestShift','neckShift','skullShift','chinShift'].includes(key))return [-12,12]
   if(key==='elbowMin')return [2,60]
   if(key==='elbowMax')return [130,170]
   if(key==='wristLift')return [0,5]
@@ -213,7 +213,7 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction,heavy} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,study)
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
       if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
@@ -372,7 +372,7 @@ export function PosingRoom() {
       </select>}
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],ears:undefined,earRadii:undefined,tail:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>

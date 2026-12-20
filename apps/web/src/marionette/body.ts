@@ -38,6 +38,8 @@ export type Dimensions = {
   depth: number
   skullWidth: number
   eyeShift: number
+  chestShift?: number
+  neckShift?: number
   skullShift?: number
   chinShift?: number
   wristLift?: number
@@ -103,8 +105,8 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
     add('pelvis','withers',[-1.5,0,0],1)
   } else add('pelvis','ground',[-1.5,pelvis,0],1)
   add('spine','pelvis',[.5,rise * .45,0],2,'segment')
-  add('sternum','spine',[.5,rise * .55,0],2,'segment')
-  add('neck','sternum',[-1.5,neckLength,0],3,'segment')
+  add('sternum','spine',[.5+(d.chestShift??0),rise * .55,0],2,'segment')
+  add('neck','sternum',[-1.5+(d.neckShift??0),neckLength,0],3,'segment')
   add('skull','neck',[d.skullShift??0,21*vertical,0],5,'segment')
   add('crown','skull',[.5,25*vertical,0],5,'socket')
   add('chin','skull',[-7*d.head+(d.chinShift??0),-24*vertical,0],5,'socket')

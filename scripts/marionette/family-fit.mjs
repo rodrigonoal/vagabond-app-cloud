@@ -67,16 +67,24 @@ try {
       record('neck')
       d.skullWidth=(entry.width??(entry.id==='elf/feminine'?35:37))/(48*d.head)
       record('width')
-      if(entry.muzzle===true || entry.heavy || entry.earRadii){
+      // Fix the ribcage first. A neck landmark can lie forward of the
+      // chest or just behind it independently of the skull center.
+      if(entry.chestX!==undefined){
+        d.chestShift=entry.chestX-47.5
+        record('chest X')
+        d.neckShift=entry.neckX-entry.chestX+1.5
+        record('neck X')
+      }
+      if(entry.muzzle===true || entry.heavy || entry.earRadii || entry.chestX!==undefined){
         const {estimated,observed}=measurements.measurements
-        d.skullShift=estimated.skullX-46
+        d.skullShift=estimated.skullX-(entry.neckX??46)
         record('skull X')
         d.chinShift=(estimated.chinX??observed.chinEdge[0])-estimated.skullX+7*d.head
         record('chin X')
       }
       const eyes=measurements.cleanest ? measurements.cleanCuts[measurements.cleanest.hair].iris : measurements.cuts.crop.iris
       if(eyes.center[1]!==iris) throw Error('Iris measurement drift '+entry.id)
-      d.eyeShift=eyes.center[0]-((horse?30:46)+(d.skullShift??0)-4.375*d.head)
+      d.eyeShift=eyes.center[0]-((entry.neckX??(horse?30:46))+(d.skullShift??0)-4.375*d.head)
       record('eye X')
       const definition=skeleton(profile,graph,d)
       const rest=restPose(definition)
@@ -109,6 +117,28 @@ try {
       // Measure from the solved skull in native source coordinates. Keep
       // the roots separate from the skull diameter and costume envelope.
       const attachments={}
+      let hornOptions
+      if(entry.horns){
+        const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
+        const [w,h]=definition.head
+        const local=([x,y],width)=>[(x-48-skull.x)/w,(92-y-skull.y)/h,width/2]
+        hornOptions=Object.fromEntries(Object.entries(measurements.hornCuts).map(([name,{horns}])=>
+          [name,horns.flatMap(({estimatedAxis,estimatedWidths,branch})=>{
+            const main=estimatedAxis.map((p,i)=>local(p,estimatedWidths[i]))
+            // The first colored pixel may be several pixels above
+            // the skull behind the hair. Seat the hidden root inside it.
+            const [x,y,r]=main[0]
+            const k=Math.min(.85,.38/Math.hypot(x,y))
+            main.unshift([x*k,y*k,Math.max(3,r)])
+            if(!branch)return [main]
+            // Estimate a tapered tine where the fork joins the main horn.
+            const tine=branch.map((p,i)=>local(p,1+3*(1-i/(branch.length-1))))
+            return [main,tine]
+          })]))
+        attachments.horns=hornOptions[entry.horns]
+        attachments.extras=['horns']
+        record('horns')
+      }
       if(entry.ears){
         const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
         const [w,h]=definition.head
@@ -141,8 +171,10 @@ try {
         if(entry.radii && entry.radii.length!==knots.length)throw Error(entry.id+" tail radii")
         const chain=[[48+pelvis.x,92-pelvis.y],...knots]
         attachments.tail=knots.map(([x,y],i)=>[x-chain[i][0],chain[i][1]-y,...(entry.radii?[entry.radii[i]]:[])])
-        attachments.extras=[...(attachments.extras??[]),'tail']
-        record('tail')
+        if(!entry.tailless){
+          attachments.extras=[...(attachments.extras??[]),'tail']
+          record('tail')
+        }
       }
       if(entry.heavy){
         attachments.heavy=true
@@ -196,7 +228,7 @@ try {
         frames[east?'east':'west']=board.toDataURL().split(',')[1]
       }
       stage.destroy()
-      return {columns,failures,frames,attachments}
+      return {columns,failures,frames,attachments,hornOptions}
     },{entry,measurements,sheet,image})
     const {frames,columns,failures}=result
     for(const [side,base64] of Object.entries(frames))save(gender+'-fit-'+side+'.png',Buffer.from(base64,'base64'))
@@ -207,6 +239,12 @@ try {
     const study=structuredClone(initial)
     study.studies[graphSlot(entry)]={proportions:last.proportions,targets:last.targets,armAction:'rest',...result.attachments}
     save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
+    for(const [name,horns] of Object.entries(result.hornOptions??{})){
+      if(entry.horns===name)continue
+      const variant=structuredClone(study)
+      variant.studies[graphSlot(entry)].horns=horns
+      save(gender+'-horns-'+name+'.json',JSON.stringify(variant,null,2)+'\n')
+    }
     if(entry.referenceFeet){
       const reference=structuredClone(study)
       const source=columns.find(col=>col.label==='source').targets

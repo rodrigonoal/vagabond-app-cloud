@@ -23,6 +23,9 @@ type Segment = [number,number,number,number]
 export type EarMounts = [Segment,Segment]
 
 export type Mounts = {
+  // Each branch carries skull-local points with a native radius.
+  // Separate branches allow a fork or a curved horn without new bones.
+  horns?: [number,number,number][][]
   ears?: EarMounts
   earRadii?: [number,number]
   muzzle?: Segment
@@ -34,8 +37,16 @@ function validAxis(value:unknown):value is Segment {
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({ears,earRadii,muzzle,tail}:Mounts):Mounts {
+export function readMounts({horns,ears,earRadii,muzzle,tail}:Mounts):Mounts {
   const mounts:Mounts={}
+  if(horns!==undefined){
+    if(!Array.isArray(horns) || !horns.length || horns.length>8 || horns.some(branch=>
+      !Array.isArray(branch) || branch.length<2 || branch.length>10 ||
+      branch.some((p,i)=>!Array.isArray(p) || p.length!==3 || !p.every(Number.isFinite) ||
+        Math.abs(p[0])>2 || Math.abs(p[1])>2 || p[2]<=0 || p[2]>16 ||
+        (i>0 && Math.hypot(p[0]-branch[i-1][0],p[1]-branch[i-1][1])<1e-6))))throw Error('Invalid horn branches')
+    mounts.horns=horns
+  }
   if(ears!==undefined){
     if (!Array.isArray(ears) || ears.length!==2 || !ears.every(validAxis))throw Error('Invalid ear mounts')
     mounts.ears=ears
@@ -61,7 +72,7 @@ export function readMounts({ears,earRadii,muzzle,tail}:Mounts):Mounts {
 
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {ears,earRadii,muzzle,tail}:Mounts={}) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {horns,ears,earRadii,muzzle,tail}:Mounts={}) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -108,6 +119,18 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
       case 'ears':
       case 'long-ears':
       case 'horns':
+        if(module==='horns' && horns){
+          for(const branch of horns){
+            const [[x,y]]=branch
+            let a=offset(p.skull,x*rig.head[0],y*rig.head[1])
+            for(let i=1;i<branch.length;i++){
+              const [u,v,r]=branch[i]
+              const b=offset(p.skull,u*rig.head[0],v*rig.head[1])
+              a=link('skull',a,b,branch[i-1][2],r,'behind')
+            }
+          }
+          break
+        }
         if (module!=='horns' && ears) {
           const [w,h]=rig.head
           const at=(x:number,y:number)=>offset(p.skull,x*w,y*h)

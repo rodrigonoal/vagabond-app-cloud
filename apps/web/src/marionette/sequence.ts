@@ -3,7 +3,7 @@ import { sides, type Points, type Skeleton } from './body'
 import { bowSockets, sampleBody, solveLimb, strideLength, type PoseRequest } from './solve'
 
 type Pose = ReturnType<typeof sampleBody>
-type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'ears'|'earRadii'|'muzzle'>
+type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'horns'|'ears'|'earRadii'|'muzzle'>
 const ease = (t:number) => {
   const x = Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)

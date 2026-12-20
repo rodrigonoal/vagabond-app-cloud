@@ -19,7 +19,7 @@ export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.
 export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = Pick<Mounts,'ears'|'earRadii'|'muzzle'> & {
+export type PoseRequest = Pick<Mounts,'horns'|'ears'|'earRadii'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
@@ -352,7 +352,17 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     }
     // The shaft passes in front of the ear, but the gem must clear its
     // silhouette. Keep a fixed ferrule and slide the grip up the staff.
-    if(request.ears && request.earRadii && points.leftSole){
+    if(request.horns && points.leftSole){
+      // The planted ferrule must clear the outer boot, while the
+      // gemstone travels outside the horns and surrounding hair.
+      const base=points.leftSole.x+rig.foot/2+3
+      const outer=Math.max(.86*rig.head[0],...request.horns.flat().map(([u,,r])=>u*rig.head[0]+r))
+      hand.y=rest.leftShoulder.y-1
+      hand.z=rest.leftShoulder.z
+      const slope=(rest.skull.x+outer+7.5-base)/(hand.y+37)
+      hand.x=base+slope*hand.y
+      staffAngle=90-Math.atan(slope)/rad
+    }else if(request.ears && request.earRadii && points.leftSole){
       // A round ear can occupy the entire vertical path of the gem.
       // Pivot out from the planted boot while keeping the hand in reach.
       const radii=request.earRadii
@@ -480,6 +490,12 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // position and angle may change within the grip's authored limits.
   const tool = action === 'axe' || action === 'spear'
   let toolAngle = sword ? key[5] : 180
+  if(sword && request.horns){
+    // Leave room for locks beside the forehead during windup.
+    const limit=112
+    const band=Math.max(0,10-Math.abs(toolAngle-limit))
+    toolAngle=Math.max(toolAngle,limit)+band*band/40
+  }
   if(sword && request.ears && request.earRadii){
     // Aim the blade outside the tangent from the grip to the leading
     // ear. Blend over a ten-degree band as the wrist enters the guard.
