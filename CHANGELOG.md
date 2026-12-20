@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.1 — Fighter
+### Fixed
+- extend weather and scenery fade across both viewports
+
 ## v1.4.0 — Fighter
 ### Added
 - point at targets for attacks and Hex, share spell areas and report Hit, Miss or Crit
