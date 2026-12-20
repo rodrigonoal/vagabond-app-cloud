@@ -1,0 +1,847 @@
+{
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "id": "lepus/masculine",
+  "profile": "short-standard",
+  "span": 0.8709677419354839,
+  "crown": 27,
+  "chin": 61,
+  "width": 35,
+  "iris": 49.28,
+  "shoulder": 65,
+  "arm": 0.91,
+  "foot": 1.3125,
+  "feet": [
+    [
+      28.5,
+      92
+    ],
+    [
+      62.5,
+      92
+    ]
+  ],
+  "ears": "long-ears",
+  "columns": [
+    {
+      "label": "baseline",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.83,
+        "span": 1,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.85,
+        "hand": 0.94,
+        "foot": 0.91,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          19.79
+        ],
+        "chin": [
+          39.77,
+          63.4
+        ],
+        "iris": [
+          42.106,
+          47.046
+        ],
+        "rightShoulder": [
+          32,
+          65.83
+        ],
+        "leftShoulder": [
+          63,
+          65.83
+        ],
+        "rightPalm": [
+          25.168,
+          80.14
+        ],
+        "leftPalm": [
+          70.294,
+          80.168
+        ],
+        "rightSole": [
+          32.25,
+          92
+        ],
+        "leftSole": [
+          60.75,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "span",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.83,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.85,
+        "hand": 0.94,
+        "foot": 0.91,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          19.79
+        ],
+        "chin": [
+          39.77,
+          63.4
+        ],
+        "iris": [
+          42.106,
+          47.046
+        ],
+        "rightShoulder": [
+          34,
+          65.83
+        ],
+        "leftShoulder": [
+          61,
+          65.83
+        ],
+        "rightPalm": [
+          27.168,
+          80.14
+        ],
+        "leftPalm": [
+          68.294,
+          80.168
+        ],
+        "rightSole": [
+          32.25,
+          92
+        ],
+        "leftSole": [
+          60.75,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "foot",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.83,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.85,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          19.79
+        ],
+        "chin": [
+          39.77,
+          63.4
+        ],
+        "iris": [
+          42.106,
+          47.046
+        ],
+        "rightShoulder": [
+          34,
+          65.83
+        ],
+        "leftShoulder": [
+          61,
+          65.83
+        ],
+        "rightPalm": [
+          27.168,
+          80.14
+        ],
+        "leftPalm": [
+          68.294,
+          80.168
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "arm",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.83,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          19.79
+        ],
+        "chin": [
+          39.77,
+          63.4
+        ],
+        "iris": [
+          42.106,
+          47.046
+        ],
+        "rightShoulder": [
+          34,
+          66.19
+        ],
+        "leftShoulder": [
+          61,
+          66.19
+        ],
+        "rightPalm": [
+          26.778,
+          81.25
+        ],
+        "leftPalm": [
+          68.714,
+          81.278
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "height",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          70.61
+        ],
+        "iris": [
+          42.106,
+          54.256
+        ],
+        "rightShoulder": [
+          34,
+          73.4
+        ],
+        "leftShoulder": [
+          61,
+          73.4
+        ],
+        "rightPalm": [
+          26.778,
+          88.46
+        ],
+        "leftPalm": [
+          68.714,
+          88.488
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "skull",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          42.106,
+          48.25
+        ],
+        "rightShoulder": [
+          34,
+          64.378
+        ],
+        "leftShoulder": [
+          61,
+          64.378
+        ],
+        "rightPalm": [
+          26.778,
+          79.438
+        ],
+        "leftPalm": [
+          68.714,
+          79.466
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "eyes",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1.0484705882352943,
+        "neckLength": 1,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          42.106,
+          49.28
+        ],
+        "rightShoulder": [
+          34,
+          64.378
+        ],
+        "leftShoulder": [
+          61,
+          64.378
+        ],
+        "rightPalm": [
+          26.778,
+          79.438
+        ],
+        "leftPalm": [
+          68.714,
+          79.466
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "neck",
+      "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1.0484705882352943,
+        "neckLength": 1.085389100695223,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          42.106,
+          49.28
+        ],
+        "rightShoulder": [
+          34,
+          65
+        ],
+        "leftShoulder": [
+          61,
+          65
+        ],
+        "rightPalm": [
+          26.778,
+          80.06
+        ],
+        "leftPalm": [
+          68.714,
+          80.088
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "width",
+      "proportions": {
+        "skullWidth": 0.8192883895131087,
+        "eyeShift": 0,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1.0484705882352943,
+        "neckLength": 1.085389100695223,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          42.106,
+          49.28
+        ],
+        "rightShoulder": [
+          34,
+          65
+        ],
+        "leftShoulder": [
+          61,
+          65
+        ],
+        "rightPalm": [
+          26.778,
+          80.06
+        ],
+        "leftPalm": [
+          68.714,
+          80.088
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "eye X",
+      "proportions": {
+        "skullWidth": 0.8192883895131087,
+        "eyeShift": 8.423749999999998,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1.0484705882352943,
+        "neckLength": 1.085389100695223,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {},
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          50.53,
+          49.28
+        ],
+        "rightShoulder": [
+          34,
+          65
+        ],
+        "leftShoulder": [
+          61,
+          65
+        ],
+        "rightPalm": [
+          26.778,
+          80.06
+        ],
+        "leftPalm": [
+          68.714,
+          80.088
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "guard",
+      "proportions": {
+        "skullWidth": 0.8192883895131087,
+        "eyeShift": 8.423749999999998,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1.0484705882352943,
+        "neckLength": 1.085389100695223,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {
+        "rightWrist": [
+          -20.2834,
+          23.394799999999993,
+          2.475871540121405
+        ],
+        "leftWrist": [
+          17.1558,
+          24.913000000000004,
+          -2.7679738806879275
+        ]
+      },
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          50.53,
+          49.28
+        ],
+        "rightShoulder": [
+          34,
+          65
+        ],
+        "leftShoulder": [
+          61,
+          65
+        ],
+        "rightPalm": [
+          26.41,
+          72.29
+        ],
+        "leftPalm": [
+          66.5,
+          70.8
+        ],
+        "rightSole": [
+          31.445,
+          92
+        ],
+        "leftSole": [
+          61.555,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "stance",
+      "proportions": {
+        "skullWidth": 0.8192883895131087,
+        "eyeShift": 8.423749999999998,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1.0484705882352943,
+        "neckLength": 1.085389100695223,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {
+        "rightWrist": [
+          -20.2834,
+          23.394799999999993,
+          2.475871540121405
+        ],
+        "leftWrist": [
+          17.1558,
+          24.913000000000004,
+          -2.7679738806879275
+        ],
+        "rightSole": [
+          -19.5,
+          0,
+          1.738530953795557
+        ],
+        "leftSole": [
+          14.5,
+          0,
+          -4.261469046204443
+        ]
+      },
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          50.53,
+          49.28
+        ],
+        "rightShoulder": [
+          34,
+          65
+        ],
+        "leftShoulder": [
+          61,
+          65
+        ],
+        "rightPalm": [
+          26.41,
+          72.29
+        ],
+        "leftPalm": [
+          66.5,
+          70.8
+        ],
+        "rightSole": [
+          28.5,
+          92
+        ],
+        "leftSole": [
+          62.5,
+          92
+        ]
+      },
+      "violations": []
+    },
+    {
+      "label": "long-ears",
+      "proportions": {
+        "skullWidth": 0.8192883895131087,
+        "eyeShift": 8.423749999999998,
+        "skullHeight": 0.7796376977757394,
+        "eyeLine": 1.0484705882352943,
+        "neckLength": 1.085389100695223,
+        "height": 0.7471264367816092,
+        "span": 0.8709677419354839,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.91,
+        "hand": 0.94,
+        "foot": 1.3125,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {
+        "rightWrist": [
+          -20.2834,
+          23.394799999999993,
+          2.475871540121405
+        ],
+        "leftWrist": [
+          17.1558,
+          24.913000000000004,
+          -2.7679738806879275
+        ],
+        "rightSole": [
+          -19.5,
+          0,
+          1.738530953795557
+        ],
+        "leftSole": [
+          14.5,
+          0,
+          -4.261469046204443
+        ]
+      },
+      "joints": {
+        "crown": [
+          46.5,
+          27
+        ],
+        "chin": [
+          39.77,
+          61
+        ],
+        "iris": [
+          50.53,
+          49.28
+        ],
+        "rightShoulder": [
+          34,
+          65
+        ],
+        "leftShoulder": [
+          61,
+          65
+        ],
+        "rightPalm": [
+          26.41,
+          72.29
+        ],
+        "leftPalm": [
+          66.5,
+          70.8
+        ],
+        "rightSole": [
+          28.5,
+          92
+        ],
+        "leftSole": [
+          62.5,
+          92
+        ]
+      },
+      "violations": []
+    }
+  ],
+  "failures": {}
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="206" height="106" data-guide="lepus-masculine" data-profile="short-standard" data-version="1" data-pose="grip" data-ground="103,93">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="88.90723,66.06982,88.29508,73.96188" points="88.90723,66.06982 84.42071,65.72182 84.50646,73.66801 88.29508,73.96188 92.0837,74.25575 93.39375,66.41782" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="94.4482,72.75222,97.14195,76.00087" points="94.4482,72.75222 91.9079,74.85861 93.52395,79.00088 97.14195,76.00087 100.75995,73.00086 96.9885,70.64583" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="97.14195,76.00087,60.45945,66.0815" points="97.14195,76.00087 97.5074,74.64941 61.00763,64.05431 60.45945,66.0815 59.91127,68.10869 96.7765,77.35233" fill="#bf7526"/>
+</svg>

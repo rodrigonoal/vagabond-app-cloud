@@ -524,6 +524,40 @@
       "heightRatio": 0.82759,
       "widthRatio": 0.87097
     },
+    "lepus-masculine": {
+      "profile": "short-standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 65,
+      "shoulders": 27,
+      "heightRatio": 0.74713,
+      "widthRatio": 0.87097
+    },
+    "lepus-feminine": {
+      "profile": "short-standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 66,
+      "shoulders": 26,
+      "heightRatio": 0.75862,
+      "widthRatio": 0.83871
+    },
     "orc-masculine": {
       "profile": "broad",
       "graph": "biped",

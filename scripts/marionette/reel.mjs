@@ -1,3 +1,4 @@
+import { fps, reelPasses } from './reel-passes.mjs'
 import { graphSlot } from './calibrations.mjs'
 import { chromium } from '@playwright/test'
 import { readFileSync } from 'node:fs'
@@ -6,7 +7,6 @@ import { encoder } from './encoder.mjs'
 const address = process.env.STUDIO_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage()
-const fps = 24
 const family = process.argv[2]
 const output = 'docs/marionette/comparisons/'+family+'/'
 const studies = family && ['feminine','masculine'].flatMap(gender=>{
@@ -69,17 +69,7 @@ try {
   const video=encoder(dest,fps)
   let frames=0
   try {
-    const passes=[['sequence',7.5,false,false],['sequence',7.5,true,false]]
-    if(family==='golem')passes.push(['punch',2,false,false],['axe',2,false,false],['turn',5.5,false,false],['punch',2,true,false],['axe',2,true,false])
-    if(family==='kobold')passes.push(['bow',3,false,false],['bow',3,true,false])
-    if(family==='harpy')passes.push(['flight',3,false,false],['flight',3,true,false])
-    for(const [action,seconds,east,bones,armor] of studies ? passes : [
-      ['sword',2.5,false,false],['sword',2.5,true,true],['walk',1,false,false],
-      ['stop',1,false,false],['turn',5.5,false,false],['reach',1.5,true,false],
-      ['axe',2,false,false],['spear',1.5,true,false],['bow',2,false,false],
-      ['staff',1.5,true,false],['flight',3,false,false],['crouch',1.5,false,false],
-      ['punch',1.5,false,false],['brawl',1.5,true,true],['axe',2,true,false,true],
-    ]) {
+    for(const [action,seconds,east,bones,armor] of reelPasses(family)) {
       const total=seconds*fps
       for(let i=0;i<total;i++) {
         const bytes=await capture.evaluate((draw,arg)=>draw(arg),{action,phase:i/(total-1),east,bones,armor})

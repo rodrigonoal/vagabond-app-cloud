@@ -261,15 +261,16 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         chain(id,elbow,wrist,new Vector3(...arms[wrist]),rest[elbow])
       }
     }
-    if (id.endsWith('Grip') && rig.graph==='biped' && !arms?.[side+'Wrist'] && (moving || action==='stop' || sword || (turning && request.heavy))) {
+    const freeHand=action==='staff' && near
+    if (id.endsWith('Grip') && rig.graph==='biped' && !arms?.[side+'Wrist'] && (moving || action==='stop' || sword || turning || freeHand)) {
       // Flex from the elbow for the whole stride. Reserve the boot's
       // nine pixels, three for the step and space for the glove and bob.
       // Release the sword arm before contact with the waiting hilt.
       const walk=moving || action==='stop' || turning
-      const margin=turning?9:walk?6.6:near?1:2.6
+      const margin=turning?9:walk?6.6:near && !freeHand?1:2.6
       const lift=Math.max(0,9+rig.palm*1.32+margin-rest[id].y)
       const calibrated=request.armAction==='rest' && targets?.[side+'Wrist']
-      const weight=action==='stop' && !calibrated ? 1-smooth(.62,1,t) :
+      const weight=freeHand?1-thrust:action==='stop' && !calibrated ? 1-smooth(.62,1,t) :
         !walk && near ? 1-smooth(0,.14,t)+release : 1
       if(lift*weight>0){
         const elbow=side+'Elbow', wrist=side+'Wrist'
@@ -280,7 +281,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         // down, while keeping the raised boot clear below the wrist.
         const swing=short*Math.max(0,points[id].y-rest[id].y)
         target.y+=(lift-swing)*weight
-        target.z+=sign*2*short*weight
+        // Keep unloaded hands on their original depth plane while
+        // pivoting. The walk swing and heavy cuffs need extra clearance.
+        if(!turning || request.heavy)target.z+=sign*2*short*weight
         const pole=points[elbow].clone()
         if(request.heavy && walk){
           // Angle the hinged forearm toward the camera on the near
@@ -340,10 +343,21 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     // The shaft passes in front of the ear, but the gem must clear its
     // silhouette. Keep a fixed ferrule and slide the grip up the staff.
     if(request.ears){
+      // Test the gem against the full axis before lifting the hand.
+      // Upright ears can extend well above a reachable staff grip.
+      const gem=axis(staffAngle,38).add(hand).sub(rest.skull)
+      const [w,h]=rig.head
+      const clear=request.ears.every(([x,y,u,v])=>{
+        const a=new Vector3(w*x,h*y,0)
+        const segment=new Vector3((u-x)*w,(v-y)*h,0)
+        const t=Math.max(0,Math.min(1,gem.clone().sub(a).dot(segment)/segment.lengthSq()))
+        a.addScaledVector(segment,t)
+        return Math.hypot(a.x-gem.x,a.y-gem.y)>13
+      })
       const high=Math.max(...request.ears.map(([,y,,v])=>Math.max(y,v)))
       const tip=rest.skull.y+rig.head[1]*high
       // Allow 5 px for the gem, 4 for headwear variation and 2 for outlines.
-      hand.y=Math.max(hand.y,tip+5+4+2-38)
+      if(!clear)hand.y=Math.max(hand.y,tip+5+4+2-38)
     }
     if(rig.graph==='centaur'){
       // Plant between the front and rear pairs. Pivot the staff toward

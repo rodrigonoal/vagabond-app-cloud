@@ -19,6 +19,36 @@ const human = skeleton('standard')
 
 const guideDir='docs/marionette/guides/'
 const guideIds=Object.keys(JSON.parse(readFileSync(guideDir+'index.json','utf8')).index)
+const bipedIds=guideIds.filter(id=>JSON.parse(readFileSync(guideDir+id+'.json','utf8')).rig.graph==='biped')
+it.each(bipedIds)('clears both boots through turning and casting with a staff on %s',id=>{
+  const {rig,study}=JSON.parse(readFileSync(guideDir+id+'.json','utf8'))
+  for (const action of ['turn','staff'] as const) {
+    let minimum=Infinity,largestStep=0
+    let previous=sampleBody(rig,{...study,action,phase:0}).points
+    for(let i=0;i<=200;i++){
+      const {points,failures}=sampleBody(rig,{...study,action,phase:i/200})
+      if(failures.length)throw Error(action+' '+i+' '+failures)
+      for(const side of sides){
+        for(const joint of ['Grip','Elbow']){
+          const key=side+joint
+          largestStep=Math.max(largestStep,points[key].distanceTo(previous[key]))
+        }
+        if(action==='staff' && side==='left')continue
+        const grip=points[side+'Grip']
+        for(const foot of sides){
+          const sole=points[foot+'Sole']
+          const x=(grip.x-sole.x)/(rig.foot/2+rig.palm*1.41)
+          const y=(grip.y-sole.y-4.5)/(4.5+rig.palm*1.32)
+          minimum=Math.min(minimum,Math.hypot(x,y))
+        }
+      }
+      previous=points
+    }
+    expect(minimum,action).toBeGreaterThan(1.05)
+    expect(largestStep,action).toBeLessThan(2)
+  }
+})
+
 it.each(guideIds)('clears the sword stand through the strike and recovery on %s',id=>{
   const {rig,study}=JSON.parse(readFileSync(guideDir+id+'.json','utf8'))
   for (const action of ['sword','shield'] as const) {
@@ -449,6 +479,8 @@ const registeredBipeds=[
   ['goblin','masculine','short-slender',29,70,13],
   ['kobold','feminine','short-standard',27,72,13],
   ['kobold','masculine','short-standard',29,72,13],
+  ['lepus','feminine','short-standard',26,66,13],
+  ['lepus','masculine','short-standard',27,65,13],
   ['golem','feminine','broad',36,92,18.2],
   ['golem','masculine','broad',40,98,22.1],
 ] as const
@@ -567,6 +599,40 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(draw).toBeCloseTo(8.85,6)
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
+  })
+  if(family==='lepus')it('holds both '+gender+' long ear anchors through the turn and keeps the staff outside the ear',()=>{
+    const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
+    const mounts=readMounts(study)
+    const ears=source.measurements.observed.ears
+    const rest=sampleBody(rig,{...study,action:'rest',phase:0})
+    const parts=controls(rig,rest,study.extras,0,mounts)
+    expect(parts).toHaveLength(4)
+    for(const i of [0,1]){
+      const {estimatedBase,tip}=ears[i]
+      for(const [j,[u,v]] of [estimatedBase,tip].entries()){
+        const part=i*2+j
+        expect(samples.rest.attachments[part].axis[j]).toEqual([x+u-48,y+v-92])
+        expect(samples.mirror.attachments[part].axis[j]).toEqual([x+48-u,y+v-92])
+      }
+    }
+    let drift=0,clearance=Infinity
+    for(const action of ['walk','sword','turn','staff','restrained'] as const)for(let tick=0;tick<=100;tick++){
+      const phase=tick/100
+      const pose=sampleBody(rig,{...study,action,phase})
+      const moved=controls(rig,pose,study.extras,phase,mounts)
+      for(const i of [0,1]){
+        const {a,b}=moved[i*2],tip=moved[i*2+1].b
+        drift=Math.max(drift,b.distanceTo(moved[i*2+1].a),
+          Math.abs(a.distanceTo(tip)-parts[i*2].a.distanceTo(parts[i*2+1].b)),
+          Math.abs(a.distanceTo(pose.points.skull)-parts[i*2].a.distanceTo(rest.points.skull)))
+        if(action==='staff')for(let t=0;t<=100;t++){
+          const point=a.clone().lerp(tip,t/100),gem=pose.points.leftTip
+          clearance=Math.min(clearance,Math.hypot(point.x-gem.x,point.y-gem.y)-7-5)
+        }
+      }
+    }
+    expect(drift).toBeLessThan(1e-8)
+    expect(clearance).toBeGreaterThan(1)
   })
   if (family==='goblin')it('mounts the '+gender+' ears independently at native scale and in the mirrored guide',()=>{
     const mounts=readMounts(study)

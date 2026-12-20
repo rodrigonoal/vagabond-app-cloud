@@ -37,6 +37,10 @@ export const calibrations=[
   {id:'golem/masculine',profile:'broad',span:40/31,crown:-6,chin:50,width:59,iris:20.75,shoulder:56,
     arm:.98,hip:1.28,hand:1.55,foot:1.56,wristLift:3.3,elbowMin:30,elbowMax:162,heavy:true,
     feet:[[27.5,92],[65.5,92]]},
+  {id:'lepus/feminine',profile:'short-standard',span:26/31,crown:26,chin:59,width:34,iris:47.91,shoulder:64,
+    foot:17/16,referenceFeet:[[31,92],[54.5,91]],feet:[[31,92],[54.5,92]],ears:'long-ears'},
+  {id:'lepus/masculine',profile:'short-standard',span:27/31,crown:27,chin:61,width:35,iris:49.28,shoulder:65,
+    arm:.91,foot:21/16,feet:[[28.5,92],[62.5,92]],ears:'long-ears'},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

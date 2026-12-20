@@ -3,7 +3,7 @@ import { calibrations } from './calibrations.mjs'
 
 // Requires the development studio at STUDIO_URL (default localhost:5173).
 const families=new Set(['human',...calibrations.map(row=>row.id.split('/')[0])])
-const equipment=new Set(['orc','harpy','centaur','halfling','goblin','kobold','golem'])
+const equipment=new Set(['orc','harpy','centaur','halfling','goblin','kobold','golem','lepus'])
 const write=process.argv.includes('--write')
 const selected=process.argv.slice(2).filter(arg=>arg!=='--write')
 function run(script,...args) {

@@ -112,11 +112,15 @@ try {
       if(entry.ears){
         const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
         const [w,h]=definition.head
-        const ears=measurements.ears[measurements.cleanest.hair]
-        attachments.ears=[ears.short,ears.long].map(({baseEstimate,tipSkin})=>
-          [...baseEstimate,...tipSkin].map((v,i)=>i%2?(92-skull.y-v)/h:(v-48-skull.x)/w))
-        attachments.extras=['ears']
-        record('ears')
+        const long=entry.ears==='long-ears'
+        const ears=measurements.ears?.[measurements.cleanest.hair]
+        const axes=long
+          ? measurements.measurements.observed.ears.map(({estimatedBase,tip})=>[...estimatedBase,...tip])
+          : [ears.short,ears.long].map(({baseEstimate,tipSkin})=>[...baseEstimate,...tipSkin])
+        attachments.ears=axes.map(axis=>axis.map((v,i)=>i%2?(92-skull.y-v)/h:(v-48-skull.x)/w))
+        const module=long?'long-ears':'ears'
+        attachments.extras=[module]
+        record(module)
       }
       if(entry.muzzle){
         const {estimated,observed}=measurements.measurements

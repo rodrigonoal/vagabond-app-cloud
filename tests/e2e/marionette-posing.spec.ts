@@ -322,22 +322,23 @@ test('posing room keeps both halfling grips independent of the shared short prof
   }
 })
 
-test('posing room restores fitted goblin ears and keeps the source foot separate from the guard',async ({page},info)=>{
+for(const [family,profileName,label] of [['goblin','short-slender','ears'],['lepus','short-standard','long ears']]){
+test('posing room restores fitted '+family+' ears and keeps the source foot separate from the guard',async ({page},info)=>{
   await page.setViewportSize({width:1420,height:940})
   await page.goto('/marionette.html?pose')
   const profile=page.getByLabel('Profile')
   const stage=page.locator('.studio')
   const project=page.locator('input[accept=".json"]')
-  const ears=page.getByLabel('ears',{exact:true})
+  const ears=page.getByLabel(label,{exact:true})
   const press=(name:string)=>page.getByRole('button',{name:new RegExp('^'+name+'$','i')}).click()
   await press('Solo')
   await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
   for(const gender of ['feminine','masculine']){
-    await profile.selectOption('goblin/'+gender)
+    await profile.selectOption(family+'/'+gender)
     await page.getByLabel('Motion').selectOption('staff')
     await page.getByLabel('Phase',{exact:true}).fill('0.52')
     await expect(ears).toBeChecked()
-    const fitted=await stage.screenshot({path:info.outputPath(gender+'-ears.png')})
+    const fitted=await stage.screenshot({path:info.outputPath(family+'-'+gender+'-ears.png')})
     await ears.uncheck()
     expect((await stage.screenshot()).equals(fitted)).toBe(false)
     await ears.check()
@@ -347,13 +348,13 @@ test('posing room restores fitted goblin ears and keeps the source foot separate
     await page.getByLabel('Phase',{exact:true}).fill('0.52')
     await expect(ears).toBeChecked()
     expect((await stage.screenshot()).equals(fitted)).toBe(true)
-    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/goblin-'+gender+'-parts.svg')
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/'+family+'-'+gender+'-parts.svg')
     await expect(page.getByText('Three parts fitted')).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
   }
-  await profile.selectOption('short-slender')
+  await profile.selectOption(profileName)
   await page.getByLabel('Motion').selectOption('rest')
-  const prefix='docs/marionette/comparisons/goblin/feminine-'
+  const prefix='docs/marionette/comparisons/'+family+'/feminine-'
   await project.setInputFiles(prefix+'reference-stance.json')
   await expect(ears).toBeChecked()
   const source=await stage.screenshot()
@@ -363,11 +364,12 @@ test('posing room restores fitted goblin ears and keeps the source foot separate
   const guard=await stage.screenshot()
   await press('Save')
   const malformed=await page.evaluate(()=>JSON.parse(localStorage.getItem('marionette/posing/1')!))
-  malformed.studies['short-slender'].ears[0]=[0,0,0,0]
+  malformed.studies[profileName].ears[0]=[0,0,0,0]
   await project.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(malformed))})
   await expect(page.getByText('Invalid or missing study')).toBeVisible()
   expect((await stage.screenshot()).equals(guard)).toBe(true)
 })
+}
 
 test('posing room preserves kobold head offsets and tail axes on a fresh import',async ({page},info)=>{
   await page.setViewportSize({width:1420,height:940})

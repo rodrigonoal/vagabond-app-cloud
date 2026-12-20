@@ -1,0 +1,17 @@
+export const fps=24
+
+// Both recording and playback checks use the same timeline.
+export function reelPasses(family) {
+  const passes=[['sequence',7.5,false,false],['sequence',7.5,true,false]]
+  if(family==='lepus')passes.push(['staff',2,false,false],['turn',4,false,false],['staff',2,true,false])
+  if(family==='golem')passes.push(['punch',2,false,false],['axe',2,false,false],['turn',5.5,false,false],['punch',2,true,false],['axe',2,true,false])
+  if(family==='kobold')passes.push(['bow',3,false,false],['bow',3,true,false])
+  if(family==='harpy')passes.push(['flight',3,false,false],['flight',3,true,false])
+  return family ? passes : [
+    ['sword',2.5,false,false],['sword',2.5,true,true],['walk',1,false,false],
+    ['stop',1,false,false],['turn',5.5,false,false],['reach',1.5,true,false],
+    ['axe',2,false,false],['spear',1.5,true,false],['bow',2,false,false],
+    ['staff',1.5,true,false],['flight',3,false,false],['crouch',1.5,false,false],
+    ['punch',1.5,false,false],['brawl',1.5,true,true],['axe',2,true,false,true],
+  ]
+}

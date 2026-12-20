@@ -98,10 +98,19 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
       case 'ears':
       case 'long-ears':
       case 'horns':
-        if (module==='ears' && ears) {
+        if (module!=='horns' && ears) {
           const [w,h]=rig.head
           const at=(x:number,y:number)=>offset(p.skull,x*w,y*h)
-          for(const [x,y,u,v] of ears)link('skull',at(x,y),at(u,v),5,.3,'behind')
+          for(const [x,y,u,v] of ears) {
+            if(module==='long-ears'){
+              // Keep the pivot in the skull. The outer contour widens
+              // midway and narrows again at the actual tip.
+              const root=at(x,y),tip=at(u,v)
+              const middle=root.clone().lerp(tip,.54)
+              link('skull',root,middle,5,7,'behind')
+              link('skull',middle,tip,7,1,'behind')
+            }else link('skull',at(x,y),at(u,v),5,.3,'behind')
+          }
           break
         }
         for (const sign of [-1,1]) {
