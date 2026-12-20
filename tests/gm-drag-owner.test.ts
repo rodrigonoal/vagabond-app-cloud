@@ -61,3 +61,16 @@ it('rotates confirmed local revisions without overwriting a concurrent editor', 
   expect(localStorage.getItem('gm')).toBe('b')
   expect(localStorage.getItem('previous')).toBe('a')
 })
+
+it('rejects a release after the viewport changed but before the resize event arrived', () => {
+  const { owner, cleanup, handle, render, frame } = drag()
+  owner.sample({ clientX: 2, clientY: 1, timeStamp: 0 })
+  vi.stubGlobal('innerWidth', window.innerWidth - 40)
+  expect(owner.finish(9)).toBe(false)
+  frame()
+  expect(render).not.toHaveBeenCalled()
+  expect(cleanup).toHaveBeenCalledTimes(1)
+  expect(handle.releasePointerCapture).toHaveBeenCalledExactlyOnceWith(9)
+  window.dispatchEvent(new Event('resize'))
+  expect(cleanup).toHaveBeenCalledTimes(1)
+})

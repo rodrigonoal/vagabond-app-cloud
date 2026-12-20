@@ -7,9 +7,13 @@ import { party } from '../fixtures/gm-expedition'
 import { tavernEncounter } from '../fixtures/legacy-tavern'
 import { savedGmTable } from './gm-workspace-navigation'
 
-test.use({ viewport: { width: 1440, height: 960 }, hasTouch: true })
+test.use({
+  viewport: { width: 1440, height: 960 },
+  hasTouch: true,
+  launchOptions: { channel: 'chromium', args: ['--enable-gpu'] },
+})
 const canvas = 'canvas[data-engine=three3d][data-battlefield=ready][data-draws]'
-async function start(page: Page, forest = false) {
+async function start(page: Page, scene: 'empty' | 'forest' | 'flight' | 'tavern' = 'empty') {
   const table = initialGmTable()
   table.heroes = party()
   const board = tavernEncounter(1, table.heroes, false)
@@ -22,10 +26,19 @@ async function start(page: Page, forest = false) {
     extra: 0,
     displacement: 'tactical',
   }
-  board.tokens = [hero]
-  board.enemies = []
+  if (scene === 'flight') {
+    hero.width = hero.height = 2
+    hero.movementMode = 'fly'
+    hero.speeds = { fly: 60 }
+  }
+  if (scene === 'tavern') {
+    board.tokens = [hero, ...board.tokens.filter((token) => token !== hero)]
+  } else {
+    board.tokens = [hero]
+    board.enemies = []
+  }
   delete board.prepared
-  if (forest) {
+  if (scene === 'forest' || scene === 'flight') {
     board.surface = 'water'
     board.lighting = { profile: 'forest', level: 'atmospheric', ambient: 'dim' }
     board.atmosphere = { ...clearAtmosphere, climate: 'rain', intensity: 70 }
@@ -145,14 +158,15 @@ test('resize, hidden document, focus and a failed WebGL draw leave the sheet usa
 })
 
 test('bridge stairs, torch and rain with FX on and off, one undo per drop', async ({ page }) => {
-  const { marker, grab, state } = await start(page, true)
+  const { marker, grab, state } = await start(page, 'forest')
   const initial = await state()
   for (const quality of ['auto', 'off', 'auto']) {
-    await page.evaluate(async (quality) => {
-      const source = '/src/battlefield/view-options.ts'
-      const { changeAtmosphere, options } = await import(source)
-      changeAtmosphere({ preferences: { ...options, quality } })
+    await page.evaluate((quality) => {
+      const settings = { quality, motion: true, contrast: false, flashes: false }
+      sessionStorage.setItem('vagabond-fx:' + location.pathname, JSON.stringify(settings))
     }, quality)
+    await page.reload()
+    await page.locator(canvas).first().waitFor({ timeout: 40000 })
     await grab()
     await page.mouse.up()
     await expect(marker).toHaveAttribute('data-x', '6')
@@ -267,4 +281,58 @@ test('small motions, a long diagonal and a scene exit never carry a gesture into
   await grab()
   await page.mouse.up()
   await expect(marker).toHaveAttribute('data-x', '6')
+})
+
+test('a flying two-cell actor keeps its footprint across dialog focus, zoom and a valid drag', async ({ page }) => {
+  const { marker, state, grab } = await start(page, 'flight')
+  const before = await state()
+  await grab()
+  await expect(marker).toHaveAttribute('data-dragging', 'true')
+  await page.evaluate(() => {
+    const dialog = document.createElement('dialog')
+    document.body.append(dialog)
+    dialog.showModal()
+  })
+  await expect(marker).not.toHaveAttribute('data-dragging', 'true')
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  expect(await state()).toEqual(before)
+  await grab()
+  await expect(marker).toHaveAttribute('data-dragging', 'true')
+  await page.mouse.wheel(0, -100)
+  await expect(marker).not.toHaveAttribute('data-dragging', 'true')
+  await page.mouse.up()
+  expect(await state()).toEqual(before)
+  await grab()
+  await page.mouse.up()
+  await expect(marker).toHaveAttribute('data-x', '6')
+  expect(await state()).toMatchObject({ x: 6, y: 6, width: 2, height: 2, movementMode: 'fly' })
+  await page.keyboard.press('Control+z')
+  await expect.poll(state).toEqual(before)
+})
+
+test('upper, middle and lower picks keep the tavern actor in both scenery modes', async ({ page }) => {
+  const { marker, state, cell } = await start(page, 'tavern')
+  const snapshot = async () => (await savedGmTable(page))!.sessions[0].encounters[0].tokens
+  const tokens = await snapshot()
+  const toggle = page.locator('.gm-scenery-lock')
+  for (const locked of [true, false]) {
+    if (!locked) await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', String(locked))
+    for (const height of [0.55, 0.25, 0.8]) {
+      const r = (await marker.boundingBox())!
+      const x = r.x + r.width / 2
+      const y = r.y + r.height * height
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + cell, y, { steps: 4 })
+      await expect(marker).toHaveAttribute('data-dragging', 'true')
+      await page.mouse.up()
+      await expect.poll(state).toMatchObject({ x: 6, y: 6 })
+      expect((await snapshot()).slice(1)).toEqual(tokens.slice(1))
+      await page.keyboard.press('Control+z')
+      await expect.poll(snapshot).toEqual(tokens)
+    }
+  }
 })
