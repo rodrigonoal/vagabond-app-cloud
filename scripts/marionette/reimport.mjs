@@ -30,7 +30,7 @@ for (const name of Object.keys(index)) {
   }
   dom.window.close()
   for (const action of [...actions,'sequence']) {
-    if (action==='flight' && rig.graph!=='wing') continue
+    if (action==='flight' && rig.graph!=='wing' && !definition.study?.wisps) continue
     for (let frame=0;frame<=60;frame++) {
       const pose = action==='sequence' ? sampleSequence(rig,frame/60,definition.study)
         : sampleBody(rig,{...definition.study,action,phase:frame/60})

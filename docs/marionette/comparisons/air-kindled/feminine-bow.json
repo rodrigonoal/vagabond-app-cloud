@@ -1,0 +1,42 @@
+{
+  "id": "air-kindled-feminine",
+  "frames": 201,
+  "pixels": 1094,
+  "headPixels": 2559,
+  "standardHead": {
+    "string": {
+      "minimum": 2.533,
+      "peakCoverage": 0,
+      "phase": 0.59
+    },
+    "wood": {
+      "minimum": 4.6439,
+      "peakCoverage": 0,
+      "phase": 0.59
+    }
+  },
+  "fitted": {
+    "string": {
+      "minimum": 11.3337,
+      "peakCoverage": 0,
+      "phase": 1
+    },
+    "wood": {
+      "minimum": 10.5337,
+      "peakCoverage": 0,
+      "phase": 1
+    }
+  },
+  "head": {
+    "string": {
+      "minimum": 7.3662,
+      "peakCoverage": 0,
+      "phase": 0
+    },
+    "wood": {
+      "minimum": 6.5662,
+      "peakCoverage": 0,
+      "phase": 0
+    }
+  }
+}

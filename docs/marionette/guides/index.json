@@ -815,6 +815,46 @@
       "shoulders": 16,
       "heightRatio": 0.7931,
       "widthRatio": 0.51613
+    },
+    "air-kindled-masculine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "lift",
+        "float",
+        "landing"
+      ],
+      "height": 76,
+      "shoulders": 25,
+      "heightRatio": 0.87356,
+      "widthRatio": 0.80645
+    },
+    "air-kindled-feminine": {
+      "profile": "very-slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "lift",
+        "float",
+        "landing"
+      ],
+      "height": 78,
+      "shoulders": 25,
+      "heightRatio": 0.89655,
+      "widthRatio": 0.80645
     }
   }
 }

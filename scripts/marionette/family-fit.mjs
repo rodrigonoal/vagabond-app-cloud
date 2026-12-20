@@ -123,6 +123,16 @@ try {
         const right=measurements.cleanCuts[measurements.cleanest.hair].headBounds[2]
         attachments.hairEdge=(right+1-estimated.skullX)/definition.head[0]
       }
+      if(entry.wisps){
+        const {points}=sampleBody(definition,{action:'rest',phase:0,targets})
+        // Include the outlying outline in the expanded source render.
+        if(attachments.hairEdge && entry.id==='air-kindled/feminine')attachments.hairEdge+=1/definition.head[0]
+        attachments.wisps=measurements.measurements.estimated.wisps.map(({root,estimatedCenterline})=>({
+          root,path:estimatedCenterline.map(([x,y,r])=>[x-48-points[root].x,92-y-points[root].y,r])
+        }))
+        attachments.extras=['wisp']
+        record('wisp')
+      }
       if(entry.crest){
         const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
         const [w,h]=definition.head
@@ -203,7 +213,7 @@ try {
       }
       const failures={}
       for(const action of actions) {
-        if (action==='flight' && graph!=='wing')continue
+        if (action==='flight' && graph!=='wing' && !entry.wisps)continue
         for(let i=0;i<=100;i++){
           const pose=sampleBody(definition,{action,phase:i/100,targets,armAction:'rest',...attachments})
           if(['turn','walk','stop'].includes(action) && Math.abs(Math.min(...contacts.map(id=>pose.points[id].y)))>1e-8){

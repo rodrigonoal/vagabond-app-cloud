@@ -16,6 +16,10 @@ export function reelPasses(family) {
   if(family==='lepus')passes.push(['staff',2,false,false],['turn',4,false,false],['staff',2,true,false])
   if(family==='golem')passes.push(['punch',2,false,false],['axe',2,false,false],['turn',5.5,false,false],['punch',2,true,false],['axe',2,true,false])
   if(family==='kobold')passes.push(['bow',3,false,false],['bow',3,true,false])
+  if(family==='air-kindled'){
+    for(const east of [false,true])for(const action of ['flight','staff','bow'])passes.push([action,3,east,false])
+    passes.push(['turn',8,true,false])
+  }
   if(family==='harpy')passes.push(['flight',3,false,false],['flight',3,true,false])
   return family ? passes : [
     ['sword',2.5,false,false],['sword',2.5,true,true],['walk',1,false,false],

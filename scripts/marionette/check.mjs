@@ -10,6 +10,7 @@ run('scripts/marionette/archive.mjs')
 run('--import','tsx','scripts/marionette/templates.mjs')
 run('--import','tsx','scripts/marionette/reimport.mjs')
 run('scripts/marionette/studies.mjs')
+run('--import','tsx','scripts/marionette/verify-motion.mjs')
 run('node_modules/vitest/vitest.mjs','run','tests/marionette.test.ts','tests/marionette-body.test.ts','--maxWorkers=1')
 run('node_modules/@playwright/test/cli.js','test','tests/e2e/marionette-posing.spec.ts','tests/e2e/marionette-projection.spec.ts','tests/e2e/marionette.spec.ts',
   '--grep','posing room|Human workshop|Human previews|Review opens','--workers=1','--timeout=120000',

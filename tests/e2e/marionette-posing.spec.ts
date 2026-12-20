@@ -458,6 +458,48 @@ test('posing room imports '+family+' horns and retains the tail setting in both 
 })
 }
 
+test('posing room restores air-kindled wisps and single-foot landings in either facing',async ({page},info)=>{
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const phase=page.getByLabel('Phase',{exact:true})
+  const wisp=page.getByLabel('wisp',{exact:true})
+  const stage=page.locator('.studio')
+  const style='.roster { visibility:hidden }'
+  const press=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await page.getByRole('button',{name:/^solo$/i}).click()
+  await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
+  for(const gender of ['feminine','masculine']){
+    await profile.selectOption('air-kindled/'+gender)
+    await page.getByLabel('Motion').selectOption('flight')
+    await phase.fill('0.53')
+    const fitted=await stage.screenshot({style})
+    await profile.selectOption(gender==='feminine'?'very-slender':'slender')
+    await page.locator('input[accept=".json"]').setInputFiles('docs/marionette/comparisons/air-kindled/'+gender+'-study.json')
+    await expect(wisp).toBeChecked()
+    expect((await stage.screenshot({style})).equals(fitted)).toBe(true)
+    await press('Save')
+    await wisp.click()
+    expect((await stage.screenshot({style})).equals(fitted)).toBe(false)
+    await press('Reload')
+    await expect(wisp).toBeChecked()
+    expect((await stage.screenshot({style})).equals(fitted)).toBe(true)
+    for(const direction of ['West','East']){
+      await press(direction)
+      await phase.fill('0')
+      const ground=await stage.screenshot({style})
+      for(const t of ['0.25','0.53','0.88']){
+        await phase.fill(t)
+        await expect(page.getByRole('alert')).toHaveCount(0)
+        const shot=await stage.screenshot({style,path:info.outputPath('air-'+gender+'-'+direction+'-'+t+'.png')})
+        expect(shot.equals(ground)).toBe(false)
+      }
+      await phase.fill('1')
+      expect((await stage.screenshot({style})).equals(ground)).toBe(true)
+    }
+  }
+})
+
 test('posing room restores flame crests and reproduces either facing after scrubbing',async ({page},info)=>{
   await page.setViewportSize({width:1420,height:940})
   await page.goto('/marionette.html?pose')

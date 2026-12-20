@@ -191,9 +191,19 @@ The [source controls](comparisons/flame-kindled/measurements.md) lead to two sku
 
 On Node 24, `npm run measure:marionette` checked 329,936 proxy projections with maximum drift below 0.00001 px. It passed 1,085 Marionette tests, 24 Chromium cases, lint, type checking, 82 integration tests, the production build and studio exclusion. Chunks larger than 500 kB still trigger a warning. With Vite running, `node scripts/marionette/verify-families.mjs` reproduced 17 family comparisons. `node scripts/marionette/verify-reels.mjs` checked 18 recordings and 97 motion samples.
 
-## Air Kindled source review
+## Air Kindled
 
-The [Air Kindled measurements](comparisons/air-kindled/measurements.md) document a raised rear foot in the female vest and two planted soles in the male. The exposed hair tips need room outside the source tile. These are source controls for the next pair. They are excluded from the count of published comparisons.
+Starting from b918e3fb, [Air Kindled](comparisons/air-kindled/README.md) covers air-kindled/feminine and air-kindled/masculine. The [matrix](studies.md) has 36 of 44 IDs compared and 34 fitted guides. The two human controls share their parents. The library contains 47 guides and 383 poses.
+
+The [source record](comparisons/air-kindled/measurements.md) confirms the raised rear sole on the female vest. The [motion study](comparisons/air-kindled/sequence.webm) shows the support transfer, local lift, preserved floor origin and return to the measured stance. The motion study also covers the two hair streams, shoulder ribbon and female belt. The staff shaft crosses the female hair in front, with the eye clear. The unarmed 96 px crop is too narrow for these studies. Recheck painted layer order and the full frame at integration.
+
+The new [motion matrix](evidence/motion-matrix.json) checked 302,252 posed hierarchies. `node --import tsx scripts/marionette/verify-motion.mjs` reproduced the report independently and now runs in the standard measurement command. All measured errors were below 0.000001 native px. See the [scope and exclusions](posing.md#motion-matrix). `node scripts/marionette/verify-families.mjs` reproduced 18 family comparisons. `node scripts/marionette/verify-reels.mjs` checked 19 recordings and 106 motion samples.
+
+The Node 24 measurement run reproduced 345,308 proxy projections and passed 1,113 Marionette tests, 25 Chromium cases, lint, type checking, 82 integration tests, the production build and studio exclusion. The build still warns about bundles larger than 500 kB. The motion matrix command was tested separately during this run.
+
+## Frost Kindled source review
+
+The [Frost Kindled measurements](comparisons/frost-kindled/measurements.md) cover both coats, 12 hair options and the original shield outline. These are source measurements for the next pair and are excluded from the published comparison count.
 
 ## Transfer and clean checkout
 
@@ -202,7 +212,7 @@ At 023365e4 the local Node 24.23.0 build passed, as did `npm run test:quick` (25
 ## Work queue
 
 1. Lock human bare/vest from the approved catalog. [Landmarks](evidence/landmarks.json), [isolated layers](evidence/layers.png), [native controls](evidence/approved-board-1.png) and [pose comparison](evidence/motion.png). At Punch 0.52 the vest retains 34 skin pixels near the old wrist, court 25, coat 19 and scarf zero under the same test. Inspect the hidden sleeve before final binding. No existing game art was changed.
-2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. After Flame Kindled, the remaining pairs are air-kindled, frost-kindled, spark-kindled, acid-kindled and water-kindled. Review lift and foot locks, crystal clearance, settling and both fluid envelopes before freezing the first rig contract. Preserve separate counts for machines, captures and reviews.
+2. Prove the measured library, editor, profile comparisons, templates and proxy reimport before painting. After Air Kindled, the remaining pairs are frost-kindled, spark-kindled, acid-kindled and water-kindled. Review crystal clearance, settling and both fluid envelopes before freezing the first rig contract. Preserve separate counts for machines, captures and reviews.
 3. Complete human end to end, then difficult families, then the remaining legal appearance and equipment matrix. Record sources, masks, manual reviews and unresolved cases per family.
 4. Implement world effects, starting with Burn, Zap, Raise, Ward, Portal and Frostburn. Test all legal modes, outcomes, recovery and privacy.
 5. Check full builds, cold start, 30 and 60 actors, phone emulation, 1,000 actions in 15 minutes, the final clean checkout and two consecutive clean art reviews. These checks remain open for the completed art and effects.

@@ -26,6 +26,7 @@ export type EarMounts = [Segment,Segment]
 export type Mounts = {
   // Each branch carries skull-local points with a native radius.
   // Separate branches allow a fork or a curved horn without new bones.
+  wisps?: {root:'skull'|'spine'|'pelvis',path:[number,number,number][] }[]
   crest?: [number,number,number][][]
   horns?: [number,number,number][][]
   ears?: EarMounts
@@ -43,8 +44,20 @@ function validAxis(value:unknown):value is Segment {
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({shieldDrop,hairEdge,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
+export function readMounts({shieldDrop,hairEdge,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
   const mounts:Mounts={}
+  if(wisps!==undefined){
+    if(!Array.isArray(wisps) || !wisps.length || wisps.length>8)throw Error('Invalid wisp count')
+    for(const strand of wisps){
+      if(!strand || !['skull','spine','pelvis'].includes(strand.root) ||
+        !Array.isArray(strand.path) || strand.path.length<2 || strand.path.length>12 ||
+        strand.path.some((p,i)=>!Array.isArray(p) || p.length!==3 || !p.every(Number.isFinite) ||
+          Math.abs(p[0])>96 || Math.abs(p[1])>96 || p[2]<=0 || p[2]>16 ||
+          (i>0 && Math.hypot(p[0]-strand.path[i-1][0],p[1]-strand.path[i-1][1])<.1)))
+        throw Error('Invalid wisp')
+    }
+    mounts.wisps=wisps
+  }
   if(shieldDrop!==undefined){
     if(!Number.isFinite(shieldDrop) || shieldDrop<15 || shieldDrop>25)throw Error('Invalid shield grip')
     mounts.shieldDrop=shieldDrop
@@ -91,7 +104,7 @@ export function readMounts({shieldDrop,hairEdge,crest,horns,ears,earRadii,muzzle
 
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts={}) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts={}) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -248,6 +261,23 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
         for (const sign of [-1,1]) ray('neck',sign*26,11,8,.5,'behind')
         break
       case 'wisp': {
+        if(wisps){
+          // The hair, shoulder ribbon and sash each inherit a different
+          // origin. Propagate a travelling wave along the measured links.
+          for(const [index,{root,path}] of wisps.entries()){
+            const [[x,y]]=path
+            let a=offset(p[root],x,y)
+            const strength=pose.tailMotion*(root==='skull'?.17:.26)
+            for(let i=1;i<path.length;i++){
+              const [u,v,r]=path[i], [px,py,width]=path[i-1]
+              const length=Math.hypot(u-px,v-py)
+              const angle=Math.atan2(v-py,u-px)+strength*i/(path.length-1)
+                *(Math.sin(2*t-.82*i+index)+.4*Math.sin(3*t-.6*i))
+              a=link(root,a,offset(a,length*Math.cos(angle),length*Math.sin(angle)),width,r,'behind')
+            }
+          }
+          break
+        }
         let a = p.spine
         for(let i=0;i<6;i++) a=link('spine',a,offset(a,6,2.4*Math.sin(t-.72*i)),4-.6*i,3.4-.6*i,'behind')
         break

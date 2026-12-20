@@ -19,7 +19,7 @@ export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.
 export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = Pick<Mounts,'shieldDrop'|'hairEdge'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'> & {
+export type PoseRequest = Pick<Mounts,'shieldDrop'|'hairEdge'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
@@ -329,8 +329,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   }
   let staffAngle=90
   // For a wide flame silhouette, take the staff lower down the shaft.
+  const streamers=action==='staff' && !!request.wisps && (request.hairEdge??0)>1
   const longStaff=action==='staff' && !!request.crest && (request.hairEdge??0)>1
-  const staffReach=longStaff?46:38
+  const staffReach=streamers?60:longStaff?46:38
   if (action === 'staff') {
     // Keep the shaft outside the boots and the four-pixel gem
     // and its clearance independent of the width of the shoulders.
@@ -360,14 +361,20 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     if((request.horns || request.hairEdge) && points.leftSole){
       // The planted ferrule must clear the outer boot, while the
       // gemstone travels outside the horns and surrounding hair.
-      const base=points.leftSole.x+rig.foot/2+3
+      const base=points.leftSole.x+rig.foot/2+(streamers?1.8:3)
       const edge=request.horns
         ? Math.max(.86*rig.head[0],...request.horns.flat().map(([u,,r])=>u*rig.head[0]+r))+7.5
         : -Infinity
       const outer=Math.max(edge,request.hairEdge?request.hairEdge*rig.head[0]+6.6:-Infinity)
-      hand.y=rest.leftShoulder.y-(longStaff?6:1)
+      hand.y=rest.leftShoulder.y-(streamers?7:longStaff?6:1)
       hand.z=rest.leftShoulder.z
-      const slope=(rest.skull.x+outer-base)/(hand.y+staffReach-(longStaff?5:1))
+      const reach=rest.skull.x+outer-base
+      let slope=reach/(hand.y+staffReach-(longStaff?5:1))
+      if(streamers){
+        // A wide, horizontal lock can cross the gemstone. Solve the
+        // projected reach with the actual length above the sliding grip.
+        for(let i=0;i<8;i++)slope=(reach+.4)/(hand.y+staffReach/Math.hypot(1,slope))
+      }
       hand.x=base+slope*hand.y
       staffAngle=90-Math.atan(slope)/rad
     }else if(request.ears && request.earRadii && points.leftSole){
@@ -424,7 +431,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const length = rig.joints.rightElbow.length+rig.joints.rightWrist.length+rig.palm
     // An extended muzzle occupies the upper limb's release path. Choose
     // a 21 px string so the released lower limb also clears the toes.
-    const compact=!!request.muzzle || !!request.crest
+    const compact=!!request.muzzle || !!request.crest || !!request.wisps
     const radius = compact ? 10.5 : Math.min(21,rest.leftShoulder.y-6.5)
     const brace = 9
     const plane = 3.5
@@ -569,7 +576,111 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   return { action, points, failures, yaw, tailMotion, wingSpread:spread, arrowOpacity, arrowNocked: action==='bow' && t<=bowTiming.release, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
 }
 
+// Join grounded poses. Rotate links about their parent. Never blend world
+// matrices, which would shorten the limbs. Transfer support one step at a time.
+export function bridge<T extends ReturnType<typeof sampleChains>>(rig:Skeleton, from:T, to:T, phase:number, clearance=3):T {
+  const a=from.points, b=to.points, points:Points={}
+  const t=smooth(0,1,phase)
+  const failures=[...from.failures,...to.failures]
+  for(const [id,joint] of Object.entries(rig.joints)){
+    const parent=joint.parent
+    if(!parent || parent==='ground'){
+      points[id]=a[id].clone().lerp(b[id],t)
+      continue
+    }
+    if(id.endsWith('Knee')){
+      const prefix=id.slice(0,-4), hip=parent, ankle=prefix+'Ankle'
+      const sole=prefix+(rig.graph==='centaur'?'Hoof':'Sole')
+      // Move the raised leg first on departure and last on return. Alternate
+      // diagonal pairs on the four-legged graph.
+      const near=prefix.endsWith('right')!==prefix.startsWith('hind')
+      const rightFirst=(a.rightSole?.y ?? 0)>1e-6 || (b.leftSole?.y ?? 0)>1e-6
+      const liftFirst=rig.graph==='centaur' ? near : near===rightFirst
+      // Give the raised leg a longer arc, keeping the other sole planted.
+      const split=(a.leftSole?.y??0)>1e-6 ? .61 : (b.leftSole?.y??0)>1e-6 ? .39 : .5
+      const step=smooth(0,1,liftFirst?phase/split:(phase-split)/(1-split))
+      const target=a[ankle].clone().lerp(b[ankle],step)
+      // A shuffle under a lowered glove needs less lift than a stride.
+      // Keep full clearance for transfers of two native pixels or more.
+      const travel=a[sole].distanceTo(b[sole])
+      const raised=Math.max(a[sole].y,b[sole].y)>1e-6
+      if(travel>1e-4 && !raised)target.y+=clearance*Math.min(1,travel/2)*Math.sin(Math.PI*step)**2
+      const pole=a[id].clone().lerp(b[id],step)
+      if(raised){
+        // Transport both bend directions to the current hip-ankle axis.
+        // Interpolating the poles directly can cross the leg and flip it.
+        const reach=target.clone().sub(points[hip]).normalize()
+        const direction=(p:Points)=>{
+          const leg=p[ankle].clone().sub(p[hip]).normalize()
+          const axis=p[id].clone().sub(p[hip])
+          axis.addScaledVector(leg,-axis.dot(leg)).normalize()
+          const normal=leg.clone().cross(reach)
+          if(normal.length()>1e-8)axis.applyAxisAngle(normal.normalize(),leg.angleTo(reach))
+          return axis
+        }
+        const u=direction(a),v=direction(b)
+        const angle=Math.atan2(reach.dot(u.clone().cross(v)),u.dot(v))
+        pole.copy(points[hip]).add(u.applyAxisAngle(reach,angle*step))
+      }
+      const solved=solveLimb(points[hip],target,pole,joint.length,rig.joints[ankle].length,joint.limit)
+      points[id]=solved.middle
+      points[ankle]=solved.end
+      if(solved.error>1e-6)failures.push(ankle)
+    }else if(!points[id]){
+      const link=a[id].clone().sub(a[parent]).lerp(b[id].clone().sub(b[parent]),t)
+      points[id]=points[parent].clone().add(link.setLength(joint.length))
+    }
+  }
+  for(const side of sides){
+    const grip=side+'Grip'
+    for(const socket of ['Base','Tip']){
+      const id=side+socket
+      const link=a[id].clone().sub(a[grip])
+      const length=link.length()
+      link.lerp(b[id].clone().sub(b[grip]),t)
+      points[id]=points[grip].clone().add(link.setLength(length))
+    }
+  }
+  for(const name of bowSockets)points[name]=points.rightGrip.clone()
+  points.staffFoot=points.leftGrip.clone()
+  // A planted transfer can start or finish at rest. Fade the tail
+  // with the same easing as the torso instead of switching on the cut.
+  const tailMotion=from.tailMotion+(to.tailMotion-from.tailMotion)*t
+  return {...from,points,failures,tailMotion}
+}
+
 export function sampleBody(rig: Skeleton, request: PoseRequest) {
+  if(request.action==='turn' && request.wisps && rig.graph==='biped'){
+    // Uncross before rotating. Return via the same two contacts so
+    // the neutral pivot stance never replaces the measured guard.
+    const transition=.16
+    const t=Math.max(0,Math.min(1,request.phase))
+    const turn=(t-transition)/(1-2*transition)
+    const pivot=sampleChains(rig,{...request,phase:turn})
+    const amount=Math.min(t,1-t)/transition
+    const pose=amount>=1?pivot:bridge(rig,sampleChains(rig,{...request,action:'rest',phase:0}),pivot,amount)
+    return {...pose,action:request.action,previousHead:undefined,stand:undefined,waiting:undefined}
+  }
+  if(request.action==='flight' && request.wisps && rig.graph==='biped'){
+    // The local lift never moves the world anchor. Start and finish on
+    // the original contacts, including a crossed, raised rear foot.
+    const phase=Math.min(1,Math.max(0,request.phase))
+    const airborne=smooth(.04,.36,phase)*(1-smooth(.61,.96,phase))
+    const lift=airborne*(11+1.2*Math.sin(phase*Math.PI*4))
+    const ground=sampleChains(rig,{...request,action:'rest',phase:0})
+    for(const [name,point] of Object.entries(ground.points))if(name!=='ground')point.y+=lift
+    for(const side of sides){
+      const p=ground.points
+      const knee=side+'Knee',ankle=side+'Ankle'
+      const trail=new Vector3(2,side==='right'?1:1.6,0).multiplyScalar(airborne)
+      const solved=solveLimb(p[side+'Hip'],p[ankle].clone().add(trail),p[knee],
+        rig.joints[knee].length,rig.joints[ankle].length,rig.joints[knee].limit)
+      if(solved.error>1e-6)ground.failures.push(ankle)
+      p[knee]=solved.middle
+      for(const key of [ankle,side+'Sole',side+'Toe'])p[key].add(trail)
+    }
+    return {...ground,action:request.action,tailMotion:airborne,previousHead:undefined,stand:undefined,waiting:undefined}
+  }
   const rack = request.action === 'sword' || request.action === 'shield'
   const contact = {...request,phase:.14}
   let rest = rack ? sampleChains(rig,contact).points : undefined

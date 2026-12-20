@@ -187,6 +187,8 @@ export function PosingRoom() {
     return ()=>{ observer.disconnect();view.destroy();stage.current=null }
   },[])
   useLayoutEffect(()=>stage.current!.resize(width,height),[width,height])
+  // Preserve the usual pivot speed when releasing a crossed stance.
+  const turnDuration=edit.wisps ? 8000 : 5400
   const loop=!sequence && repeats(action)
   useEffect(()=>{ if (!loop && phase===1) play(false) },[loop,phase])
   useEffect(()=>{
@@ -195,13 +197,13 @@ export function PosingRoom() {
     const tick = (now:number) => {
       const delta = Math.min(80,now-last)
       last = now
-      const duration = sequence?sequenceSeconds*1000:action==='walk'?900:action==='turn'?5400:2700
+      const duration = sequence?sequenceSeconds*1000:action==='walk'?900:action==='turn'?turnDuration:2700
       seek(t=>!loop?Math.min(1,t+delta/duration):(t+delta/duration)%1)
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return ()=>cancelAnimationFrame(frame)
-  },[playing,action,sequence,loop])
+  },[playing,action,sequence,loop,turnDuration])
   useLayoutEffect(()=>{
     const view = stage.current!
     const errors: string[] = []
@@ -214,7 +216,7 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction,heavy} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,study)
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,shieldDrop:study.shieldDrop,hairEdge:study.hairEdge,wisps:study.wisps,crest:study.crest,horns:study.horns,ears:study.ears,earRadii:study.earRadii,muzzle:study.muzzle})
       if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
@@ -256,7 +258,7 @@ export function PosingRoom() {
     }
   }
   function down(event:PointerEvent<HTMLCanvasElement>) {
-    if (layout!=='solo' || (sequence || action==='flight' && selected.graph==='wing') && !anatomy) return
+    if (layout!=='solo' || (sequence || action==='flight' && (selected.graph==='wing' || !!edit.wisps)) && !anatomy) return
     const box = event.currentTarget.getBoundingClientRect()
     let nearest = 16
     drag.current = ''
@@ -373,7 +375,7 @@ export function PosingRoom() {
       </select>}
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],shieldDrop:undefined,hairEdge:undefined,crest:undefined,horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],shieldDrop:undefined,hairEdge:undefined,wisps:undefined,crest:undefined,horns:undefined,ears:undefined,earRadii:undefined,tail:undefined,rigidTip:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>
@@ -414,6 +416,7 @@ export function PosingRoom() {
       <button aria-pressed={anatomy} onClick={()=>setAnatomy(true)}>Anatomy</button>
       {layout !== 'solo' ? 'Select a mannequin to edit.' : anatomy ? 'Drag either shoulder to adjust the span.' :
         sequence ? 'Edit the individual poses to change this sequence.' :
+        action==='flight' && edit.wisps ? 'Air lift uses the original resting contacts. Edit them at rest.' :
         action==='flight' && selected.graph==='wing' ? 'Flight follows the shoulder. Edit the landing pose at rest.' :
         selected.graph==='centaur' && (action==='walk' || action==='stop') ? 'Steps follow the hoof spacing from Rest.' :
         !usesStance(action) ? 'Steps and flight release foot and knee targets. Drag wrists to pose the arms.' :

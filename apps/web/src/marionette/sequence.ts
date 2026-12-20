@@ -1,66 +1,11 @@
 import { tuck } from './wing'
-import { sides, type Points, type Skeleton } from './body'
-import { bowSockets, sampleBody, solveLimb, strideLength, type PoseRequest } from './solve'
+import type { Skeleton } from './body'
+import { bridge, sampleBody, strideLength, type PoseRequest } from './solve'
 
-type Pose = ReturnType<typeof sampleBody>
-type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
+type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
 const ease = (t:number) => {
   const x = Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)
-}
-
-// Join grounded poses. Rotate links about their parent. Never blend world
-// matrices, which would shorten the limbs. Transfer support one step at a time.
-function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number, clearance=3):Pose {
-  const a=from.points, b=to.points, points:Points={}
-  const t=ease(phase)
-  const failures=[...from.failures,...to.failures]
-  for(const [id,joint] of Object.entries(rig.joints)){
-    const parent=joint.parent
-    if(!parent || parent==='ground'){
-      points[id]=a[id].clone().lerp(b[id],t)
-      continue
-    }
-    if(id.endsWith('Knee')){
-      const prefix=id.slice(0,-4), hip=parent, ankle=prefix+'Ankle'
-      const sole=prefix+(rig.graph==='centaur'?'Hoof':'Sole')
-      // Move the raised leg first on departure and last on return. Alternate
-      // diagonal pairs on the four-legged graph.
-      const near=prefix.endsWith('right')!==prefix.startsWith('hind')
-      const rightFirst=(a.rightSole?.y ?? 0)>1e-6 || (b.leftSole?.y ?? 0)>1e-6
-      const liftFirst=rig.graph==='centaur' ? near : near===rightFirst
-      const step=ease(phase*2-(liftFirst?0:1))
-      const target=a[ankle].clone().lerp(b[ankle],step)
-      // A shuffle under a lowered glove needs less lift than a stride.
-      // Keep full clearance for transfers of two native pixels or more.
-      const travel=a[sole].distanceTo(b[sole])
-      if(travel>1e-4)target.y+=clearance*Math.min(1,travel/2)*Math.sin(Math.PI*step)**2
-      const pole=a[id].clone().lerp(b[id],step)
-      const solved=solveLimb(points[hip],target,pole,joint.length,rig.joints[ankle].length,joint.limit)
-      points[id]=solved.middle
-      points[ankle]=solved.end
-      if(solved.error>1e-6)failures.push(ankle)
-    }else if(!points[id]){
-      const link=a[id].clone().sub(a[parent]).lerp(b[id].clone().sub(b[parent]),t)
-      points[id]=points[parent].clone().add(link.setLength(joint.length))
-    }
-  }
-  for(const side of sides){
-    const grip=side+'Grip'
-    for(const socket of ['Base','Tip']){
-      const id=side+socket
-      const link=a[id].clone().sub(a[grip])
-      const length=link.length()
-      link.lerp(b[id].clone().sub(b[grip]),t)
-      points[id]=points[grip].clone().add(link.setLength(length))
-    }
-  }
-  for(const name of bowSockets)points[name]=points.rightGrip.clone()
-  points.staffFoot=points.leftGrip.clone()
-  // A planted transfer can start or finish at rest. Fade the tail
-  // with the same easing as the torso instead of switching on the cut.
-  const tailMotion=from.tailMotion+(to.tailMotion-from.tailMotion)*t
-  return {...from,points,failures,tailMotion}
 }
 
 export const sequenceSeconds=7.5

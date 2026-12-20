@@ -15,6 +15,6 @@ The [female boot study](feminine-source-feet.png) shows only the front toe on th
 
 Across 18 shield combinations the [female](feminine-source-shield.png) lower edge clears the floor by 3 px and the [male](masculine-source-shield.png) edge touches it. The [female](feminine-source-wisps.png) and [male](masculine-source-wisps.png) hair streams have skull anchors. The vest shoulder streamer follows the spine. The female belt has another streamer. Centerlines and radii are estimates. The [wide comparison](feminine-source-wide.png) exposes six lost outline pixels at X 96, Y 33 through 38 for the unarmed tied style.
 
-## Next checks
+## Initial motion trial
 
-The first single-support trial retained the raised rear boot. Interpolating the knee directly during a change of support inverted the knee in projection. An offline trial rotating the bend around the changing hip-to-ankle axis, with no second lift applied to the raised shoe, kept the knee above the ankle. Check speed and continuity at the transition before adopting it. Verify the floating pose, gentle landing, cloth motion, staff and bow before publishing the two guides. No art has been accepted.
+The first single-support trial retained the raised rear boot. Interpolating the knee directly during a change of support inverted the knee in projection. An offline trial rotating the bend around the changing hip-to-ankle axis, with no second lift applied to the raised shoe, kept the knee above the ankle. See the [registered guides and measured motion](README.md) for the updated solve. No art has been accepted.

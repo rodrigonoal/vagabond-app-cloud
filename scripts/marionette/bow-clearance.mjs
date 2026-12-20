@@ -12,7 +12,10 @@ try {
   await page.goto((process.env.STUDIO_URL||'http://localhost:5173')+'/marionette.html?pose')
   for(const gender of ['feminine','masculine']){
     const source=JSON.parse(readFileSync(dir+gender+'-source.json'))
-    const report=await page.evaluate(async ({sheet,guide,legacy,flames})=>{
+    const hairBoard=family==='flame-kindled' || family==='air-kindled'
+    const row=hairBoard?Object.keys(source.cleanCuts).indexOf(source.cleanest.hair):family==='kobold'?2:0
+    assert(row>=0)
+    const report=await page.evaluate(async ({sheet,guide,legacy,hairBoard,row})=>{
       const {sampleBody}=await import('/src/marionette/solve.ts')
       const {bowLimbs}=await import('/src/marionette/bow.ts')
       const {rig,study}=guide
@@ -27,7 +30,7 @@ try {
       // separate the two ears and the muzzle on a single row.
       function readMask(tile){
         ctx.clearRect(0,0,96,120)
-        ctx.drawImage(image,96*tile,flames?360:legacy?240:0,96,120,0,0,96,120)
+        ctx.drawImage(image,96*tile,row*120,96,120,0,0,96,120)
         const rgba=ctx.getImageData(0,0,96,120).data
         const pixels=[]
         for(let i=0;i<96*120;i++){
@@ -35,7 +38,7 @@ try {
         }
         return pixels
       }
-      const pixels=readMask(flames || legacy?1:4),head=readMask(0)
+      const pixels=readMask(hairBoard || legacy?1:4),head=readMask(0)
       if(!pixels.length || head.length<=pixels.length)throw Error('Empty or mismatched head mask')
       const rest=sampleBody(rig,{...study,action:'rest',phase:0}).points
       function measure(calibration,mask=pixels){
@@ -70,13 +73,13 @@ try {
         for(const row of Object.values(result))row.minimum=+row.minimum.toFixed(4)
         return result
       }
-      if(flames)return {id:guide.id,frames:201,pixels:pixels.length,headPixels:head.length,
-        standardHead:measure({...study,crest:undefined},head),fitted:measure(study),head:measure(study,head)}
+      if(hairBoard)return {id:guide.id,frames:201,pixels:pixels.length,headPixels:head.length,
+        standardHead:measure({...study,crest:undefined,wisps:undefined},head),fitted:measure(study),head:measure(study,head)}
       return {id:guide.id,frames:201,pixels:pixels.length,standard:measure({...study,muzzle:undefined}),fitted:measure(study),head:measure(study,head),
         ...(!legacy && {standardHead:measure({...study,muzzle:undefined},head)})}
-    },{flames:family==='flame-kindled',legacy:family==='kobold',sheet:readFileSync(dir+gender+(family==='kobold'?'-source-parts.png':family==='flame-kindled'?'-source-crests.png':'-source-ears.png'),'base64'),
+    },{hairBoard,row,legacy:family==='kobold',sheet:readFileSync(dir+gender+(family==='kobold'?'-source-parts.png':family==='flame-kindled'?'-source-crests.png':family==='air-kindled'?'-source-wisps.png':'-source-ears.png'),'base64'),
       guide:JSON.parse(readFileSync('docs/marionette/guides/'+family+'-'+gender+'.json'))})
-    if(family!=='flame-kindled')assert.equal(report.pixels,source.measurements.observed.snout?.mask.n??source.measurements.observed.muzzlePigment.n)
+    if(!hairBoard)assert.equal(report.pixels,source.measurements.observed.snout?.mask.n??source.measurements.observed.muzzlePigment.n)
     console.log(report)
     for(const row of Object.values(report.head)){
       assert.equal(row.peakCoverage,0)

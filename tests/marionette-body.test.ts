@@ -482,6 +482,8 @@ const registeredBipeds=[
   ['kobold','masculine','short-standard',29,72,13],
   ['fiend','feminine','slender',26,75,13],
   ['fiend','masculine','standard',28,73,13],
+  ['air-kindled','feminine','very-slender',25,78,13],
+  ['air-kindled','masculine','slender',25,76,13],
   ['flame-kindled','feminine','slender',31,74,13],
   ['flame-kindled','masculine','standard',34,71,13],
   ['changeling','feminine','slender',28,80,13],
@@ -573,7 +575,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
     expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
   })
-  if(study.muzzle || study.crest)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
+  if(study.muzzle || study.crest || study.wisps)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
     const mounts=readMounts(study)
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
     const parts=controls(rig,rest,study.extras,0,mounts)
@@ -618,6 +620,91 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
   })
+  if(family==='air-kindled'){
+    it('matches air-kindled '+gender+' locks and fabric to their own moving roots',()=>{
+      expect(()=>readMounts({wisps:[{root:'skull',path:[[0,0,1],[0,0,2]]}]})).toThrow()
+      expect(()=>readMounts({wisps:[{root:'spine',path:[[0,0,1],[0,1,Infinity]]}]})).toThrow()
+      const mounts=readMounts(study)
+      const strands=mounts.wisps!
+      const sourcePaths=source.measurements.estimated.wisps
+      expect(strands.length).toBe(gender==='feminine'?4:3)
+      const up=new Vector3(0,1,0)
+      let drift=0,flex=0,step=0
+      for(const action of ['rest','restrained','flight','turn','sequence'] as const){
+        // Sample at least 60 Hz in the studio, including both transfers.
+        const frames=action==='turn'?480:action==='sequence'?450:300
+        let last:Vector3[]=[]
+        for(let i=0;i<=frames;i++){
+          const phase=i/frames
+          const pose=action==='sequence'?sampleSequence(rig,phase,study):sampleBody(rig,{...study,action,phase})
+          const parts=controls(rig,pose,['wisp'],phase,mounts)
+          let cursor=0
+          for(const [index,{root,path}] of strands.entries()){
+            const measured=sourcePaths[index]
+            const at=(x:number,y:number)=>new Vector3(x,y,0).applyAxisAngle(up,pose.yaw).add(pose.points[root])
+            let previous=at(path[0][0],path[0][1])
+            for(let j=1;j<path.length;j++,cursor++){
+              const {a,b,width,end}=parts[cursor]
+              const [x,y]=path[j]
+              const [u,v]=path[j-1]
+              drift=Math.max(drift,a.distanceTo(previous),Math.abs(a.distanceTo(b)-Math.hypot(x-u,y-v)))
+              if(!i && action==='rest'){
+                const native=(point:Vector3,r:number)=>[48+point.x,92-point.y,r].map(n=>+n.toFixed(4))
+                expect(root).toBe(measured.root)
+                expect(native(a,width)).toEqual(measured.estimatedCenterline[j-1])
+                expect(native(b,end)).toEqual(measured.estimatedCenterline[j])
+              }
+              if(action==='rest' || action==='restrained')drift=Math.max(drift,b.distanceTo(at(x,y)))
+              if(action==='flight')flex=Math.max(flex,b.distanceTo(at(x,y)))
+              if(last[cursor])step=Math.max(step,last[cursor].distanceTo(b))
+              previous=b
+            }
+          }
+          if(parts.length!==cursor)throw Error('Missing strand')
+          last=parts.map(part=>part.b)
+        }
+      }
+      expect(drift).toBeLessThan(1e-8)
+      expect(step).toBeLessThan(1.6)
+      expect(flex).toBeGreaterThan(2)
+    })
+    it('lifts the air-kindled '+gender+' stance and restores the measured contacts on landing',()=>{
+      const rest=sampleBody(rig,{...study,action:'rest',phase:0}).points
+      const state=JSON.stringify(study)
+      const flight=(phase:number)=>sampleBody(rig,{...study,action:'flight',phase})
+      let drift=0,step=0,highest=0,knee=Infinity
+      let previous=rest
+      for(let i=0;i<=900;i++){
+        const frame=flight(i/900)
+        if(frame.failures.length)throw Error(frame.failures.join(','))
+        const p=frame.points
+        for(const [id,{parent,length}] of Object.entries(rig.joints)){
+          if(parent && parent!=='ground')drift=Math.max(drift,Math.abs(p[id].distanceTo(p[parent])-length))
+          if(i===0 || i===900)drift=Math.max(drift,p[id].distanceTo(rest[id]))
+          step=Math.max(step,p[id].distanceTo(previous[id]))
+        }
+        drift=Math.max(drift,p.ground.length())
+        highest=Math.max(highest,p.pelvis.y-rest.pelvis.y)
+        for(const side of sides){
+          const sole=side+'Sole'
+          drift=Math.max(drift,rest[sole].y-p[sole].y)
+          if(i===450)expect(p[sole].y-rest[sole].y).toBeGreaterThan(10)
+        }
+        const {points:q}=sampleSequence(rig,i/900,study)
+        knee=Math.min(knee,...sides.map(side=>q[side+'Knee'].y-q[side+'Ankle'].y))
+        previous=p
+      }
+      expect(drift).toBeLessThan(1e-8)
+      expect(step).toBeLessThan(.08)
+      expect(knee).toBeGreaterThan(2)
+      expect(highest).toBeGreaterThan(11)
+      for(const phase of [0,1]){
+        const pivot=sampleBody(rig,{...study,action:'turn',phase})
+        for(const id of Object.keys(rig.joints))expect(pivot.points[id].distanceTo(rest[id])).toBeLessThan(1e-8)
+      }
+      expect(JSON.stringify(study)).toBe(state)
+    })
+  }
   if(family==='flame-kindled'){
     it('keeps the flame-kindled '+gender+' knees above the ankles throughout low stances',()=>{
       let gap=Infinity
@@ -1000,13 +1087,15 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]
         : support
-      expect(at(key)).toEqual([center,92])
-      if (edge!==92){
+      // Air keeps the crossed rear boot aloft in the actual guard.
+      const floating=family==='air-kindled'
+      expect(at(key)).toEqual([center,floating?edge:92])
+      if (edge!==92 && !floating){
         const reference=JSON.parse(readFileSync(prefix+'-reference-stance.json','utf8')).studies[profile]
         const sole=sampleBody(rig,{...reference,action:'rest',phase:0}).points[key]
         expect(48+sole.x).toBeCloseTo(center)
