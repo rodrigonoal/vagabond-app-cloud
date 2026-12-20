@@ -129,7 +129,7 @@ export class World3D {
       const query = new URLSearchParams(location.search)
       const token = Number(query.get('marionette'))
       const cast = query.has('cast')
-      if (token>0) void showStudy({token,cast,vest:query.has('vest'),action:cast?'sequence':'sword',playing:true})
+      if (token>0) void showStudy({token,cast,vest:query.has('vest'),outfit:query.get('outfit')??undefined,action:cast?'sequence':'sword',playing:true})
     }
     this.board.addEventListener('battlefield-aim', event => {
       this.aim = (event as CustomEvent<Aim | null>).detail ?? undefined

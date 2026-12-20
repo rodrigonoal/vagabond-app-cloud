@@ -3,7 +3,7 @@ import { normalizeAppearance, type Appearance } from '@vagabond/domain/appearanc
 import type { Portrait } from '@vagabond/domain/sprite'
 import { headroom, portraitHeight } from '../art/pixels'
 import { skeleton } from './body'
-import { HumanVest } from './human-vest'
+import { HumanVest, isCostume } from './human-vest'
 import { Puppet } from './puppet'
 import { sampleBody } from './solve'
 import { lookup } from './study-library'
@@ -62,7 +62,7 @@ export function paintVest(ctx:CanvasRenderingContext2D,portrait:Portrait,east:bo
     portrait.civilian || portrait.child || portrait.harbor || portrait.armor ||
     portrait.left || portrait.right || portrait.both || portrait.airborne)return
   const appearance=normalizeAppearance(portrait)
-  if(appearance.outfit!=='vest' || appearance.hair!=='bare' ||
+  if(!isCostume(appearance.outfit) || appearance.hair!=='bare' ||
     appearance.beard!=='none' || appearance.detail!=='plain')return
   const image=capture(appearance)
   if(!image)return
@@ -72,7 +72,7 @@ export function paintVest(ctx:CanvasRenderingContext2D,portrait:Portrait,east:bo
   if(east)ctx.setTransform(-1,0,0,1,width,0)
   ctx.drawImage(image,0,0)
   ctx.restore()
-  ctx.canvas.dataset.marionette='human-vest'
+  ctx.canvas.dataset.marionette='human-'+appearance.outfit
 }
 
 function dispose(){

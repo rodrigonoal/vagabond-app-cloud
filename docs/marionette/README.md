@@ -280,6 +280,23 @@ npm run measure:marionette
 
 The appearance tests passed 138 cases. Four existing editor checks passed, including the 320 by 480 viewport. All 72 human source images matched the editor in the original rendering path, across both bases and both directions. The new vest remains a separate pilot with only one supported base. The player projection returned the visible skeleton and no image for the unpublished enemy. The two-window recovery and camera test also passed. The full study gate passed 1,255 unit tests, 33 browser checks and 82 integration cases. The build still warns about chunks over 500 kB. A scan found no portrait or actor inspection hooks in the production JavaScript.
 
+## Human shirt and plate preview
+
+The [shirt and heavy armor comparison](comparisons/human/README.md#formal-shirt-and-heavy-armor) adds 20 illustrated parts for `human/masculine`. The user brief requests a shirt. The corresponding catalog entry used here is `court` (Gala). The other new ID is `heavy-armor`. Together with `vest`, this is three of the 401 outfit slots in a development preview. No outfit has finished the full acceptance sequence. Armor is an appearance selection here. Equipped items, gameplay events, the remaining faces and the female body still require bindings.
+
+The first test comparing the head layer found 354 differing pixels. All 1,840 painted pixels matched after correcting the court neck by one pixel. A drawing order review then found the cuff covering most of both bracers. Reordering the heavy armor alone restored the silver. The final eight-by-eight sampling check measured 34.34 and 36.34 square native pixels at rest without gloves. All 12,402 contact samples passed. The review covered 35 frames from the final video. The playback smoke test decoded 26 recordings and passed 258 motion checks.
+
+Run against Vite with Node 24. The offline checks read the committed data by default. Regenerate the contact file only after review using `--write`. Recording the comparison with `node scripts/marionette/reel.mjs outfits` replaces its video.
+
+```sh
+node scripts/player-art/marionette-clothes.mjs
+node scripts/marionette/vest-contacts.mjs
+node scripts/marionette/verify-reels.mjs
+npm run measure:marionette
+```
+
+The wardrobe gate passed 1,255 unit tests, 33 browser checks and 82 integration tests. Lint, type checking, API build, web build and the production exclusion scan passed. Vite still warns about large chunks. The final review confirmed the bracer correction in both facings in all three views.
+
 ## Transfer and clean checkout
 
 At 2c609145 a fresh detached checkout with Node 24.23.0 used `npm ci --no-fund --no-audit --prefer-offline`. npm reported two unapproved esbuild postinstall scripts. The index and expanded reimport test reproduced all 165 edits and 807,736 projections. The [transfer procedure](posing.md#moving-a-project-between-checkouts) preserved the complete project and produced identical screenshots between checkouts in both directions. The clean checkout reported no tracked changes. The [human vest trial](comparisons/human/README.md#vest-registration-trial) was added afterwards. The later human study checks the crown estimate against the isolated layers.

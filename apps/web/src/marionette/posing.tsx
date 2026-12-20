@@ -6,7 +6,7 @@ import { cast, entries, shared, startingPose, type Fit } from './study-library'
 import { actions, repeats, sampleBody, usesStance, type Action } from './solve'
 import { sampleSequence, sequenceSeconds } from './sequence'
 import { Puppet } from './puppet'
-import { HumanVest, supportsVest } from './human-vest'
+import { HumanVest, supportsVest, vestReference, costumes, type Costume } from './human-vest'
 import { PoseStage, type Display } from './pose-stage'
 import { readProxies } from './proxy-bindings'
 import originals from '../../../../docs/marionette/originals/index.json'
@@ -91,7 +91,7 @@ type OriginalId = keyof typeof originals.sheets
 const originalUrls=import.meta.glob<string>('../../../../docs/marionette/originals/*.png',{query:'?url',import:'default',eager:true})
 const originalIds=Object.keys(originals.sheets) as OriginalId[]
 
-function Underlay({scale,east,id}:{scale:number;east:boolean;id?:OriginalId}) {
+function Underlay({scale,east,id,outfit}:{outfit:Costume;scale:number;east:boolean;id?:OriginalId}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const width=id?originals.sheets[id].width:96
   useLayoutEffect(()=>{
@@ -99,7 +99,7 @@ function Underlay({scale,east,id}:{scale:number;east:boolean;id?:OriginalId}) {
     context.clearRect(0,0,width,120)
     if(id){
       const sheet=originals.sheets[id]
-      const row=sheet.variants.findIndex(([key,name])=>key==='outfit' && name==='vest')
+      const row=sheet.variants.findIndex(([key,name])=>key==='outfit' && name===outfit)
       const image=new Image()
       image.onload=()=>context.drawImage(image,east?sheet.width:0,Math.max(0,row)*sheet.height,
         sheet.width,sheet.height,0,0,sheet.width,sheet.height)
@@ -111,7 +111,7 @@ function Underlay({scale,east,id}:{scale:number;east:boolean;id?:OriginalId}) {
       trimColor:'jade',skin:'sand',hair:'bare',dye:'copper',eyes:'teal',beard:'none',detail:'plain',outfit:'vest',fabric:'teal',
     }})
     brush.finish(east)
-  },[east,id,width])
+  },[east,id,width,outfit])
   return <canvas aria-label={id?pretty(id)+' original reference':'Human vest reference'} ref={ref} width={width} height={120} style={{
     width:scale*width,height:scale*120,left:'50%',bottom:44-scale*4,transform:'translateX(-50%)',imageRendering:'pixelated',
   }}/>
@@ -132,15 +132,16 @@ export function PosingRoom() {
   const [east,flip] = useState(false)
   const [display,setDisplay] = useState<Display>('solid')
   const [gloves,wearGloves] = useState(false)
+  const [outfit,dress]=useState<Costume>('vest')
   const [illustrated,showVest] = useState(false)
   const canPaint=focus==='human/masculine' && supportsVest(action) && (layout==='solo'||layout==='pair') && display==='solid'
   const vest=useRef<HumanVest|null>(null)
   useLayoutEffect(()=>{
     if(!illustrated)return
-    const skin=new HumanVest(undefined,false,gloves)
+    const skin=new HumanVest({...vestReference,outfit},false,gloves)
     vest.current=skin
     return ()=>{skin.dispose();vest.current=null}
-  },[illustrated,gloves])
+  },[illustrated,gloves,outfit])
   const [joints,showJoints] = useState(false)
   const [labels,showLabels] = useState(false)
   const [underlay,reference] = useState(false)
@@ -350,7 +351,8 @@ export function PosingRoom() {
       {layout==='pair' && <select aria-label="Compare" value={against} onChange={e=>compare(e.target.value)}>{menu}</select>}
       <button aria-pressed={east} onClick={()=>flip(!east)}><FlipHorizontal2/>{east?'East':'West'}</button>
       <span className="grow"/>
-      {canPaint && <label><input type="checkbox" checked={illustrated} onChange={e=>showVest(e.target.checked)}/>Vest art</label>}
+      {canPaint && <label><input type="checkbox" checked={illustrated} onChange={e=>showVest(e.target.checked)}/>Costume art</label>}
+      {canPaint && illustrated && <label>Outfit<select value={outfit} onChange={e=>dress(e.target.value as Costume)}>{costumes.map(id=><option key={id} value={id}>{pretty(id)}</option>)}</select></label>}
       {canPaint && illustrated && <label><input type="checkbox" checked={gloves} onChange={e=>wearGloves(e.target.checked)}/>Gloves</label>}
       <select aria-label="View" value={display} onChange={e=>setDisplay(e.target.value as Display)}>
         <option value="solid">Solid</option><option value="joints">Bones</option><option value="silhouette">Silhouette</option>
@@ -358,7 +360,7 @@ export function PosingRoom() {
       <label>Zoom<input type="range" min=".5" max="2" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
     </nav>
     <div className="stage-scroll"><div className="studio" data-layout={group?'lineup':layout} ref={surface} style={{width:group?Math.max(1,zoom)*100+'%':undefined,backgroundSize:grid?scale+'px '+scale+'px':undefined}} data-grid={grid}>
-      {underlay && layout==='solo' && <Underlay scale={scale} east={east} id={referenceId}/>}
+      {underlay && layout==='solo' && <Underlay outfit={canPaint && illustrated && referenceId===focus?outfit:'vest'} scale={scale} east={east} id={referenceId}/>}
       <canvas ref={canvas} aria-label="3D mannequin stage" onPointerDown={down} onPointerMove={move}
         onLostPointerCapture={()=>drag.current=''}/>
       <div className="joint-labels" ref={names}/>

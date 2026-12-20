@@ -169,6 +169,18 @@ test('posing room compares the seven profiles at the measured GM and presentatio
         },{png:neutral.toString('base64'),center:vest.center,base,scale,cell:metrics.cell})
         expect(pigments[0].every(Boolean)).toBe(true)
         expect(pigments[1]).toEqual(pigments[0])
+        const frames=[neutral]
+        for(const outfit of ['court','heavy-armor']){
+          await command({token:token.id,vest:true,east,outfit})
+          await expect.poll(async()=> (await read())?.outfit).toBe(outfit)
+          const look=await read()
+          expect(look.samples).toEqual(vest.samples)
+          expect(look.base).toBe(vest.base)
+          expect(look.scale).toBe(vest.scale)
+          const frame=await grid.screenshot({path:info.outputPath(role+'-'+outfit+'-'+facing+'.png')})
+          for(const prev of frames)expect(frame.equals(prev)).toBe(false)
+          frames.push(frame)
+        }
         await command({token:token.id,vest:true,east,action:'axe',phase:.52})
         await expect.poll(async()=> (await read())?.action).toBe('axe')
         expect((await read()).samples[0].vertices).toEqual(14*6)

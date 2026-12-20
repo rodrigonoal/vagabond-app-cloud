@@ -8,7 +8,7 @@ import { profiles } from './proportions'
 import { cast, lookup, type Entry } from './study-library'
 import { skeleton } from './body'
 import { Puppet } from './puppet'
-import { HumanVest, supportsVest } from './human-vest'
+import { HumanVest, supportsVest, vestReference, isCostume, type Costume } from './human-vest'
 import { PoseGeometry } from './pose-stage'
 import { sampleSequence, sequenceSeconds } from './sequence'
 import { actions, repeats, sampleBody, type Action } from './solve'
@@ -21,12 +21,13 @@ export type StudyOptions = {
   playing?: boolean
   cast?: boolean
   vest?: boolean
+  outfit?: string
 }
 
 export class StudyLineup {
   readonly root = new Group()
   private models: (Entry & {puppet:Puppet; batch:PoseGeometry; skin?:HumanVest})[]=[]
-  private populate(names:readonly string[]) {
+  private populate(names:readonly string[],outfit:Costume) {
     const chosen=names.map(lookup)
     for(const {batch,skin} of this.models){batch.destroy();skin?.dispose()}
     this.root.clear()
@@ -35,7 +36,7 @@ export class StudyLineup {
       const batch=new PoseGeometry(true,0)
       batch.mesh.name='Marionette study '+entry.name
       batch.mesh.receiveShadow=true
-      const skin=entry.name==='human/masculine'?new HumanVest(undefined,true):undefined
+      const skin=entry.name==='human/masculine'?new HumanVest({...vestReference,outfit},true):undefined
       if(skin){
         skin.batch.mesh.receiveShadow=true
         puppet.pose.add(batch.mesh,skin.batch.mesh)
@@ -50,10 +51,11 @@ export class StudyLineup {
 
   select(request:StudyOptions) {
     const vest=!!request.vest && (request.action==='sequence'||supportsVest(request.action??'rest'))
-    if(!this.state || !!this.state.cast!==!!request.cast || !!this.state.vest!==vest){
-      this.populate(vest?['human/masculine']:request.cast?cast:profiles)
+    const outfit=vest && isCostume(request.outfit)?request.outfit:'vest'
+    if(!this.state || this.state.outfit!==outfit || !!this.state.cast!==!!request.cast || !!this.state.vest!==vest){
+      this.populate(vest?['human/masculine']:request.cast?cast:profiles,outfit)
     }
-    this.state = {...request,vest,action:request.action==='sequence' || request.action && actions.includes(request.action)?request.action:'rest'}
+    this.state = {...request,vest,outfit,action:request.action==='sequence' || request.action && actions.includes(request.action)?request.action:'rest'}
     this.phase=request.phase && Number.isFinite(request.phase)?Math.max(0,Math.min(1,request.phase)):0
     this.dirty=true
   }
@@ -137,7 +139,7 @@ export class StudyLineup {
         height:puppet.definition.height,vertices:mesh.geometry.drawRange.count,shadows:mesh.castShadow}
     })
     this.dirty=false
-    return {changed,playing,report:{action,vest:!!state.vest,cast:!!state.cast,east:!!state.east,phase:this.phase,base,scale,center,pitch,samples}}
+    return {changed,playing,report:{action,outfit:state.outfit,vest:!!state.vest,cast:!!state.cast,east:!!state.east,phase:this.phase,base,scale,center,pitch,samples}}
   }
 
   destroy() {

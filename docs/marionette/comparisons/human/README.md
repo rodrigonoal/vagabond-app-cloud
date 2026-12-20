@@ -95,3 +95,24 @@ The [sheet](sheet-vest.png) and the [editor west](editor-vest-west.png) have byt
 The first enlargement softened the fingers, buckle and scalp. Compare the earlier [west](soft-editor-vest-west.png) and [east](soft-editor-vest-east.png) captures at the same size. Nearest sampling is scoped to the painted editor preview. The [phone view](editor-vest-phone.png) fits the 390 by 850 CSS pixel viewport. The regular sheet keeps the original smoothing when fitting the smaller box. The western screenshot includes a slight overall tint during the dialog transition. Native pixel comparisons use the canvas independently of the dialog.
 
 Playwright creates a local wizard and verifies one shared WebGL context across the editor and sheet. It changes fabric, switches outfits, restores the vest, saves, downloads JSON, reloads, randomizes with a fixed seed, cancels and imports the downloaded file into a fresh browser context. The editor fits when the display changes from desktop to phone with the dialog open. The underlying play board defers changing layout until dismissal in both the original and the preview. At that intermediate point the document measures 474 px wide. Opening directly from the phone layout measures 390 px.
+
+## Formal shirt and heavy armor
+
+The male human catalog has no plain shirt ID. This pilot uses the existing Gala shirt (`court`) and `heavy-armor`. The [original registrations](male-bindings.json) identify the clothing tiles, source crops, wrists and palette indices. The [illustration master](../../../sprite-studies/production/illustrated/marionette/human/court-heavy-v1.png) and the [packer notes](../../../sprite-studies/production/illustrated/marionette/human/court-heavy-packing.md) cover ten independently bound parts per costume.
+
+The [four registration trials](clothes-order.png) use identical joints. The first vest belt hid the second button and shortened the breastplate. Drawing the split hem before the torso preserves both details. In the 34 by 30 torso frame the final sternum pivots are (17,14) for the shirt and (17,11) for the armor. The vest retains its original (17,12) and front belt. None of these adjustments change the wrists, reach or ground.
+
+- The [first shirt](before-court-head.png) inherited a one-pixel shift from the old collar. All 1,840 painted face pixels matched the vest after translating left by one pixel. The isolated head now uses the vest registration for all three outfits. The archive is unchanged.
+- The [first armor](before-heavy-bracer.png) showed only about 5.3 and 6.1 square native pixels of silver on the right and left forearms at rest. The bracers now sit above the sleeves and under the fists. At four samples per axis, the review found 34.3 and 36.4 visible, with less than 0.4 lost from either shoulder. The spear can cover the metal when crossing the wrists.
+- [Contact measurements](vest-contacts.json) now include the torso, belt and both thighs. The test samples eight points per pixel per axis. The metal checks count exposed silver after later layers at rest, walk 0.30 and cast 0.52. Their 16 square pixel floor is a regression threshold for these samples only.
+
+| View | Gala | Heavy armor |
+|---|---|---|
+| Twelve poses | [West](court-poses-west.png) and [east](court-poses-east.png) | [West](heavy-armor-poses-west.png) and [east](heavy-armor-poses-east.png) |
+| Portrait editor | [West](editor-court-west.png) and [east](editor-court-east.png) | [West](editor-heavy-armor-west.png) and [east](editor-heavy-armor-east.png) |
+| GM | [West](gm-court-west.png) and [east](gm-court-east.png) | [West](gm-heavy-armor-west.png) and [east](gm-heavy-armor-east.png) |
+| Player | [West](player-court-west.png) and [east](player-court-east.png) | [West](player-heavy-armor-west.png) and [east](player-heavy-armor-east.png) |
+
+[Play all three outfits](outfits.webm) at 24 fps. The 50-second reel repeats the walk and sword sequence, punch, reach, shield, axe, spear, staff and cast in both directions. The review sampled 35 frames from this final recording. The motion test checks 48 regions across the three bodies. Neither check is a sustained interactive frame rate measurement.
+
+The portrait editor test checks exact reflected pixels and counts two separated gold fasteners on the shirt and one on the plate. The atlas test checks a common face, unchanged armor metal and separate fabric and accent masks. The two table windows compare the same measured skeleton beside the original actor. The screenshots use a fixed unarmed reference. They do not prove equipment changes in play.

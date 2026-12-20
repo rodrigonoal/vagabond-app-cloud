@@ -1,6 +1,7 @@
 import {palette,type Appearance} from '@vagabond/domain/appearance'
 import {fixed,miniature,plate,weaponPlate} from '../art/miniature'
 import gestures from '../art/atlas/gestures.txt?raw'
+import clothes from '../art/atlas/marionette-clothes.json'
 import hands from '../art/atlas/marionette-hands.json'
 import vest from '../art/atlas/marionette-human.json'
 import {pixels} from '../art/pixels'
@@ -8,6 +9,9 @@ import {CutoutAtlas,CutoutMesh,type Frame,type XY,type Pivot} from './cutouts'
 import type {sampleBody} from './solve'
 import type {Side} from './body'
 
+export const costumes=['vest','court','heavy-armor'] as const
+export type Costume=typeof costumes[number]
+export function isCostume(value:unknown):value is Costume{return costumes.some(id=>id===value)}
 type Pose=ReturnType<typeof sampleBody>
 type Part=keyof typeof vest.parts|keyof typeof hands.parts
 const tools=plate(gestures)
@@ -39,19 +43,24 @@ function atlasFor(appearance:Appearance,gloves:boolean){
   const atlas=new CutoutAtlas()
   const cloth=palette[appearance.fabric]
   const colors=[...fixed,cloth[0],cloth[1],cloth[1],cloth[2],palette[appearance.eyes][1],...palette[appearance.skin]]
-  const trim=appearance.trimColor?palette[appearance.trimColor]:fixed.slice(5,8)
+  const {outfit}=appearance
+  const trim=appearance.trimColor?palette[appearance.trimColor]:outfit==='vest'?fixed.slice(5,8):fixed.slice(13,16)
   for(const [i,tone] of trim.entries())colors[73+i]=tone
   const frames={} as Record<Part|Gear|'head',Frame>
   const face=document.createElement('canvas')
   face.width=96
   face.height=120
   const brush=pixels(face.getContext('2d')!)
-  miniature(brush,{ancestry:'human',gender:'masculine',appearance},false,true)
+  // The legacy court neck places this same face one pixel farther right.
+  // Keep the head in the measured body frame on every wardrobe change.
+  miniature(brush,{ancestry:'human',gender:'masculine',appearance:{...appearance,outfit:'vest'}},false,true)
   brush.finish()
   frames.head=atlas.add(face)
   for(const key of Object.keys(gear) as Gear[])frames[key]=atlas.add(tile(gear[key],fixed))
   const wear={...vest.parts,...hands.parts}
   if(gloves)Object.assign(wear,vest.parts)
+  if(outfit==='court')Object.assign(wear,clothes.court.parts)
+  if(outfit==='heavy-armor')Object.assign(wear,clothes.heavy.parts)
   for(const key of Object.keys(wear) as Part[])frames[key]=atlas.add(tile(wear[key].pixels,colors))
   return {atlas,frames}
 }
@@ -82,11 +91,14 @@ export class HumanVest {
   readonly batch:CutoutMesh
   private readonly art:ReturnType<typeof atlasFor>
   readonly gloves:boolean
+  readonly outfit:Costume
   constructor(appearance:Appearance=vestReference,lit=false,gloves=false){
+    if(!isCostume(appearance.outfit))throw Error('Missing costume binding: '+appearance.outfit)
+    this.outfit=appearance.outfit
     this.gloves=gloves
     this.art=atlasFor(appearance,gloves)
     this.batch=new CutoutMesh(this.art.atlas,lit)
-    this.batch.mesh.name='Human vest'
+    this.batch.mesh.name='Human '+this.outfit
   }
   dispose(){
     this.batch.dispose()
@@ -109,8 +121,11 @@ export class HumanVest {
     const arm=(side:Side)=>{
       const sleeve=`${side}Sleeve` as const, forearm=`${side}Forearm` as const
       const elbow=p[side+'Elbow']
-      pair(forearm,elbow,p[side+'Wrist'],links[forearm])
+      // A plate overlaps its cuff. The bare forearm emerges from the sleeve.
+      const plated=this.outfit==='heavy-armor'
+      if(!plated)pair(forearm,elbow,p[side+'Wrist'],links[forearm])
       pair(sleeve,p[side+'Shoulder'],elbow,links[sleeve])
+      if(plated)pair(forearm,elbow,p[side+'Wrist'],links[forearm])
     }
     const hand=(side:Side)=>{
       const right=side==='right'
@@ -137,8 +152,11 @@ export class HumanVest {
     leg(near)
     if(!forward){arm(far);hand(far)}
     const lean=angle(p.pelvis,p.sternum)-Math.PI/2
-    batch.place(frames.torso,p.sternum,[17,12],lean)
+    // The vest belt wraps the shirt. The split hems tuck beneath the
+    // placket or breastplate, leaving the two buttons and clasp exposed.
+    if(this.outfit==='vest')batch.place(frames.torso,p.sternum,[17,12],lean)
     batch.place(frames.belt,p.pelvis,[17,9],lean)
+    if(this.outfit!=='vest')batch.place(frames.torso,p.sternum,[17,this.outfit==='court'?14:11],lean)
     batch.place(frames.head,p.skull,[46,54],angle(p.neck,p.skull)-Math.PI/2)
     if(forward)arm(far)
     arm(near)

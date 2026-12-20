@@ -94,7 +94,33 @@ test('posing room shares the illustrated vest between the local sheet and portra
   const changed=await raster(preview)
   expect(changed).not.toBe(original)
   const outfits=editor.locator('[data-field="outfit"]')
-  await outfits.locator('button[aria-pressed=false]').first().click()
+  const looks=new Set([original,changed])
+  for(const [id,title] of [['court','Gala'],['heavy-armor','Armadura pesada']]){
+    await outfits.getByTitle(title,{exact:true}).click()
+    await expect(preview).toHaveAttribute('data-marionette','human-'+id)
+    const native=await raster(preview)
+    expect(looks.has(native)).toBe(false)
+    looks.add(native)
+    // Gold fasteners must remain visible through the chin and hem overlap.
+    const hardware=await preview.evaluate((source:HTMLCanvasElement)=>{
+      const ctx=source.getContext('2d')!
+      const {data}=ctx.getImageData(36,71,24,29)
+      const rows=new Set<number>()
+      for(let i=0;i<data.length;i+=4){
+        const rgb=(data[i]<<16)+(data[i+1]<<8)+data[i+2]
+        if(rgb===0xf99c2d || rgb===0xffd460)rows.add(Math.floor(i/96))
+      }
+      return [...rows].filter(row=>!rows.has(row-1)).length
+    })
+    expect(hardware).toBe(id==='court'?2:1)
+    await preview.screenshot({path:info.outputPath('editor-'+id+'-west.png')})
+    await flip.click()
+    await expect.poll(()=>raster(preview,true)).toBe(native)
+    await preview.screenshot({path:info.outputPath('editor-'+id+'-east.png')})
+    await flip.click()
+    await expect.poll(()=>raster(preview)).toBe(native)
+  }
+  await outfits.getByTitle('Armadura leve',{exact:true}).click()
   await expect(preview).not.toHaveAttribute('data-marionette','human-vest')
   await expect(preview).toHaveCSS('image-rendering','auto')
   await outfits.getByTitle('Colete',{exact:true}).click()

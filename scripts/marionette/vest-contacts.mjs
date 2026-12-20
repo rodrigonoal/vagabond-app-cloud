@@ -10,7 +10,7 @@ try{
   const page=await browser.newPage()
   await page.goto((process.env.STUDIO_URL??'http://localhost:5173')+'/marionette.html?pose')
   const result=await page.evaluate(async ()=>{
-    const {HumanVest,supportsVest}=await import('/src/marionette/human-vest.ts')
+    const {HumanVest,supportsVest,vestReference,costumes}=await import('/src/marionette/human-vest.ts')
     const {skeleton}=await import('/src/marionette/body.ts')
     const {sampleBody,actions}=await import('/src/marionette/solve.ts')
     const {sampleSequence,sequenceClip}=await import('/src/marionette/sequence.ts')
@@ -19,8 +19,8 @@ try{
     const rig=skeleton(profile,graph,fit.proportions)
     const n=8
     const checked={}
-    for(const gloves of [false,true]){
-      const vest=new HumanVest(undefined,false,gloves)
+    for(const outfit of costumes)for(const gloves of [false,true]){
+      const vest=new HumanVest({...vestReference,outfit},false,gloves)
       const {geometry,material}=vest.batch.mesh
       const {position,uv}=geometry.attributes
       const canvas=material.map.image,size=canvas.width
@@ -40,12 +40,20 @@ try{
           x1:Math.ceil(n*Math.max(x,x+dx,x+ex,x+dx+ex)),
           y0:Math.floor(n*Math.min(y,y+dy,y+ey,y+dy+ey)),
           y1:Math.ceil(n*Math.max(y,y+dy,y+ey,y+dy+ey)),
+          silver(a,b){
+            const color=this.offset(a,b)
+            return color>=0 && rgba[color+3]>127 && rgba[color]>=113
+          },
           opaque(a,b){
+            const color=this.offset(a,b)
+            return color>=0 && rgba[color+3]>127
+          },
+          offset(a,b){
             const px=(a+.5)/n-x,py=(b+.5)/n-y
             const s=(px*dx+py*dy)/w,t=(px*ex+py*ey)/h
-            if(s<0||s>=1||t<0||t>=1)return false
+            if(s<0||s>=1||t<0||t>=1)return -1
             const col=u+Math.floor(f.width*s),row=v+Math.floor(f.height*t)
-            return rgba[4*(row*size+col)+3]>127
+            return 4*(row*size+col)
           },
         }
       }
@@ -63,6 +71,21 @@ try{
             const item=mask(4*index)
             parts[item.name]=item
           }
+          // Check the exposed metal against every later opaque layer.
+          // The shield and weapon poses intentionally cover parts of a wrist.
+          if(outfit==='heavy-armor' && (action==='rest' && i===0 || action==='cast' && i===52 || action==='walk' && i===30)){
+            const ordered=Object.values(parts)
+            for(const side of ['left','right']){
+              const guard=parts[side+'Forearm']
+              const later=ordered.slice(ordered.indexOf(guard)+1)
+              let silver=0
+              for(let y=guard.y0;y<guard.y1;y++)for(let x=guard.x0;x<guard.x1;x++){
+                if(guard.silver(x,y) && !later.some(layer=>layer.opaque(x,y)))silver++
+              }
+              contacts[side+'Silver']={area:silver/(n*n),i}
+              if(silver<16*n*n)throw Error('Occluded bracer '+[side,action,i,silver/(n*n)])
+            }
+          }
           function check(a,b,connected){
             const A=parts[a],B=parts[b]
             if(!A||!B)throw Error('Missing '+[a,b,action].join(' '))
@@ -75,7 +98,9 @@ try{
             const table=connected?contacts:obstructions
             if(!table[pair]||(connected?area<table[pair].area:area>table[pair].area))table[pair]={area,i}
           }
+          check('torso','belt',true)
           for(const side of ['right','left']){
+            check('belt',side+'Thigh',true)
             check('torso',side+'Sleeve',true)
             check(side+'Sleeve',side+'Forearm',true)
             check(side+'Boot',side+'Thigh',true)
@@ -109,7 +134,7 @@ try{
         report[action]={samples,contacts,obstructions}
       }
       vest.dispose()
-      checked[gloves?'gloves':'bare']=report
+      checked[(outfit==='vest'?'':outfit+'-')+(gloves?'gloves':'bare')]=report
     }
     return {subpixels:n,unit:'square native pixels',checked}
   })

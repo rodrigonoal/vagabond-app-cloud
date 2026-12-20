@@ -25,3 +25,11 @@ This study has no release approval. The hair, alternative beard and detail layer
 ## Portrait follow-up
 
 The [sheet and editor](../../../../../marionette/comparisons/human/README.md#local-portrait) now support the unarmed neutral study behind a development query. The original upper face registered exactly. The first enlarged editor pass smoothed the fingers and buckle. The scoped pixelated rule restored the stepped scalp, iris and hand contours at desktop and 390 px phone widths. The sheet keeps its smaller, smoothed rendering. The belt and pouch remain identifiable on both sides, the feet share one baseline and the review found no visible separation in the neutral arms. This review covers the male vest only. The table still shows a diagnostic comparison beside the actor.
+
+## Gala and heavy armor
+
+Compare the [ten parts per costume](court-heavy-enlarged.png), [palette records](court-heavy-index.json) and [assembled views](../../../../../marionette/comparisons/human/README.md#formal-shirt-and-heavy-armor). The shirt uses a narrow bright edge on the collar and hem. Its original has a broader shaded trim. Recoloring leaves both gold buttons fixed. The plate retains the silver breastplate, clasp and shoulder caps. Drawing the bracers above the sleeve recovered the missing metal without moving the arms. The forearm remains behind the hand and weapon.
+
+The first review caught an offset caused by sampling the face inside the old shirt frame. After correction the exact head atlas matched the vest. The agent compared editor and table views on both sides before the bracer fix, then both updated pose sheets, mask samples and 35 frames of the final reel. Hands stay distinct on the axe and spear. The shaft obscures much of the metal while crossing the chest. These are pilot observations for the male human. No collection approval has been recorded.
+
+In the final six rest captures, each forearm recovered 83 to 86 silver screen pixels in the portrait editor, 18 to 23 in the GM view and 29 to 32 on the player display. The restored plates separate the sleeves and fists without opening the elbows. This check compares only the two directions of the resting armor.

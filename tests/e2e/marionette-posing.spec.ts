@@ -9,7 +9,7 @@ test('posing room fits both human guides and keeps the vest preview local to the
   const profile=page.getByLabel('Profile',{exact:true})
   const motion=page.getByLabel('Motion',{exact:true})
   const phase=page.getByLabel('Phase',{exact:true})
-  const art=page.getByLabel('Vest art')
+  const art=page.getByLabel('Costume art')
   const canvas=page.locator('.studio canvas[aria-label]')
   await profile.selectOption('human/masculine')
   await motion.selectOption('rest')
@@ -25,6 +25,19 @@ test('posing room fits both human guides and keeps the vest preview local to the
   await page.getByRole('button',{name:/^west$/i}).click()
   const east=await canvas.screenshot({path:info.outputPath('vest-rest-east.png')})
   expect(east.equals(west)).toBe(false)
+  const outfit=page.locator('select').filter({has:page.locator('option[value="heavy-armor"]')})
+  const looks=[east,west,plain]
+  for(const id of ['court','heavy-armor']){
+    await outfit.selectOption(id)
+    for(const direction of ['east','west']){
+      const frame=await canvas.screenshot({path:info.outputPath(id+'-rest-'+direction+'.png')})
+      for(const previous of looks)expect(frame.equals(previous)).toBe(false)
+      looks.push(frame)
+      await page.getByRole('button',{name:direction==='east'?'East':'West',exact:true}).click()
+    }
+  }
+  await outfit.selectOption('vest')
+  expect((await canvas.screenshot()).equals(east)).toBe(true)
   for(const action of ['walk','punch','sword','shield','axe','staff','spear','cast','sequence']){
     await motion.selectOption(action)
     await phase.fill(action==='sequence'?'0.76':'0.52')
@@ -147,9 +160,23 @@ test('posing room isolates registered vest pigments, hands and the original face
       const changed=colors({...vestReference,[key]:value})
       return Object.keys(base.parts).filter(k=>base.parts[k]!==changed.parts[k])
     }
-    return {faceErrors:base.faceErrors,collar:base.collar,released:base.released,size:base.size,
+    const fabrics=['court','heavy-armor'].map(outfit=>{
+      const current={...vestReference,outfit}
+      const original=colors(current)
+      const changes=(value:Record<string,string>)=>{
+        const other=colors({...current,...value})
+        return Object.keys(original.parts).filter(k=>original.parts[k]!==other.parts[k]).sort()
+      }
+      return {head:original.parts.head===base.parts.head,cloth:changes({fabric:'pearl'}),trim:changes({trimColor:'crimson'}),
+        metal:original.parts.torso===colors({...current,skin:'ebony',fabric:'pearl',trimColor:'crimson'}).parts.torso}
+    })
+    return {fabrics,faceErrors:base.faceErrors,collar:base.collar,released:base.released,size:base.size,
       skin:delta('skin','ebony'),trim:delta('trimColor','crimson'),cloth:delta('fabric','pearl'),eyes:delta('eyes','azure')}
   })
+  expect(report.fabrics).toEqual([
+    {head:true,cloth:['belt','leftSleeve','rightSleeve','torso'],trim:['belt','torso'],metal:false},
+    {head:true,cloth:['belt','leftSleeve','rightSleeve'],trim:['belt','leftSleeve','rightSleeve'],metal:true},
+  ])
   expect(report.faceErrors).toBe(0)
   expect(report.collar).toBe(29)
   expect(report.released).toBe(3)

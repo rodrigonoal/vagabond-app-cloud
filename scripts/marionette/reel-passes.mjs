@@ -3,7 +3,7 @@ export const fps=24
 // Both recording and playback checks use the same timeline.
 export function reelPasses(family) {
   const passes=[['sequence',7.5,false,false],['sequence',7.5,true,false]]
-  if(family==='vest'){
+  if(family==='vest'||family==='outfits'){
     for(const east of [false,true])for(const action of ['punch','reach','shield','axe','spear','staff','cast']){
       passes.push([action,2.5,east,false])
     }

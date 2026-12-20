@@ -8,7 +8,8 @@ const address = process.env.STUDIO_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage()
 const family = process.argv[2]
-const vest=family==='vest'
+const wardrobe=family==='outfits'
+const vest=family==='vest'||wardrobe
 const output = 'docs/marionette/comparisons/'+(vest?'human':family)+'/'
 const studies = family && ['feminine','masculine'].flatMap(gender=>{
   const fit = JSON.parse(readFileSync(output+gender+'-fit.json'))
@@ -18,9 +19,9 @@ const studies = family && ['feminine','masculine'].flatMap(gender=>{
 })
 if(vest){
   const male=studies.at(-1)
-  studies.splice(0,studies.length,...['skeleton','vest','gloves'].map(id=>({...male,id,illustration:id!=='skeleton'})))
+  studies.splice(0,studies.length,...(wardrobe?['vest','court','heavy-armor']:['skeleton','vest','gloves']).map(id=>({...male,id,illustration:id!=='skeleton',outfit:wardrobe?id:'vest'})))
 }
-const dest = vest?output+'vest.webm':studies ? output+'sequence.webm' : 'docs/marionette/evidence/controls.webm'
+const dest = vest?output+family+'.webm':studies ? output+'sequence.webm' : 'docs/marionette/evidence/controls.webm'
 try {
   await page.goto(address+'/marionette.html?pose')
   await page.locator('.studio').waitFor()
@@ -39,9 +40,9 @@ try {
     sheet.width=width
     sheet.height=height
     const ctx = sheet.getContext('2d')
-    const {HumanVest}=await import('/src/marionette/human-vest.ts')
-    const forms = studies ? studies.map(({id,profile,graph,study,illustration})=>({
-      illustration:illustration?new HumanVest(undefined,false,id==='gloves'):undefined,
+    const {HumanVest,vestReference}=await import('/src/marionette/human-vest.ts')
+    const forms = studies ? studies.map(({id,profile,graph,study,illustration,outfit})=>({
+      illustration:illustration?new HumanVest({...vestReference,outfit},false,id==='gloves'):undefined,
       id,study,puppet:new Puppet(skeleton(profile,graph,study?.proportions))
     })) : [...profiles,'wing','centaur','water','acid'].map(id=>{
       const graph=id==='wing'||id==='centaur'?id:'biped'

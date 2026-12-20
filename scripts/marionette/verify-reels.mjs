@@ -7,6 +7,7 @@ import { fps, reelPasses } from './reel-passes.mjs'
 // A decoding and motion smoke test. Never count this as an artwork review.
 const families=new Set(calibrations.map(row=>row.id.split('/')[0]))
 const reels=[
+  ['comparisons/human/outfits',1536,340,reelPasses('outfits')],
   ['comparisons/human/vest',1536,340,reelPasses('vest')],
   ['evidence/controls',1584,236,reelPasses()],
   ['evidence/formation',1320,540,[['west',7.5],['east',7.5]]],
@@ -33,7 +34,7 @@ try {
       canvas.width=video.videoWidth
       canvas.height=video.videoHeight
       // Exclude the clock and labels. Test the GM and player rows independently.
-      const regions=table?[[44,220],[294,220]]:vest?[[36,260,512,512],[36,260,1024,512]]:[[36,canvas.height-80]]
+      const regions=table?[[44,220],[294,220]]:vest?[[36,260,0,512],[36,260,512,512],[36,260,1024,512]]:[[36,canvas.height-80]]
       async function sample(time) {
         const ready=wait('seeked')
         video.currentTime=time
@@ -57,7 +58,7 @@ try {
       }
       await sample(start-.04)
       return {duration:video.duration,size:[canvas.width,canvas.height],changes}
-    },{data,passes,table:name==='evidence/formation',vest:name==='comparisons/human/vest'})
+    },{data,passes,table:name==='evidence/formation',vest:name==='comparisons/human/vest'||name==='comparisons/human/outfits'})
     assert.deepEqual(report.size,[width,height],name)
     const expected=passes.reduce((sum,[,seconds])=>sum+seconds,0)
     assert(Math.abs(report.duration-expected)<1/fps,name+' duration '+report.duration)
