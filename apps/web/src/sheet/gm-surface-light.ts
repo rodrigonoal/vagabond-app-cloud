@@ -1,7 +1,7 @@
-import { lightWalls, type LightCarrier } from '@vagabond/domain/gm-lights'
+import type { LightCarrier } from '@vagabond/domain/gm-lights'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
-import { aperture, transmission, type DecorativeLight, type Film } from './gm-light-film'
+import { aperture, transmission, visualWalls, type DecorativeLight, type Film } from './gm-light-film'
 import { falloff, smooth, visualLights } from './gm-light-model'
 import { reflective } from './gm-environment-materials'
 
@@ -14,7 +14,7 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n))
 // emitter-specific apertures and occluders out of the inner sampling loop.
 export function surfaceField(film: Film) {
   const { columns, ground, actors, lighting, field } = film
-  const walls = lightWalls(columns, actors)
+  const walls = visualWalls(columns, actors, ground.pitch)
   const blocks = Float32Array.from(field.cells, (_, i) =>
     walls.has(i) ? Infinity : (ground.at(i % columns, Math.floor(i / columns))?.level ?? 0) * 0.4,
   )

@@ -5,7 +5,7 @@ import { options } from '../battlefield/view-options'
 import { lightLayout } from '../sheet/GmLighting'
 import { mineral } from '../battlefield/lighting'
 import type { Plate } from '../battlefield/plates'
-import { elevationY } from './terrain3d'
+import { elevationY, plateLean } from './terrain3d'
 
 type SkyPalette = {
   sky: number
@@ -227,7 +227,7 @@ export class Lighting3D {
       },
       transparent: true,
       depthWrite: false,
-      depthTest: false,
+      depthTest: true,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
     })
@@ -333,10 +333,11 @@ export class Lighting3D {
         const screenY = tree && fixture?.h ? fixture.y - fixture.h * .56 : pt && pt.y * scene.pitch
         const lift = elevationY(scene, x, baseZ)
         const foot = fixture?.y ?? (host ? (host.y + (host.height ?? 1) * .91) * scene.pitch - lift * slope : baseZ * scene.pitch)
-        const standOff = carried ? .81 : pot || tree ? .83 : .58
+        const standOff = carried ? .56 : pot || tree ? .55 : .44
         const rise = screenY === undefined ? 0 : foot - screenY
-        const y = screenY === undefined ? lift + 1.05 : lift + rise * slope + standOff * scene.pitch
-        const z = screenY === undefined ? baseZ : (foot + lift * slope) / scene.pitch - rise * scene.pitch + standOff * slope
+        const lean = plateLean(scene.pitch)
+        const y = screenY === undefined ? lift + 1.05 : lift + rise * (1 - lean * scene.pitch) / Math.max(.001, slope) + standOff * scene.pitch
+        const z = screenY === undefined ? baseZ : (foot + lift * slope) / scene.pitch - rise * lean + standOff * slope
         const isColdMagic =
           ['monolith', 'crystal', 'amethyst', 'stormShard', 'orrery', 'starOwl'].includes(scenery) ||
           ['moon', 'torch-frigidflame', 'moonlit-blade'].includes(srcId)
@@ -463,14 +464,12 @@ export class Lighting3D {
     }
 
     const maxLights = options.quality === 'low' ? 8 : 16
-    const maxShadowPoints =
-      scene.pitch < 1
-        ? options.quality === 'low' || options.quality === 'off'
-          ? 0
-          : options.quality === 'balanced'
-            ? 1
-            : 2
-        : 0
+    const maxShadowPoints = scene.pitch === 1 || options.quality === 'off' ? 0
+      : options.quality === 'low' ? 1 : options.quality === 'balanced' ? 2 : options.quality === 'high' ? 4 : 3
+    // Keep active torches and hearths ahead of decorative sources even
+    // when a large scene exhausts the shadow map budget.
+    const priority = (s: LightSpec) => s.shadow ? s.flameKind === 'hearth' || s.flameKind === 'torch' ? 2 : 1 : 0
+    specs.sort((a, b) => priority(b) - priority(a))
     const active = specs.slice(0, maxLights)
     let shadowUsed = 0
 
@@ -480,7 +479,9 @@ export class Lighting3D {
       if (!entry) {
         const pl = new THREE.PointLight(0xffffff, 0, 8, 1.7)
         pl.shadow.mapSize.set(256, 256)
-        pl.shadow.bias = -0.002
+        pl.shadow.bias = -0.001
+        pl.shadow.camera.near = .08
+        pl.shadow.radius = 4
         const haloMat = new THREE.SpriteMaterial({
           map: this.glowTexture,
           color: 0xffffff,
@@ -524,6 +525,9 @@ export class Lighting3D {
       const wantShadow = spec.shadow && shadowUsed < maxShadowPoints
       if (wantShadow) shadowUsed++
       entry.light.castShadow = wantShadow
+      // Only this light ignores its own fixture. Other lamps and the sun
+      // still cast the silhouette of the same sprite.
+      entry.light.shadow.camera.userData.fixture = spec.carrier
 
       entry.halo.visible = true
       entry.halo.renderOrder = 100000

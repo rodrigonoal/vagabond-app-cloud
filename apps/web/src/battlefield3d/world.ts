@@ -221,7 +221,7 @@ export class World3D {
       structures(scene, plates)
       furnishings(scene, plates)
     }
-    this.scenery = plates.filter(plate => plate.glow)
+    this.scenery = plates.filter(plate => plate.glow || /^prop\d+$/.test(plate.key))
     this.syncLighting(scene)
     void this.build(scene, plates, revision, floorReady).catch(error => {
       if (!this.stopped && revision === this.revision) this.failed(error)

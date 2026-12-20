@@ -151,6 +151,7 @@ export function terrainLayers(scene: BattlefieldScene, plates: Plate[]) {
     pitch,
     layout.cutaway,
     [...layout.materials],
+    [...layout.decks.keys()],
     [...layout.karst],
     layout.props.get('gangway'),
     !!plan.rail,

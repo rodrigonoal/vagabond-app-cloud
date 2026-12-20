@@ -387,6 +387,7 @@ export function GmLandscape({
         ) : (
           layers.map((s) => {
             const beach = s==='water' && ['sand','grass','dirt','stone','ice','snow'].includes(base)
+            const estuary = s === 'sea' && layers.includes('water') && (base === 'snow' || base === 'ice')
             const snowRoad = (s==='cobblestone'||s==='dirt'||s==='stone') && (base==='frost'||base==='snow')
             const snowBed = s==='snow' && base==='frost' && layers.includes('cobblestone')
             const thaw = (s==='ice' && ['snow','frost'].includes(base)) || (s==='grass' && base==='dirt')
@@ -409,6 +410,11 @@ export function GmLandscape({
               (x, y) => {
                 if (s==='stone'&&bare) return rockAt(x,y)
                 if (at(x, y)) return at(x, y) === s
+                // Carry a stream underneath its crossing without turning a
+                // walkable bridge into water for movement or targeting.
+                if (s === 'water' && layout.decks.has(x + ',' + y))
+                  return (at(x, y - 1) === s && at(x, y + 1) === s) ||
+                    (at(x - 1, y) === s && at(x + 1, y) === s)
                 if (
                   s === 'cobblestone' &&
                   [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].filter((n) => n === s).length >= 2
@@ -424,19 +430,20 @@ export function GmLandscape({
                   return (at(x - 1, y) === s && at(x + 1, y) === s) || (at(x, y - 1) === s && at(x, y + 1) === s)
                 return s === 'frost' && base === 'planks' && y < (layout.props.get('gangway')?.y ?? 0) + 1
               },
-              rim || worn || s === 'dirt' || s === 'water',
+              rim || estuary || worn || s === 'dirt' || s === 'water',
               board.extended
                 ? layers.includes('cobblestone') ||
                   (layers.includes('planks') && !layers.includes('sea') && !layers.includes('water'))
                   ? 'straight'
                   : 'organic'
                 : undefined,
-              rim || beach || track || worn,
-              beach,
+              rim || beach || estuary || track || worn,
+              beach || estuary,
             )
             return (
               <g key={s} opacity={s === 'ice' ? 0.32 : 1}>
                 {worn && <path d={d} fill="none" stroke="#655340" strokeWidth=".42" opacity=".39" strokeLinejoin="round"/>}
+                {estuary && <path d={d} fill="none" stroke="#68869e" strokeWidth=".42" opacity=".34" strokeLinejoin="round"/>}
                 {beach && <path d={d} fill="none" stroke={base==='sand'?'#9d724d':'#395649'}
                   strokeWidth=".52" strokeLinejoin="round" opacity=".34" />}
                 {edge && !rim && !worn && !track && !plan.plain && !beach && (

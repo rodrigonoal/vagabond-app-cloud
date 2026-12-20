@@ -152,7 +152,7 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
     (lighting.ambient ?? 'lit') === 'lit' &&
     !lighting.dim?.length &&
     ['desert', 'forest', 'snow', 'jungle', 'swamp', 'station'].includes(lighting.profile)
-  if (lighting.level !== 'off')
+  if (lighting.level !== 'off' && (pitch === 1 || casts))
     for (const cast of shadowLayout({ data: light, contacts: scene.contacts, lamps, sun, soft: lighting.level === 'soft' })) {
       if (!cast?.source) continue
       const { x, y, length, radius, source, a, opacity } = cast
@@ -160,6 +160,7 @@ export function lightPlates(scene: BattlefieldScene, plates: Plate[]) {
       const tilt = Math.atan2(Math.sin(theta) * pitch, Math.cos(theta))
       const stretch = Math.hypot(Math.cos(theta), Math.sin(theta) * pitch)
       casts?.set(a.id,{from:source.id,angle:tilt,length:length*stretch})
+      if (pitch < 1) continue
       plates.push({
         key: 'cast' + a.id,
         art: 'cast' + lighting.profile,

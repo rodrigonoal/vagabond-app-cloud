@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.2 — Fighter
+### Fixed
+- occlude flames, light sprite silhouettes and carry water beneath bridges
+- extend weather and scenery fade across both viewports
+
 ## v1.4.1 — Fighter
 ### Fixed
 - extend weather and scenery fade across both viewports
