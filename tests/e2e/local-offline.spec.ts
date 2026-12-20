@@ -28,14 +28,18 @@ test('prepare without an account and run the sheet, GM tools, projection and sol
   await context.setOffline(true)
   await launch.click()
   await expect(page.locator('.gm-workspace')).toBeVisible()
-  await expect(page.locator('.gm-grid canvas.pixel-sprite')).toHaveCount(6)
+  const actors = board.tokens.filter(token => token.kind !== 'object')
+  const ids = (tokens: typeof actors) => tokens.map(token => token.id).sort((a, b) => a - b).join(',')
+  const stage = 'canvas[data-engine=three3d][data-battlefield=ready][data-draws]'
+  await expect(page.locator(stage)).toHaveAttribute('data-actor-ids', ids(actors), { timeout: 20000 })
   await expect(page.locator('.gm-grid canvas[data-art=fallback]')).toHaveCount(0)
   const [display] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Exibir aos jogadores' }).click()])
   const verify = async () => {
     await expect(display.locator('.gm-public-map')).toBeVisible({ timeout: 10000 })
     await expect(display.locator('.gm-workspace')).toHaveCount(0)
     await expect(display.locator('body')).not.toContainText(/PRIVATE_NOTES|SECRET_CREATURE/)
-    await expect(display.locator('.gm-public-map canvas.pixel-sprite')).toHaveCount(5)
+    await expect(display.locator(stage)).toHaveAttribute('data-actor-ids',
+      ids(actors.filter(token => token.publication?.visible !== false)), { timeout: 20000 })
   }
   await verify()
   await display.reload()
@@ -70,7 +74,7 @@ test('prepare without an account and run the sheet, GM tools, projection and sol
   await expect(page.locator('.reference-page').first()).toBeVisible()
   await page.locator('.main-nav').getByRole('button', { name: 'Biblioteca' }).click()
   await page.getByRole('link', { name: 'Referência do Mestre' }).click()
-  await expect(page.locator('.gm-library-reference')).toBeVisible()
+  await expect(page.locator('.gm-library-reference').getByRole('heading', { name: 'Referência do Mestre', level: 1 })).toBeVisible({ timeout: 20000 })
   await page.goto('/liga-ruinosa/index.html?local=1')
   // A timed toast may expire before navigation completes. Verify the
   // offline route loaded its real controls while the network is disabled.

@@ -73,7 +73,7 @@ import { PlayHex } from './sheet/PlayHex'
 import { PlayHunterMark } from './sheet/PlayHunterMark'
 import { PlayVirtuoso } from './sheet/PlayVirtuoso'
 import { PlaySaveModifiers, saveModifierInEnglish } from './sheet/PlaySaveModifiers'
-import { QuickDiceRoller } from './sheet/QuickDiceRoller'
+import { QuickDiceRoller, type SheetRoll } from './sheet/QuickDiceRoller'
 import { carriedCardDecks } from '@vagabond/domain/card-draw'
 import { PlayConditions } from './sheet/PlayConditions'
 import { PlayCreatureRegistration, PlayCreaturesPanel } from './sheet/PlayCreatures'
@@ -844,6 +844,11 @@ export default function App() {
     setCloudCampaign(undefined)
   }, [])
   const [cloudHero, setCloudHero] = useState<CloudHero>()
+  // Keep the latest receipt and any pending operation with the originating sheet, even across navigation.
+  const rolls = useMemo(() => new Map<string | undefined, SheetRoll>(), [cloudAccount])
+  const rollOwner = cloudHero?.owner === cloudAccount ? cloudHero?.record.id : undefined
+  const sheetRoll = useMemo<SheetRoll>(() => rolls.get(rollOwner) ?? {}, [rolls, rollOwner])
+  useLayoutEffect(() => { rolls.set(rollOwner, sheetRoll) }, [rolls, rollOwner, sheetRoll])
   const [localPortrait, setLocalPortrait] = useState(readLocalPortrait)
   const [portraitEditorId, setPortraitEditorId] = useState<string>()
   const [resetOpen, setResetOpen] = useState(false)
@@ -1367,7 +1372,7 @@ export default function App() {
           ...baseline, tracking: { ...baseline.tracking, cardDecks: { ...baseline.tracking?.cardDecks, [key]: pile } },
         }))
       }} />}
-    {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller key={cloudAccount} account={cloudAccount}
+    {((editing && mode === 'play') || gmView || gmLibrary) && <QuickDiceRoller key={JSON.stringify([cloudAccount,editing,cloudHero?.record.id])} account={cloudAccount} sheetRoll={editing ? sheetRoll : undefined}
       heroId={editing && cloudHero && cloudHero.owner === cloudAccount ? cloudHero.record.id : undefined} />}
     <PlayDialog title={t('Salvar alterações?', 'Save changes?')} open={confirmCreation} onClose={() => setConfirmCreation(false)}
       className="creation-confirm-dialog" focusClose={false} describedBy="creation-confirm-description"

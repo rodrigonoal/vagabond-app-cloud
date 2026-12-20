@@ -1,4 +1,5 @@
 import { actorBounds } from '../battlefield/scene'
+import { trace } from '../battlefield/trace'
 import { battlefieldMode, useBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
 import {idleBlocked} from '../art/idle-profile'
@@ -209,6 +210,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     latest.current = next
     const travel = moves && previous?.scene.sceneId === scene.sceneId ? projectTravel(moves, previous?.scene, scene) : undefined
     const update=presentationUpdate(previous,next)
+    trace?.stage('publish')
     channel.current.postMessage(travel?.length ? {...update,travel}:update)
   }, [])
   const reportCamera = useCallback((next: GmPresentationCamera) => {
@@ -395,6 +397,7 @@ function usePublicScene(id: string) {
         const scene = applyPresentationUpdate(displayed, seen, data)
         if (!scene) { ask(); return }
         if('travel' in data && displayed?.sceneId===scene.sceneId)receiveTravel(data.travel,displayed,scene)
+        trace?.stage('public-update')
         displayed = scene
         const first = seen === -1 || !heartbeat || Date.now() - heartbeat > staleAfterMs
         seen = data.revision

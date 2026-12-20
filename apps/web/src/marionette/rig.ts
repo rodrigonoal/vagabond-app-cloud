@@ -124,6 +124,7 @@ export const grips: Record<Loadout, Grip> = {
 
 export type Mounts = {
   shieldGrip?: boolean
+  anchorPrimary?: boolean
   leftAction?: boolean; span?: Point; rightOffset?: Point; leftOffset?: Point
   carry?: 'front' | 'grapple'
 }
@@ -154,7 +155,7 @@ export function pose(definition: Definition, motion: Motion, gear: Loadout, time
     const lead: Point = mounts?.rightOffset ?? (actor !== 'human' && grip.second && gear !== 'axe' ? [-3, -3] : grip.lead)
     let target = add(world.hand.position, add(lead, frame.lead))
     const other = add(world.offHand.position, add(frame.support, mounts?.leftOffset ?? (gear === 'guard' ? [2, -5] : [0, 0])))
-    if (support) {
+    if (support && !mounts?.anchorPrimary) {
       if (gear === 'axe') target = sub(other, support)
       const radius = Math.hypot(...definition.offElbow.local) + Math.hypot(...definition.offHand.local)
       const center = sub(world.offShoulder.position, support)
