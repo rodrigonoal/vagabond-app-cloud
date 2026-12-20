@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { enableGmAccount } from './account-navigation'
 import { openSessionTool } from './gm-workspace-navigation'
 import { buyer } from '../fixtures/purchases'
+import { readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
+import example from '../fixtures/example-hazel.json' with { type: 'json' }
 
 test.use({
   viewport: { width: 360, height: 780 },
@@ -409,4 +411,80 @@ test('steady GPU resources, idle scheduler and listener cleanup', async ({ page 
   console.log('20/40/60, blur listeners', stats, base)
   expect(stats[0]).toEqual(stats[2])
   expect(stats[0].scheduled).toBe(false)
+})
+
+test('a late response stays with its original hero after switching sheets', async ({ context, page }) => {
+  const validated = readCharacterBackup(JSON.stringify(example))
+  if (!('backup' in validated)) throw Error('Invalid baseline hero fixture')
+  const { state, character } = validated.backup
+  const now = new Date().toISOString()
+  const items = ['Hazel', 'Bran'].map((name, i) => ({
+    id: '00000000-0000-4000-8000-00000000001' + i,
+    name,
+    level: character.level,
+    ancestry: state.ancestry,
+    heroClass: state.heroClass,
+    estado: { ...state, name },
+    rulesetVersion,
+    schemaVersion,
+    revision: 1,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  }))
+  await context.route('**/api/v1/**', (route) => route.fulfill({ status: 404, json: {} }))
+  await enableGmAccount(context)
+  await page.route('**/api/v1/heroes*', (route) => route.fulfill({ json: { items, total: 2, limit: 20, offset: 0 } }))
+  for (const hero of items) {
+    await page.route('**/api/v1/heroes/' + hero.id, (route) => route.fulfill({ json: hero }))
+  }
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const owners: string[] = []
+  await page.route('**/api/v1/dice/roll', async (route) => {
+    const { heroId } = route.request().postDataJSON()
+    owners.push(heroId)
+    if (heroId === items[0].id) await pending
+    return route.fulfill({
+      json: {
+        result: { groups: [{ sides: 6, dice: [[heroId === items[0].id ? 4 : 2]] }], capped: false },
+        createdAt: now,
+      },
+    })
+  })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#ficha')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click({ timeout: 7500 })
+  const openHero = async (name: string) => {
+    await page.getByRole('link', { name: 'Heróis', exact: true }).click({ timeout: 10000 })
+    await click('Abrir ficha de ' + name)
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+    await click('Rolador de dados')
+  }
+  const roll = async () => {
+    await click('d20')
+    await click('d6')
+    await click('Rolar')
+  }
+  const result = page.locator('.dice-order li')
+  await openHero('Hazel')
+  await click('Dados 3D')
+  await roll()
+  await expect.poll(() => owners.length).toBe(1)
+  await click('Fechar rolador')
+  await openHero('Bran')
+  await expect(result).toHaveCount(0)
+  await roll()
+  await expect(result).toHaveText('d6 · 2')
+  const delivered = page.waitForResponse('**/api/v1/dice/roll', { timeout: 5000 })
+  release()
+  await delivered
+  await expect(result).toHaveText('d6 · 2')
+  await click('Fechar rolador')
+  await openHero('Hazel')
+  await expect(result).toHaveText('d6 · 4')
+  expect(owners).toEqual(items.map((hero) => hero.id))
 })

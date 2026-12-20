@@ -844,8 +844,11 @@ export default function App() {
     setCloudCampaign(undefined)
   }, [])
   const [cloudHero, setCloudHero] = useState<CloudHero>()
-  // A roll may return while the player is reading a different page.
-  const sheetRoll = useMemo<SheetRoll>(() => ({}), [cloudAccount, cloudHero?.record.id])
+  // Keep the latest receipt and any pending operation with the originating sheet, even across navigation.
+  const rolls = useMemo(() => new Map<string | undefined, SheetRoll>(), [cloudAccount])
+  const rollOwner = cloudHero?.owner === cloudAccount ? cloudHero?.record.id : undefined
+  const sheetRoll = useMemo<SheetRoll>(() => rolls.get(rollOwner) ?? {}, [rolls, rollOwner])
+  useLayoutEffect(() => { rolls.set(rollOwner, sheetRoll) }, [rolls, rollOwner, sheetRoll])
   const [localPortrait, setLocalPortrait] = useState(readLocalPortrait)
   const [portraitEditorId, setPortraitEditorId] = useState<string>()
   const [resetOpen, setResetOpen] = useState(false)

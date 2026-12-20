@@ -1,7 +1,7 @@
 import { useDiceTray } from '../dice/useDiceTray'
 import { orderedDice, capacity } from '../dice/ordered'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import { ArrowDown, ArrowUp, Dice5, Dices, Flame, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { quickDiceCountLimit, quickDiceFaces, rollQuickDice } from '@vagabond/domain/quick-roll'
@@ -45,6 +45,11 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
   const closeButton = useRef<HTMLButtonElement>(null)
   const returnFocus = useRef<HTMLElement>(undefined)
   const pending = useRef(!!sheetRoll?.flight)
+  // An equipment callback can edit a hero. Detach it when its originating roller goes away.
+  const action = useRef<Attempt>(undefined)
+  useLayoutEffect(() => () => {
+    if (action.current) action.current.callback = undefined
+  }, [])
   const afterRoll = useRef<(result: QuickDiceResult) => void>(undefined)
   const [open, setOpen] = useState(false)
   const [selection, setSelection] = useState<QuickDieConfig[]>(() => [...embedded?.initialPool ?? sheetRoll?.pool ?? []])
@@ -127,6 +132,7 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
   function send(attempt:Attempt) {
     if (pending.current) return
     pending.current=true
+    action.current = attempt
     setLocalFallback(false)
     reject(false)
     embedded?.onRollState(true)
