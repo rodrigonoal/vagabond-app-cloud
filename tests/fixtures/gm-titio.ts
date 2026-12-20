@@ -470,8 +470,9 @@ scene('08 · Descarte de Brinquedos',20,14,'ice',south(10,4),
       place('boiler',3,5)
       place('crystal',2,4)
       place('amethyst',22,4)
-      place('stoneSteps',0,10,'free')
-      place('stoneSteps',23,10,'free')
+      // Both side exits are level passages. Only the two central ladders climb.
+      place('scree',0,10,'free',false,[2,2])
+      place('scree',23,10,'free',true,[2,2])
       place('cargo',5,15)
       place('candySack',6,14)
       // Winch teams work from both sides of the central grate.

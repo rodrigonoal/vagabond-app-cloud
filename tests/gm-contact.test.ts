@@ -1,10 +1,27 @@
 import { it, expect } from 'vitest'
-import { bodyContact, materialField, waterBank } from '../apps/web/src/sheet/gm-contact'
+import { bodyContact, materialField, submergedRemains, waterBank } from '../apps/web/src/sheet/gm-contact'
 import { reliefIndex } from '@vagabond/domain/gm-relief'
 
 const figure = { kind: 'hero', x: 2, y: 2 }
 const pool = { kind: 'object', x: 1, y: 1, width: 4, height: 3, surface: 'water' as const }
 const field = materialField([pool], 'grass')
+it('shows bubbles only for remains entirely in deep water and leaves the film continuous around boats and ice', () => {
+  const prop = { kind: 'object', x: 2, y: 2 }
+  const boat = materialField([pool, { ...prop, scenery: 'skiff' }], 'wood')
+  expect(boat(2, 2, true)).toBe('sea')
+  expect(submergedRemains(figure, boat)).toBe(false)
+  expect(submergedRemains(figure, field)).toBe(true)
+  expect(submergedRemains({ ...figure, x: 4, width: 2 }, field)).toBe(false)
+  expect(submergedRemains(figure, materialField([], 'sea'))).toBe(true)
+  expect(submergedRemains(figure, () => 'shallow')).toBe(false)
+  expect(materialField([{ ...prop, scenery: 'floes' }], 'planks')(2, 2, true)).toBe('sea')
+  for (const scenery of ['slush', 'puddle'] as const) {
+    const patch = materialField([{ ...prop, scenery }], 'wood')
+    expect(patch(2, 2, true)).toBe('wood')
+    expect(patch(2, 2)).toBe('shallow')
+    expect(submergedRemains(figure, patch)).toBe(false)
+  }
+})
 it('keeps actors on supported surfaces regardless of material paint order', () => {
   const deck = { kind: 'object', x: 2, y: 2, scenery: 'footbridge' as const }
   for (const tokens of [

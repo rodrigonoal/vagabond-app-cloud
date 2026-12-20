@@ -190,6 +190,8 @@ export class World3D {
     this.scene = scene
     if (!previous || replaced || previous.guides !== scene.guides || previous.lines !== scene.lines || previous.light.ground !== scene.light.ground) {
       this.composition.sync(scene)
+      this.canvas.dataset.cast = scene.guides.cast?.area?.tool ?? (scene.guides.cast?.marks.length ? 'ring' : '')
+      this.canvas.dataset.recipients = String(scene.guides.cast?.marks.length ?? 0)
       this.canvas.dataset.areas = scene.guides.areas.map(area => area.tool).join(',')
       this.canvas.dataset.reach = String(scene.guides.movement?.length ?? 0)
       this.canvas.dataset.targets = String(scene.guides.targets?.length ?? 0)

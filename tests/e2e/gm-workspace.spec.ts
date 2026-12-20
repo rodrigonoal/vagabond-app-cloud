@@ -298,6 +298,7 @@ test('consulta a Conjuração ancestral importada na Ação e no perfil após re
   await heroCard(page, 'Lua Infernal').getByRole('button', { name: 'Lua Infernal', exact: true }).click()
   await tactical(page)
   await selectChoice(inspector(page).getByLabel('Ação para consultar'), 'spell-gas')
+  await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
   await inspector(page).getByText('Regras e alcance atual', { exact: true }).click()
   await expect(inspector(page).getByText(/Conjurar: Briga · \d+/)).toBeVisible()
   await expect(inspector(page).getByText(/Desconto ancestral na entrega/)).toBeVisible()

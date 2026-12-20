@@ -4,6 +4,31 @@ import { furnishing } from '../apps/web/src/sheet/gm-furnishing'
 import { scenePitch } from '../apps/web/src/sheet/GmSceneArt'
 import { masonryLayout } from '../apps/web/src/sheet/GmMasonry'
 import type { GmToken } from '@vagabond/domain/gm-table'
+import { projectGround } from '../apps/web/src/sheet/GmRelief'
+import { reliefPlates } from '../apps/web/src/battlefield/terrain'
+import type { BattlefieldScene } from '../apps/web/src/battlefield/scene'
+import type { Plate } from '../apps/web/src/battlefield/plates'
+
+it('joins contiguous stair treads at the crest and fits the illustrated profile to the rise', () => {
+  const ground = projectGround([
+    ...[1, 2, 4].map(x => ({
+      x, y: 1, level: 1 as const, walkable: true, material: 'stone' as const, rim: 'climb' as const,
+      edges: { south: 'stairs' as const },
+    })),
+    { x: 7, y: 3, level: 3, walkable: true, material: 'stone', rim: 'climb', edges: { east: 'stairs', south: 'ladder' } },
+  ], .58)
+  const plates: Plate[] = []
+  reliefPlates({ pitch: .58, surface: 'stone', light: { ground } } as BattlefieldScene, plates)
+  const flights = plates.filter(p => p.art === 'stoneSteps')
+  expect(flights).toHaveLength(2)
+  expect(flights[0].x).toBe(2)
+  expect(flights[0].w).toBeCloseTo(1.94)
+  expect(flights[0].y).toBeCloseTo(2 * .58 - .4 / 2)
+  const profile = plates.find(p => p.art === 'stoneSteps-side')!
+  expect(profile.h).toBeCloseTo(1.2 + .38 * .58)
+  expect(profile.skew).toBe(0)
+  expect(plates.filter(p => p.art === 'stairs')).toHaveLength(1)
+})
 
 const piece = (scenery: GmSceneryId, x = 4, y = 4): GmToken => {
   const [width, height] = gmScenery[scenery].footprint

@@ -16,7 +16,8 @@ export function smooth(a: number, b: number, x: number) {
 
 const fixturePixels: Record<string, [number, number]> = {
   fireplace: [44.5, 55],
-  fire: [30.5, 26],
+  fire: [30.5, 33],
+  cookpot: [31.5, 50],
   grainHearth: [40, 36],
   altar: [45.5, 5.5],
   streetlamp: [40, 35.5],

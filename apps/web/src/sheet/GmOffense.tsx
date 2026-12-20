@@ -224,7 +224,7 @@ export function GmOffense({
     !attack || blocked || review?.ready
       ? undefined
       : !attacking
-        ? t('Escolha o alvo na lista ou no mapa.', 'Choose a target from the list or on the map.')
+        ? picking ? t('Clique no alvo no mapa.', 'Click a target on the map.') : t('Escolha um alvo.', 'Choose a target.')
         : !s.outcome
           ? t('O jogador acertou o ataque?', 'Did the player hit?')
           : needsRaw

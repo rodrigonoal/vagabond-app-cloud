@@ -145,6 +145,7 @@ for (const width of [1550,1024]) test('live encounter at '+width,async ({page},i
   await marker(1).click()
   for (const occupied of [true,false]) {
     await action('spell-gas')
+    await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
     await selectChoice(inspector.getByLabel('Método de entrega'),'sphere')
     await form.getByRole('button',{name:/Posicionar nuvem/}).click()
     await move(occupied?4.5:6.5,3.5)
@@ -167,6 +168,7 @@ for (const width of [1550,1024]) test('live encounter at '+width,async ({page},i
   }
   await expect(mirror(2).locator('[data-remains]')).toBeVisible()
   await action('spell-raise')
+  await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
   await marker(2).click()
   await expect(form.locator('.gm-strike-row')).toContainText('Goblin')
   await expect(form.getByLabel(/Dano informado|Tipo de dano|Valor individual/i)).toHaveCount(0)

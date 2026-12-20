@@ -23,11 +23,21 @@ export function reliefPlates({ light: { ground }, pitch, surface }: BattlefieldS
       source: () => paintRelief(paint(w * span, h * rise).canvas, { cells, at, shift, surface }, pitch === 1),
     })
   }
-  for (const cell of relief)
+  const flights = new Map<string, Plate>()
+  for (const cell of [...relief].sort((a,b) => a.x - b.x))
     reliefVectors.forEach(([dx, dy], i) => {
       const a = reliefAccess(ground, cell, dx, dy, i)
       if (!a) return
-      plates.push({
+      // Adjoining treads along one crest form a single flight. Keep ladders
+      // independent and never bridge a gap or a change in grade.
+      const run = a.near && a.via === 'stairs' ? [a.cy, a.span, a.plate].join('/') : undefined
+      const previous = run && flights.get(run)
+      if (previous && Math.abs(previous.x + previous.w / 2 - (a.cx - .5)) < .05) {
+        previous.x += .5
+        previous.w += 1
+        return
+      }
+      const access: Plate = {
         key: 'access' + [cell.x, cell.y, i],
         art: a.plate + (a.profile ? '-side' : ''),
         x: a.cx,
@@ -36,10 +46,12 @@ export function reliefPlates({ light: { ground }, pitch, surface }: BattlefieldS
         ay: 0.5,
         z: -5,
         w: a.profile ? a.span : a.width,
-        h: a.profile ? a.width : a.span,
+        h: a.profile ? (a.delta + .38) * pitch : a.span,
         flip: a.profile && a.facing < 0,
-        skew: Math.atan(a.tilt * (a.profile ? 0.5 : 1)),
+        skew: a.profile ? 0 : Math.atan(a.tilt),
         angle: a.profile ? 0 : a.turn,
-      })
+      }
+      plates.push(access)
+      if (run) flights.set(run, access)
     })
 }

@@ -64,7 +64,7 @@ const flameVertex = /* glsl */ `
     float breath = 1.0 + (kind < 2.5 ? sin(uTime * 9.2 + phase * 1.3) * 0.1 + cos(uTime * 16.4 + phase) * 0.05 : sin(uTime * 3.1 + phase) * 0.08);
     vec2 local = vec2(position.x * size + sway * size, (position.y + 0.5) * size * 1.35 * breath);
     float slope = sqrt(max(0.001, 1.0 - uPitch * uPitch));
-    vec3 worldPos = aFlameOrigin + vec3(local.x, local.y * slope, -local.y * uPitch * 0.35);
+    vec3 worldPos = aFlameOrigin + vec3(local.x, local.y * slope, -local.y * uPitch);
     gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
   }
 `
@@ -313,16 +313,30 @@ export class Lighting3D {
       const darkBoost = ambientMode === 'dark' ? 1.55 : ambientMode === 'dim' ? 1.25 : 0.78
       const softScale = level === 'soft' ? 0.75 : 1.0
 
+      const slope = Math.sqrt(1 - scene.pitch ** 2)
+      const powered = new Set(light.optical.emitters.map(e => e.carrier))
+      const fixtures = new Map(plates.filter(p => /^prop\d+$/.test(p.key)).map(p => [Number(p.key.slice(4)), p]))
       // 1. Mechanical & visual lamps (torches, lanterns, hearths, braziers, campfires, candles)
       light.optical.emitters.forEach((emitter, index) => {
-        const pt = light.offsets.get(index)
-        const x = pt ? pt.x : emitter.origin.x + 0.5
-        const z = light.lights[index]?.y ?? emitter.origin.y + 0.5
-        const slope = Math.sqrt(1 - scene.pitch ** 2)
-        const y = pt && slope > 0 ? Math.max(0.18, (z - pt.y) * scene.pitch / slope) : elevationY(scene, x, z) + 1.05
         const host = actorById.get(emitter.carrier)
         const scenery = host?.scenery ?? ''
         const srcId = emitter.source.id || ''
+        const tree = scenery === 'yule'
+        const pot = scenery === 'cookpot'
+        const carried = host?.kind !== 'object' && host?.kind !== 'light'
+        const fixture = fixtures.get(emitter.carrier)
+        const pt = light.offsets.get(index)
+        const x = pt?.x ?? light.lights[index]?.x ?? emitter.origin.x + 0.5
+        const baseZ = light.lights[index]?.y ?? emitter.origin.y + 0.5
+        // Project the luminous pixel onto the same plane as the upright sprite.
+        // Shift the lamp along the viewing ray to avoid a point singularity on its host.
+        const screenY = tree && fixture?.h ? fixture.y - fixture.h * .56 : pt && pt.y * scene.pitch
+        const lift = elevationY(scene, x, baseZ)
+        const foot = fixture?.y ?? (host ? (host.y + (host.height ?? 1) * .91) * scene.pitch - lift * slope : baseZ * scene.pitch)
+        const standOff = carried ? .81 : pot || tree ? .83 : .58
+        const rise = screenY === undefined ? 0 : foot - screenY
+        const y = screenY === undefined ? lift + 1.05 : lift + rise * slope + standOff * scene.pitch
+        const z = screenY === undefined ? baseZ : (foot + lift * slope) / scene.pitch - rise * scene.pitch + standOff * slope
         const isColdMagic =
           ['monolith', 'crystal', 'amethyst', 'stormShard', 'orrery', 'starOwl'].includes(scenery) ||
           ['moon', 'torch-frigidflame', 'moonlit-blade'].includes(srcId)
@@ -330,7 +344,7 @@ export class Lighting3D {
         const radius = emitter.source.beam ? 1.2 : Math.max(3.8, (emitter.feet / 5) * 1.55 + 2.6)
         const isHearth = ['fireplace', 'fire', 'cookpot', 'grainHearth', 'beacon', 'boiler'].includes(scenery) || /fire|hearth|brazier/i.test(srcId)
         const isCandle = scenery === 'altar' || /candle|lantern|lamp/i.test(srcId)
-        const flameKind: FlameKind | undefined = isColdMagic
+        const flameKind: FlameKind | undefined = tree || scenery === 'beacon' || scenery === 'boiler' ? undefined : isColdMagic
           ? 'magic'
           : isHearth
             ? 'hearth'
@@ -339,18 +353,18 @@ export class Lighting3D {
               : /torch|sconce/i.test(srcId) || !srcId
                 ? 'torch'
                 : undefined
-        const flameSize = flameKind === 'hearth' ? 0.62 : flameKind === 'torch' ? 0.34 : flameKind === 'candle' ? 0.24 : 0.42
+        const flameSize = pot ? .12 : scenery === 'fire' ? .43 : flameKind === 'hearth' ? .46 : flameKind === 'torch' ? .21 : flameKind === 'candle' ? .16 : .42
         const isTorchOrFire = flameKind !== undefined && flameKind !== 'magic'
         specs.push({
           id: emitter.carrier * 100 + index,
           x,
           y,
           z,
-          radius,
+          radius: tree ? 2.4 : pot ? 2.7 : carried ? Math.min(5, radius) : radius,
           color: colorHex,
-          intensity: (isHearth ? 4.8 : 4.2) * darkBoost * softScale,
+          intensity: (tree ? .62 : pot ? .86 : carried ? 1.22 : isHearth ? 2.25 : 2.6) * darkBoost * softScale,
           flicker: isTorchOrFire,
-          shadow: true,
+          shadow: !tree && !pot,
           carrier: emitter.carrier,
           flameKind,
           flameSize,
@@ -376,11 +390,8 @@ export class Lighting3D {
 
       // 3. Decorative tabletop lanterns, blooms, and minerals
       for (const b of blooms) {
-        const host = actorById.get(b.id)
-        const scenery = host?.scenery ?? ''
+        if (powered.has(b.id)) continue
         const colorHex = parseInt(b.color.replace('#', ''), 16) || 0xffb548
-        const isHearth = ['fireplace', 'fire', 'cookpot', 'grainHearth', 'beacon', 'boiler'].includes(scenery)
-        const isLamp = ['streetlamp', 'pierLamp', 'sconce'].includes(scenery)
         specs.push({
           id: b.id * 17 + 3,
           x: b.x,
@@ -388,11 +399,9 @@ export class Lighting3D {
           z: b.y,
           radius: b.radius * 1.9,
           color: colorHex,
-          intensity: 2.4 * darkBoost * softScale,
-          flicker: true,
+          intensity: 1.65 * darkBoost * softScale,
+          flicker: false,
           shadow: false,
-          flameKind: isHearth ? 'hearth' : isLamp ? 'torch' : 'candle',
-          flameSize: isHearth ? 0.56 : isLamp ? 0.32 : 0.24,
         })
       }
 
@@ -407,7 +416,7 @@ export class Lighting3D {
           z: g.y,
           radius: g.radius * 2.1,
           color: colorHex,
-          intensity: 2.4 * darkBoost * softScale,
+          intensity: 1.15 * darkBoost * softScale,
           flicker: true,
           shadow: false,
           flameKind: 'candle',
@@ -416,6 +425,7 @@ export class Lighting3D {
       }
 
       for (const actor of light.actors) {
+        if (powered.has(actor.id)) continue
         if (actor.scenery !== 'amethyst' && actor.scenery !== 'crystal') continue
         const m = mineral(scene, actor.id)
         if (!m) continue
@@ -519,7 +529,7 @@ export class Lighting3D {
       entry.halo.renderOrder = 100000
       entry.halo.position.set(spec.x, spec.y, spec.z)
       ;(entry.halo.material as THREE.SpriteMaterial).color.copy(entry.color)
-      entry.halo.material.opacity = Math.min(0.46, 0.14 + spec.intensity * 0.036)
+      entry.halo.material.opacity = Math.min(0.32, 0.045 + spec.intensity * 0.05)
       const haloSize = Math.min(2.8, 0.9 + spec.radius * 0.18)
       entry.halo.scale.set(haloSize, haloSize, 1)
     }
@@ -612,8 +622,8 @@ export class Lighting3D {
         const o3 = i * 3
         const o4 = i * 4
         this.flameOrigins[o3] = fx
-        this.flameOrigins[o3 + 1] = f.baseY - f.size * 0.18
-        this.flameOrigins[o3 + 2] = fz
+        this.flameOrigins[o3 + 1] = f.baseY - f.size * 0.22 * Math.sqrt(1 - pitch * pitch)
+        this.flameOrigins[o3 + 2] = fz + f.size * 0.22 * pitch
         this.flameMetas[o4] = f.size
         this.flameMetas[o4 + 1] = f.phase
         this.flameMetas[o4 + 2] = f.kind === 'hearth' ? 0 : f.kind === 'torch' ? 1 : f.kind === 'candle' ? 2 : 3

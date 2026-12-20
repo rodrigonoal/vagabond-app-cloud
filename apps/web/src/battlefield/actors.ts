@@ -1,4 +1,4 @@
-import { contactPlates } from './immersion'
+import { contactPlates, drownedTrace } from './immersion'
 import { remainsPlates } from '@vagabond/domain/gm-remains'
 import { composeHero } from '../art/Sprite'
 import { paintRage, rageEyes } from '../art/rage'
@@ -9,6 +9,7 @@ import { SpriteFrame } from './sprites'
 import type { PlayerRig } from '../marionette/player'
 import type { Motion } from '../marionette/motion'
 import { clips } from '../marionette/motion'
+import { submergedRemains } from '../sheet/gm-contact'
 import { gmCellCenter, hexRowStep } from '@vagabond/domain/gm-grid'
 import { width as actionWidth } from '../marionette/skin'
 import type { Trip } from './motion'
@@ -296,13 +297,14 @@ export class Actors {
         const profile = sprite && 'id' in sprite ? sprite.id : undefined
         const surface = look.carry || look.airborne ? undefined : light.surfaces.get(id)
         // The per-pixel hand mask is deterministic for the appearance and facing.
-        const key = JSON.stringify([sprite, remains, east, look.facing, look.carry, look.rage, look.airborne,
+        const drowned = remains && !scene.hex && !scene.background && submergedRemains(t, placement.terrain)
+        const key = drowned ? 'drowned' : JSON.stringify([sprite, remains, east, look.facing, look.carry, look.rage, look.airborne,
           surface && { ...surface, mask: undefined }])
         used.add(key)
         let pending = this.cache.get(key)
         if (!pending) {
           const prior = this.recent.get(key)
-          pending = prior ? Promise.resolve(prior) : compose(look, surface)
+          pending = prior || drowned ? Promise.resolve(prior ?? drownedTrace()) : compose(look, surface)
           this.cache.set(key, pending)
         }
         const composition = await pending
@@ -344,7 +346,7 @@ export class Actors {
               ? (92 + headroom) / portraitHeight
               : bottom / canvas.height
         const box = { x: x - w * ax, y: y - h * ay, width: w, height: h }
-        boxes.set(id, box)
+        boxes.set(id, { ...box, hit: { canvas, z } })
         tips.set(
           id,
           (castingTips.get(canvas) ?? []).map((p) => ({
@@ -370,7 +372,7 @@ export class Actors {
           tint: grade(light.shades.get(id)),
         }
         const base = anchor && !pose ? y + (h * (bottom - top)) / (2 * canvas.height) : y
-        const output: Plate[] = [
+        const output: Plate[] = drowned ? [actor] : [
           {
             key: 'sole' + id,
             art: 'contact',
@@ -399,7 +401,7 @@ export class Actors {
             source: () => mask,
           })
         }
-        contactPlates(output, actor, body, id, base - (body?.depth ?? 0), bottom, canvas)
+        if (!drowned) contactPlates(output, actor, body, id, base - (body?.depth ?? 0), bottom, canvas)
         return output
       }),
     )

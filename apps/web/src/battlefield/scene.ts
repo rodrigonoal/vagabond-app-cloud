@@ -19,7 +19,7 @@ export type Appearance = {
 }
 
 type Bounds = { x: number; y: number; width: number; height: number }
-export type ActorBox = Bounds & { ink?: Bounds; grip?: { x: number; y: number; parent: number; held: boolean } }
+export type ActorBox = Bounds & { hit?: { canvas: HTMLCanvasElement; z: number }; ink?: Bounds; grip?: { x: number; y: number; parent: number; held: boolean } }
 export const actorBounds = new WeakMap<HTMLElement, Map<number, ActorBox>>()
 import type { useSceneArt } from '../sheet/GmSceneArt'
 import type { useIllumination } from '../sheet/GmLighting'

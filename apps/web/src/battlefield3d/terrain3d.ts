@@ -41,6 +41,7 @@ const waterVertex = /* glsl */ `
 
 const waterFragment = /* glsl */ `
   uniform float uTime;
+  uniform vec2 uExtent;
   uniform vec3 uDeepColor;
   uniform vec3 uShallowColor;
   uniform vec3 uHighlightColor;
@@ -69,15 +70,15 @@ const waterFragment = /* glsl */ `
 
   void main() {
     vec2 p = vWorldPos.xz;
-    float n1 = noise(p * 3.5 + vec2(uTime * 0.45, -uTime * 0.25));
-    float n2 = noise(p * 7.2 - vec2(uTime * 0.3, uTime * 0.52));
+    float n1 = noise(p * vec2(1.35, 4.0) + vec2(uTime * 0.45, -uTime * 0.25));
+    float n2 = noise(p * vec2(3.1, 8.5) - vec2(uTime * 0.3, uTime * 0.52));
     float caustic = pow(clamp(n1 * 0.6 + n2 * 0.55, 0.0, 1.0), 2.4);
 
     vec3 col = mix(uDeepColor, uShallowColor, 0.35 + caustic * 0.55);
     col *= (0.45 + 0.55 * uAmbient);
 
     // Subtle crisp pixel-friendly ripple bands
-    float band = smoothstep(0.62, 0.85, n1 * n2 * 1.9);
+    float band = smoothstep(0.68, 0.91, n1 * n2 * 1.65);
     col += uHighlightColor * band * (0.18 + 0.14 * uAmbient);
 
     // Dynamic point-light water reflections (broken strokes)
@@ -96,7 +97,10 @@ const waterFragment = /* glsl */ `
     float bank = min(min(edges.x, edges.y), min(edges.z, edges.w));
     float foam = (1.0 - smoothstep(0.02, 0.13, bank + (n2 - 0.5) * 0.16)) * smoothstep(0.18, 0.78, n1);
     col = mix(col, uHighlightColor * (0.35 + 0.65 * uAmbient), foam);
-    gl_FragColor = vec4(col, 0.21 + band * 0.22 + foam * 0.4);
+    // Ease the moving film into the continuous painted water beyond the play area.
+    vec2 inset = min(p, uExtent - p);
+    float apron = smoothstep(0.0, 2.4, min(inset.x, inset.y) * (0.75 + 0.55 * n1));
+    gl_FragColor = vec4(col, apron * (0.16 + band * 0.17 + foam * 0.34));
     #include <colorspace_fragment>
   }
 `
@@ -139,7 +143,7 @@ export class Terrain3D {
     if (!hex) {
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < columns; col++) {
-          const material = placement.terrain(col, row) ?? surface
+          const material = placement.terrain(col, row, true) ?? surface
           if (material && WATER_MATERIALS.has(material)) {
             waterCells.push({ x: col + 0.5, z: row + 0.5, y: elevationY(scene, col, row) })
           }
@@ -159,17 +163,32 @@ export class Terrain3D {
     // 1. Extended surroundings backdrop plane so the diorama sits inside a grounded world
     const padX = surroundings ? marginX : 4
     const padZ = surroundings ? marginY : 4
-    const baseGeo = new THREE.PlaneGeometry(size.width + padX * 2, size.height + padZ * 2)
+    const room = !surroundings && !background && !hex && pitch < 1 && !!surface
+    const baseGeo = new THREE.PlaneGeometry(size.width + padX * 2, size.height + padZ * 2,
+      room ? columns + padX * 2 : 1, room ? rows + padZ * 2 : 1)
     baseGeo.rotateX(-Math.PI / 2)
+    if (room) {
+      // Let the cast shadows and warm spill fall away into the stage backdrop.
+      const points = baseGeo.getAttribute('position')
+      const colors = new Float32Array(points.count * 4)
+      for (let i = 0; i < points.count; i++) {
+        const d = Math.hypot(Math.max(0, Math.abs(points.getX(i)) - size.width / 2),
+          Math.max(0, Math.abs(points.getZ(i)) - size.height / 2))
+        colors.set([1, 1, 1, 1 - THREE.MathUtils.smoothstep(d, 0, 3.6)], i * 4)
+      }
+      baseGeo.setAttribute('color', new THREE.BufferAttribute(colors, 4))
+    }
     const baseColor = surface ? (surfaceTints[surface] ?? 0x8b867d) : 0x68657a
     const baseMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(baseColor).multiplyScalar(0.55),
       emissive: surface ? 0 : 0x292737,
+      transparent: room, vertexColors: room, depthWrite: !room,
       roughness: 0.95,
       metalness: 0.02,
     })
     const baseMesh = new THREE.Mesh(baseGeo, baseMat)
     baseMesh.position.set(size.width / 2, -0.06, size.height / 2)
+    baseMesh.renderOrder = -20
     baseMesh.receiveShadow = true
     this.group.add(baseMesh)
     this.disposables.push(baseGeo, baseMat)
@@ -287,7 +306,7 @@ export class Terrain3D {
     // 4. True Animated 3D Water Surface across water/sea/shallow cells
     if (!hex) {
       if (waterCells.length) {
-        const cellGeo = new THREE.PlaneGeometry(1.02, 1.02, 4, 4)
+        const cellGeo = new THREE.PlaneGeometry(1, 1, 4, 4)
         cellGeo.rotateX(-Math.PI / 2)
         const waterMat = new THREE.ShaderMaterial({
           vertexShader: waterVertex,
@@ -296,6 +315,7 @@ export class Terrain3D {
           depthWrite: false,
           uniforms: {
             uTime: { value: 0 },
+            uExtent: { value: new THREE.Vector2(columns, rows) },
             uDeepColor: { value: new THREE.Color(surface === 'sea' ? 0x133856 : 0x1c4b68) },
             uShallowColor: { value: new THREE.Color(0x3a8ca8) },
             uHighlightColor: { value: new THREE.Color(0xd2f4ff) },

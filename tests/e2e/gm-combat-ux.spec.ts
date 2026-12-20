@@ -51,7 +51,7 @@ test('captura a referência do fluxo de ataque físico', async ({ page }, testIn
   await capture('acoes')
   const attackStart = Date.now()
   await inspector.getByRole('button', { name: 'Mordida', exact: true }).click()
-  await inspector.getByRole('button', { name: 'Visar no mapa', exact: true }).click()
+  await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeVisible()
   await page.locator('.gm-marker[data-token="10"]').click()
   if (phase === 'before') await selectChoice(inspector.getByLabel('Resultado informado pelo jogador'), 'fail')
   else await inspector.getByRole('button', { name: 'Fracasso', exact: true }).click()

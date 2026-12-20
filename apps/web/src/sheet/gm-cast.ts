@@ -1,0 +1,112 @@
+import { gmActionDistance } from '@vagabond/domain/gm-action-range'
+import { gmOffenseTargets, reviewStrike, spellOf, type Strike } from '@vagabond/domain/gm-offense'
+import { boardLevels } from '@vagabond/domain/gm-relief'
+import { raiseProfile } from '@vagabond/domain/gm-spell-forms'
+import { feetPerSquare } from '@vagabond/domain/distance'
+import type { GmPoint } from '@vagabond/domain/gm-grid'
+import type { GmEncounter, GmHero, GmToken, GmAreaGeometry } from '@vagabond/domain/gm-table'
+import { gmActionField } from './gm-map-geometry'
+
+export type CastAim = { point?:GmPoint; token?:number; toggled?:number[]; destination?:GmPoint }
+export type CastResult = 'pass'|'fail'|'critical'
+type Translate = (pt:string,en:string)=>string
+
+// Always derive membership from the same field used for cover and resolution.
+// The aim stores intent, never a second editable copy of the affected roster.
+export function castAt(board:GmEncounter, heroes:GmHero[], caster:GmToken, s:Strike, aim:CastAim) {
+  const {delivery,action} = s
+  const spell = spellOf(action)
+  const aura = delivery==='aura'
+  const directed = delivery==='line'||delivery==='cone'
+  const delayed = delivery==='glyph'||delivery==='imbue'
+  const ground = (spell==='gas'||spell==='aqua') && s.mode!=='damage'
+  const anchor = board.tokens.find(token=>token.id===aim.token)
+  const at = aura ? caster : aim.point
+  const point = at && {x:at.x,y:at.y}
+  const range = action.range
+  const field = point && range && gmActionField(board,caster,range,point)
+  const blocked = field?.aimBlocked || field?.aimOutOfRange
+  const coverage = blocked && range && point ? gmActionField(board,caster,{...range,feet:null},point,false) : field
+  const area:GmAreaGeometry|undefined = point && range?.area && (delivery==='glyph' || coverage?.hasArea) ? {
+    origin:directed ? {x:caster.x,y:caster.y} : point, tool:range.area, end:directed ? point : undefined,
+    steps:s.deliverySteps??0,widthSteps:s.lineWidthSteps??0,heightSteps:s.lineHeightSteps??0,
+  } : undefined
+  const roster = gmOffenseTargets(board,heroes,s.actor,action)
+  const inside = new Set(coverage?.targets.map(t=>t.id))
+  const eligible = roster.filter(r=>r.token && (area ? inside.has(r.token.id) : r.token===anchor))
+  const helpful = ['ward','cure','hymn','guide','mend','haste','raise','bless','invisibility'].includes(spell??'') && s.mode==='effect'
+  const chosen = delayed ? [] : eligible.filter(r=>{
+    if (!aura) return true
+    const opponent = r.type==='creature' && board.enemies.some(e=>e.id===r.id && !e.raisedBy && e.kind!=='npc') && (!r.token?.side || r.token.side==='opposition')
+    const initial = spell==='raise' || (helpful ? !opponent : opponent)
+    return initial !== !!aim.toggled?.includes(r.token!.id)
+  })
+  const object = anchor?.kind==='object' ? anchor : undefined
+  const marks = delayed ? (delivery==='imbue' && anchor ? [anchor] : [])
+    : object && !area ? [object] : chosen.map(r=>r.token!)
+  const aimBlocked = blocked || !!(anchor && !area && field && !ground && !inside.has(anchor.id) && !object)
+  const beyond = anchor && range && range.feet!==null && !area
+    ? Math.max(0, Math.ceil((gmActionDistance(caster,anchor,boardLevels(board))-range.feet)/feetPerSquare)) : 0
+  const push = ground && s.water==='push'
+  const draft:Strike = {...s, targets:chosen.map(({type,id,name})=>s.targets.find(t=>t.type===type && t.id===id)??{type,id,name}),
+    aim:push ? aim.destination : point, objectId:object?.id, area:ground && area ? coverage?.cells : undefined,
+    publicArea:ground && area && range ? gmActionField(board,caster,range,point,false).cells : undefined,
+    resourcesOnly:delayed || !!(object && !ground && !area && spell!=='raise'),
+    preparation:delayed ? {token:anchor?.id} : undefined,
+  }
+  const hd = spell==='raise' ? chosen.reduce((sum,r)=>{
+    const body=board.enemies.find(e=>e.id===r.id)
+    return sum+(body && raiseProfile(body)?.hd || 0)
+  },0) : 0
+  const stamp = JSON.stringify([caster.x,caster.y,anchor?.id,anchor?.x,anchor?.y,chosen.map(r=>[r.type,r.id,r.name,r.token!.id,r.token!.x,r.token!.y])])
+  return {draft,point,anchor,area,marks,eligible,aimBlocked,beyond,ground,push,hd,delayed,stamp,
+    placed:!!point && (!aim.token || !!anchor) && !!(area || !range?.area && (anchor || ground)),
+    share:point && (area || marks.length) ? {area,caster:caster.id,anchor:anchor?.id,marks:marks.map(t=>t.id)} : undefined}
+}
+
+export function reportedCast(board:GmEncounter,heroes:GmHero[],hero:GmHero,cast:ReturnType<typeof castAt>,
+  result:CastResult, turnBlocked:boolean, free:boolean, allow:boolean, t:Translate):
+  {strike:Strike}|{strike?:undefined;message:string;override:boolean;field?:'amount'|'weak'} {
+  const s = cast.draft
+  const missed = result==='fail'
+  const strike:Strike = {...s, outcome:result,roll:undefined,override:allow||free,
+    parts:missed ? s.parts.map(p=>({type:p.type})) : s.parts}
+  const review = reviewStrike(board,heroes,strike)
+  const limit = (hero.level??1)+(s.effectSteps??0)
+  const name = s.targets[0]?.name || cast.anchor?.name || t('Alvo','Target')
+  const error = (message:string,field?:'amount'|'weak')=>({message,field,override:false})
+  if (!cast.placed) return error(t('Clique no alvo.','Click a target.'))
+  if (s.action.id==='spell-raise' && !cast.delayed) {
+    if (!s.targets.length) return error(name+t(' · Escolha um cadáver elegível.',' · Pick an eligible corpse.'))
+    if (cast.hd>limit) return error(name+' · '+cast.hd+t(' DV. Limite ',' HD. Limit ')+limit)
+  }
+  if (!s.targets.length && !s.resourcesOnly && !cast.ground) return error(t('Nenhum alvo. Escolha outro ponto.','No targets. Pick a different point.'))
+  if (!review) return error(t('Confira o conjurador, o valor e os ajustes.','Check the caster, amount and adjustments.'))
+  if (!missed && review.deals && !s.resourcesOnly && s.parts[0].raw===undefined)
+    return error(review.restore?t('Informe a cura.','Enter the healing rolled.'):t('Informe o dano rolado.','Enter the damage rolled.'),'amount')
+  if (!missed && review.results.some(r=>r.details[0].weak && r.details[0].missing))
+    return error(t('Informe o dado extra de fraqueza.','Enter the extra weakness die.'),'weak')
+  if (!review.preparationValid) return error(s.delivery==='glyph'
+    ? t('Coloque o glifo longe de outros glifos.','Place the glyph away from other glyphs.')
+    : t('Escolha um herói com arma equipada.','Pick a hero holding a weapon.'))
+  if (review.tap>(hero.hp??0)) return error(t('PV insuficientes. Reduza o custo em PV.','Insufficient HP. Reduce HP payment.'))
+  if (!allow && !free) {
+    const disputes:string[]=[]
+    if (cast.aimBlocked) disputes.push(name+(cast.beyond ?
+      t(' está '+cast.beyond+(cast.beyond===1?' casa':' casas')+' além do alcance.',
+        ' is '+cast.beyond+(cast.beyond===1?' square':' squares')+' beyond range.') : t(' · Linha bloqueada',' · Blocked line')))
+    if (turnBlocked) disputes.push(hero.name+t(' · Ação indisponível neste turno',' · Action unavailable this turn'))
+    if (review.limited) disputes.push(!review.cast?.handsReady ? t('Equipamento indisponível','Equipment not ready') :
+      review.cast.prohibitingConditions.length ? review.cast.prohibitingConditions.join(', ') :
+      review.mana+t(' Mana · Limite ',' Mana · Limit ')+(hero.combat?.castMax??0))
+    if (review.insufficient) disputes.push(review.mana+t(' Mana · Disponível ',' Mana · Available ')+(hero.mana??0)+
+      t(' · Gastar só ',' · Spend only ')+(hero.mana??0))
+    if (disputes.length) return {message:disputes.join(' · '),override:true}
+  }
+  if (review.insufficient) strike.mana=hero.mana??0
+  if (!(review.insufficient?reviewStrike(board,heroes,strike):review)?.ready)
+    return error(cast.push ? t('Escolha um destino livre ao alcance.','Pick a free destination in range.') :
+      s.action.id==='spell-polymorph' ? t('Escolha uma fera com DV válidos nos ajustes.','Choose a legal beast HD in adjustments.') :
+      t('Confira os alvos, PV e ajustes do feitiço.','Check targets, HP and spell adjustments.'))
+  return {strike}
+}

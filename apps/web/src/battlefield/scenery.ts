@@ -1,3 +1,5 @@
+import { reliefVectors } from '@vagabond/domain/gm-relief'
+import { reliefAccess } from '../sheet/GmRelief'
 import { landscape } from '../sheet/GmLandscape'
 import { runs } from './runs'
 import { mineral } from './lighting'
@@ -23,6 +25,30 @@ import { tableSupport } from '@vagabond/domain/gm-scenery-roles'
 function illuminated(scene: BattlefieldScene, plates: Plate[], p: Plate, id: number) {
   if (p.z>2 && !p.art.startsWith('mask/')) p.receiver=id
   plates.push(p)
+  if (p.art === 'furniture/yule' || p.art === 'yule') {
+    if (scene.lighting?.level === 'off' || !scene.light.optical.emitters.some(e => e.carrier === id)) return
+    // Key the star and the four baubles on the original 111 x 124 plate.
+    plates.push({ ...p, receiver: undefined, key: p.key + '-light', art: 'mask/yule',
+      z: p.z + .001, tint: 0xffffff, source: async () => {
+        const img = await pixels('yule')
+        const ctx = paint(img.width, img.height)
+        const mask = ctx.createImageData(img.width, img.height)
+        for (const [x, y, radius] of [[56, 13, 14], [77, 62, 6], [34, 81, 6], [60, 94, 6], [85, 94, 6]]) {
+          for (let j = Math.max(0, y - radius); j <= y + radius; j++) for (let i = x - radius; i <= x + radius; i++) {
+            const k = 4 * (j * img.width + i)
+            const [r, g, b, a] = img.data.subarray(k, k + 4)
+            if (a && r > 165 && r > b + 35) mask.data.set([255, g + 46, b + 14, a], k)
+          }
+        }
+        ctx.putImageData(mask, 0, 0)
+        const lit = paint(img.width, img.height)
+        lit.shadowBlur = 7
+        lit.shadowColor = '#ffb440'
+        lit.drawImage(ctx.canvas, 0, 0)
+        return lit.canvas
+      } })
+    return
+  }
   const e = scene.light.emission.get(id)
   if (!e || !masks[p.art]) return
   const modes = mineral(scene, id) ? ['magic' as const] : ['lantern', 'sconce'].includes(p.art) ? [e.lamp] : e.panes
@@ -299,6 +325,50 @@ function aperture(p: Plate, focus: BattlefieldScene['placement']['focus'], pitch
   }
 }
 
+// Soften the ink at the boundary of wet ground while keeping the painted highlights.
+async function wetGround(art: string) {
+  const img = await pixels(art)
+  const ctx = paint(img.width, img.height)
+  const copy = ctx.createImageData(img.width, img.height)
+  copy.data.set(img.data)
+  for (let i = 0; i < copy.data.length; i += 4) {
+    const bright = copy.data[i + 1] / 255
+    copy.data[i + 3] *= .12 + .64 * bright * bright
+  }
+  ctx.putImageData(copy, 0, 0)
+  return ctx.canvas
+}
+
+async function floatingHull() {
+  const img = await pixels('skiff')
+  const ctx = paint(img.width, img.height)
+  ctx.putImageData(img, 0, 0)
+  const water = paint(img.width, img.height + 12)
+  water.translate(0, img.height + 10)
+  water.scale(1, -.36)
+  water.globalAlpha = .23
+  water.drawImage(ctx.canvas, 0, 0)
+  water.resetTransform()
+  water.globalAlpha = 1
+  water.drawImage(ctx.canvas, 0, 0)
+  // Refract the lower planks along a broken waterline, keeping the gunwale crisp.
+  const scan = water.getImageData(0, 0, img.width, water.canvas.height)
+  for (let y = 36; y < scan.height; y++) {
+    const cutoff = 41 + Math.round(1.6 * Math.sin(y * .9))
+    const shift = Math.round(Math.sin(y * 2.4) * 2)
+    for (let x = 0; x < scan.width; x++) {
+      const i = (y * scan.width + x) * 4
+      const edge = cutoff + Math.sin(x * .23) * 1.4
+      scan.data[i + 3] *= Math.max(.18, Math.min(1, (edge + 4 - y) / 8))
+      if (Math.abs(y - edge) < 1 && scan.data[i + 3] && Math.sin(x * .32) > -.3)
+        scan.data.set([145, 211, 221, 175], i)
+    }
+    water.clearRect(0, y, scan.width, 1)
+    water.putImageData(scan, y > cutoff ? shift : 0, 0, 0, y, scan.width, 1)
+  }
+  return water.canvas
+}
+
 export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
   const {
     placement: { bar, positioned, variants, focus },
@@ -398,16 +468,39 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
       })
       continue
     }
+    if (scenery === 'skiff') {
+      const span = Math.min(width, base.width)
+      const waterline = (row + height * .63) * pitch
+      plates.push({ key: key + 'wake', art: 'contact', source: contact, smooth: true, x, y: waterline,
+        w: span * 1.07, h: .38, z: -4, ax: .5, ay: .5, alpha: .56 })
+      plates.push({ key, art: 'floating/skiff', source: floatingHull, x, y: waterline,
+        ax: .5, ay: 41 / 67, w: span, h: span * 67 / 122, z: -3, flip })
+      continue
+    }
     if (base.layer === 'floor' || scenery === 'stairs' || scenery === 'stoneSteps') {
       const steps = scenery === 'stairs' || scenery === 'stoneSteps'
+      if (steps && pitch < 1 && light.ground.relief?.some(cell =>
+        cell.x >= token.x - 1 && cell.x <= token.x + width && cell.y >= token.y - 1 && cell.y <= token.y + height &&
+        reliefVectors.some(([dx, dy], i) => {
+          const inside = (x: number, y: number) => x >= token.x && x < token.x + width && y >= token.y && y < token.y + height
+          return (inside(cell.x, cell.y) || inside(cell.x + dx, cell.y + dy)) && reliefAccess(light.ground, cell, dx, dy, i)
+        }))) continue
+      // Older boards also marked level stone passages at the map edge with
+      // snowy stairs. Preserve the editable marker but show a flat threshold.
+      const levelExit = scenery === 'stoneSteps' && !token.facing && pitch < 1 && scene.surface === 'stone'
+        && (token.x === 0 || token.x + width === scene.columns) && light.ground.relief?.length
+        && !light.ground.relief.some(cell => cell.x >= token.x - 1 && cell.x <= token.x + width &&
+          cell.y >= token.y - 1 && cell.y <= token.y + height)
+      const wet = scenery === 'puddle' || scenery === 'slush' || scenery === 'ruts'
       const span = Math.min(width, steps ? ((height * pitch + 0.1) * w) / h : w)
       plates.push({
         key,
-        art,
+        art: levelExit ? 'scree' : wet ? 'wet/' + art : art,
+        source: wet ? () => wetGround(art) : undefined,
         x,
         y: (row + height / 2) * pitch,
         w: span,
-        h: ((span * h) / w) * (steps ? 1 : pitch),
+        h: levelExit ? span * pitch * gmScenery.scree.native[1] / gmScenery.scree.native[0] : ((span * h) / w) * (steps ? 1 : pitch),
         ax: 0.5,
         ay: 0.5,
         z: -4,

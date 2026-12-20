@@ -135,27 +135,26 @@ export function useIllumination(
     for (const actor of actors) {
       const indices = byActor.get(actor.id)
       if (!indices) continue
-      if (ground.pitch !== 1)
-        for (const i of indices) {
-          const finish = creatureFinish(materials.get(actor.id))
-          if (finish && organic.has(field.emitters[i].source)) {
-            const w = actor.width ?? 1,
-              h = actor.height ?? 1,
-              contact = bodies?.get(actor.id)
-            const x = actor.x + w / 2 + (finish.side ?? 0) * w * ((actor.east ?? east?.has(actor.id)) ? -1 : 1)
-            const lift = Math.max(0.16, (finish.rise ?? 0.55) * Math.min(w, h) - (contact?.depth ?? 0))
-            const y =
-              actor.y +
-              h * 0.91 -
-              ground.base(actor, contact?.flight ? { ...actor, movementMode: 'fly' } : actor) -
-              lift / ground.pitch
-            offsets.set(i, { x, y })
-            Object.assign(lights[i], { x, y: actor.y + h / 2, lift })
-            continue
-          }
-          const point = projectedSource(actor, field.emitters[i], ground)
-          if (point) offsets.set(i, point)
+      for (const i of indices) {
+        const finish = creatureFinish(materials.get(actor.id))
+        if (finish && organic.has(field.emitters[i].source)) {
+          const w = actor.width ?? 1,
+            h = actor.height ?? 1,
+            contact = bodies?.get(actor.id)
+          const x = actor.x + w / 2 + (finish.side ?? 0) * w * ((actor.east ?? east?.has(actor.id)) ? -1 : 1)
+          const lift = Math.max(0.16, (finish.rise ?? 0.55) * Math.min(w, h) - (contact?.depth ?? 0))
+          const y =
+            actor.y +
+            h * 0.91 -
+            ground.base(actor, contact?.flight ? { ...actor, movementMode: 'fly' } : actor) -
+            lift / ground.pitch
+          offsets.set(i, { x, y })
+          Object.assign(lights[i], { x, y: actor.y + h / 2, lift })
+          continue
         }
+        const point = projectedSource(actor, field.emitters[i], ground)
+        if (point) offsets.set(i, point)
+      }
       if (!actor.lights?.length || profiles?.get(actor.id)) continue
       const published = actor.sprite && 'portrait' in actor.sprite ? actor.sprite : undefined
       const local = heroes?.get(actor.heroId ?? -1)?.combat?.sprite
@@ -163,7 +162,6 @@ export function useIllumination(
       const lit = published?.litHands ?? litHands(actor.lights, portrait)
       if (!lit || !portrait) continue
       slots.set(actor.id, lit)
-      if (ground.pitch === 1) continue
       const anchor = figureAnchor(actor)
       const {
         points,
@@ -172,7 +170,7 @@ export function useIllumination(
       } = heldLightPoints(portrait, lit, actor.east ?? east?.has(actor.id) ?? false, !!anchor)
       const width = actor.width ?? 1,
         height = actor.height ?? 1
-      const scale = (1.17 * Math.min(width, height)) / 96
+      const scale = ((ground.pitch === 1 ? 1.06 : 1.17) * Math.min(width, height)) / 96
       const surface: HandSurface = {
         sources: [],
         mask,

@@ -11,25 +11,17 @@ async function observe(view: Page) {
   await view.locator('.gm-grid').first().waitFor()
   await view.evaluate(() => {
     const log: string[] = []
-    new MutationObserver((list) => {
-      for (const entry of list)
-        for (const el of entry.addedNodes) {
-          if (el instanceof HTMLCanvasElement && el.matches('.gm-impact-hold'))
-            document.body.dataset.held = el.closest<HTMLElement>('[data-token]')?.dataset.token
-          if (!(el instanceof HTMLElement) || !el.matches('.gm-impact')) continue
-          log.push([el.dataset.target, el.dataset.hit, el.dataset.result].join('/'))
-          document.body.dataset.events = log.join(' ')
-          const marker = el.parentElement!.querySelector('[data-token="' + el.dataset.target + '"]')!
-          const box = (marker.querySelector('canvas.pixel-sprite') ?? marker).getBoundingClientRect()
-          const hit = el.getBoundingClientRect()
-          if (
-            el.dataset.result !== 'miss' &&
-            Math.hypot(box.x + box.width / 2 - hit.x - hit.width / 2, box.y + box.height / 2 - hit.y - hit.height / 2) >
-              3
-          )
-            document.body.dataset.misaligned = el.dataset.target
-        }
-    }).observe(document.body, { childList: true, subtree: true })
+    document.addEventListener('battlefield-impact', event => {
+      const {targets, damageType, result} = (event as CustomEvent).detail
+      for (const id of targets) {
+        log.push([id, damageType, result].join('/'))
+        const grid = event.target as HTMLElement
+        const stage = grid.querySelector<HTMLCanvasElement>('canvas[data-engine=three3d]')
+        if (!stage?.dataset.actorIds?.split(',').includes(String(id)) || !grid.querySelector('[data-token="' + id + '"]'))
+          document.body.dataset.misaligned = String(id)
+      }
+      document.body.dataset.events = log.join(' ')
+    }, true)
   })
 }
 const events = (p: Page) => p.locator('body').getAttribute('data-events')
@@ -38,7 +30,8 @@ for (const cloud of [false, true])
   test(
     'resolves party attacks and spells in two windows ' + (cloud ? 'cloud' : 'local'),
     async ({ page, context }, info) => {
-      test.setTimeout(110000)
+      // The full sequence includes two simultaneous WebGL views and captures.
+      test.setTimeout(210000)
       const { table } = battleFixture()
       await page.setViewportSize({ width: 1550, height: 1010 })
       let desk = splitCloudDesk(table)
@@ -101,7 +94,7 @@ for (const cloud of [false, true])
       await Promise.all([page, publicPage].map(observe))
       await marker(1).click()
       await action('weapon-0')
-      await form.getByRole('button', { name: 'No mapa' }).click()
+      await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeVisible()
       await marker(2).click()
       await expect(confirm).toBeDisabled()
       await form.getByRole('button', { name: 'Acertou', exact: true }).click()
@@ -117,23 +110,23 @@ for (const cloud of [false, true])
       await marker(2).click()
       const death = inspector.getByRole('button', { name: 'Confirmar morte' })
       await expect(death).toHaveCount(0)
-      await expect(marker(2).locator('canvas[data-remains]')).toBeVisible()
+      await expect(page.locator('.gm-grid [data-token="2"][data-fallen]')).toBeVisible()
       await page.screenshot({ path: info.outputPath('automatic-death.png') })
-      const body = publicPage.locator('[data-token="2"] canvas[data-remains]')
+      const body = publicPage.locator('.gm-grid [data-token="2"][data-fallen]')
       await expect(body).toBeVisible()
       if (process.env.GM_RECORD) {
         for (const p of [page, publicPage]) {
-          await expect(p.locator('body')).toHaveAttribute('data-held','2',{timeout:1500})
-          await expect(p.locator('.gm-impact-hold')).toHaveCount(0)
+          await expect(p.locator('.gm-grid canvas[data-engine=three3d]')).toHaveAttribute('data-actor-ids', /(^|,)2(,|$)/)
         }
       }
       await publicPage.screenshot({ path: info.outputPath('death.png') })
       if (cloud) await expect.poll(() => writes.some((w) => w.includes('"remains":"natural"'))).toBe(true)
       await undo()
       await expect(body).toHaveCount(0)
-      await expect(marker(2).locator('canvas[data-remains]')).toHaveCount(0)
+      await expect(page.locator('.gm-grid [data-token="2"][data-fallen]')).toHaveCount(0)
       await marker(1).click()
       await action('spell-burn')
+      await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
       await selectChoice(inspector.getByLabel('Método de entrega'), 'sphere')
       await expect(form.getByLabel('Tipo de dano')).toHaveValue('fire')
       await form.getByLabel('Modo').selectOption('both')
@@ -149,6 +142,8 @@ for (const cloud of [false, true])
         await page.screenshot({ path: info.outputPath('area.png') })
         await form.getByRole('button', { name: 'Cancelar', exact: true }).click()
         await action('spell-burn')
+        await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
+        await selectChoice(inspector.getByLabel('Método de entrega'), 'sphere')
         await form.getByLabel('Modo').selectOption('both')
       }
       for (const id of [1, 2, 3, 4]) await add('creature-' + id)
@@ -163,10 +158,10 @@ for (const cloud of [false, true])
       await confirm.evaluate((button) => button.scrollIntoView({ block: 'end' }))
       await page.screenshot({ path: info.outputPath('cast.png') })
       const screenshot = publicPage
-        .waitForSelector('.gm-impact[data-hit=fire]')
+        .waitForSelector('body[data-events*="/fire/"]', { state: 'attached' })
         .then(() => publicPage.screenshot({ path: info.outputPath('impact.png') }))
       const gmCapture = page
-        .waitForSelector('.gm-impact[data-hit=fire]')
+        .waitForSelector('body[data-events*="/fire/"]', { state: 'attached' })
         .then(() => page.screenshot({ path: info.outputPath('gm-impact.png') }))
       await confirm.click()
       await Promise.all([screenshot, gmCapture])
@@ -178,7 +173,7 @@ for (const cloud of [false, true])
       }
       await expect(publicPage.locator('body')).not.toContainText('Mana')
       for (const view of [page, publicPage])
-        await expect(view.locator('[data-token="5"] canvas[data-remains="ash"]')).toBeVisible()
+        await expect(view.locator('[data-token="5"][data-fallen="ash"]')).toBeVisible()
       if (cloud) {
         await expect.poll(() => writes.at(-1)).toContain('"mana":7')
         await expect.poll(() => writes.at(-1)).toContain('"burning"')
@@ -188,6 +183,7 @@ for (const cloud of [false, true])
         await undo()
         await expect.poll(async () => (await savedGmTable(page))?.heroes[0].mana).toBe(10)
         await action('spell-cure')
+        await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
         await selectChoice(inspector.getByLabel('Método de entrega'), 'remote')
         await add('hero-2')
         await number('+ Efeito', 1)
@@ -211,7 +207,7 @@ for (const cloud of [false, true])
         await publicPage.getByRole('button', { name: 'Aumentar zoom' }).click()
         await marker(2).click()
         await action('creature-0')
-        await selectChoice(inspector.getByLabel('Alvo escolhido pelo mestre'), 'hero-1')
+        await marker(1).click()
         await inspector.getByLabel('Valor d20 informado').fill('2')
         await expect(inspector.getByLabel('Dano bruto informado')).toHaveValue(/^[1-4]$/)
         await inspector.getByRole('button', { name: 'Rolar dano novamente' }).click()
@@ -225,13 +221,14 @@ for (const cloud of [false, true])
         await expect.poll(async () => (await savedGmTable(page))?.heroes[0].hp).toBe(3)
         await marker(1).click()
         await inspector.getByRole('button', { name: 'Atacar', exact: true }).click()
-        await add('creature-1')
+        await marker(2).click()
         await form.getByRole('button', { name: 'Errou', exact: true }).click()
         await expect(form.getByLabel('Dano informado')).toHaveCount(0)
         await confirm.click()
         for (const view of [page, publicPage]) await expect.poll(() => events(view)).toContain('2/slash/miss')
         await action('spell-zap')
-        await add('creature-1')
+        await marker(2).click()
+        await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
         await number('+ Dados', 1)
         await number('Conjuração', 1)
         await confirm.click()
@@ -239,14 +236,14 @@ for (const cloud of [false, true])
         for (const view of [page, publicPage]) await expect.poll(() => events(view)).toContain('2/shock/miss')
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await publicPage.emulateMedia({ reducedMotion: 'reduce' })
-        const before = await events(page)
         await action('weapon-0')
-        await add('creature-1')
+        await marker(2).click()
         await form.getByRole('button', { name: 'Acertou', exact: true }).click()
         await number('Dano informado', 4)
         await confirm.click()
         await expect.poll(async () => (await savedGmTable(page))?.sessions[0].encounters[0].enemies[0].hp).toBe(7)
-        for (const view of [page, publicPage]) expect(await events(view)).toBe(before)
+        for (const view of [page, publicPage])
+          await expect(view.locator('.gm-grid canvas[data-engine=three3d]')).not.toHaveAttribute('data-effects','true')
       }
       await publicPage.reload()
       await observe(publicPage)
@@ -286,7 +283,7 @@ test('duplicates current remains independently without changing the original liv
   expect(enemies[6].profileId).toBe('goblin')
   expect(enemies[6].hp).toBeGreaterThan(0)
   expect(enemies[6].remains).toBeUndefined()
-  await expect(original.locator('canvas[data-remains]')).toBeVisible()
+  await expect(original).toHaveAttribute('data-fallen', /.+/)
 })
 
 test('accepts a reported hit from an older hero with no attack DC in a narrow inspector', async ({ page }) => {

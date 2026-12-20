@@ -180,7 +180,7 @@ function onResume(callback: () => void) {
   return () => { for (const name of events) window.removeEventListener(name, callback) }
 }
 
-export function useGmPresentation({ encounter, heroes, clocks, actionArea, previewArea }: Omit<GmPresentationSource, 'camera'>,
+export function useGmPresentation({ encounter, heroes, clocks, actionArea, previewArea, cast }: Omit<GmPresentationSource, 'camera'>,
   scope: string, ready: boolean, encounterScope: string, restoration = 0) {
   const language = useLanguage()
   const sceneId = useMemo(() => createGmPresentationId(), [encounterScope, restoration])
@@ -201,8 +201,8 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   // the previous document below the new scene and impact sequences.
   const revision = useRef(Date.now() * 1000)
   const camera = useRef<GmPresentationCamera>(undefined)
-  const scene = useMemo(() => open ? { ...projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea }, settings, language), sceneId } : undefined,
-    [encounter, heroes, clocks, actionArea, previewArea, language, open, settings, view, sceneId])
+  const scene = useMemo(() => open ? { ...projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea, cast }, settings, language), sceneId } : undefined,
+    [encounter, heroes, clocks, actionArea, previewArea, cast, language, open, settings, view, sceneId])
   const publish = useCallback((scene: GmPublicScene, cameraOnly = false, moves?:GmPresentationSource['encounter']['tokens']) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
@@ -655,7 +655,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
         {native?.({sceneId:scene.sceneId,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
-          guides:{threats,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
+          guides:{threats,cast:scene.cast && {area:scene.cast.area, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
         {!native&&inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{

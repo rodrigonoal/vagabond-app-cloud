@@ -72,7 +72,11 @@ function publicAreaGeometry({ wall, tool, origin, end, steps, widthSteps, height
 
 export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
+export type CastPreview = { area?: GmAreaGeometry; marks: number[] }
+export type CastPlacement = CastPreview & { caster: number; anchor?: number }
+
 export type GmPublicScene = {
+  cast?: CastPreview
   sceneId?: string
   atmosphere?: Atmosphere
   noIdle?: true
@@ -96,6 +100,7 @@ export type GmPublicScene = {
 }
 
 export type GmPresentationSource = {
+  cast?: CastPlacement
   view?: GmVisualView
   encounter: GmEncounter
   heroes: readonly GmHero[]
@@ -130,7 +135,7 @@ import { defaultGmLighting } from './gm-relief'
 function publicLight({id,on,band,beam,direction,squares,color,appearance}:GmLightSource){
   return {id,on,...(band&&{band}),...(beam&&{beam}),...(direction&&{direction}),...(squares&&{squares}),...(color&&{color}),...(appearance&&{appearance})}
 }
-export function projectGmScene({ encounter, heroes, view, clocks = [], camera, actionArea, previewArea }: GmPresentationSource,
+export function projectGmScene({ cast, encounter, heroes, view, clocks = [], camera, actionArea, previewArea }: GmPresentationSource,
   settings: GmPresentationSettings, language: GmPublicScene['language']): GmPublicScene {
   // The Desk's camera mode is local. Only a rendered square backdrop
   // can opt unlabelled scenery into publication.
@@ -235,6 +240,21 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
       shown.get(t.id)!.flank = { by: by.map((p) => p.id), ...(!gmFlankVulnerable(hero) && { protected: true }) }
     }
   }
+  // A placement contains only the shape and disclosed marker IDs. Never send
+  // the private coverage stencil, target count, combat draft or hidden anchor.
+  const visible = new Set(tokens.map(token => token.id))
+  const mayMark = (id: number) => {
+    const token = encounter.tokens.find(t => t.id === id)
+    if (!token || !visible.has(id) || token.publication?.showEffects === false) return false
+    const actor = token.heroId !== undefined ? heroById.get(token.heroId) :
+      token.enemyId !== undefined ? creatureById.get(token.enemyId) : undefined
+    return !actor?.conditions.includes('invisible')
+  }
+  const preview = cast && settings.overlays && mayMark(cast.caster) &&
+    (cast.anchor === undefined || mayMark(cast.anchor)) ? {
+      ...(!hex && cast.area && { area:publicAreaGeometry(cast.area) }),
+      marks:cast.marks.filter(mayMark),
+    } : undefined
   const sourceVisible = (area: GmAreaGeometry) => area.sourceToken === undefined ||
     tokens.some(token => token.id === area.sourceToken)
   const { columns, rows, underlay, gridStyle } = encounter
@@ -268,6 +288,7 @@ export function projectGmScene({ encounter, heroes, view, clocks = [], camera, a
         return [{ kind: zone.kind, cells: (zone.visibleCells ?? zone.cells).map(({x,y})=>({x,y})) }]
       }),
     }),
+    ...(preview && (preview.area || preview.marks.length) && { cast:preview }),
     ...(!hex && settings.overlays && previewArea && sourceVisible(previewArea) ? { previewArea: publicAreaGeometry(previewArea) } : {}),
     ...(!hex && settings.overlays && actionArea?.length ? { actionArea: actionArea.map(({ x, y }) => ({ x, y })) } : {}),
     clocks: clocks.flatMap((clock, index) => clock.public === true && !clock.archived ? [{ id: `${index}-${clock.id}`,
@@ -330,6 +351,7 @@ export function presentationUpdate(previous: PresentationFrame | undefined, next
 }
 
 export function applyPresentationUpdate(previous: GmPublicScene | undefined, seen: number, update: PresentationFrame | PresentationPatch) {
+  if (update.revision <= seen) return
   if (update.baseRevision !== undefined && (!previous || seen !== update.baseRevision || previous.sceneId !== update.scene.sceneId)) return
   if (update.type === 'scene') return update.baseRevision === undefined ? update.scene : { ...update.scene, background: previous?.background }
   if (!previous) return
@@ -446,6 +468,8 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       record(d) && point(d) && nonNegativeInteger(d.width) && nonNegativeInteger(d.height) && typeof d.title === 'string'
       && (d.kind === 'item' || d.kind === 'treasure' || d.kind === 'trap')))
     && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
+    && (value.scene.cast === undefined || record(value.scene.cast) && Array.isArray(value.scene.cast.marks)
+      && value.scene.cast.marks.every(nonNegativeInteger) && (value.scene.cast.area === undefined || areaGeometry(value.scene.cast.area)))
     && (value.scene.previewArea === undefined || areaGeometry(value.scene.previewArea))
     && (value.scene.weather===undefined || record(value.scene.weather) && typeof value.scene.weather.snow==='boolean' && typeof value.scene.weather.fog==='boolean'
       && (value.scene.weather.rain===undefined || typeof value.scene.weather.rain==='boolean')

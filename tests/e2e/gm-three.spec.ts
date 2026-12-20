@@ -542,15 +542,27 @@ test('Three.js carries, moves and swings a captive in both windows without repla
   await marker(2).click()
   await expect(inspector.getByRole('button', { name: 'Escapou' })).toBeVisible()
   await marker(1).click()
+  // Record transient frames in each window before dispatching the input.
+  // A locator poll after the other view responds can miss a whole step.
+  await Promise.all(views.map(view => marker(1, view).evaluate(actor => {
+    const observer = new MutationObserver(() => {
+      if (actor.dataset.motion === 'Walk') actor.dataset.sawWalk = 'true'
+      if (actor.dataset.motion === 'Great axe' && actor.dataset.phase === '0.52') {
+        actor.dataset.sawSwing = 'true'
+        observer.disconnect()
+      }
+    })
+    observer.observe(actor, { attributes: true, attributeFilter: ['data-motion', 'data-phase'] })
+  })))
   await marker(1).press('ArrowDown')
   await Promise.all(views.map(async view => {
     await expect(marker(2, view)).toHaveAttribute('data-y', '4')
-    await expect(marker(1, view)).toHaveAttribute('data-motion', 'Walk')
+    await expect(marker(1, view)).toHaveAttribute('data-saw-walk', 'true')
     await expect(marker(1, view)).not.toHaveAttribute('data-motion')
   }))
   await selectChoice(inspector.getByLabel('Ação para consultar'), 'bully-2')
   const form = inspector.locator('.gm-strike')
-  await form.getByRole('button', { name: 'No mapa' }).click()
+  await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeVisible()
   await marker(3).click()
   await form.getByRole('button', { name: 'Acertou', exact: true }).click()
   await form.getByLabel('Dano informado', { exact: true }).fill('4')
@@ -560,9 +572,7 @@ test('Three.js carries, moves and swings a captive in both windows without repla
   const before = await Promise.all(views.map((_, index) => capture(index, 'carry')))
   await form.getByRole('button', { name: /Confirmar ataque/ }).click()
   await Promise.all(views.map(async (view, index) => {
-    await expect(marker(1, view)).toHaveAttribute('data-motion', 'Great axe')
-    await view.waitForFunction(() => document.querySelector('.gm-grid [data-token="1"][data-phase="0.52"]') !== null,
-      undefined, { polling: 'raf', timeout: 4000 })
+    await expect(marker(1, view)).toHaveAttribute('data-saw-swing', 'true')
     expect((await capture(index, 'swing')).equals(before[index])).toBe(false)
     await expect(marker(1, view)).not.toHaveAttribute('data-motion')
     expect(await stages[index].evaluate(stage => stage.isConnected && stage.dataset.battlefield === 'ready')).toBe(true)

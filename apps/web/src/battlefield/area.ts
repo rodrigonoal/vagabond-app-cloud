@@ -16,9 +16,16 @@ export function projectedArea(area: GmArea, ground: Pick<Ground, 'shift' | 'pitc
     x + (u + forward) * cos - t * sin,
     (v + (u + forward) * sin + t * cos) * pitch,
   ]
+  if (area.tool === 'cone') {
+    const spread = Math.atan(.5)
+    return { points: [...point(0,0), ...Array.from({length:25}, (_,i) => {
+      const a = spread * (1-i/12)
+      return point(w*Math.cos(a), w*Math.sin(a))
+    }).flat()] }
+  }
   return {
     points: [
-      ...(area.tool === 'cone' ? point(0, 0) : [...point(0, -h / 2), ...point(0, h / 2)]),
+      ...point(0, -h / 2), ...point(0, h / 2),
       ...point(w, h / 2),
       ...point(w, -h / 2),
     ],

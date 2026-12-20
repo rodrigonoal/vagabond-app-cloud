@@ -15,6 +15,7 @@ type Box = GmPoint & { width?: number; height?: number }
 type Footprint = Parameters<typeof gmFootprintCells>[0]
 
 export type Guides = {
+  cast?: { area?: GmArea; marks: readonly Footprint[] }
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
   range?: readonly GmPoint[]
@@ -97,6 +98,7 @@ export class Tactical {
     if (next) this.drawArea(this.preview,next.area,ground,cell,next.liftAt)
   }
   ghost = new ProjectedSprite()
+  spell = new GuideMesh()
   floor = new GuideMesh()
   over = new GuideMesh()
   private key = ''
@@ -154,6 +156,38 @@ export class Tactical {
     const floor = this.floor.clear(),
       over = this.over.clear()
     const { pitch, shift } = ground
+    const spell = this.spell.clear()
+    const area = plan.cast?.area
+    const shape = area && projectedArea(area, ground)
+    const edge = { color:0xffe6a3, alpha:.94, width:unit }
+    const wash = { color:0xfab951, alpha:.14 }
+    if (shape) {
+      if (shape.cells) {
+        // Fill joined cubes, tracing only exposed edges (also handles partial rows).
+        const cells = new Set(shape.cells.map(p => p.x+','+Math.round(p.y)))
+        for (const {x,y} of shape.cells) spell.rect(x,y*pitch,1,pitch)
+        spell.fill(wash)
+        for (const {x,y} of shape.cells) {
+          const row = Math.round(y)
+          if (!cells.has(x+','+(row-1))) spell.moveTo(x,y*pitch).lineTo(x+1,y*pitch)
+          if (!cells.has(x+','+(row+1))) spell.moveTo(x,(y+1)*pitch).lineTo(x+1,(y+1)*pitch)
+          if (!cells.has((x-1)+','+row)) spell.moveTo(x,y*pitch).lineTo(x,(y+1)*pitch)
+          if (!cells.has((x+1)+','+row)) spell.moveTo(x+1,y*pitch).lineTo(x+1,(y+1)*pitch)
+        }
+        spell.stroke(edge)
+      } else {
+        if (shape.points) spell.poly(shape.points)
+        else if (shape.round) spell.ellipse(shape.x,shape.y,shape.w/2,shape.h/2)
+        else spell.rect(shape.x-shape.w/2,shape.y-shape.h/2,shape.w,shape.h)
+        spell.fill(wash).stroke(edge)
+      }
+    }
+    for (const token of plan.cast?.marks ?? []) {
+      const w=token.width ?? 1, h=token.height ?? 1
+      const center=gmCellCenter(token,hex)
+      spell.ellipse(center.x+(w-1)/2,(center.y+(h-1)/2-shift(token))*pitch,w*.47,h*.43*pitch)
+        .fill({color:0xffeb9f,alpha:.12}).stroke({color:0x37253d,alpha:.76,width:unit*2.35}).stroke(edge)
+    }
     const box = (g: GuideMesh, p: Box) => hex ? hexCell(g, p, pitch) : g.rect(p.x, (p.y - shift(p)) * pitch, p.width ?? 1, (p.height ?? 1) * pitch)
     if (plan.coverage) {
       const { columns, conditions } = plan.coverage
