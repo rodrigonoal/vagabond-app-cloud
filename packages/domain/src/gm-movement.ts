@@ -67,10 +67,12 @@ type Movement = ReturnType<typeof gmParticipantMovement>
 const overlaps = (marker: GmToken, token: GmToken, point: GmPoint) =>
   marker.id !== token.id && gmFootprintsOverlap(marker, { ...token, ...point })
 
+const solidTerrain = (marker: GmToken) => marker.terrain === 'wall' || marker.symbol === 'wall' && !marker.terrain
+
 export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: GmPoint, { movementMode, treadsLightly }: Pick<Movement, 'movementMode' | 'treadsLightly'>) {
   const body = { ...token, ...point }
   const intersecting = terrain.filter((marker) => marker.id !== token.id && gmFootprintsOverlap(marker, body))
-  const wall = intersecting.some((marker) => marker.terrain === 'wall' || marker.symbol === 'wall' && !marker.terrain)
+  const wall = intersecting.some(solidTerrain)
   const difficult = movementMode !== 'fly' && movementMode !== 'glide' && intersecting.some(({ terrain }) =>
     terrain === 'magical' || terrain === 'difficult' && !treadsLightly ||
     terrain === 'water' && movementMode !== 'swim' || terrain === 'climb' && movementMode !== 'climb' && movementMode !== 'cling')
@@ -89,7 +91,7 @@ function terrainMarkers(board:TerrainBoard){
 }
 
 export function gmSquareVisibility(board: TerrainBoard, targetIceSurface = false, revealWallFace = false) {
-  const wallMarkers = terrainMarkers(board).filter((token) => token.terrain === 'wall' || token.symbol === 'wall' && !token.terrain)
+  const wallMarkers = terrainMarkers(board).filter(solidTerrain)
   const walls = new Set(wallMarkers
     .flatMap((token) => gmFootprintCells(token)).map(({ x, y }) => y * board.columns + x))
   const destinationWalls = revealWallFace ? undefined : targetIceSurface
@@ -125,7 +127,8 @@ function dragCost(board: GmEncounterState, token: GmToken, heroes: readonly GmHe
 
 export function gmMovementGuide(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[]) {
   const budget = (movement.remaining ?? 0) / (movement.prone ? 2 : 1) / dragCost(board, token, heroes)
-  if (!board.trackTurns && !board.relief?.length && !swimmingOnly(token, movement)) return gmMovementOverlay(token, board.columns, board.rows, budget)
+  if (!board.trackTurns && !board.relief?.length && !swimmingOnly(token, movement) &&
+    !board.tokens.some(t => t.kind === 'object' && solidTerrain(t))) return gmMovementOverlay(token, board.columns, board.rows, budget)
   if (budget <= 0) return []
   const area = new Map<number, GmPoint>()
   const destinations = gmMovementCells(board, token, movement, heroes)
@@ -227,7 +230,8 @@ export function gmReliefMove(board:GmEncounterState,token:GmToken,point:GmPoint,
   const relief=board.underlay||board.grid?.mode==='hex'||token.kind==='object'?undefined:reliefTraversal(board.relief,token,rules.movementMode)
   const inspect=(p:GmPoint)=>{
     const ground=gmTerrainAt(terrain,token,p,rules)
-    return {...ground,blocked:(!!relief||!!board.trackTurns)&&ground.wall&&rules.movementMode!=='phase'}
+    // Turn tracking controls the allowance. Solid terrain always obstructs a walk.
+    return {...ground,blocked:ground.wall&&rules.movementMode!=='phase'}
   }
   let gap=false,climbing=false,overGap=false
   const path=gmTraceMovement(token,jump?[]:via,point,inspect,relief&&jump?p=>{if(!relief.canLand(p))overGap=true}:undefined,relief&&('flight' in relief.step?relief.step:((from,to)=>{
@@ -239,12 +243,12 @@ export function gmReliefMove(board:GmEncounterState,token:GmToken,point:GmPoint,
   // Jump is explicitly horizontal. Expose a different landing height to
   // the GM without inventing a vertical jumping allowance.
   const levelChange=relief?relief.levelAt(point)-relief.levelAt(token):0
-  const landing=!relief||relief.canLand(point)&&!inspect(point).wall
+  const landing=(!relief||relief.canLand(point))&&!inspect(point).wall
   const price=(rules.effective??0)/2
   const failedJump=jump&&(!gap||!overGap||!price||price>(rules.remaining??0)||path.distance>price||board.tokens.some(other=>other.id!==token.id&&other.kind!=='object'&&gmFootprintsOverlap({...token,x:point.x,y:point.y},other)))
   const blocked=!landing||!Number.isFinite(path.cost)||failedJump
   const cost = (jump ? price : path.cost * (rules.prone ? 2 : 1)) * dragCost(board, token, heroes)
-  const overBudget = !!board.trackTurns && token.movement?.enabled !== false && rules.remaining !== undefined && cost > rules.remaining + 1e-8
+  const overBudget = !board.tacticalOff && !!board.trackTurns && token.movement?.enabled !== false && rules.remaining !== undefined && cost > rules.remaining + 1e-8
   return {blocked,gap,climbing,levelChange,distance:path.distance,cost,overBudget}
 }
 
@@ -253,10 +257,9 @@ export function gmRecordManualMove(board: GmEncounterState, token: GmToken, poin
     ? token.x === point.x && token.y === point.y ? token : { ...token, x: point.x, y: point.y }
     : gmMoveTo(token, point, vertical, jump ? [] : via)
   const movement=token.movement ?? (board.trackTurns && moved !== token ? newGmMovement(token) : undefined)
-  if (board.grid?.mode === 'hex'||board.tacticalOff||token.kind==='object'||movement&&movement.displacement!=='tactical')return moved
-  if(!movement?.enabled&&!board.relief?.length&&!jump)return moved
+  if (board.grid?.mode === 'hex'||token.kind==='object'||movement&&movement.displacement!=='tactical')return moved
   const {distance,cost,blocked,overBudget}=gmReliefMove(board,token,point,heroes,via,jump)
   if(blocked||overBudget)return token
-  if(!distance||!movement?.enabled)return moved
+  if(board.tacticalOff||!distance||!movement?.enabled)return moved
   return { ...moved, movement: { ...movement, traveled: movement.traveled + distance, spent: movement.spent + cost } }
 }

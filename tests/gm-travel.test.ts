@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { gmTravelRoute, newGmMovement } from '@vagabond/domain/gm-movement'
+import { gmMovementGuide, gmParticipantMovement, gmRecordManualMove, gmTravelRoute, newGmMovement } from '@vagabond/domain/gm-movement'
 import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
 import { presentationFixture } from './fixtures/gm-presentation'
 import { bodyContact, materialField } from '../apps/web/src/sheet/gm-contact'
@@ -36,6 +36,37 @@ it('clips only at the near rim of a submerged terrace, never on a straddling or 
   expect(bodyContact({ ...body, y: 4 }, undefined, field, ground)?.lip).toBeUndefined()
   expect(bodyContact({ ...body, movementMode: 'fly' }, undefined, field, ground)?.lip).toBeUndefined()
 })
+it('checks the whole footprint against obstacles on flat maps even without turn tracking or assistance', () => {
+  const { table, encounter: b } = presentationFixture()
+  table.heroes[0].conditions = []
+  const actor = b.tokens[0]
+  const wall = { ...b.tokens[3], x: 3, y: 1, terrain: 'wall' as const, mapRole: 'obstacle' as const }
+  b.tokens = [actor, wall]
+  const end = point(5, 1)
+  const move = (to: typeof end) => gmRecordManualMove(b, actor, to, table.heroes)
+  expect(gmMovementGuide(b, actor, gmParticipantMovement(actor, table.heroes[0]), table.heroes))
+    .not.toContainEqual(point(3, 1))
+  for (const tacticalOff of [undefined, true] as const) {
+    b.tacticalOff = tacticalOff
+    expect(move(point(3, 1))).toBe(actor)
+    expect(move(end)).toBe(actor)
+    const large = { ...actor, height: 2, y: 0 }
+    expect(gmRecordManualMove(b, large, point(5, 0), table.heroes)).toBe(large)
+    const detour = gmRecordManualMove(b, actor, end, table.heroes, [point(1, 2), point(5, 2)])
+    expect(detour).toMatchObject(end)
+    expect(detour.movement).toBeUndefined()
+  }
+  const phase = { ...actor, speeds: { phase: 30 }, movementMode: 'phase' as const }
+  expect(gmRecordManualMove(b, phase, end, table.heroes)).toMatchObject(end)
+  expect(gmRecordManualMove(b, phase, point(3, 1), table.heroes)).toBe(phase)
+  b.tokens[1] = { ...wall, symbol: 'wall', terrain: undefined }
+  expect(move(end)).toBe(actor)
+  b.tokens[1] = { ...wall, symbol: 'door', mapRole: 'opening', terrain: undefined }
+  expect(move(end)).toMatchObject(end)
+  b.tokens[1] = { ...wall, terrain: 'difficult' }
+  expect(move(end)).toMatchObject(end)
+})
+
 it('preserves the deliberate bends and refuses shortcuts through walls or under a second occupied cell', () => {
   const { table, encounter: b } = presentationFixture()
   const actor = b.tokens[0]

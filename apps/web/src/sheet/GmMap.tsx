@@ -588,7 +588,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     }
     let difficultClimb = false
     const leaping=jump&&!!ground.relief?.some(c=>c.material==='gap')&&!encounter.tacticalOff
-    if(!hex&&!encounter.tacticalOff&&(ground.relief?.length || encounter.trackTurns || tokens.some(t=>t.movement?.enabled))){
+    if(!hex){
       for(const token of tokens){
         const destination=next.get(token.id)
         if(!destination||token.kind==='object'||token.movement&&token.movement.displacement!=='tactical')continue
@@ -607,7 +607,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           return
         }
         if(result.blocked){
-          reposition(leaping?t('Confira o vão, o pouso e a metade da Velocidade disponível.','Check the gap, landing and available half Speed.'):result.gap?t('Há um vão. Use Saltar e escolha o pouso.','There is a gap. Use Jump and choose a landing.'):t('Caminho bloqueado. Procure uma passagem.','Path blocked. Find a way through.'))
+          reposition(leaping?t('Confira o vão, o pouso e a metade da Velocidade disponível.','Check the gap, landing and available half Speed.'):result.gap?t('Há um vão. Use Saltar e escolha o pouso.','There is a gap. Use Jump and choose a landing.'):t('Caminho bloqueado. Contorne o obstáculo ou use o Modo livre do Mestre.','Path blocked. Go around the obstacle or use GM free mode.'))
           return
         }
       }
