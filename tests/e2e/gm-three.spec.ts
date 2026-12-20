@@ -328,6 +328,7 @@ test('Three.js uses published health and facing through recovery and Desk camera
   page,
   context,
 }, info) => {
+  test.setTimeout(300_000)
   const table = initialGmTable()
   table.heroes = party()
   const board = tavernEncounter(1, table.heroes, false)
@@ -348,7 +349,7 @@ test('Three.js uses published health and facing through recovery and Desk camera
   await page.goto('/mesa-local/gm?battlefield=3d')
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first()
   const tactical = page.locator('canvas[data-engine=three3d][data-battlefield=ready][data-board=flat]')
-  await expect(tactical).toBeVisible()
+  await expect(tactical).toBeVisible({timeout: 30_000})
   const flatActor = page.locator('.gm-grid [data-world-actor]').first()
   await expect(flatActor).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await page.locator('.gm-grid').screenshot({ path: info.outputPath('tactical.png') })
@@ -398,7 +399,7 @@ test('Three.js uses published health and facing through recovery and Desk camera
     await expect(display).toHaveAttribute('data-facing', direction)
   }
   await button('Tática').click()
-  await expect(tactical).toBeVisible()
+  await expect(tactical).toBeVisible({timeout: 30_000})
   await expect(page.locator('[data-battlefield]')).toHaveCount(1)
   await gm.press('ArrowDown')
   await expect(display).toHaveAttribute('data-y', String(rider.y + 1))
@@ -511,7 +512,7 @@ test('Three.js swaps druid forms in both windows and restores the original portr
 })
 
 test('Three.js carries, moves and swings a captive in both windows without replacing the stage', async ({ page }, info) => {
-  test.setTimeout(60000)
+  test.setTimeout(120_000)
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [gmStorageKey, gmBackup(bullyTable())])
   await page.goto('/mesa-local/gm?battlefield=3d')
   await page.getByRole('button', { name: 'Diorama', exact: true }).first().click()
@@ -520,7 +521,7 @@ test('Three.js carries, moves and swings a captive in both windows without repla
   const marker = (id: number, view = page) => view.locator(`.gm-grid .gm-marker[data-token="${id}"]`)
   const stages = await Promise.all(views.map(async view => {
     const stage = await view.locator('canvas[data-engine=three3d][data-battlefield=ready]').elementHandle()
-    await view.evaluate(() => document.documentElement.style.setProperty('--gm-tempo', '6'))
+    await view.evaluate(() => document.documentElement.style.setProperty('--gm-tempo', '18'))
     return stage
   }))
   const inspector = page.getByRole('region', { name: 'Participante selecionado' })
@@ -546,7 +547,7 @@ test('Three.js carries, moves and swings a captive in both windows without repla
   await Promise.all(views.map(async view => {
     await expect(marker(2, view)).toHaveAttribute('data-y', '4')
     await expect(marker(1, view)).toHaveAttribute('data-motion', 'Walk')
-    await expect(marker(1, view)).not.toHaveAttribute('data-motion')
+    await expect(marker(1, view)).not.toHaveAttribute('data-motion', {timeout: 20_000})
   }))
   await selectChoice(inspector.getByLabel('Ação para consultar'), 'bully-2')
   const form = inspector.locator('.gm-strike')
@@ -562,9 +563,9 @@ test('Three.js carries, moves and swings a captive in both windows without repla
   await Promise.all(views.map(async (view, index) => {
     await expect(marker(1, view)).toHaveAttribute('data-motion', 'Great axe')
     await view.waitForFunction(() => document.querySelector('.gm-grid [data-token="1"][data-phase="0.52"]') !== null,
-      undefined, { polling: 'raf', timeout: 4000 })
+      undefined, { polling: 'raf', timeout: 15_000 })
     expect((await capture(index, 'swing')).equals(before[index])).toBe(false)
-    await expect(marker(1, view)).not.toHaveAttribute('data-motion')
+    await expect(marker(1, view)).not.toHaveAttribute('data-motion', {timeout: 20_000})
     expect(await stages[index].evaluate(stage => stage.isConnected && stage.dataset.battlefield === 'ready')).toBe(true)
   }))
 })

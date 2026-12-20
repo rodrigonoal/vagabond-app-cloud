@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial,
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, MeshLambertMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { bowLimbs } from './bow'
 import { sides } from './body'
@@ -15,16 +15,24 @@ type Sample = ReturnType<typeof sampleBody>
 // Diagnostic geometry only. All unpainted parts and bones share one buffer.
 class Forms {
   private geo = new BufferGeometry()
-  private positions = new BufferAttribute(new Float32Array(3*200000),3).setUsage(DynamicDrawUsage)
-  private colors = new BufferAttribute(new Float32Array(4*200000),4).setUsage(DynamicDrawUsage)
-  readonly mesh = new Mesh(this.geo,new MeshBasicMaterial({
-    vertexColors:true,transparent:true,side:DoubleSide,forceSinglePass:true,toneMapped:false,
-  }))
+  private positions: BufferAttribute
+  private colors: BufferAttribute
+  readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial | MeshLambertMaterial>
   private count = 0
   private tint = new Color()
   opacity = 1
   silhouette = false
-  constructor() {
+  constructor(lit: boolean) {
+    const capacity = lit ? 16000 : 200000
+    this.positions = new BufferAttribute(new Float32Array(3*capacity),3).setUsage(DynamicDrawUsage)
+    this.colors = new BufferAttribute(new Float32Array(4*capacity),4).setUsage(DynamicDrawUsage)
+    const material = lit ? new MeshLambertMaterial({flatShading:true,shadowSide:DoubleSide}) : new MeshBasicMaterial()
+    material.vertexColors = true
+    material.transparent = true
+    material.side = DoubleSide
+    material.forceSinglePass = true
+    material.toneMapped = false
+    this.mesh = new Mesh(this.geo,material)
     this.geo.setAttribute('position',this.positions)
     this.geo.setAttribute('color',this.colors)
     this.mesh.frustumCulled = false
@@ -81,35 +89,22 @@ class Forms {
 }
 
 export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[] }
-export class PoseStage {
+export class PoseGeometry {
   reach = false
   axes = false
-  private renderer: WebGLRenderer
-  private camera = new OrthographicCamera(-1,1,1,-1,.1,80)
-  private scene = new Scene()
-  private forms = new Forms()
-  constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({canvas,alpha:true,antialias:true})
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2))
-    this.scene.add(this.forms.mesh)
-    this.camera.position.z = 40
+  private forms: Forms
+  private readonly floor: number
+  constructor(lit = false, floor = 44) {
+    this.floor = floor
+    this.forms = new Forms(lit)
   }
-
-  resize(width: number,height: number) {
-    this.renderer.setSize(width,height,false)
-    this.camera.left = -width/2
-    this.camera.right = width/2
-    this.camera.bottom = 0
-    this.camera.top = height
-    this.camera.updateProjectionMatrix()
-  }
-
+  get mesh() { return this.forms.mesh }
   begin() { this.forms.clear() }
   draw(study: Study, scale: number, mode: Display, joints: boolean, phase: number, alpha: number) {
     const { puppet, pose, east, x, fluid } = study
     const { definition: rig } = puppet
     const draw = this.forms
-    puppet.world.position.set(x,44,0)
+    puppet.world.position.set(x,this.floor,0)
     puppet.world.scale.setScalar(scale)
     puppet.update(pose.points,east)
     const points: Record<string,Vector3> = {}
@@ -341,12 +336,37 @@ export class PoseStage {
     }
     return points
   }
-  finish() {
-    this.forms.finish()
+  finish() { this.forms.finish() }
+  destroy() { this.forms.dispose() }
+}
+
+export class PoseStage extends PoseGeometry {
+  private renderer: WebGLRenderer
+  private camera = new OrthographicCamera(-1,1,1,-1,.1,80)
+  private scene = new Scene()
+  constructor(canvas: HTMLCanvasElement) {
+    super()
+    this.renderer = new WebGLRenderer({canvas,alpha:true,antialias:true})
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2))
+    this.scene.add(this.mesh)
+    this.camera.position.z = 40
+  }
+
+  resize(width: number,height: number) {
+    this.renderer.setSize(width,height,false)
+    this.camera.left = -width/2
+    this.camera.right = width/2
+    this.camera.bottom = 0
+    this.camera.top = height
+    this.camera.updateProjectionMatrix()
+  }
+
+  override finish() {
+    super.finish()
     this.renderer.render(this.scene,this.camera)
   }
-  destroy() {
-    this.forms.dispose()
+  override destroy() {
+    super.destroy()
     this.renderer.dispose()
   }
 }

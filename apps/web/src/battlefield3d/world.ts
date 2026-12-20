@@ -13,6 +13,7 @@ import { options, type AtmosphereChange } from '../battlefield/view-options'
 import { Terrain3D, elevationY } from './terrain3d'
 import { Lighting3D } from './lighting3d'
 import { Atmosphere3D } from './atmosphere3d'
+import type { StudyLineup, StudyOptions } from '../marionette/lineup'
 import { Composition3D } from './composition3d'
 
 const impactColors: Record<string, number> = {
@@ -27,6 +28,8 @@ export class World3D {
   private lighting = new Lighting3D()
   private atmosphere = new Atmosphere3D()
   private composition: Composition3D
+  private study?: StudyLineup
+  private studyRequest?: StudyOptions
   private movement = new Movement()
   private dragOffset?: { id: number; x: number; y: number; end?: boolean }
   private aim?: Aim
@@ -101,6 +104,31 @@ export class World3D {
   async start() {
     await this.composition.start()
     const listener = { signal: this.events.signal }
+    if (import.meta.env.DEV) {
+      const showStudy = async (request?: StudyOptions) => {
+        this.studyRequest = request
+        if (!request) {
+          this.study?.destroy()
+          this.study = undefined
+          Reflect.deleteProperty(this.canvas,'marionetteProjection')
+          this.renderer.shadowMap.needsUpdate = true
+        } else {
+          const {StudyLineup} = await import('../marionette/lineup')
+          if (this.stopped || request !== this.studyRequest) return
+          if (!this.study) {
+            this.study = new StudyLineup()
+            this.scene3d.add(this.study.root)
+          }
+          this.study.select(request)
+        }
+        this.invalidate()
+      }
+      this.board.addEventListener('marionette-study',event=>{
+        void showStudy((event as CustomEvent<StudyOptions>).detail)
+      },listener)
+      const token = Number(new URLSearchParams(location.search).get('marionette'))
+      if (token>0) void showStudy({token,action:'sword',playing:true})
+    }
     this.board.addEventListener('battlefield-aim', event => {
       this.aim = (event as CustomEvent<Aim | null>).detail ?? undefined
       this.invalidate()
@@ -300,6 +328,12 @@ export class World3D {
         this.composition.shadowsDirty = false
         this.lighting.shadowsDirty = false
       }
+      if (import.meta.env.DEV && this.study) {
+        const {report,changed,playing}=this.study.update(this.board,scene,this.camera,this.composition.pieces,delta)
+        if (changed) this.renderer.shadowMap.needsUpdate=true
+        Reflect.set(this.canvas,'marionetteProjection',report)
+        if (playing) this.invalidate()
+      }
       this.renderer.render(this.scene3d, this.camera)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
         Reflect.set(this.canvas, 'battlefieldAim', this.aim)
@@ -328,6 +362,10 @@ export class World3D {
     cancelAnimationFrame(this.frame)
     this.events.abort()
     this.resize.disconnect()
+    if (import.meta.env.DEV) {
+      this.study?.destroy()
+      Reflect.deleteProperty(this.canvas,'marionetteProjection')
+    }
     this.composition.destroy()
     this.terrain.destroy()
     this.lighting.destroy()

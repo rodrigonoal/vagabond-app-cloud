@@ -37,7 +37,7 @@ With Vite running, use `node scripts/marionette/reel.mjs` to refresh the [30.5-s
 
 - Sword starts west, then repeats east with the skeleton. At 5 seconds the walk leads into a stop. The stop begins on the first frame of the walk cycle and ends at rest. The supporting foot moves backward in local space as the actor travels forward. The stage shows local motion only.
 - Turn starts at 7 seconds. A single actor turns 180 degrees and back. One support pair stays planted while the other steps. The first version stepped too quickly. The revision uses six increments per half-turn for bipeds and twelve for the longer centaur chassis. Reach starts at 12.5 seconds. The first test missed eye height on every body. Shoulder rotation now lets the hand clear the eyes with unchanged link lengths.
-- Axe, spear, bow and staff start at 14, 16, 17.5 and 19.5 seconds. The bow hand holds between phases 0.42 and 0.78. The string leaves the fingers at 0.63. Projectile flight is outside this proof. The staff remains planted during the free-hand gesture.
+- Axe, spear, bow and staff start at 14, 16, 17.5 and 19.5 seconds. The bow hand holds between phases 0.42 and 0.78. The string leaves the fingers at 0.63. The shaft continues against the string until 0.675, then travels freely and fades by 0.71. The preview stops at the end of the shot. Target impacts are outside this proof. The staff remains planted during the free-hand gesture.
 - Flight starts at 21 seconds. The old outer fan had a pale edge that read as a gap. The wing planes now overlap the arms continuously. Elbow, wrist, fan and tip follow the shoulder in sequence. At 23.14 seconds the wing control glides and all other forms stay grounded. Crouch and rise begin at 24 seconds. Punch, brawl with joints and the armored axe occupy the last five seconds.
 
 Shield, dual, restrained, cast, brace and breathing are available from Motion. Restrained freezes secondary fluid movement too. Automated constraints and selected playback frames leave actual-size silhouette, grip clearance, swing timing, collision and family review open.
@@ -52,4 +52,22 @@ At contact the human elbow reaches 158 degrees after loading at 71 degrees, comp
 
 ## Camera comparison
 
-Run `npx playwright test tests/e2e/marionette-projection.spec.ts --workers=1`. The two independent windows read their actor bounds from the local scene. The test composites a diagnostic lineup over each board at the projected scale and ground line of its one standing human. Only the human on the left is a game token. The [GM capture](evidence/gm-scale.png) at 1680 by 1080 measured 68.93 CSS px per cell, or 0.840125 per native pixel. The [presentation](evidence/player-scale.png) at 1320 by 900 measured 85.07 CSS px per cell, or 1.03675 per native pixel. The seven profiles follow the order in proportions.ts. Anchors differ from the calculated floor and crown by less than 0.000001 px before rasterization. These captures test apparent size. Occlusion, illumination and the in-world actor adapter remain open.
+Use `npx playwright test tests/e2e/marionette-projection.spec.ts --workers=1` on Node 24. A 15 by 8 board has one real human at the left. The other seven figures are local development meshes. They use the table renderer, camera, lights, shadow pass, frame scheduler and floor elevation. They cannot be selected as tokens or persisted. An earlier diagnostic used [GM](evidence/gm-scale.png) and [player](evidence/player-scale.png) image overlays. These remain as historical scale references.
+
+In a local development window use `/mesa-local/gm?marionette=1` to play the sword sequence next to a visible standing hero with token ID 1. Substitute a visible token ID from the local encounter and leave twelve cells to its right. The reference actor supplies the ground origin and projected scale. The development command works independently in either window. For a paused bow study on that actor use the browser console.
+
+```js
+const grid = document.querySelector('.gm-grid')
+const show = detail => grid.dispatchEvent(new CustomEvent('marionette-study', { detail }))
+show({ token: 1, action: 'bow', phase: 0.61, east: true })
+```
+
+Use `show(null)` to dispose the meshes. No request goes through a campaign channel. The production build checks for accidental inclusion of the event, report, stage and mesh names.
+
+| Window | Native scale | Frames |
+|---|---|---|
+| GM, 1680 by 1080 | 68.93 CSS px per cell, 0.840125 per native pixel | [Rest](evidence/gm-world.png), [west](evidence/gm-world-west.png), [east](evidence/gm-world-east.png) |
+| Presentation, 1320 by 900 | 85.07 CSS px per cell, 1.03675 per native pixel | [Rest](evidence/player-world.png), [west](evidence/player-world-west.png), [east](evidence/player-world-east.png) |
+| GM tactical | 1.06 cells per 96 px | [Top view](evidence/gm-top.png) |
+
+Both windows project each foot and crown through their own camera. The tests check mirrored hands, continuous playback, resize, independent activation, disposal and a single real token. The frontal planes stay camera-facing at pitch 0.58 and 1. The shadows are active in the diorama. The reference fixture is flat. Raised terrain, crossing props and lit illustration assets still need separate tests.

@@ -27,53 +27,88 @@ test('posing room compares the seven profiles at the measured GM and presentatio
     await expect(grid.locator('canvas[data-engine=three3d][data-battlefield=ready]')).toHaveAttribute('data-actor-ids',String(token.id))
     await view.evaluate(async()=>document.fonts.ready)
     const role=view===page?'gm':'player'
-    // Test-only overlay in screen space. Read the actual projected portrait
-    // rectangle in each window without sending anything over the public channel.
-    const metrics=await grid.evaluate(async (board,id)=>{
-      const load=(path:string)=>import(path)
-      const {actorBounds}=await load('/src/battlefield/scene.ts')
-      const {portraitHeight,headroom}=await load('/src/art/pixels.ts')
-      const {PoseStage}=await load('/src/marionette/pose-stage.ts')
-      const {profiles}=await load('/src/marionette/proportions.ts')
-      const {Puppet}=await load('/src/marionette/puppet.ts')
-      const {skeleton}=await load('/src/marionette/body.ts')
-      const {sampleBody}=await load('/src/marionette/solve.ts')
-      const box=actorBounds.get(board)?.get(id)
-      if(!box) throw Error('Missing local projection')
-      const rect=board.getBoundingClientRect()
-      const cell=rect.width/15
-      const scale=box.height*cell/portraitHeight
-      const ground=cell*box.y+(headroom+92)*scale
-      const center=cell*(box.x+box.width/2)
-      const w=Math.round(rect.width), h=Math.ceil(ground)+44
-      const canvas=document.createElement('canvas')
-      const stage=new PoseStage(canvas)
-      stage.resize(w,h)
-      stage.begin()
-      let drift=0
-      for(const [index,name] of profiles.entries()) {
-        const puppet=new Puppet(skeleton(name))
-        const x=center+cell*(1.55+index*1.72)-w/2
-        const pose=sampleBody(puppet.definition,{action:'rest',phase:0})
-        const p=stage.draw({puppet,pose,x,east:false},scale,'solid',false,0,1)
-        drift=Math.max(drift,Math.abs(p.rightSole.y-44),Math.abs(p.leftSole.y-44),
-          Math.abs(p.crown.y-44-puppet.definition.height*scale))
+    const stage=grid.locator('canvas[data-engine=three3d][data-battlefield=ready]')
+    const read=()=>stage.evaluate(node=>Reflect.get(node,'marionetteProjection'))
+    expect(await read()).toBeUndefined()
+    const other=view===page?player:page
+    const command=(detail:object|null)=>grid.evaluate((board,data)=>{
+      board.dispatchEvent(new CustomEvent('marionette-study',{detail:data}))
+    },detail)
+    const snapshot=async (name:string)=>{
+      const baseFrame=await grid.screenshot()
+      await command({token:token.id})
+      await expect.poll(async()=> (await read())?.action).toBe('rest')
+      const metrics=await grid.evaluate(async (board,id)=>{
+        const src='/src/battlefield/scene.ts'
+        const {actorBounds}=await import(src)
+        const box=actorBounds.get(board)?.get(id)
+        if (!box) throw Error('Missing local projection')
+        const cell=board.getBoundingClientRect().width/15
+        return {cell,scale:box.height/120,base:box.y+box.height*116/120}
+      },token.id)
+      const {scale,base,samples,pitch}=await read()
+      expect(samples).toHaveLength(7)
+      const otherStage=other.locator('canvas[data-engine=three3d][data-battlefield=ready]')
+      await expect(otherStage).toHaveCount(1)
+      expect(await otherStage.evaluate(node=>Reflect.get(node,'marionetteProjection'))).toBeUndefined()
+      expect(scale).toBeCloseTo(metrics.scale,6)
+      expect(scale*96).toBeCloseTo(1.17,5)
+      expect(pitch).toBeLessThan(1)
+      for(const entry of samples) {
+        expect(entry.vertices).toBeGreaterThan(500)
+        expect(entry.shadows).toBe(true)
+        expect(entry.sole[1]).toBeCloseTo(metrics.base,6)
+        expect(entry.crown[1]).toBeCloseTo(base-entry.height*scale,6)
+        expect(Math.abs(entry.crown[2])).toBeLessThan(1)
       }
-      stage.finish()
-      const img=new Image()
-      img.src=canvas.toDataURL()
-      await img.decode()
-      stage.destroy()
-      Object.assign(img.style,{position:'fixed',top:(rect.top+ground+44-h)+'px',left:rect.left+'px',
-        width:w+'px',height:h+'px',pointerEvents:'none',zIndex:'99999'})
-      document.body.appendChild(img)
-      return {cell,scale,ground,center,drift,profiles,viewport:[innerWidth,innerHeight]}
-    },token.id)
-    console.log(role,JSON.stringify(metrics))
-    expect(metrics.profiles).toHaveLength(7)
-    expect(metrics.drift).toBeLessThan(1e-6)
-    expect(metrics.scale*96/metrics.cell).toBeCloseTo(1.17,5)
-    await grid.screenshot({path:info.outputPath(role+'-scale.png')})
+      console.log(role,name,'pitch',pitch,'px per cell',metrics.cell,'px per native pixel',scale*metrics.cell)
+      const rest=await grid.screenshot({path:info.outputPath(role+'-'+name+'.png')})
+      expect(rest.equals(baseFrame)).toBe(false)
+      for(const east of [false,true]) {
+        await command({token:token.id,action:'bow',phase:.61,east})
+        await expect.poll(async()=>{
+          const data=await read()
+          return data?.phase===.61 && data.east===east
+        }).toBe(true)
+        const hand=(await read()).samples[0].hand
+        expect(Math.sign(hand[0]-samples[0].crown[0])).toBe(east?1:-1)
+        const frame=await grid.screenshot({path:info.outputPath(role+'-'+name+(east?'-east':'-west')+'.png')})
+        expect(frame.equals(rest)).toBe(false)
+      }
+      await command({token:token.id,action:'sword',playing:true})
+      await expect.poll(async()=>{
+        const data=await read()
+        return data?.action==='sword' && data.phase>0
+      }).toBe(true)
+      await command({token:token.id,action:'rest'})
+      await expect.poll(async()=> (await read())?.action).toBe('rest')
+      const viewport=view.viewportSize()!
+      const previous=await stage.getAttribute('width')
+      await view.setViewportSize({width:viewport.width-86,height:viewport.height-42})
+      await expect.poll(()=>stage.getAttribute('width')).not.toBe(previous)
+      await expect.poll(async()=>{
+        const value=await read()
+        return value?.samples?.[0]?.sole[1]
+      }).toBeCloseTo(metrics.base,6)
+      await view.setViewportSize(viewport)
+      await command(null)
+      await expect.poll(read).toBeUndefined()
+      await expect(stage).toHaveAttribute('data-actor-ids',String(token.id))
+    }
+    await snapshot('world')
   }
+  await page.getByRole('button',{name:'Tática',exact:true}).first().click()
+  const grid=page.locator('.gm-grid')
+  const stage=grid.locator('canvas[data-engine=three3d][data-battlefield=ready][data-board=flat]')
+  await expect(stage).toHaveCount(1)
+  await grid.evaluate((board,id)=>board.dispatchEvent(new CustomEvent('marionette-study',{detail:{token:id}})),token.id)
+  await expect.poll(()=>stage.evaluate(node=>Reflect.get(node,'marionetteProjection')?.pitch)).toBe(1)
+  const data=await stage.evaluate(node=>Reflect.get(node,'marionetteProjection'))
+  expect(data.scale*96).toBeCloseTo(1.06,5)
+  for(const entry of data.samples) {
+    expect(entry.shadows).toBe(false)
+    expect(entry.crown[1]).toBeCloseTo(data.base-entry.height*data.scale,6)
+  }
+  await grid.screenshot({path:info.outputPath('gm-top.png')})
   await player.close()
 })
