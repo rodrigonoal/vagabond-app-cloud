@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4.4 — Fighter
+### Fixed
+- block walks through solid obstacles even when turn tracking is off
+- move a clicked character with the arrow keys in both map views
+### Artwork
+- scale ordinary animals and their shadows relative to people on the map
+
 ## v1.4.3 — Fighter
 ### Fixed
 - move a clicked character with the arrow keys in both map views
