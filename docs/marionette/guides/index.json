@@ -131,11 +131,12 @@
         "strike",
         "draw",
         "staff",
-        "brace"
+        "brace",
+        "step"
       ],
-      "height": 98,
+      "height": 95,
       "shoulders": 31,
-      "heightRatio": 1.12644,
+      "heightRatio": 1.09195,
       "widthRatio": 1
     },
     "centaur-slender": {
@@ -149,11 +150,12 @@
         "strike",
         "draw",
         "staff",
-        "brace"
+        "brace",
+        "step"
       ],
-      "height": 97.64,
+      "height": 95.16,
       "shoulders": 27.28,
-      "heightRatio": 1.1223,
+      "heightRatio": 1.09379,
       "widthRatio": 0.88
     },
     "wing-standard": {
@@ -269,6 +271,44 @@
       "shoulders": 31,
       "heightRatio": 0.85057,
       "widthRatio": 1
+    },
+    "centaur-masculine": {
+      "profile": "standard",
+      "graph": "centaur",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "brace",
+        "step"
+      ],
+      "height": 78,
+      "shoulders": 23,
+      "heightRatio": 0.89655,
+      "widthRatio": 0.74194
+    },
+    "centaur-feminine": {
+      "profile": "slender",
+      "graph": "centaur",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "brace",
+        "step"
+      ],
+      "height": 79,
+      "shoulders": 19,
+      "heightRatio": 0.90805,
+      "widthRatio": 0.6129
     },
     "elf-masculine": {
       "profile": "slender",

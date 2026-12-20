@@ -300,7 +300,7 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
         }
         if (action === 'walk' && frame < 50) {
           const id = rig.graph === 'centaur' ? 'forerightHoof' : 'rightSole'
-          const stride = 8*Math.min(1,rig.joints.rightKnee?.length/10 || 1)
+          const stride = rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
           drift = Math.max(drift,Math.abs(points[id].x-rest[id].x-stride*(2*frame/100-.5)),Math.abs(points[id].y))
         }
       }
@@ -593,5 +593,72 @@ for(const gender of ['feminine','masculine']){
     expect(velocity).toBeLessThan(.4)
     expect(clearance).toBeGreaterThan(10)
     expect(far).toBeGreaterThan(12)
+  })
+}
+
+for(const gender of ['feminine','masculine']){
+  const name='centaur/'+gender
+  const prefix='docs/marionette/comparisons/'+name
+  const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
+  const {rig,study}=JSON.parse(readFileSync('docs/marionette/guides/centaur-'+gender+'.json','utf8'))
+  const sample=(action:PoseRequest['action'],phase=0)=>sampleBody(rig,{...study,action,phase})
+  const base=sample('rest').points
+  const feet=['foreleftHoof','forerightHoof','hindleftHoof','hindrightHoof']
+  it('distinguishes the '+name+' raised source hooves from the planted guard',()=>{
+    const trot=JSON.parse(readFileSync(prefix+'-trot.json','utf8')).studies[name]
+    const lifted=sampleBody(rig,{...trot,action:'rest',phase:0})
+    expect(lifted.failures).toEqual([])
+    expect(lifted.points.foreleftHoof.y).toBeCloseTo(gender==='feminine'?7:6)
+    expect(lifted.points.hindleftHoof.y).toBeCloseTo(gender==='feminine'?4:5)
+    expect(lifted.points.foreleftKnee.x).toBeLessThan(base.withers.x-9)
+    const at=(key:string)=>[base[key].x+48,92-base[key].y].map(x=>+x.toFixed(2))
+    expect(at('iris')).toEqual(source.cleanCuts.crop.iris.center)
+    expect(at('rightPalm')).toEqual(source.results.vest.near.center)
+    expect(at('leftPalm')).toEqual(source.results.vest.far.center)
+    expect(rig.span).toBeCloseTo(gender==='feminine'?19:23)
+    expect(base.croup.x-base.withers.x).toBeCloseTo(27)
+    expect(base.tailArch.y-base.croup.y).toBeGreaterThan(15)
+    for(const id of feet)expect(base[id].y).toBeCloseTo(0)
+  })
+  it('braces the forequarters and keeps all four '+name+' contacts through the strike',()=>{
+    checkSequence(rig,study)
+    const brace=sample('brace',.5).points
+    const angle=(p:typeof base)=>p.croup.y-p.withers.y
+    expect(angle(brace)-angle(base)).toBeGreaterThan(2)
+    expect(angle(sample('sword',.6).points)-angle(base)).toBeGreaterThan(2)
+    let drift=0,separation=Infinity,rack=Infinity
+    for(let i=0;i<=900;i++){
+      const frame=sampleSequence(rig,i/900,study)
+      const p=frame.points
+      for(const id of feet){
+        if(i>=408)drift=Math.max(drift,p[id].distanceTo(base[id]))
+      }
+      for(let j=1;j<feet.length;j++){
+        separation=Math.min(separation,p[feet[j]].x-p[feet[j-1]].x)
+      }
+      const time=i/120
+      if(time>=3.9+.63*2.7 && time<=3.9+.84*2.7){
+        const x=Math.max(0,Math.abs(p.rightGrip.x-frame.stand.x)-1.7)
+        const y=Math.max(0,p.rightGrip.y-frame.stand.y)
+        rack=Math.min(rack,Math.hypot(x/1.41,y/1.32)-rig.palm)
+      }
+    }
+    expect(drift).toBeLessThan(1e-8)
+    expect(separation).toBeGreaterThan(9)
+    expect(rack).toBeGreaterThan(1.5)
+  })
+  it('anchors the '+name+' staff between the fore and hind hooves',()=>{
+    const staff=sample('staff').points
+    let clearance=Infinity,drift=0
+    for(let i=0;i<=100;i++){
+      const pose=sample('staff',i/100)
+      expect(pose.failures).toEqual([])
+      const p=pose.points
+      for(const id of ['leftGrip','leftTip','staffFoot'])drift=Math.max(drift,p[id].distanceTo(staff[id]))
+      for(const id of feet)clearance=Math.min(clearance,Math.abs(p[id].x-p.staffFoot.x)-4.4-1.6)
+      expect(p.leftTip.x-p.skull.x-rig.head[0]/2-4).toBeGreaterThan(2.49)
+    }
+    expect(drift).toBeLessThan(1e-8)
+    expect(clearance).toBeGreaterThan(.3)
   })
 }

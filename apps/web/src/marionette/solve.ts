@@ -15,7 +15,7 @@ export const actions = ['rest','breathe','crouch','walk','stop','turn','reach','
 export type Action = typeof actions[number]
 export const bowSockets = ['bowShelf','bowString','arrowTail','arrowTip','bowUpper','bowLower'] as const
 export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.675, clear:.71, lower:.78 } as const
-export const strideLength = (rig:Skeleton)=>8 * Math.min(1, rig.joints.rightKnee?.length / 10 || 1)
+export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
 export type PoseRequest = {
@@ -141,6 +141,10 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const lean = (action === 'breathe' ? -2*wave : drop + (sword ? -shift*2 : 3*thrust))
   const stride = strideLength(rig)
   const lift = flying ? 15*smooth(.12,.45,t)*(1-smooth(.76,.97,t)) : 0
+  const load=rig.graph!=='centaur'?0:action==='brace'?wave:sword?smooth(.27,.53,t)*(1-smooth(.71,.91,t)):0
+  // A lower forequarter needs a higher sword arm until recovery is
+  // complete, or the bare hand meets the top of the empty stand.
+  const raiseGuard=rig.graph==='centaur' && sword ? 21*smooth(.42,.64,t)*(1-smooth(.83,.93,t)) : 0
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -156,6 +160,11 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const parent = joint.parent ? points[joint.parent] : new Vector3()
     const delta = link(id)
     if (id === 'ground') delta.set(shift, lift-drop, 0)
+    if(id==='withers')delta.add(new Vector3(-1.3,-2.3,0).multiplyScalar(load))
+    if(id==='croup')rot(delta,load*5)
+    if(id.endsWith('Stifle'))rot(delta,load*19)
+    if(id==='tailArch')rot(delta,load*-12)
+    if(id==='tailFall')rot(delta,load*8)
     if (flying && (id.endsWith('Toe') || id.endsWith('Spur'))){
       rot(delta,(id.endsWith('Toe') ? 65 : -72)*lift/15)
     }
@@ -172,7 +181,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     if (id.endsWith('Elbow') || id.endsWith('Wrist') || id.endsWith('Grip')) {
       const upper = id.endsWith('Elbow')
       const swing = action === 'dual' ? (near ? -70 : 70)*Math.sin(Math.PI*smooth(0,1,t)) : 0
-      const attack = near ? (sword ? key[upper ? 3 : 4]+pickupAngle*pickup : (action === 'cast' || action === 'staff' ? -92 : -54)*thrust)
+      const attack = near ? (sword ? key[upper ? 3 : 4]+pickupAngle*pickup-raiseGuard : (action === 'cast' || action === 'staff' ? -92 : -54)*thrust)
         : action === 'staff' ? 0 : action === 'shield' ? 16 : sword ? 10*wave : 12*thrust
       if (near && fist) {
         // Load the elbow first, then drive the upper arm, forearm and fist
@@ -185,11 +194,12 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
       } else rot(delta,attack + swing - (action==='crouch'?sign*14*wave:0) - (near ? 141 : -39)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
     }
     points[id] = offsets[id] ?? parent.clone().add(delta)
-    if (id.endsWith('Hip')) {
-      const prefix = id.slice(0,-3)
+    if ((id.endsWith('Hip') && !id.startsWith('hind')) || id.endsWith('Stifle')) {
+      const prefix = id.replace(/(Hip|Stifle)$/,'')
       const knee = prefix+'Knee', ankle = prefix+'Ankle'
       const contact = prefix+(rig.graph === 'centaur' ? 'Hoof' : 'Sole')
-      const target = (flying ? targets : stance)?.[contact]
+      const measuredGait=rig.graph==='centaur' && (moving || action==='stop')
+      const target = (flying || measuredGait ? targets : stance)?.[contact]
       const position = target ? new Vector3(...target).sub(link(contact)) : rest[ankle].clone()
       if (flying) {
         // Close only after leaving the ground. The two legs trail at
@@ -291,6 +301,20 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
       const slope=Math.min(.18,(hand.x-headEdge-6.5)/(hand.y+38))
       staffAngle+=Math.atan(slope)/rad
       hand.x-=slope*hand.y
+    }
+    if(rig.graph==='centaur'){
+      // Plant between the front and rear pairs. Pivot the staff toward
+      // the palm, keeping the gem beyond the projected skull.
+      const fore=Math.max(points.forerightHoof.x,points.foreleftHoof.x)
+      const rear=Math.min(points.hindrightHoof.x,points.hindleftHoof.x)
+      const base=(fore+rear)/2-.4
+      const dx=rest.skull.x-base, dy=rest.skull.y
+      const clear=Math.max(...rig.head)/2+2.6
+      const tangent=Math.atan2(dx,dy)+Math.asin(Math.min(.99,clear/Math.hypot(dx,dy)))
+      const slope=Math.max(Math.tan(tangent),(hand.x-base)/(hand.y+36))
+      hand.x=base+slope*hand.y
+      staffAngle=90-Math.atan(slope)/rad
+      if(rear-fore<12)failures.push('staffFoot')
     }
     const result: Points = {}
     if (fit('left',hand,result)>1e-6) failures.push('leftGrip')

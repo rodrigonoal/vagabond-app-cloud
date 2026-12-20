@@ -37,7 +37,7 @@ for(const body of bodies) {
 // Family fits are separate from the shared profiles. Keep enough metadata
 // to solve the same planted stance after a guide has left the editor.
 const fits={}
-for(const body of bodies.filter(body=>/^(elf|dwarf|orc|harpy)\//.test(body.id))){
+for(const body of bodies.filter(body=>/^(elf|dwarf|orc|harpy|centaur)\//.test(body.id))){
   const [family,gender]=body.id.split('/')
   const prefix=source+'comparisons/'+family+'/'+gender
   const fit=JSON.parse(readFileSync(prefix+'-fit.json','utf8'))
@@ -62,7 +62,7 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
   const poses = [...samples]
   if (graph === 'wing') poses.push(['takeoff','flight',.13,false],['upstroke','flight',.47,false],
     ['downstroke','flight',.6,false],['glide','flight',.72,true],['landing','flight',.92,false])
-  if (graph === 'centaur') poses.push(['brace','brace',.5,false])
+  if (graph === 'centaur') poses.push(['brace','brace',.5,false],['step','walk',.75,false])
   let halfWidth=0, top=0, bottom=0
   for(const action of actions) {
     if(action==='flight' && graph!=='wing')continue

@@ -99,7 +99,7 @@ test('posing room compares the seven profiles at the measured GM and presentatio
         await expect.poll(async()=> (await read())?.cast && (await read())?.action==='rest').toBe(true)
         const cast=await read()
         expect(cast.samples.map((s:{name:string})=>s.name)).toEqual([
-          'standard','elf/feminine','orc/masculine','dwarf/masculine','harpy/feminine','centaur',
+          'standard','elf/feminine','orc/masculine','dwarf/masculine','harpy/feminine','centaur/masculine',
         ])
         for(const entry of cast.samples){
           expect(entry.crown[1]).toBeCloseTo(base-entry.height*scale,6)
@@ -115,6 +115,12 @@ test('posing room compares the seven profiles at the measured GM and presentatio
         const swing=await read()
         expect(swing.east).toBe(east)
         expect(swing.samples).toHaveLength(6)
+        const horse=swing.samples.at(-1)
+        for(const [index,[x,y]] of horse.contacts.entries()){
+          const atRest=cast.samples.at(-1).contacts[index]
+          expect(x).toBeCloseTo(atRest[0],6)
+          expect(y).toBeCloseTo(atRest[1],6)
+        }
         expect(await otherStage.evaluate(node=>Reflect.get(node,'marionetteProjection'))).toBeUndefined()
         await grid.screenshot({path:info.outputPath(role+'-cast-'+(east?'east':'west')+'.png')})
       }

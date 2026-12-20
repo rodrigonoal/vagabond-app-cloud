@@ -91,6 +91,116 @@
         "armAction": "rest"
       }
     },
+    "centaur/masculine": {
+      "profile": "standard",
+      "graph": "centaur",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.6041666666666666,
+          "eyeShift": 7.375,
+          "skullHeight": 0.6122448979591837,
+          "eyeLine": 0.9333333333333333,
+          "neckLength": 1.2921851667496265,
+          "height": 0.8081343943412909,
+          "span": 0.7419354838709677,
+          "leg": 0.9615384615384616,
+          "hip": 1,
+          "arm": 0.82,
+          "hand": 1,
+          "foot": 1,
+          "head": 1,
+          "depth": 1
+        },
+        "targets": {
+          "rightWrist": [
+            -30.53,
+            37,
+            2.635840288900611
+          ],
+          "leftWrist": [
+            -2.2100000000000013,
+            36.81999999999999,
+            -2.8990533869935207
+          ],
+          "forerightHoof": [
+            -12.5,
+            0,
+            5
+          ],
+          "foreleftHoof": [
+            -29,
+            0,
+            -5
+          ],
+          "hindrightHoof": [
+            20,
+            0,
+            5
+          ],
+          "hindleftHoof": [
+            1,
+            0,
+            -5
+          ]
+        },
+        "armAction": "rest"
+      }
+    },
+    "centaur/feminine": {
+      "profile": "slender",
+      "graph": "centaur",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.5952380952380952,
+          "eyeShift": 6.287500000000001,
+          "skullHeight": 0.6247396917950854,
+          "eyeLine": 1.0666666666666667,
+          "neckLength": 1.1397461423593824,
+          "height": 0.812555260831123,
+          "span": 0.6129032258064516,
+          "leg": 1.0384615384615385,
+          "hip": 0.96,
+          "arm": 0.82,
+          "hand": 0.96,
+          "foot": 0.94,
+          "head": 0.98,
+          "depth": 0.87
+        },
+        "targets": {
+          "rightWrist": [
+            -29.855600000000003,
+            38.193200000000004,
+            2.2458402889006104
+          ],
+          "leftWrist": [
+            -6.592799999999999,
+            39.202,
+            -2.50905338699352
+          ],
+          "forerightHoof": [
+            -18.5,
+            0,
+            5
+          ],
+          "foreleftHoof": [
+            -33,
+            0,
+            -5
+          ],
+          "hindrightHoof": [
+            19,
+            0,
+            5
+          ],
+          "hindleftHoof": [
+            1,
+            0,
+            -5
+          ]
+        },
+        "armAction": "rest"
+      }
+    },
     "elf/masculine": {
       "profile": "slender",
       "graph": "biped",

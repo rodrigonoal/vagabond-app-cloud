@@ -364,6 +364,7 @@ export function PosingRoom() {
       {layout !== 'solo' ? 'Select a mannequin to edit.' : anatomy ? 'Drag either shoulder to adjust the span.' :
         sequence ? 'Edit the individual poses to change this sequence.' :
         action==='flight' && selected.graph==='wing' ? 'Flight follows the shoulder. Edit the landing pose at rest.' :
+        selected.graph==='centaur' && (action==='walk' || action==='stop') ? 'Steps follow the hoof spacing from Rest.' :
         !usesStance(action) ? 'Steps and flight release foot and knee targets. Drag wrists to pose the arms.' :
         'Drag wrists, feet, knee bend guides or the main grip of a two-handed weapon.'}
       <span className="grow"/>

@@ -154,16 +154,23 @@ export class PoseGeometry {
         oval(p[next],narrow,narrow,ink)
       }
       if (p.withers) {
-        limb('croup','tail',4,4,far)
-        limb('tail','tailTip',5,2,far)
+        limb('croup','tail',4,6,far)
+        limb('tail','tailArch',6,7,far)
+        limb('tailArch','tailFall',7,6,far)
+        limb('tailFall','tailTip',6,2,far)
         for (const end of ['fore','hind']) for (const side of backToFront) {
           const prefix = end+side
           const color = side === 'right' ? lead : far
-          limb(prefix+'Hip',prefix+'Knee',5,3,color)
-          limb(prefix+'Knee',prefix+'Ankle',3,2,color)
-          bar(p[prefix+'Ankle'],p[prefix+'Hoof'],3,4,0x293d54)
+          const hind=end==='hind'
+          if(hind)limb(prefix+'Hip',prefix+'Stifle',6,4.2,color)
+          limb(prefix+(hind?'Stifle':'Hip'),prefix+'Knee',hind?4.2:4.7,3,color)
+          limb(prefix+'Knee',prefix+'Ankle',3,2.2,color)
+          const hoof=p[prefix+'Hoof']
+          bar(p[prefix+'Ankle'],at(hoof,0,2),2.3,2.9,color)
+          bar(hoof,at(hoof,0,3.3),4.4,3.1,0x293d54)
         }
-        limb('withers','croup',10,11,core)
+        limb('withers','croup',9,10,core)
+        limb('withers','spine',9,rig.span*.4,core)
       } else if (!fluid) for (const side of backToFront) {
         const color = side === 'right' ? lead : far
         const sole=p[side+'Sole']

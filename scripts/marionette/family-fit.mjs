@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 const family=process.argv[2]
-assert(['elf','dwarf','orc','harpy'].includes(family),'Choose elf, dwarf, orc or harpy')
+assert(['elf','dwarf','orc','harpy','centaur'].includes(family),'Choose elf, dwarf, orc, harpy or centaur')
 const output='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const source='docs/marionette/originals/'
@@ -16,7 +16,13 @@ const save=(name,data)=>{
   else assert(readFileSync(output+name).equals(data),name)
 }
 const wing={graph:'wing',span:22/31,shoulder:55,chin:52,feet:[[32.5,92],[58.5,92]],arm:1,hip:.85,leg:.95,foot:1.1875}
-const candidates=family==='harpy'?[
+const horse={graph:'centaur',arm:.82}
+const candidates=family==='centaur'?[
+  {...horse,id:'centaur/feminine',profile:'slender',span:19/31,crown:13,chin:43,width:28,iris:33,shoulder:47,
+    leg:27/26,feet:[[29.5,92],[15,92],[67,92],[49,92]],trot:[[29.5,92],[17.5,85],[67,92],[48,88]]},
+  {...horse,id:'centaur/masculine',profile:'standard',span:23/31,crown:14,chin:44,width:29,iris:31.5,shoulder:49,
+    leg:25/26,feet:[[35.5,92],[19,92],[68,92],[49,92]],trot:[[35.5,92],[21.5,86],[68,92],[48,87]]},
+]:family==='harpy'?[
   {...wing,id:'harpy/feminine',profile:'slender',crown:17,iris:43.06,width:36},
   {...wing,id:'harpy/masculine',profile:'standard',crown:16,iris:42.61,width:37},
 ]:family==='orc'?[
@@ -54,6 +60,8 @@ try {
       const {sampleBody,actions}=await import('/src/marionette/solve.ts')
       const {skeleton,dimensions,restPose}=await import('/src/marionette/body.ts')
       const {profile,graph='biped',crown,chin,iris,shoulder,feet}=entry
+      const horse=graph==='centaur'
+      const contacts=horse?['forerightHoof','foreleftHoof','hindrightHoof','hindleftHoof']:['rightSole','leftSole']
       const reference=new Image()
       reference.src='data:image/png;base64,'+image
       await reference.decode()
@@ -62,7 +70,7 @@ try {
         const rig=skeleton(profile,graph,d)
         const pose=sampleBody(rig,{action:'rest',phase:0,targets})
         const at=name=>[48+pose.points[name].x,92-pose.points[name].y].map(x=>+x.toFixed(3))
-        const joints=Object.fromEntries(['crown','chin','iris','rightShoulder','leftShoulder','rightPalm','leftPalm','rightSole','leftSole'].map(id=>[id,at(id)]))
+        const joints=Object.fromEntries(['crown','chin','iris','rightShoulder','leftShoulder','rightPalm','leftPalm',...contacts].map(id=>[id,at(id)]))
         columns.push({label,proportions:{...d},targets:structuredClone(targets),joints,violations:pose.failures})
       }
       record('baseline')
@@ -71,7 +79,7 @@ try {
         d[field]=entry[field]
         record(field)
       }
-      d.height=(92-crown)/87
+      d.height=(92-crown-(horse?8*d.leg:0))/87
       record('height')
       const vertical=(chin-crown)/49
       d.skullHeight=vertical/d.head
@@ -84,7 +92,7 @@ try {
       record('width')
       const eyes=measurements.cleanest ? measurements.cleanCuts[measurements.cleanest.hair].iris : measurements.cuts.crop.iris
       if(eyes.center[1]!==iris) throw Error('Iris measurement drift '+entry.id)
-      d.eyeShift=eyes.center[0]-(46-4.375*d.head)
+      d.eyeShift=eyes.center[0]-((horse?30:46)-4.375*d.head)
       record('eye X')
       const definition=skeleton(profile,graph,d)
       const rest=restPose(definition)
@@ -96,11 +104,18 @@ try {
         targets[side+'Wrist']=wrist.toArray()
       }
       record('guard')
-      for(const [i,side] of ['right','left'].entries()){
-        const sole=side+'Sole'
-        targets[sole]=[feet[i][0]-48,92-feet[i][1],rest[sole].z]
+      function support(label,anchors){
+        for(const [i,sole] of contacts.entries()){
+          targets[sole]=[anchors[i][0]-48,92-anchors[i][1],rest[sole].z]
+        }
+        record(label)
       }
-      record('stance')
+      if(entry.trot){
+        targets.foreleftKnee=[-31,19,-10]
+        support('trot',entry.trot)
+        delete targets.foreleftKnee
+      }
+      support('stance',feet)
       if(entry.id==='elf/feminine'){
         targets.rightKnee=[-2,10,12]
         targets.leftKnee=[0,10,6]
@@ -111,7 +126,7 @@ try {
         if (action==='flight' && graph!=='wing')continue
         for(let i=0;i<=100;i++){
           const pose=sampleBody(definition,{action,phase:i/100,targets,armAction:'rest'})
-          if(['turn','walk','stop'].includes(action) && Math.abs(Math.min(pose.points.leftSole.y,pose.points.rightSole.y))>1e-8){
+          if(['turn','walk','stop'].includes(action) && Math.abs(Math.min(...contacts.map(id=>pose.points[id].y)))>1e-8){
             throw Error('Unsupported step '+action+' '+i)
           }
           if(pose.failures.length) (failures[action]??=[]).push(i)
@@ -162,6 +177,11 @@ try {
     const study=structuredClone(initial)
     study.studies[graphSlot(entry)]={proportions:last.proportions,targets:last.targets,armAction:'rest'}
     save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
+    if(entry.trot){
+      const trot=structuredClone(study)
+      trot.studies[graphSlot(entry)].targets=columns.find(col=>col.label==='trot').targets
+      save(gender+'-trot.json',JSON.stringify(trot,null,2)+'\n')
+    }
     console.log(id,columns.map(col=>col.violations.length),Object.keys(failures))
   }
 } finally { await browser.close() }

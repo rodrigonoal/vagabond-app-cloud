@@ -217,7 +217,7 @@ test('posing room compares the cast and keeps fitted studies independent',async 
   await page.setViewportSize({width:390,height:844})
   await click('Cast')
   await roster.last().click()
-  await expect(profile).toHaveValue('centaur')
+  await expect(profile).toHaveValue('centaur/masculine')
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
@@ -256,5 +256,40 @@ test('posing room restores fitted harpy wings, imported equipment and landing',a
     await motion.selectOption('axe')
     await scrub.fill('0.28')
     expect((await stage.screenshot()).equals(equipped)).toBe(true)
+  }
+})
+
+test('posing room compares the centaur source trot with a planted guard and brace',async ({page},info)=>{
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const motion=page.getByLabel('Motion')
+  const stage=page.locator('.studio')
+  const scrub=page.getByLabel('Phase',{exact:true})
+  const project=page.locator('input[accept=".json"]')
+  for(const gender of ['feminine','masculine']){
+    await profile.selectOption('centaur/'+gender)
+    await motion.selectOption('rest')
+    const guard=await stage.screenshot()
+    const prefix='docs/marionette/comparisons/centaur/'+gender
+    await project.setInputFiles(prefix+'-trot.json')
+    await expect(page.getByText('Release targets (7)')).toBeVisible()
+    const trot=await stage.screenshot({path:info.outputPath(gender+'-trot.png')})
+    expect(trot.equals(guard)).toBe(false)
+    await project.setInputFiles(prefix+'-study.json')
+    await expect(page.getByText('Release targets (6)')).toBeVisible()
+    expect((await stage.screenshot()).equals(guard)).toBe(true)
+    for(const direction of ['west','east']){
+      for(const [action,time] of [['brace','0.5'],['sword','0.7'],['bow','0.61'],['staff','0.52'],['cast','0.52']]){
+        await motion.selectOption(action)
+        await scrub.fill(time)
+        await expect(page.getByRole('alert')).toHaveCount(0)
+        const pose=await stage.screenshot({path:info.outputPath(gender+'-'+action+'-'+direction+'.png')})
+        expect(pose.equals(guard)).toBe(false)
+      }
+      await page.getByRole('button',{name:new RegExp('^'+direction+'$','i')}).click()
+    }
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/centaur-'+gender+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
   }
 })

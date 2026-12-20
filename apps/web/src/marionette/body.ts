@@ -71,20 +71,28 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
   const chest = height - 46 * vertical - neckLength
   const rise = chest - pelvis
   add('ground', null, [0,0,0], 0)
+  const withersHeight=26*d.leg
   if (graph === 'centaur') {
-    add('withers','ground',[-16, 29, 0], 0)
-    add('croup','withers',[47,-1,0], 0,'segment')
-    add('tail','croup',[8,-5,0], -2,'segment')
-    add('tailTip','tail',[9,-18,0], -2,'segment')
-    for (const [end, base, direction] of [['fore','withers',1], ['hind','croup',-1]] as const) {
+    add('withers','ground',[-16,withersHeight,0],0)
+    add('croup','withers',[27,-1,0],0,'segment')
+    add('tail','croup',[6,6,0],-2,'segment')
+    add('tailArch','tail',[10,12,0],-2,'segment')
+    add('tailFall','tailArch',[9,-12,0],-2,'segment')
+    add('tailTip','tailFall',[-6,-15,0],-2,'segment')
+    for (const end of ['fore','hind']) {
+      const fore=end==='fore'
       for (const side of sides) {
-        const near = side === 'right'
-        const prefix = end + side
-        const order = near ? 2 : -2
-        add(prefix+'Hip',base,[near ? -5 : 5, -4, near ? 5 : -5],order)
-        add(prefix+'Knee',prefix+'Hip',[direction*5,-10,2],order,'segment',direction)
-        add(prefix+'Ankle',prefix+'Knee',[-direction*6,end === 'fore' ? -11 : -10,-2],order,'segment')
-        add(prefix+'Hoof',prefix+'Ankle',[-2,-4,0],order,'contact')
+        const near=side==='right'
+        const prefix=end+side
+        const order=near?2:-2
+        const hip=prefix+'Hip'
+        const leg=d.leg
+        add(hip,fore?'withers':'croup',[near?7.5:-7.5,-4*leg,near?5:-5],order)
+        // The fore carpus folds forward. The hind stifle leads the hock.
+        if(!fore)add(prefix+'Stifle',hip,[-4,-5*leg,0],order,'segment')
+        add(prefix+'Knee',fore?hip:prefix+'Stifle',fore?[-4,-8*leg,3]:[8,-6*leg,3],order,'segment',fore?-1:1)
+        add(prefix+'Ankle',prefix+'Knee',fore?[5,-10*leg,-3]:[-2,1-7*leg,-3],order,'segment')
+        add(prefix+'Hoof',prefix+'Ankle',[-3,-4*leg,0],order,'contact')
       }
     }
     add('pelvis','withers',[-1.5,0,0],1)
@@ -135,7 +143,7 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
       if(graph==='wing')add(side+'Spur',side+'Sole',[7*d.foot,1,-1],1,'socket')
     }
   }
-  return { version: 1, profile, graph, joints, height: height + (graph === 'centaur' ? 29 - pelvis : 0),
+  return { version: 1, profile, graph, joints, height: height + (graph === 'centaur' ? withersHeight - pelvis : 0),
     span, head: [48*d.head*d.skullWidth,49*vertical], torso: [span, 14*d.depth], palm: 4.5*d.hand, foot: 16*d.foot }
 }
 

@@ -22,7 +22,7 @@ function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number):Pose {
       continue
     }
     if(id.endsWith('Knee')){
-      const prefix=id.slice(0,-4), hip=prefix+'Hip', ankle=prefix+'Ankle'
+      const prefix=id.slice(0,-4), hip=parent, ankle=prefix+'Ankle'
       const sole=prefix+(rig.graph==='centaur'?'Hoof':'Sole')
       // Move the raised leg first on departure and last on return. Alternate
       // diagonal pairs on the four-legged graph.
