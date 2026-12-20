@@ -223,6 +223,7 @@ test('moving pulse, hovering flight and immune fire feedback', async ({ page }, 
   const { player, action, form, inspector } = await load(page, 'torch')
   await marker(page).click()
   await action('spell-burn')
+  await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
   await selectChoice(inspector.getByLabel('Método de entrega'), 'aura')
   await inspector.getByRole('button', { name: 'Reproduzir efeito' }).click()
   await marker(page).press('ArrowRight')

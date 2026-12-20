@@ -37,7 +37,7 @@ for (const environment of recipeIds) {
     await grid.locator('[data-kind=enemy]').first().click()
     const inspector = page.getByRole('region',{name:'Participante selecionado'})
     await inspector.getByRole('button',{name:'Arma',exact:true}).click()
-    await page.getByRole('button',{name:'Visar no mapa',exact:true}).click()
+    await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeVisible()
     await actor.click()
     await expectChoice(inspector.getByLabel('Alvo escolhido pelo mestre'),'hero-'+pawn.heroId)
     const prop = grid.locator('[data-prop="'+recipe.required[0]+'"]').first()

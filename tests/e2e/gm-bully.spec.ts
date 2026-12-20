@@ -77,7 +77,7 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   }
   await selectChoice(inspector.getByLabel('Ação para consultar'), 'bully-2')
   const form = inspector.locator('.gm-strike')
-  await form.getByRole('button', {name:'No mapa'}).click()
+  await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeVisible()
   await marker(3).click()
   await form.getByRole('button', { name: 'Acertou', exact: true }).click()
   await form.getByLabel('Dano informado', { exact:true }).fill('4')
@@ -101,7 +101,7 @@ test('Bully keeps the two actors selectable and in sync in both views', async ({
   }
   await marker(3).click()
   await inspector.getByRole('button', {name:'Adaga',exact:true}).click()
-  await inspector.getByRole('button', {name:'Visar no mapa'}).click()
+  await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeVisible()
   await marker(1).click()
   await inspector.getByRole('button', {name:/Defender com Goblin/}).click()
   await inspector.getByRole('button', {name:'Êxito',exact:true}).click()

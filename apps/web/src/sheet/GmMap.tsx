@@ -131,7 +131,7 @@ type MapTool = typeof mapTools[number]
 type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' | 'enemy-area' | 'search' | 'trap-clue' | 'antimagic' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
-  turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetMarker, targetMarkers,
+  turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, castPreview, onCastPoint, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetingTools, targetMarker, targetMarkers,
   highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
@@ -143,6 +143,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   encounter: GmEncounter; heroes: (GmHero & { mapMagic?: Pick<Appearance, 'focus' | 'warded'> })[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
   flankDestination?:Square; movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
   freeMode?: boolean
+  castPreview?: import('../battlefield/tactical').Guides['cast']
+  onCastPoint?: (point:Square,id?:number)=>void
   spellAim?: GmArea
   turnBar?: React.ReactNode
   inlineTurn?: boolean
@@ -166,6 +168,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   onAreaPreview?: (area?: GmAreaGeometry) => void
   ref?: Ref<GmMapHandle>
   targeting?: boolean
+  targetingTools?: React.ReactNode
   targetMarker?: number
   targetMarkers?: ReadonlySet<number>
   highlights?: readonly GmCellHighlight[]
@@ -916,7 +919,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const moving = areas.find(({ id }) => id === movingArea)
   const selectSquare = (point: Square) => {
     if (!canPlaceToken(encounter, point.x, point.y)) return
-    if (targeting) return
+    if (targeting) { if (tool !== 'pan') onCastPoint?.(point); return }
     if ((previewOnly && tool !== 'pan') || inspectMode) { inspectPoint(point); return }
     if (pendingObject && !participantPlacement) {
       const id = nextGmId(encounter.tokens)
@@ -1412,6 +1415,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       aria-label={backgroundLabel} disabled={sceneryLocked} onClick={() => setUnderlayOpen(true)}><Image size={16} aria-hidden="true" />{compact && backgroundLabel}</button></HelperText>
   </>
   const nativeGuides = useMemo(() => ({
+    cast:castPreview,
     coverage: coverage ? { columns: encounter.columns, conditions: light.field.cells.map(c => c.condition) } : undefined,
     threats: flank.threats, concealed: concealedCells, movement: movementCells, range: rangeCells, blocked: blockedCells, cover: coverCells,
     highlights, path: nativeRoute,
@@ -1431,7 +1435,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const state: 'aim' | 'selected' | 'range' | undefined = targetMarker === token.id || targetMarkers?.has(token.id) ? 'aim' : selectedIds.has(token.id) ? 'selected' : rangeTargets?.has(token.id) ? 'range' : undefined
       return state ? [{ id: token.id, state, cells: gmFootprintCells(token, hex) }] : []
     }),
-  }), [coverage, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
+  }), [castPreview, coverage, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
     highlights, nativeRoute, inspection, inspected, lightTool, destination, anchoredTool, tool, cursor, pendingObject, placementPreview,
     placingAt, rectangle, populationStart, startPoint, completeArea, endPoint, areas, threatAreas, castingArea, layout.positioned,
     targetMarker, targetMarkers, selectedIds, rangeTargets, hex])
@@ -1804,13 +1808,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     {lightTool&&!hex&&!encounter.underlay&&!previewOnly&&<GmLightTool board={encounter} edit={edit} at={destination} pick={pickLight}
       name={semanticLabel} close={()=>{setLightTool(false);setInspectMode(false)}}/>}
     {(!inlineTurn || compact) && turnBar}
-    {!toolHint && !placingOnPhone && help}
-    {(targeting || compact && areaTool) && <button className="gm-button gm-target-cancel" type="button" onClick={cancelAim}>
-      {t('Cancelar seleção de alvo', 'Cancel targeting')}</button>}
+    {!toolHint && !placingOnPhone && (targetingTools ? <span className="sr-only" id={helpId}>{t('Escolha o alvo no mapa.', 'Choose the target on the map.')}</span> : help)}
+    {(targeting || compact && areaTool) && <div className="gm-target-tools">{targetingTools}<button className="gm-button gm-target-cancel" type="button" aria-label={t('Cancelar seleção de alvo', 'Cancel targeting')} onClick={cancelAim}>
+      {onCastPoint ? '×' : t('Cancelar seleção de alvo', 'Cancel targeting')}</button></div>}
     {!previewOnly && <TrapAlerts board={encounter} edit={edit} label={semanticLabel}
       inspect={d=>{changeTool('move');setInspectMode(true);setInspection({point:{x:d.x,y:d.y}})}}/>}
     <div className="gm-map-scroll" data-live-map={liveMap || undefined} ref={viewport} data-diorama={diorama || undefined} data-surroundings={surroundings}
-      style={diorama ? { '--gm-clearance':clearance, paddingInline:gutter*cellSize,'--gm-cell': `${cellSize}px` } as CSSProperties : undefined} data-pan={tool === 'pan' && !targeting} data-targeting={targeting || undefined} role="region"
+      style={diorama ? { '--gm-clearance':clearance, paddingInline:gutter*cellSize,'--gm-cell': `${cellSize}px` } as CSSProperties : undefined} data-pan={tool === 'pan'} data-targeting={targeting || undefined} role="region"
       aria-label={hex ? t('Grade de Jornada', 'Travel grid') : t('Grade de combate', 'Combat grid')} tabIndex={0}
       onScroll={reportCamera} onKeyDown={(event) => { if (tool === 'pan' && event.target === event.currentTarget) panByKey(event) }}
       data-aiming={aiming || undefined}
@@ -1844,10 +1848,15 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         }}
         onPointerDownCapture={event => {
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target)) || grid.current?.querySelector('[data-context=lost]')) return
+          if (targeting && tool === 'pan') return
           if (!liveMap || !(selectable || targeting) || !event.isPrimary || event.button !== 0) return
           groundPress.current = undefined
           suppressClick.current = false
           const hit = pickFigure(event.currentTarget, event.clientX, event.clientY)
+          if (onCastPoint) {
+            groundPress.current = {x:event.clientX,y:event.clientY}
+            return
+          }
           const token = hit && markerById.get(Number(hit.dataset.token))
           if (!hit || !token) {
             if (selectable) groundPress.current = {x:event.clientX,y:event.clientY}
@@ -1860,6 +1869,20 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         onClickCapture={event => {
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target))) return
           if (grid.current?.querySelector('[data-context=lost]')) { event.stopPropagation(); return }
+          if (targeting && event.detail && tool === 'pan') { event.stopPropagation(); return }
+          if (onCastPoint && event.detail) {
+            event.stopPropagation()
+            const start = groundPress.current
+            if (start && Math.hypot(event.clientX-start.x,event.clientY-start.y) >= 5) return
+            const hit = pickFigure(event.currentTarget,event.clientX,event.clientY)
+            const object = (event.target as Element).closest<HTMLElement>('[data-token][data-kind=object]')
+            const point = cellAt(event)
+            const token = hit || object ? markerById.get(Number((hit || object)?.dataset.token)) :
+              encounter.tokens.find(t=>t.kind==='object' && !t.terrain && gmFootprintHasCell(t,point,hex))
+            if (token) onCastPoint({x:token.x,y:token.y},token.id)
+            else if (canPlaceToken(encounter,point.x,point.y)) onCastPoint(point)
+            return
+          }
           if (event.detail && (measureDestination || areaTool)) {
             event.stopPropagation()
             const point = cellAt(event)

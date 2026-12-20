@@ -18,7 +18,7 @@ import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
 import { useCallback, useEffect, useLayoutEffect, useId, useImperativeHandle, useMemo, useReducer, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, Ref } from 'react'
-import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, RotateCcw, RotateCw, Search, Settings2, Star, Undo2, Upload } from 'lucide-react'
+import { BookOpen, ChevronRight, Download, Ellipsis, Maximize2, Minimize2, Minus, Plus, Redo2, RotateCcw, RotateCw, Search, Settings2, Skull, Star, Undo2, Upload } from 'lucide-react'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmRules, gmRuleTables } from '@vagabond/rulebook/gm-rules'
 import { currentGmEncounter, currentGmSession, decodeGmArchive, encounterSnapshot, gmArchiveImageIds, gmLimits, gmRounds, gmSizes,
@@ -45,7 +45,7 @@ import { endEnemyForm, feralShift } from '@vagabond/domain/gm-spell-forms'
 import { syncSpellZones } from '@vagabond/domain/gm-spell-zones'
 import { gmSyncRage, stowForFlight } from '@vagabond/domain/gm-equipment'
 import { gmWitch, gmSetHex } from '@vagabond/domain/gm-visual-status'
-import { GmHexPanel } from './GmHexPanel'
+import { GmHexPanel, hexChoices } from './GmHexPanel'
 import { GmDruidPanel } from './GmDruidPanel'
 import type { GmDruidChoice } from '@vagabond/domain/gm-table'
 import { gmFootprintFamilies, gmGenerateFootprint, gmPrintFootprint } from '@vagabond/domain/gm-footprint'
@@ -71,6 +71,8 @@ import type { GmInspectorView } from './GmParticipantInspector'
 import { GmTurn } from './TurnReference'
 import { GmTacticalMovement } from './GmTacticalMovement'
 import { GmHeroProfile, GmTacticalRange } from './GmTacticalRange'
+import { useMapCast } from './GmCast'
+import type { CastPlacement } from '@vagabond/domain/gm-presentation'
 import { GmOffense } from './GmOffense'
 import { gmOffenseTargets, startStrike, planStrike, prepareEnemyStrike, type Strike } from '@vagabond/domain/gm-offense'
 import { spellDeliveryDimensions } from '@vagabond/domain/spell-calculator'
@@ -243,12 +245,14 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   const [sharedArea, setSharedArea] = useState<{ scope: string; cells: readonly GmPoint[] }>()
   const shareActionArea = useCallback((cells?: readonly GmPoint[]) => setSharedArea((previous) =>
     cells ? { scope: encounterScope, cells } : previous?.scope === encounterScope ? undefined : previous), [encounterScope])
+  const [castPreview,shareCast] = useState<CastPlacement>()
   const [mapPreview, setMapPreview] = useState<{ scope: string; area: GmAreaGeometry }>()
   const shareMapPreview = useCallback((area?: GmAreaGeometry) => setMapPreview((previous) =>
     area ? { scope: encounterScope, area } : previous?.scope === encounterScope ? undefined : previous), [encounterScope])
   const publicClocks = useMemo(() => [...table.clocks, ...session.clocks, ...(encounter.clocks ?? [])], [table.clocks, session.clocks, encounter.clocks])
   const boardView=useBoardView(encounter)
   const presentation = useGmPresentation({ encounter:boardView, heroes: table.heroes, clocks: publicClocks,
+    cast: castPreview,
     actionArea: sharedArea?.scope === encounterScope ? sharedArea.cells : undefined,
     previewArea: mapPreview?.scope === encounterScope ? mapPreview.area : undefined },
     JSON.stringify([account, cloud?.id]), !state.reading && !preserveInvalid, encounterScope, state.restoration)
@@ -788,7 +792,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     {view && notice && <Toast onDismiss={() => setNotice('')}>{notice}</Toast>}
     {view === 'gm' && cloud && <Toast role="status" severity={syncSeverity ?? (pendingSync ? 'info' : 'success')}
       action={syncAction}>{syncMessage}</Toast>}
-    <GmEncounterPanels board={boardView} round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay} atmosphereCue={presentation.cue}
+    <GmEncounterPanels shareCast={shareCast} board={boardView} round={session.time.round} nextRound={() => adjustTime('round', 1)} key={encounterScope} encounter={encounter} heroes={table.heroes} edit={editEncounter} saveUnderlay={saveUnderlay} atmosphereCue={presentation.cue}
         emptyAction={!tableToolsOpen && generateButton}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
@@ -809,7 +813,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         reportGrapple={change => edit(current => changeGrapple(current, session.id, encounter.id, change), encounterScope, t('Agarrar', 'Grapple'))}
         confirmResolution={confirmStrike} commitOffense={(strike,cue) => {
           const plan = planStrike(table, session.id, encounter, strike)
-          if (!plan) return
+          if (!plan || latestTable.current!==table) return false
           const hero = strike.actor.type === 'hero' ? table.heroes.find(h => h.id === strike.actor.id) : undefined
           if (hero && plan.effects.length) Object.assign(plan.effects[0], gestureCue(strike.action, hero.combat))
           const delivery=strike.delivery
@@ -818,8 +822,15 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           const single = strike.targets.length===1 ? strike.targets[0] : undefined
           const committed = draft && draft.combo ? advanceAttack(plan.next,session.id,encounter.id,strike.actor.id,
             {...draft,target:single && {type:single.type,id:single.id,name:single.name}},false,true) : plan.next
+          if (strike.action.id.startsWith('spell-') && !cloud && !preserveInvalid) {
+            // Keep the aim editable if local storage rejects the result.
+            try { writeGmTable(committed); persistedTable.current=committed }
+            catch { setSaved(false); return false }
+          }
           pendingImpact.current = { committed, effects: stageArea(plan.effects,cue,strike.parts[0]?.type) }
+          shareCast(undefined)
           edit(current=>current===table ? committed : current, encounterScope, t('Resolução de Ação', 'Action resolution'))
+          return true
         }}
         onViewChange={presentation.reportView} onCameraChange={presentation.reportCamera} shareActionArea={shareActionArea} shareMapPreview={shareMapPreview}
         listShared={cloud?.sharedHeroes} account={account} onMoveHero={moveHero} onHeroTokenChange={changeHeroToken}
@@ -998,10 +1009,11 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
   </div>
 }
 
-function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
+function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
   listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
   sceneId: string
+  shareCast:(preview?:CastPlacement)=>void
   board:ReturnType<typeof currentGmEncounter>
   round: number; nextRound: () => void
   emptyAction: ReactNode
@@ -1015,7 +1027,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   playEffect?:(effect:StagedEffect)=>void
   atmosphereCue: (kind: import('@vagabond/domain/gm-atmosphere').SceneCue) => void
   triggerGlyph:(id:number)=>void
-  commitOffense: (strike: Strike,cue?:Cue) => void
+  commitOffense: (strike: Strike,cue?:Cue) => boolean
   stowAndFly: (heroId: number, tokenId: number, mode: NonNullable<GmToken['movementMode']>) => void
   reportGrapple: (change: GrappleChange) => void
   confirmResolution: (enemy: number, draft: GmResolutionDraft, action: GmTacticalAction, cue?:Cue) => void
@@ -1045,6 +1057,8 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   const [exceptionsFor,setExceptionsFor] = useState<string>()
   const previousStrike=useRef(new Map<string,{action:string;target?:Strike['targets'][number]}>())
   const [draftStrike, setDraftStrike] = useState<Strike>()
+  const [spellList,setSpellList]=useState<string>()
+  const [adjusting,setAdjusting]=useState(false)
   const [delivery, setDelivery] = useState<DeliveryId>('remote')
   const [actionChoice, setActionChoice] = useState<{ participant: string; id: string }>()
   const [areaAim, setAreaAim] = useState<{ id: string; point?: GmPoint; aiming: boolean; shared?: boolean }>()
@@ -1054,7 +1068,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null)
   const [showInspector, setShowInspector] = useState(false)
   const [inspectorView, setInspectorView] = useState<GmInspectorView>('tactical')
-  const [targeting, setTargeting] = useState(false)
+  const [picker, setTargeting] = useState<boolean | { witch: number; spell: string }>(false)
   const hazard=useRef<AreaPlayback>(undefined)
   const mapSection = useRef<HTMLDivElement>(null)
   const mapControls = useRef<GmMapHandle>(null)
@@ -1068,6 +1082,10 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   const form = gmHeroForm(encounter, selectedHero?.id)
   const movement = gmParticipantMovement(selectedToken, selectedHero, selectedCreature, form)
   const measuring = measurement !== undefined && measurement.token === marker
+  const hex = selectedHero && gmWitch(selectedHero) && encounter.heroIds.includes(selectedHero.id)
+    ? hexChoices(selectedHero, encounter, typeof picker === 'object' ? picker.spell : '') : undefined
+  const hexAim = hex && typeof picker === 'object' && picker.witch === selectedHero?.id ? picker : undefined
+  const targeting = !!hexAim || picker === true
   const tacticalMap = encounter.grid?.mode !== 'hex'
   const assistance = !encounter.tacticalOff
   const pending = placement && (placement.type === 'hero' ? heroes : encounter.enemies).find(({ id }) => id === placement.id)
@@ -1143,8 +1161,9 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   const actionField = useMemo(() => range && selectedToken && tacticalMap && assistance
     ? gmActionField(board, selectedToken, range, aimPoint, action?.kind !== 'melee') : undefined,
   [board, selectedToken, range, aimPoint, tacticalMap, assistance, action?.kind])
-  const showRange = !!actionField && (targeting || !!areaTarget?.aiming || (!measuring && rangeHidden !== rangeKey))
-  const guideVisible = assistance && (inspectorOpen || encounter.trackTurns) && !showRange && showMovement && tacticalMap
+  const casting = targeting && !adjusting && !!selectedHero && !!selectedToken && !!strike && !!action?.id.startsWith('spell-') && tacticalMap
+  const showRange = !casting && !!actionField && (targeting || !!areaTarget?.aiming || (!measuring && rangeHidden !== rangeKey))
+  const guideVisible = assistance && (inspectorOpen || encounter.trackTurns) && !targeting && !showRange && showMovement && tacticalMap
   const movementCells = useMemo(() => guideVisible && selectedToken && selectedToken.kind !== 'object'
     ? gmMovementGuide(encounter, selectedToken, gmParticipantMovement(selectedToken, selectedHero, selectedCreature, form), heroes)
     : undefined, [guideVisible, selectedToken, selectedHero, selectedCreature, form, encounter, heroes])
@@ -1161,6 +1180,9 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   const cueForAction = () => areaCells && selectedToken && range ?
     effectField(encounter,audience,selectedToken,range,aimPoint,action?.id==='spell-instant-wall',areaCells) : undefined
   const selectAction = (id: string, quick=false, chosenSteps?:GmTacticalAction[]) => {
+    setSpellList(undefined)
+    setAdjusting(false)
+    cast.reset()
     const source = actions.find(a=>a.id===id && a.kind==='combo')
     const options = source && menu?.options(source)
     const choices = chosenSteps ?? (options?.length===1 && !options[0].count ? options[0].steps : undefined)
@@ -1180,7 +1202,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
     setActionChoice(participant && id ? { participant, id } : undefined)
     setAreaAim(undefined)
     const option = actions.find((entry) => entry.id === id)
-    setTargeting(id === 'spell-raise')
+    setTargeting(false)
     if(option?.kind==='cast' && selectedCreature?.profileId?.startsWith('titio-')) {
       setStrike(undefined)
       return
@@ -1188,21 +1210,30 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
     const last = quick && participant ? previousStrike.current.get(participant)?.target : undefined
     const enhanced = !sequence && (option && (selectedCreature?.profileId==='titio-bengala' && option.names[1]==='Choque' || selectedCreature?.profileId==='zombie-boomer' && option.names[1]==='Boom') || selectedHero || selectedCreature?.kind === 'npc' || option?.kind === 'cast' || /\d+\/Day/i.test(option?.header ?? ''))
     if (option && selected && selected.type !== 'marker' && enhanced) {
-      const autoAim = selectedHero && assistance && !exceptions && gmIsAttack(option) && !option.range?.area
-      const candidates = selectedHero && !id.startsWith('spell-') && (autoAim || last) ? heroTargets(option) : []
-      const target = gmMatchingRecipient(candidates,last) ?? (autoAim && candidates.length===1 ? candidates[0] : undefined)
-      setStrike({ ...startStrike(selected,option,delivery,selectedHero), manual:id==='direct',
+      const candidates = selectedHero ? heroTargets(option) : gmResolutionRecipients(encounter, heroes, selected.id)
+      const spell = selectedHero && id.startsWith('spell-')
+      if (spell) setDelivery('remote')
+      const aim = assistance && (spell && selectedToken && tacticalMap || candidates.some(r => r.token))
+      const target = !aim && last && !id.startsWith('spell-') ? gmMatchingRecipient(candidates,last) : undefined
+      if (aim) {
+        setTargeting(true)
+        requestAnimationFrame(focusMap)
+      }
+      setStrike({ ...startStrike(selected,option,spell?'remote':delivery,selectedHero), manual:id==='direct',
         targets:target && target.type!=='marker' && target.participant?.hp!==0
           ? [{type:target.type,id:target.id,name:target.name}] : [] })
     } else setStrike(undefined)
     if (!selectedCreature || enhanced || pendingAction) return
     if (!option) return
-    const draft = menu && (targetsOpponents(option) || sequence)
-      ? prepareAttack(selectedCreature,option,menu.targets(option,source),selectedCreature.lastResolution?.target,sequence)
+    const opponents = menu && (targetsOpponents(option) || sequence) ? menu.targets(option,source) : undefined
+    const aim = assistance && !option.range?.self && (opponents ?? gmResolutionRecipients(encounter, heroes, selectedCreature.id)).some(r => r.token)
+    const draft = opponents
+      ? prepareAttack(selectedCreature,option,aim ? [] : opponents,selectedCreature.lastResolution?.target,sequence)
       : newGmResolution(option,crypto.randomUUID())
     edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) =>
       enemy.pendingResolution ? enemy : { ...enemy, pendingResolution: draft }))
-    requestAnimationFrame(() => resolutionTarget.current?.focus({ preventScroll: true }))
+    setTargeting(aim)
+    requestAnimationFrame(aim ? focusMap : () => resolutionTarget.current?.focus({ preventScroll: true }))
   }
   const nameOf = (token: GmToken) => heroes.find(({ id }) => id === token.heroId)?.name
     ?? encounter.enemies.find(({ id }) => id === token.enemyId)?.name ?? token.name
@@ -1241,15 +1272,15 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
     if (id !== undefined) rememberInspectorTrigger()
     const changed = selected?.type !== 'creature' || selected.id !== id
     if (changed || fromRoster) setInspectorView('tactical')
-    if (changed) { setExceptionsFor(undefined); setAreaAim(undefined) }
+    if (changed) { setExceptionsFor(undefined); setAreaAim(undefined); setTargeting(false) }
     setSelected(id === undefined ? undefined : { type: 'creature', id }); setShowInspector(id !== undefined); setPlacement(undefined)
   }, [rememberInspectorTrigger, selected])
   const place = (link: GmLink) => {
     setBatch(undefined)
     const alreadyPlaced = linkedToken(encounter, link)
     setSelected(link)
+    setTargeting(false)
     if (!alreadyPlaced) {
-      setTargeting(false)
       setMeasurement(undefined)
       setAreaAim(undefined)
     }
@@ -1365,6 +1396,10 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   const allowance = (movement.effective ?? 0) + (selectedToken?.movement?.extra ?? 0)
   const left = Math.max(0, movement.remaining ?? 0)
   const turnBar = <div className="gm-turn-bar" data-active={track || undefined}>
+    {!showInspector && !targeting && selectedHero && participant && actions.some(a=>a.id.startsWith('spell-')) &&
+      <button className="gm-button" type="button" onClick={()=>{
+        setInspectorView('tactical'); setSpellList(participant); setShowInspector(true)
+      }}>{t('Conjurar','Cast')}</button>}
     {selectedHero && <GmTurn hero={selectedHero} form={form} speed={movement.effective}
       spent={selectedToken?.movement?.enabled ? selectedToken.movement.spent : undefined}/>}
     <FlankNote brief names={flankers.map(nameOf)} protected={selectedHero?.combat?.perks.includes('situational-awareness')}/>
@@ -1379,7 +1414,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
           {t('Restam', 'Left')} {gmFormatMovement(left, english)} / {gmFormatMovement(allowance, english)}
         </>}
       </output>}
-    {actionField && action && range && <div className="gm-shot-key">
+    {!casting && actionField && action && range && <div className="gm-shot-key">
       <button type="button" className="gm-button" aria-pressed={showRange} disabled={targeting || !!areaTarget?.aiming}
         onClick={() => { setRangeHidden(showRange ? rangeKey : undefined); setMeasurement(undefined) }}>
         {action.names[english ? 1 : 0]} · {range.feet === null ? t('Distante', 'Far') : formatGridDistance(range.feet, english)}
@@ -1402,6 +1437,31 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
     setBatch(undefined)
     if(n===1)selectCreature(next.enemies.at(-1)?.id)
   }
+  const chooseHex = (id: number | null) => {
+    if (!selectedHero || !hexAim || (id !== null && !hex?.enemies.some(enemy => enemy.id === id))) return
+    edit(current => gmSetHex(current, selectedHero, id, id !== null && hexAim.spell || undefined), true, t('Maldição', 'Hex'))
+    setTargeting(false)
+    setShowInspector(true)
+  }
+  const mapStrike=useMemo(()=>casting && strike && action ? {...strike,action} : undefined,[casting,strike,action])
+  const cast=useMapCast({board:encounter,heroes,hero:selectedHero,caster:selectedToken,strike:mapStrike,
+    change:setStrike,deliver:setDelivery,share:shareCast,free:!!freeMode,
+    blocked:actionBlocked || !!(encounter.trackTurns && selectedHero && encounter.acted?.heroIds.includes(selectedHero.id)),
+    advanced:s=>{
+      setAdjusting(true)
+      setTargeting(false)
+      setShowInspector(true)
+      setStrike(s)
+      if (rangeKey) setAreaAim({id:rangeKey,point:s.aim,aiming:false})
+    },
+    commit:(s,draft)=>{
+      const cue=draft.area && !draft.delayed && selectedToken && s.action.range ?
+        effectField(encounter,audience?.cast?.area ? audience : undefined,selectedToken,s.action.range,draft.point,s.action.id==='spell-instant-wall') : undefined
+      if (!commitOffense(s,cue)) return false
+      if (participant) previousStrike.current.set(participant,{action:s.action.id})
+      stopStrike()
+      return true
+    }})
   const map = useMemo(()=> <div className="gm-map-region" ref={mapSection} data-picking={mapPicking || undefined}>
       {mapPicking && <button className="gm-button gm-map-pick-cancel" type="button" onClick={() => {
         setAreaAim(areaTarget ? { ...areaTarget, aiming: false } : undefined)
@@ -1417,7 +1477,21 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
       <GmMap encounter={board} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} populationStart={batch?.start}
         placement={batch?(batch.start?t('canto oposto','opposite corner'):t('primeiro canto','first corner')):pending?.name}
         ref={mapControls} freeMode={freeMode} targeting={targeting} targetMarker={targetMarker}
-        targetMarkers={strike && new Set(recipients.flatMap(({ id, type, token }) =>
+        castPreview={cast.preview} onCastPoint={cast.place}
+        targetingTools={cast.tools ?? (hexAim && hex && selectedHero ?
+          <GmHexPanel hero={selectedHero} choices={hex} spell={hexAim.spell}
+            change={spell => setTargeting({...hexAim, spell})} choose={chooseHex} />
+          : targeting && action && <>
+            <strong>{acting?.name}</strong>
+            {selectedHero && action.id.startsWith('spell-')
+              ? <select aria-label={t('Feitiço', 'Spell')} value={action.id} onChange={event => selectAction(event.target.value)}>
+                {menuActions.filter(a => a.id.startsWith('spell-')).map(a =>
+                  <option key={a.id} value={a.id}>{a.names[english ? 1 : 0]}</option>)}
+              </select>
+              : <span>{action.names[english ? 1 : 0]}</span>}
+            <span role="status">{t('Clique no alvo', 'Click a target')}</span>
+          </>)}
+        targetMarkers={cast.preview ? new Set(cast.preview.marks.map(m=>m.id)) : strike && new Set(recipients.flatMap(({ id, type, token }) =>
           token && strike.targets.some(t => t.id === id && t.type === type) ? [token.id] : []))}
         sizedParticipants placementFootprint={pendingFootprint}
         turnBar={assistance && tacticalMap && turnBar}
@@ -1427,13 +1501,13 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
         rangeCells={showRange ? actionField?.cells : undefined}
         blockedCells={showRange ? actionField?.blockedCells : undefined}
         coverCells={showRange ? actionField?.coverCells : undefined}
-        rangeTargets={targeting ? new Set(recipients.flatMap(({ token }) =>
+        rangeTargets={casting ? undefined : hexAim && hex ? new Set(hex.tokens.map(token => token.id)) : targeting ? new Set(recipients.flatMap(({ token }) =>
           token && (!actionField || rangeTargets.some(({ id }) => id === token.id)) ? [token.id] : []))
           : showRange && rangeTargets.length ? new Set(rangeTargets.filter(t=>!filterAttack || exceptions || legal.some(r=>r.token?.id===t.id)).map(t=>t.id)) : undefined}
-        spellAim={areaTarget?.aiming && selectedToken ? {
+        spellAim={cast.hover ?? (areaTarget?.aiming && selectedToken ? {
           tool:range?.area ?? 'glyph', origin:selectedToken, steps, widthSteps, heightSteps:strike?.lineHeightSteps ?? 0,
           sizeFeet:range?.deliverySteps === undefined ? range?.size : undefined,
-        } : undefined}
+        } : undefined)}
         onMeasureDestination={assistance && inspectorOpen && areaTarget?.aiming ? (point) => setAreaAim({ ...areaTarget, point:point ?? areaTarget.point, aiming: false })
           : assistance && inspectorOpen && measuring ? (point) => setMeasurement(point ? { token: measurement.token,
             point: selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point } : undefined) : undefined}
@@ -1476,12 +1550,23 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
           setPlacement(undefined)
         }} onHeroAppearance={onHeroTokenChange}
         onSelect={(id) => {
+          if (cast.place) {
+            if (id===undefined) stopStrike()
+            else {
+              const token=encounter.tokens.find(t=>t.id===id)
+              if (token) cast.place({x:token.x,y:token.y},id)
+            }
+            return
+          }
           if (targeting) {
             if (id === undefined) {
               setTargeting(false); setShowInspector(true)
               if (window.matchMedia(gmCompactQuery).matches) requestAnimationFrame(() => resolutionTarget.current?.focus({ preventScroll: true }))
             }
-            else {
+            else if (hexAim) {
+              const enemy = hex?.tokens.find(token => token.id === id)?.enemyId
+              if (enemy !== undefined) chooseHex(enemy)
+            } else {
               const target = recipients.find(({ token }) => token?.id === id)
               if (target) chooseTarget(target)
               else if (strike && action?.id.startsWith('spell-')) {
@@ -1507,10 +1592,10 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
           }
           inspectMarker(token)
         }} />
-    </div>, [board,heroes,edit,marker,selected,placement,batch,freeMode,exceptions,mapPicking,areaTarget,measurement,targeting,targetMarker,mapTargets,activePicker,
+    </div>, [cast.tools,board,heroes,edit,marker,selected,placement,batch,freeMode,exceptions,mapPicking,areaTarget,measurement,targeting,hexAim,targetMarker,mapTargets,activePicker,menuActions,
       assistance,tacticalMap,round,track,actionField,showRange,guideVisible,showMovement,inspectorOpen,mapLibrary,playEffect,audience,shareMapPreview,triggerGlyph,sceneId,
       onViewChange,onCameraChange,t,english,delivery,action?.id,encounter.tokens.length?undefined:emptyAction])
-  const actionRange = actions.length > 0 && <GmTacticalRange board={encounter} key={`range-${participant}`} actions={pendingAction ? actions : menuActions} action={action} actor={tacticalMap ? selectedToken : undefined}
+  const actionRange = !casting && actions.length > 0 && <GmTacticalRange board={encounter} key={`range-${participant}`} actions={pendingAction ? actions : menuActions} action={action} actor={tacticalMap ? selectedToken : undefined}
         targets={filterAttack ? rangeTargets.filter(token=>legal.some(r=>r.token?.id===token.id)) : rangeTargets}
         conditions={actingConditions} blocked={actionBlocked} recharging={selectedCreature?.recharges} locked={!!pendingAction} showTest={!currentTarget}
         aimOutOfRange={actionField?.aimOutOfRange} aimBlocked={actionField?.aimBlocked}
@@ -1541,6 +1626,8 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
         },true,label)} />}
     </>
   const stopStrike = () => {
+    if (casting && window.matchMedia(gmCompactQuery).matches) setShowInspector(false)
+    setAdjusting(false); setSpellList(undefined); setDelivery('remote')
     setExceptionsFor(undefined); setStrike(undefined); setActionChoice(undefined); setAreaAim(undefined); setTargeting(false)
   }
   const ward = { heroes, spend: (caster:GmHero,mana:number) => changeHero(caster.id, h=>h.mana!=null && h.mana>=mana ? {...h,mana:h.mana-mana} : h, t('Escudo Arcano','Ward')) }
@@ -1554,7 +1641,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
   const prepared = strike && action && { ...strike, action, aim: groundCast ? aimPoint : undefined,
     area: groundArea, publicArea: unusual ? groundArea : groundArea && selectedToken && range
       ? gmActionField(encounter, selectedToken, range, aimPoint, false).cells : undefined }
-  const resolution = assistance && (prepared && strike && action ? <GmOffense ward={ward} strike={prepared} heroes={heroes}
+  const resolution = !casting && assistance && (prepared && strike && action ? <GmOffense ward={ward} strike={prepared} heroes={heroes}
     aimGround={() => {
       setTargeting(false)
       setMeasurement(undefined)
@@ -1645,13 +1732,17 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
           {selectedHero.combat?.breathPrepared ? t('Disparar sopro', 'Fire breath') : t('Preparar sopro', 'Prepare breath')}
         </button>}
         {actions.some(a=>a.kind==='cast' && a.id.startsWith('spell-')) && <button className="gm-button" type="button"
-          onClick={()=>selectAction(actions.find(a=>a.id.startsWith('spell-'))!.id)}>{t('Conjurar','Cast')}</button>}
+          aria-expanded={spellList===participant} onClick={()=>setSpellList(spellList===participant?undefined:participant)}>{t('Conjurar','Cast')}</button>}
         <button className="gm-button" type="button" onClick={()=>selectAction('direct')}>{t('Aplicar dano','Apply damage')}</button>
+      </div>}
+      {!action && selectedHero && participant && spellList===participant && <div className="gm-spell-list">
+        {actions.filter(a=>a.id.startsWith('spell-')).map(a=><button type="button" className="gm-button" key={a.id}
+          onClick={()=>selectAction(a.id)}>{a.names[english?1:0]}</button>)}
       </div>}
       {!action && selectedHero && participant && menuActions.filter(a=>a.id===previousStrike.current.get(participant)?.action).map(a=>
         <button type="button" key={a.id} className="gm-button" onClick={()=>selectAction(a.id,true)}>{t('Repetir','Repeat')} · {a.names[0]}</button>)}
       {actionRange}
-      {areaCells&&playEffect&&selectedToken&&<button type="button" className="gm-button" onClick={()=>{
+      {!casting&&areaCells&&playEffect&&selectedToken&&<button type="button" className="gm-button" onClick={()=>{
         const cue=cueForAction()
         if(cue)playEffect({attacker:selectedToken.id,targets:[],result:'contact',damageType:strike?.parts[0]?.type??'magic',...cue})
       }}>{t('Reproduzir efeito','Play effect')}</button>}
@@ -1688,6 +1779,7 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
         {populationNotice&&<small role="status">{populationNotice}</small>}
         <label className="gm-map-check"><input type="checkbox" checked={assistance} onChange={(event) => {
           const enabled = event.currentTarget.checked
+          setTargeting(false)
           setAreaAim(undefined)
           setMeasurement(undefined)
           edit((current) => ({ ...current, tacticalOff: enabled ? undefined : true }), true, t('Assistência tática', 'Tactical assistance'))
@@ -1708,8 +1800,14 @@ function GmEncounterPanels({ board, stowAndFly, reportGrapple, round, nextRound,
         inspectorView={inspectorView} markerControls={markerControls}
         profilePreview={selectedHero && <GmHeroProfile hero={selectedHero} actions={gmHeroActions(selectedHero, delivery)} />}
         classControl={selectedHero && encounter.heroIds.includes(selectedHero.id) && (gmWitch(selectedHero)
-          ? <GmHexPanel key={selectedHero.id} hero={selectedHero} encounter={encounter} update={(id, spell) =>
-            edit(current => gmSetHex(current, selectedHero, id, spell), true, t('Maldição', 'Hex'))} />
+          ? <button type="button" className="gm-button" aria-pressed={!!hexAim} onClick={() => {
+              if (hexAim) { setTargeting(false); return }
+              stopStrike()
+              setMeasurement(undefined)
+              setPlacement(undefined)
+              setTargeting({ witch: selectedHero.id, spell: '' })
+              requestAnimationFrame(focusMap)
+            }}><Skull size={15} aria-hidden="true" />{t('Amaldiçoar', 'Hex')}{hex?.target && ' · ' + hex.target}</button>
           : form && !gmDruidLevel(selectedHero) ? <button type="button" className="gm-button" onClick={()=>changeDruidForm(selectedHero)}>{t('Voltar à forma original','Return to original form')}</button>
           : gmDruidLevel(selectedHero) > 0
           ? <GmDruidPanel key={selectedHero.id} hero={selectedHero} form={form} canUseForce={canUseForce(selectedHero)} update={(choice, force) => {

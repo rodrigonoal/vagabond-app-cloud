@@ -186,7 +186,7 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   await viewport.screenshot({path:info.outputPath('adjacent.png')})
   const inspector = page.getByRole('region', {name:'Participante selecionado'})
   await inspector.getByRole('button',{name:'Arma',exact:true}).click()
-  await button(page,'Visar no mapa').click()
+  await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeVisible()
   await click(5,2)
   await expectChoice(inspector.getByLabel('Alvo escolhido pelo mestre'), 'hero-1')
   await tool('Régua').click()

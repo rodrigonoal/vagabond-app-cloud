@@ -29,6 +29,7 @@ import {
   rollGmEnemyDamage,
 } from './gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from './gm-resolution'
+import { heldKey } from './weapon-magic'
 import { gmLimits, linkedToken, nextGmId, patchGmEncounter } from './gm-table'
 import type {
   GmCondition,
@@ -64,6 +65,7 @@ export type StrikeTarget = GmLink &
   }
 export type StrikePart = { type: DamageKind; raw?: number; weak?: number; dice?: number }
 export type Strike = Report & {
+  preparation?: { token?:number; hand?:'left'|'right' }
   aim?: GmPoint
   area?: GmPoint[]
   publicArea?: GmPoint[]
@@ -283,7 +285,17 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const rules = gmActionConsequences(action)
   const cast = hero && spell ? gmCastCost(hero, strike) : undefined
   if (spell && !cast) return
-  const mana = strike.mana ?? (cast?.cast.mana ?? 0) + (cast?.prep?.mana ?? 0)
+  const preparing = !!strike.preparation
+  const holder = preparing ? encounter.tokens.find(t=>t.id===strike.preparation?.token)?.heroId : undefined
+  const kit = heroes.find(h=>h.id===holder)?.combat?.loadout
+  const weaponKey = kit && heldKey(kit[strike.preparation?.hand ?? 'right'] ?? kit.left)
+  if (preparing && (!strike.resourcesOnly || !cast?.prep)) return
+  const preparationValid = !preparing || (strike.delivery==='glyph'
+    ? strike.aim && strike.aim.x>=0 && strike.aim.y>=0 && strike.aim.x<encounter.columns && strike.aim.y<encounter.rows &&
+      (encounter.overlays?.length??0)<gmLimits.overlays && !encounter.overlays?.some(o=>o.tool==='glyph' &&
+        Math.max(Math.abs(o.origin.x-strike.aim!.x),Math.abs(o.origin.y-strike.aim!.y))<=1)
+    : strike.delivery==='imbue' && !!weaponKey && /-\d+$/.test(weaponKey))
+  const mana = strike.mana ?? (preparing ? 0 : cast?.cast.mana ?? 0) + (cast?.prep?.mana ?? 0)
   const tap = strike.tap ?? 0
   const difficulty =
     strike.difficulty ??
@@ -301,7 +313,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     !!enemy?.recharges?.some((r) => r.action === action.id) ||
     (!!daily && spent >= Number(daily[1])) ||
     (!!cast &&
-      (cast.cast.exceedsLimit || !!cast.prep?.exceedsLimit || !cast.handsReady || !!cast.prohibitingConditions.length))
+      (!preparing && cast.cast.exceedsLimit || !!cast.prep?.exceedsLimit || !cast.handsReady || !!cast.prohibitingConditions.length))
   const deals = restore
     ? !spell || !!strike.effectSteps
     : spell
@@ -655,7 +667,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const ground = groundSpell && spellGround(encounter, heroes, {...strike,outcome:check})
   const allocations = missile && !resourcesOnly ? targets.map(target => target.bolts ?? 1) : []
   if (allocations.length) allocations[0] = (cast?.damageDice?.count ?? 0) - allocations.slice(1).reduce((sum,count) => sum+count,0)
-  const ready =
+  const ready = preparationValid &&
     (!bodySpell || check==='fail' || !!bodies) && (!groundSpell || !!ground && !!check) &&
     allocations.every(count => Number.isSafeInteger(count) && count > 0) &&
     (targets.length > 0 || groundSpell && !deals || resourcesOnly) &&
@@ -667,7 +679,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   return {
     collateral: collateral && results.find(row => row.target === collateral),
     bodies: check && check !== 'fail' ? bodies : undefined, ready: !!ready, ground: check && check !== 'fail' ? ground : undefined,
-    recovered, allocations,
+    recovered, allocations, preparationValid, holder, weaponKey,
     caster,
     check,
     difficulty,
@@ -754,7 +766,13 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
   if(release&&effects.length)effects[0].flight={prop:release.prop,hand:release.hand,element:release.element,returning}
   const heroes = table.heroes.map((hero) => {
     const row = review.results.find((r) => r.target.type === 'hero' && r.target.id === hero.id)
-    const next = row ? row.update(hero) : hero
+    let next = row ? row.update(hero) : hero
+    if (strike.delivery==='imbue' && strike.preparation && hero.id===review.holder && hero.combat && review.weaponKey) {
+      const magic = hero.combat.weaponMagic ?? []
+      const weapon = review.weaponKey
+      const prior = magic.find(entry=>entry.weapon===weapon)
+      next = {...hero,combat:{...hero.combat,weaponMagic:[...magic.filter(entry=>entry!==prior),{...prior,weapon,spell:review.spell}]}}
+    }
     if (actor.type !== 'hero' || actor.id !== hero.id) return next
     return {
       ...(release&&!returning?releaseWeapon(next,release):next),
@@ -767,6 +785,10 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
   })
   const changed = patchGmEncounter({ ...table, heroes }, sessionId, board.id, (encounter) => ({
     ...(review.ground || encounter),
+    ...(strike.preparation && strike.delivery==='glyph' && strike.aim && {overlays:[...encounter.overlays??[],{
+      id:nextGmId(encounter.overlays??[]),tool:'glyph' as const,origin:{x:strike.aim.x,y:strike.aim.y},
+      steps:0,widthSteps:0,heightSteps:0,name:action.names[0],opacity:.65,color:'purple' as const,public:false,
+    }]}),
     ...(review.results.some(row=>row.infected) && {tokens:encounter.tokens.map(token=>
       token.id===review.source?.id ? {...token,biteSpent:true as const} : token)}),
     enemies: encounter.enemies.map((enemy) => {
