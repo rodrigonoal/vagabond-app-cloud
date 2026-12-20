@@ -31,7 +31,10 @@ function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number):Pose {
       const liftFirst=rig.graph==='centaur' ? near : near===rightFirst
       const step=ease(phase*2-(liftFirst?0:1))
       const target=a[ankle].clone().lerp(b[ankle],step)
-      if(a[sole].distanceToSquared(b[sole])>1e-8)target.y+=3*Math.sin(Math.PI*step)**2
+      // A shuffle under a lowered glove needs less lift than a stride.
+      // Keep full clearance for transfers of two native pixels or more.
+      const travel=a[sole].distanceTo(b[sole])
+      if(travel>1e-4)target.y+=Math.min(3,travel*1.5)*Math.sin(Math.PI*step)**2
       const pole=a[id].clone().lerp(b[id],step)
       const solved=solveLimb(points[hip],target,pole,joint.length,rig.joints[ankle].length,joint.limit)
       points[id]=solved.middle

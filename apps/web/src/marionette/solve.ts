@@ -1,3 +1,4 @@
+import type { EarMounts } from './volumes'
 import { beat, opening, tuck } from './wing'
 import { Vector3 } from 'three'
 import { restPose, sides, type Coordinate, type Points, type Skeleton } from './body'
@@ -23,6 +24,7 @@ export type PoseRequest = {
   phase: number
   targets?: Record<string, Coordinate>
   armAction?: Action
+  ears?: EarMounts
 }
 export const swordKeys = [
   // phase, pelvis shift, drop, upper arm, forearm, blade, contact
@@ -308,6 +310,14 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
       const slope=Math.min(.18,(hand.x-headEdge-6.5)/(hand.y+38))
       staffAngle+=Math.atan(slope)/rad
       hand.x-=slope*hand.y
+    }
+    // The shaft passes in front of the ear, but the gem must clear its
+    // silhouette. Keep a fixed ferrule and slide the grip up the staff.
+    if(request.ears){
+      const high=Math.max(...request.ears.map(([,y,,v])=>Math.max(y,v)))
+      const tip=rest.skull.y+rig.head[1]*high
+      // Allow 5 px for the gem, 4 for headwear variation and 2 for outlines.
+      hand.y=Math.max(hand.y,tip+5+4+2-38)
     }
     if(rig.graph==='centaur'){
       // Plant between the front and rear pairs. Pivot the staff toward

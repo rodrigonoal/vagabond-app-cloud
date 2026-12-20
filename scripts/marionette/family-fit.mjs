@@ -92,17 +92,30 @@ try {
         support('trot',entry.trot)
         delete targets.foreleftKnee
       }
+      if(entry.referenceFeet)support('source',entry.referenceFeet)
       support('stance',feet)
       if(entry.id==='elf/feminine'){
         targets.rightKnee=[-2,10,12]
         targets.leftKnee=[0,10,6]
         record('bend')
       }
+      // Measure from the solved skull in native source coordinates. Keep
+      // the roots separate from the skull diameter and costume envelope.
+      const attachments={}
+      if(entry.ears){
+        const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
+        const [w,h]=definition.head
+        const ears=measurements.ears[measurements.cleanest.hair]
+        attachments.ears=[ears.short,ears.long].map(({baseEstimate,tipSkin})=>
+          [...baseEstimate,...tipSkin].map((v,i)=>i%2?(92-skull.y-v)/h:(v-48-skull.x)/w))
+        attachments.extras=['ears']
+        record('ears')
+      }
       const failures={}
       for(const action of actions) {
         if (action==='flight' && graph!=='wing')continue
         for(let i=0;i<=100;i++){
-          const pose=sampleBody(definition,{action,phase:i/100,targets,armAction:'rest'})
+          const pose=sampleBody(definition,{action,phase:i/100,targets,armAction:'rest',...attachments})
           if(['turn','walk','stop'].includes(action) && Math.abs(Math.min(...contacts.map(id=>pose.points[id].y)))>1e-8){
             throw Error('Unsupported step '+action+' '+i)
           }
@@ -123,9 +136,9 @@ try {
         for(const [i,col] of columns.entries()){
           const x=i*w
           const puppet=new Puppet(skeleton(profile,graph,col.proportions))
-          const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets})
+          const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets,...(col.label==='ears'?attachments:{})})
           stage.begin()
-          stage.draw({puppet,pose,x:0,east},1,'solid',false,0,1)
+          stage.draw({puppet,pose,x:0,east,...(col.label==='ears'?attachments:{})},1,'solid',false,0,1)
           stage.finish()
           ctx.drawImage(tile,x,0)
           ctx.fillStyle='#20343c'
@@ -143,7 +156,7 @@ try {
         frames[east?'east':'west']=board.toDataURL().split(',')[1]
       }
       stage.destroy()
-      return {columns,failures,frames}
+      return {columns,failures,frames,attachments}
     },{entry,measurements,sheet,image})
     const {frames,columns,failures}=result
     for(const [side,base64] of Object.entries(frames))save(gender+'-fit-'+side+'.png',Buffer.from(base64,'base64'))
@@ -152,8 +165,13 @@ try {
     for (const column of columns)assert.deepEqual(column.violations,[],id+' '+column.label)
     const last=columns.at(-1)
     const study=structuredClone(initial)
-    study.studies[graphSlot(entry)]={proportions:last.proportions,targets:last.targets,armAction:'rest'}
+    study.studies[graphSlot(entry)]={proportions:last.proportions,targets:last.targets,armAction:'rest',...result.attachments}
     save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
+    if(entry.referenceFeet){
+      const reference=structuredClone(study)
+      reference.studies[graphSlot(entry)].targets=columns.find(col=>col.label==='source').targets
+      save(gender+'-reference-stance.json',JSON.stringify(reference,null,2)+'\n')
+    }
     if(entry.trot){
       const trot=structuredClone(study)
       trot.studies[graphSlot(entry)].targets=columns.find(col=>col.label==='trot').targets

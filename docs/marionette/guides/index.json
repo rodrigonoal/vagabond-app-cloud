@@ -344,6 +344,40 @@
       "heightRatio": 0.96552,
       "widthRatio": 0.78
     },
+    "goblin-masculine": {
+      "profile": "short-slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 70,
+      "shoulders": 29,
+      "heightRatio": 0.8046,
+      "widthRatio": 0.93548
+    },
+    "goblin-feminine": {
+      "profile": "short-slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 71,
+      "shoulders": 27,
+      "heightRatio": 0.81609,
+      "widthRatio": 0.87097
+    },
     "harpy-masculine": {
       "profile": "standard",
       "graph": "wing",

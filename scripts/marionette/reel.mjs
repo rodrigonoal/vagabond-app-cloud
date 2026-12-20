@@ -56,8 +56,8 @@ try {
         const x=margin+(width-2*margin)*i/(forms.length-1)
         const pose=action==='sequence' ? sampleSequence(puppet.definition,phase,study) : sampleBody(puppet.definition,{...study,action,phase})
         if(pose.failures.length)throw Error(id+' '+action+' '+pose.failures)
-        const extras=armor?['beard','hood','pauldron','collar','plates','cloak']:undefined
-        view.draw({puppet,pose,x:x-width/2,east,fluid,extras},studies?(puppet.definition.graph==='wing'?2.15:2.4):1.17,'solid',bones,phase,1)
+        const extras=armor?['beard','hood','pauldron','collar','plates','cloak']:study?.extras
+        view.draw({puppet,pose,x:x-width/2,east,fluid,extras,ears:study?.ears},studies?(puppet.definition.graph==='wing'?2.15:2.4):1.17,'solid',bones,phase,1)
         ctx.fillText(id,x,height-18)
       })
       view.finish()

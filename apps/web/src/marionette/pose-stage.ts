@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, M
   OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { bowLimbs } from './bow'
 import { sides } from './body'
-import { controls, type Control, type Extra } from './volumes'
+import { controls, type Control, type EarMounts, type Extra } from './volumes'
 import { fluidCage } from './fluid'
 import { Puppet } from './puppet'
 import { projectProxy, type Proxy } from './proxy-bindings'
@@ -89,7 +89,7 @@ class Forms {
   }
 }
 
-export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[] }
+export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[]; ears?: EarMounts }
 export class PoseGeometry {
   reach = false
   axes = false
@@ -118,7 +118,7 @@ export class PoseGeometry {
     const lead = 0x38766e, far = 0x49577b, core = 0x5b8583, skull = 0xf6efde, mark = 0xe39243
     draw.opacity = alpha
     draw.silhouette = mode === 'silhouette'
-    const parts = controls(rig,pose,study.extras ?? [],phase)
+    const parts = controls(rig,pose,study.extras ?? [],phase,study.ears)
     function layer(depth: Control['layer']) {
       const ink = {behind:0x544d76,body:0x785339,head:0x934356,glove:0x643a66}[depth]
       draw.opacity = alpha * (draw.silhouette ? 1 : .68)

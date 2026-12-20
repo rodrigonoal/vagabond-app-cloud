@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { ChevronFirst, ChevronLeft, ChevronRight, Download, FlipHorizontal2, Pause, Play, RotateCcw, Undo2 } from 'lucide-react'
 import { dimensions, skeleton, type Coordinate, type Dimensions } from './body'
-import { extras, type Extra } from './volumes'
+import { extras, readEarMounts } from './volumes'
 import { cast, entries, shared, startingPose, type Fit } from './study-library'
 import { actions, repeats, sampleBody, usesStance, type Action } from './solve'
 import { sampleSequence, sequenceSeconds } from './sequence'
@@ -12,7 +12,7 @@ import { miniature } from '../art/miniature'
 import { pixels } from '../art/pixels'
 import './posing.css'
 
-type Edit = Fit & { svg?:string; extras?:Extra[] }
+type Edit = Fit & { svg?:string }
 function parseParts(entry: typeof entries[number], svg:string) {
   const { graph, profile, fluid } = entry
   if(entry.fit)return readProxies(svg,skeleton(profile,graph,entry.fit.proportions),entry.name.replace('/','-'))
@@ -37,12 +37,13 @@ function read(text:string): Document {
       if(value.studies[name]===undefined)continue
       base.studies[name]={proportions:{...dimensions[entry.profile]},targets:{}}
     }
-    const {proportions,targets,svg,extras:parts} = value.studies[name]
+    const {proportions,targets,svg,extras:parts,ears} = value.studies[name]
     const armAction=value.studies[name].armAction
     if (armAction!==undefined) {
       if(!actions.includes(armAction))throw Error('Unknown motion')
       base.studies[name].armAction=armAction
     }
+    if(ears!==undefined)base.studies[name].ears=readEarMounts(ears)
     if (parts !== undefined) {
       if (!Array.isArray(parts) || !parts.every(id=>extras.includes(id))) throw Error('Invalid attachment')
       base.studies[name].extras = [...new Set(parts)]
@@ -180,11 +181,11 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,{targets,armAction})
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction})
-      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts},scale,display,false,phase,.16)
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,ears:study.ears})
+      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,ears:study.ears},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
-      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
+      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts,ears:study.ears},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
       if (labels && layout==='solo') {
         for (const [id,point] of Object.entries(projected)) {
           if (!/Shoulder|Elbow|Wrist|Grip|Sole|Hoof|sternum|neck|pelvis|crown|Knee/.test(id)) continue
@@ -334,7 +335,7 @@ export function PosingRoom() {
       <label><input type="checkbox" checked={underlay} disabled={layout!=='solo'} onChange={()=>reference(!underlay)}/>Human reference</label>
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],ears:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>

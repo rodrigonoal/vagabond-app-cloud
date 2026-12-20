@@ -1,3 +1,4 @@
+import { controls } from '../../apps/web/src/marionette/volumes'
 import { fittedIds, graphSlot } from './calibrations.mjs'
 import { vanes } from '../../apps/web/src/marionette/wing'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -45,8 +46,8 @@ for(const body of bodies.filter(body=>fittedIds.has(body.id))){
   assert.equal(fit.revision,revision)
   assert.equal(fit.id,body.id)
   assert.equal(fit.profile,body.candidate)
-  const {proportions,targets,armAction}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
-  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction}}
+  const {proportions,targets,armAction,extras,ears}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,ears}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }
@@ -65,12 +66,20 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
   if (graph === 'wing') poses.push(['takeoff','flight',.13,false],['upstroke','flight',.47,false],
     ['downstroke','flight',.6,false],['glide','flight',.72,true],['landing','flight',.92,false])
   if (graph === 'centaur') poses.push(['brace','brace',.5,false],['step','walk',.75,false])
+  const mounts=(pose,phase)=>controls(rig,pose,study?.extras??[],phase,study?.ears)
   let halfWidth=0, top=0, bottom=0
   for(const action of actions) {
     if(action==='flight' && graph!=='wing')continue
     for(let i=0;i<=100;i++) {
       const pose = sampleBody(rig,{...study,action,phase:i/100})
       assert.deepEqual(pose.failures,[],id+' '+action+' '+i)
+      for(const {a,b,width,end} of mounts(pose,i/100)){
+        for(const [v,radius] of [[a,width],[b,end]]){
+          halfWidth=Math.max(halfWidth,Math.abs(v.x)+radius)
+          top=Math.max(top,v.y+radius)
+          bottom=Math.max(bottom,-v.y+radius)
+        }
+      }
       for (const [key,v] of Object.entries(pose.points)) {
         const [rx,ry] = key==='skull' ? rig.head.map(x=>x/2) : [9,9]
         halfWidth=Math.max(halfWidth,Math.abs(v.x)+rx)
@@ -117,7 +126,10 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
     const bow=action==='bow'?bowLimbs(pose.points).map(path=>path.map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld)))):undefined
     const feathers=graph==='wing'?sides.flatMap(side=>vanes(pose.points,side,pose.wingSpread)
       .map(ray=>ray.map(v=>xy(v.applyMatrix4(puppet.pose.matrixWorld))))):undefined
-    spec.samples[name]={action,phase,east,anchors,order,outer,bow,feathers}
+    const attachments=study?.extras && mounts(pose,phase).map(({module,root,layer,a,b,width,end})=>({
+      module,root,layer,axis:[a,b].map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld))),width,end,
+    }))
+    spec.samples[name]={action,phase,east,anchors,order,outer,bow,feathers,attachments}
     const props = !pose.gripsEnabled ? [] : action==='bow'
       ? [['bowUpper','bowString'],['bowLower','bowString'],['arrowTail','arrowTip']]
         .map(([a,b])=>segment(points(a),points(b)))
@@ -134,6 +146,8 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
       group('costume-envelope',`stroke="#738998" stroke-opacity=".15" stroke-linecap="round" stroke-width="${rig.span+5}"`,
         [segment(points('sternum'),points('pelvis'))]),
       ...(feathers?[group('primaries','stroke="#73518b" stroke-width=".8"',feathers.map(([a,b])=>segment(a,b)))]:[]),
+      ...(attachments?[group('attachments','stroke="#73518b" stroke-width=".8"',attachments.map(({module,axis},i)=>
+        segment(axis[0],axis[1],'id="'+name+'-'+module+'-'+i+'"')))]:[]),
       group('body','stroke="#345461" stroke-width=".7"',bones),
       group('underpaint','fill="#d59639" fill-opacity=".26"',overlap),
       group('cut-lines','stroke="#ab6844" stroke-dasharray="1 1" stroke-width=".5"',cuts),

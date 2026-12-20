@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="96" data-guide="goblin-masculine" data-profile="short-slender" data-version="1" data-pose="grip" data-ground="106,83">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="90.90756,57.06982,90.84597,64.88996" points="90.90756,57.06982 86.4077,57.03438 87.04609,64.86003 90.84597,64.88996 94.64585,64.91989 95.40742,57.10526" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="97.0465,63.88418,99.75518,66.89087" points="97.0465,63.88418 94.59471,66.09296 96.26323,70.03671 99.75518,66.89087 103.24713,63.74503 99.49829,61.6754" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="99.75518,66.89087,63.07268,56.9715" points="99.75518,66.89087 100.12063,65.53941 63.62086,54.94431 63.07268,56.9715 62.5245,58.99869 99.38973,68.24233" fill="#bf7526"/>
+</svg>

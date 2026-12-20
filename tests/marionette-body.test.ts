@@ -9,7 +9,7 @@ import { restPose, skeleton, sides } from '../apps/web/src/marionette/body'
 import { profiles } from '../apps/web/src/marionette/proportions'
 import { Puppet } from '../apps/web/src/marionette/puppet'
 import { bowLimbs } from '../apps/web/src/marionette/bow'
-import { controls, extras } from '../apps/web/src/marionette/volumes'
+import { controls, extras, readEarMounts } from '../apps/web/src/marionette/volumes'
 import { area, fluidCage } from '../apps/web/src/marionette/fluid'
 import { actions, bowTiming, repeats, sampleBody, solveLimb } from '../apps/web/src/marionette/solve'
 
@@ -437,16 +437,59 @@ for(const gender of ['feminine','masculine'])it('blends the elf '+gender+' hand 
   checkSequence(skeleton(profile,'biped',study.proportions),study)
 })
 
-for(const family of ['dwarf','orc','halfling'])for(const gender of ['feminine','masculine']){
+const registeredBipeds=[
+  ['dwarf','feminine','short-standard',31,74,13],
+  ['dwarf','masculine','short-broad',38.75,76,15],
+  ['orc','feminine','broad',37.82,83,16],
+  ['orc','masculine','broad',40.30,81,16],
+  ['halfling','feminine','short-slender',27,66,13],
+  ['halfling','masculine','short-slender',30,65,13],
+  ['goblin','feminine','short-slender',27,71,13],
+  ['goblin','masculine','short-slender',29,70,13],
+] as const
+for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
   const prefix='docs/marionette/comparisons/'+family+'/'+gender
   const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
   const project=JSON.parse(readFileSync(prefix+'-study.json','utf8'))
-  const female=gender==='feminine'
-  const orc=family==='orc'
-  const halfling=family==='halfling'
-  const profile=halfling?'short-slender':orc?'broad':female?'short-standard':'short-broad'
   const study=project.studies[profile]
   const rig=skeleton(profile,'biped',study.proportions)
+  if (family==='goblin')it('mounts the '+gender+' ears independently at native scale and in the mirrored guide',()=>{
+    const ears=readEarMounts(study.ears)
+    const cut=source.ears[source.cleanest.hair]
+    const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
+    const rest=sampleBody(rig,{...study,action:'rest',phase:0})
+    const parts=controls(rig,rest,study.extras,0,ears)
+    expect(parts).toHaveLength(2)
+    for(const [i,{a,b,root}] of parts.entries()){
+      const {tipSkin,baseEstimate}=i===0?cut.short:cut.long
+      expect(root).toBe('skull')
+      for(const [j,point] of [a,b].entries()){
+        const [u,v]=j===0?baseEstimate:tipSkin
+        expect(48+point.x).toBeCloseTo(u)
+        expect(92-point.y).toBeCloseTo(v)
+        expect(samples.rest.attachments[i].axis[j]).toEqual([x+u-48,y+v-92])
+        expect(samples.mirror.attachments[i].axis[j]).toEqual([x+48-u,y+v-92])
+      }
+    }
+    let drift=0
+    for(const action of ['walk','sword','turn','staff'] as const)for(let tick=0;tick<=100;tick++){
+      const pose=sampleBody(rig,{...study,action,phase:tick/100})
+      const moved=controls(rig,pose,study.extras,tick/100,ears)
+      moved.forEach(({a,b},i)=>{
+        drift=Math.max(drift,Math.abs(a.distanceTo(b)-parts[i].a.distanceTo(parts[i].b)),
+          Math.abs(a.distanceTo(pose.points.skull)-parts[i].a.distanceTo(rest.points.skull)))
+      })
+    }
+    expect(drift).toBeLessThan(1e-8)
+    const high=Math.min(...Object.values(source.ears).map(row=>(row as {long:{bbox:number[]}}).long.bbox[1]))
+    const top=92-high-rest.points.skull.y
+    let clearance=Infinity
+    for(let i=0;i<=100;i++){
+      const {points}=sampleBody(rig,{...study,action:'staff',phase:i/100})
+      clearance=Math.min(clearance,points.leftTip.y-5-points.skull.y-top)
+    }
+    expect(clearance).toBeGreaterThan(1)
+  })
   it('joins the calibrated '+family+' '+gender+' stance to a planted walk and strike',()=>{
     checkSequence(rig,study)
   })
@@ -465,18 +508,26 @@ for(const family of ['dwarf','orc','halfling'])for(const gender of ['feminine','
   })
   it('registers '+family+' '+gender+' at the unarmed vest and isolated head',()=>{
     const pose=sampleBody(rig,{...study,action:'rest',phase:0})
-    expect(rig.span).toBeCloseTo(halfling?(female?27:30):orc?(female?37.82:40.30):female?31:38.75)
-    expect(rig.height).toBe(halfling?(female?66:65):orc?(female?83:81):female?74:76)
+    expect(rig.span).toBeCloseTo(span)
+    expect(rig.height).toBe(height)
     const at=(id:string)=>[48+pose.points[id].x,92-pose.points[id].y].map(value=>+value.toFixed(2))
     expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
     const vest=source.results.vest
     expect(vest.archiveMismatch).toBe(0)
     expect(at('rightPalm')).toEqual(vest.near.center)
     expect(at('leftPalm')).toEqual(vest.far.center)
-    const [y,spans]=vest.ground[0]
     for(const [index,side] of sides.entries()){
+      const [y,spans]=vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const [x0,x1]=spans[index]
-      expect(at(side+'Sole')).toEqual([(x0+x1+1)/2,y+1])
+      const key=side+'Sole'
+      const center=(x0+x1+1)/2
+      expect(at(key)).toEqual([center,92])
+      if (y+1!==92){
+        const reference=JSON.parse(readFileSync(prefix+'-reference-stance.json','utf8')).studies[profile]
+        const sole=sampleBody(rig,{...reference,action:'rest',phase:0}).points[key]
+        expect(48+sole.x).toBeCloseTo(center)
+        expect(92-sole.y).toBeCloseTo(y+1)
+      }
     }
   })
   it('keeps the '+family+' '+gender+' shield off the floor without losing the palm',()=>{
@@ -538,8 +589,8 @@ for(const family of ['dwarf','orc','halfling'])for(const gender of ['feminine','
     const at=(phase:number)=>sampleBody(rig,{...study,action,phase})
     let last=at(0).points
     const spacing=last.rightGrip.distanceTo(last.leftGrip)
-    if(orc)expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.7)
-    else if(action==='axe')expect(spacing).toBeCloseTo(female||halfling?13:15,6)
+    if(family==='orc')expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.7)
+    if(action==='axe')expect(spacing).toBeCloseTo(spacingPx,6)
     let travel=0,drift=0
     for(let i=1;i<=1000;i++){
       const frame=at(i/1000)

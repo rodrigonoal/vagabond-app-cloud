@@ -17,9 +17,22 @@ export type Control = {
   layer: Depth
 }
 
+// Two directed segments in skull-local coordinates. X and Y are fractions
+// of the full head width and height, independent of hair or a head covering.
+type Segment = [number,number,number,number]
+export type EarMounts = [Segment,Segment]
+
+export function readEarMounts(value:unknown):EarMounts {
+  if (!Array.isArray(value) || value.length!==2 || !value.every(row=>
+    Array.isArray(row) && row.length===4 && row.every(n=>Number.isFinite(n) && Math.abs(n)<=2)
+    && Math.hypot(row[0]-row[2],row[1]-row[3])>1e-6
+  )) throw Error('Invalid ear mounts')
+  return value as EarMounts
+}
+
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, ears?:EarMounts) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -48,6 +61,12 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
       case 'ears':
       case 'long-ears':
       case 'horns':
+        if (module==='ears' && ears) {
+          const [w,h]=rig.head
+          const at=(x:number,y:number)=>offset(p.skull,x*w,y*h)
+          for(const [x,y,u,v] of ears)link('skull',at(x,y),at(u,v),5,.3,'behind')
+          break
+        }
         for (const sign of [-1,1]) {
           const a = offset(p.skull,sign*12*head,14*head)
           const length = module==='ears'?17:module==='long-ears'?34:22
