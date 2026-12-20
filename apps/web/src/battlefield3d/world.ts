@@ -126,8 +126,10 @@ export class World3D {
       this.board.addEventListener('marionette-study',event=>{
         void showStudy((event as CustomEvent<StudyOptions>).detail)
       },listener)
-      const token = Number(new URLSearchParams(location.search).get('marionette'))
-      if (token>0) void showStudy({token,action:'sword',playing:true})
+      const query = new URLSearchParams(location.search)
+      const token = Number(query.get('marionette'))
+      const cast = query.has('cast')
+      if (token>0) void showStudy({token,cast,action:cast?'sequence':'sword',playing:true})
     }
     this.board.addEventListener('battlefield-aim', event => {
       this.aim = (event as CustomEvent<Aim | null>).detail ?? undefined

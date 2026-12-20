@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { ChevronFirst, ChevronLeft, ChevronRight, Download, FlipHorizontal2, Pause, Play, RotateCcw, Undo2 } from 'lucide-react'
 import { dimensions, skeleton, type Coordinate, type Dimensions } from './body'
 import { extras, type Extra } from './volumes'
-import { profiles, type Anatomy, type Profile } from './proportions'
+import { cast, entries, shared, startingPose, type Fit } from './study-library'
 import { actions, repeats, sampleBody, usesStance, type Action } from './solve'
 import { sampleSequence, sequenceSeconds } from './sequence'
 import { Puppet } from './puppet'
@@ -12,14 +12,7 @@ import { miniature } from '../art/miniature'
 import { pixels } from '../art/pixels'
 import './posing.css'
 
-const entries: { name:string; profile:Profile; graph:Anatomy; fluid?:'acid'|'water' }[] = [
-  ...profiles.map(profile=>({name:profile,profile,graph:'biped' as const})),
-  {name:'harpy',profile:'standard',graph:'wing'},
-  {name:'centaur',profile:'standard',graph:'centaur'},
-  {name:'acid',profile:'standard',graph:'biped',fluid:'acid'},
-  {name:'water',profile:'standard',graph:'biped',fluid:'water'},
-]
-type Edit = { proportions:Dimensions; targets:Record<string,Coordinate>; svg?:string; extras?:Extra[]; armAction?:Action }
+type Edit = Fit & { svg?:string; extras?:Extra[] }
 function parseParts(entry: typeof entries[number], svg:string) {
   const { graph, profile, fluid } = entry
   const type = fluid ?? (graph==='biped' ? '' : graph)
@@ -27,16 +20,22 @@ function parseParts(entry: typeof entries[number], svg:string) {
 }
 type Document = { version:1; studies: Record<string,Edit> }
 function initial(): Document {
-  return {version:1,studies:Object.fromEntries(entries.map(e=>[e.name,{proportions:{...dimensions[e.profile]},targets:{}}]))}
+  return {version:1,studies:Object.fromEntries(shared.map(e=>[e.name,startingPose(e)]))}
 }
 const storage = 'marionette/posing/1'
-const pretty = (name:string) => name.replaceAll('-',' ')
+const pretty = (name:string) => name.replaceAll('-',' ').replace('/',' ')
 function read(text:string): Document {
   const value = JSON.parse(text)
   const base = initial()
   if (value.version !== 1) throw Error('Unsupported file version')
   for (const entry of entries) {
     const {name} = entry
+    // Each family has its own optional slot. Old projects contain the
+    // eleven shared controls only and remain byte-compatible on export.
+    if(entry.fit){
+      if(value.studies[name]===undefined)continue
+      base.studies[name]={proportions:{...dimensions[entry.profile]},targets:{}}
+    }
     const {proportions,targets,svg,extras:parts} = value.studies[name]
     const armAction=value.studies[name].armAction
     if (armAction!==undefined) {
@@ -88,7 +87,7 @@ export function PosingRoom() {
   const [project,setProject] = useState(initial)
   const [history,setHistory] = useState<Document[]>([])
   const [focus,select] = useState('standard')
-  const [layout,setLayout] = useState<'lineup'|'pair'|'solo'>('lineup')
+  const [layout,setLayout] = useState<'lineup'|'cast'|'pair'|'solo'>('lineup')
   const [against,compare] = useState('short-standard')
   const [playing,play] = useState(false)
   const [phase,seek] = useState(.28)
@@ -114,23 +113,29 @@ export function PosingRoom() {
   const names = useRef<HTMLDivElement>(null)
   const drag = useRef<string>('')
   const [faults,report] = useState('')
-  const edit = project.studies[focus]
   const models = useMemo(()=>entries.map(entry=>{
     const {name,profile,graph} = entry
-    const rig = skeleton(profile,graph,project.studies[name].proportions)
-    const svg = project.studies[name].svg
-    return {...entry,puppet:new Puppet(rig),proxies:svg ? parseParts(entry,svg) : undefined}
+    const study:Edit = project.studies[name] ?? startingPose(entry)
+    const rig = skeleton(profile,graph,study.proportions)
+    const {svg} = study
+    return {...entry,study,puppet:new Puppet(rig),proxies:svg ? parseParts(entry,svg) : undefined}
   }),[project])
   const selected = models.find(m=>m.name===focus)!
-  const visible = layout==='solo' ? [selected] : layout==='pair' ? [selected,models.find(m=>m.name===against)!] : models
+  const edit=selected.study
+  const group=layout==='lineup'||layout==='cast'
+  const visible = layout==='solo' ? [selected] : layout==='pair' ? [selected,models.find(m=>m.name===against)!]
+    : layout==='cast' ? cast.map(name=>models.find(m=>m.name===name)!) : models.filter(model=>!model.fit)
   const [width,height] = box
-  const scale = Math.min((height-74)/116,width/(visible.length*108+52))*(layout==='lineup'?1:zoom)
+  // A grounded blade projects beyond the actor while it approaches
+  // the stand. Reserve room for it between adjoining silhouettes.
+  const slot = sequence && group ? 166 : 108
+  const scale = Math.min((height-74)/116,width/(visible.length*slot+52))*(group?1:zoom)
   const origin = (i:number) => (i-(visible.length-1)/2)*(width-52*scale)/visible.length
-  const changes = Object.entries(edit.proportions).filter(([key,value])=>value!==dimensions[selected.profile][key as keyof Dimensions])
+  const changes = Object.entries(edit.proportions).filter(([key,value])=>value!==(selected.fit?.proportions??dimensions[selected.profile])[key as keyof Dimensions])
 
   function remember() { setHistory(old=>[...old.slice(-39),project]) }
   function change(update:Partial<Edit>) {
-    setProject(old=>({...old,studies:{...old.studies,[focus]:{...old.studies[focus],...update}}}))
+    setProject(old=>({...old,studies:{...old.studies,[focus]:{...(old.studies[focus]??edit),...update}}}))
   }
   function load(text:string) {
     try {
@@ -169,10 +174,10 @@ export function PosingRoom() {
     view.begin()
     view.reach = reach
     view.axes = axes
-    visible.forEach(({name,puppet,fluid,proxies},index)=>{
+    visible.forEach(({name,puppet,fluid,proxies,study},index)=>{
       const x = origin(index)
-      const parts = project.studies[name].extras
-      const {targets,armAction} = project.studies[name]
+      const parts = study.extras
+      const {targets,armAction} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,{targets,armAction})
         : sampleBody(puppet.definition,{action,phase:time,targets,armAction})
       if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts},scale,display,false,phase,.16)
@@ -276,8 +281,20 @@ export function PosingRoom() {
       <button onClick={download}><Download/>Export</button>
     </header>
     <nav>
-      {(['lineup','pair','solo'] as const).map(item=><button key={item} aria-pressed={layout===item} onClick={()=>{setLayout(item);setZoom(1)}}>{item}</button>)}
-      <select aria-label="Profile" value={focus} onChange={e=>select(e.target.value)}>{menu}</select>
+      {(['lineup','cast','pair','solo'] as const).map(item=><button key={item} aria-pressed={layout===item} onClick={()=>{
+        setLayout(item)
+        setZoom(1)
+        if(item==='cast'){
+          if(!cast.includes(focus))select('standard')
+          choose('sequence')
+          jump(0)
+        }else if(item==='lineup' && selected.fit)select('standard')
+      }}>{item}</button>)}
+      <select aria-label="Profile" value={focus} onChange={e=>{
+        const next=e.target.value
+        select(next)
+        if(group && !visible.some(model=>model.name===next))setLayout('solo')
+      }}>{menu}</select>
       {layout==='pair' && <select aria-label="Compare" value={against} onChange={e=>compare(e.target.value)}>{menu}</select>}
       <button aria-pressed={east} onClick={()=>flip(!east)}><FlipHorizontal2/>{east?'East':'West'}</button>
       <span className="grow"/>
@@ -286,13 +303,13 @@ export function PosingRoom() {
       </select>
       <label>Zoom<input type="range" min=".5" max="2" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
     </nav>
-    <div className="stage-scroll"><div className="studio" data-layout={layout} ref={surface} style={{width:layout==='lineup'?Math.max(1,zoom)*100+'%':undefined,backgroundSize:grid?scale+'px '+scale+'px':undefined}} data-grid={grid}>
+    <div className="stage-scroll"><div className="studio" data-layout={group?'lineup':layout} ref={surface} style={{width:group?Math.max(1,zoom)*100+'%':undefined,backgroundSize:grid?scale+'px '+scale+'px':undefined}} data-grid={grid}>
       {underlay && layout==='solo' && <Underlay scale={scale} east={east}/>}
       <canvas ref={canvas} aria-label="3D mannequin stage" onPointerDown={down} onPointerMove={move}
         onLostPointerCapture={()=>drag.current=''}/>
       <div className="joint-labels" ref={names}/>
       <div className="roster" style={{paddingInline:26*scale}}>{visible.map(({name},i)=><button key={i} aria-pressed={focus===name}
-        onClick={()=>{select(name);setLayout('solo');setZoom(1)}}>{pretty(name)}</button>)}</div>
+        onClick={()=>{select(name);setLayout('solo');setZoom(1)}}>{layout==='cast' && name==='standard'?'human':pretty(name)}</button>)}</div>
     </div></div>
     <nav>
       <select aria-label="Motion" value={motion} onChange={e=>choose(e.target.value as typeof motion)}>
@@ -316,7 +333,7 @@ export function PosingRoom() {
       <label><input type="checkbox" checked={underlay} disabled={layout!=='solo'} onChange={()=>reference(!underlay)}/>Human reference</label>
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({...initial().studies[focus],extras:[],svg:undefined,armAction:undefined});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>
@@ -338,7 +355,7 @@ export function PosingRoom() {
             onPointerDown={remember} onKeyDown={e=>{if(!e.repeat)remember()}}
             onChange={e=>change({proportions:{...edit.proportions,[id]:+e.target.value}})}/>
         </label>)}</div>
-      <div>{changes.length ? changes.map(([key,value])=>key+' '+dimensions[selected.profile][key as keyof Dimensions]+' → '+value).join(' · ') : 'Original proportions'}</div>
+      <div>{changes.length ? changes.map(([key,value])=>key+' '+(selected.fit?.proportions??dimensions[selected.profile])[key as keyof Dimensions].toFixed(2)+' → '+value).join(' · ') : 'Original proportions'}</div>
     </fieldset>
     <nav>
       <button aria-pressed={!anatomy} onClick={()=>setAnatomy(false)}>Pose</button>

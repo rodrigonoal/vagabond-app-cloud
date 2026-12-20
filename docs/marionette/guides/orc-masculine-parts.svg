@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="106" data-guide="orc-masculine" data-profile="broad" data-version="1" data-pose="grip" data-ground="126,93">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="105.25399,59.06983,106.2117,68.90153" points="105.25399,59.06983 100.77519,59.50611 102.4296,69.26995 106.2117,68.90153 109.9938,68.53311 109.73279,58.63355" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="113.85054,67.61787,117.56451,71.31088" points="113.85054,67.61787 111.5237,69.95792 114.25053,74.64367 117.56451,71.31088 120.87849,67.97809 116.17738,65.27782" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="117.56451,71.31088,80.88201,61.3915" points="117.56451,71.31088 117.92996,69.95942 81.43019,59.36431 80.88201,61.3915 80.33383,63.41869 117.19906,72.66234" fill="#bf7526"/>
+</svg>

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 const family=process.argv[2]
-assert(['elf','dwarf'].includes(family),'Choose elf or dwarf')
+assert(['elf','dwarf','orc'].includes(family),'Choose elf, dwarf or orc')
 const output='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const source='docs/marionette/originals/'
@@ -15,7 +15,12 @@ const save=(name,data)=>{
   else if (typeof data==='string')assert.equal(readFileSync(output+name,'utf8').replaceAll('\r\n','\n'),data,name)
   else assert(readFileSync(output+name).equals(data),name)
 }
-const candidates=family==='dwarf'?[
+const candidates=family==='orc'?[
+  {id:'orc/feminine',profile:'broad',crown:9,chin:50,iris:30.21,shoulder:55,feet:[[24.5,92],[61.5,92]],
+    width:43,span:1.22,foot:1.1875},
+  {id:'orc/masculine',profile:'broad',crown:11,chin:53,iris:33.05,shoulder:58,feet:[[28,92],[66.5,92]],
+    width:47,span:1.3,foot:1.5},
+]:family==='dwarf'?[
   {id:'dwarf/feminine',profile:'short-standard',crown:18,chin:56,iris:41.79,shoulder:62,feet:[[29,92],[68,92]],
     width:41,span:1,arm:.9,leg:.82,foot:1.25,hip:1.36},
   {id:'dwarf/masculine',profile:'short-broad',crown:16,chin:60,iris:41.08,shoulder:64,feet:[[29.5,92],[66.5,92]],

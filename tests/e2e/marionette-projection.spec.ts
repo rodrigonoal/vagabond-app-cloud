@@ -94,10 +94,34 @@ test('posing room compares the seven profiles at the measured GM and presentatio
       await expect.poll(async()=> (await read())?.phase).toBe(.76)
       const attack=await grid.screenshot({path:info.outputPath(role+'-sequence.png')})
       expect(attack.equals(rest)).toBe(false)
+      for(const east of [false,true]) {
+        await command({token:token.id,cast:true,east})
+        await expect.poll(async()=> (await read())?.cast && (await read())?.action==='rest').toBe(true)
+        const cast=await read()
+        expect(cast.samples.map((s:{name:string})=>s.name)).toEqual([
+          'standard','elf/feminine','orc/masculine','dwarf/masculine','harpy','centaur',
+        ])
+        for(const entry of cast.samples){
+          expect(entry.crown[1]).toBeCloseTo(base-entry.height*scale,6)
+          expect(entry.contacts).toHaveLength(entry.graph==='centaur'?4:2)
+          // The elf's far sole rests two source pixels above the near one.
+          for(const [i,[,y]] of entry.contacts.entries()){
+            const lift=entry.name==='elf/feminine' && i===1?2:0
+            expect(y).toBeCloseTo(base-lift*scale,6)
+          }
+        }
+        await command({token:token.id,cast:true,east,action:'sequence',phase:.76})
+        await expect.poll(async()=> (await read())?.phase).toBe(.76)
+        const swing=await read()
+        expect(swing.east).toBe(east)
+        expect(swing.samples).toHaveLength(6)
+        expect(await otherStage.evaluate(node=>Reflect.get(node,'marionetteProjection'))).toBeUndefined()
+        await grid.screenshot({path:info.outputPath(role+'-cast-'+(east?'east':'west')+'.png')})
+      }
       await command({token:token.id,action:'sword',playing:true})
       await expect.poll(async()=>{
         const data=await read()
-        return data?.action==='sword' && data.phase>0
+        return data?.action==='sword' && !data.cast && data.samples.length===7 && data.phase>0
       }).toBe(true)
       await command({token:token.id,action:'rest'})
       await expect.poll(async()=> (await read())?.action).toBe('rest')

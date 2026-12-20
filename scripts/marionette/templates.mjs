@@ -35,7 +35,8 @@ for(const body of bodies) {
 }
 // Family fits are separate from the shared profiles. Keep enough metadata
 // to solve the same planted stance after a guide has left the editor.
-for(const body of bodies.filter(body=>/^(elf|dwarf)\//.test(body.id))){
+const fits={}
+for(const body of bodies.filter(body=>/^(elf|dwarf|orc)\//.test(body.id))){
   const [family,gender]=body.id.split('/')
   const prefix=source+'comparisons/'+family+'/'+gender
   const fit=JSON.parse(readFileSync(prefix+'-fit.json','utf8'))
@@ -43,8 +44,11 @@ for(const body of bodies.filter(body=>/^(elf|dwarf)\//.test(body.id))){
   assert.equal(fit.id,body.id)
   assert.equal(fit.profile,body.candidate)
   const {proportions,targets,armAction}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[fit.profile]
-  forms.set(family+'-'+gender,{profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction}})
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction}}
+  forms.set(family+'-'+gender,definition)
+  fits[body.id]=definition
 }
+save('fits.json',{revision,fits})
 const samples = [
   ['rest','rest',0,false],['mirror','rest',0,true],['grip','axe',.28,false],
   ['reach','cast',.52,false],['strike','sword',.66,false],

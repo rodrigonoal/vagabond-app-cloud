@@ -295,6 +295,40 @@
       "shoulders": 24.18,
       "heightRatio": 0.96552,
       "widthRatio": 0.78
+    },
+    "orc-masculine": {
+      "profile": "broad",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 81,
+      "shoulders": 40.3,
+      "heightRatio": 0.93103,
+      "widthRatio": 1.3
+    },
+    "orc-feminine": {
+      "profile": "broad",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 83,
+      "shoulders": 37.82,
+      "heightRatio": 0.95402,
+      "widthRatio": 1.22
     }
   }
 }

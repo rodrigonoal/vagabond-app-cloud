@@ -20,7 +20,7 @@ run(process.env.npm_execpath,'run','build')
 const files = readdirSync('apps/web/dist',{recursive:true})
 for (const name of files) {
   if (/marionette\.html|marionette\/evidence|marionette\/originals/.test(name.replaceAll('\\','/'))) throw Error(name)
-  if (name.endsWith('.js') && /marionette\/posing\/1|3D mannequin stage|marionette-study|marionetteProjection|Marionette study |__PIXI|PixiJS/.test(readFileSync('apps/web/dist/'+name,'utf8'))) {
+  if (name.endsWith('.js') && /marionette\/posing\/1|3D mannequin stage|marionette-study|marionetteProjection|Marionette study |Missing study |__PIXI|PixiJS/.test(readFileSync('apps/web/dist/'+name,'utf8'))) {
     throw Error('Unexpected development or Pixi code in ' + name)
   }
 }

@@ -4,6 +4,8 @@ From develop on Node 24 run `npm start` and open [/marionette.html?pose](http://
 
 ## Inspect and edit
 
+Cast opens the synchronized walk and sword sequence with a standard human, fitted female elf, fitted male orc and dwarf, plus the provisional harpy and centaur. Press Play to start or drag Phase. See the [approach](evidence/cast-0.19.png), [west strike](evidence/cast-0.76.png) and [east strike](evidence/cast-east.png). Click any name to isolate a mannequin. The Profile and Compare menus include both fitted variants of each measured family. Changes belong to that slot alone. Reset profile restores its original measurements and targets. Projects with just the eleven original slots still load. A family slot is written only once edited.
+
 Select a mannequin below the common floor or use Pair to compare two at the same scale. The phase slider controls a normalized motion cycle. Previous and Next move one sixtieth of that cycle. Toggle Bones, Joints, Axes, Reach, Silhouette, Onion skin and Pixel grid. In Solo, Human reference overlays the unarmed west-facing vest or its east mirror. The reference stays human when comparing a different profile.
 
 Pose mode drags wrists, knee bend guides, planted contacts and the primary grip for two-handed tools. A red warning marks an unreachable target. Release targets before checking the unmodified clip. Anatomy mode drags the shoulder span. Sliders adjust rest proportions independently of a character's identity. Undo retains up to 40 previous studies. Save writes only to the local posing namespace. Export downloads the study as JSON including imported proxy markup. Reload recovers local data. Import restores exported JSON on another checkout. The editor does not write hero, campaign or encounter data.
@@ -31,7 +33,7 @@ At 023365e4 both runs produced SHA-256 `7983e54cc689012bf90f0bba4edcc1e1f840ddbb
 
 ## From rig to editable guide
 
-The [index](guides/index.json) lists 17 guides with 123 poses. Thirteen shared combinations cover seven biped profiles, two upper body variants each for wings and centaurs, and two fluid controls. Four fitted guides preserve the [elf](comparisons/elf/README.md) and [dwarf](comparisons/dwarf/README.md) study dimensions and stances separately. Their parts carry a source axis for each polygon so a profile edit keeps the authored registration. Add a body by selecting an existing graph and defining independent ratios in body.ts. Declare the new origin in proportions.ts. Regenerate the catalog after reviewing the diff. Avoid using an implicit fallback for a new ID.
+The [index](guides/index.json) lists 19 guides with 137 poses. Thirteen shared combinations cover seven biped profiles, two upper body variants each for wings and centaurs, and two fluid controls. Six fitted guides preserve the [elf](comparisons/elf/README.md), [dwarf](comparisons/dwarf/README.md) and [orc](comparisons/orc/README.md) study dimensions and stances separately. Their parts carry a source axis for each polygon so a profile edit keeps the authored registration. Add a body by selecting an existing graph and defining independent ratios in body.ts. Declare the new origin in proportions.ts. Regenerate the catalog after reviewing the diff. Avoid using an implicit fallback for a new ID.
 
 ```sh
 node --import tsx scripts/marionette/templates.mjs --write
@@ -80,6 +82,8 @@ const grid = document.querySelector('.gm-grid')
 const show = detail => grid.dispatchEvent(new CustomEvent('marionette-study', { detail }))
 show({ token: 1, action: 'bow', phase: 0.61, east: true })
 ```
+
+For the six-body study use `show({ token: 1, cast: true, action: 'sequence', playing: true })` or append `&marionette=1&cast` to an existing query string with a visible actor 1. Compare [GM west](evidence/gm-cast-west.png), [GM east](evidence/gm-cast-east.png), [player west](evidence/player-cast-west.png) and [player east](evidence/player-cast-east.png). The far foot on the female elf starts two native pixels above the near contact, matching the source. Four hoof projections are measured for the centaur.
 
 To approach the stand, strike and return the sword, run `show({ token: 1, action: 'sequence', playing: true })`. Compare the [GM](evidence/gm-sequence.png) and [player](evidence/player-sequence.png) at phase 0.76. Use `show(null)` to dispose the meshes. No request goes through a campaign channel. The production build checks for accidental inclusion of the event, report, stage and mesh names.
 

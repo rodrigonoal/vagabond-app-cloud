@@ -83,7 +83,9 @@ function toolPlan(rig:Skeleton,action:'axe'|'spear'){
   let cache=plans.get(rig)
   if(!cache){cache={};plans.set(rig,cache)}
   if(cache[action])return cache[action]
-  const spacing=rig.span/rig.joints.rightElbow.length>4.5?14:12
+  // Broad fists cover almost 15 pixels across the shaft. Leave a
+  // visible gap where possible before trying tighter reachable holds.
+  const spacing=rig.palm*2.82>14?16:rig.span/rig.joints.rightElbow.length>4.5?14:12
   const distances=new Set([spacing,spacing-1,spacing+1,12,10,14,16])
   for(const turn of [0,5,-5,10,-10]){
     for(const distance of distances){
@@ -151,6 +153,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     if (solution.error > 1e-6) failures.push(end)
     set(joint, solution.middle)
     set(end, solution.end)
+    return solution
   }
   for (const [id,joint] of Object.entries(rig.joints)) {
     const parent = joint.parent ? points[joint.parent] : new Vector3()
@@ -220,7 +223,30 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     }
     if (id.endsWith('Shoulder')) {
       const wrist = side+'Wrist'
-      if (arms?.[wrist] && action !== 'axe' && action !== 'spear' && action !== 'bow') chain(id,side+'Elbow',wrist,new Vector3(...arms[wrist]),rest[side+'Elbow'])
+      const elbow=side+'Elbow'
+      if (arms?.[wrist] && action !== 'axe' && action !== 'spear' && action !== 'bow') {
+        chain(id,elbow,wrist,new Vector3(...arms[wrist]),rest[elbow])
+      }
+    }
+    if (id.endsWith('Grip') && rig.graph==='biped' && !arms?.[side+'Wrist'] && (moving || action==='stop' || sword)) {
+      // Flex from the elbow for the whole stride. Reserve the boot's
+      // nine pixels, three for the step and space for the glove and bob.
+      // Release the sword arm before contact with the waiting hilt.
+      const walk=moving || action==='stop'
+      const margin=walk?6.6:near?1:2.6
+      const lift=Math.max(0,9+rig.palm*1.32+margin-rest[id].y)
+      const calibrated=request.armAction==='rest' && targets?.[side+'Wrist']
+      const weight=action==='stop' && !calibrated ? 1-smooth(.62,1,t) :
+        !walk && near ? 1-smooth(0,.14,t)+smooth(.93,1,t) : 1
+      if(lift*weight>0){
+        const elbow=side+'Elbow', wrist=side+'Wrist'
+        const target=points[wrist].clone()
+        target.y+=lift*weight
+        const result=chain(side+'Shoulder',elbow,wrist,target,points[elbow])
+        points[elbow]=result.middle
+        points[wrist]=result.end
+        points[id]=result.end.clone().add(delta)
+      }
     }
   }
   function fit(side: 'right'|'left', grip: Vector3, solved: Points) {
@@ -368,10 +394,12 @@ export function sampleBody(rig: Skeleton, request: PoseRequest) {
   const contact = {...request,phase:.14}
   let rest = rack ? sampleChains(rig,contact).points : undefined
   let pickupAngle=0
-  if(rest && request.armAction==='rest' && request.targets?.rightWrist){
+  if(rest){
     // A wide neutral guard may already cover the waiting handle. Reach
     // further from the shoulder while retaining the authored elbow bend.
-    const guard=request.targets.rightWrist[0]+rig.joints.rightGrip.local[0]
+    const base=restPose(rig).rightGrip.x
+    const guard=request.armAction==='rest' && request.targets?.rightWrist
+      ? Math.min(base,request.targets.rightWrist[0]+rig.joints.rightGrip.local[0]) : base
     const arm=rest.rightGrip.clone().sub(rest.rightShoulder)
     const radius=Math.hypot(arm.x,arm.y)
     const distance=rest.rightShoulder.x-guard+rig.palm*1.41+1.6

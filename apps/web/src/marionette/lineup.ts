@@ -5,6 +5,7 @@ import { actorBounds, type BattlefieldScene } from '../battlefield/scene'
 import type { Plates } from '../battlefield/plates'
 import { elevationY } from '../battlefield3d/terrain3d'
 import { profiles } from './proportions'
+import { cast, lookup, type Entry } from './study-library'
 import { skeleton } from './body'
 import { Puppet } from './puppet'
 import { PoseGeometry } from './pose-stage'
@@ -17,24 +18,31 @@ export type StudyOptions = {
   phase?: number
   east?: boolean
   playing?: boolean
+  cast?: boolean
 }
 
 export class StudyLineup {
   readonly root = new Group()
-  private models = profiles.map(profile=>{
-    const puppet = new Puppet(skeleton(profile))
-    const batch = new PoseGeometry(true,0)
-    const {mesh}=batch
-    mesh.name='Marionette study '+profile
-    mesh.receiveShadow=true
-    this.root.add(mesh)
-    return {profile,puppet,batch}
-  })
+  private models: (Entry & {puppet:Puppet; batch:PoseGeometry})[]=[]
+  private populate(names:readonly string[]) {
+    const chosen=names.map(lookup)
+    for(const {batch} of this.models)batch.destroy()
+    this.root.clear()
+    this.models=chosen.map(entry=>{
+      const puppet=new Puppet(skeleton(entry.profile,entry.graph,entry.fit?.proportions))
+      const batch=new PoseGeometry(true,0)
+      batch.mesh.name='Marionette study '+entry.name
+      batch.mesh.receiveShadow=true
+      this.root.add(batch.mesh)
+      return {...entry,puppet,batch}
+    })
+  }
   private state?: StudyOptions
   private dirty=false
   private phase=0
 
   select(request:StudyOptions) {
+    if(!this.state || !!this.state.cast!==!!request.cast)this.populate(request.cast?cast:profiles)
     this.state = {...request,action:request.action==='sequence' || request.action && actions.includes(request.action)?request.action:'rest'}
     this.phase=request.phase && Number.isFinite(request.phase)?Math.max(0,Math.min(1,request.phase)):0
     this.dirty=true
@@ -67,16 +75,16 @@ export class StudyLineup {
       this.dirty=true
     }
     camera.updateMatrixWorld()
-    const samples=this.models.map(({puppet,batch,profile},i)=>{
+    const samples=this.models.map(({puppet,batch,name,profile,graph,fit},i)=>{
       const {mesh}=batch
-      const x=center+1.55+i*1.72
+      const x=center+1.55+i*(state.cast?1.95:1.72)
       const height=elevationY(scene,x,depth)+.035
       mesh.renderOrder=peer.zIndex
       if(this.dirty) {
         // The studio follows the walker. On a stationary table, move the
         // root instead so the stand and the supporting foot stay planted.
-        const pose=action==='sequence' ? sampleSequence(puppet.definition,this.phase)
-          : {...sampleBody(puppet.definition,{action,phase:this.phase}),approachOffset:0}
+        const pose=action==='sequence' ? sampleSequence(puppet.definition,this.phase,fit)
+          : {...sampleBody(puppet.definition,{action,phase:this.phase,targets:fit?.targets,armAction:fit?.armAction}),approachOffset:0}
         const offset=pose.approachOffset*(state.east?-1:1)
         batch.begin()
         batch.draw({puppet,pose,x:offset,east:!!state.east},1,'solid',false,this.phase,1)
@@ -95,11 +103,13 @@ export class StudyLineup {
         return [camera.left+(v.x+1)*(camera.right-camera.left)/2,
           (1-v.y)*(camera.top-camera.bottom)/2-camera.top,v.z]
       }
-      return {profile,sole:project('rightSole'),crown:project('crown'),hand:project('rightGrip'),
+      const support=graph==='centaur'?['forerightHoof','foreleftHoof','hindrightHoof','hindleftHoof']:['rightSole','leftSole']
+      const contacts=support.map(project)
+      return {name,profile,graph,contacts,sole:contacts[0],crown:project('crown'),hand:project('rightGrip'),
         height:puppet.definition.height,vertices:mesh.geometry.drawRange.count,shadows:mesh.castShadow}
     })
     this.dirty=false
-    return {changed,playing,report:{action,east:!!state.east,phase:this.phase,base,scale,center,pitch,samples}}
+    return {changed,playing,report:{action,cast:!!state.cast,east:!!state.east,phase:this.phase,base,scale,center,pitch,samples}}
   }
 
   destroy() {

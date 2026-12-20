@@ -410,21 +410,35 @@ for(const gender of ['feminine','masculine'])it('blends the elf '+gender+' hand 
   checkSequence(skeleton(profile,'biped',study.proportions),study)
 })
 
-for(const gender of ['feminine','masculine']){
-  const prefix='docs/marionette/comparisons/dwarf/'+gender
+for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']){
+  const prefix='docs/marionette/comparisons/'+family+'/'+gender
   const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
   const project=JSON.parse(readFileSync(prefix+'-study.json','utf8'))
   const female=gender==='feminine'
-  const profile=female?'short-standard':'short-broad'
+  const orc=family==='orc'
+  const profile=orc?'broad':female?'short-standard':'short-broad'
   const study=project.studies[profile]
   const rig=skeleton(profile,'biped',study.proportions)
-  it('joins the calibrated dwarf '+gender+' stance to a planted walk and strike',()=>{
+  it('joins the calibrated '+family+' '+gender+' stance to a planted walk and strike',()=>{
     checkSequence(rig,study)
   })
-  it('registers dwarf '+gender+' at the unarmed vest and isolated head',()=>{
+  it('separates the '+family+' '+gender+' glove and boot through the approach and strike',()=>{
+    let separation=Infinity
+    for(let i=0;i<=600;i++){
+      const {points}=sampleSequence(rig,i/600,study)
+      for(const side of sides){
+        const hand=points[side+'Grip'], sole=points[side+'Sole']
+        const x=(hand.x-sole.x)/(rig.foot/2+rig.palm*1.41)
+        const y=(hand.y-sole.y-4.5)/(4.5+rig.palm*1.32)
+        separation=Math.min(separation,Math.hypot(x,y))
+      }
+    }
+    expect(separation).toBeGreaterThan(1.05)
+  })
+  it('registers '+family+' '+gender+' at the unarmed vest and isolated head',()=>{
     const pose=sampleBody(rig,{...study,action:'rest',phase:0})
-    expect(rig.span).toBeCloseTo(female?31:38.75)
-    expect(rig.height).toBe(female?74:76)
+    expect(rig.span).toBeCloseTo(orc?(female?37.82:40.30):female?31:38.75)
+    expect(rig.height).toBe(orc?(female?83:81):female?74:76)
     const at=(id:string)=>[48+pose.points[id].x,92-pose.points[id].y].map(value=>+value.toFixed(2))
     expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
     const vest=source.results.vest
@@ -437,7 +451,7 @@ for(const gender of ['feminine','masculine']){
       expect(at(side+'Sole')).toEqual([(x0+x1+1)/2,y+1])
     }
   })
-  it('keeps the dwarf '+gender+' staff planted beyond the fitted boot through casting',()=>{
+  it('keeps the '+family+' '+gender+' staff planted beyond the fitted boot through casting',()=>{
     const original=sampleBody(rig,{...study,action:'staff',phase:0}).points
     let clearance=Infinity,drift=0
     for(let i=0;i<=100;i++){
@@ -454,7 +468,7 @@ for(const gender of ['feminine','masculine']){
     expect(drift).toBeLessThan(1e-8)
     expect(clearance).toBeGreaterThan(1)
   })
-  it('keeps the dwarf '+gender+' hand clear of the rack and arrowhead',()=>{
+  it('keeps the '+family+' '+gender+' hand clear of the rack and arrowhead',()=>{
     const arrow=sampleBody(rig,{...study,action:'bow',phase:.61}).points
     expect(arrow.rightGrip.x-arrow.arrowTip.x-rig.palm*1.41).toBeGreaterThan(2.99)
     let gap=Infinity
@@ -471,11 +485,12 @@ for(const gender of ['feminine','masculine']){
       expect(frame.points.rightBase.y-frame.stand!.y).toBeGreaterThan(3)
     }
   })
-  for(const action of ['axe','spear'] as const)it('retains the support hand through the dwarf '+gender+' '+action,()=>{
+  for(const action of ['axe','spear'] as const)it('retains the support hand through the '+family+' '+gender+' '+action,()=>{
     const at=(phase:number)=>sampleBody(rig,{...study,action,phase})
     let last=at(0).points
     const spacing=last.rightGrip.distanceTo(last.leftGrip)
-    if(action==='axe')expect(spacing).toBeCloseTo(female?12:15,6)
+    if(orc)expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.7)
+    else if(action==='axe')expect(spacing).toBeCloseTo(female?12:15,6)
     let travel=0,drift=0
     for(let i=1;i<=1000;i++){
       const frame=at(i/1000)
