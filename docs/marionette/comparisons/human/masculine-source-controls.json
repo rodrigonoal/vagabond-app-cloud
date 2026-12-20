@@ -1,0 +1,109 @@
+[
+  {
+    "name": "base",
+    "proportions": {
+      "skullWidth": 1,
+      "eyeShift": 0,
+      "skullHeight": 1,
+      "eyeLine": 1,
+      "neckLength": 1,
+      "height": 1,
+      "span": 1,
+      "leg": 1,
+      "hip": 1,
+      "arm": 1,
+      "hand": 1,
+      "foot": 1,
+      "head": 1,
+      "depth": 1
+    },
+    "targets": {},
+    "armAction": "rest",
+    "rest": {
+      "crown": [
+        46.5,
+        5,
+        0
+      ],
+      "chin": [
+        39,
+        54,
+        0
+      ],
+      "neck": [
+        46,
+        51,
+        0
+      ],
+      "iris": [
+        41.625,
+        35.625,
+        4
+      ],
+      "rightShoulder": [
+        32,
+        57,
+        3
+      ],
+      "rightElbow": [
+        28,
+        64,
+        7
+      ],
+      "rightWrist": [
+        25.5,
+        69.5,
+        2.556
+      ],
+      "rightPalm": [
+        24.11,
+        73.42,
+        4.359
+      ],
+      "leftShoulder": [
+        63,
+        57,
+        -3
+      ],
+      "leftElbow": [
+        67,
+        64,
+        -7
+      ],
+      "leftWrist": [
+        70,
+        69.5,
+        -2.877
+      ],
+      "leftPalm": [
+        71.43,
+        73.45,
+        -4.291
+      ],
+      "rightSole": [
+        30,
+        92,
+        1.383
+      ],
+      "leftSole": [
+        63,
+        92,
+        -4.617
+      ]
+    },
+    "failures": [],
+    "mae": 0.8762500000000006,
+    "shield": [
+      {
+        "drop": 15,
+        "gap": -4.561937549953836,
+        "worst": 0.54
+      },
+      {
+        "drop": 24,
+        "gap": 1.4822778684675342,
+        "worst": 0.54
+      }
+    ]
+  }
+]

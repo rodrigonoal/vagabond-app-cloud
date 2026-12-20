@@ -1,0 +1,254 @@
+[
+  {
+    "outfit": "scarf",
+    "grip": [
+      65,
+      68
+    ],
+    "swordGrip": [
+      24,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        48,
+        49,
+        80,
+        90
+      ],
+      "center": [
+        63.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "vest",
+    "grip": [
+      73,
+      68
+    ],
+    "swordGrip": [
+      21,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        56,
+        49,
+        88,
+        90
+      ],
+      "center": [
+        71.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "court",
+    "grip": [
+      72,
+      68
+    ],
+    "swordGrip": [
+      21,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        55,
+        49,
+        87,
+        90
+      ],
+      "center": [
+        70.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "coat",
+    "grip": [
+      69,
+      68
+    ],
+    "swordGrip": [
+      21,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        52,
+        49,
+        84,
+        90
+      ],
+      "center": [
+        67.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "light-armor",
+    "grip": [
+      69,
+      68
+    ],
+    "swordGrip": [
+      20,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        52,
+        49,
+        84,
+        90
+      ],
+      "center": [
+        67.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "medium-armor",
+    "grip": [
+      71,
+      68
+    ],
+    "swordGrip": [
+      19,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        54,
+        49,
+        86,
+        90
+      ],
+      "center": [
+        69.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "heavy-armor",
+    "grip": [
+      69,
+      68
+    ],
+    "swordGrip": [
+      20,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        52,
+        49,
+        84,
+        90
+      ],
+      "center": [
+        67.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "brawler",
+    "grip": [
+      67,
+      68
+    ],
+    "swordGrip": [
+      22,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        50,
+        49,
+        82,
+        90
+      ],
+      "center": [
+        65.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  },
+  {
+    "outfit": "laurewind",
+    "grip": [
+      73,
+      68
+    ],
+    "swordGrip": [
+      20,
+      57
+    ],
+    "extent": {
+      "n": 1021,
+      "bbox": [
+        56,
+        49,
+        88,
+        90
+      ],
+      "center": [
+        71.18,
+        68
+      ]
+    },
+    "estimatedDrop": 24,
+    "estimatedGroundGap": 0,
+    "belowGround": null,
+    "mirroring": 0
+  }
+]
