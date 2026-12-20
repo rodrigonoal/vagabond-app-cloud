@@ -371,7 +371,7 @@ test('posing room restores fitted '+family+' ears and keeps the source foot sepa
 })
 }
 
-for (const family of ['kobold','grimalkin']) {
+for (const family of ['kobold','grimalkin','ratman']) {
 test('posing room preserves '+family+' head offsets and tail axes on a fresh import',async ({page},info)=>{
   await page.setViewportSize({width:1420,height:940})
   await page.goto('/marionette.html?pose')
@@ -385,15 +385,16 @@ test('posing room preserves '+family+' head offsets and tail axes on a fresh imp
   await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
   for(const gender of ['feminine','masculine']){
     await profile.selectOption(family+'/'+gender)
-    await motion.selectOption(family==='kobold'?'bow':'crouch')
+    await motion.selectOption(family==='kobold'?'bow':family==='ratman'?'staff':'crouch')
     await scrub.fill(family==='kobold'?'0.675':'0.5')
     await expect(page.getByLabel('muzzle',{exact:true})).toBeChecked()
     await expect(page.getByLabel('tail',{exact:true})).toBeChecked()
     // The fitted and shared slots have different roster labels.
     const style='.roster { visibility:hidden }'
     const fitted=await stage.screenshot({style,path:info.outputPath(family+'-'+gender+'-action.png')})
-    if(family==='grimalkin')await expect(page.getByLabel('ears',{exact:true})).toBeChecked()
-    const parent=family==='kobold'?'short-standard':gender==='feminine'?'slender':'standard'
+    if(family!=='kobold')await expect(page.getByLabel('ears',{exact:true})).toBeChecked()
+    const parent=family==='ratman'?(gender==='feminine'?'short-slender':'short-standard'):
+      family==='kobold'?'short-standard':gender==='feminine'?'slender':'standard'
     await profile.selectOption(parent)
     await picker.setInputFiles('docs/marionette/comparisons/'+family+'/'+gender+'-study.json')
     await expect(page.getByText('Restored',{exact:true})).toBeVisible()

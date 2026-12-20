@@ -1,0 +1,6765 @@
+{
+  "id": "ratman-feminine",
+  "version": 1,
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "unit": 96,
+  "origin": [
+    79,
+    85
+  ],
+  "size": [
+    158,
+    98
+  ],
+  "direction": "x right, y down, right arm near in west",
+  "rig": {
+    "version": 1,
+    "profile": "short-slender",
+    "graph": "biped",
+    "joints": {
+      "ground": {
+        "parent": null,
+        "local": [
+          0,
+          0,
+          0
+        ],
+        "length": 0,
+        "kind": "pivot",
+        "order": 0
+      },
+      "pelvis": {
+        "parent": "ground",
+        "local": [
+          -1.5,
+          16.560000000000002,
+          0
+        ],
+        "length": 16.627796005484313,
+        "kind": "pivot",
+        "order": 1
+      },
+      "spine": {
+        "parent": "pelvis",
+        "local": [
+          0.5,
+          6.605999999999997,
+          0
+        ],
+        "length": 6.6248951689819195,
+        "kind": "segment",
+        "order": 2
+      },
+      "sternum": {
+        "parent": "spine",
+        "local": [
+          0.5,
+          8.073999999999996,
+          0
+        ],
+        "length": 8.089466978732279,
+        "kind": "segment",
+        "order": 2
+      },
+      "neck": {
+        "parent": "sternum",
+        "local": [
+          -1.5,
+          5.8416326530612235,
+          0
+        ],
+        "length": 6.031141853190912,
+        "kind": "segment",
+        "order": 3
+      },
+      "skull": {
+        "parent": "neck",
+        "local": [
+          0,
+          14.571428571428571,
+          0
+        ],
+        "length": 14.571428571428571,
+        "kind": "segment",
+        "order": 5
+      },
+      "crown": {
+        "parent": "skull",
+        "local": [
+          0.5,
+          17.346938775510203,
+          0
+        ],
+        "length": 17.354143161830248,
+        "kind": "socket",
+        "order": 5
+      },
+      "chin": {
+        "parent": "skull",
+        "local": [
+          -7.5,
+          -16.653061224489797,
+          0
+        ],
+        "length": 18.264020590948906,
+        "kind": "socket",
+        "order": 5
+      },
+      "iris": {
+        "parent": "skull",
+        "local": [
+          -1.9499999999999997,
+          -0.3530612244898002,
+          4
+        ],
+        "length": 4.463983896503015,
+        "kind": "socket",
+        "order": 5
+      },
+      "rightShoulder": {
+        "parent": "sternum",
+        "local": [
+          -8,
+          1.76,
+          2.52
+        ],
+        "length": 8.570180861568792,
+        "kind": "pivot",
+        "order": 6
+      },
+      "rightElbow": {
+        "parent": "rightShoulder",
+        "local": [
+          -3.52,
+          -6.16,
+          3.52
+        ],
+        "length": 7.919999999999999,
+        "kind": "segment",
+        "order": 6,
+        "bend": 1,
+        "limit": [
+          2,
+          170
+        ]
+      },
+      "rightWrist": {
+        "parent": "rightElbow",
+        "local": [
+          -2.2,
+          -4.84,
+          -3.9108055436188582
+        ],
+        "length": 6.6,
+        "kind": "segment",
+        "order": 6
+      },
+      "rightGrip": {
+        "parent": "rightWrist",
+        "local": [
+          -0.66,
+          -2.64,
+          1.1898319209031165
+        ],
+        "length": 2.97,
+        "kind": "segment",
+        "order": 7
+      },
+      "rightPalm": {
+        "parent": "rightGrip",
+        "local": [
+          -0.2574,
+          0.05280000000000001,
+          0
+        ],
+        "length": 0.2627595859336059,
+        "kind": "socket",
+        "order": 7
+      },
+      "rightThumb": {
+        "parent": "rightGrip",
+        "local": [
+          1.32,
+          1,
+          1
+        ],
+        "length": 1.9345283662949995,
+        "kind": "socket",
+        "order": 7
+      },
+      "rightKnuckles": {
+        "parent": "rightGrip",
+        "local": [
+          -4.29,
+          0,
+          0
+        ],
+        "length": 4.29,
+        "kind": "socket",
+        "order": 7
+      },
+      "rightHip": {
+        "parent": "pelvis",
+        "local": [
+          -3.8500000000000005,
+          -0.92,
+          3
+        ],
+        "length": 4.966779640773286,
+        "kind": "pivot",
+        "order": 1
+      },
+      "rightKnee": {
+        "parent": "rightHip",
+        "local": [
+          -6.9,
+          -5.0600000000000005,
+          3.3802958450407865
+        ],
+        "length": 9.200000000000001,
+        "kind": "segment",
+        "order": 1,
+        "bend": 1,
+        "limit": [
+          2,
+          170
+        ]
+      },
+      "rightAnkle": {
+        "parent": "rightKnee",
+        "local": [
+          0,
+          -5.5200000000000005,
+          -4.868182412358847
+        ],
+        "length": 7.36,
+        "kind": "segment",
+        "order": 1
+      },
+      "rightSole": {
+        "parent": "rightAnkle",
+        "local": [
+          -1.25,
+          -5.0600000000000005,
+          0
+        ],
+        "length": 5.212110896748074,
+        "kind": "contact",
+        "order": 1
+      },
+      "rightToe": {
+        "parent": "rightSole",
+        "local": [
+          -4.375,
+          1,
+          0
+        ],
+        "length": 4.487830767754061,
+        "kind": "socket",
+        "order": 1
+      },
+      "leftShoulder": {
+        "parent": "sternum",
+        "local": [
+          8,
+          1.76,
+          -2.52
+        ],
+        "length": 8.570180861568792,
+        "kind": "pivot",
+        "order": -3
+      },
+      "leftElbow": {
+        "parent": "leftShoulder",
+        "local": [
+          3.52,
+          -6.16,
+          -3.52
+        ],
+        "length": 7.919999999999999,
+        "kind": "segment",
+        "order": -3,
+        "bend": -1,
+        "limit": [
+          2,
+          170
+        ]
+      },
+      "leftWrist": {
+        "parent": "leftElbow",
+        "local": [
+          2.64,
+          -4.84,
+          3.6283329505435407
+        ],
+        "length": 6.6,
+        "kind": "segment",
+        "order": -3
+      },
+      "leftGrip": {
+        "parent": "leftWrist",
+        "local": [
+          0.99,
+          -2.64,
+          -0.9333809511662432
+        ],
+        "length": 2.97,
+        "kind": "segment",
+        "order": -2
+      },
+      "leftPalm": {
+        "parent": "leftGrip",
+        "local": [
+          -0.046200000000000005,
+          0.033,
+          0
+        ],
+        "length": 0.05677534676248134,
+        "kind": "socket",
+        "order": -2
+      },
+      "leftThumb": {
+        "parent": "leftGrip",
+        "local": [
+          -1.32,
+          1,
+          1
+        ],
+        "length": 1.9345283662949995,
+        "kind": "socket",
+        "order": -2
+      },
+      "leftKnuckles": {
+        "parent": "leftGrip",
+        "local": [
+          -4.29,
+          0,
+          0
+        ],
+        "length": 4.29,
+        "kind": "socket",
+        "order": -2
+      },
+      "leftHip": {
+        "parent": "pelvis",
+        "local": [
+          3.8500000000000005,
+          -0.92,
+          -3
+        ],
+        "length": 4.966779640773286,
+        "kind": "pivot",
+        "order": -2
+      },
+      "leftKnee": {
+        "parent": "leftHip",
+        "local": [
+          6.9,
+          -5.0600000000000005,
+          3.3802958450407865
+        ],
+        "length": 9.200000000000001,
+        "kind": "segment",
+        "order": -2,
+        "bend": 1,
+        "limit": [
+          2,
+          170
+        ]
+      },
+      "leftAnkle": {
+        "parent": "leftKnee",
+        "local": [
+          0,
+          -5.5200000000000005,
+          -4.868182412358847
+        ],
+        "length": 7.36,
+        "kind": "segment",
+        "order": -2
+      },
+      "leftSole": {
+        "parent": "leftAnkle",
+        "local": [
+          1.25,
+          -5.0600000000000005,
+          0
+        ],
+        "length": 5.212110896748074,
+        "kind": "contact",
+        "order": 1
+      },
+      "leftToe": {
+        "parent": "leftSole",
+        "local": [
+          -4.375,
+          1,
+          0
+        ],
+        "length": 4.487830767754061,
+        "kind": "socket",
+        "order": 1
+      }
+    },
+    "height": 69,
+    "span": 16,
+    "head": [
+      38,
+      34
+    ],
+    "torso": [
+      16,
+      11.76
+    ],
+    "palm": 2.97,
+    "foot": 10
+  },
+  "study": {
+    "proportions": {
+      "skullWidth": 0.9205426356589147,
+      "eyeShift": 1.8125,
+      "skullHeight": 0.8068343616516374,
+      "eyeLine": 0.8329411764705884,
+      "neckLength": 0.829777365491651,
+      "height": 0.7931034482758621,
+      "span": 0.5161290322580645,
+      "leg": 0.92,
+      "hip": 0.55,
+      "arm": 0.88,
+      "hand": 0.66,
+      "foot": 0.625,
+      "head": 0.86,
+      "depth": 0.84,
+      "skullShift": 0,
+      "chinShift": -1.4800000000000004
+    },
+    "targets": {
+      "rightWrist": [
+        -11.322600000000001,
+        26.2572,
+        2.129194456381142
+      ],
+      "leftWrist": [
+        9.5562,
+        26.107,
+        -2.4116670494564594
+      ],
+      "rightSole": [
+        -7.5,
+        0,
+        1.5121134326819394
+      ],
+      "leftSole": [
+        3,
+        0,
+        -4.487886567318061
+      ],
+      "rightKnee": [
+        -10,
+        16,
+        3
+      ],
+      "leftKnee": [
+        9,
+        12,
+        -8
+      ]
+    },
+    "armAction": "rest",
+    "extras": [
+      "ears",
+      "muzzle",
+      "tail"
+    ],
+    "ears": [
+      [
+        -0.34210526315789475,
+        0.3631452581032415,
+        -0.47368421052631576,
+        0.7749099639855944
+      ],
+      [
+        0.2631578947368421,
+        0.33373349339735914,
+        0.47368421052631576,
+        0.8631452581032415
+      ]
+    ],
+    "earRadii": [
+      9,
+      10.5
+    ],
+    "muzzle": [
+      -0.13157894736842105,
+      -0.22509003601440558,
+      -0.3907894736842106,
+      -0.09273709483793499
+    ],
+    "tail": [
+      [
+        5.5,
+        4.439999999999998,
+        2.8
+      ],
+      [
+        8,
+        0,
+        2.7
+      ],
+      [
+        7,
+        2,
+        2.5
+      ],
+      [
+        5,
+        5,
+        2.3
+      ],
+      [
+        2.5,
+        5,
+        2.1
+      ],
+      [
+        -0.5,
+        5,
+        1.9
+      ],
+      [
+        -3,
+        4,
+        1.7
+      ],
+      [
+        -4,
+        1.5,
+        1.5
+      ],
+      [
+        -3,
+        -0.5,
+        1.3
+      ],
+      [
+        -2,
+        -2,
+        1
+      ]
+    ]
+  },
+  "sweptPadding": 3,
+  "samples": {
+    "rest": {
+      "action": "rest",
+      "phase": 0,
+      "east": false,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            77.5,
+            68.44
+          ],
+          "axis": [
+            -0.09021,
+            -0.99592
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            78,
+            61.834
+          ],
+          "axis": [
+            0.07547,
+            -0.99715
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            78.5,
+            53.76
+          ],
+          "axis": [
+            0.06181,
+            -0.99809
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            77,
+            47.91837
+          ],
+          "axis": [
+            -0.24871,
+            -0.96858
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            77,
+            33.34694
+          ],
+          "axis": [
+            0,
+            -1
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            77.5,
+            16
+          ],
+          "axis": [
+            0.02881,
+            -0.99958
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            69.5,
+            50
+          ],
+          "axis": [
+            -0.41064,
+            0.9118
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            75.05,
+            33.7
+          ],
+          "axis": [
+            -0.984,
+            0.17816
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            70.5,
+            52
+          ],
+          "axis": [
+            -0.97664,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            67.22071,
+            56.355
+          ],
+          "axis": [
+            -0.60153,
+            0.79885
+          ],
+          "z": 8.26514
+        },
+        "rightWrist": {
+          "at": [
+            67.6774,
+            58.7428
+          ],
+          "axis": [
+            0.18785,
+            0.9822
+          ],
+          "z": 2.12919
+        },
+        "rightGrip": {
+          "at": [
+            67.0174,
+            61.3828
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightPalm": {
+          "at": [
+            66.76,
+            61.33
+          ],
+          "axis": [
+            -0.9796,
+            -0.20094
+          ],
+          "z": 3.31903
+        },
+        "rightThumb": {
+          "at": [
+            68.3374,
+            60.3828
+          ],
+          "axis": [
+            0.79709,
+            -0.60386
+          ],
+          "z": 4.31903
+        },
+        "rightKnuckles": {
+          "at": [
+            62.7274,
+            61.3828
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightHip": {
+          "at": [
+            73.65,
+            69.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            66.88646,
+            75.52611
+          ],
+          "axis": [
+            -0.73899,
+            0.67372
+          ],
+          "z": 2.06536
+        },
+        "rightAnkle": {
+          "at": [
+            72.75,
+            79.94
+          ],
+          "axis": [
+            0.79894,
+            0.60141
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            71.5,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            67.125,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            86.5,
+            52
+          ],
+          "axis": [
+            0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            90.3481,
+            56.08426
+          ],
+          "axis": [
+            0.68575,
+            0.72784
+          ],
+          "z": -8.10904
+        },
+        "leftWrist": {
+          "at": [
+            88.5562,
+            58.893
+          ],
+          "axis": [
+            -0.53784,
+            0.84305
+          ],
+          "z": -2.41167
+        },
+        "leftGrip": {
+          "at": [
+            89.5462,
+            61.533
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftPalm": {
+          "at": [
+            89.5,
+            61.5
+          ],
+          "axis": [
+            -0.81373,
+            -0.58124
+          ],
+          "z": -3.34505
+        },
+        "leftThumb": {
+          "at": [
+            88.2262,
+            60.533
+          ],
+          "axis": [
+            -0.79709,
+            -0.60386
+          ],
+          "z": -2.34505
+        },
+        "leftKnuckles": {
+          "at": [
+            85.2562,
+            61.533
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftHip": {
+          "at": [
+            81.35,
+            69.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            86.19096,
+            75.87761
+          ],
+          "axis": [
+            0.59627,
+            0.80278
+          ],
+          "z": -7.32734
+        },
+        "leftAnkle": {
+          "at": [
+            80.75,
+            79.94
+          ],
+          "axis": [
+            -0.80129,
+            0.59827
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            82,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            77.625,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "rightBase": {
+          "at": [
+            61.0174,
+            61.3828
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightTip": {
+          "at": [
+            29.0174,
+            61.3828
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "leftBase": {
+          "at": [
+            83.5462,
+            61.533
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftTip": {
+          "at": [
+            51.5462,
+            61.533
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              64,
+              21
+            ],
+            [
+              59,
+              16
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              87,
+              22
+            ],
+            [
+              95,
+              14.5
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              72,
+              41
+            ],
+            [
+              66.5825,
+              38.525
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              77.5,
+              68.44
+            ],
+            [
+              83,
+              64
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              83,
+              64
+            ],
+            [
+              91,
+              64
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              91,
+              64
+            ],
+            [
+              98,
+              62
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              98,
+              62
+            ],
+            [
+              103,
+              57
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              103,
+              57
+            ],
+            [
+              105.5,
+              52
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              105.5,
+              52
+            ],
+            [
+              105,
+              47
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              105,
+              47
+            ],
+            [
+              102,
+              43
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              102,
+              43
+            ],
+            [
+              98,
+              41.5
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              98,
+              41.5
+            ],
+            [
+              95,
+              42
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              95,
+              42
+            ],
+            [
+              93,
+              44
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "mirror": {
+      "action": "rest",
+      "phase": 0,
+      "east": true,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            80.5,
+            68.44
+          ],
+          "axis": [
+            0.09021,
+            -0.99592
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            80,
+            61.834
+          ],
+          "axis": [
+            -0.07547,
+            -0.99715
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            79.5,
+            53.76
+          ],
+          "axis": [
+            -0.06181,
+            -0.99809
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            81,
+            47.91837
+          ],
+          "axis": [
+            0.24871,
+            -0.96858
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            81,
+            33.34694
+          ],
+          "axis": [
+            0,
+            -1
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            80.5,
+            16
+          ],
+          "axis": [
+            -0.02881,
+            -0.99958
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            88.5,
+            50
+          ],
+          "axis": [
+            0.41064,
+            0.9118
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            82.95,
+            33.7
+          ],
+          "axis": [
+            0.984,
+            0.17816
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            87.5,
+            52
+          ],
+          "axis": [
+            0.97664,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            90.77929,
+            56.355
+          ],
+          "axis": [
+            0.60153,
+            0.79885
+          ],
+          "z": 8.26514
+        },
+        "rightWrist": {
+          "at": [
+            90.3226,
+            58.7428
+          ],
+          "axis": [
+            -0.18785,
+            0.9822
+          ],
+          "z": 2.12919
+        },
+        "rightGrip": {
+          "at": [
+            90.9826,
+            61.3828
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightPalm": {
+          "at": [
+            91.24,
+            61.33
+          ],
+          "axis": [
+            0.9796,
+            -0.20094
+          ],
+          "z": 3.31903
+        },
+        "rightThumb": {
+          "at": [
+            89.6626,
+            60.3828
+          ],
+          "axis": [
+            -0.79709,
+            -0.60386
+          ],
+          "z": 4.31903
+        },
+        "rightKnuckles": {
+          "at": [
+            95.2726,
+            61.3828
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightHip": {
+          "at": [
+            84.35,
+            69.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            91.11354,
+            75.52611
+          ],
+          "axis": [
+            0.73899,
+            0.67372
+          ],
+          "z": 2.06536
+        },
+        "rightAnkle": {
+          "at": [
+            85.25,
+            79.94
+          ],
+          "axis": [
+            -0.79894,
+            0.60141
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            86.5,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            90.875,
+            84
+          ],
+          "axis": [
+            0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            71.5,
+            52
+          ],
+          "axis": [
+            -0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            67.6519,
+            56.08426
+          ],
+          "axis": [
+            -0.68575,
+            0.72784
+          ],
+          "z": -8.10904
+        },
+        "leftWrist": {
+          "at": [
+            69.4438,
+            58.893
+          ],
+          "axis": [
+            0.53784,
+            0.84305
+          ],
+          "z": -2.41167
+        },
+        "leftGrip": {
+          "at": [
+            68.4538,
+            61.533
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftPalm": {
+          "at": [
+            68.5,
+            61.5
+          ],
+          "axis": [
+            0.81373,
+            -0.58124
+          ],
+          "z": -3.34505
+        },
+        "leftThumb": {
+          "at": [
+            69.7738,
+            60.533
+          ],
+          "axis": [
+            0.79709,
+            -0.60386
+          ],
+          "z": -2.34505
+        },
+        "leftKnuckles": {
+          "at": [
+            72.7438,
+            61.533
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftHip": {
+          "at": [
+            76.65,
+            69.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            71.80904,
+            75.87761
+          ],
+          "axis": [
+            -0.59627,
+            0.80278
+          ],
+          "z": -7.32734
+        },
+        "leftAnkle": {
+          "at": [
+            77.25,
+            79.94
+          ],
+          "axis": [
+            0.80129,
+            0.59827
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            76,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            80.375,
+            84
+          ],
+          "axis": [
+            0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "rightBase": {
+          "at": [
+            96.9826,
+            61.3828
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightTip": {
+          "at": [
+            128.9826,
+            61.3828
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "leftBase": {
+          "at": [
+            74.4538,
+            61.533
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftTip": {
+          "at": [
+            106.4538,
+            61.533
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              94,
+              21
+            ],
+            [
+              99,
+              16
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              71,
+              22
+            ],
+            [
+              63,
+              14.5
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              86,
+              41
+            ],
+            [
+              91.4175,
+              38.525
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              80.5,
+              68.44
+            ],
+            [
+              75,
+              64
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              75,
+              64
+            ],
+            [
+              67,
+              64
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              67,
+              64
+            ],
+            [
+              60,
+              62
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              60,
+              62
+            ],
+            [
+              55,
+              57
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              55,
+              57
+            ],
+            [
+              52.5,
+              52
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              52.5,
+              52
+            ],
+            [
+              53,
+              47
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              53,
+              47
+            ],
+            [
+              56,
+              43
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              56,
+              43
+            ],
+            [
+              60,
+              41.5
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              60,
+              41.5
+            ],
+            [
+              63,
+              42
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              63,
+              42
+            ],
+            [
+              65,
+              44
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "grip": {
+      "action": "axe",
+      "phase": 0.28,
+      "east": false,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            77.42105,
+            68.51105
+          ],
+          "axis": [
+            -0.09532,
+            -0.99544
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            77.91286,
+            61.90444
+          ],
+          "axis": [
+            0.07423,
+            -0.99724
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            78.40284,
+            53.82983
+          ],
+          "axis": [
+            0.06058,
+            -0.99817
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            76.8956,
+            47.99006
+          ],
+          "axis": [
+            -0.24991,
+            -0.96827
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            76.87753,
+            33.41864
+          ],
+          "axis": [
+            -0.00124,
+            -1
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            77.35602,
+            16.07109
+          ],
+          "axis": [
+            0.02757,
+            -0.99961
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            69.39819,
+            50.08099
+          ],
+          "axis": [
+            -0.40951,
+            0.9123
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            74.92797,
+            33.77412
+          ],
+          "axis": [
+            -0.98378,
+            0.17938
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            70.40284,
+            52.06983
+          ],
+          "axis": [
+            -0.97664,
+            -0.21487
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            67.94153,
+            59.2046
+          ],
+          "axis": [
+            -0.32611,
+            0.94533
+          ],
+          "z": 4.9207
+        },
+        "rightWrist": {
+          "at": [
+            73.926,
+            59.02453
+          ],
+          "axis": [
+            0.99954,
+            -0.03008
+          ],
+          "z": 2.14333
+        },
+        "rightGrip": {
+          "at": [
+            75.2666,
+            61.67088
+          ],
+          "axis": [
+            -0.96533,
+            -0.26104
+          ],
+          "z": 2
+        },
+        "rightPalm": {
+          "at": [
+            75.0092,
+            61.61808
+          ],
+          "axis": [
+            -0.97961,
+            -0.20095
+          ],
+          "z": 2
+        },
+        "rightThumb": {
+          "at": [
+            76.5866,
+            60.67088
+          ],
+          "axis": [
+            0.79709,
+            -0.60386
+          ],
+          "z": 3
+        },
+        "rightKnuckles": {
+          "at": [
+            70.9766,
+            61.67088
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 2
+        },
+        "rightHip": {
+          "at": [
+            73.57105,
+            69.43105
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            66.82228,
+            75.60978
+          ],
+          "axis": [
+            -0.73757,
+            0.67527
+          ],
+          "z": 2.04215
+        },
+        "rightAnkle": {
+          "at": [
+            72.75,
+            79.94
+          ],
+          "axis": [
+            0.80749,
+            0.58988
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            71.5,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            67.125,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            86.40284,
+            52.06983
+          ],
+          "axis": [
+            0.97665,
+            -0.21487
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            91.40762,
+            57.34354
+          ],
+          "axis": [
+            0.68836,
+            0.72536
+          ],
+          "z": 0.62112
+        },
+        "leftWrist": {
+          "at": [
+            86.75219,
+            62.00595
+          ],
+          "axis": [
+            -0.70658,
+            0.70764
+          ],
+          "z": 1.00702
+        },
+        "leftGrip": {
+          "at": [
+            86.85054,
+            64.80331
+          ],
+          "axis": [
+            -0.96533,
+            -0.26104
+          ],
+          "z": 2
+        },
+        "leftPalm": {
+          "at": [
+            86.80434,
+            64.77031
+          ],
+          "axis": [
+            -0.81373,
+            -0.58124
+          ],
+          "z": 2
+        },
+        "leftThumb": {
+          "at": [
+            85.53054,
+            63.80331
+          ],
+          "axis": [
+            -0.79709,
+            -0.60386
+          ],
+          "z": 3
+        },
+        "leftKnuckles": {
+          "at": [
+            82.56054,
+            64.80331
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 2
+        },
+        "leftHip": {
+          "at": [
+            81.27105,
+            69.43105
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            86.19631,
+            75.88499
+          ],
+          "axis": [
+            0.60667,
+            0.79496
+          ],
+          "z": -7.32764
+        },
+        "leftAnkle": {
+          "at": [
+            80.75,
+            79.94
+          ],
+          "axis": [
+            -0.8021,
+            0.59719
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            82,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            77.625,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "rightBase": {
+          "at": [
+            69.47462,
+            60.10466
+          ],
+          "axis": [
+            -0.96533,
+            -0.26104
+          ],
+          "z": 2
+        },
+        "rightTip": {
+          "at": [
+            38.58409,
+            51.7515
+          ],
+          "axis": [
+            -0.96533,
+            -0.26103
+          ],
+          "z": 2
+        },
+        "leftBase": {
+          "at": [
+            81.05857,
+            63.23709
+          ],
+          "axis": [
+            -0.96533,
+            -0.26103
+          ],
+          "z": 2
+        },
+        "leftTip": {
+          "at": [
+            50.16804,
+            54.88394
+          ],
+          "axis": [
+            -0.96533,
+            -0.26104
+          ],
+          "z": 2
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              63.87753,
+              21.0717
+            ],
+            [
+              58.87753,
+              16.0717
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              86.87753,
+              22.0717
+            ],
+            [
+              94.87753,
+              14.5717
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              71.87753,
+              41.0717
+            ],
+            [
+              66.46003,
+              38.5967
+            ]
+          ],
+          "width": 4,
+          "end": 4.873159267867202
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              77.42105,
+              68.51105
+            ],
+            [
+              82.92105,
+              64.07105
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              82.92105,
+              64.07105
+            ],
+            [
+              90.9033,
+              63.5384
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              90.9033,
+              63.5384
+            ],
+            [
+              97.67836,
+              60.87409
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              97.67836,
+              60.87409
+            ],
+            [
+              102.40203,
+              55.61225
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              102.40203,
+              55.61225
+            ],
+            [
+              105.22996,
+              50.79013
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              105.22996,
+              50.79013
+            ],
+            [
+              105.91381,
+              45.81194
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              105.91381,
+              45.81194
+            ],
+            [
+              104.69533,
+              40.96268
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              104.69533,
+              40.96268
+            ],
+            [
+              101.84938,
+              37.77668
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              101.84938,
+              37.77668
+            ],
+            [
+              98.92131,
+              36.95425
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              98.92131,
+              36.95425
+            ],
+            [
+              96.53528,
+              38.4731
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "reach": {
+      "action": "cast",
+      "phase": 0.52,
+      "east": false,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            75.5,
+            69.44
+          ],
+          "axis": [
+            -0.21945,
+            -0.97562
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            75.53797,
+            62.81521
+          ],
+          "axis": [
+            0.00573,
+            -0.99998
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            75.47354,
+            54.726
+          ],
+          "axis": [
+            -0.00797,
+            -0.99997
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            73.5697,
+            49.00324
+          ],
+          "axis": [
+            -0.31567,
+            -0.94887
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            72.55325,
+            34.4673
+          ],
+          "axis": [
+            -0.06976,
+            -0.99756
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            71.84197,
+            17.12774
+          ],
+          "axis": [
+            -0.04099,
+            -0.99916
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            66.23318,
+            51.60297
+          ],
+          "axis": [
+            -0.34604,
+            0.93822
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            70.63263,
+            34.95553
+          ],
+          "axis": [
+            -0.96918,
+            0.24637
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            67.47354,
+            52.966
+          ],
+          "axis": [
+            -0.97665,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            60.39878,
+            52.43327
+          ],
+          "axis": [
+            -0.99718,
+            -0.07509
+          ],
+          "z": 6.04
+        },
+        "rightWrist": {
+          "at": [
+            55.08304,
+            52.52556
+          ],
+          "axis": [
+            -0.99985,
+            0.01736
+          ],
+          "z": 2.12919
+        },
+        "rightGrip": {
+          "at": [
+            52.4155,
+            53.06354
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightPalm": {
+          "at": [
+            52.1581,
+            53.01074
+          ],
+          "axis": [
+            -0.9796,
+            -0.20094
+          ],
+          "z": 3.31903
+        },
+        "rightThumb": {
+          "at": [
+            53.7355,
+            52.06354
+          ],
+          "axis": [
+            0.79709,
+            -0.60385
+          ],
+          "z": 4.31903
+        },
+        "rightKnuckles": {
+          "at": [
+            48.1255,
+            53.06354
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightHip": {
+          "at": [
+            71.65,
+            70.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            65.87076,
+            77.32797
+          ],
+          "axis": [
+            -0.63839,
+            0.76971
+          ],
+          "z": 1.36054
+        },
+        "rightAnkle": {
+          "at": [
+            72.75,
+            79.94
+          ],
+          "axis": [
+            0.93488,
+            0.35497
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            71.5,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            67.125,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            83.47354,
+            52.966
+          ],
+          "axis": [
+            0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            88.19735,
+            58.25954
+          ],
+          "axis": [
+            0.66582,
+            0.74612
+          ],
+          "z": -6.04
+        },
+        "leftWrist": {
+          "at": [
+            91.78596,
+            62.44489
+          ],
+          "axis": [
+            0.65091,
+            0.75915
+          ],
+          "z": -2.41167
+        },
+        "leftGrip": {
+          "at": [
+            93.30321,
+            64.82137
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftPalm": {
+          "at": [
+            93.25701,
+            64.78837
+          ],
+          "axis": [
+            -0.81373,
+            -0.58124
+          ],
+          "z": -3.34505
+        },
+        "leftThumb": {
+          "at": [
+            91.98321,
+            63.82137
+          ],
+          "axis": [
+            -0.79709,
+            -0.60386
+          ],
+          "z": -2.34505
+        },
+        "leftKnuckles": {
+          "at": [
+            89.01321,
+            64.82137
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftHip": {
+          "at": [
+            79.35,
+            70.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            85.93139,
+            75.37094
+          ],
+          "axis": [
+            0.79563,
+            0.60578
+          ],
+          "z": -7.02688
+        },
+        "leftAnkle": {
+          "at": [
+            80.75,
+            79.94
+          ],
+          "axis": [
+            -0.75004,
+            0.6614
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            82,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            77.625,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "rightBase": {
+          "at": [
+            46.4155,
+            53.06354
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightTip": {
+          "at": [
+            14.4155,
+            53.06354
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "leftBase": {
+          "at": [
+            87.30321,
+            64.82137
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftTip": {
+          "at": [
+            55.30321,
+            64.82137
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              59.55325,
+              22.12036
+            ],
+            [
+              54.55325,
+              17.12036
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              82.55325,
+              23.12036
+            ],
+            [
+              90.55325,
+              15.62036
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              67.55325,
+              42.12036
+            ],
+            [
+              62.13575,
+              39.64536
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              75.5,
+              69.44
+            ],
+            [
+              81,
+              65
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              81,
+              65
+            ],
+            [
+              88.99738,
+              64.79526
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              88.99738,
+              64.79526
+            ],
+            [
+              95.74267,
+              62.05645
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              95.74267,
+              62.05645
+            ],
+            [
+              99.61446,
+              56.13959
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              99.61446,
+              56.13959
+            ],
+            [
+              100.70559,
+              50.65694
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              100.70559,
+              50.65694
+            ],
+            [
+              99.0174,
+              45.92407
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              99.0174,
+              45.92407
+            ],
+            [
+              95.59308,
+              42.28072
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              95.59308,
+              42.28072
+            ],
+            [
+              91.78776,
+              40.33918
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              91.78776,
+              40.33918
+            ],
+            [
+              88.81285,
+              39.70683
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              88.81285,
+              39.70683
+            ],
+            [
+              86.07738,
+              40.42602
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "strike": {
+      "action": "sword",
+      "phase": 0.66,
+      "east": false,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            74.5,
+            70.44
+          ],
+          "axis": [
+            -0.29528,
+            -0.95541
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            74.07576,
+            63.8287
+          ],
+          "axis": [
+            -0.06404,
+            -0.99794
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            73.44721,
+            55.76369
+          ],
+          "axis": [
+            -0.0777,
+            -0.99698
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            71.14881,
+            50.18767
+          ],
+          "axis": [
+            -0.38109,
+            -0.92454
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            69.12086,
+            35.75805
+          ],
+          "axis": [
+            -0.13918,
+            -0.99027
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            67.20176,
+            18.51034
+          ],
+          "axis": [
+            -0.11058,
+            -0.99386
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            64.0115,
+            53.29284
+          ],
+          "axis": [
+            -0.27975,
+            0.96007
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            67.23897,
+            36.37906
+          ],
+          "axis": [
+            -0.94963,
+            0.31337
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            65.44721,
+            54.00369
+          ],
+          "axis": [
+            -0.97665,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            58.46797,
+            55.27891
+          ],
+          "axis": [
+            -0.98372,
+            0.17974
+          ],
+          "z": 6.04
+        },
+        "rightWrist": {
+          "at": [
+            53.40185,
+            56.89138
+          ],
+          "axis": [
+            -0.9529,
+            0.3033
+          ],
+          "z": 2.12919
+        },
+        "rightGrip": {
+          "at": [
+            51.00054,
+            58.17159
+          ],
+          "axis": [
+            -0.99452,
+            -0.10453
+          ],
+          "z": 3.31903
+        },
+        "rightPalm": {
+          "at": [
+            50.74314,
+            58.11879
+          ],
+          "axis": [
+            -0.9796,
+            -0.20095
+          ],
+          "z": 3.31903
+        },
+        "rightThumb": {
+          "at": [
+            52.32054,
+            57.17159
+          ],
+          "axis": [
+            0.79709,
+            -0.60386
+          ],
+          "z": 4.31903
+        },
+        "rightKnuckles": {
+          "at": [
+            46.71054,
+            58.17159
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightHip": {
+          "at": [
+            70.65,
+            71.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            65.90686,
+            78.3359
+          ],
+          "axis": [
+            -0.56227,
+            0.82695
+          ],
+          "z": -0.67145
+        },
+        "rightAnkle": {
+          "at": [
+            72.75,
+            79.94
+          ],
+          "axis": [
+            0.97361,
+            0.22822
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            71.5,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            67.125,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            81.44721,
+            54.00369
+          ],
+          "axis": [
+            0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            85.75877,
+            59.63809
+          ],
+          "axis": [
+            0.60771,
+            0.79416
+          ],
+          "z": -6.04
+        },
+        "leftWrist": {
+          "at": [
+            89.02184,
+            64.08191
+          ],
+          "axis": [
+            0.59187,
+            0.80604
+          ],
+          "z": -2.41167
+        },
+        "leftGrip": {
+          "at": [
+            90.35573,
+            66.56595
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftPalm": {
+          "at": [
+            90.30953,
+            66.53295
+          ],
+          "axis": [
+            -0.81373,
+            -0.58124
+          ],
+          "z": -3.34505
+        },
+        "leftThumb": {
+          "at": [
+            89.03573,
+            65.56595
+          ],
+          "axis": [
+            -0.79709,
+            -0.60386
+          ],
+          "z": -2.34505
+        },
+        "leftKnuckles": {
+          "at": [
+            86.06573,
+            66.56595
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftHip": {
+          "at": [
+            78.35,
+            71.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            85.768,
+            75.13581
+          ],
+          "axis": [
+            0.8912,
+            0.45362
+          ],
+          "z": -6.91873
+        },
+        "leftAnkle": {
+          "at": [
+            80.75,
+            79.94
+          ],
+          "axis": [
+            -0.72233,
+            0.69155
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            82,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            77.625,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "rightBase": {
+          "at": [
+            45.03341,
+            57.54442
+          ],
+          "axis": [
+            -0.99452,
+            -0.10453
+          ],
+          "z": 3.31903
+        },
+        "rightTip": {
+          "at": [
+            13.20871,
+            54.1995
+          ],
+          "axis": [
+            -0.99452,
+            -0.10452
+          ],
+          "z": 3.31903
+        },
+        "leftBase": {
+          "at": [
+            84.35573,
+            66.56595
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftTip": {
+          "at": [
+            52.35573,
+            66.56595
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              56.12086,
+              23.41111
+            ],
+            [
+              51.12086,
+              18.41111
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              79.12086,
+              24.41111
+            ],
+            [
+              87.12086,
+              16.91111
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              64.12086,
+              43.41111
+            ],
+            [
+              58.70336,
+              40.93611
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              74.5,
+              70.44
+            ],
+            [
+              80,
+              66
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              80,
+              66
+            ],
+            [
+              87.99541,
+              66.27103
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              87.99541,
+              66.27103
+            ],
+            [
+              94.99689,
+              64.27624
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              94.99689,
+              64.27624
+            ],
+            [
+              99.47439,
+              58.80339
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              99.47439,
+              58.80339
+            ],
+            [
+              100.74252,
+              53.35896
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              100.74252,
+              53.35896
+            ],
+            [
+              98.56293,
+              48.83134
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              98.56293,
+              48.83134
+            ],
+            [
+              94.28592,
+              46.24152
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              94.28592,
+              46.24152
+            ],
+            [
+              90.02251,
+              45.97069
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              90.02251,
+              45.97069
+            ],
+            [
+              87.07352,
+              46.71465
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              87.07352,
+              46.71465
+            ],
+            [
+              84.72602,
+              48.29238
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "draw": {
+      "action": "bow",
+      "phase": 0.6,
+      "east": false,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            77.5,
+            68.44
+          ],
+          "axis": [
+            -0.09021,
+            -0.99592
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            78,
+            61.834
+          ],
+          "axis": [
+            0.07547,
+            -0.99715
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            78.5,
+            53.76
+          ],
+          "axis": [
+            0.06181,
+            -0.99809
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            78.87858,
+            47.74075
+          ],
+          "axis": [
+            0.06277,
+            -0.99803
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            83.3814,
+            33.8825
+          ],
+          "axis": [
+            0.30902,
+            -0.95106
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            83.8814,
+            16.53556
+          ],
+          "axis": [
+            0.02881,
+            -0.99958
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            75.8814,
+            50.53556
+          ],
+          "axis": [
+            -0.41065,
+            0.9118
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            81.4314,
+            34.23556
+          ],
+          "axis": [
+            -0.984,
+            0.17816
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            70.5,
+            52
+          ],
+          "axis": [
+            -0.97664,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            66.40655,
+            58.55467
+          ],
+          "axis": [
+            -0.5297,
+            0.84818
+          ],
+          "z": 4.2539
+        },
+        "rightWrist": {
+          "at": [
+            64.4615,
+            64.79354
+          ],
+          "axis": [
+            -0.29763,
+            0.95468
+          ],
+          "z": 3.33019
+        },
+        "rightGrip": {
+          "at": [
+            63.19586,
+            67.475
+          ],
+          "axis": [
+            0,
+            -1
+          ],
+          "z": 3.5
+        },
+        "rightPalm": {
+          "at": [
+            62.93846,
+            67.4222
+          ],
+          "axis": [
+            -0.9796,
+            -0.20094
+          ],
+          "z": 3.5
+        },
+        "rightThumb": {
+          "at": [
+            64.51586,
+            66.475
+          ],
+          "axis": [
+            0.79709,
+            -0.60386
+          ],
+          "z": 4.5
+        },
+        "rightKnuckles": {
+          "at": [
+            58.90586,
+            67.475
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.5
+        },
+        "rightHip": {
+          "at": [
+            73.65,
+            69.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            66.88646,
+            75.52611
+          ],
+          "axis": [
+            -0.73899,
+            0.67372
+          ],
+          "z": 2.06536
+        },
+        "rightAnkle": {
+          "at": [
+            72.75,
+            79.94
+          ],
+          "axis": [
+            0.79894,
+            0.60141
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            71.5,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            67.125,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            86.5,
+            52
+          ],
+          "axis": [
+            0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            88.30025,
+            58.75604
+          ],
+          "axis": [
+            0.25748,
+            0.96629
+          ],
+          "z": 1.2004
+        },
+        "leftWrist": {
+          "at": [
+            82.19804,
+            61.05093
+          ],
+          "axis": [
+            -0.936,
+            0.352
+          ],
+          "z": 2.22829
+        },
+        "leftGrip": {
+          "at": [
+            81.04586,
+            63.475
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.5
+        },
+        "leftPalm": {
+          "at": [
+            80.99966,
+            63.442
+          ],
+          "axis": [
+            -0.81373,
+            -0.58124
+          ],
+          "z": 3.5
+        },
+        "leftThumb": {
+          "at": [
+            79.72586,
+            62.475
+          ],
+          "axis": [
+            -0.79709,
+            -0.60386
+          ],
+          "z": 4.5
+        },
+        "leftKnuckles": {
+          "at": [
+            76.75586,
+            63.475
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.5
+        },
+        "leftHip": {
+          "at": [
+            81.35,
+            69.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            86.19096,
+            75.87761
+          ],
+          "axis": [
+            0.59627,
+            0.80278
+          ],
+          "z": -7.32734
+        },
+        "leftAnkle": {
+          "at": [
+            80.75,
+            79.94
+          ],
+          "axis": [
+            -0.80129,
+            0.59827
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            82,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            77.625,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "bowShelf": {
+          "at": [
+            63.19586,
+            63.475
+          ],
+          "axis": [
+            0,
+            -1
+          ],
+          "z": 3.5
+        },
+        "bowString": {
+          "at": [
+            81.04586,
+            63.475
+          ],
+          "axis": [
+            0.9758,
+            -0.21867
+          ],
+          "z": 3.5
+        },
+        "arrowTail": {
+          "at": [
+            81.04586,
+            63.475
+          ],
+          "axis": [
+            0.9758,
+            -0.21867
+          ],
+          "z": 3.5
+        },
+        "arrowTip": {
+          "at": [
+            43.44236,
+            63.475
+          ],
+          "axis": [
+            -0.98011,
+            -0.19847
+          ],
+          "z": 3.5
+        },
+        "bowUpper": {
+          "at": [
+            74.38977,
+            55.35426
+          ],
+          "axis": [
+            0.67846,
+            -0.73464
+          ],
+          "z": 3.5
+        },
+        "bowLower": {
+          "at": [
+            74.38977,
+            71.59574
+          ],
+          "axis": [
+            0.93843,
+            0.34546
+          ],
+          "z": 3.5
+        },
+        "rightBase": {
+          "at": [
+            63.19586,
+            61.475
+          ],
+          "axis": [
+            0,
+            -1
+          ],
+          "z": 3.5
+        },
+        "rightTip": {
+          "at": [
+            63.19586,
+            29.475
+          ],
+          "axis": [
+            0,
+            -1
+          ],
+          "z": 3.5
+        },
+        "leftBase": {
+          "at": [
+            75.04586,
+            63.475
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.5
+        },
+        "leftTip": {
+          "at": [
+            43.04586,
+            63.475
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.5
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "bow": [
+        [
+          [
+            63.19586,
+            63.475
+          ],
+          [
+            63.19586,
+            59.475
+          ],
+          [
+            63.37077,
+            59.23733
+          ],
+          [
+            63.89548,
+            58.9204
+          ],
+          [
+            64.77001,
+            58.52421
+          ],
+          [
+            65.99434,
+            58.04875
+          ],
+          [
+            67.56848,
+            57.49402
+          ],
+          [
+            69.49244,
+            56.86003
+          ],
+          [
+            71.7662,
+            56.14678
+          ],
+          [
+            74.38977,
+            55.35426
+          ]
+        ],
+        [
+          [
+            63.19586,
+            63.475
+          ],
+          [
+            63.19586,
+            67.475
+          ],
+          [
+            63.37077,
+            67.71267
+          ],
+          [
+            63.89548,
+            68.0296
+          ],
+          [
+            64.77001,
+            68.42579
+          ],
+          [
+            65.99434,
+            68.90125
+          ],
+          [
+            67.56848,
+            69.45598
+          ],
+          [
+            69.49244,
+            70.08997
+          ],
+          [
+            71.7662,
+            70.80322
+          ],
+          [
+            74.38977,
+            71.59574
+          ]
+        ]
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              70.3814,
+              21.53556
+            ],
+            [
+              65.3814,
+              16.53556
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              93.3814,
+              22.53556
+            ],
+            [
+              101.3814,
+              15.03556
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              78.3814,
+              41.53556
+            ],
+            [
+              72.9639,
+              39.06056
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              77.5,
+              68.44
+            ],
+            [
+              83,
+              64
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              83,
+              64
+            ],
+            [
+              90.99968,
+              64.07166
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              90.99968,
+              64.07166
+            ],
+            [
+              97.88899,
+              61.71848
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              97.88899,
+              61.71848
+            ],
+            [
+              102.02431,
+              55.9827
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              102.02431,
+              55.9827
+            ],
+            [
+              103.07556,
+              50.49227
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              103.07556,
+              50.49227
+            ],
+            [
+              100.96281,
+              45.93307
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              100.96281,
+              45.93307
+            ],
+            [
+              96.93729,
+              42.96741
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              96.93729,
+              42.96741
+            ],
+            [
+              92.77595,
+              42.00133
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              92.77595,
+              42.00133
+            ],
+            [
+              89.7367,
+              42.11515
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              89.7367,
+              42.11515
+            ],
+            [
+              87.14485,
+              43.24755
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "staff": {
+      "action": "staff",
+      "phase": 0.52,
+      "east": true,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            82.5,
+            69.44
+          ],
+          "axis": [
+            0.21945,
+            -0.97562
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            82.46203,
+            62.81521
+          ],
+          "axis": [
+            -0.00573,
+            -0.99998
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            82.52646,
+            54.726
+          ],
+          "axis": [
+            0.00797,
+            -0.99997
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            84.4303,
+            49.00324
+          ],
+          "axis": [
+            0.31567,
+            -0.94887
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            85.44675,
+            34.4673
+          ],
+          "axis": [
+            0.06976,
+            -0.99756
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            86.15803,
+            17.12774
+          ],
+          "axis": [
+            0.04099,
+            -0.99916
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            91.76682,
+            51.60297
+          ],
+          "axis": [
+            0.34604,
+            0.93822
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            87.36737,
+            34.95553
+          ],
+          "axis": [
+            0.96918,
+            0.24637
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            90.52646,
+            52.966
+          ],
+          "axis": [
+            0.97665,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            97.60122,
+            52.43327
+          ],
+          "axis": [
+            0.99718,
+            -0.07509
+          ],
+          "z": 6.04
+        },
+        "rightWrist": {
+          "at": [
+            102.91696,
+            52.52556
+          ],
+          "axis": [
+            0.99985,
+            0.01736
+          ],
+          "z": 2.12919
+        },
+        "rightGrip": {
+          "at": [
+            105.5845,
+            53.06354
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightPalm": {
+          "at": [
+            105.8419,
+            53.01074
+          ],
+          "axis": [
+            0.9796,
+            -0.20094
+          ],
+          "z": 3.31903
+        },
+        "rightThumb": {
+          "at": [
+            104.2645,
+            52.06354
+          ],
+          "axis": [
+            -0.79709,
+            -0.60385
+          ],
+          "z": 4.31903
+        },
+        "rightKnuckles": {
+          "at": [
+            109.8745,
+            53.06354
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightHip": {
+          "at": [
+            86.35,
+            70.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            92.12924,
+            77.32797
+          ],
+          "axis": [
+            0.63839,
+            0.76971
+          ],
+          "z": 1.36054
+        },
+        "rightAnkle": {
+          "at": [
+            85.25,
+            79.94
+          ],
+          "axis": [
+            -0.93488,
+            0.35497
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            86.5,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            90.875,
+            84
+          ],
+          "axis": [
+            0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            74.52646,
+            52.966
+          ],
+          "axis": [
+            -0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            67.19627,
+            55.72018
+          ],
+          "axis": [
+            -0.9361,
+            0.35172
+          ],
+          "z": -1.33288
+        },
+        "leftWrist": {
+          "at": [
+            60.79432,
+            54.6405
+          ],
+          "axis": [
+            -0.98608,
+            -0.1663
+          ],
+          "z": -2.52
+        },
+        "leftGrip": {
+          "at": [
+            57.84615,
+            55
+          ],
+          "axis": [
+            -0.32059,
+            -0.94722
+          ],
+          "z": -2.52
+        },
+        "leftPalm": {
+          "at": [
+            57.89235,
+            54.967
+          ],
+          "axis": [
+            0.81374,
+            -0.58124
+          ],
+          "z": -2.52
+        },
+        "leftThumb": {
+          "at": [
+            59.16615,
+            54
+          ],
+          "axis": [
+            0.7971,
+            -0.60386
+          ],
+          "z": -1.52
+        },
+        "leftKnuckles": {
+          "at": [
+            62.13615,
+            55
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -2.52
+        },
+        "leftHip": {
+          "at": [
+            78.65,
+            70.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            72.06861,
+            75.37094
+          ],
+          "axis": [
+            -0.79563,
+            0.60578
+          ],
+          "z": -7.02688
+        },
+        "leftAnkle": {
+          "at": [
+            77.25,
+            79.94
+          ],
+          "axis": [
+            0.75004,
+            0.6614
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            76,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            80.375,
+            84
+          ],
+          "axis": [
+            0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "staffFoot": {
+          "at": [
+            68,
+            85
+          ],
+          "axis": [
+            0.3206,
+            0.94722
+          ],
+          "z": -2.52
+        },
+        "rightBase": {
+          "at": [
+            111.5845,
+            53.06354
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightTip": {
+          "at": [
+            143.5845,
+            53.06354
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "leftBase": {
+          "at": [
+            55.92258,
+            49.3167
+          ],
+          "axis": [
+            -0.3206,
+            -0.94721
+          ],
+          "z": -2.52
+        },
+        "leftTip": {
+          "at": [
+            45.6635,
+            19.00579
+          ],
+          "axis": [
+            -0.3206,
+            -0.94721
+          ],
+          "z": -2.52
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              98.44675,
+              22.12036
+            ],
+            [
+              103.44675,
+              17.12036
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              75.44675,
+              23.12036
+            ],
+            [
+              67.44675,
+              15.62036
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              90.44675,
+              42.12036
+            ],
+            [
+              95.86425,
+              39.64536
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              82.5,
+              69.44
+            ],
+            [
+              77,
+              65
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              77,
+              65
+            ],
+            [
+              69.00262,
+              64.79526
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              69.00262,
+              64.79526
+            ],
+            [
+              62.25733,
+              62.05645
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              62.25733,
+              62.05645
+            ],
+            [
+              58.38554,
+              56.13959
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              58.38554,
+              56.13959
+            ],
+            [
+              57.29441,
+              50.65694
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              57.29441,
+              50.65694
+            ],
+            [
+              58.9826,
+              45.92407
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              58.9826,
+              45.92407
+            ],
+            [
+              62.40692,
+              42.28072
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              62.40692,
+              42.28072
+            ],
+            [
+              66.21224,
+              40.33918
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              66.21224,
+              40.33918
+            ],
+            [
+              69.18715,
+              39.70683
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              69.18715,
+              39.70683
+            ],
+            [
+              71.92262,
+              40.42602
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "crouch": {
+      "action": "crouch",
+      "phase": 0.5,
+      "east": false,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            77.5,
+            72.44
+          ],
+          "axis": [
+            -0.11858,
+            -0.99294
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            77.53797,
+            65.81521
+          ],
+          "axis": [
+            0.00573,
+            -0.99998
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            77.47354,
+            57.726
+          ],
+          "axis": [
+            -0.00797,
+            -0.99997
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            75.5697,
+            52.00324
+          ],
+          "axis": [
+            -0.31567,
+            -0.94887
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            74.55325,
+            37.4673
+          ],
+          "axis": [
+            -0.06976,
+            -0.99756
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            73.84197,
+            20.12774
+          ],
+          "axis": [
+            -0.04099,
+            -0.99916
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            68.23318,
+            54.60297
+          ],
+          "axis": [
+            -0.34604,
+            0.93822
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            72.63263,
+            37.95553
+          ],
+          "axis": [
+            -0.96918,
+            0.24637
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            69.47354,
+            55.966
+          ],
+          "axis": [
+            -0.97665,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            64.56786,
+            61.09146
+          ],
+          "axis": [
+            -0.69145,
+            0.72243
+          ],
+          "z": 6.04
+        },
+        "rightWrist": {
+          "at": [
+            61.26231,
+            65.25546
+          ],
+          "axis": [
+            -0.62175,
+            0.78322
+          ],
+          "z": 2.12919
+        },
+        "rightGrip": {
+          "at": [
+            59.98324,
+            67.65738
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightPalm": {
+          "at": [
+            59.72584,
+            67.60458
+          ],
+          "axis": [
+            -0.97961,
+            -0.20095
+          ],
+          "z": 3.31903
+        },
+        "rightThumb": {
+          "at": [
+            61.30324,
+            66.65738
+          ],
+          "axis": [
+            0.79709,
+            -0.60386
+          ],
+          "z": 4.31903
+        },
+        "rightKnuckles": {
+          "at": [
+            55.69324,
+            67.65738
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightHip": {
+          "at": [
+            73.65,
+            73.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            65.82189,
+            77.59966
+          ],
+          "axis": [
+            -0.87932,
+            0.47623
+          ],
+          "z": 0.67923
+        },
+        "rightAnkle": {
+          "at": [
+            72.75,
+            79.94
+          ],
+          "axis": [
+            0.94741,
+            0.32004
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            71.5,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            67.125,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            85.47354,
+            55.966
+          ],
+          "axis": [
+            0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            90.37922,
+            61.09146
+          ],
+          "axis": [
+            0.69145,
+            0.72243
+          ],
+          "z": -6.04
+        },
+        "leftWrist": {
+          "at": [
+            94.1117,
+            65.14902
+          ],
+          "axis": [
+            0.67701,
+            0.73597
+          ],
+          "z": -2.41167
+        },
+        "leftGrip": {
+          "at": [
+            95.71097,
+            67.4711
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftPalm": {
+          "at": [
+            95.66477,
+            67.4381
+          ],
+          "axis": [
+            -0.81374,
+            -0.58124
+          ],
+          "z": -3.34505
+        },
+        "leftThumb": {
+          "at": [
+            94.39097,
+            66.4711
+          ],
+          "axis": [
+            -0.79709,
+            -0.60386
+          ],
+          "z": -2.34505
+        },
+        "leftKnuckles": {
+          "at": [
+            91.42097,
+            67.4711
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftHip": {
+          "at": [
+            81.35,
+            73.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            86.67078,
+            78.38568
+          ],
+          "axis": [
+            0.72698,
+            0.68666
+          ],
+          "z": -8.57422
+        },
+        "leftAnkle": {
+          "at": [
+            80.75,
+            79.94
+          ],
+          "axis": [
+            -0.96723,
+            0.25392
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            82,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            77.625,
+            84
+          ],
+          "axis": [
+            -0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "rightBase": {
+          "at": [
+            53.98324,
+            67.65738
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightTip": {
+          "at": [
+            21.98324,
+            67.65738
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "leftBase": {
+          "at": [
+            89.71097,
+            67.4711
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftTip": {
+          "at": [
+            57.71097,
+            67.4711
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": -3.34505
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              61.55325,
+              25.12036
+            ],
+            [
+              56.55325,
+              20.12036
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              84.55325,
+              26.12036
+            ],
+            [
+              92.55325,
+              18.62036
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              69.55325,
+              45.12036
+            ],
+            [
+              64.13575,
+              42.64536
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              77.5,
+              72.44
+            ],
+            [
+              83,
+              68
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              83,
+              68
+            ],
+            [
+              90.9955,
+              67.73157
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              90.9955,
+              67.73157
+            ],
+            [
+              97.71191,
+              64.9227
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              97.71191,
+              64.9227
+            ],
+            [
+              101.56289,
+              58.99227
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              101.56289,
+              58.99227
+            ],
+            [
+              102.72299,
+              53.5238
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              102.72299,
+              53.5238
+            ],
+            [
+              101.19423,
+              48.73706
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              101.19423,
+              48.73706
+            ],
+            [
+              97.96256,
+              44.92179
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              97.96256,
+              44.92179
+            ],
+            [
+              94.27806,
+              42.75974
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              94.27806,
+              42.75974
+            ],
+            [
+              91.33785,
+              41.98179
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              91.33785,
+              41.98179
+            ],
+            [
+              88.58914,
+              42.64857
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    },
+    "rise": {
+      "action": "crouch",
+      "phase": 0.75,
+      "east": true,
+      "anchors": {
+        "ground": {
+          "at": [
+            79,
+            85
+          ],
+          "axis": [
+            -1,
+            0
+          ],
+          "z": 0
+        },
+        "pelvis": {
+          "at": [
+            80.5,
+            70.44
+          ],
+          "axis": [
+            0.10248,
+            -0.99474
+          ],
+          "z": 0
+        },
+        "spine": {
+          "at": [
+            80.23085,
+            63.82057
+          ],
+          "axis": [
+            -0.04063,
+            -0.99917
+          ],
+          "z": 0
+        },
+        "sternum": {
+          "at": [
+            80.01293,
+            55.73404
+          ],
+          "axis": [
+            -0.02693,
+            -0.99963
+          ],
+          "z": 0
+        },
+        "neck": {
+          "at": [
+            81.71589,
+            49.94832
+          ],
+          "axis": [
+            0.28236,
+            -0.95931
+          ],
+          "z": 0
+        },
+        "skull": {
+          "at": [
+            82.22443,
+            35.38577
+          ],
+          "axis": [
+            0.0349,
+            -0.99939
+          ],
+          "z": 0
+        },
+        "crown": {
+          "at": [
+            82.33013,
+            18.03195
+          ],
+          "axis": [
+            0.00609,
+            -0.99999
+          ],
+          "z": 0
+        },
+        "chin": {
+          "at": [
+            89.13867,
+            52.29043
+          ],
+          "axis": [
+            0.37858,
+            0.92557
+          ],
+          "z": 0
+        },
+        "iris": {
+          "at": [
+            84.16092,
+            35.80667
+          ],
+          "axis": [
+            0.97718,
+            0.21239
+          ],
+          "z": 4
+        },
+        "rightShoulder": {
+          "at": [
+            88.01293,
+            53.97404
+          ],
+          "axis": [
+            0.97665,
+            -0.21486
+          ],
+          "z": 2.52
+        },
+        "rightElbow": {
+          "at": [
+            92.25741,
+            59.65915
+          ],
+          "axis": [
+            0.59825,
+            0.8013
+          ],
+          "z": 6.04
+        },
+        "rightWrist": {
+          "at": [
+            95.03086,
+            64.19496
+          ],
+          "axis": [
+            0.52166,
+            0.85315
+          ],
+          "z": 2.12919
+        },
+        "rightGrip": {
+          "at": [
+            96.00768,
+            66.73485
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightPalm": {
+          "at": [
+            96.26508,
+            66.68205
+          ],
+          "axis": [
+            0.9796,
+            -0.20095
+          ],
+          "z": 3.31903
+        },
+        "rightThumb": {
+          "at": [
+            94.68768,
+            65.73485
+          ],
+          "axis": [
+            -0.7971,
+            -0.60386
+          ],
+          "z": 4.31903
+        },
+        "rightKnuckles": {
+          "at": [
+            100.29768,
+            66.73485
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightHip": {
+          "at": [
+            84.35,
+            71.36
+          ],
+          "axis": [
+            0.97262,
+            0.23242
+          ],
+          "z": 3
+        },
+        "rightKnee": {
+          "at": [
+            91.79054,
+            76.56497
+          ],
+          "axis": [
+            0.81941,
+            0.57321
+          ],
+          "z": 1.52126
+        },
+        "rightAnkle": {
+          "at": [
+            85.25,
+            79.94
+          ],
+          "axis": [
+            -0.88866,
+            0.45856
+          ],
+          "z": 1.51211
+        },
+        "rightSole": {
+          "at": [
+            86.5,
+            85
+          ],
+          "axis": [
+            0.23983,
+            0.97082
+          ],
+          "z": 1.51211
+        },
+        "rightToe": {
+          "at": [
+            90.875,
+            84
+          ],
+          "axis": [
+            0.97486,
+            -0.22282
+          ],
+          "z": 1.51211
+        },
+        "leftShoulder": {
+          "at": [
+            72.01293,
+            53.97404
+          ],
+          "axis": [
+            -0.97664,
+            -0.21486
+          ],
+          "z": -2.52
+        },
+        "leftElbow": {
+          "at": [
+            67.76846,
+            59.65915
+          ],
+          "axis": [
+            -0.59826,
+            0.8013
+          ],
+          "z": -6.04
+        },
+        "leftWrist": {
+          "at": [
+            64.55829,
+            64.14134
+          ],
+          "axis": [
+            -0.58227,
+            0.81299
+          ],
+          "z": -2.41167
+        },
+        "leftGrip": {
+          "at": [
+            63.25393,
+            66.64101
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftPalm": {
+          "at": [
+            63.30013,
+            66.60801
+          ],
+          "axis": [
+            0.81373,
+            -0.58124
+          ],
+          "z": -3.34505
+        },
+        "leftThumb": {
+          "at": [
+            64.57393,
+            65.64101
+          ],
+          "axis": [
+            0.79709,
+            -0.60386
+          ],
+          "z": -2.34505
+        },
+        "leftKnuckles": {
+          "at": [
+            67.54393,
+            66.64101
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftHip": {
+          "at": [
+            76.65,
+            71.36
+          ],
+          "axis": [
+            -0.97262,
+            0.23242
+          ],
+          "z": -3
+        },
+        "leftKnee": {
+          "at": [
+            71.40316,
+            77.08764
+          ],
+          "axis": [
+            -0.67548,
+            0.73738
+          ],
+          "z": -7.92999
+        },
+        "leftAnkle": {
+          "at": [
+            77.25,
+            79.94
+          ],
+          "axis": [
+            0.89875,
+            0.43845
+          ],
+          "z": -4.48789
+        },
+        "leftSole": {
+          "at": [
+            76,
+            85
+          ],
+          "axis": [
+            -0.23983,
+            0.97082
+          ],
+          "z": -4.48789
+        },
+        "leftToe": {
+          "at": [
+            80.375,
+            84
+          ],
+          "axis": [
+            0.97486,
+            -0.22282
+          ],
+          "z": -4.48789
+        },
+        "rightBase": {
+          "at": [
+            102.00768,
+            66.73485
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "rightTip": {
+          "at": [
+            134.00768,
+            66.73485
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": 3.31903
+        },
+        "leftBase": {
+          "at": [
+            69.25393,
+            66.64101
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        },
+        "leftTip": {
+          "at": [
+            101.25393,
+            66.64101
+          ],
+          "axis": [
+            1,
+            0
+          ],
+          "z": -3.34505
+        }
+      },
+      "order": [
+        "leftShoulder",
+        "leftElbow",
+        "leftWrist",
+        "leftGrip",
+        "leftPalm",
+        "leftThumb",
+        "leftKnuckles",
+        "leftHip",
+        "leftKnee",
+        "leftAnkle",
+        "ground",
+        "pelvis",
+        "rightHip",
+        "rightKnee",
+        "rightAnkle",
+        "rightSole",
+        "rightToe",
+        "leftSole",
+        "leftToe",
+        "spine",
+        "sternum",
+        "neck",
+        "skull",
+        "crown",
+        "chin",
+        "iris",
+        "rightShoulder",
+        "rightElbow",
+        "rightWrist",
+        "rightGrip",
+        "rightPalm",
+        "rightThumb",
+        "rightKnuckles"
+      ],
+      "attachments": [
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              95.22443,
+              23.03883
+            ],
+            [
+              100.22443,
+              18.03883
+            ]
+          ],
+          "width": 4,
+          "end": 9
+        },
+        {
+          "module": "ears",
+          "root": "skull",
+          "layer": "behind",
+          "axis": [
+            [
+              72.22443,
+              24.03883
+            ],
+            [
+              64.22443,
+              16.53883
+            ]
+          ],
+          "width": 4,
+          "end": 10.5
+        },
+        {
+          "module": "muzzle",
+          "root": "skull",
+          "layer": "head",
+          "axis": [
+            [
+              87.22443,
+              43.03883
+            ],
+            [
+              92.64193,
+              40.56383
+            ]
+          ],
+          "width": 4,
+          "end": 4.8731592678672015
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              80.5,
+              70.44
+            ],
+            [
+              75,
+              66
+            ]
+          ],
+          "width": 5,
+          "end": 2.8
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              75,
+              66
+            ],
+            [
+              67.01509,
+              66.49114
+            ]
+          ],
+          "width": 2.8,
+          "end": 2.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              67.01509,
+              66.49114
+            ],
+            [
+              59.88397,
+              65.02585
+            ]
+          ],
+          "width": 2.7,
+          "end": 2.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              59.88397,
+              65.02585
+            ],
+            [
+              54.81025,
+              60.10067
+            ]
+          ],
+          "width": 2.5,
+          "end": 2.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              54.81025,
+              60.10067
+            ],
+            [
+              52.90849,
+              54.84393
+            ]
+          ],
+          "width": 2.3,
+          "end": 2.1
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              52.90849,
+              54.84393
+            ],
+            [
+              54.77266,
+              50.17758
+            ]
+          ],
+          "width": 2.1,
+          "end": 1.9
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              54.77266,
+              50.17758
+            ],
+            [
+              59.13272,
+              47.73016
+            ]
+          ],
+          "width": 1.9,
+          "end": 1.7
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              59.13272,
+              47.73016
+            ],
+            [
+              63.38334,
+              48.15704
+            ]
+          ],
+          "width": 1.7,
+          "end": 1.5
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              63.38334,
+              48.15704
+            ],
+            [
+              66.00564,
+              49.69768
+            ]
+          ],
+          "width": 1.5,
+          "end": 1.3
+        },
+        {
+          "module": "tail",
+          "root": "pelvis",
+          "layer": "behind",
+          "axis": [
+            [
+              66.00564,
+              49.69768
+            ],
+            [
+              67.75617,
+              51.9193
+            ]
+          ],
+          "width": 1.3,
+          "end": 1
+        }
+      ]
+    }
+  }
+}

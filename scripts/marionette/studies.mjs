@@ -51,7 +51,7 @@ for(const body of bodies){
     assert.deepEqual(published.study.targets,project.targets)
     assert.equal(published.study.armAction,project.armAction)
     assert.deepEqual(published.study.extras,project.extras)
-    for(const key of ['ears','muzzle','tail','heavy'])assert.deepEqual(published.study[key],project[key])
+    for(const key of ['ears','earRadii','muzzle','tail','heavy'])assert.deepEqual(published.study[key],project[key])
     fitted++
     evidence+=' · [Project]('+prefix+'-study.json)'
   }

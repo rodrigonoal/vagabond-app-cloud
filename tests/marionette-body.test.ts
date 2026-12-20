@@ -1,3 +1,4 @@
+import { shieldBossHeight } from '../apps/web/src/marionette/body'
 import { stoneArmOrder } from '../apps/web/src/marionette/pose-stage'
 import { vanes } from '../apps/web/src/marionette/wing'
 import { sampleSequence, sequenceSeconds } from '../apps/web/src/marionette/sequence'
@@ -479,6 +480,8 @@ const registeredBipeds=[
   ['goblin','masculine','short-slender',29,70,13],
   ['kobold','feminine','short-standard',27,72,13],
   ['kobold','masculine','short-standard',29,72,13],
+  ['ratman','feminine','short-slender',16,69,12],
+  ['ratman','masculine','short-standard',22,66,12],
   ['grimalkin','feminine','slender',31,83,14],
   ['grimalkin','masculine','standard',34,82,14],
   ['lepus','feminine','short-standard',26,66,13],
@@ -562,7 +565,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
     expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
   })
-  if(family==='kobold'||family==='grimalkin')it('holds the '+family+' '+gender+' short bow clear through release',()=>{
+  if(study.muzzle)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
     const mounts=readMounts(study)
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
     const parts=controls(rig,rest,study.extras,0,mounts)
@@ -623,17 +626,19 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       expect(peak*ticks/sequenceSeconds).toBeLessThan(24)
     }
   })
-  if(family==='grimalkin')it('keeps '+gender+' ears, short muzzle and curled tail registered through the crouch',()=>{
+  if(study.ears && study.tail)it('keeps '+family+' '+gender+' ears, muzzle and curled tail registered through the crouch',()=>{
     const mounts=readMounts(study)
     const {observed}=source.measurements
     const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
     const parts=controls(rig,rest,study.extras,0,mounts)
     const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(2))
-    expect(parts.map(part=>part.module)).toEqual(['ears','ears','muzzle',...Array(7).fill('tail')])
+    expect(parts.map(part=>part.module)).toEqual(['ears','ears','muzzle',...observed.tail.estimatedCenterline.map(()=>'tail')])
     for(const i of [0,1]){
       expect(at(parts[i].a)).toEqual(observed.ears[i].estimatedBase)
-      expect(at(parts[i].b)).toEqual(observed.ears[i].tip)
+      const tip=parts[i].b.clone()
+      tip.y+=study.earRadii?.[i]??0
+      expect(at(tip)).toEqual(observed.ears[i].tip)
     }
     const nose=parts[2]
     expect(at(nose.b.clone().addScaledVector(nose.b.clone().sub(nose.a).normalize(),nose.end))).toEqual(observed.nose.center)
@@ -668,6 +673,31 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(drift).toBeLessThan(1e-8)
     expect(floor).toBeGreaterThan(1)
     expect(bend).toBeGreaterThan(1)
+  })
+  if(family==='ratman')it('separates the '+gender+' round ears from the sword and planted staff',()=>{
+    const mounts=readMounts(study)
+    expect(()=>readMounts({earRadii:[7,7]})).toThrow()
+    expect(()=>readMounts({...mounts,earRadii:[0,7]})).toThrow()
+    expect(mounts.earRadii?.[0]).toBeLessThan(mounts.earRadii![1])
+    let clearance=Infinity,bend=Infinity
+    for(const action of ['sword','shield','staff'] as const)for(let tick=0;tick<=200;tick++){
+      const phase=tick/200
+      const pose=sampleBody(rig,{...study,action,phase})
+      const {points:p}=pose
+      const parts=controls(rig,pose,study.extras,phase,mounts)
+      for(const side of sides) bend=Math.min(bend,p[side+'Knee'].y-p[side+'Ankle'].y)
+      if(action==='staff'){
+        const {b,end}=parts[1]
+        clearance=Math.min(clearance,Math.hypot(p.leftTip.x-b.x,p.leftTip.y-b.y)-end-5)
+      }else if(pose.sword){
+        const {b,end}=parts[0]
+        const d=p.rightTip.clone().sub(p.rightGrip),v=b.clone().sub(p.rightGrip)
+        const t=Math.max(0,Math.min(1,(v.x*d.x+v.y*d.y)/(d.x*d.x+d.y*d.y)))
+        clearance=Math.min(clearance,Math.hypot(v.x-d.x*t,v.y-d.y*t)-end-1.6)
+      }
+    }
+    expect(bend).toBeGreaterThan(1)
+    expect(clearance).toBeGreaterThan(1)
   })
   if(family==='lepus')it('holds both '+gender+' long ear anchors through the turn and keeps the staff outside the ear',()=>{
     const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
@@ -762,7 +792,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(rig.height).toBe(height)
     const at=(id:string)=>[48+pose.points[id].x,92-pose.points[id].y].map(value=>+value.toFixed(2))
     expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
-    const vest=source.results.vest
+    const vest=source.results[family==='ratman'?'scarf':'vest']
     expect(vest.archiveMismatch).toBe(0)
     expect(at('rightPalm')).toEqual(vest.near.center)
     expect(at('leftPalm')).toEqual(vest.far.center)
@@ -792,7 +822,8 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       bottom=Math.min(bottom,frame.points.leftGrip.y-15)
     }
     expect(bottom).toBeGreaterThan(2)
-    expect(rig.palm*2).toBeGreaterThanOrEqual(8)
+    expect(shieldBossHeight(rig)).toBeLessThanOrEqual(rig.palm)
+    expect(shieldBossHeight(rig)).toBeGreaterThanOrEqual(family==='ratman'?2.9:4)
   })
   it('keeps the '+family+' '+gender+' staff planted beyond the fitted boot through casting',()=>{
     const original=sampleBody(rig,{...study,action:'staff',phase:0}).points

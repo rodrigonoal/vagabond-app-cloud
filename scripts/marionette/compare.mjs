@@ -21,8 +21,9 @@ try {
   await page.locator('.studio').waitFor()
   for (const body of entries) {
     const {id,graph,candidate,alternate}=body
-    const parents=alternate && alternate!==candidate
-      ? (id.endsWith('feminine')?[alternate,candidate]:[candidate,alternate])
+    const second=family==='ratman'?'short-slender':alternate
+    const parents=second && second!==candidate
+      ? (id.endsWith('feminine')?[second,candidate]:[candidate,second])
       : undefined
     // The isolated Grimalkin crowns sit above both short candidates.
     if(family==='grimalkin')parents.splice(1,0,...(id.endsWith('feminine')?['slender','standard']:['standard','slender']))

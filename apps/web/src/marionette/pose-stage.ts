@@ -1,3 +1,4 @@
+import { shieldBossHeight } from './body'
 import { vanes } from './wing'
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, MeshLambertMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
@@ -343,7 +344,8 @@ export class PoseGeometry {
       if (pose.action==='shield') {
         oval(p.leftGrip,10,15,0x35425e)
         oval(p.leftGrip,8.5,13,0x917456)
-        oval(p.leftGrip,3,4,0x35425e)
+        const boss=shieldBossHeight(rig)
+        oval(p.leftGrip,boss*.75,boss,0x35425e)
       }
       if (pose.action==='dual') for (const side of sides) {
         const grip=p[side+'Grip']

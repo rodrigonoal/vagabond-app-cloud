@@ -78,7 +78,7 @@ try {
     console.log(report)
     for(const row of Object.values(report.head)){
       assert.equal(row.peakCoverage,0)
-      if(family==='grimalkin')assert(row.minimum>1)
+      if(family!=='kobold')assert(row.minimum>1)
     }
     for(const row of Object.values(report.fitted)){
       assert.equal(row.peakCoverage,0)

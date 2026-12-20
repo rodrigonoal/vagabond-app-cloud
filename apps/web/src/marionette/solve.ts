@@ -19,7 +19,7 @@ export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.
 export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = Pick<Mounts,'ears'|'muzzle'> & {
+export type PoseRequest = Pick<Mounts,'ears'|'earRadii'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
@@ -149,6 +149,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const fist = action === 'punch' || action === 'brawl'
   const windup = fist ? smooth(.03,.24,t)*(1-smooth(.25,.43,t)) : 0
   const shoulder = fist ? smooth(.21,.46,t)*(1-smooth(.53,.86,t)) : 0
+  // A muzzle over narrow shoulders leaves less room for a high
+  // casting arc. Extend the palm below the whiskers in that case.
+  const castAngle=request.muzzle ? -92*Math.min(1,rig.span/(.6*rig.head[0])) : -92
   const thrust = fist || action === 'staff' || action === 'cast' ? pulse : 0
   // Sink under the load as the free foot lands, then recover with
   // both contacts still locked. The stopping distance does not change.
@@ -166,7 +169,14 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // A stone gauntlet wider than the 15 px guard needs an additional
   // lift during recovery, before the wrist turns back toward the hilt.
   const clearance=request.heavy?10*Math.max(0,rig.palm*1.45-7.5):0
-  const raiseGuard=sword ? (elevation+clearance)*smooth(.42,.64,t)*(1-smooth(.83,.93,t)) : 0
+  // A narrow shoulder line brings the crossguard under the whiskers.
+  // Lower the arm during windup and recover before returning to the rack.
+  const tuckGuard=request.earRadii && request.muzzle
+    ? Math.min(25,3.5*Math.max(0,.6*rig.head[0]-rig.span))*smooth(.2,.43,t)*(1-smooth(.63,.91,t)) : 0
+  const raiseGuard=sword ? (elevation+clearance)*smooth(.42,.64,t)*(1-smooth(.83,.93,t))-tuckGuard : 0
+  // A low wrist can put the rim on the ground. Raise the guard for
+  // compact grips while retaining the same full-size shield.
+  const shieldAngle=16+5*Math.min(1,Math.max(0,4-rig.palm))
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -203,8 +213,8 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     if (id.endsWith('Elbow') || id.endsWith('Wrist') || id.endsWith('Grip')) {
       const upper = id.endsWith('Elbow')
       const swing = action === 'dual' ? (near ? -70 : 70)*Math.sin(Math.PI*smooth(0,1,t)) : 0
-      const attack = near ? (sword ? key[upper ? 3 : 4]+pickupAngle*pickup-raiseGuard : (action === 'cast' || action === 'staff' ? -92 : -54)*thrust)
-        : action === 'staff' ? 0 : action === 'shield' ? 16 : sword ? 10*wave : 12*thrust
+      const attack = near ? (sword ? key[upper ? 3 : 4]+pickupAngle*pickup-raiseGuard : (action === 'cast' || action === 'staff' ? castAngle : -54)*thrust)
+        : action === 'staff' ? 0 : action === 'shield' ? shieldAngle : sword ? 10*wave : 12*thrust
       if (near && fist) {
         // Load the elbow first, then drive the upper arm, forearm and fist
         // in succession. Keep a small bend at impact.
@@ -342,7 +352,18 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     }
     // The shaft passes in front of the ear, but the gem must clear its
     // silhouette. Keep a fixed ferrule and slide the grip up the staff.
-    if(request.ears){
+    if(request.ears && request.earRadii && points.leftSole){
+      // A round ear can occupy the entire vertical path of the gem.
+      // Pivot out from the planted boot while keeping the hand in reach.
+      const radii=request.earRadii
+      const edge=Math.max(...request.ears.map(([,,u],i)=>rest.skull.x+u*rig.head[0]+radii[i]))
+      const base=points.leftSole.x+rig.foot/2+3
+      hand.y=rest.leftShoulder.y-3
+      hand.z=rest.leftShoulder.z
+      const slope=(edge+6.5-base)/(hand.y+35)
+      hand.x=base+slope*hand.y
+      staffAngle=90-Math.atan(slope)/rad
+    }else if(request.ears){
       // Test the gem against the full axis before lifting the hand.
       // Upright ears can extend well above a reachable staff grip.
       const gem=axis(staffAngle,38).add(hand).sub(rest.skull)
@@ -391,18 +412,23 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const plane = 3.5
     const shoulder = points.leftShoulder
     const start = shoulder.x-Math.min(.82*length,Math.sqrt(Math.max(0,(.98*length)**2-7**2-(plane-shoulder.z)**2)))
-    const finish = shoulder.x-.70*length
+    // Reserve room for the lower limb above the boot on short bodies.
+    // A projecting snout limits the maximum guard height.
+    const floor=9+rig.palm*1.32+1.5+4
+    const shortGuard=request.muzzle && request.muzzle[2]<-.5 ? floor : Math.max(floor,shoulder.y-12,radius+9+1.9)
+    // A narrow shoulder span can exhaust the bow arm before the
+    // drawing hand reaches the cheek. Complete the pull at the actual
+    // reachable height, keeping the handle and string in one plane.
+    const right=points.rightShoulder
+    const reachAt=(s:Vector3,y:number)=>s.x-Math.sqrt(Math.max(0,
+      (.98*length)**2-(s.y-y)**2-(s.z-plane)**2))
+    const finish = Math.max(shoulder.x-.70*length,compact?reachAt(right,shortGuard+.125-4)+radius*1.70:-Infinity)
     const extension = Math.sqrt(Math.max(0,(.98*length)**2-7**2-(plane-points.rightShoulder.z)**2))
     // The short bow reaches its wood-length limit before full arm
     // extension. Leave the rigid riser in the length budget.
     const forwardLimit = Math.max(points.rightShoulder.x-extension,finish-radius*(compact?1.70:1.83))
     const readyDrop = Math.min(7,length-10.8)
     // Leave the boot, glove and four-pixel arrow rest below the shot.
-    const floor=9+rig.palm*1.32+1.5+4
-    // A projecting snout needs the lowest safe guard. For a muzzle
-    // inside the skull envelope, keep the nock within the taller arm's
-    // reach while leaving the upper limb below the chin.
-    const shortGuard=request.muzzle && request.muzzle[2]<-.5 ? floor : Math.max(floor,shoulder.y-12)
     const y = compact ? shortGuard+.125*progress : shoulder.y-readyDrop+(readyDrop-3)*progress
     const lowerLimit = Math.sqrt(Math.max(0,(.97*length)**2-(readyDrop+7)**2-(plane-points.rightShoulder.z)**2))
     const lowered = Math.max(points.rightShoulder.x-lowerLimit,start-radius*1.38)
@@ -410,13 +436,11 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const string = new Vector3(start+(finish-start)*pull,y,plane)
     if(compact){
       // Project each target onto the forward reach at its own height.
-      const reachAt=(s:Vector3,v:Vector3)=>s.x-Math.sqrt(Math.max(0,
-        (.98*length)**2-(s.y-v.y)**2-(s.z-v.z)**2))
-      string.x=Math.max(string.x,reachAt(shoulder,string))
+      string.x=Math.max(string.x,reachAt(shoulder,string.y))
       // Start at brace height. The bow arm makes the draw visible even
       // while the string hand stays near the center of the chest.
       const reach=(string.x-brace)*(1-progress)+forwardLimit*progress
-      handle.x=Math.max(reach,reachAt(points.rightShoulder,handle))
+      handle.x=Math.max(reach,reachAt(right,handle.y))
     }
     if (arms?.rightGrip) handle.set(...arms.rightGrip)
     const result: Points = {}
@@ -456,6 +480,24 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // position and angle may change within the grip's authored limits.
   const tool = action === 'axe' || action === 'spear'
   let toolAngle = sword ? key[5] : 180
+  if(sword && request.ears && request.earRadii){
+    // Aim the blade outside the tangent from the grip to the leading
+    // ear. Blend over a ten-degree band as the wrist enters the guard.
+    const [,,u,v]=request.ears[0], radius=request.earRadii[0]
+    const dx=points.skull.x+u*rig.head[0]-points.rightGrip.x
+    const dy=points.skull.y+v*rig.head[1]-radius-points.rightGrip.y
+    const tangent=Math.atan2(dy,dx)+Math.asin(Math.min(1,(radius+4)/Math.hypot(dx,dy)))
+    // The outer whiskers reach eight pixels ahead of the nose and ten
+    // below it. The edge of the blade must also clear their lower corner.
+    let limit=tangent/rad
+    if(request.muzzle){
+      const x=points.skull.x+request.muzzle[2]*rig.head[0]-8-points.rightGrip.x
+      const y=points.skull.y+request.muzzle[3]*rig.head[1]-10-points.rightGrip.y
+      limit=Math.max(limit,(Math.atan2(y,x)+Math.asin(Math.min(1,2.4/Math.hypot(x,y))))/rad)
+    }
+    const band=Math.max(0,10-Math.abs(toolAngle-limit))
+    toolAngle=Math.max(toolAngle,limit)+band*band/40
+  }
   if (tool) {
     const radius = rig.span/31
     const {turn,distance}=trial ?? toolPlan(rig,action)

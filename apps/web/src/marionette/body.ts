@@ -164,3 +164,6 @@ export function restPose(rig: Skeleton): Points {
   }
   return result
 }
+
+// Keep the boss inside the supporting palm even on the smallest hands.
+export const shieldBossHeight=(rig:Skeleton)=>Math.min(4,rig.palm)

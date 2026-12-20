@@ -67,7 +67,7 @@ try {
       record('neck')
       d.skullWidth=(entry.width??(entry.id==='elf/feminine'?35:37))/(48*d.head)
       record('width')
-      if(entry.muzzle===true || entry.heavy){
+      if(entry.muzzle===true || entry.heavy || entry.earRadii){
         const {estimated,observed}=measurements.measurements
         d.skullShift=estimated.skullX-46
         record('skull X')
@@ -80,7 +80,7 @@ try {
       record('eye X')
       const definition=skeleton(profile,graph,d)
       const rest=restPose(definition)
-      const {near,far}=measurements.results.vest
+      const {near,far}=measurements.results[entry.outfit??'vest']
       for(const [side,{center:[x,y]}] of [['right',near],['left',far]]){
         const wrist=rest[side+'Wrist'].clone()
         wrist.x+=x-48-rest[side+'Palm'].x
@@ -118,6 +118,7 @@ try {
           ? measurements.measurements.observed.ears.map(({estimatedBase,tip})=>[...estimatedBase,...tip])
           : [ears.short,ears.long].map(({baseEstimate,tipSkin})=>[...baseEstimate,...tipSkin])
         attachments.ears=axes.map(axis=>axis.map((v,i)=>i%2?(92-skull.y-v)/h:(v-48-skull.x)/w))
+        if(entry.earRadii)attachments.earRadii=entry.earRadii
         const module=long?'long-ears':'ears'
         attachments.extras=[module]
         record(module)

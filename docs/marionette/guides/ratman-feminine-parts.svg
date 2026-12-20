@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="158" height="98" data-guide="ratman-feminine" data-profile="short-slender" data-version="1" data-pose="grip" data-ground="79,85">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="70.40284,52.06983,67.94153,59.2046" points="70.40284,52.06983 66.14885,50.60232 64.34927,57.96537 67.94153,59.2046 71.53379,60.44383 74.65683,53.53734" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="73.926,59.02453,75.2666,61.67088" points="73.926,59.02453 70.98218,60.51582 71.07389,63.79484 75.2666,61.67088 79.45931,59.54692 76.86982,57.53324" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="75.2666,61.67088,38.58409,51.7515" points="75.2666,61.67088 75.63205,60.31942 39.13227,49.72431 38.58409,51.7515 38.03591,53.77869 74.90115,63.02234" fill="#bf7526"/>
+</svg>

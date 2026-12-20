@@ -24,6 +24,7 @@ export type EarMounts = [Segment,Segment]
 
 export type Mounts = {
   ears?: EarMounts
+  earRadii?: [number,number]
   muzzle?: Segment
   // Local displacement and optional outer radius at the end of each link.
   tail?: [number,number,number?][]
@@ -33,11 +34,16 @@ function validAxis(value:unknown):value is Segment {
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({ears,muzzle,tail}:Mounts):Mounts {
+export function readMounts({ears,earRadii,muzzle,tail}:Mounts):Mounts {
   const mounts:Mounts={}
   if(ears!==undefined){
     if (!Array.isArray(ears) || ears.length!==2 || !ears.every(validAxis))throw Error('Invalid ear mounts')
     mounts.ears=ears
+  }
+  if(earRadii!==undefined){
+    if(!ears || !Array.isArray(earRadii) || earRadii.length!==2 ||
+      !earRadii.every(r=>Number.isFinite(r) && r>0 && r<=16))throw Error('Invalid ear radii')
+    mounts.earRadii=earRadii
   }
   if(muzzle!==undefined){
     if(!validAxis(muzzle))throw Error('Invalid muzzle')
@@ -55,7 +61,7 @@ export function readMounts({ears,muzzle,tail}:Mounts):Mounts {
 
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {ears,muzzle,tail}:Mounts={}) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {ears,earRadii,muzzle,tail}:Mounts={}) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -78,7 +84,8 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
           // link originates at the pelvis and carries the exposed curl.
           tail.forEach(([x,y,radius],i)=>{
             const length=Math.hypot(x,y)
-            const sway=.07*i*Math.sin(t-.5*i)*pose.tailMotion
+            // Cap the angular excursion on long, many-link tails.
+            const sway=.07*Math.min(i,8)*Math.sin(t-.5*i)*pose.tailMotion
             const angle=Math.atan2(y,x)+sway
             const width=tail[i-1]?.[2]??(5-3.5*i/tail.length)
             const end=radius??(5-3.5*(i+1)/tail.length)
@@ -104,7 +111,7 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
         if (module!=='horns' && ears) {
           const [w,h]=rig.head
           const at=(x:number,y:number)=>offset(p.skull,x*w,y*h)
-          for(const [x,y,u,v] of ears) {
+          for(const [i,[x,y,u,v]] of ears.entries()) {
             if(module==='long-ears'){
               // Keep the pivot in the skull. The outer contour widens
               // midway and narrows again at the actual tip.
@@ -112,6 +119,11 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
               const middle=root.clone().lerp(tip,.54)
               link('skull',root,middle,5,7,'behind')
               link('skull',middle,tip,7,1,'behind')
+            }else if(earRadii){
+              const radius=earRadii[i]
+              const center=at(u,v)
+              center.y-=radius
+              link('skull',at(x,y),center,4,radius,'behind')
             }else link('skull',at(x,y),at(u,v),5,.3,'behind')
           }
           break

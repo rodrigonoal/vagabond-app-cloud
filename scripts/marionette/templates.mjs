@@ -49,8 +49,8 @@ for(const body of bodies.filter(body=>fittedIds.has(body.id))){
     const comparison=JSON.parse(readFileSync(prefix+'-key.json','utf8'))
     assert(comparison.parents?.includes(fit.profile),fit.id+' untested parent')
   }
-  const {proportions,targets,armAction,extras,ears,muzzle,tail,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
-  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,ears,muzzle,tail,heavy}}
+  const {proportions,targets,armAction,extras,ears,earRadii,muzzle,tail,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,ears,earRadii,muzzle,tail,heavy}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }

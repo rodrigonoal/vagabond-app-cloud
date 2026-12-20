@@ -46,6 +46,12 @@ export const calibrations=[
     ears:true,muzzle:[41,44],tail:true,radii:[3,3,3.5,4,5,5,4]},
   {id:'grimalkin/masculine',profile:'standard',span:34/31,crown:10,chin:51,width:42,iris:33.8,shoulder:57,
     foot:20/16,feet:[[32,92],[66.5,92]],ears:true,muzzle:[42,44],tail:true,radii:[3,3,3,4,5,5,4]},
+  {id:'ratman/feminine',profile:'short-slender',outfit:'scarf',span:16/31,crown:23,chin:57,width:38,iris:40.7,shoulder:59,
+    arm:.88,leg:.92,hip:.55,knees:[[-10,16,3],[9,12,-8]],hand:.66,foot:10/16,referenceFeet:[[40.5,92],[51,90]],feet:[[40.5,92],[51,92]],
+    ears:true,earRadii:[9,10.5],muzzle:[41,48],tail:true,radii:[2.8,2.7,2.5,2.3,2.1,1.9,1.7,1.5,1.3,1]},
+  {id:'ratman/masculine',profile:'short-standard',outfit:'scarf',span:22/31,crown:26,chin:59,width:39,iris:43.13,shoulder:61,
+    arm:1.15,hip:.7,knees:[[-11,16,4],[11,12,-6]],hand:.68,foot:1,feet:[[37,92],[59.5,92]],
+    ears:true,earRadii:[6.5,11],muzzle:[42,50],tail:true,radii:[2.8,2.7,2.5,2.3,2.1,1.9,1.7,1.5,1.3,1]},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

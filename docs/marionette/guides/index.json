@@ -629,6 +629,44 @@
       "shoulders": 37.82,
       "heightRatio": 0.95402,
       "widthRatio": 1.22
+    },
+    "ratman-masculine": {
+      "profile": "short-standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "crouch",
+        "rise"
+      ],
+      "height": 66,
+      "shoulders": 22,
+      "heightRatio": 0.75862,
+      "widthRatio": 0.70968
+    },
+    "ratman-feminine": {
+      "profile": "short-slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "crouch",
+        "rise"
+      ],
+      "height": 69,
+      "shoulders": 16,
+      "heightRatio": 0.7931,
+      "widthRatio": 0.51613
     }
   }
 }

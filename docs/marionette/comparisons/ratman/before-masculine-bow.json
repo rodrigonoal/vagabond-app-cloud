@@ -1,0 +1,53 @@
+{
+  "id": "ratman-masculine",
+  "frames": 201,
+  "pixels": 165,
+  "standard": {
+    "string": {
+      "minimum": 3.1586,
+      "peakCoverage": 0,
+      "phase": 0.59
+    },
+    "wood": {
+      "minimum": 5.6192,
+      "peakCoverage": 0,
+      "phase": 0.125
+    }
+  },
+  "fitted": {
+    "string": {
+      "minimum": 5.5594,
+      "peakCoverage": 0,
+      "phase": 0
+    },
+    "wood": {
+      "minimum": 4.7594,
+      "peakCoverage": 0,
+      "phase": 0
+    }
+  },
+  "head": {
+    "string": {
+      "minimum": 3.3233,
+      "peakCoverage": 0,
+      "phase": 0
+    },
+    "wood": {
+      "minimum": 2.5233,
+      "peakCoverage": 0,
+      "phase": 0
+    }
+  },
+  "standardHead": {
+    "string": {
+      "minimum": -0.6,
+      "peakCoverage": 6,
+      "phase": 0.54
+    },
+    "wood": {
+      "minimum": -0.351,
+      "peakCoverage": 1,
+      "phase": 0.165
+    }
+  }
+}
