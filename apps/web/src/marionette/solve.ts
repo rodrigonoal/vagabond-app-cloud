@@ -142,9 +142,10 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const stride = strideLength(rig)
   const lift = flying ? 15*smooth(.12,.45,t)*(1-smooth(.76,.97,t)) : 0
   const load=rig.graph!=='centaur'?0:action==='brace'?wave:sword?smooth(.27,.53,t)*(1-smooth(.71,.91,t)):0
-  // A lower forequarter needs a higher sword arm until recovery is
-  // complete, or the bare hand meets the top of the empty stand.
-  const raiseGuard=rig.graph==='centaur' && sword ? 21*smooth(.42,.64,t)*(1-smooth(.83,.93,t)) : 0
+  // Lift through extension until the returning hand clears the empty
+  // stand. Short forearms sweep a larger angle to cover the same rise.
+  const elevation=rig.graph==='centaur'?23:150/rig.joints.rightElbow.length+Math.abs(pickupAngle)*.35
+  const raiseGuard=sword ? elevation*smooth(.42,.64,t)*(1-smooth(.83,.93,t)) : 0
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -252,7 +253,13 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
       if(lift*weight>0){
         const elbow=side+'Elbow', wrist=side+'Wrist'
         const target=points[wrist].clone()
-        target.y+=lift*weight
+        const short=walk?Math.min(1,Math.max(0,(30-rest[side+'Shoulder'].y)/4)):0
+        // Turn a compact forearm toward the viewer when the glove
+        // would hide its elbow. Ease the high point of the arm swing
+        // down, while keeping the raised boot clear below the wrist.
+        const swing=short*Math.max(0,points[id].y-rest[id].y)
+        target.y+=(lift-swing)*weight
+        target.z+=sign*2*short*weight
         const result=chain(side+'Shoulder',elbow,wrist,target,points[elbow])
         points[elbow]=result.middle
         points[wrist]=result.end
@@ -435,7 +442,7 @@ export function sampleBody(rig: Skeleton, request: PoseRequest) {
       ? Math.min(base,request.targets.rightWrist[0]+rig.joints.rightGrip.local[0]) : base
     const arm=rest.rightGrip.clone().sub(rest.rightShoulder)
     const radius=Math.hypot(arm.x,arm.y)
-    const distance=rest.rightShoulder.x-guard+rig.palm*1.41+1.6
+    const distance=rest.rightShoulder.x-guard+rig.palm*1.41+2
     if(distance > -arm.x && radius>1e-6){
       const angle=-Math.PI+Math.acos(Math.min(.998,distance/radius))
       pickupAngle=(angle-Math.atan2(arm.y,arm.x))/rad

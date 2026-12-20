@@ -1,3 +1,4 @@
+import { calibrations, graphSlot } from './calibrations.mjs'
 // Construct registered alternatives one adjustment at a time, in native coordinates.
 // Crown and chin are estimates. Covered landmarks are not raw pixel measurements.
 import { chromium } from '@playwright/test'
@@ -5,7 +6,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 const family=process.argv[2]
-assert(['elf','dwarf','orc','harpy','centaur'].includes(family),'Choose elf, dwarf, orc, harpy or centaur')
+const candidates=calibrations.filter(entry=>entry.id.split('/')[0]===family)
+assert.equal(candidates.length,2,'Choose one measured family')
 const output='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const source='docs/marionette/originals/'
@@ -15,31 +17,6 @@ const save=(name,data)=>{
   else if (typeof data==='string')assert.equal(readFileSync(output+name,'utf8').replaceAll('\r\n','\n'),data,name)
   else assert(readFileSync(output+name).equals(data),name)
 }
-const wing={graph:'wing',span:22/31,shoulder:55,chin:52,feet:[[32.5,92],[58.5,92]],arm:1,hip:.85,leg:.95,foot:1.1875}
-const horse={graph:'centaur',arm:.82}
-const candidates=family==='centaur'?[
-  {...horse,id:'centaur/feminine',profile:'slender',span:19/31,crown:13,chin:43,width:28,iris:33,shoulder:47,
-    leg:27/26,feet:[[29.5,92],[15,92],[67,92],[49,92]],trot:[[29.5,92],[17.5,85],[67,92],[48,88]]},
-  {...horse,id:'centaur/masculine',profile:'standard',span:23/31,crown:14,chin:44,width:29,iris:31.5,shoulder:49,
-    leg:25/26,feet:[[35.5,92],[19,92],[68,92],[49,92]],trot:[[35.5,92],[21.5,86],[68,92],[48,87]]},
-]:family==='harpy'?[
-  {...wing,id:'harpy/feminine',profile:'slender',crown:17,iris:43.06,width:36},
-  {...wing,id:'harpy/masculine',profile:'standard',crown:16,iris:42.61,width:37},
-]:family==='orc'?[
-  {id:'orc/feminine',profile:'broad',crown:9,chin:50,iris:30.21,shoulder:55,feet:[[24.5,92],[61.5,92]],
-    width:43,span:1.22,foot:1.1875},
-  {id:'orc/masculine',profile:'broad',crown:11,chin:53,iris:33.05,shoulder:58,feet:[[28,92],[66.5,92]],
-    width:47,span:1.3,foot:1.5},
-]:family==='dwarf'?[
-  {id:'dwarf/feminine',profile:'short-standard',crown:18,chin:56,iris:41.79,shoulder:62,feet:[[29,92],[68,92]],
-    width:41,span:1,arm:.9,leg:.82,foot:1.25,hip:1.36},
-  {id:'dwarf/masculine',profile:'short-broad',crown:16,chin:60,iris:41.08,shoulder:64,feet:[[29.5,92],[66.5,92]],
-    width:45,span:1.25,arm:.86,leg:.74,foot:1.3125,hip:1.31},
-]:[
-  {id:'elf/feminine',profile:'very-slender',crown:8,chin:44,iris:33.7,shoulder:51,feet:[[40,92],[51,90]]},
-  {id:'elf/masculine',profile:'slender',crown:10,chin:48,iris:37.73,shoulder:54,feet:[[33.5,92],[61,92]]},
-]
-const graphSlot=entry=>entry.graph?entry.id:entry.profile
 const browser=await chromium.launch()
 try {
   const page=await browser.newPage()

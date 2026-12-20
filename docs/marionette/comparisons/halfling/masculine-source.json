@@ -1,0 +1,6329 @@
+{
+  "gender": "masculine",
+  "defaults": {
+    "trimColor": "pearl",
+    "skin": "honey",
+    "hair": "crop",
+    "dye": "umber",
+    "eyes": "teal",
+    "beard": "none",
+    "detail": "plain",
+    "outfit": "mantle",
+    "fabric": "moss"
+  },
+  "units": "portrait 96x120, x=0 y=24. Ground y=92, right and bottom bbox inclusive, pixel centers. West image coordinates. East centers x=96-x.",
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "vest": 1,
+  "results": {
+    "scarf": {
+      "archiveMismatch": 0,
+      "body": {
+        "n": 1383,
+        "bbox": [
+          20,
+          57,
+          74,
+          90
+        ],
+        "center": [
+          47.98,
+          74.52
+        ]
+      },
+      "silhouette": {
+        "n": 3426,
+        "bbox": [
+          19,
+          12,
+          75,
+          91
+        ],
+        "center": [
+          46.95,
+          54.12
+        ]
+      },
+      "near": {
+        "n": 43,
+        "bbox": [
+          22,
+          74,
+          30,
+          79
+        ],
+        "center": [
+          26.41,
+          76.97
+        ]
+      },
+      "far": {
+        "n": 41,
+        "bbox": [
+          61,
+          74,
+          69,
+          79
+        ],
+        "center": [
+          65.72,
+          77.13
+        ]
+      },
+      "skin": [
+        {
+          "n": 43,
+          "bbox": [
+            22,
+            74,
+            30,
+            79
+          ],
+          "center": [
+            26.41,
+            76.97
+          ]
+        },
+        {
+          "n": 41,
+          "bbox": [
+            61,
+            74,
+            69,
+            79
+          ],
+          "center": [
+            65.72,
+            77.13
+          ]
+        }
+      ],
+      "shoulderBand": [
+        [
+          65,
+          [
+            [
+              28,
+              72
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              27,
+              73
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              27,
+              73
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              27,
+              74
+            ]
+          ]
+        ],
+        [
+          69,
+          [
+            [
+              27,
+              74
+            ]
+          ]
+        ]
+      ],
+      "ground": [
+        [
+          91,
+          [
+            [
+              25,
+              40
+            ],
+            [
+              50,
+              66
+            ]
+          ]
+        ],
+        [
+          90,
+          [
+            [
+              24,
+              41
+            ],
+            [
+              49,
+              67
+            ]
+          ]
+        ],
+        [
+          89,
+          [
+            [
+              24,
+              41
+            ],
+            [
+              49,
+              67
+            ]
+          ]
+        ],
+        [
+          88,
+          [
+            [
+              24,
+              41
+            ],
+            [
+              49,
+              67
+            ]
+          ]
+        ],
+        [
+          87,
+          [
+            [
+              25,
+              41
+            ],
+            [
+              47,
+              66
+            ]
+          ]
+        ]
+      ],
+      "pose": {
+        "foot": 91,
+        "neck": [
+          45,
+          61
+        ],
+        "reach": 0.8297872340425532,
+        "frame": {
+          "horse": false,
+          "bird": false,
+          "tail": false,
+          "span": 55,
+          "h": 34,
+          "cx": 48,
+          "offset": 0
+        },
+        "near": {
+          "x": 26,
+          "y": 77,
+          "sx": 32,
+          "sy": 67
+        },
+        "far": {
+          "x": 65,
+          "y": 77,
+          "sx": 59,
+          "sy": 67
+        },
+        "anatomy": {
+          "skullWidth": 36,
+          "skullHeight": 36,
+          "skullTop": 27,
+          "shoulderY": 67,
+          "foot": 91
+        },
+        "face": {
+          "x": 47,
+          "bottom": 64,
+          "w": 54,
+          "H": 51,
+          "eyeX": 45,
+          "eyeY": 48,
+          "sideX": 59,
+          "sideY": 55,
+          "left": 33,
+          "top": 27,
+          "right": 59,
+          "chin": 63,
+          "noseX": 38,
+          "noseY": 54,
+          "mouthX": 41,
+          "mouthY": 56,
+          "cheekX": 50,
+          "cheekY": 52,
+          "jaw": 25,
+          "moustacheX": 41,
+          "moustacheY": 54,
+          "beardX": 42,
+          "beardY": 56
+        }
+      },
+      "seams": [
+        [
+          65,
+          [
+            [
+              31,
+              31
+            ],
+            [
+              33,
+              69
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              29,
+              55
+            ],
+            [
+              63,
+              70
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              28,
+              53
+            ],
+            [
+              64,
+              71
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              29,
+              50
+            ],
+            [
+              54,
+              60
+            ],
+            [
+              66,
+              72
+            ]
+          ]
+        ],
+        [
+          69,
+          [
+            [
+              30,
+              48
+            ],
+            [
+              53,
+              61
+            ],
+            [
+              67,
+              72
+            ]
+          ]
+        ]
+      ]
+    },
+    "vest": {
+      "archiveMismatch": 0,
+      "body": {
+        "n": 1445,
+        "bbox": [
+          20,
+          57,
+          74,
+          90
+        ],
+        "center": [
+          48.12,
+          74.28
+        ]
+      },
+      "silhouette": {
+        "n": 3461,
+        "bbox": [
+          19,
+          12,
+          75,
+          91
+        ],
+        "center": [
+          47.59,
+          54.38
+        ]
+      },
+      "near": {
+        "n": 42,
+        "bbox": [
+          22,
+          73,
+          29,
+          78
+        ],
+        "center": [
+          26.14,
+          75.9
+        ]
+      },
+      "far": {
+        "n": 46,
+        "bbox": [
+          65,
+          72,
+          73,
+          78
+        ],
+        "center": [
+          69.46,
+          75.48
+        ]
+      },
+      "skin": [
+        {
+          "n": 46,
+          "bbox": [
+            65,
+            72,
+            73,
+            78
+          ],
+          "center": [
+            69.46,
+            75.48
+          ]
+        },
+        {
+          "n": 42,
+          "bbox": [
+            22,
+            73,
+            29,
+            78
+          ],
+          "center": [
+            26.14,
+            75.9
+          ]
+        }
+      ],
+      "shoulderBand": [
+        [
+          64,
+          [
+            [
+              28,
+              69
+            ]
+          ]
+        ],
+        [
+          65,
+          [
+            [
+              27,
+              71
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              26,
+              72
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              24,
+              73
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              23,
+              74
+            ]
+          ]
+        ]
+      ],
+      "ground": [
+        [
+          91,
+          [
+            [
+              26,
+              40
+            ],
+            [
+              51,
+              67
+            ]
+          ]
+        ],
+        [
+          90,
+          [
+            [
+              25,
+              42
+            ],
+            [
+              50,
+              68
+            ]
+          ]
+        ],
+        [
+          89,
+          [
+            [
+              24,
+              43
+            ],
+            [
+              50,
+              68
+            ]
+          ]
+        ],
+        [
+          88,
+          [
+            [
+              24,
+              43
+            ],
+            [
+              50,
+              68
+            ]
+          ]
+        ],
+        [
+          87,
+          [
+            [
+              25,
+              43
+            ],
+            [
+              50,
+              67
+            ]
+          ]
+        ]
+      ],
+      "pose": {
+        "foot": 91,
+        "neck": [
+          46,
+          61
+        ],
+        "reach": 0.9148936170212766,
+        "frame": {
+          "horse": false,
+          "bird": false,
+          "tail": false,
+          "span": 55,
+          "h": 34,
+          "cx": 48,
+          "offset": 0
+        },
+        "near": {
+          "x": 26,
+          "y": 75,
+          "sx": 32,
+          "sy": 66
+        },
+        "far": {
+          "x": 69,
+          "y": 75,
+          "sx": 62,
+          "sy": 66
+        },
+        "anatomy": {
+          "skullWidth": 36,
+          "skullHeight": 36,
+          "skullTop": 27,
+          "shoulderY": 66,
+          "foot": 91
+        },
+        "face": {
+          "x": 48,
+          "bottom": 64,
+          "w": 54,
+          "H": 51,
+          "eyeX": 46,
+          "eyeY": 48,
+          "sideX": 60,
+          "sideY": 55,
+          "left": 34,
+          "top": 27,
+          "right": 60,
+          "chin": 63,
+          "noseX": 39,
+          "noseY": 54,
+          "mouthX": 42,
+          "mouthY": 56,
+          "cheekX": 51,
+          "cheekY": 52,
+          "jaw": 25,
+          "moustacheX": 42,
+          "moustacheY": 54,
+          "beardX": 43,
+          "beardY": 56
+        }
+      },
+      "seams": [
+        [
+          64,
+          [
+            [
+              30,
+              33
+            ],
+            [
+              35,
+              44
+            ],
+            [
+              47,
+              57
+            ],
+            [
+              59,
+              66
+            ]
+          ]
+        ],
+        [
+          65,
+          [
+            [
+              29,
+              33
+            ],
+            [
+              35,
+              44
+            ],
+            [
+              46,
+              57
+            ],
+            [
+              59,
+              66
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              29,
+              32
+            ],
+            [
+              35,
+              44
+            ],
+            [
+              46,
+              57
+            ],
+            [
+              60,
+              69
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              26,
+              32
+            ],
+            [
+              35,
+              44
+            ],
+            [
+              46,
+              59
+            ],
+            [
+              61,
+              71
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              26,
+              32
+            ],
+            [
+              35,
+              44
+            ],
+            [
+              46,
+              59
+            ],
+            [
+              63,
+              71
+            ]
+          ]
+        ]
+      ]
+    },
+    "court": {
+      "archiveMismatch": 0,
+      "body": {
+        "n": 1431,
+        "bbox": [
+          20,
+          57,
+          74,
+          90
+        ],
+        "center": [
+          48.26,
+          74.37
+        ]
+      },
+      "silhouette": {
+        "n": 3455,
+        "bbox": [
+          19,
+          12,
+          75,
+          91
+        ],
+        "center": [
+          47.72,
+          54.37
+        ]
+      },
+      "near": {
+        "n": 41,
+        "bbox": [
+          22,
+          72,
+          29,
+          78
+        ],
+        "center": [
+          26.18,
+          75.79
+        ]
+      },
+      "far": {
+        "n": 48,
+        "bbox": [
+          64,
+          72,
+          73,
+          77
+        ],
+        "center": [
+          69,
+          75
+        ]
+      },
+      "skin": [
+        {
+          "n": 48,
+          "bbox": [
+            64,
+            72,
+            73,
+            77
+          ],
+          "center": [
+            69,
+            75
+          ]
+        },
+        {
+          "n": 41,
+          "bbox": [
+            22,
+            72,
+            29,
+            78
+          ],
+          "center": [
+            26.18,
+            75.79
+          ]
+        }
+      ],
+      "shoulderBand": [
+        [
+          64,
+          [
+            [
+              28,
+              70
+            ]
+          ]
+        ],
+        [
+          65,
+          [
+            [
+              27,
+              71
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              26,
+              73
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              25,
+              74
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              23,
+              74
+            ]
+          ]
+        ]
+      ],
+      "ground": [
+        [
+          91,
+          [
+            [
+              26,
+              42
+            ],
+            [
+              51,
+              68
+            ]
+          ]
+        ],
+        [
+          90,
+          [
+            [
+              25,
+              43
+            ],
+            [
+              50,
+              69
+            ]
+          ]
+        ],
+        [
+          89,
+          [
+            [
+              25,
+              43
+            ],
+            [
+              50,
+              69
+            ]
+          ]
+        ],
+        [
+          88,
+          [
+            [
+              25,
+              43
+            ],
+            [
+              50,
+              69
+            ]
+          ]
+        ],
+        [
+          87,
+          [
+            [
+              26,
+              43
+            ],
+            [
+              50,
+              68
+            ]
+          ]
+        ]
+      ],
+      "pose": {
+        "foot": 91,
+        "neck": [
+          46,
+          61
+        ],
+        "reach": 0.9148936170212766,
+        "frame": {
+          "horse": false,
+          "bird": false,
+          "tail": false,
+          "span": 55,
+          "h": 34,
+          "cx": 48,
+          "offset": 0
+        },
+        "near": {
+          "x": 26,
+          "y": 75,
+          "sx": 32,
+          "sy": 66
+        },
+        "far": {
+          "x": 69,
+          "y": 75,
+          "sx": 62,
+          "sy": 66
+        },
+        "anatomy": {
+          "skullWidth": 36,
+          "skullHeight": 36,
+          "skullTop": 27,
+          "shoulderY": 66,
+          "foot": 91
+        },
+        "face": {
+          "x": 48,
+          "bottom": 64,
+          "w": 54,
+          "H": 51,
+          "eyeX": 46,
+          "eyeY": 48,
+          "sideX": 60,
+          "sideY": 55,
+          "left": 34,
+          "top": 27,
+          "right": 60,
+          "chin": 63,
+          "noseX": 39,
+          "noseY": 54,
+          "mouthX": 42,
+          "mouthY": 56,
+          "cheekX": 51,
+          "cheekY": 52,
+          "jaw": 25,
+          "moustacheX": 42,
+          "moustacheY": 54,
+          "beardX": 43,
+          "beardY": 56
+        }
+      },
+      "seams": [
+        [
+          64,
+          [
+            [
+              31,
+              46
+            ],
+            [
+              48,
+              68
+            ]
+          ]
+        ],
+        [
+          65,
+          [
+            [
+              30,
+              43
+            ],
+            [
+              45,
+              46
+            ],
+            [
+              48,
+              68
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              28,
+              43
+            ],
+            [
+              45,
+              46
+            ],
+            [
+              48,
+              70
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              27,
+              43
+            ],
+            [
+              45,
+              46
+            ],
+            [
+              48,
+              71
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              26,
+              42
+            ],
+            [
+              44,
+              46
+            ],
+            [
+              48,
+              58
+            ],
+            [
+              60,
+              72
+            ]
+          ]
+        ]
+      ]
+    },
+    "mantle": {
+      "archiveMismatch": 0,
+      "body": {
+        "n": 1428,
+        "bbox": [
+          20,
+          57,
+          74,
+          90
+        ],
+        "center": [
+          47.67,
+          74.43
+        ]
+      },
+      "silhouette": {
+        "n": 3443,
+        "bbox": [
+          19,
+          12,
+          75,
+          91
+        ],
+        "center": [
+          47.45,
+          54.36
+        ]
+      },
+      "near": {
+        "n": 30,
+        "bbox": [
+          23,
+          76,
+          30,
+          80
+        ],
+        "center": [
+          26.83,
+          78.53
+        ]
+      },
+      "far": {
+        "n": 50,
+        "bbox": [
+          63,
+          71,
+          71,
+          78
+        ],
+        "center": [
+          67.3,
+          75.5
+        ]
+      },
+      "skin": [
+        {
+          "n": 50,
+          "bbox": [
+            63,
+            71,
+            71,
+            78
+          ],
+          "center": [
+            67.3,
+            75.5
+          ]
+        },
+        {
+          "n": 30,
+          "bbox": [
+            23,
+            76,
+            30,
+            80
+          ],
+          "center": [
+            26.83,
+            78.53
+          ]
+        }
+      ],
+      "shoulderBand": [
+        [
+          65,
+          [
+            [
+              27,
+              69
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              26,
+              70
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              24,
+              72
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              23,
+              73
+            ]
+          ]
+        ],
+        [
+          69,
+          [
+            [
+              21,
+              74
+            ]
+          ]
+        ]
+      ],
+      "ground": [
+        [
+          91,
+          [
+            [
+              27,
+              42
+            ],
+            [
+              51,
+              67
+            ]
+          ]
+        ],
+        [
+          90,
+          [
+            [
+              26,
+              43
+            ],
+            [
+              50,
+              68
+            ]
+          ]
+        ],
+        [
+          89,
+          [
+            [
+              26,
+              43
+            ],
+            [
+              50,
+              68
+            ]
+          ]
+        ],
+        [
+          88,
+          [
+            [
+              26,
+              43
+            ],
+            [
+              50,
+              68
+            ]
+          ]
+        ],
+        [
+          87,
+          [
+            [
+              26,
+              43
+            ],
+            [
+              46,
+              67
+            ]
+          ]
+        ]
+      ],
+      "pose": {
+        "foot": 91,
+        "neck": [
+          46,
+          61
+        ],
+        "reach": 0.8085106382978723,
+        "frame": {
+          "horse": false,
+          "bird": false,
+          "tail": false,
+          "span": 55,
+          "h": 34,
+          "cx": 48,
+          "offset": 0
+        },
+        "near": {
+          "x": 29,
+          "y": 78,
+          "sx": 34,
+          "sy": 67
+        },
+        "far": {
+          "x": 67,
+          "y": 75,
+          "sx": 61,
+          "sy": 67
+        },
+        "anatomy": {
+          "skullWidth": 36,
+          "skullHeight": 36,
+          "skullTop": 27,
+          "shoulderY": 67,
+          "foot": 91
+        },
+        "face": {
+          "x": 48,
+          "bottom": 64,
+          "w": 54,
+          "H": 51,
+          "eyeX": 46,
+          "eyeY": 48,
+          "sideX": 60,
+          "sideY": 55,
+          "left": 34,
+          "top": 27,
+          "right": 60,
+          "chin": 63,
+          "noseX": 39,
+          "noseY": 54,
+          "mouthX": 42,
+          "mouthY": 56,
+          "cheekX": 51,
+          "cheekY": 52,
+          "jaw": 25,
+          "moustacheX": 42,
+          "moustacheY": 54,
+          "beardX": 43,
+          "beardY": 56
+        }
+      },
+      "seams": [
+        [
+          65,
+          [
+            [
+              29,
+              48
+            ],
+            [
+              54,
+              67
+            ]
+          ]
+        ],
+        [
+          66,
+          [
+            [
+              28,
+              50
+            ],
+            [
+              52,
+              52
+            ],
+            [
+              55,
+              68
+            ]
+          ]
+        ],
+        [
+          67,
+          [
+            [
+              27,
+              53
+            ],
+            [
+              56,
+              69
+            ]
+          ]
+        ],
+        [
+          68,
+          [
+            [
+              26,
+              49
+            ],
+            [
+              51,
+              54
+            ],
+            [
+              57,
+              70
+            ]
+          ]
+        ],
+        [
+          69,
+          [
+            [
+              23,
+              49
+            ],
+            [
+              51,
+              55
+            ],
+            [
+              57,
+              68
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  "cuts": {
+    "crop": {
+      "inkAtCrownX46": 14,
+      "crownInkY": 13,
+      "face": {
+        "n": 305,
+        "bbox": [
+          34,
+          39,
+          53,
+          61
+        ],
+        "center": [
+          45.19,
+          52.15
+        ]
+      },
+      "iris": {
+        "n": 14,
+        "bbox": [
+          45,
+          46,
+          47,
+          50
+        ],
+        "center": [
+          46.57,
+          48.64
+        ]
+      },
+      "allIris": [
+        {
+          "n": 14,
+          "bbox": [
+            45,
+            46,
+            47,
+            50
+          ],
+          "center": [
+            46.57,
+            48.64
+          ]
+        },
+        {
+          "n": 4,
+          "bbox": [
+            35,
+            49,
+            36,
+            51
+          ],
+          "center": [
+            35.75,
+            50.75
+          ]
+        }
+      ],
+      "skullTop": 27
+    },
+    "buzz": {
+      "inkAtCrownX46": 21,
+      "crownInkY": 16,
+      "face": {
+        "n": 401,
+        "bbox": [
+          31,
+          38,
+          53,
+          61
+        ],
+        "center": [
+          43.42,
+          50.31
+        ]
+      },
+      "iris": {
+        "n": 12,
+        "bbox": [
+          44,
+          47,
+          46,
+          51
+        ],
+        "center": [
+          45.25,
+          49.42
+        ]
+      },
+      "allIris": [
+        {
+          "n": 12,
+          "bbox": [
+            44,
+            47,
+            46,
+            51
+          ],
+          "center": [
+            45.25,
+            49.42
+          ]
+        },
+        {
+          "n": 3,
+          "bbox": [
+            33,
+            49,
+            33,
+            51
+          ],
+          "center": [
+            33.5,
+            50.5
+          ]
+        }
+      ],
+      "skullTop": 27
+    },
+    "tied": {
+      "inkAtCrownX46": 22,
+      "crownInkY": 16,
+      "face": {
+        "n": 379,
+        "bbox": [
+          31,
+          39,
+          53,
+          62
+        ],
+        "center": [
+          42.68,
+          51.79
+        ]
+      },
+      "iris": {
+        "n": 14,
+        "bbox": [
+          42,
+          48,
+          44,
+          52
+        ],
+        "center": [
+          43.57,
+          50.64
+        ]
+      },
+      "allIris": [
+        {
+          "n": 14,
+          "bbox": [
+            42,
+            48,
+            44,
+            52
+          ],
+          "center": [
+            43.57,
+            50.64
+          ]
+        },
+        {
+          "n": 4,
+          "bbox": [
+            32,
+            51,
+            33,
+            52
+          ],
+          "center": [
+            33,
+            52
+          ]
+        }
+      ],
+      "skullTop": 27
+    },
+    "curls": {
+      "inkAtCrownX46": 16,
+      "crownInkY": 16,
+      "face": {
+        "n": 419,
+        "bbox": [
+          31,
+          35,
+          53,
+          61
+        ],
+        "center": [
+          43.32,
+          49.71
+        ]
+      },
+      "iris": {
+        "n": 13,
+        "bbox": [
+          44,
+          47,
+          46,
+          51
+        ],
+        "center": [
+          45.35,
+          49.5
+        ]
+      },
+      "allIris": [
+        {
+          "n": 13,
+          "bbox": [
+            44,
+            47,
+            46,
+            51
+          ],
+          "center": [
+            45.35,
+            49.5
+          ]
+        },
+        {
+          "n": 4,
+          "bbox": [
+            33,
+            49,
+            34,
+            51
+          ],
+          "center": [
+            33.75,
+            50.75
+          ]
+        }
+      ],
+      "skullTop": 27
+    },
+    "quiff": {
+      "inkAtCrownX46": 24,
+      "crownInkY": 21,
+      "face": {
+        "n": 307,
+        "bbox": [
+          31,
+          39,
+          53,
+          61
+        ],
+        "center": [
+          42.59,
+          52.4
+        ]
+      },
+      "iris": {
+        "n": 12,
+        "bbox": [
+          41,
+          48,
+          43,
+          52
+        ],
+        "center": [
+          42.42,
+          50.67
+        ]
+      },
+      "allIris": [
+        {
+          "n": 12,
+          "bbox": [
+            41,
+            48,
+            43,
+            52
+          ],
+          "center": [
+            42.42,
+            50.67
+          ]
+        },
+        {
+          "n": 5,
+          "bbox": [
+            31,
+            50,
+            32,
+            52
+          ],
+          "center": [
+            31.9,
+            51.7
+          ]
+        }
+      ],
+      "skullTop": 27
+    },
+    "pageboy": {
+      "inkAtCrownX46": 25,
+      "crownInkY": 23,
+      "face": {
+        "n": 269,
+        "bbox": [
+          29,
+          41,
+          53,
+          61
+        ],
+        "center": [
+          40.57,
+          53.67
+        ]
+      },
+      "iris": {
+        "n": 11,
+        "bbox": [
+          41,
+          49,
+          43,
+          52
+        ],
+        "center": [
+          42.41,
+          50.86
+        ]
+      },
+      "allIris": [
+        {
+          "n": 11,
+          "bbox": [
+            41,
+            49,
+            43,
+            52
+          ],
+          "center": [
+            42.41,
+            50.86
+          ]
+        },
+        {
+          "n": 5,
+          "bbox": [
+            30,
+            50,
+            31,
+            52
+          ],
+          "center": [
+            31.1,
+            51.3
+          ]
+        }
+      ],
+      "skullTop": 27
+    }
+  },
+  "models": [
+    {
+      "dimensions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.78,
+        "span": 0.74,
+        "leg": 0.74,
+        "hip": 0.82,
+        "arm": 0.79,
+        "hand": 0.9,
+        "foot": 0.84,
+        "head": 0.86,
+        "depth": 0.84
+      },
+      "head": [
+        41.28,
+        42.14
+      ],
+      "height": 67.86,
+      "foot": 13.44,
+      "span": 22.94,
+      "crown": [
+        46.5,
+        24.14
+      ],
+      "chin": [
+        39.98,
+        66.28
+      ],
+      "iris": [
+        42.24,
+        50.48
+      ],
+      "neck": [
+        46,
+        63.7
+      ],
+      "rightShoulder": [
+        36.03,
+        68.44
+      ],
+      "leftShoulder": [
+        58.97,
+        68.44
+      ],
+      "rightGrip": [
+        30,
+        81.92
+      ],
+      "leftGrip": [
+        65.85,
+        81.92
+      ],
+      "rightPalm": [
+        29.64,
+        81.84
+      ],
+      "leftPalm": [
+        65.79,
+        81.87
+      ],
+      "rightSole": [
+        33.53,
+        92
+      ],
+      "leftSole": [
+        59.47,
+        92
+      ]
+    },
+    {
+      "dimensions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.78,
+        "span": 0.9,
+        "leg": 0.74,
+        "hip": 0.82,
+        "arm": 0.79,
+        "hand": 0.9,
+        "foot": 0.84,
+        "head": 0.86,
+        "depth": 0.84
+      },
+      "head": [
+        41.28,
+        42.14
+      ],
+      "height": 67.86,
+      "foot": 13.44,
+      "span": 27.9,
+      "crown": [
+        46.5,
+        24.14
+      ],
+      "chin": [
+        39.98,
+        66.28
+      ],
+      "iris": [
+        42.24,
+        50.48
+      ],
+      "neck": [
+        46,
+        63.7
+      ],
+      "rightShoulder": [
+        33.55,
+        68.44
+      ],
+      "leftShoulder": [
+        61.45,
+        68.44
+      ],
+      "rightGrip": [
+        27.52,
+        81.92
+      ],
+      "leftGrip": [
+        68.33,
+        81.92
+      ],
+      "rightPalm": [
+        27.16,
+        81.84
+      ],
+      "leftPalm": [
+        68.27,
+        81.87
+      ],
+      "rightSole": [
+        33.53,
+        92
+      ],
+      "leftSole": [
+        59.47,
+        92
+      ]
+    },
+    {
+      "dimensions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
+        "height": 0.78,
+        "span": 0.82,
+        "leg": 0.74,
+        "hip": 0.82,
+        "arm": 0.79,
+        "hand": 0.9,
+        "foot": 0.84,
+        "head": 0.86,
+        "depth": 0.84
+      },
+      "head": [
+        41.28,
+        42.14
+      ],
+      "height": 67.86,
+      "foot": 13.44,
+      "span": 25.42,
+      "crown": [
+        46.5,
+        24.14
+      ],
+      "chin": [
+        39.98,
+        66.28
+      ],
+      "iris": [
+        42.24,
+        50.48
+      ],
+      "neck": [
+        46,
+        63.7
+      ],
+      "rightShoulder": [
+        34.79,
+        68.44
+      ],
+      "leftShoulder": [
+        60.21,
+        68.44
+      ],
+      "rightGrip": [
+        28.76,
+        81.92
+      ],
+      "leftGrip": [
+        67.09,
+        81.92
+      ],
+      "rightPalm": [
+        28.4,
+        81.84
+      ],
+      "leftPalm": [
+        67.03,
+        81.87
+      ],
+      "rightSole": [
+        33.53,
+        92
+      ],
+      "leftSole": [
+        59.47,
+        92
+      ]
+    }
+  ],
+  "sources": {
+    "source": "docs/sprite-studies/production/source/halfling.png",
+    "sourceDigest": "9220017077f3989af8206504f42c6a0a979b6f0ef6fa815e2a8b7766d17e69d7",
+    "historicalVestCrop": [
+      341,
+      698,
+      263,
+      204
+    ],
+    "atlasPath": "apps/web/src/art/atlas/halfling.txt",
+    "atlasDigest": "449ffd0c886723c902f4dbc54c8964ebb1aaace1864e773df4874dd1d4c1161e",
+    "head": "docs/sprite-studies/production/illustrated/halfling-heads.png",
+    "headDigest": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
+    "headCrop": [
+      112,
+      125,
+      460,
+      431
+    ],
+    "body": "docs/sprite-studies/production/source/halfling.png",
+    "slot": 9,
+    "hs": 1,
+    "vestCrop": [
+      341,
+      698,
+      263,
+      204
+    ],
+    "vestWH": [
+      64,
+      50
+    ],
+    "headWH": [
+      51,
+      48
+    ],
+    "sources": {
+      "heads": {
+        "path": "docs/sprite-studies/production/illustrated/halfling-heads.png",
+        "digest": "474225c22ab4dbc48f8828ae04583ab92343838c5f187dff625e35afca8241e4",
+        "crops": [
+          [
+            112,
+            125,
+            460,
+            431
+          ],
+          [
+            659,
+            125,
+            497,
+            430
+          ],
+          [
+            70,
+            707,
+            515,
+            397
+          ],
+          [
+            624,
+            713,
+            575,
+            390
+          ]
+        ]
+      },
+      "crops": {
+        "path": "docs/sprite-studies/production/illustrated/halfling-crops.png",
+        "digest": "f4f09e5c57e28aec84fcb53d7bef0d1c1aa264ef841d7dbce772590be170b9d1",
+        "crops": [
+          [
+            117,
+            121,
+            664,
+            628
+          ],
+          [
+            963,
+            135,
+            693,
+            614
+          ]
+        ]
+      },
+      "hills": {
+        "path": "docs/sprite-studies/production/illustrated/halfling-hills.png",
+        "digest": "6ad0d2fa63d19edeee42de14dd122c6a18b2a69a1eb3a575c518439c40cf2017",
+        "crops": [
+          [
+            127,
+            84,
+            691,
+            648
+          ],
+          [
+            945,
+            121,
+            709,
+            737
+          ]
+        ]
+      },
+      "jaws": {
+        "path": "docs/sprite-studies/production/illustrated/halfling-jaws.png",
+        "digest": "aa67c058ddaf3d50d60877e1751240c6577540c3fcf1dc42c7e51e81ea2c785a",
+        "crops": [
+          [
+            70,
+            153,
+            204,
+            136
+          ],
+          [
+            357,
+            121,
+            236,
+            196
+          ],
+          [
+            646,
+            115,
+            251,
+            206
+          ],
+          [
+            954,
+            147,
+            244,
+            131
+          ],
+          [
+            70,
+            446,
+            215,
+            134
+          ],
+          [
+            360,
+            420,
+            237,
+            175
+          ],
+          [
+            644,
+            416,
+            259,
+            187
+          ],
+          [
+            953,
+            445,
+            254,
+            116
+          ],
+          [
+            70,
+            719,
+            210,
+            135
+          ],
+          [
+            357,
+            682,
+            241,
+            204
+          ],
+          [
+            643,
+            675,
+            266,
+            220
+          ],
+          [
+            959,
+            706,
+            243,
+            132
+          ],
+          [
+            70,
+            1007,
+            210,
+            138
+          ],
+          [
+            365,
+            983,
+            231,
+            191
+          ],
+          [
+            640,
+            971,
+            269,
+            206
+          ],
+          [
+            959,
+            991,
+            250,
+            135
+          ]
+        ]
+      },
+      "cloak": {
+        "path": "docs/sprite-studies/production/illustrated/halfling-cloak.png",
+        "digest": "a5cc5a8f8756c4895044a5e941e50ce768f86c9502164fb6d01d4c314249b844",
+        "crops": [
+          [
+            345,
+            316,
+            833,
+            459
+          ]
+        ]
+      },
+      "extra": {
+        "path": "docs/sprite-studies/production/illustrated/halfling.png",
+        "digest": "e30627bbe930a0db13d7accb6202d4c6876f76904aae8f79bf4166818ada392e",
+        "crops": [
+          [
+            84,
+            101,
+            360,
+            321
+          ],
+          [
+            585,
+            99,
+            360,
+            323
+          ],
+          [
+            1084,
+            100,
+            367,
+            322
+          ],
+          [
+            100,
+            594,
+            322,
+            334
+          ],
+          [
+            601,
+            594,
+            329,
+            334
+          ],
+          [
+            1097,
+            594,
+            337,
+            334
+          ]
+        ]
+      }
+    },
+    "archiveOrigin": [
+      0,
+      24
+    ],
+    "legacyRegistration": "apps/web/src/art/registration.ts",
+    "originalWH": [
+      1254,
+      1254
+    ],
+    "headMasterWH": [
+      1254,
+      1254
+    ],
+    "cropFormat": "[left, top, width, height] in source pixels; slots start at 0. Native ground is y92 after outline. Body buffers are immediately before final outline."
+  },
+  "readme": [
+    "Rows scarf, vest, court, mantle. Columns isolated registered head, iris including secondary eye, face and ear pigments, body, isolated palm pigments, composed west, composed east. Reference body and original archive use catalog default hair.",
+    "Ink rows before outline. Chin and skullTop in pose and cuts are legacy guides. No cut exposes the bare crown. Use no beard. The crown is a guide underneath the hair. Main iris is measured by largest connected component, all iris patches in allIris.",
+    "ShoulderBand is the silhouette of the whole garment in nearby rows. Hands use nearest 4-connected skin islands on the corresponding side of x=48 to the guide wrists in the civilian body, excluding exposed upper arms and torso. Equipment poses use the official grip callbacks. Layer summaries are before hardware and contours.",
+    "Gear rows alternate west and east. Columns follow loadouts. Native frames padded symmetrically to 192x120. Vest first, then heavy armor, then catalog default outfit. Body under equipment compared to same outfit unarmed. Heads may include a hair underlay.",
+    "Feminine mantle at slot 15 has no second palm visible below the plaid fringe and above the bag in the original master. far=null for that outfit. The legacy far guide is an attachment point, not measured skin. Other outfits also vary in supporting edge. Sole proposals below use vest last-row contour midpoint. A two-handed staff in this compositor is carried diagonally, so its points do not establish the planted target in Marionette.",
+    "Feet columns are isolated garment, hand pigment, bottom strip of garment and composed feet from y84, then full west and east. Beard rows are catalog beard order, comparison west and east of buzz then west crop, buzz, tied, curls."
+  ],
+  "cleanCuts": {
+    "crop": {
+      "inkAtCrownX46": 14,
+      "crownInkY": 13,
+      "face": {
+        "n": 305,
+        "bbox": [
+          34,
+          39,
+          53,
+          61
+        ],
+        "center": [
+          45.19,
+          52.15
+        ]
+      },
+      "iris": {
+        "n": 14,
+        "bbox": [
+          45,
+          46,
+          47,
+          50
+        ],
+        "center": [
+          46.57,
+          48.64
+        ]
+      },
+      "allIris": [
+        {
+          "n": 14,
+          "bbox": [
+            45,
+            46,
+            47,
+            50
+          ],
+          "center": [
+            46.57,
+            48.64
+          ]
+        },
+        {
+          "n": 4,
+          "bbox": [
+            35,
+            49,
+            36,
+            51
+          ],
+          "center": [
+            35.75,
+            50.75
+          ]
+        }
+      ],
+      "skullTop": 27,
+      "headBounds": [
+        21,
+        13,
+        74,
+        63
+      ],
+      "fullBounds": [
+        19,
+        12,
+        75,
+        91
+      ],
+      "chinY": 61,
+      "registeredFace": {
+        "x": 48,
+        "bottom": 64,
+        "w": 54,
+        "H": 51,
+        "eyeX": 46,
+        "eyeY": 48,
+        "sideX": 60,
+        "sideY": 55,
+        "left": 34,
+        "top": 27,
+        "right": 60,
+        "chin": 63,
+        "noseX": 39,
+        "noseY": 54,
+        "mouthX": 42,
+        "mouthY": 56,
+        "cheekX": 51,
+        "cheekY": 52,
+        "jaw": 25,
+        "moustacheX": 42,
+        "moustacheY": 54,
+        "beardX": 43,
+        "beardY": 56
+      }
+    },
+    "buzz": {
+      "inkAtCrownX46": 21,
+      "crownInkY": 16,
+      "face": {
+        "n": 401,
+        "bbox": [
+          31,
+          38,
+          53,
+          61
+        ],
+        "center": [
+          43.42,
+          50.31
+        ]
+      },
+      "iris": {
+        "n": 12,
+        "bbox": [
+          44,
+          47,
+          46,
+          51
+        ],
+        "center": [
+          45.25,
+          49.42
+        ]
+      },
+      "allIris": [
+        {
+          "n": 12,
+          "bbox": [
+            44,
+            47,
+            46,
+            51
+          ],
+          "center": [
+            45.25,
+            49.42
+          ]
+        },
+        {
+          "n": 3,
+          "bbox": [
+            33,
+            49,
+            33,
+            51
+          ],
+          "center": [
+            33.5,
+            50.5
+          ]
+        }
+      ],
+      "skullTop": 27,
+      "headBounds": [
+        22,
+        16,
+        72,
+        63
+      ],
+      "fullBounds": [
+        19,
+        15,
+        75,
+        91
+      ],
+      "chinY": 61,
+      "registeredFace": {
+        "x": 47.5,
+        "bottom": 64,
+        "w": 51,
+        "H": 48,
+        "eyeX": 45,
+        "eyeY": 49,
+        "sideX": 63,
+        "sideY": 54,
+        "left": 30,
+        "top": 28,
+        "right": 57,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 40,
+        "mouthY": 56,
+        "cheekX": 50,
+        "cheekY": 52,
+        "jaw": 26,
+        "moustacheX": 40,
+        "moustacheY": 54,
+        "beardX": 42,
+        "beardY": 56
+      }
+    },
+    "tied": {
+      "inkAtCrownX46": 22,
+      "crownInkY": 16,
+      "face": {
+        "n": 379,
+        "bbox": [
+          31,
+          39,
+          53,
+          62
+        ],
+        "center": [
+          42.68,
+          51.79
+        ]
+      },
+      "iris": {
+        "n": 14,
+        "bbox": [
+          42,
+          48,
+          44,
+          52
+        ],
+        "center": [
+          43.57,
+          50.64
+        ]
+      },
+      "allIris": [
+        {
+          "n": 14,
+          "bbox": [
+            42,
+            48,
+            44,
+            52
+          ],
+          "center": [
+            43.57,
+            50.64
+          ]
+        },
+        {
+          "n": 4,
+          "bbox": [
+            32,
+            51,
+            33,
+            52
+          ],
+          "center": [
+            33,
+            52
+          ]
+        }
+      ],
+      "skullTop": 27,
+      "headBounds": [
+        22,
+        16,
+        73,
+        64
+      ],
+      "fullBounds": [
+        19,
+        15,
+        75,
+        91
+      ],
+      "chinY": 62,
+      "registeredFace": {
+        "x": 48,
+        "bottom": 65,
+        "w": 52,
+        "H": 49,
+        "eyeX": 43,
+        "eyeY": 50,
+        "sideX": 61,
+        "sideY": 58,
+        "left": 31,
+        "top": 37,
+        "right": 60,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 56,
+        "mouthX": 40,
+        "mouthY": 58,
+        "cheekX": 48,
+        "cheekY": 54,
+        "jaw": 28,
+        "moustacheX": 40,
+        "moustacheY": 56,
+        "beardX": 42,
+        "beardY": 58
+      }
+    },
+    "curls": {
+      "inkAtCrownX46": 16,
+      "crownInkY": 16,
+      "face": {
+        "n": 419,
+        "bbox": [
+          31,
+          35,
+          53,
+          61
+        ],
+        "center": [
+          43.32,
+          49.71
+        ]
+      },
+      "iris": {
+        "n": 13,
+        "bbox": [
+          44,
+          47,
+          46,
+          51
+        ],
+        "center": [
+          45.35,
+          49.5
+        ]
+      },
+      "allIris": [
+        {
+          "n": 13,
+          "bbox": [
+            44,
+            47,
+            46,
+            51
+          ],
+          "center": [
+            45.35,
+            49.5
+          ]
+        },
+        {
+          "n": 4,
+          "bbox": [
+            33,
+            49,
+            34,
+            51
+          ],
+          "center": [
+            33.75,
+            50.75
+          ]
+        }
+      ],
+      "skullTop": 27,
+      "headBounds": [
+        20,
+        16,
+        74,
+        63
+      ],
+      "fullBounds": [
+        19,
+        15,
+        75,
+        91
+      ],
+      "chinY": 61,
+      "registeredFace": {
+        "x": 47.5,
+        "bottom": 64,
+        "w": 55,
+        "H": 48,
+        "eyeX": 45,
+        "eyeY": 49,
+        "sideX": 63,
+        "sideY": 54,
+        "left": 30,
+        "top": 28,
+        "right": 57,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 40,
+        "mouthY": 56,
+        "cheekX": 50,
+        "cheekY": 52,
+        "jaw": 26,
+        "moustacheX": 40,
+        "moustacheY": 54,
+        "beardX": 42,
+        "beardY": 56
+      }
+    },
+    "quiff": {
+      "inkAtCrownX46": 24,
+      "crownInkY": 21,
+      "face": {
+        "n": 307,
+        "bbox": [
+          31,
+          39,
+          53,
+          61
+        ],
+        "center": [
+          42.59,
+          52.4
+        ]
+      },
+      "iris": {
+        "n": 12,
+        "bbox": [
+          41,
+          48,
+          43,
+          52
+        ],
+        "center": [
+          42.42,
+          50.67
+        ]
+      },
+      "allIris": [
+        {
+          "n": 12,
+          "bbox": [
+            41,
+            48,
+            43,
+            52
+          ],
+          "center": [
+            42.42,
+            50.67
+          ]
+        },
+        {
+          "n": 5,
+          "bbox": [
+            31,
+            50,
+            32,
+            52
+          ],
+          "center": [
+            31.9,
+            51.7
+          ]
+        }
+      ],
+      "skullTop": 27,
+      "headBounds": [
+        19,
+        21,
+        68,
+        63
+      ],
+      "fullBounds": [
+        18,
+        20,
+        75,
+        91
+      ],
+      "chinY": 61,
+      "registeredFace": {
+        "x": 44,
+        "bottom": 64,
+        "w": 50,
+        "H": 43,
+        "eyeX": 42,
+        "eyeY": 50,
+        "sideX": 56,
+        "sideY": 53,
+        "left": 19,
+        "top": 21,
+        "right": 68,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 38,
+        "mouthY": 56,
+        "cheekX": 46,
+        "cheekY": 54,
+        "jaw": 25,
+        "moustacheX": 38,
+        "moustacheY": 54,
+        "beardX": 38,
+        "beardY": 56
+      }
+    },
+    "pageboy": {
+      "inkAtCrownX46": 25,
+      "crownInkY": 23,
+      "face": {
+        "n": 269,
+        "bbox": [
+          29,
+          41,
+          53,
+          61
+        ],
+        "center": [
+          40.57,
+          53.67
+        ]
+      },
+      "iris": {
+        "n": 11,
+        "bbox": [
+          41,
+          49,
+          43,
+          52
+        ],
+        "center": [
+          42.41,
+          50.86
+        ]
+      },
+      "allIris": [
+        {
+          "n": 11,
+          "bbox": [
+            41,
+            49,
+            43,
+            52
+          ],
+          "center": [
+            42.41,
+            50.86
+          ]
+        },
+        {
+          "n": 5,
+          "bbox": [
+            30,
+            50,
+            31,
+            52
+          ],
+          "center": [
+            31.1,
+            51.3
+          ]
+        }
+      ],
+      "skullTop": 27,
+      "headBounds": [
+        18,
+        23,
+        70,
+        63
+      ],
+      "fullBounds": [
+        17,
+        22,
+        75,
+        91
+      ],
+      "chinY": 61,
+      "registeredFace": {
+        "x": 44.5,
+        "bottom": 64,
+        "w": 53,
+        "H": 41,
+        "eyeX": 42,
+        "eyeY": 50,
+        "sideX": 56,
+        "sideY": 54,
+        "left": 18,
+        "top": 23,
+        "right": 70,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 55,
+        "mouthX": 38,
+        "mouthY": 57,
+        "cheekX": 46,
+        "cheekY": 54,
+        "jaw": 26,
+        "moustacheX": 38,
+        "moustacheY": 55,
+        "beardX": 38,
+        "beardY": 57
+      }
+    }
+  },
+  "cleanest": {
+    "hair": "buzz",
+    "beard": "none",
+    "outfit": "vest",
+    "slot": 9,
+    "hs": 1,
+    "headSource": "docs/sprite-studies/production/illustrated/halfling-heads.png"
+  },
+  "measurements": {
+    "profile": "short-slender",
+    "blind": {
+      "west": 3,
+      "east": 3
+    },
+    "observed": {
+      "pigmentToY": 61,
+      "iris": [
+        45.25,
+        49.42
+      ],
+      "near": {
+        "n": 42,
+        "bbox": [
+          22,
+          73,
+          29,
+          78
+        ],
+        "center": [
+          26.14,
+          75.9
+        ]
+      },
+      "far": {
+        "n": 46,
+        "bbox": [
+          65,
+          72,
+          73,
+          78
+        ],
+        "center": [
+          69.46,
+          75.48
+        ]
+      },
+      "soleCenters": [
+        [
+          33.5,
+          92
+        ],
+        [
+          59.5,
+          92
+        ]
+      ],
+      "soleWidths": [
+        15,
+        17
+      ]
+    },
+    "estimated": {
+      "crown": 27,
+      "chin": 63,
+      "width": 36,
+      "shoulders": [
+        [
+          32,
+          66
+        ],
+        [
+          62,
+          66
+        ]
+      ],
+      "span": 0.967741935483871,
+      "carryArm": 0.78,
+      "carrySize": 0.73
+    }
+  },
+  "beards": {
+    "none": {
+      "hair": "buzz",
+      "composition": {
+        "n": 3342,
+        "bbox": [
+          19,
+          15,
+          75,
+          91
+        ],
+        "center": [
+          47.56,
+          55.35
+        ]
+      },
+      "face": {
+        "x": 47.5,
+        "bottom": 64,
+        "w": 51,
+        "H": 48,
+        "eyeX": 45,
+        "eyeY": 49,
+        "sideX": 63,
+        "sideY": 54,
+        "left": 30,
+        "top": 28,
+        "right": 57,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 40,
+        "mouthY": 56,
+        "cheekX": 50,
+        "cheekY": 52,
+        "jaw": 26,
+        "moustacheX": 40,
+        "moustacheY": 54,
+        "beardX": 42,
+        "beardY": 56
+      }
+    },
+    "stubble": {
+      "hair": "buzz",
+      "composition": {
+        "n": 3342,
+        "bbox": [
+          19,
+          15,
+          75,
+          91
+        ],
+        "center": [
+          47.56,
+          55.35
+        ]
+      },
+      "face": {
+        "x": 47.5,
+        "bottom": 64,
+        "w": 51,
+        "H": 48,
+        "eyeX": 45,
+        "eyeY": 49,
+        "sideX": 63,
+        "sideY": 54,
+        "left": 30,
+        "top": 28,
+        "right": 57,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 40,
+        "mouthY": 56,
+        "cheekX": 50,
+        "cheekY": 52,
+        "jaw": 26,
+        "moustacheX": 40,
+        "moustacheY": 54,
+        "beardX": 42,
+        "beardY": 56
+      }
+    },
+    "trim": {
+      "hair": "buzz",
+      "composition": {
+        "n": 3342,
+        "bbox": [
+          19,
+          15,
+          75,
+          91
+        ],
+        "center": [
+          47.56,
+          55.35
+        ]
+      },
+      "face": {
+        "x": 47.5,
+        "bottom": 64,
+        "w": 51,
+        "H": 48,
+        "eyeX": 45,
+        "eyeY": 49,
+        "sideX": 63,
+        "sideY": 54,
+        "left": 30,
+        "top": 28,
+        "right": 57,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 40,
+        "mouthY": 56,
+        "cheekX": 50,
+        "cheekY": 52,
+        "jaw": 26,
+        "moustacheX": 40,
+        "moustacheY": 54,
+        "beardX": 42,
+        "beardY": 56
+      }
+    },
+    "full": {
+      "hair": "buzz",
+      "composition": {
+        "n": 3342,
+        "bbox": [
+          19,
+          15,
+          75,
+          91
+        ],
+        "center": [
+          47.56,
+          55.35
+        ]
+      },
+      "face": {
+        "x": 47.5,
+        "bottom": 64,
+        "w": 51,
+        "H": 48,
+        "eyeX": 45,
+        "eyeY": 49,
+        "sideX": 63,
+        "sideY": 54,
+        "left": 30,
+        "top": 28,
+        "right": 57,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 40,
+        "mouthY": 56,
+        "cheekX": 50,
+        "cheekY": 52,
+        "jaw": 26,
+        "moustacheX": 40,
+        "moustacheY": 54,
+        "beardX": 42,
+        "beardY": 56
+      }
+    },
+    "moustache": {
+      "hair": "buzz",
+      "composition": {
+        "n": 3342,
+        "bbox": [
+          19,
+          15,
+          75,
+          91
+        ],
+        "center": [
+          47.56,
+          55.35
+        ]
+      },
+      "face": {
+        "x": 47.5,
+        "bottom": 64,
+        "w": 51,
+        "H": 48,
+        "eyeX": 45,
+        "eyeY": 49,
+        "sideX": 63,
+        "sideY": 54,
+        "left": 30,
+        "top": 28,
+        "right": 57,
+        "chin": 63,
+        "noseX": 37,
+        "noseY": 54,
+        "mouthX": 40,
+        "mouthY": 56,
+        "cheekX": 50,
+        "cheekY": 52,
+        "jaw": 26,
+        "moustacheX": 40,
+        "moustacheY": 54,
+        "beardX": 42,
+        "beardY": 56
+      }
+    }
+  },
+  "loadouts": [
+    {},
+    {
+      "right": "sword"
+    },
+    {
+      "right": "sword",
+      "left": "shield"
+    },
+    {
+      "right": "axe",
+      "both": true
+    },
+    {
+      "right": "spear",
+      "both": true
+    },
+    {
+      "right": "bow",
+      "both": true
+    },
+    {
+      "right": "staff",
+      "both": true
+    }
+  ],
+  "gear": {
+    "vest": {
+      "appearance": {
+        "trimColor": "pearl",
+        "skin": "honey",
+        "hair": "crop",
+        "dye": "umber",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "vest",
+        "fabric": "moss"
+      },
+      "estimates": [
+        {
+          "loadout": {},
+          "native": 96,
+          "grips": [],
+          "spacing": null,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 0,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 69,
+            "y": 75,
+            "sx": 62,
+            "sy": 66
+          },
+          "body": {
+            "n": 1445,
+            "bbox": [
+              20,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              48.12,
+              74.28
+            ]
+          },
+          "removed": null,
+          "sleeve": null,
+          "actor": {
+            "n": 1445,
+            "bbox": [
+              20,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              48.12,
+              74.28
+            ]
+          },
+          "full": {
+            "n": 3461,
+            "bbox": [
+              19,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              47.59,
+              54.38
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              22,
+              74,
+              53
+            ],
+            [
+              76,
+              20,
+              74,
+              55
+            ],
+            [
+              81,
+              27,
+              68,
+              42
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              22,
+              74,
+              53
+            ],
+            [
+              76,
+              20,
+              74,
+              55
+            ],
+            [
+              81,
+              27,
+              68,
+              42
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "sword"
+          },
+          "native": 128,
+          "grips": [
+            [
+              23,
+              73
+            ]
+          ],
+          "spacing": null,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 165,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 69,
+            "y": 75,
+            "sx": 62,
+            "sy": 66
+          },
+          "body": {
+            "n": 1280,
+            "bbox": [
+              24,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              50.77,
+              74.18
+            ]
+          },
+          "removed": {
+            "n": 165,
+            "bbox": [
+              20,
+              68,
+              33,
+              82
+            ],
+            "center": [
+              27.52,
+              75.08
+            ]
+          },
+          "sleeve": {
+            "n": 169,
+            "bbox": [
+              19,
+              67,
+              36,
+              79
+            ],
+            "center": [
+              28.47,
+              73.73
+            ]
+          },
+          "actor": {
+            "n": 1418,
+            "bbox": [
+              19,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              48.47,
+              74.18
+            ]
+          },
+          "full": {
+            "n": 3802,
+            "bbox": [
+              8,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              44.78,
+              54.84
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              74,
+              41
+            ],
+            [
+              76,
+              34,
+              74,
+              41
+            ],
+            [
+              81,
+              32,
+              68,
+              37
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              20,
+              74,
+              55
+            ],
+            [
+              76,
+              20,
+              74,
+              55
+            ],
+            [
+              81,
+              32,
+              68,
+              37
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "sword",
+            "left": "shield"
+          },
+          "native": 128,
+          "grips": [
+            [
+              71,
+              75
+            ],
+            [
+              23,
+              73
+            ]
+          ],
+          "spacing": 48.04,
+          "belowGround": {
+            "n": 2,
+            "bbox": [
+              66,
+              92,
+              67,
+              92
+            ],
+            "center": [
+              67,
+              92.5
+            ]
+          },
+          "differences": 0,
+          "bodyChanged": 330,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 69,
+            "y": 75,
+            "sx": 62,
+            "sy": 66
+          },
+          "body": {
+            "n": 1115,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.15,
+              74.08
+            ]
+          },
+          "removed": {
+            "n": 330,
+            "bbox": [
+              20,
+              68,
+              74,
+              82
+            ],
+            "center": [
+              47.99,
+              74.97
+            ]
+          },
+          "sleeve": {
+            "n": 330,
+            "bbox": [
+              19,
+              64,
+              76,
+              79
+            ],
+            "center": [
+              47.55,
+              72.95
+            ]
+          },
+          "actor": {
+            "n": 1368,
+            "bbox": [
+              19,
+              57,
+              76,
+              90
+            ],
+            "center": [
+              47.82,
+              74.07
+            ]
+          },
+          "full": {
+            "n": 4042,
+            "bbox": [
+              8,
+              12,
+              83,
+              92
+            ],
+            "center": [
+              46.63,
+              56.05
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              61,
+              28
+            ],
+            [
+              76,
+              34,
+              61,
+              28
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              20,
+              73,
+              53
+            ],
+            [
+              76,
+              20,
+              76,
+              52
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "axe",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              34,
+              75
+            ],
+            [
+              52,
+              83
+            ]
+          ],
+          "spacing": 19.7,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 330,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 69,
+            "y": 75,
+            "sx": 62,
+            "sy": 66
+          },
+          "body": {
+            "n": 1115,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.15,
+              74.08
+            ]
+          },
+          "removed": {
+            "n": 330,
+            "bbox": [
+              20,
+              68,
+              74,
+              82
+            ],
+            "center": [
+              47.99,
+              74.97
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              48,
+              72,
+              65,
+              87
+            ],
+            "center": [
+              57.51,
+              80.51
+            ]
+          },
+          "actor": {
+            "n": 1147,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.55,
+              74.18
+            ]
+          },
+          "full": {
+            "n": 3616,
+            "bbox": [
+              9,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              44.47,
+              54.66
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              61,
+              28
+            ],
+            [
+              76,
+              34,
+              61,
+              28
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              61,
+              28
+            ],
+            [
+              76,
+              34,
+              65,
+              32
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "spear",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              35,
+              68
+            ],
+            [
+              57,
+              78
+            ]
+          ],
+          "spacing": 24.17,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 330,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 69,
+            "y": 75,
+            "sx": 62,
+            "sy": 66
+          },
+          "body": {
+            "n": 1115,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.15,
+              74.08
+            ]
+          },
+          "removed": {
+            "n": 330,
+            "bbox": [
+              20,
+              68,
+              74,
+              82
+            ],
+            "center": [
+              47.99,
+              74.97
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              53,
+              67,
+              70,
+              82
+            ],
+            "center": [
+              62.51,
+              75.51
+            ]
+          },
+          "actor": {
+            "n": 1200,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              49.43,
+              74.06
+            ]
+          },
+          "full": {
+            "n": 3651,
+            "bbox": [
+              8,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.4,
+              54.36
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              61,
+              28
+            ],
+            [
+              76,
+              34,
+              61,
+              28
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              70,
+              37
+            ],
+            [
+              76,
+              34,
+              68,
+              35
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "bow",
+            "both": true
+          },
+          "native": 128,
+          "grips": [
+            [
+              23,
+              69
+            ],
+            [
+              49,
+              69
+            ]
+          ],
+          "spacing": 26,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 330,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 69,
+            "y": 75,
+            "sx": 62,
+            "sy": 66
+          },
+          "body": {
+            "n": 1115,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.15,
+              74.08
+            ]
+          },
+          "removed": {
+            "n": 330,
+            "bbox": [
+              20,
+              68,
+              74,
+              82
+            ],
+            "center": [
+              47.99,
+              74.97
+            ]
+          },
+          "sleeve": {
+            "n": 338,
+            "bbox": [
+              19,
+              63,
+              62,
+              75
+            ],
+            "center": [
+              41.47,
+              69.73
+            ]
+          },
+          "actor": {
+            "n": 1225,
+            "bbox": [
+              19,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              46.19,
+              73.8
+            ]
+          },
+          "full": {
+            "n": 3527,
+            "bbox": [
+              8,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              44.92,
+              54.11
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              61,
+              28
+            ],
+            [
+              76,
+              34,
+              61,
+              28
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              20,
+              72,
+              53
+            ],
+            [
+              71,
+              19,
+              61,
+              43
+            ],
+            [
+              76,
+              34,
+              61,
+              28
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "staff",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              38,
+              69
+            ],
+            [
+              56,
+              78
+            ]
+          ],
+          "spacing": 20.12,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 330,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 69,
+            "y": 75,
+            "sx": 62,
+            "sy": 66
+          },
+          "body": {
+            "n": 1115,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.15,
+              74.08
+            ]
+          },
+          "removed": {
+            "n": 330,
+            "bbox": [
+              20,
+              68,
+              74,
+              82
+            ],
+            "center": [
+              47.99,
+              74.97
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              52,
+              67,
+              69,
+              82
+            ],
+            "center": [
+              61.51,
+              75.51
+            ]
+          },
+          "actor": {
+            "n": 1188,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              49.23,
+              74.06
+            ]
+          },
+          "full": {
+            "n": 3506,
+            "bbox": [
+              10,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.83,
+              53.36
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              61,
+              28
+            ],
+            [
+              76,
+              34,
+              61,
+              28
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              26,
+              72,
+              47
+            ],
+            [
+              71,
+              34,
+              69,
+              36
+            ],
+            [
+              76,
+              34,
+              67,
+              34
+            ],
+            [
+              81,
+              32,
+              63,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        }
+      ]
+    },
+    "heavy": {
+      "appearance": {
+        "trimColor": "pearl",
+        "skin": "honey",
+        "hair": "crop",
+        "dye": "umber",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "heavy-armor",
+        "fabric": "moss"
+      },
+      "estimates": [
+        {
+          "loadout": {},
+          "native": 96,
+          "grips": [],
+          "spacing": null,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 0,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 66
+          },
+          "body": {
+            "n": 1460,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.43,
+              74.23
+            ]
+          },
+          "removed": null,
+          "sleeve": null,
+          "actor": {
+            "n": 1460,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.43,
+              74.23
+            ]
+          },
+          "full": {
+            "n": 3474,
+            "bbox": [
+              19,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              47.31,
+              54.43
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              22,
+              73,
+              52
+            ],
+            [
+              76,
+              20,
+              73,
+              54
+            ],
+            [
+              81,
+              26,
+              68,
+              43
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              22,
+              73,
+              52
+            ],
+            [
+              76,
+              20,
+              73,
+              54
+            ],
+            [
+              81,
+              26,
+              68,
+              43
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "sword"
+          },
+          "native": 128,
+          "grips": [
+            [
+              23,
+              73
+            ]
+          ],
+          "spacing": null,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 135,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 66
+          },
+          "body": {
+            "n": 1325,
+            "bbox": [
+              24,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              49.5,
+              74.15
+            ]
+          },
+          "removed": {
+            "n": 135,
+            "bbox": [
+              20,
+              69,
+              32,
+              81
+            ],
+            "center": [
+              27.12,
+              75.01
+            ]
+          },
+          "sleeve": {
+            "n": 169,
+            "bbox": [
+              19,
+              67,
+              36,
+              79
+            ],
+            "center": [
+              28.47,
+              73.73
+            ]
+          },
+          "actor": {
+            "n": 1451,
+            "bbox": [
+              19,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.51,
+              74.17
+            ]
+          },
+          "full": {
+            "n": 3818,
+            "bbox": [
+              8,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              44.53,
+              54.94
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              73,
+              41
+            ],
+            [
+              76,
+              33,
+              73,
+              41
+            ],
+            [
+              81,
+              31,
+              68,
+              38
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              20,
+              73,
+              54
+            ],
+            [
+              76,
+              20,
+              73,
+              54
+            ],
+            [
+              81,
+              31,
+              68,
+              38
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "sword",
+            "left": "shield"
+          },
+          "native": 128,
+          "grips": [
+            [
+              70,
+              75
+            ],
+            [
+              23,
+              73
+            ]
+          ],
+          "spacing": 47.04,
+          "belowGround": {
+            "n": 2,
+            "bbox": [
+              65,
+              92,
+              66,
+              92
+            ],
+            "center": [
+              66,
+              92.5
+            ]
+          },
+          "differences": 0,
+          "bodyChanged": 279,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 66
+          },
+          "body": {
+            "n": 1181,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              47.34,
+              74.05
+            ]
+          },
+          "removed": {
+            "n": 279,
+            "bbox": [
+              20,
+              69,
+              73,
+              81
+            ],
+            "center": [
+              47.79,
+              74.98
+            ]
+          },
+          "sleeve": {
+            "n": 330,
+            "bbox": [
+              19,
+              64,
+              75,
+              79
+            ],
+            "center": [
+              47.06,
+              72.95
+            ]
+          },
+          "actor": {
+            "n": 1417,
+            "bbox": [
+              19,
+              57,
+              75,
+              90
+            ],
+            "center": [
+              47.14,
+              74.08
+            ]
+          },
+          "full": {
+            "n": 4046,
+            "bbox": [
+              8,
+              12,
+              82,
+              92
+            ],
+            "center": [
+              46.27,
+              56.08
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              60,
+              28
+            ],
+            [
+              76,
+              33,
+              60,
+              28
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              20,
+              72,
+              52
+            ],
+            [
+              76,
+              20,
+              75,
+              51
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "axe",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              34,
+              75
+            ],
+            [
+              52,
+              83
+            ]
+          ],
+          "spacing": 19.7,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 279,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 66
+          },
+          "body": {
+            "n": 1181,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              47.34,
+              74.05
+            ]
+          },
+          "removed": {
+            "n": 279,
+            "bbox": [
+              20,
+              69,
+              73,
+              81
+            ],
+            "center": [
+              47.79,
+              74.98
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              48,
+              72,
+              65,
+              87
+            ],
+            "center": [
+              57.51,
+              80.51
+            ]
+          },
+          "actor": {
+            "n": 1221,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              47.85,
+              74.15
+            ]
+          },
+          "full": {
+            "n": 3656,
+            "bbox": [
+              9,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              44.47,
+              54.93
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              60,
+              28
+            ],
+            [
+              76,
+              33,
+              60,
+              28
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              60,
+              28
+            ],
+            [
+              76,
+              33,
+              65,
+              33
+            ],
+            [
+              81,
+              31,
+              63,
+              33
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "spear",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              35,
+              68
+            ],
+            [
+              57,
+              78
+            ]
+          ],
+          "spacing": 24.17,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 279,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 66
+          },
+          "body": {
+            "n": 1181,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              47.34,
+              74.05
+            ]
+          },
+          "removed": {
+            "n": 279,
+            "bbox": [
+              20,
+              69,
+              73,
+              81
+            ],
+            "center": [
+              47.79,
+              74.98
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              53,
+              67,
+              70,
+              82
+            ],
+            "center": [
+              62.51,
+              75.51
+            ]
+          },
+          "actor": {
+            "n": 1272,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              48.65,
+              74.06
+            ]
+          },
+          "full": {
+            "n": 3690,
+            "bbox": [
+              8,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.29,
+              54.64
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              60,
+              28
+            ],
+            [
+              76,
+              33,
+              60,
+              28
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              70,
+              37
+            ],
+            [
+              76,
+              33,
+              68,
+              36
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "bow",
+            "both": true
+          },
+          "native": 128,
+          "grips": [
+            [
+              23,
+              69
+            ],
+            [
+              49,
+              69
+            ]
+          ],
+          "spacing": 26,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 279,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 66
+          },
+          "body": {
+            "n": 1181,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              47.34,
+              74.05
+            ]
+          },
+          "removed": {
+            "n": 279,
+            "bbox": [
+              20,
+              69,
+              73,
+              81
+            ],
+            "center": [
+              47.79,
+              74.98
+            ]
+          },
+          "sleeve": {
+            "n": 338,
+            "bbox": [
+              19,
+              63,
+              62,
+              75
+            ],
+            "center": [
+              41.47,
+              69.73
+            ]
+          },
+          "actor": {
+            "n": 1280,
+            "bbox": [
+              19,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              45.73,
+              73.83
+            ]
+          },
+          "full": {
+            "n": 3552,
+            "bbox": [
+              8,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              44.92,
+              54.29
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              60,
+              28
+            ],
+            [
+              76,
+              33,
+              60,
+              28
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              20,
+              71,
+              52
+            ],
+            [
+              71,
+              19,
+              61,
+              43
+            ],
+            [
+              76,
+              33,
+              60,
+              28
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "staff",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              38,
+              69
+            ],
+            [
+              56,
+              78
+            ]
+          ],
+          "spacing": 20.12,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 279,
+          "headChanged": 0,
+          "near": {
+            "x": 26,
+            "y": 75,
+            "sx": 32,
+            "sy": 66
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 66
+          },
+          "body": {
+            "n": 1181,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              47.34,
+              74.05
+            ]
+          },
+          "removed": {
+            "n": 279,
+            "bbox": [
+              20,
+              69,
+              73,
+              81
+            ],
+            "center": [
+              47.79,
+              74.98
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              52,
+              67,
+              69,
+              82
+            ],
+            "center": [
+              61.51,
+              75.51
+            ]
+          },
+          "actor": {
+            "n": 1261,
+            "bbox": [
+              24,
+              57,
+              71,
+              90
+            ],
+            "center": [
+              48.47,
+              74.05
+            ]
+          },
+          "full": {
+            "n": 3559,
+            "bbox": [
+              10,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.67,
+              53.72
+            ]
+          },
+          "bodyRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              60,
+              28
+            ],
+            [
+              76,
+              33,
+              60,
+              28
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              66,
+              25,
+              71,
+              47
+            ],
+            [
+              71,
+              33,
+              69,
+              37
+            ],
+            [
+              76,
+              33,
+              67,
+              35
+            ],
+            [
+              81,
+              31,
+              62,
+              32
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        }
+      ]
+    },
+    "default": {
+      "appearance": {
+        "trimColor": "pearl",
+        "skin": "honey",
+        "hair": "crop",
+        "dye": "umber",
+        "eyes": "teal",
+        "beard": "none",
+        "detail": "plain",
+        "outfit": "mantle",
+        "fabric": "moss"
+      },
+      "estimates": [
+        {
+          "loadout": {},
+          "native": 96,
+          "grips": [],
+          "spacing": null,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 0,
+          "headChanged": 0,
+          "near": {
+            "x": 29,
+            "y": 78,
+            "sx": 34,
+            "sy": 67
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 67
+          },
+          "body": {
+            "n": 1428,
+            "bbox": [
+              20,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              47.67,
+              74.43
+            ]
+          },
+          "removed": null,
+          "sleeve": null,
+          "actor": {
+            "n": 1428,
+            "bbox": [
+              20,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              47.67,
+              74.43
+            ]
+          },
+          "full": {
+            "n": 3443,
+            "bbox": [
+              19,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              47.45,
+              54.36
+            ]
+          },
+          "bodyRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              74,
+              55
+            ],
+            [
+              77,
+              21,
+              73,
+              53
+            ],
+            [
+              82,
+              25,
+              68,
+              44
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              74,
+              55
+            ],
+            [
+              77,
+              21,
+              73,
+              53
+            ],
+            [
+              82,
+              25,
+              68,
+              44
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "sword"
+          },
+          "native": 128,
+          "grips": [
+            [
+              25,
+              74
+            ]
+          ],
+          "spacing": null,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 158,
+          "headChanged": 0,
+          "near": {
+            "x": 29,
+            "y": 78,
+            "sx": 34,
+            "sy": 67
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 67
+          },
+          "body": {
+            "n": 1270,
+            "bbox": [
+              20,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              50.01,
+              73.99
+            ]
+          },
+          "removed": {
+            "n": 158,
+            "bbox": [
+              21,
+              72,
+              35,
+              84
+            ],
+            "center": [
+              28.84,
+              77.99
+            ]
+          },
+          "sleeve": {
+            "n": 169,
+            "bbox": [
+              21,
+              68,
+              38,
+              80
+            ],
+            "center": [
+              30.47,
+              74.73
+            ]
+          },
+          "actor": {
+            "n": 1379,
+            "bbox": [
+              20,
+              57,
+              74,
+              90
+            ],
+            "center": [
+              48.34,
+              74.16
+            ]
+          },
+          "full": {
+            "n": 3722,
+            "bbox": [
+              10,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.16,
+              54.59
+            ]
+          },
+          "bodyRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              74,
+              44
+            ],
+            [
+              77,
+              36,
+              73,
+              38
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              74,
+              55
+            ],
+            [
+              77,
+              22,
+              73,
+              52
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "sword",
+            "left": "shield"
+          },
+          "native": 128,
+          "grips": [
+            [
+              70,
+              75
+            ],
+            [
+              25,
+              74
+            ]
+          ],
+          "spacing": 45.01,
+          "belowGround": {
+            "n": 2,
+            "bbox": [
+              65,
+              92,
+              66,
+              92
+            ],
+            "center": [
+              66,
+              92.5
+            ]
+          },
+          "differences": 0,
+          "bodyChanged": 307,
+          "headChanged": 0,
+          "near": {
+            "x": 29,
+            "y": 78,
+            "sx": 34,
+            "sy": 67
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 67
+          },
+          "body": {
+            "n": 1121,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.64,
+              73.86
+            ]
+          },
+          "removed": {
+            "n": 307,
+            "bbox": [
+              21,
+              69,
+              74,
+              84
+            ],
+            "center": [
+              47.75,
+              76.48
+            ]
+          },
+          "sleeve": {
+            "n": 330,
+            "bbox": [
+              21,
+              64,
+              75,
+              80
+            ],
+            "center": [
+              48.08,
+              73.46
+            ]
+          },
+          "actor": {
+            "n": 1337,
+            "bbox": [
+              20,
+              57,
+              75,
+              90
+            ],
+            "center": [
+              47.81,
+              74.08
+            ]
+          },
+          "full": {
+            "n": 3952,
+            "bbox": [
+              10,
+              12,
+              82,
+              92
+            ],
+            "center": [
+              46.9,
+              55.75
+            ]
+          },
+          "bodyRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              60,
+              30
+            ],
+            [
+              77,
+              36,
+              60,
+              25
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              74,
+              55
+            ],
+            [
+              77,
+              22,
+              74,
+              47
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "axe",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              34,
+              76
+            ],
+            [
+              52,
+              84
+            ]
+          ],
+          "spacing": 19.7,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 307,
+          "headChanged": 0,
+          "near": {
+            "x": 29,
+            "y": 78,
+            "sx": 34,
+            "sy": 67
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 67
+          },
+          "body": {
+            "n": 1121,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.64,
+              73.86
+            ]
+          },
+          "removed": {
+            "n": 307,
+            "bbox": [
+              21,
+              69,
+              74,
+              84
+            ],
+            "center": [
+              47.75,
+              76.48
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              48,
+              73,
+              65,
+              88
+            ],
+            "center": [
+              57.51,
+              81.51
+            ]
+          },
+          "actor": {
+            "n": 1157,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.1,
+              73.99
+            ]
+          },
+          "full": {
+            "n": 3599,
+            "bbox": [
+              9,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              44.6,
+              54.7
+            ]
+          },
+          "bodyRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              60,
+              30
+            ],
+            [
+              77,
+              36,
+              60,
+              25
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              60,
+              30
+            ],
+            [
+              77,
+              36,
+              65,
+              30
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "spear",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              35,
+              69
+            ],
+            [
+              57,
+              79
+            ]
+          ],
+          "spacing": 24.17,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 307,
+          "headChanged": 0,
+          "near": {
+            "x": 29,
+            "y": 78,
+            "sx": 34,
+            "sy": 67
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 67
+          },
+          "body": {
+            "n": 1121,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.64,
+              73.86
+            ]
+          },
+          "removed": {
+            "n": 307,
+            "bbox": [
+              21,
+              69,
+              74,
+              84
+            ],
+            "center": [
+              47.75,
+              76.48
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              53,
+              68,
+              70,
+              83
+            ],
+            "center": [
+              62.51,
+              76.51
+            ]
+          },
+          "actor": {
+            "n": 1214,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              49.04,
+              73.92
+            ]
+          },
+          "full": {
+            "n": 3610,
+            "bbox": [
+              8,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.53,
+              54.24
+            ]
+          },
+          "bodyRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              60,
+              30
+            ],
+            [
+              77,
+              36,
+              60,
+              25
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              70,
+              39
+            ],
+            [
+              77,
+              36,
+              68,
+              33
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "bow",
+            "both": true
+          },
+          "native": 128,
+          "grips": [
+            [
+              25,
+              70
+            ],
+            [
+              51,
+              70
+            ]
+          ],
+          "spacing": 26,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 307,
+          "headChanged": 0,
+          "near": {
+            "x": 29,
+            "y": 78,
+            "sx": 34,
+            "sy": 67
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 67
+          },
+          "body": {
+            "n": 1121,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.64,
+              73.86
+            ]
+          },
+          "removed": {
+            "n": 307,
+            "bbox": [
+              21,
+              69,
+              74,
+              84
+            ],
+            "center": [
+              47.75,
+              76.48
+            ]
+          },
+          "sleeve": {
+            "n": 338,
+            "bbox": [
+              21,
+              64,
+              64,
+              76
+            ],
+            "center": [
+              43.47,
+              70.73
+            ]
+          },
+          "actor": {
+            "n": 1191,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              46.93,
+              73.83
+            ]
+          },
+          "full": {
+            "n": 3470,
+            "bbox": [
+              10,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.53,
+              54
+            ]
+          },
+          "bodyRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              60,
+              30
+            ],
+            [
+              77,
+              36,
+              60,
+              25
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              67,
+              22,
+              72,
+              51
+            ],
+            [
+              72,
+              20,
+              63,
+              44
+            ],
+            [
+              77,
+              36,
+              60,
+              25
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        },
+        {
+          "loadout": {
+            "right": "staff",
+            "both": true
+          },
+          "native": 192,
+          "grips": [
+            [
+              38,
+              70
+            ],
+            [
+              56,
+              79
+            ]
+          ],
+          "spacing": 20.12,
+          "belowGround": null,
+          "differences": 0,
+          "bodyChanged": 307,
+          "headChanged": 0,
+          "near": {
+            "x": 29,
+            "y": 78,
+            "sx": 34,
+            "sy": 67
+          },
+          "far": {
+            "x": 67,
+            "y": 75,
+            "sx": 61,
+            "sy": 67
+          },
+          "body": {
+            "n": 1121,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              47.64,
+              73.86
+            ]
+          },
+          "removed": {
+            "n": 307,
+            "bbox": [
+              21,
+              69,
+              74,
+              84
+            ],
+            "center": [
+              47.75,
+              76.48
+            ]
+          },
+          "sleeve": {
+            "n": 168,
+            "bbox": [
+              52,
+              68,
+              69,
+              83
+            ],
+            "center": [
+              61.51,
+              76.51
+            ]
+          },
+          "actor": {
+            "n": 1203,
+            "bbox": [
+              20,
+              57,
+              73,
+              90
+            ],
+            "center": [
+              48.85,
+              73.91
+            ]
+          },
+          "full": {
+            "n": 3515,
+            "bbox": [
+              10,
+              12,
+              75,
+              91
+            ],
+            "center": [
+              45.7,
+              53.45
+            ]
+          },
+          "bodyRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              60,
+              30
+            ],
+            [
+              77,
+              36,
+              60,
+              25
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "withSleeveRows": [
+            [
+              67,
+              24,
+              72,
+              49
+            ],
+            [
+              72,
+              20,
+              69,
+              39
+            ],
+            [
+              77,
+              36,
+              67,
+              32
+            ],
+            [
+              82,
+              35,
+              68,
+              34
+            ]
+          ],
+          "outside": 0,
+          "clipped": 0
+        }
+      ]
+    }
+  }
+}

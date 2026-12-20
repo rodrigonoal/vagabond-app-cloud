@@ -1,3 +1,4 @@
+import { fittedIds, graphSlot } from './calibrations.mjs'
 import { vanes } from '../../apps/web/src/marionette/wing'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
@@ -37,18 +38,19 @@ for(const body of bodies) {
 // Family fits are separate from the shared profiles. Keep enough metadata
 // to solve the same planted stance after a guide has left the editor.
 const fits={}
-for(const body of bodies.filter(body=>/^(elf|dwarf|orc|harpy|centaur)\//.test(body.id))){
+for(const body of bodies.filter(body=>fittedIds.has(body.id))){
   const [family,gender]=body.id.split('/')
   const prefix=source+'comparisons/'+family+'/'+gender
   const fit=JSON.parse(readFileSync(prefix+'-fit.json','utf8'))
   assert.equal(fit.revision,revision)
   assert.equal(fit.id,body.id)
   assert.equal(fit.profile,body.candidate)
-  const {proportions,targets,armAction}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[fit.graph?fit.id:fit.profile]
+  const {proportions,targets,armAction}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
   const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }
+assert.deepEqual(new Set(Object.keys(fits)),fittedIds)
 save('fits.json',{revision,fits})
 const samples = [
   ['rest','rest',0,false],['mirror','rest',0,true],['grip','axe',.28,false],

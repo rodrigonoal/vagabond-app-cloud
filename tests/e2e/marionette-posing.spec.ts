@@ -293,3 +293,30 @@ test('posing room compares the centaur source trot with a planted guard and brac
     await expect(page.getByText('Three parts fitted')).toBeVisible()
   }
 })
+
+test('posing room keeps both halfling grips independent of the shared short profile',async ({page},info)=>{
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const click=(name:string)=>page.getByRole('button',{name:new RegExp('^'+name+'$','i')}).click()
+  const stage=page.locator('.studio')
+  for(const gender of ['feminine','masculine']){
+    await profile.selectOption('halfling/'+gender)
+    await click('Pair')
+    await page.getByLabel('Compare').selectOption('short-slender')
+    await page.getByLabel('Motion').selectOption('walk')
+    await page.getByLabel('Phase',{exact:true}).fill('0.25')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await stage.screenshot({path:info.outputPath(gender+'-walk-pair.png')})
+    await click('Solo')
+    await expect(profile).toHaveValue('halfling/'+gender)
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/halfling-'+gender+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
+    for(const [action,time] of [['shield','0.54'],['sword','0.8'],['staff','0.52'],['dual','0.52']]){
+      await page.getByLabel('Motion').selectOption(action)
+      await page.getByLabel('Phase',{exact:true}).fill(time)
+      await expect(page.getByRole('alert')).toHaveCount(0)
+      await stage.screenshot({path:info.outputPath(gender+'-'+action+'.png')})
+    }
+  }
+})

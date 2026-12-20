@@ -19,7 +19,7 @@ try {
     const {sampleBody}=await import('/src/marionette/solve.ts')
     const {skeleton}=await import('/src/marionette/body.ts')
     const images={},report={}
-    const frames=[['rest',0],['punch',.52],['sword',.28],['axe',.52],['spear',.52],['staff',.52],['bow',.61]]
+    const frames=[['rest',0],['punch',.52],['sword',.28],['axe',.52],['spear',.52],['staff',.52],['bow',.61],['shield',.54],['dual',.52]]
     const models=studies.map(([id,{profile,graph,study}])=>({
       id,study,puppet:new Puppet(skeleton(profile,graph,study.proportions)),
     }))

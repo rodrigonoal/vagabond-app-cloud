@@ -1,3 +1,4 @@
+import { graphSlot } from './calibrations.mjs'
 import { chromium } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { encoder } from './encoder.mjs'
@@ -11,7 +12,7 @@ const output = 'docs/marionette/comparisons/'+family+'/'
 const studies = family && ['feminine','masculine'].flatMap(gender=>{
   const fit = JSON.parse(readFileSync(output+gender+'-fit.json'))
   const graph=fit.graph??'biped'
-  const study = JSON.parse(readFileSync(output+gender+'-study.json')).studies[fit.graph?fit.id:fit.profile]
+  const study = JSON.parse(readFileSync(output+gender+'-study.json')).studies[graphSlot(fit)]
   return [{id:fit.profile,profile:fit.profile,graph},{id:fit.id,profile:fit.profile,graph,study}]
 })
 const dest = studies ? output+'sequence.webm' : 'docs/marionette/evidence/controls.webm'

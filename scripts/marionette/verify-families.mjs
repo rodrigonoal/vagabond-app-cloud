@@ -1,0 +1,21 @@
+import { execFileSync } from 'node:child_process'
+import { calibrations } from './calibrations.mjs'
+
+// Requires the development studio at STUDIO_URL (default localhost:5173).
+const families=new Set(['human',...calibrations.map(row=>row.id.split('/')[0])])
+const equipment=new Set(['orc','harpy','centaur','halfling'])
+const write=process.argv.includes('--write')
+const selected=process.argv.slice(2).filter(arg=>arg!=='--write')
+function run(script,...args) {
+  execFileSync(process.execPath,['scripts/marionette/'+script+'.mjs',...args,...(write?['--write']:[])],{stdio:'inherit'})
+}
+for (const family of selected.length?selected:families) {
+  if (!families.has(family))throw Error('Unknown family '+family)
+  run('compare',family)
+  if (family==='human') {
+    run('human-fit')
+    run('contacts')
+  } else run('family-fit',family)
+  if (family==='dwarf')run('dwarf-contacts')
+  if (equipment.has(family))run('equipment',family)
+}

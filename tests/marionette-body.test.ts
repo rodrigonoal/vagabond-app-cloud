@@ -16,6 +16,26 @@ import { actions, bowTiming, repeats, sampleBody, solveLimb } from '../apps/web/
 const reference = JSON.parse(readFileSync('docs/marionette/evidence/landmarks.json','utf8'))
 const human = skeleton('standard')
 
+const guideDir='docs/marionette/guides/'
+const guideIds=Object.keys(JSON.parse(readFileSync(guideDir+'index.json','utf8')).index)
+it.each(guideIds)('clears the sword stand through the strike and recovery on %s',id=>{
+  const {rig,study}=JSON.parse(readFileSync(guideDir+id+'.json','utf8'))
+  for (const action of ['sword','shield'] as const) {
+    let minimum=Infinity
+    for (let tick=660;tick<=840;tick++){
+      const {points,stand}=sampleBody(rig,{...study,action,phase:tick/1000})
+      if (!stand)throw Error('Missing stand in '+action)
+      // Lowest point of the projected palm ellipse over the width of the stand.
+      const offset=Math.max(0,Math.abs(points.rightGrip.x-stand.x)-1.7)
+      const radius=rig.palm*1.41
+      if (offset>radius) continue
+      const bottom=points.rightGrip.y-rig.palm*1.32*Math.sqrt(1-(offset/radius)**2)
+      minimum=Math.min(minimum,bottom-stand.y)
+    }
+    expect(minimum,action).toBeGreaterThan(3)
+  }
+})
+
 it('retains the projected area of each fluid cage and the hand and foot anchors', () => {
   for (const fluid of ['acid','water'] as const) {
     const target = area(fluidCage(human,restPose(human),fluid,0))
@@ -417,13 +437,14 @@ for(const gender of ['feminine','masculine'])it('blends the elf '+gender+' hand 
   checkSequence(skeleton(profile,'biped',study.proportions),study)
 })
 
-for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']){
+for(const family of ['dwarf','orc','halfling'])for(const gender of ['feminine','masculine']){
   const prefix='docs/marionette/comparisons/'+family+'/'+gender
   const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
   const project=JSON.parse(readFileSync(prefix+'-study.json','utf8'))
   const female=gender==='feminine'
   const orc=family==='orc'
-  const profile=orc?'broad':female?'short-standard':'short-broad'
+  const halfling=family==='halfling'
+  const profile=halfling?'short-slender':orc?'broad':female?'short-standard':'short-broad'
   const study=project.studies[profile]
   const rig=skeleton(profile,'biped',study.proportions)
   it('joins the calibrated '+family+' '+gender+' stance to a planted walk and strike',()=>{
@@ -444,8 +465,8 @@ for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']
   })
   it('registers '+family+' '+gender+' at the unarmed vest and isolated head',()=>{
     const pose=sampleBody(rig,{...study,action:'rest',phase:0})
-    expect(rig.span).toBeCloseTo(orc?(female?37.82:40.30):female?31:38.75)
-    expect(rig.height).toBe(orc?(female?83:81):female?74:76)
+    expect(rig.span).toBeCloseTo(halfling?(female?27:30):orc?(female?37.82:40.30):female?31:38.75)
+    expect(rig.height).toBe(halfling?(female?66:65):orc?(female?83:81):female?74:76)
     const at=(id:string)=>[48+pose.points[id].x,92-pose.points[id].y].map(value=>+value.toFixed(2))
     expect(at('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
     const vest=source.results.vest
@@ -457,6 +478,16 @@ for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']
       const [x0,x1]=spans[index]
       expect(at(side+'Sole')).toEqual([(x0+x1+1)/2,y+1])
     }
+  })
+  it('keeps the '+family+' '+gender+' shield off the floor without losing the palm',()=>{
+    let bottom=Infinity
+    for(let i=0;i<=200;i++){
+      const frame=sampleBody(rig,{...study,action:'shield',phase:i/200})
+      expect(frame.failures).toEqual([])
+      bottom=Math.min(bottom,frame.points.leftGrip.y-15)
+    }
+    expect(bottom).toBeGreaterThan(2)
+    expect(rig.palm*2).toBeGreaterThanOrEqual(8)
   })
   it('keeps the '+family+' '+gender+' staff planted beyond the fitted boot through casting',()=>{
     const original=sampleBody(rig,{...study,action:'staff',phase:0}).points
@@ -474,6 +505,17 @@ for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']
     }
     expect(drift).toBeLessThan(1e-8)
     expect(clearance).toBeGreaterThan(1)
+  })
+  it('retains the '+family+' '+gender+' elbow silhouette through walking and braking',()=>{
+    let gap=Infinity
+    for(const action of ['walk','stop'] as const)for(let i=0;i<=100;i++){
+      const {points:p}=sampleBody(rig,{...study,action,phase:i/100})
+      for(const side of sides){
+        const grip=p[side+'Grip'],elbow=p[side+'Elbow']
+        gap=Math.min(gap,Math.hypot(grip.x-elbow.x,grip.y-elbow.y))
+      }
+    }
+    expect(gap).toBeGreaterThan(4)
   })
   it('keeps the '+family+' '+gender+' hand clear of the rack and arrowhead',()=>{
     const arrow=sampleBody(rig,{...study,action:'bow',phase:.61}).points
@@ -497,7 +539,7 @@ for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']
     let last=at(0).points
     const spacing=last.rightGrip.distanceTo(last.leftGrip)
     if(orc)expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.7)
-    else if(action==='axe')expect(spacing).toBeCloseTo(female?13:15,6)
+    else if(action==='axe')expect(spacing).toBeCloseTo(female||halfling?13:15,6)
     let travel=0,drift=0
     for(let i=1;i<=1000;i++){
       const frame=at(i/1000)
