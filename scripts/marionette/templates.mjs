@@ -67,7 +67,7 @@ for (const [id,{profile,graph,fluid}] of forms) {
     const pose = sampleBody(rig,{action,phase})
     puppet.update(pose.points,east)
     const xy = point=>[rounded(x+point.x),rounded(y-point.y)]
-    const anchors=Object.fromEntries([...puppet.bones.keys()].filter(key=>action==='bow'||!/^(bow|arrow)/.test(key)).map(key=>{
+    const anchors=Object.fromEntries([...puppet.bones.keys()].filter(key=>(action==='staff'||key!=='staffFoot')&&(action==='bow'||!/^(bow|arrow)/.test(key))).map(key=>{
       const pt=puppet.socket(key)
       const [a,b]=xy(pt), [u,v]=xy(puppet.socket(key,1))
       return [key,{at:[a,b],axis:[rounded(u-a),rounded(v-b)],z:rounded(pt.z)}]
@@ -97,6 +97,7 @@ for (const [id,{profile,graph,fluid}] of forms) {
     const props = action==='bow'
       ? [['bowUpper','bowString'],['bowLower','bowString'],['bowString','arrowTip'],['rightGrip','bowUpper'],['rightGrip','bowLower']]
         .map(([a,b])=>segment(points(a),points(b)))
+      : action==='staff' ? [segment(points('staffFoot'),points('leftTip'))]
       : sides.map(side=>segment(points(side+'Grip'),points(side+'Tip')))
     const group=(key,attrs,children)=>`<g id="${name}-${key}" ${attrs}>${children.join('')}</g>`
     const body = [

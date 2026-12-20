@@ -37,7 +37,7 @@ try {
       const fluid=id==='water'||id==='acid'?id:undefined
       return {id,fluid,puppet:new Puppet(skeleton(profiles.includes(id)?id:'standard',graph))}
     })
-    return ({action,phase,east,bones})=>{
+    return ({action,phase,east,bones,armor})=>{
       ctx.fillStyle='#c1d1ce'
       ctx.fillRect(0,0,width,height)
       ctx.fillStyle='#20343c'
@@ -51,7 +51,8 @@ try {
         const x=120+(width-240)*i/(forms.length-1)
         const pose=sampleBody(puppet.definition,{action,phase})
         if(pose.failures.length)throw Error(id+' '+action+' '+pose.failures)
-        view.draw({puppet,pose,x:x-width/2,east,fluid},1.17,'solid',bones,phase,1)
+        const extras=armor?['beard','hood','pauldron','collar','plates','cloak']:undefined
+        view.draw({puppet,pose,x:x-width/2,east,fluid,extras},1.17,'solid',bones,phase,1)
         ctx.fillText(id,x,height-18)
       })
       view.finish()
@@ -66,15 +67,16 @@ try {
   const done=once(proc,'exit')
   let frames=0
   try {
-    for(const [action,seconds,east,bones] of [
+    for(const [action,seconds,east,bones,armor] of [
       ['sword',2.5,false,false],['sword',2.5,true,true],['walk',1,false,false],
       ['stop',1,false,false],['turn',5.5,false,false],['reach',1.5,true,false],
       ['axe',2,false,false],['spear',1.5,true,false],['bow',2,false,false],
       ['staff',1.5,true,false],['flight',3,false,false],['crouch',1.5,false,false],
+      ['punch',1.5,false,false],['brawl',1.5,true,true],['axe',2,true,false,true],
     ]) {
       const total=seconds*fps
       for(let i=0;i<total;i++) {
-        const bytes=await capture.evaluate((draw,arg)=>draw(arg),{action,phase:i/(total-1),east,bones})
+        const bytes=await capture.evaluate((draw,arg)=>draw(arg),{action,phase:i/(total-1),east,bones,armor})
         if(!proc.stdin.write(Buffer.from(bytes,'base64'))) await once(proc.stdin,'drain')
         frames++
       }

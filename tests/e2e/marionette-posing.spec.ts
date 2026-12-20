@@ -76,3 +76,27 @@ test('posing room reimports the published grip guides and rejects the wrong body
     await page.getByRole('button',{name:/^undo$/i}).click()
   }
 })
+
+test('posing room restores attachment volumes without changing body dimensions',async ({page},info)=>{
+  await page.goto('/marionette.html?pose')
+  await page.getByRole('button',{name:/^solo$/i}).click()
+  await page.getByLabel('Profile').selectOption('short-broad')
+  await page.getByLabel('Motion').selectOption('axe')
+  await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
+  const stage=page.locator('.studio')
+  const sliders=()=>page.locator('.sliders input').evaluateAll(nodes=>nodes.map(node=>(node as HTMLInputElement).value))
+  const before=await sliders()
+  const bare=await stage.screenshot()
+  for (const part of ['beard','hood','collar','cloak','pauldron','plates']) {
+    await page.getByLabel(part,{exact:true}).check()
+  }
+  const dressed=await stage.screenshot({path:info.outputPath('armor.png')})
+  expect(dressed.equals(bare)).toBe(false)
+  expect(await sliders()).toEqual(before)
+  await page.getByRole('button',{name:'Save',exact:true}).click()
+  await page.getByRole('button',{name:/^reset profile$/i}).click()
+  await expect(page.getByLabel('beard',{exact:true})).not.toBeChecked()
+  await page.getByRole('button',{name:'Reload',exact:true}).click()
+  await expect(page.getByLabel('beard',{exact:true})).toBeChecked()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

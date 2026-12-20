@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { ChevronFirst, ChevronLeft, ChevronRight, Download, FlipHorizontal2, Pause, Play, RotateCcw, Undo2 } from 'lucide-react'
 import { dimensions, skeleton, type Coordinate, type Dimensions } from './body'
+import { extras, type Extra } from './volumes'
 import { profiles, type Anatomy, type Profile } from './proportions'
 import { actions, sampleBody, type Action } from './solve'
 import { Puppet } from './puppet'
@@ -17,7 +18,7 @@ const entries: { name:string; profile:Profile; graph:Anatomy; fluid?:'acid'|'wat
   {name:'acid',profile:'standard',graph:'biped',fluid:'acid'},
   {name:'water',profile:'standard',graph:'biped',fluid:'water'},
 ]
-type Edit = { proportions:Dimensions; targets:Record<string,Coordinate>; svg?:string }
+type Edit = { proportions:Dimensions; targets:Record<string,Coordinate>; svg?:string; extras?:Extra[] }
 function parseParts(entry: typeof entries[number], svg:string) {
   const { graph, profile, fluid } = entry
   const type = fluid ?? (graph==='biped' ? '' : graph)
@@ -35,7 +36,11 @@ function read(text:string): Document {
   if (value.version !== 1) throw Error('Unsupported file version')
   for (const entry of entries) {
     const {name} = entry
-    const {proportions,targets,svg} = value.studies[name]
+    const {proportions,targets,svg,extras:parts} = value.studies[name]
+    if (parts !== undefined) {
+      if (!Array.isArray(parts) || !parts.every(id=>extras.includes(id))) throw Error('Invalid attachment')
+      base.studies[name].extras = [...new Set(parts)]
+    }
     if (svg !== undefined) {
       if (typeof svg !== 'string') throw Error('Invalid proxy data')
       parseParts(entry,svg)
@@ -155,11 +160,12 @@ export function PosingRoom() {
     view.axes = axes
     visible.forEach(({name,puppet,fluid,proxies},index)=>{
       const x = origin(index)
+      const parts = project.studies[name].extras
       const sample = (time:number)=> sampleBody(puppet.definition,{action,phase:time,targets:project.studies[name].targets})
-      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-.085)),east,x,fluid},scale,display,false,phase,.16)
+      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-.085)),east,x,fluid,extras:parts},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
-      const projected = view.draw({puppet,pose,east,x,fluid,proxies},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
+      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
       if (labels && layout==='solo') {
         for (const [id,point] of Object.entries(projected)) {
           if (!/Shoulder|Elbow|Wrist|Grip|Sole|Hoof|sternum|neck|pelvis|crown|Knee/.test(id)) continue
@@ -288,9 +294,21 @@ export function PosingRoom() {
       <label><input type="checkbox" checked={underlay} disabled={layout!=='solo'} onChange={()=>reference(!underlay)}/>Human reference</label>
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change(initial().studies[focus]);jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({...initial().studies[focus],extras:[],svg:undefined});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
+    <details>
+      <summary>Attachment volumes ({edit.extras?.length ?? 0})</summary>
+      <nav>{extras.map(id=>{
+        const parts = edit.extras ?? []
+        const disabled = (id==='hock'||id==='tail') && selected.graph==='centaur'
+        return <label key={id}><input type="checkbox" disabled={disabled} checked={parts.includes(id)}
+          onChange={event=>{
+            remember()
+            change({extras:event.target.checked ? [...parts,id] : parts.filter(item=>item!==id)})
+          }}/>{pretty(id)}</label>
+      })}</nav>
+    </details>
     <fieldset><legend>Rest anatomy · {pretty(focus)}</legend>
       <div className="sliders">{Object.entries(edit.proportions).map(([id,value])=>
         <label key={id}>{id} <strong>{value.toFixed(2)}</strong>

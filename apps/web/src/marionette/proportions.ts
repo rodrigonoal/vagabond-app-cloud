@@ -4,7 +4,7 @@ export const profiles = ['standard', 'slender', 'very-slender', 'broad', 'short-
 export type Profile = typeof profiles[number]
 export type Anatomy = 'biped' | 'wing' | 'centaur'
 export type Module = 'ears' | 'long-ears' | 'tail' | 'muzzle' | 'horns' | 'crest' | 'crystals' | 'wisp' |
-  'plates' | 'water' | 'acid' | 'beard' | 'scarf' | 'hair' | 'cloak' | 'pauldron' | 'hock'
+  'plates' | 'water' | 'acid' | 'beard' | 'scarf' | 'hair' | 'cloak' | 'pauldron' | 'hock' | 'hood' | 'collar'
 
 type Comparison = {
   masculine: Profile

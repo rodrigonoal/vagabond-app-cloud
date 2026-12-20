@@ -108,7 +108,7 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
     link(side+'Grip', wrist, s*(near ? 1 : 1.5)*d.hand,-4*d.hand,4.5*d.hand,-s,order+1)
     add(side+'Palm',side+'Grip',[(near ? -.39 : -.07)*d.hand,(near ? .08 : .05)*d.hand,0],order+1,'socket')
     add(side+'Thumb',side+'Grip',[-s*2*d.hand,1,1],order+1,'socket')
-    add(side+'Knuckles',side+'Grip',[-3*d.hand,0,0],order+1,'socket')
+    add(side+'Knuckles',side+'Grip',[-6.5*d.hand,0,0],order+1,'socket')
     if (graph === 'wing') {
       add(side+'Fan',wrist,[s*14,13,0],order,'segment')
       add(side+'WingTip',side+'Fan',[s*10,-22,-2],order,'segment')

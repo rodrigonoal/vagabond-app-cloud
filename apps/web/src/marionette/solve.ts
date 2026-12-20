@@ -94,7 +94,10 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
   const sword = action === 'sword' || action === 'shield'
   const key = keyAt(t)
   const pulse = Math.sin(Math.PI*Math.min(1, Math.max(0, (t-.18)/.68)))**4
-  const thrust = action === 'punch' || action === 'brawl' || action === 'staff' || action === 'cast' ? pulse : 0
+  const fist = action === 'punch' || action === 'brawl'
+  const windup = fist ? smooth(.03,.24,t)*(1-smooth(.25,.43,t)) : 0
+  const shoulder = fist ? smooth(.21,.46,t)*(1-smooth(.53,.86,t)) : 0
+  const thrust = fist || action === 'staff' || action === 'cast' ? pulse : 0
   const drop = action === 'axe' || action === 'spear' ? 1.8*pulse : action === 'crouch' ? 4*wave : action === 'brace' ? 1.8*wave :
     moving ? .9*Math.cos(t*2*Math.PI)**2 : sword ? key[2] : .9*stop + thrust + (turning ? 2.7*smooth(0,1,Math.min(step,count-step)) : 0)
   const shift = sword ? key[1] : action === 'axe' || action === 'spear' ? -2*pulse : -2*thrust
@@ -116,7 +119,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     const delta = link(id)
     if (id === 'ground') delta.set(shift, lift-drop, 0)
     if (['spine','sternum','neck','skull','crown','iris','chin'].includes(id)) rot(delta,lean)
-    if (id.endsWith('Shoulder')) rot(delta,-26*reach)
+    if (id.endsWith('Shoulder')) rot(delta,-26*reach-8*shoulder+5*windup)
     if (id === 'tailTip') rot(delta,12*Math.sin(2*Math.PI*t)*Number(moving))
     const side = id.includes('right') ? 'right' : 'left'
     const near = side === 'right'
@@ -128,7 +131,15 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
       const attack = near ? (sword ? key[upper ? 3 : 4] : (action === 'cast' || action === 'staff' ? -92 : -54)*thrust)
         : action === 'staff' ? 0 : action === 'shield' ? 16 : sword ? 10*wave : 12*thrust
       const flap = -sign*spread*(60+stroke(upper ? 0 : .025))
-      rot(delta,attack + swing + flap - (near ? 141 : -12)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
+      if (near && fist) {
+        // Load the elbow first, then drive the upper arm, forearm and fist
+        // in succession. Keep a small bend at impact.
+        const lag = upper ? .23 : id.endsWith('Wrist') ? .31 : .36
+        const extension = smooth(lag,.52,t)*(1-smooth(.52,.83,t))
+        const goal = new Vector3(-1,upper ? -.12 : .12,upper ? .15 : -.15).normalize()
+        rot(delta,windup*(upper ? 31 : -70))
+        delta.normalize().lerp(goal,extension).setLength(joint.length)
+      } else rot(delta,attack + swing + flap - (action==='crouch'?sign*14*wave:0) - (near ? 141 : -39)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
     }
     if (id.endsWith('WingTip') || id.endsWith('Fan')) {
       const fan = id.endsWith('Fan')
@@ -260,9 +271,14 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
   for (const side of sides) {
     const grip = points[side+'Grip']
     const direction = action === 'dual' ? (side==='right' ? 144+50*wave : 36-50*wave)
-      : action === 'staff' && side === 'left' ? 75 : side === 'right' || tool ? toolAngle : 180
+      : action === 'staff' && side === 'left' ? 102 : side === 'right' || tool ? toolAngle : 180
     points[side+'Base'] = grip.clone().add(axis(direction,6))
     points[side+'Tip'] = grip.clone().add(axis(direction,38))
+  }
+  points.staffFoot = points.leftGrip.clone()
+  if (action === 'staff') {
+    const shaft = points.leftTip.clone().sub(points.leftGrip)
+    points.staffFoot.addScaledVector(shaft,-points.leftGrip.y/shaft.y)
   }
   if (turning) for (const point of Object.values(points)) point.applyAxisAngle(up,yaw)
   // The actual token owns world position. Never displace that anchor on a strike.

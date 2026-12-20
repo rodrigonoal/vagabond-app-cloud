@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { sides } from './body'
+import { controls, type Control, type Extra } from './volumes'
 import { fluidCage } from './fluid'
 import { Puppet } from './puppet'
 import { projectProxy, type Proxy } from './proxy-bindings'
@@ -78,7 +79,7 @@ class Forms {
   }
 }
 
-export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[] }
+export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[] }
 export class PoseStage {
   reach = false
   axes = false
@@ -119,7 +120,29 @@ export class PoseStage {
     const lead = 0x38766e, far = 0x49577b, core = 0x5b8583, skull = 0xf6efde, mark = 0xe39243
     draw.opacity = alpha
     draw.silhouette = mode === 'silhouette'
+    const parts = controls(rig,pose,study.extras ?? [],phase)
+    function layer(depth: Control['layer']) {
+      const ink = {behind:0x544d76,body:0x785339,head:0x934356,glove:0x643a66}[depth]
+      draw.opacity = alpha * (draw.silhouette ? 1 : .68)
+      for (const part of parts) {
+        if (part.layer!==depth) continue
+        const a = part.a.clone().applyMatrix4(puppet.pose.matrixWorld)
+        const b = part.b.clone().applyMatrix4(puppet.pose.matrixWorld)
+        if (part.module==='plates' && part.root==='sternum') {
+          const left = at(a,-part.width,0), right = at(a,part.width,0)
+          const base = at(b,part.end,0)
+          draw.triangle(left,right,base,ink)
+          draw.triangle(left,base,at(b,-part.end,0),ink)
+          continue
+        }
+        bar(a,b,part.width,part.end,ink)
+        oval(a,part.width,part.width,ink)
+        oval(b,part.end,part.end,ink)
+      }
+      draw.opacity = alpha
+    }
     if (mode !== 'joints') {
+      layer('behind')
       const limb = (name:string, next:string, width:number, narrow:number, ink:number) => {
         bar(p[name],p[next],width,narrow,ink)
         oval(p[name],width,width,ink)
@@ -138,14 +161,17 @@ export class PoseStage {
         limb('withers','croup',10,11,core)
       } else if (!fluid) for (const side of sides) {
         const color = side === 'right' ? lead : far
-        limb(side+'Hip',side+'Knee',6,5,color)
-        limb(side+'Knee',side+'Ankle',5,4,color)
-        oval(at(p[side+'Sole'],0,3.8),rig.foot/2,3.8,0x293d54)
+        limb(side+'Hip',side+'Knee',7,6,color)
+        limb(side+'Knee',side+'Ankle',6,5.4,color)
+        const sole=p[side+'Sole']
+        const boot=at(sole,0,4.5)
+        bar(sole,boot,rig.foot/2,rig.foot/2,0x293d54)
+        oval(boot,rig.foot/2,4.5,0x293d54)
       }
       function arm(side:'left'|'right') {
         const color = side === 'right' ? lead : far
         const grip = p[side+'Grip']
-        const width = rig.palm
+        const width = 1.24*rig.palm
         if (p[side+'Fan']) {
           const tip = p[side+'WingTip']
           draw.triangle(p[side+'Elbow'],p[side+'Fan'],tip,color)
@@ -164,7 +190,7 @@ export class PoseStage {
         limb(side+'Shoulder',side+'Elbow',width+1,width,color)
         limb(side+'Elbow',side+'Wrist',width,width*.74,color)
         if (pose.gripsEnabled) {
-          oval(grip,width+1,width,0xe5bc87)
+          oval(grip,rig.palm*1.41,rig.palm*1.32,0xe5bc87)
           oval(p[side+'Thumb'],1.8,1.8,mark)
         }
       }
@@ -186,11 +212,12 @@ export class PoseStage {
         }
         draw.opacity = alpha
       } else {
-        oval(p.pelvis,width*.85,6,core)
-        bar(p.sternum,p.pelvis,width,width*.74,core)
+        oval(p.pelvis,width*.98,7,core)
+        bar(p.sternum,p.pelvis,width,width*.92,core)
         oval(p.sternum,width,7,core)
       }
       bar(p.neck,p.sternum,6,7,0x354f60)
+      layer('body')
       const head = at(p.skull,0,.5*rig.head[1]/49)
       oval(head,rig.head[0]/2,rig.head[1]/2,0x40525c)
       oval(head,rig.head[0]/2-1.4,rig.head[1]/2-1.4,skull)
@@ -198,7 +225,9 @@ export class PoseStage {
       const facing = Math.cos(pose.yaw)
       bar(at(p.iris,-10*facing,0),at(p.iris,21*facing,0),.5,.5,0xaab8b8)
       bar(at(head,-11*facing,20),at(head,-11*facing,-20),.5,.5,0xaab8b8)
+      layer('head')
       arm('right')
+      layer('glove')
       if (pose.action==='bow') {
         const handle=p.rightGrip, nock=p.bowString
         bar(p.leftElbow,p.leftWrist,rig.palm*.92,rig.palm*.72,far)
@@ -218,9 +247,7 @@ export class PoseStage {
       }
       if (pose.action==='staff') {
         const hand=p.leftGrip
-        const staffHeight=(hand.y-p.ground.y)/scale
-        const foot=at(hand,-staffHeight*Math.tan(Math.PI/12),-staffHeight)
-        bar(foot,p.leftTip,1.35,1.6,0x78462a)
+        bar(p.staffFoot,p.leftTip,1.35,1.6,0x78462a)
         oval(p.leftTip,4,5,0x2d6875)
         oval(hand,4,3.5,0xe5bc87)
       }
@@ -257,6 +284,11 @@ export class PoseStage {
         const bladePoint = (id:string) => pose.waiting
           ? pose.waiting[id].clone().applyMatrix4(puppet.pose.matrixWorld) : p[id]
         const grip = bladePoint('rightGrip'), base = bladePoint('rightBase'), tip = bladePoint('rightTip')
+        if (pose.waiting) {
+          const foot = {x:base.x,y:p.ground.y}
+          bar(foot,base,1.7,1.7,0x71624e)
+          bar(at(foot,-5,1),at(foot,5,1),1,1,0x71624e)
+        }
         bar(grip,base,1.4,1.4,0x593824)
         bar(base,tip,2.4,.15,0x35425e)
         bar(base,tip,1.2,.1,0xebb561)
@@ -269,6 +301,10 @@ export class PoseStage {
         const polygon = projectProxy(part,puppet)
         const ink = part.id==='weapon' ? 0xbf7526 : part.id==='glove' ? 0xdab989 : 0x983f5b
         for (let i=2;i<polygon.length;i++) draw.triangle(polygon[0],polygon[i-1],polygon[i],ink)
+      }
+      if (parts.length && pose.gripsEnabled && pose.action!=='brawl' && !study.proxies) {
+        oval(p.rightGrip,rig.palm*.92,rig.palm*.84,0xe5bc87)
+        oval(p.rightThumb,1.6,1.6,mark)
       }
       if (pose.tool) for (const side of sides) {
         oval(p[side+'Grip'],rig.palm,rig.palm*.88,0xe5bc87)

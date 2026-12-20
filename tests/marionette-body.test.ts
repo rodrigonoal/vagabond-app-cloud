@@ -4,6 +4,7 @@ import { Vector3 } from 'three'
 import { restPose, skeleton, sides } from '../apps/web/src/marionette/body'
 import { profiles } from '../apps/web/src/marionette/proportions'
 import { Puppet } from '../apps/web/src/marionette/puppet'
+import { controls, extras } from '../apps/web/src/marionette/volumes'
 import { area, fluidCage } from '../apps/web/src/marionette/fluid'
 import { actions, sampleBody, solveLimb } from '../apps/web/src/marionette/solve'
 
@@ -96,6 +97,44 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
     expect(glide.points.leftWingTip.x-glide.points.rightWingTip.x).toBeGreaterThan(130)
     expect(glide.points.leftSole.y).toBeGreaterThan(14)
   })
+  it('loads the elbow and leads the strike with the knuckles',()=>{
+    for (const action of ['punch','brawl'] as const) {
+      const angle = (phase:number) => {
+        const p=sampleBody(rig,{action,phase}).points
+        return p.rightShoulder.sub(p.rightElbow).angleTo(p.rightWrist.sub(p.rightElbow))*180/Math.PI
+      }
+      expect(angle(.23)).toBeLessThan(angle(0)-30)
+      expect(angle(.52)).toBeGreaterThan(150)
+      expect(angle(1)).toBeCloseTo(angle(0),8)
+      const p=sampleBody(rig,{action,phase:.52}).points
+      expect(p.rightGrip.x-p.rightKnuckles.x).toBeGreaterThan(rig.palm*1.41)
+    }
+  })
+  it('keeps secondary volumes bound, clear of the floor and frozen under restraint',()=>{
+    const locked=sampleBody(rig,{action:'restrained',phase:0})
+    const parts=controls(rig,locked,[...extras],0)
+    expect(controls(rig,locked,[...extras],.72)).toEqual(parts)
+    expect(new Set(parts.map(p=>p.module)).size).toBe(extras.length-(rig.graph==='centaur'?2:0))
+    let floor=0,stretch=0
+    for (const action of actions) {
+      if (action==='flight' && rig.graph!=='wing') continue
+      for (let frame=0;frame<=60;frame++) {
+        const phase=frame/60
+        const pose=sampleBody(rig,{action,phase})
+        const grip=pose.points.rightGrip.clone()
+        const volumes=controls(rig,pose,[...extras],phase)
+        for (const v of volumes) {
+          if (!pose.points[v.root]) throw Error(v.root)
+          if (v.module==='tail') stretch=Math.max(stretch,Math.abs(8-v.a.distanceTo(v.b)))
+          const flat=v.module==='plates' && v.root==='sternum'
+          floor=Math.min(floor,v.a.y-(flat?0:v.width),v.b.y-(flat?0:v.end))
+        }
+        stretch=Math.max(stretch,grip.distanceTo(pose.points.rightGrip))
+      }
+    }
+    expect(floor).toBeGreaterThan(-1e-8)
+    expect(stretch).toBeLessThan(1e-8)
+  })
   it('plants the staff and separates the arrow from the drawing hand after release', () => {
     const braced = sampleBody(rig,{action:'bow',phase:.6}).points
     const staff = sampleBody(rig,{action:'staff',phase:0}).points
@@ -104,6 +143,12 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
       const phase = frame/100
       const p = sampleBody(rig,{action:'bow',phase}).points
       const cast = sampleBody(rig,{action:'staff',phase}).points
+      drift = Math.max(drift,Math.abs(cast.staffFoot.y),cast.staffFoot.distanceTo(staff.staffFoot))
+      for (const [id,joint] of Object.entries(rig.joints)) {
+        if(joint.kind!=='contact') continue
+        const radius = id.endsWith('Hoof') ? 4 : rig.foot/2
+        drift = Math.max(drift,radius+1.35-Math.abs(cast[id].x-cast.staffFoot.x))
+      }
       bottom = Math.min(bottom,p.bowLower.y)
       separation = Math.min(separation,p.leftGrip.distanceTo(p.rightGrip))
       if (phase<=.63) drift = Math.max(drift,p.bowString.distanceTo(p.leftGrip))
