@@ -70,7 +70,8 @@ describe('Ruinous League diorama', () => {
   it('turns on the last leg of a move, with a stable side for two-view actors and unchanged footprints', () => {
     const board = savedExploration().exploration!.rooms[0]
     const [hero, door] = board.tokens
-    const east = gmRecordManualMove(board, hero, { x: 4, y: 1 }, [])
+    expect(gmRecordManualMove(board, hero, { x: 4, y: 1 }, [])).toBe(hero)
+    const east = gmRecordManualMove(board, hero, { x: 4, y: 1 }, [], [{ x: 1, y: 2 }, { x: 3, y: 2 }, { x: 3, y: 1 }])
     expect(east.facing).toBe('east')
     expect(gmMoveTo(east, { x: 4, y: 3 }).facing).toBe('east')
     expect(gmMoveTo(east, { x: 3, y: 1 }).facing).toBe('west')
