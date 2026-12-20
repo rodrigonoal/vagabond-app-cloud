@@ -4,9 +4,10 @@ import { Vector3 } from 'three'
 import { restPose, skeleton, sides } from '../apps/web/src/marionette/body'
 import { profiles } from '../apps/web/src/marionette/proportions'
 import { Puppet } from '../apps/web/src/marionette/puppet'
+import { bowLimbs } from '../apps/web/src/marionette/bow'
 import { controls, extras } from '../apps/web/src/marionette/volumes'
 import { area, fluidCage } from '../apps/web/src/marionette/fluid'
-import { actions, sampleBody, solveLimb } from '../apps/web/src/marionette/solve'
+import { actions, bowTiming, repeats, sampleBody, solveLimb } from '../apps/web/src/marionette/solve'
 
 const reference = JSON.parse(readFileSync('docs/marionette/evidence/landmarks.json','utf8'))
 const human = skeleton('standard')
@@ -134,6 +135,69 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
     }
     expect(floor).toBeGreaterThan(-1e-8)
     expect(stretch).toBeLessThan(1e-8)
+  })
+  it('keeps the bowstring taut and the arrow seated through release in both facings',()=>{
+    const puppet=new Puppet(rig)
+    const begin=sampleBody(rig,{action:'bow',phase:0}).points
+    const radius=begin.bowString.distanceTo(begin.bowUpper)
+    const wood=radius+5.5
+    const limb=begin.bowShelf.distanceTo(begin.bowUpper)
+    const initial=begin.bowString.distanceTo(begin.arrowTip)
+    let drift=0, headroom=Infinity, margin=Infinity, reach=0
+    for (let frame=0;frame<=200;frame++) {
+      const phase=frame/200
+      const pose=sampleBody(rig,{action:'bow',phase})
+      const p=pose.points
+      if (pose.failures.length)throw Error(pose.failures.join(','))
+      expect(pose.arrowNocked).toBe(phase<=bowTiming.release)
+      for(const path of bowLimbs(p)) {
+        const length=path.slice(1).reduce((s,v,i)=>s+v.distanceTo(path[i]),0)
+        drift=Math.max(drift,Math.abs(wood-length),Math.abs(path[1].x-p.bowShelf.x))
+        for (const point of path) margin=Math.min(margin,point.y)
+      }
+      drift=Math.max(drift,Math.abs(p.arrowTip.distanceTo(p.arrowTail)-initial))
+      if (phase<=bowTiming.loose) {
+        drift=Math.max(drift,p.arrowTail.distanceTo(p.bowString))
+      } else if (phase<bowTiming.clear) {
+        if(p.arrowTail.x>=p.bowString.x || pose.arrowOpacity<=0) throw Error('Arrow did not leave the string')
+      } else if (pose.arrowOpacity!==0) throw Error('Arrow persisted in recovery')
+      if (phase===bowTiming.anchor) {
+        expect(p.bowString.x).toBeGreaterThan(begin.bowString.x)
+        expect(p.bowString.y).toBeGreaterThan(begin.bowString.y)
+        reach=p.bowString.distanceTo(p.chin)
+      }
+      if (phase>=bowTiming.loose) {
+        drift=Math.max(drift,Math.abs(9-p.bowString.distanceTo(p.bowShelf)))
+      }
+      for (const east of [false,true]) {
+        puppet.update(p,east)
+        const nock=puppet.socket('bowString'),shelf=puppet.socket('bowShelf')
+        const top=puppet.socket('bowUpper'),bottom=puppet.socket('bowLower')
+        drift=Math.max(drift,puppet.socket('rightGrip',4).distanceTo(shelf))
+        for (const end of [top,bottom]) {
+          drift=Math.max(drift,Math.abs(nock.distanceTo(end)-radius),Math.abs(shelf.distanceTo(end)-limb))
+        }
+        // Compare in projection with the same skull center as the posing room.
+        const center=puppet.socket('skull')
+        center.y+=.5*rig.head[1]/49
+        const axis=top.sub(nock)
+        const t=Math.max(0,Math.min(1,center.clone().sub(nock).dot(axis)/axis.lengthSq()))
+        const closest=nock.clone().addScaledVector(axis,t)
+        headroom=Math.min(headroom,Math.hypot(center.x-closest.x,center.y-closest.y)-rig.head[1]/2)
+        margin=Math.min(margin,bottom.y)
+        if (!pose.arrowNocked) continue
+        const tip=puppet.socket('arrowTip').sub(nock)
+        const length=tip.length()
+        const rest=shelf.sub(nock)
+        drift=Math.max(drift,Math.abs(length-initial),tip.normalize().cross(rest).length(),nock.distanceTo(puppet.socket('leftGrip')))
+        margin=Math.min(margin,length-rest.length())
+      }
+    }
+    expect(repeats('bow')).toBe(false)
+    expect(reach).toBeLessThan(8)
+    expect(headroom).toBeGreaterThan(1)
+    expect(margin).toBeGreaterThan(1)
+    expect(drift).toBeLessThan(1e-8)
   })
   it('plants the staff and separates the arrow from the drawing hand after release', () => {
     const braced = sampleBody(rig,{action:'bow',phase:.6}).points

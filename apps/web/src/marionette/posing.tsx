@@ -3,7 +3,7 @@ import { ChevronFirst, ChevronLeft, ChevronRight, Download, FlipHorizontal2, Pau
 import { dimensions, skeleton, type Coordinate, type Dimensions } from './body'
 import { extras, type Extra } from './volumes'
 import { profiles, type Anatomy, type Profile } from './proportions'
-import { actions, sampleBody, type Action } from './solve'
+import { actions, repeats, sampleBody, type Action } from './solve'
 import { Puppet } from './puppet'
 import { PoseStage, type Display } from './pose-stage'
 import { readProxies } from './proxy-bindings'
@@ -137,7 +137,7 @@ export function PosingRoom() {
     return ()=>{ observer.disconnect();view.destroy();stage.current=null }
   },[])
   useLayoutEffect(()=>stage.current!.resize(width,height),[width,height])
-  useEffect(()=>{ if (action==='stop' && phase===1) play(false) },[action,phase])
+  useEffect(()=>{ if (!repeats(action) && phase===1) play(false) },[action,phase])
   useEffect(()=>{
     if (!playing) return
     let frame = 0, last = performance.now()
@@ -145,7 +145,7 @@ export function PosingRoom() {
       const delta = Math.min(80,now-last)
       last = now
       const duration = action==='walk'?900:action==='turn'?5400:2700
-      seek(t=>action==='stop'?Math.min(1,t+delta/duration):(t+delta/duration)%1)
+      seek(t=>!repeats(action)?Math.min(1,t+delta/duration):(t+delta/duration)%1)
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)

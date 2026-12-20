@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="212" height="123" data-guide="centaur-standard" data-version="1" data-pose="grip" data-ground="106,110">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" points="73.90245,64.06983 69.40492,63.92061 69.81531,72.66139 73.61322,72.7874 77.41113,72.91341 78.39998,64.21905" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" points="80.4236,71.59772 77.92933,73.75842 79.81052,78.06824 83.36297,74.99088 86.91542,71.91352 82.91787,69.43702" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" points="83.36297,74.99088 83.72842,73.63942 47.22865,63.04431 46.68047,65.0715 46.13229,67.09869 82.99752,76.34234" fill="#bf7526"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="266" height="123" data-guide="centaur-standard" data-version="1" data-pose="grip" data-ground="133,110">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" points="100.90245,64.06983 96.40492,63.92061 96.81531,72.66139 100.61322,72.7874 104.41113,72.91341 105.39998,64.21905" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" points="107.4236,71.59772 104.92933,73.75842 106.81052,78.06824 110.36297,74.99088 113.91542,71.91352 109.91787,69.43702" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" points="110.36297,74.99088 110.72842,73.63942 74.22865,63.04431 73.68047,65.0715 73.13229,67.09869 109.99752,76.34234" fill="#bf7526"/>
 </svg>

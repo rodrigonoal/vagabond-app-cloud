@@ -4,6 +4,7 @@ import { skeleton, restPose, sides } from '../../apps/web/src/marionette/body'
 import { profiles } from '../../apps/web/src/marionette/proportions'
 import { sampleBody, actions } from '../../apps/web/src/marionette/solve'
 import { Puppet } from '../../apps/web/src/marionette/puppet'
+import { bowLimbs } from '../../apps/web/src/marionette/bow'
 import { fluidCage } from '../../apps/web/src/marionette/fluid'
 
 const source = 'docs/marionette/'
@@ -93,10 +94,12 @@ for (const [id,{profile,graph,fluid}] of forms) {
       .map(row=>[rounded(x+(row.x+sign*row.radius)*(east?-1:1)),rounded(y-row.y)]))
     const [hx,hy]=points('skull')
     const order = Object.keys(rig.joints).sort((a,b)=>rig.joints[a].order-rig.joints[b].order)
-    spec.samples[name]={action,phase,east,anchors,order,outer}
+    const bow=action==='bow'?bowLimbs(pose.points).map(path=>path.map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld)))):undefined
+    spec.samples[name]={action,phase,east,anchors,order,outer,bow}
     const props = action==='bow'
-      ? [['bowUpper','bowString'],['bowLower','bowString'],['bowString','arrowTip'],['rightGrip','bowUpper'],['rightGrip','bowLower']]
+      ? [['bowUpper','bowString'],['bowLower','bowString'],['arrowTail','arrowTip']]
         .map(([a,b])=>segment(points(a),points(b)))
+        .concat(bow.flatMap(path=>path.slice(1).map((v,i)=>segment(path[i],v))))
       : action==='staff' ? [segment(points('staffFoot'),points('leftTip'))]
       : sides.map(side=>segment(points(side+'Grip'),points(side+'Tip')))
     const group=(key,attrs,children)=>`<g id="${name}-${key}" ${attrs}>${children.join('')}</g>`

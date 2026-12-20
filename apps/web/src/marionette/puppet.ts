@@ -22,7 +22,7 @@ export class Puppet {
       parent.add(node)
       this.bones.set(id,node)
     }
-    for (const name of ['bowString','arrowTip','bowUpper','bowLower','staffFoot']) {
+    for (const name of ['bowShelf','bowString','arrowTail','arrowTip','bowUpper','bowLower','staffFoot']) {
       const node = new Object3D()
       node.name = name
       this.bones.get(name==='staffFoot'?'leftGrip':'rightGrip')!.add(node)

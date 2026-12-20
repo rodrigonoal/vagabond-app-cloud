@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { bowLimbs } from './bow'
 import { sides } from './body'
 import { controls, type Control, type Extra } from './volumes'
 import { fluidCage } from './fluid'
@@ -229,19 +230,22 @@ export class PoseStage {
       arm('right')
       layer('glove')
       if (pose.action==='bow') {
-        const handle=p.rightGrip, nock=p.bowString
+        const nock=p.bowString
         bar(p.leftElbow,p.leftWrist,rig.palm*.92,rig.palm*.72,far)
         bar(p.leftWrist,p.leftGrip,rig.palm*.72,rig.palm*.7,far)
-        for (const end of [p.bowUpper,p.bowLower]) {
-          const middle=handle.clone().lerp(end,.58)
-          middle.x += (east?1:-1)*4*scale
-          bar(handle,middle,1.3,1,0x76432b)
-          bar(middle,end,1,.5,0x76432b)
-          bar(end,nock,.36,.36,0x283349)
+        for (const path of bowLimbs(p,scale)) {
+          for (let i=1;i<path.length;i++) {
+            const radius=1.4-.8*(i-1)/(path.length-2)
+            bar(path[i-1],path[i],radius+.1,radius,0x76432b)
+            oval(path[i],radius,radius,0x76432b)
+          }
+          bar(path.at(-1)!,nock,.5,.5,0x283349)
         }
-        if (phase<=.63) {
-          bar(nock,p.arrowTip,.7,.7,0x283349)
-          bar(at(p.arrowTip,4,0),p.arrowTip,2,0,0x283349)
+        if (pose.arrowOpacity>0) {
+          draw.opacity = alpha*pose.arrowOpacity
+          bar(p.arrowTail,p.arrowTip,.7,.7,0x283349)
+          bar(p.arrowTip.clone().lerp(p.arrowTail,4*scale/p.arrowTip.distanceTo(p.arrowTail)),p.arrowTip,2,0,0x283349)
+          draw.opacity = alpha
         }
         for (const side of sides) oval(p[side+'Grip'],3.6,3.8,0xe5bc87)
       }
@@ -274,8 +278,8 @@ export class PoseStage {
         const across = (side:number)=>({x:head.x+(tip.y-head.y)*side,y:head.y-(tip.x-head.x)*side})
         // The elbow stays behind the ribs. The support hand passes in
         // front of them to hold the rear half of the same handle.
-        bar(p.leftElbow,p.leftWrist,rig.palm*.92,rig.palm*.72,far)
-        bar(p.leftWrist,p.leftGrip,rig.palm*.72,rig.palm*.7,far)
+        limb('leftElbow','leftWrist',rig.palm*1.07,rig.palm*.80,far)
+        limb('leftWrist','leftGrip',rig.palm*.80,rig.palm*.7,far)
         bar(base,study.proxies ? grip : head,1.3,1.3,0x714124)
         if (pose.tool==='axe') bar(across(-1),across(1),5,7,0x344058)
         else bar(head,tip,3,0,0x344058)

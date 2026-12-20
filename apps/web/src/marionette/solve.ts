@@ -12,6 +12,8 @@ const rot = (point: Vector3, degrees: number) => point.applyAxisAngle(forward, d
 const axis = (degrees: number, length: number) => rot(new Vector3(length,0,0), degrees)
 export const actions = ['rest','breathe','crouch','walk','stop','turn','reach','sword','axe','spear','bow','staff','shield','dual','brawl','restrained','punch','cast','flight','brace'] as const
 export type Action = typeof actions[number]
+export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.675, clear:.71, lower:.78 } as const
+export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
 export type PoseRequest = {
   action: Action
   phase: number
@@ -74,6 +76,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
   const { action, targets } = request
   const t = Math.max(0, Math.min(1, request.phase))
   const wave = Math.sin(Math.PI*t)**2
+  const raise = action==='bow' ? smooth(bowTiming.lift,bowTiming.brace,t)*(1-.38*smooth(bowTiming.lower,1,t)) : 0
   const moving = action === 'walk'
   const stop = action === 'stop' ? (1-smooth(0,.82,t)) : 0
   const reach = action === 'reach' ? smooth(.08,.47,t)*(1-smooth(.64,.98,t)) : 0
@@ -119,6 +122,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     const delta = link(id)
     if (id === 'ground') delta.set(shift, lift-drop, 0)
     if (['spine','sternum','neck','skull','crown','iris','chin'].includes(id)) rot(delta,lean)
+    if (action==='bow' && (id==='skull'||id==='neck')) {
+      rot(delta,-14-4*raise)
+    }
     if (id.endsWith('Shoulder')) rot(delta,-26*reach-8*shoulder+5*windup)
     if (id === 'tailTip') rot(delta,12*Math.sin(2*Math.PI*t)*Number(moving))
     const side = id.includes('right') ? 'right' : 'left'
@@ -217,31 +223,58 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     Object.assign(points,result)
   }
   if (action === 'bow') {
-    // At rest the two hands meet on a slanted bow. The bow arm extends
-    // first, settles, then stays braced through the release.
-    const progress = smooth(.06,.42,t) * (1-smooth(.78,1,t))
-    const pull = smooth(.15,.59,t) * (1-smooth(.69,.98,t))
+    // The bow and arrow share a plane in front of the ribs. Draw the
+    // nock back while the other hand pushes forward, then lock the riser.
+    const progress = raise
+    const pull = smooth(.15,bowTiming.anchor,t)*(1-smooth(.69,.98,t))
     const length = rig.joints.rightElbow.length+rig.joints.rightWrist.length+rig.palm
-    const start = rig.span-.77*length-10
-    const handle = points.rightShoulder.clone().add(new Vector3(
-      start*(1-progress)-.9*length*progress, -8+9*progress-5*Math.sin(Math.PI*progress),-1))
-    const string = points.leftShoulder.clone().add(new Vector3(
-      -length*(.77+.08*pull), -4+9*pull,2))
+    const radius = Math.min(21,rest.leftShoulder.y-6.5)
+    const brace = 9
+    const plane = 3.5
+    const shoulder = points.leftShoulder
+    const start = shoulder.x-Math.min(.82*length,Math.sqrt(Math.max(0,(.98*length)**2-7**2-(plane-shoulder.z)**2)))
+    const finish = shoulder.x-.70*length
+    const extension = Math.sqrt(Math.max(0,(.98*length)**2-7**2-(plane-points.rightShoulder.z)**2))
+    const forwardLimit = Math.max(points.rightShoulder.x-extension,finish-radius*1.83)
+    const readyDrop = Math.min(7,length-10.8)
+    const y = shoulder.y-readyDrop+(readyDrop-3)*progress
+    const lowerLimit = Math.sqrt(Math.max(0,(.97*length)**2-(readyDrop+7)**2-(plane-points.rightShoulder.z)**2))
+    const lowered = Math.max(points.rightShoulder.x-lowerLimit,start-radius*1.38)
+    const handle = new Vector3(lowered*(1-progress)+forwardLimit*progress,y-4-3*(1-progress),plane)
+    const string = new Vector3(start+(finish-start)*pull,y,plane)
     if (targets?.rightGrip) handle.set(...targets.rightGrip)
     const result: Points = {}
     if (fit('right',handle,result)>1e-6) failures.push('rightGrip')
     if (fit('left',string,result)>1e-6) failures.push('leftGrip')
     Object.assign(points,result)
-    const bow = points.rightGrip
-    const relaxed = bow.clone().add(new Vector3(7,0,0))
-    const release = smooth(.63,.675,t)
-    const pickup = smooth(.78,1,t)
-    const nock = points.leftGrip.clone().lerp(relaxed,release*(1-pickup))
-    const radius = Math.min(20,rest.sternum.y-9)
-    points.bowUpper = bow.clone().add(new Vector3(7,radius,0))
-    points.bowLower = bow.clone().add(new Vector3(7,-radius,0))
+    const shelf = points.rightGrip.clone().add(new Vector3(0,4,0))
+    const relaxed = shelf.clone().addScaledVector(string.clone().sub(shelf).normalize(),brace)
+    // Accelerate the arrow along the string, separate at brace height
+    // and carry the release velocity into a short free-flight preview.
+    const duration = bowTiming.loose-bowTiming.release
+    const elapsed = Math.max(0,Math.min(1,(t-bowTiming.release)/duration))
+    const release = 1-Math.cos(elapsed*Math.PI/2)
+    const nock = points.leftGrip.clone().lerp(relaxed,release)
+    // Intersect a limb arc and a circle about the nock. Both string
+    // halves keep their lengths during the draw, release and recovery.
+    const aim = nock.clone().sub(shelf)
+    const distance = Math.max(1e-8,aim.length())
+    const along = (distance**2+brace**2)/(2*distance)
+    const height2 = radius**2+brace**2-along**2
+    if (height2<0 || aim.x<=0) failures.push('bowString')
+    aim.divideScalar(distance)
+    const normal = new Vector3(-aim.y,aim.x,0).normalize()
+    const center = shelf.clone().addScaledVector(aim,along)
+    const height = Math.sqrt(Math.max(0,height2))
+    points.bowUpper = center.clone().addScaledVector(normal,height)
+    points.bowLower = center.clone().addScaledVector(normal,-height)
     points.bowString = nock
-    points.arrowTip = nock.clone().add(new Vector3(-length*2.15,0,0))
+    const air = Math.max(0,Math.min(bowTiming.clear,t)-bowTiming.loose)
+    const velocity = (finish-forwardLimit-brace)*Math.PI/(2*duration)
+    points.arrowTail = nock.clone().addScaledVector(aim,-air*velocity)
+    points.arrowTail.y -= .5*1800*air**2
+    points.arrowTip = points.arrowTail.clone().addScaledVector(aim,-Math.max(length*2.15,finish-forwardLimit+5))
+    points.bowShelf = shelf
   }
   // Primary and support contacts are fixed on one haft. Only the support
   // position and angle may change within the grip's authored limits.
@@ -279,12 +312,12 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     Object.assign(points,picks)
   }
   if (action !== 'bow') {
-    for (const name of ['bowString','arrowTip','bowUpper','bowLower']) points[name] = points.rightGrip.clone()
+    for (const name of ['bowShelf','bowString','arrowTail','arrowTip','bowUpper','bowLower']) points[name] = points.rightGrip.clone()
   }
   for (const side of sides) {
     const grip = points[side+'Grip']
     const direction = action === 'dual' ? (side==='right' ? 144+50*wave : 36-50*wave)
-      : action === 'staff' && side === 'left' ? 90 : side === 'right' || tool ? toolAngle : 180
+      : (action === 'staff' && side === 'left') || (action === 'bow' && side === 'right') ? 90 : side === 'right' || tool ? toolAngle : 180
     points[side+'Base'] = grip.clone().add(axis(direction,6))
     points[side+'Tip'] = grip.clone().add(axis(direction,38))
   }
@@ -296,7 +329,8 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
   if (turning) for (const point of Object.values(points)) point.applyAxisAngle(up,yaw)
   // The actual token owns world position. Never displace that anchor on a strike.
   points.ground.setScalar(0)
-  return { action, points, failures, yaw, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
+  const arrowOpacity = action==='bow' ? 1-smooth(bowTiming.loose,bowTiming.clear,t) : 0
+  return { action, points, failures, yaw, arrowOpacity, arrowNocked: action==='bow' && t<=bowTiming.release, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
 }
 
 export function sampleBody(rig: Skeleton, request: PoseRequest) {
