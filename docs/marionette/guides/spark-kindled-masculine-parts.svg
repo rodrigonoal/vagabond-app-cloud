@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="172" height="126" data-guide="spark-kindled-masculine" data-profile="slender" data-version="1" data-pose="grip" data-ground="86,113">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="71.90275,78.06983,71.34283,86.21588" points="71.90275,78.06983 67.41334,77.76125 67.55177,85.9553 71.34283,86.21588 75.13389,86.47646 76.39216,78.37841" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="77.83039,85.4561,80.13746,88.33088" points="77.83039,85.4561 75.25669,87.52155 76.47189,91.27258 80.13746,88.33088 83.80303,85.38918 80.40409,83.39065" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="80.13746,88.33088,43.45496,78.4115" points="80.13746,88.33088 80.50291,86.97942 44.00314,76.38431 43.45496,78.4115 42.90678,80.43869 79.77201,89.68234" fill="#bf7526"/>
+</svg>

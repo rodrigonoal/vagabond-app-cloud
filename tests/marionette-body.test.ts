@@ -482,6 +482,8 @@ const registeredBipeds=[
   ['kobold','masculine','short-standard',29,72,13],
   ['fiend','feminine','slender',26,75,13],
   ['fiend','masculine','standard',28,73,13],
+  ['spark-kindled','feminine','slender',25,78,12],
+  ['spark-kindled','masculine','slender',27,77,12],
   ['frost-kindled','feminine','standard',31,76,13],
   ['frost-kindled','masculine','standard',34,75,13],
   ['air-kindled','feminine','very-slender',25,78,13],
@@ -577,7 +579,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
     expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
   })
-  if(study.muzzle || study.crest || study.wisps || study.crystals)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
+  if(study.muzzle || study.crest || study.wisps || study.crystals || study.bolts)it('holds the '+family+' '+gender+' short bow clear through release',()=>{
     const mounts=readMounts(study)
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
     const parts=controls(rig,rest,study.extras,0,mounts)
@@ -622,6 +624,69 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
   })
+  if(family==='spark-kindled'){
+    it('replays the spark-kindled '+gender+' windup, contact and early recovery from any seek',()=>{
+      for(const action of ['punch','brawl','cast','staff'] as const){
+        const poseAt=(phase:number,fast=true)=>sampleBody(rig,{...study,bolts:fast?study.bolts:undefined,action,phase}).points
+        const hit=poseAt(.52)
+        const guard=poseAt(0)
+        expect(hit.rightGrip.distanceTo(guard.rightGrip)).toBeGreaterThan(10)
+        const windup=poseAt(.345)
+        expect(hit.rightShoulder.distanceTo(poseAt(.52,false).rightShoulder)).toBeLessThan(1e-6)
+        if(action==='punch' || action==='brawl'){
+          expect(hit.rightGrip.distanceTo(poseAt(.52,false).rightGrip)).toBeLessThan(1e-6)
+          expect(windup.rightElbow.distanceTo(poseAt(.24,false).rightElbow)).toBeLessThan(1e-6)
+        }else{
+          // The lower casting arc keeps the palm below the long hair.
+          const hand=action==='staff'?(gender==='feminine'?[18.81,64.66]:[17.95,66.65])
+            :(gender==='feminine'?[17.19,61.51]:[16.33,63.5])
+          expect([48+hit.rightGrip.x,92-hit.rightGrip.y].map(n=>+n.toFixed(2))).toEqual(hand)
+          expect(poseAt(.51).rightGrip.x).toBeGreaterThan(hit.rightGrip.x)
+          expect(poseAt(.53).rightGrip.x).toBeGreaterThan(hit.rightGrip.x)
+        }
+        for(const phase of [.82,.96,.17,1,.07,.83]){
+          const settled=poseAt(phase)
+          for(const [name,point] of Object.entries(guard))expect(settled[name].distanceTo(point)).toBeLessThan(1e-6)
+        }
+        expect(poseAt(.345).rightGrip.toArray()).toEqual(windup.rightGrip.toArray())
+        expect(poseAt(.52).rightGrip.toArray()).toEqual(hit.rightGrip.toArray())
+      }
+    })
+    it('preserves spark-kindled '+gender+' bolt axes and the covered iris across cuts',()=>{
+      expect(()=>readMounts({bolts:[[[0,0,1],[0,1,1]]]})).toThrow()
+      expect(()=>readMounts({bolts:study.bolts,wisps:[]})).toThrow()
+      let points=0,branches=0
+      const dir=new Vector3(0,1,0)
+      for(const name of Object.keys(source.bolts)){
+        const fit=name===source.cleanest.hair?study:
+          JSON.parse(readFileSync(prefix+'-bolts-'+name+'.json','utf8')).studies[profile]
+        const mounts=readMounts(fit)
+        const model=skeleton(profile,'biped',fit.proportions)
+        const rest=sampleBody(model,{...fit,action:'rest',phase:0})
+        const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(2))
+        expect(at(rest.points.iris)).toEqual(source.cleanCuts[name].iris.center)
+        const frozen=controls(model,rest,['wisp'],0,mounts)
+        const axes=source.bolts[name].axes
+        const exact=axes.flatMap((axis:{estimatedCenterline:number[][]})=>axis.estimatedCenterline)
+        expect(frozen.map(({b,end})=>[...at(b),end])).toEqual(exact)
+        expect(frozen.filter(part=>part.pointed)).toHaveLength(axes.length)
+        points+=exact.length
+        branches+=axes.length
+        let drift=0
+        for(const action of ['turn','punch','cast','bow','staff','sword'] as const)for(let tick=0;tick<=40;tick++){
+          const phase=tick/40
+          const pose=sampleBody(model,{...fit,action,phase})
+          expect(pose.failures).toEqual([])
+          controls(model,pose,['wisp'],phase,mounts).forEach(({b},i)=>{
+            const local=b.clone().sub(pose.points.skull).applyAxisAngle(dir,-pose.yaw)
+            drift=Math.max(drift,local.distanceTo(frozen[i].b.clone().sub(rest.points.skull)))
+          })
+        }
+        expect(drift).toBeLessThan(1e-6)
+      }
+      expect([branches,points]).toEqual(gender==='feminine'?[18,82]:[16,70])
+    })
+  }
   if(family==='frost-kindled'){
     it('sets frost-kindled '+gender+' feet before the standard stop without moving the planted sole',()=>{
       const stop=(phase:number,ice=true)=>sampleBody(rig,{...study,crystals:ice?study.crystals:undefined,action:'stop',phase}).points
@@ -1147,7 +1212,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
       const support=source.measurements?.observed?.soleCenters?.[index]
       // The last row of the Draken claws is fragmented. Measure each
       // complete sole above the claws, including the raised rear foot.
-      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled' || family==='frost-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
+      const contact=family==='draken' || family==='fiend' || family==='changeling' || family==='flame-kindled' || family==='air-kindled' || family==='frost-kindled' || family==='spark-kindled'?undefined:vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
       const [center,edge]=contact
         ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]
@@ -1172,7 +1237,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     }
     expect(bottom).toBeGreaterThan(2)
     expect(shieldBossHeight(rig)).toBeLessThanOrEqual(rig.palm)
-    expect(shieldBossHeight(rig)).toBeGreaterThanOrEqual(family==='ratman'?2.9:4)
+    expect(shieldBossHeight(rig)).toBeGreaterThanOrEqual(family==='ratman'?2.9:family==='spark-kindled'?3.69:4)
   })
   it('keeps the '+family+' '+gender+' staff planted beyond the fitted boot through casting',()=>{
     const original=sampleBody(rig,{...study,action:'staff',phase:0}).points

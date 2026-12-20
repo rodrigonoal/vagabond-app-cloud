@@ -818,6 +818,46 @@
       "heightRatio": 0.95402,
       "widthRatio": 1.22
     },
+    "spark-kindled-masculine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "anticipate",
+        "hit",
+        "recover"
+      ],
+      "height": 77,
+      "shoulders": 27,
+      "heightRatio": 0.88506,
+      "widthRatio": 0.87097
+    },
+    "spark-kindled-feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "anticipate",
+        "hit",
+        "recover"
+      ],
+      "height": 78,
+      "shoulders": 25,
+      "heightRatio": 0.89655,
+      "widthRatio": 0.80645
+    },
     "ratman-masculine": {
       "profile": "short-standard",
       "graph": "biped",

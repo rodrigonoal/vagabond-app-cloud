@@ -3,7 +3,7 @@ import { calibrations } from './calibrations.mjs'
 
 // Requires the development studio at STUDIO_URL (default localhost:5173).
 const families=new Set(['human',...calibrations.map(row=>row.id.split('/')[0])])
-const equipment=new Set(['orc','harpy','centaur','halfling','goblin','kobold','golem','lepus','grimalkin','ratman','draken','fiend','changeling','flame-kindled','air-kindled','frost-kindled'])
+const equipment=new Set(['orc','harpy','centaur','halfling','goblin','kobold','golem','lepus','grimalkin','ratman','draken','fiend','changeling','flame-kindled','air-kindled','frost-kindled','spark-kindled'])
 const write=process.argv.includes('--write')
 const selected=process.argv.slice(2).filter(arg=>arg!=='--write')
 function run(script,...args) {
@@ -16,7 +16,8 @@ for (const family of selected.length?selected:families) {
     run('human-fit')
     run('contacts')
   } else run('family-fit',family)
-  if (family==='draken' || family==='fiend' || family==='frost-kindled')run('horn-clearance',family)
+  if (family==='draken' || family==='fiend' || family==='frost-kindled' || family==='spark-kindled')run('horn-clearance',family)
+  if (family==='spark-kindled')execFileSync(process.execPath,['--import','tsx','scripts/marionette/palm-clearance.mjs',...(write?['--write']:[])],{stdio:'inherit'})
   if (family==='ratman')run('ratman-ears')
   if (family==='golem')run('golem-plates')
   if (['kobold','grimalkin','ratman','flame-kindled','air-kindled'].includes(family))run('bow-clearance',family)

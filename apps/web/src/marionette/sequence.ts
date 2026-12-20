@@ -2,7 +2,7 @@ import { tuck } from './wing'
 import type { Skeleton } from './body'
 import { brakeDuration, bridge, sampleBody, strideLength, type PoseRequest } from './solve'
 
-type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
+type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'|'hairEdge'|'bolts'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'>
 const ease = (t:number) => {
   const x = Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)

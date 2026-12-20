@@ -1,0 +1,161 @@
+{
+  "description": "All 9 outfits and 6 hair choices per gender, catalog default skin, colors and detail. Number of final drawn registered head pixels changed by equipment against unarmed image, per action. Columns in panel are unarmed, changed head pixels, equipped west and east. A foreground curl can be covered intentionally.",
+  "all": {
+    "rest": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 0,
+      "peak": 0,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "slimeSurge",
+        "grips": []
+      }
+    },
+    "sword": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 45,
+      "peak": 267,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "swirl",
+        "grips": [
+          [
+            26,
+            55
+          ]
+        ]
+      }
+    },
+    "sword-shield": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 45,
+      "peak": 267,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "swirl",
+        "grips": [
+          [
+            66,
+            65
+          ],
+          [
+            26,
+            55
+          ]
+        ]
+      }
+    },
+    "axe": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 18,
+      "peak": 214,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "swirl",
+        "grips": [
+          [
+            34,
+            57
+          ],
+          [
+            56,
+            66
+          ]
+        ]
+      }
+    },
+    "spear": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 18,
+      "peak": 113,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "swirl",
+        "grips": [
+          [
+            31,
+            53
+          ],
+          [
+            59,
+            65
+          ]
+        ]
+      }
+    },
+    "bow": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 24,
+      "peak": 95,
+      "example": {
+        "outfit": "heavy-armor",
+        "hair": "swirl",
+        "grips": [
+          [
+            23,
+            57
+          ],
+          [
+            55,
+            57
+          ]
+        ]
+      }
+    },
+    "staff": {
+      "checked": 54,
+      "mirror": 0,
+      "cropped": 0,
+      "below": 0,
+      "gripCountMismatch": 0,
+      "eyePixelsChanged": 0,
+      "headChanges": 18,
+      "peak": 118,
+      "example": {
+        "outfit": "laurewind",
+        "hair": "swirl",
+        "grips": [
+          [
+            35,
+            55
+          ],
+          [
+            58,
+            65
+          ]
+        ]
+      }
+    }
+  },
+  "failures": []
+}

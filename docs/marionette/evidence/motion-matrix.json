@@ -30,7 +30,7 @@
   "samplesPerAction": 121,
   "samplesPerSequence": 901,
   "tolerance": 0.000001,
-  "projections": 315052,
+  "projections": 327852,
   "guides": {
     "standard": {
       "count": 6400,
@@ -517,6 +517,28 @@
       }
     },
     "orc-feminine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "spark-kindled-masculine": {
+      "count": 6400,
+      "flight": "No flight clip on this anatomy",
+      "maximumError": {
+        "rigid": 0,
+        "mirror": 0,
+        "resting": 0,
+        "support": 0,
+        "outside": 0
+      }
+    },
+    "spark-kindled-feminine": {
       "count": 6400,
       "flight": "No flight clip on this anatomy",
       "maximumError": {

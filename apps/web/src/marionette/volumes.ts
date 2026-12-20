@@ -27,6 +27,7 @@ export type Mounts = {
   // Each branch carries skull-local points with a native radius.
   // Separate branches allow a fork or a curved horn without new bones.
   wisps?: {root:'skull'|'spine'|'pelvis',path:[number,number,number][] }[]
+  bolts?: [number,number,number][][]
   crystals?: [number,number,number][][]
   crest?: [number,number,number][][]
   horns?: [number,number,number][][]
@@ -46,8 +47,9 @@ function validAxis(value:unknown):value is Segment {
     && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
 }
 
-export function readMounts({shieldDrop,hairEdge,bowNeck,wisps,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
+export function readMounts({shieldDrop,hairEdge,bowNeck,wisps,bolts,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts):Mounts {
   const mounts:Mounts={}
+  if(bolts!==undefined && wisps!==undefined)throw Error('Conflicting wisp mounts')
   if(wisps!==undefined){
     if(!Array.isArray(wisps) || !wisps.length || wisps.length>8)throw Error('Invalid wisp count')
     for(const strand of wisps){
@@ -65,17 +67,17 @@ export function readMounts({shieldDrop,hairEdge,bowNeck,wisps,crystals,crest,hor
     mounts.shieldDrop=shieldDrop
   }
   if(bowNeck!==undefined){
-    if(!crystals || !Number.isFinite(bowNeck) || Math.abs(bowNeck)>30)throw Error('Invalid bow neck angle')
+    if((!crystals && !bolts) || !Number.isFinite(bowNeck) || Math.abs(bowNeck)>30)throw Error('Invalid bow neck angle')
     mounts.bowNeck=bowNeck
   }
   if(hairEdge!==undefined){
     if(!Number.isFinite(hairEdge) || hairEdge<=0 || hairEdge>2)throw Error('Invalid hair edge')
     mounts.hairEdge=hairEdge
   }
-  for(const [name,chains] of [['horns',horns],['crest',crest],['crystals',crystals]] as const){
+  for(const [name,chains] of [['horns',horns],['crest',crest],['crystals',crystals],['bolts',bolts]] as const){
     if(chains===undefined)continue
     if(!Array.isArray(chains) || !chains.length || chains.length>8 || chains.some(branch=>
-      !Array.isArray(branch) || (name==='crest' && branch.length!==3) || (name==='crystals' && branch.length!==4) || branch.length<2 || branch.length>10 ||
+      !Array.isArray(branch) || (name==='crest' && branch.length!==3) || (name==='crystals' && branch.length!==4) || (name==='bolts' && ![5,6].includes(branch.length)) || branch.length<2 || branch.length>10 ||
       branch.some((p,i)=>!Array.isArray(p) || p.length!==3 || !p.every(Number.isFinite) ||
         Math.abs(p[0])>2 || Math.abs(p[1])>2 || p[2]<=0 || p[2]>16 ||
         (i>0 && Math.hypot(p[0]-branch[i-1][0],p[1]-branch[i-1][1])<1e-6))))throw Error('Invalid '+name+' branches')
@@ -110,7 +112,7 @@ export function readMounts({shieldDrop,hairEdge,bowNeck,wisps,crystals,crest,hor
 
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {wisps,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts={}) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {wisps,bolts,crystals,crest,horns,ears,earRadii,muzzle,tail,rigidTip}:Mounts={}) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -124,6 +126,18 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
     }
     const ray = (root:string, x:number,y:number,width:number,end:number,layer:Depth) =>
       link(root,p[root],offset(p[root],x,y),width,end,layer)
+    const branches=(paths:NonNullable<Mounts['crystals']>)=>{
+      for(const branch of paths){
+        const [[x,y]]=branch
+        let a=offset(p.skull,x*rig.head[0],y*rig.head[1])
+        for(let i=1;i<branch.length;i++){
+          const [u,v,r]=branch[i]
+          const b=offset(p.skull,u*rig.head[0],v*rig.head[1])
+          a=link('skull',a,b,branch[i-1][2],r,'behind')
+          if(i===branch.length-1)parts[parts.length-1].pointed=true
+        }
+      }
+    }
     switch(module) {
       case 'tail': {
         if (p.croup) break // The horse has its own articulated tail.
@@ -265,21 +279,16 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
         break
       case 'crystals':
         if(crystals){
-          for(const branch of crystals){
-            const [[x,y]]=branch
-            let a=offset(p.skull,x*rig.head[0],y*rig.head[1])
-            for(let i=1;i<branch.length;i++){
-              const [u,v,r]=branch[i]
-              const b=offset(p.skull,u*rig.head[0],v*rig.head[1])
-              a=link('skull',a,b,branch[i-1][2],r,'behind')
-              if(i===branch.length-1)parts[parts.length-1].pointed=true
-            }
-          }
+          branches(crystals)
           break
         }
         for (const sign of [-1,1]) ray('neck',sign*26,11,8,.5,'behind')
         break
       case 'wisp': {
+        if(bolts){
+          branches(bolts)
+          break
+        }
         if(wisps){
           // The hair, shoulder ribbon and sash each inherit a different
           // origin. Propagate a travelling wave along the measured links.

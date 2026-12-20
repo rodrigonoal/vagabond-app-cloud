@@ -49,8 +49,8 @@ for(const body of bodies.filter(body=>fittedIds.has(body.id))){
     const comparison=JSON.parse(readFileSync(prefix+'-key.json','utf8'))
     assert(comparison.parents?.includes(fit.profile),fit.id+' untested parent')
   }
-  const {proportions,targets,armAction,extras,shieldDrop,hairEdge,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
-  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,shieldDrop,hairEdge,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}}
+  const {proportions,targets,armAction,extras,shieldDrop,hairEdge,bolts,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,shieldDrop,hairEdge,bolts,crystals,wisps,crest,horns,ears,earRadii,muzzle,tail,rigidTip,heavy}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }
@@ -69,6 +69,7 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
   if (graph === 'wing') poses.push(['takeoff','flight',.13,false],['upstroke','flight',.47,false],
     ['downstroke','flight',.6,false],['glide','flight',.72,true],['landing','flight',.92,false])
   if (graph === 'centaur') poses.push(['brace','brace',.5,false],['step','walk',.75,false])
+  if(study?.bolts)poses.push(['anticipate','punch',.345,false],['hit','punch',.52,true],['recover','punch',.82,false])
   if(study?.crystals)poses.push(['turn','turn',.25,false],['brake','stop',.35,true],['settle','stop',.58,false])
   if(study?.wisps)poses.push(['lift','flight',.25,false],['float','flight',.53,true],['landing','flight',.88,false])
   if(study?.horns || study?.crest)poses.push(['turn','turn',.25,false],['cast','staff',.52,true])

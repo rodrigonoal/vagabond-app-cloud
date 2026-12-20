@@ -21,7 +21,7 @@ export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1
 export const brakeDuration=(request:Pick<PoseRequest,'crystals'>)=>request.crystals?.length ? .58 : .82
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = Pick<Mounts,'shieldDrop'|'hairEdge'|'bowNeck'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'> & {
+export type PoseRequest = Pick<Mounts,'shieldDrop'|'hairEdge'|'bowNeck'|'bolts'|'crystals'|'wisps'|'crest'|'horns'|'ears'|'earRadii'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
@@ -126,7 +126,11 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const points: Points = {}
   const failures: string[] = []
   const { action, targets } = request
-  const t = Math.max(0, Math.min(1, request.phase))
+  const clock = Math.max(0, Math.min(1, request.phase))
+  // Keep the hit at .52. Compress the same arc around it so a replay
+  // or a backwards seek gives the same anticipation and recovery.
+  const snap=request.bolts && (action==='punch' || action==='brawl' || action==='cast' || action==='staff')
+  const t=snap ? Math.max(0,Math.min(1,.52+(clock-.52)*1.6)) : clock
   const wave = Math.sin(Math.PI*t)**2
   const raise = action==='bow' ? smooth(bowTiming.lift,bowTiming.brace,t)*(1-.38*smooth(bowTiming.lower,1,t)) : 0
   const arms = !request.armAction || request.armAction===action ? targets : undefined
@@ -153,7 +157,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const shoulder = fist ? smooth(.21,.46,t)*(1-smooth(.53,.86,t)) : 0
   // A muzzle over narrow shoulders leaves less room for a high
   // casting arc. Extend the palm below the whiskers in that case.
-  const castAngle=request.muzzle ? -92*Math.min(1,rig.span/(.6*rig.head[0])) : -92
+  const castAngle=request.bolts ? -(action==='staff'?30:43) : request.muzzle ? -92*Math.min(1,rig.span/(.6*rig.head[0])) : -92
   const thrust = fist || action === 'staff' || action === 'cast' ? pulse : 0
   // Sink under the load as the free foot lands, then recover with
   // both contacts still locked. The stopping distance does not change.
@@ -174,7 +178,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // A narrow shoulder line brings the crossguard under the whiskers.
   // Lower the arm during windup and recover before returning to the rack.
   const tuckAngle=request.earRadii && request.muzzle
-    ? Math.min(25,3.5*Math.max(0,.6*rig.head[0]-rig.span)) : request.crystals?6:0
+    ? Math.min(25,3.5*Math.max(0,.6*rig.head[0]-rig.span)) : request.bolts?10:request.crystals?6:0
   const guardRelease=smooth(.63,.91,t)
   const tuckGuard=tuckAngle*smooth(.2,.43,t)*(1-guardRelease)
   const raiseGuard=sword ? (elevation+clearance)*smooth(.42,.64,t)*(1-smooth(.83,.93,t))-tuckGuard : 0
@@ -208,11 +212,15 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     }
     if (['spine','sternum','neck','skull','crown','iris','chin'].includes(id)) rot(delta,lean)
     if (action==='bow' && (id==='skull'||id==='neck')) {
-      rot(delta,request.bowNeck??(-14-4*raise))
+      rot(delta,request.bowNeck??(request.bolts?-15:-14-4*raise))
     }
-    if(request.crystals && sword && (id==='skull' || id==='neck')){
-      rot(delta,-13*smooth(.27,.44,t)*(1-smooth(.73,.88,t)))
+    if((request.crystals || request.bolts) && sword && (id==='skull' || id==='neck')){
+      rot(delta,(request.bolts?-19:-13)*smooth(.27,.44,t)*(1-smooth(.73,.88,t)))
     }
+    // Make room for the leading fist below the low cheek and fringe.
+    if(request.bolts && fist && (id==='skull' || id==='neck'))rot(delta,-8*shoulder)
+    // Narrow locks allow a more upright neck and leave room below the braid.
+    if(request.bolts && action==='staff' && (id==='skull' || id==='neck'))rot(delta,(request.hairEdge??1)<.92?6:16)
     if (id.endsWith('Shoulder')) rot(delta,-26*reach-8*shoulder+5*windup)
     if (id === 'tailTip') rot(delta,12*Math.sin(2*Math.PI*t)*Number(moving))
     const side = id.includes('right') ? 'right' : 'left'
@@ -230,7 +238,8 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         const lag = upper ? .23 : id.endsWith('Wrist') ? .31 : .36
         const extension = smooth(lag,.52,t)*(1-smooth(.52,.83,t))
         const goal = new Vector3(-1,upper ? -.12 : .12,upper ? .15 : -.15).normalize()
-        rot(delta,windup*(upper ? 31 : -70))
+        // The last two degrees of windup would catch the tip of a Spark braid.
+        rot(delta,windup*(upper ? 31 : request.bolts ? -68 : -70))
         delta.normalize().lerp(goal,extension).setLength(joint.length)
       } else rot(delta,attack + swing - (action==='crouch'?sign*14*wave:0) - (near ? 141 : -39)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
     }
@@ -336,9 +345,11 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   }
   let staffAngle=90
   // For a wide flame silhouette, take the staff lower down the shaft.
-  const streamers=action==='staff' && !!request.wisps && (request.hairEdge??0)>1
+  const streamers=action==='staff' && (!!request.bolts || !!request.wisps && (request.hairEdge??0)>1)
   const longStaff=action==='staff' && !!request.crest && (request.hairEdge??0)>1
-  const staffReach=streamers?60:longStaff?46:38
+  // A low grip keeps the short Spark forearm in reach. Carry the gem
+  // above the widest locks while the shaft passes in front of them.
+  const staffReach=request.bolts && action==='staff'?74:streamers?60:longStaff?46:38
   if (action === 'staff') {
     // Keep the shaft outside the boots and the four-pixel gem
     // and its clearance independent of the width of the shoulders.
@@ -378,7 +389,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
       const outer=Math.max(edge,request.hairEdge?request.hairEdge*rig.head[0]+margin:-Infinity)
       hand.y=rest.leftShoulder.y-(streamers?7:longStaff?6:1)
       hand.z=rest.leftShoulder.z
-      const reach=rest.skull.x+outer-base
+      const reach=rest.skull.x+(request.bolts?Math.min(outer,38):outer)-base
       let slope=reach/(hand.y+staffReach-(longStaff?5:1))
       if(streamers){
         // A wide, horizontal lock can cross the gemstone. Solve the
@@ -441,7 +452,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const length = rig.joints.rightElbow.length+rig.joints.rightWrist.length+rig.palm
     // An extended muzzle occupies the upper limb's release path. Choose
     // a 21 px string for a muzzle or hanging ice locks.
-    const compact=!!request.muzzle || !!request.crest || !!request.wisps || !!request.crystals
+    const compact=!!request.muzzle || !!request.crest || !!request.wisps || !!request.crystals || !!request.bolts
     const radius = compact ? 10.5 : Math.min(21,rest.leftShoulder.y-6.5)
     const brace = 9
     const plane = 3.5
@@ -450,7 +461,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     // Reserve room for the lower limb above the boot on short bodies.
     // A projecting snout limits the maximum guard height.
     const floor=9+rig.palm*1.32+1.5+4
-    const shortGuard=request.muzzle && request.muzzle[2]<-.5 ? floor : Math.max(floor,shoulder.y-(request.crystals?14:12),radius+9+1.9)
+    const shortGuard=request.muzzle && request.muzzle[2]<-.5 ? floor : Math.max(floor,shoulder.y-(request.crystals || request.bolts?14:12),radius+9+1.9)
     // A narrow shoulder span can exhaust the bow arm before the
     // drawing hand reaches the cheek. Complete the pull at the actual
     // reachable height, keeping the handle and string in one plane.
@@ -460,7 +471,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     // When the cheek is low the drawing hand also limits extension.
     // Include both reach circles to keep the upper limb from stretching.
     const finish = Math.max(shoulder.x-.70*length,
-      request.crystals?reachAt(shoulder,shortGuard+.125):-Infinity,
+      request.crystals || request.bolts?reachAt(shoulder,shortGuard+.125):-Infinity,
       compact?reachAt(right,shortGuard+.125-4)+radius*1.70:-Infinity)
     const extension = Math.sqrt(Math.max(0,(.98*length)**2-7**2-(plane-points.rightShoulder.z)**2))
     // The short bow reaches its wood-length limit before full arm
@@ -519,9 +530,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // position and angle may change within the grip's authored limits.
   const tool = action === 'axe' || action === 'spear'
   let toolAngle = sword ? key[5] : 180
-  if(sword && (request.horns || request.crystals)){
+  if(sword && (request.horns || request.crystals || request.bolts)){
     // Leave room for locks beside the forehead during windup.
-    const limit=request.crystals?122:112
+    const limit=request.bolts?127:request.crystals?122:112
     const band=Math.max(0,10-Math.abs(toolAngle-limit))
     toolAngle=Math.max(toolAngle,limit)+band*band/40
   }
