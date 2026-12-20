@@ -371,7 +371,8 @@ test('posing room restores fitted '+family+' ears and keeps the source foot sepa
 })
 }
 
-test('posing room preserves kobold head offsets and tail axes on a fresh import',async ({page},info)=>{
+for (const family of ['kobold','grimalkin']) {
+test('posing room preserves '+family+' head offsets and tail axes on a fresh import',async ({page},info)=>{
   await page.setViewportSize({width:1420,height:940})
   await page.goto('/marionette.html?pose')
   const profile=page.getByLabel('Profile')
@@ -383,16 +384,18 @@ test('posing room preserves kobold head offsets and tail axes on a fresh import'
   await press('Solo')
   await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
   for(const gender of ['feminine','masculine']){
-    await profile.selectOption('kobold/'+gender)
-    await motion.selectOption('bow')
-    await scrub.fill('0.675')
+    await profile.selectOption(family+'/'+gender)
+    await motion.selectOption(family==='kobold'?'bow':'crouch')
+    await scrub.fill(family==='kobold'?'0.675':'0.5')
     await expect(page.getByLabel('muzzle',{exact:true})).toBeChecked()
     await expect(page.getByLabel('tail',{exact:true})).toBeChecked()
     // The fitted and shared slots have different roster labels.
     const style='.roster { visibility:hidden }'
-    const fitted=await stage.screenshot({style,path:info.outputPath(gender+'-loose.png')})
-    await profile.selectOption('short-standard')
-    await picker.setInputFiles('docs/marionette/comparisons/kobold/'+gender+'-study.json')
+    const fitted=await stage.screenshot({style,path:info.outputPath(family+'-'+gender+'-action.png')})
+    if(family==='grimalkin')await expect(page.getByLabel('ears',{exact:true})).toBeChecked()
+    const parent=family==='kobold'?'short-standard':gender==='feminine'?'slender':'standard'
+    await profile.selectOption(parent)
+    await picker.setInputFiles('docs/marionette/comparisons/'+family+'/'+gender+'-study.json')
     await expect(page.getByText('Restored',{exact:true})).toBeVisible()
     await expect(page.getByLabel('tail',{exact:true})).toBeChecked()
     expect((await stage.screenshot({style})).equals(fitted)).toBe(true)
@@ -402,11 +405,12 @@ test('posing room preserves kobold head offsets and tail axes on a fresh import'
       await expect(page.getByRole('alert')).toHaveCount(0)
     }
     await press('East')
-    await profile.selectOption('kobold/'+gender)
-    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/kobold-'+gender+'-parts.svg')
+    await profile.selectOption(family+'/'+gender)
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/'+family+'-'+gender+'-parts.svg')
     await expect(page.getByText('Three parts fitted')).toBeVisible()
   }
 })
+}
 
 test('posing room loads every archived reference at native dimensions in both facings',async ({page},info)=>{
   test.setTimeout(120000)

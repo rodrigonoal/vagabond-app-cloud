@@ -398,7 +398,12 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const forwardLimit = Math.max(points.rightShoulder.x-extension,finish-radius*(compact?1.70:1.83))
     const readyDrop = Math.min(7,length-10.8)
     // Leave the boot, glove and four-pixel arrow rest below the shot.
-    const y = compact ? 9+rig.palm*1.32+1.5+4+.125*progress : shoulder.y-readyDrop+(readyDrop-3)*progress
+    const floor=9+rig.palm*1.32+1.5+4
+    // A projecting snout needs the lowest safe guard. For a muzzle
+    // inside the skull envelope, keep the nock within the taller arm's
+    // reach while leaving the upper limb below the chin.
+    const shortGuard=request.muzzle && request.muzzle[2]<-.5 ? floor : Math.max(floor,shoulder.y-12)
+    const y = compact ? shortGuard+.125*progress : shoulder.y-readyDrop+(readyDrop-3)*progress
     const lowerLimit = Math.sqrt(Math.max(0,(.97*length)**2-(readyDrop+7)**2-(plane-points.rightShoulder.z)**2))
     const lowered = Math.max(points.rightShoulder.x-lowerLimit,start-radius*1.38)
     const handle = new Vector3(lowered*(1-progress)+forwardLimit*progress,y-4-(compact?0:3)*(1-progress),plane)
@@ -494,7 +499,8 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // The actual token owns world position. Never displace that anchor on a strike.
   points.ground.setScalar(0)
   const arrowOpacity = action==='bow' ? 1-smooth(bowTiming.loose,bowTiming.clear,t) : 0
-  return { action, points, failures, yaw, wingSpread:spread, arrowOpacity, arrowNocked: action==='bow' && t<=bowTiming.release, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
+  const tailMotion:number=action==='rest' || action==='restrained'?0:1
+  return { action, points, failures, yaw, tailMotion, wingSpread:spread, arrowOpacity, arrowNocked: action==='bow' && t<=bowTiming.release, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
 }
 
 export function sampleBody(rig: Skeleton, request: PoseRequest) {

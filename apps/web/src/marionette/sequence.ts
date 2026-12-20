@@ -57,7 +57,10 @@ function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number, clearance=3):Pos
   }
   for(const name of bowSockets)points[name]=points.rightGrip.clone()
   points.staffFoot=points.leftGrip.clone()
-  return {...from,points,failures}
+  // A planted transfer can start or finish at rest. Fade the tail
+  // with the same easing as the torso instead of switching on the cut.
+  const tailMotion=from.tailMotion+(to.tailMotion-from.tailMotion)*t
+  return {...from,points,failures,tailMotion}
 }
 
 export const sequenceSeconds=7.5

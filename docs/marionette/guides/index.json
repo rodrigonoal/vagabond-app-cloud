@@ -412,6 +412,44 @@
       "heightRatio": 1.05747,
       "widthRatio": 1.16129
     },
+    "grimalkin-masculine": {
+      "profile": "standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "crouch",
+        "rise"
+      ],
+      "height": 82,
+      "shoulders": 34,
+      "heightRatio": 0.94253,
+      "widthRatio": 1.09677
+    },
+    "grimalkin-feminine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "crouch",
+        "rise"
+      ],
+      "height": 83,
+      "shoulders": 31,
+      "heightRatio": 0.95402,
+      "widthRatio": 1
+    },
     "harpy-masculine": {
       "profile": "standard",
       "graph": "wing",

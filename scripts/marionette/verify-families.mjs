@@ -3,7 +3,7 @@ import { calibrations } from './calibrations.mjs'
 
 // Requires the development studio at STUDIO_URL (default localhost:5173).
 const families=new Set(['human',...calibrations.map(row=>row.id.split('/')[0])])
-const equipment=new Set(['orc','harpy','centaur','halfling','goblin','kobold','golem','lepus'])
+const equipment=new Set(['orc','harpy','centaur','halfling','goblin','kobold','golem','lepus','grimalkin'])
 const write=process.argv.includes('--write')
 const selected=process.argv.slice(2).filter(arg=>arg!=='--write')
 function run(script,...args) {
@@ -17,7 +17,7 @@ for (const family of selected.length?selected:families) {
     run('contacts')
   } else run('family-fit',family)
   if (family==='golem')run('golem-plates')
-  if (family==='kobold')run('kobold-bow')
+  if (family==='kobold'||family==='grimalkin')run('bow-clearance',family)
   if (family==='dwarf')run('dwarf-contacts')
   if (equipment.has(family))run('equipment',family)
 }

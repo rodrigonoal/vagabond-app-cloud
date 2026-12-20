@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="178" height="108" data-guide="grimalkin-feminine" data-profile="slender" data-version="1" data-pose="grip" data-ground="89,95">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="72.899,57.06983,73.01996,65.16252" points="72.899,57.06983 68.3995,57.13708 69.22038,65.21931 73.01996,65.16252 76.81954,65.10573 77.3985,57.00258" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="79.41705,64.06363,82.35953,67.22088" points="79.41705,64.06363 77.00293,66.31353 78.92124,70.42528 82.35953,67.22088 85.79782,64.01648 81.83117,61.81373" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="82.35953,67.22088,45.67702,57.3015" points="82.35953,67.22088 82.72498,65.86942 46.2252,55.27431 45.67702,57.3015 45.12884,59.32869 81.99408,68.57234" fill="#bf7526"/>
+</svg>

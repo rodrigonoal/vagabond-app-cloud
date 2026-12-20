@@ -1,0 +1,53 @@
+{
+  "id": "grimalkin-masculine",
+  "frames": 201,
+  "pixels": 211,
+  "standard": {
+    "string": {
+      "minimum": 1.9674,
+      "peakCoverage": 0,
+      "phase": 0.39
+    },
+    "wood": {
+      "minimum": 2.1522,
+      "peakCoverage": 0,
+      "phase": 0
+    }
+  },
+  "fitted": {
+    "string": {
+      "minimum": 5.5551,
+      "peakCoverage": 0,
+      "phase": 0.93
+    },
+    "wood": {
+      "minimum": 4.7551,
+      "peakCoverage": 0,
+      "phase": 0.93
+    }
+  },
+  "head": {
+    "string": {
+      "minimum": 3.3752,
+      "peakCoverage": 0,
+      "phase": 0.795
+    },
+    "wood": {
+      "minimum": 2.5752,
+      "peakCoverage": 0,
+      "phase": 0.795
+    }
+  },
+  "standardHead": {
+    "string": {
+      "minimum": -0.571,
+      "peakCoverage": 6,
+      "phase": 0.48
+    },
+    "wood": {
+      "minimum": -1.32,
+      "peakCoverage": 9,
+      "phase": 0.655
+    }
+  }
+}

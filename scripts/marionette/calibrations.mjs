@@ -17,7 +17,7 @@ export const calibrations=[
     width:41,span:1,arm:.9,leg:.82,foot:1.25,hip:1.36},
   {id:'dwarf/masculine',profile:'short-broad',crown:16,chin:60,iris:41.08,shoulder:64,feet:[[29.5,92],[66.5,92]],
     width:45,span:1.25,arm:.86,leg:.74,foot:1.3125,hip:1.31},
-  {id:'elf/feminine',profile:'very-slender',crown:8,chin:44,iris:33.7,shoulder:51,feet:[[40,92],[51,90]]},
+  {id:'elf/feminine',profile:'very-slender',crown:8,chin:44,iris:33.7,shoulder:51,knees:[[-2,10,12],[0,10,6]],feet:[[40,92],[51,90]]},
   {id:'elf/masculine',profile:'slender',crown:10,chin:48,iris:37.73,shoulder:54,feet:[[33.5,92],[61,92]]},
   {id:'halfling/feminine',profile:'short-slender',span:27/31,crown:26,chin:61,width:35,iris:48.14,shoulder:63,
     arm:.78,foot:.84,feet:[[31.5,92],[59.5,92]]},
@@ -41,6 +41,11 @@ export const calibrations=[
     foot:17/16,referenceFeet:[[31,92],[54.5,91]],feet:[[31,92],[54.5,92]],ears:'long-ears'},
   {id:'lepus/masculine',profile:'short-standard',span:27/31,crown:27,chin:61,width:35,iris:49.28,shoulder:65,
     arm:.91,foot:21/16,feet:[[28.5,92],[62.5,92]],ears:'long-ears'},
+  {id:'grimalkin/feminine',profile:'slender',span:1,crown:9,chin:49,width:41,iris:34.41,shoulder:54,
+    arm:.93,foot:14/16,knees:[[-14,12,2],[12,15,-8]],referenceFeet:[[38,92],[53,89]],feet:[[38,92],[53,92]],
+    ears:true,muzzle:[41,44],tail:true,radii:[3,3,3.5,4,5,5,4]},
+  {id:'grimalkin/masculine',profile:'standard',span:34/31,crown:10,chin:51,width:42,iris:33.8,shoulder:57,
+    foot:20/16,feet:[[32,92],[66.5,92]],ears:true,muzzle:[42,44],tail:true,radii:[3,3,3,4,5,5,4]},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

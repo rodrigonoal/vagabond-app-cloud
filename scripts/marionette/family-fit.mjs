@@ -67,7 +67,7 @@ try {
       record('neck')
       d.skullWidth=(entry.width??(entry.id==='elf/feminine'?35:37))/(48*d.head)
       record('width')
-      if(entry.muzzle || entry.heavy){
+      if(entry.muzzle===true || entry.heavy){
         const {estimated,observed}=measurements.measurements
         d.skullShift=estimated.skullX-46
         record('skull X')
@@ -101,9 +101,9 @@ try {
       }
       if(entry.referenceFeet)support('source',entry.referenceFeet)
       support('stance',feet)
-      if(entry.id==='elf/feminine'){
-        targets.rightKnee=[-2,10,12]
-        targets.leftKnee=[0,10,6]
+      if(entry.knees){
+        targets.rightKnee=entry.knees[0]
+        targets.leftKnee=entry.knees[1]
         record('bend')
       }
       // Measure from the solved skull in native source coordinates. Keep
@@ -114,7 +114,7 @@ try {
         const [w,h]=definition.head
         const long=entry.ears==='long-ears'
         const ears=measurements.ears?.[measurements.cleanest.hair]
-        const axes=long
+        const axes=measurements.measurements?.observed?.ears
           ? measurements.measurements.observed.ears.map(({estimatedBase,tip})=>[...estimatedBase,...tip])
           : [ears.short,ears.long].map(({baseEstimate,tipSkin})=>[...baseEstimate,...tipSkin])
         attachments.ears=axes.map(axis=>axis.map((v,i)=>i%2?(92-skull.y-v)/h:(v-48-skull.x)/w))
@@ -124,19 +124,24 @@ try {
       }
       if(entry.muzzle){
         const {estimated,observed}=measurements.measurements
-        const {points:{skull,pelvis}}=sampleBody(definition,{action:'rest',phase:0,targets})
+        const {points:{skull}}=sampleBody(definition,{action:'rest',phase:0,targets})
         const [w,h]=definition.head
-        attachments.muzzle=[...estimated.snoutRoot,...observed.snout.tip.center].map((v,i)=>
+        const axis=entry.muzzle===true ? [...estimated.snoutRoot,...observed.snout.tip.center]
+          : [...entry.muzzle,...observed.nose.center]
+        attachments.muzzle=axis.map((v,i)=>
           i%2?(92-skull.y-v)/h:(v-48-skull.x)/w)
-        attachments.extras=['muzzle']
+        attachments.extras=[...(attachments.extras??[]),'muzzle']
         record('muzzle')
-        if(entry.tail){
-          const {firstSeen,tip}=observed.tail
-          const chain=[[48+pelvis.x,92-pelvis.y],firstSeen.center,...entry.tail,tip.center]
-          attachments.tail=chain.slice(1).map(([x,y],i)=>[x-chain[i][0],chain[i][1]-y])
-          attachments.extras.push('tail')
-          record('tail')
-        }
+      }
+      if(entry.tail){
+        const {points:{pelvis}}=sampleBody(definition,{action:'rest',phase:0,targets})
+        const {tail}=measurements.measurements.observed
+        const knots=entry.tail===true ? tail.estimatedCenterline : [tail.firstSeen.center,...entry.tail,tail.tip.center]
+        if(entry.radii && entry.radii.length!==knots.length)throw Error(entry.id+" tail radii")
+        const chain=[[48+pelvis.x,92-pelvis.y],...knots]
+        attachments.tail=knots.map(([x,y],i)=>[x-chain[i][0],chain[i][1]-y,...(entry.radii?[entry.radii[i]]:[])])
+        attachments.extras=[...(attachments.extras??[]),'tail']
+        record('tail')
       }
       if(entry.heavy){
         attachments.heavy=true
@@ -203,7 +208,8 @@ try {
     save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
     if(entry.referenceFeet){
       const reference=structuredClone(study)
-      reference.studies[graphSlot(entry)].targets=columns.find(col=>col.label==='source').targets
+      const source=columns.find(col=>col.label==='source').targets
+      Object.assign(reference.studies[graphSlot(entry)].targets,source)
       save(gender+'-reference-stance.json',JSON.stringify(reference,null,2)+'\n')
     }
     if(entry.trot){

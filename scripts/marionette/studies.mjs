@@ -21,7 +21,7 @@ for(const body of bodies){
   const fit=Object.hasOwn(guides.index,variant)
   const guide=fit?variant:base
   const entry=guides.index[guide]
-  assert.equal(entry.profile,candidate,id)
+  if(!fit)assert.equal(entry.profile,candidate,id)
   assert.equal(entry.graph,graph,id)
   const dir='comparisons/'+family+'/'
   const prefix=dir+gender
@@ -33,6 +33,10 @@ for(const body of bodies){
     assert.equal(key.id,id)
     assert.equal(key.sheet,sheet.file)
     assert.equal(key.candidate,candidate)
+    if(entry.profile!==candidate)assert(key.parents?.includes(entry.profile),id+' untested parent')
+    if(key.parents)for(const facing of ['east','west'])for(const kind of ['parents','parents-overlay']){
+      assert(existsSync(root+prefix+'-'+facing+'-'+kind+'.png'),id)
+    }
     for(const direction of ['west','east'])for(const kind of ['blind','reference']){
       assert(existsSync(root+prefix+'-'+direction+'-'+kind+'.png'),id)
     }
@@ -41,7 +45,7 @@ for(const body of bodies){
   }
   if(fit) {
     assert(comparison,id)
-    const project=load(prefix+'-study').studies[graph==='biped'?candidate:id]
+    const project=load(prefix+'-study').studies[graph==='biped'?entry.profile:id]
     const published=load('guides/'+variant)
     assert.deepEqual(published.study.proportions,project.proportions)
     assert.deepEqual(published.study.targets,project.targets)

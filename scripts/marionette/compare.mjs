@@ -20,11 +20,16 @@ try {
   await page.goto((process.env.STUDIO_URL||'http://localhost:5173')+'/marionette.html?pose')
   await page.locator('.studio').waitFor()
   for (const body of entries) {
-    const {id,graph,candidate}=body
+    const {id,graph,candidate,alternate}=body
+    const parents=alternate && alternate!==candidate
+      ? (id.endsWith('feminine')?[alternate,candidate]:[candidate,alternate])
+      : undefined
+    // The isolated Grimalkin crowns sit above both short candidates.
+    if(family==='grimalkin')parents.splice(1,0,...(id.endsWith('feminine')?['slender','standard']:['standard','slender']))
     const sheet=sheets[id]
     const row=Math.max(0,sheet.variants.findIndex(([key,value])=>key==='outfit' && value==='vest'))
     const image=readFileSync(root+'originals/'+sheet.file,'base64')
-    const {boards,profiles,details,guard}=await page.evaluate(async ({graph,candidate,id,sheet,row,image})=>{
+    const {boards,profiles,details,guard}=await page.evaluate(async ({graph,candidate,id,sheet,row,image,parents})=>{
       const {PoseStage}=await import('/src/marionette/pose-stage.ts')
       const {Puppet}=await import('/src/marionette/puppet.ts')
       const {sampleBody}=await import('/src/marionette/solve.ts')
@@ -83,6 +88,35 @@ try {
           (reference.width-sheet.width)/2,height,sheet.width,sheet.height)
         boards[facing+'-reference']=reference.toDataURL()
       }
+      // Compare whole parent profiles separately from the isolated span
+      // sweep. Only the neutral frame has an authored reference.
+      if(parents){
+        const actions=[['rest',0],['crouch',.5],['walk',.75],['staff',.52]]
+        const paired=parents.map(profile=>new Puppet(skeleton(profile,graph)))
+        canvas.width=width*paired.length
+        canvas.height=height*actions.length
+        for(const east of [false,true]){
+          const facing=east?'east':'west'
+          ctx.fillStyle='#c1d1ce'
+          ctx.fillRect(0,0,canvas.width,canvas.height)
+          for(const [i,puppet] of paired.entries())for(const [j,[action,phase]] of actions.entries()){
+            const pose=sampleBody(puppet.definition,{action,phase})
+            if(pose.failures.length)throw Error(id+' '+parents[i]+' '+action+' '+pose.failures)
+            view.begin()
+            view.draw({puppet,pose,x:0,east},1,'solid',false,phase,1)
+            view.finish()
+            ctx.drawImage(stage,i*width,j*height)
+          }
+          boards[facing+'-parents']=canvas.toDataURL()
+          ctx.globalAlpha=.5
+          for(const i of paired.keys()){
+            ctx.drawImage(source,east?sheet.width:0,row*sheet.height,sheet.width,sheet.height,
+              i*width+(width-sheet.width)/2,height-44-116,sheet.width,sheet.height)
+          }
+          ctx.globalAlpha=1
+          boards[facing+'-parents-overlay']=canvas.toDataURL()
+        }
+      }
       // Test a higher neutral guard independently of bone lengths or span.
       const guard=[]
       if (id==='human/feminine') {
@@ -127,9 +161,9 @@ try {
       }
       view.destroy()
       return {boards,profiles,details,guard}
-    },{graph,candidate,id,sheet,row,image})
+    },{graph,candidate,id,sheet,row,image,parents})
     const prefix=output+id.split('/')[1]+'-'
-    const report={revision,id,graph,candidate,sheet:sheet.file,row,variant:sheet.variants[row],profiles,details,guard}
+    const report={revision,id,graph,candidate,sheet:sheet.file,row,variant:sheet.variants[row],parents,profiles,details,guard}
     const data=JSON.stringify(report,null,2)+'\n'
     if(write)writeFileSync(prefix+'key.json',data)
     else assert.equal(readFileSync(prefix+'key.json','utf8').replaceAll('\r\n','\n'),data)

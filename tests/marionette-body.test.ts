@@ -479,6 +479,8 @@ const registeredBipeds=[
   ['goblin','masculine','short-slender',29,70,13],
   ['kobold','feminine','short-standard',27,72,13],
   ['kobold','masculine','short-standard',29,72,13],
+  ['grimalkin','feminine','slender',31,83,14],
+  ['grimalkin','masculine','standard',34,82,14],
   ['lepus','feminine','short-standard',26,66,13],
   ['lepus','masculine','short-standard',27,65,13],
   ['golem','feminine','broad',36,92,18.2],
@@ -545,7 +547,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(drift).toBeLessThan(1e-8)
     expect(elbowGap).toBeGreaterThan(rig.palm*1.3)
   })
-  if (family==='kobold')it('keeps the '+gender+' snout, tail and short bow registered through release',()=>{
+  if (family==='kobold')it('keeps the '+gender+' kobold snout and tail registered',()=>{
     const mounts=readMounts(study)
     const {estimated,observed}=source.measurements
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
@@ -559,6 +561,11 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(tail[0].a).toEqual(rest.points.pelvis)
     expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
     expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
+  })
+  if(family==='kobold'||family==='grimalkin')it('holds the '+family+' '+gender+' short bow clear through release',()=>{
+    const mounts=readMounts(study)
+    const rest=sampleBody(rig,{...study,action:'rest',phase:0})
+    const parts=controls(rig,rest,study.extras,0,mounts)
     let drift=0,floor=Infinity,gap=Infinity
     const radius=10.5
     let lowerGap=Infinity,draw=0
@@ -599,6 +606,68 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(draw).toBeCloseTo(8.85,6)
     expect(gap).toBeGreaterThan(1.1)
     expect(drift).toBeLessThan(1e-6)
+  })
+  if(study.tail)it('blends the '+family+' '+gender+' tail through each transition to and from rest',()=>{
+    for(const ticks of [179,900]){
+      let peak=0
+      let previous:Vector3|undefined
+      for(let i=0;i<=ticks;i++){
+        const phase=i/ticks
+        const frame=sampleSequence(rig,phase,study)
+        const chain=controls(rig,frame,study.extras,phase,study).filter(part=>part.module==='tail')
+        const tip=chain[chain.length-1].b
+        if(previous)peak=Math.max(peak,previous.distanceTo(tip))
+        previous=tip
+        if(i===0 || i===ticks)expect(frame.tailMotion).toBe(0)
+      }
+      expect(peak*ticks/sequenceSeconds).toBeLessThan(24)
+    }
+  })
+  if(family==='grimalkin')it('keeps '+gender+' ears, short muzzle and curled tail registered through the crouch',()=>{
+    const mounts=readMounts(study)
+    const {observed}=source.measurements
+    const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
+    const rest=sampleBody(rig,{...study,action:'rest',phase:0})
+    const parts=controls(rig,rest,study.extras,0,mounts)
+    const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(2))
+    expect(parts.map(part=>part.module)).toEqual(['ears','ears','muzzle',...Array(7).fill('tail')])
+    for(const i of [0,1]){
+      expect(at(parts[i].a)).toEqual(observed.ears[i].estimatedBase)
+      expect(at(parts[i].b)).toEqual(observed.ears[i].tip)
+    }
+    const nose=parts[2]
+    expect(at(nose.b.clone().addScaledVector(nose.b.clone().sub(nose.a).normalize(),nose.end))).toEqual(observed.nose.center)
+    const knots=observed.tail.estimatedCenterline
+    expect(parts.slice(3).map(p=>at(p.b))).toEqual(knots)
+    for(const [i,[u,v]] of knots.entries()){
+      expect(samples.rest.attachments[i+3].axis[1]).toEqual([x+u-48,y+v-92])
+      expect(samples.mirror.attachments[i+3].axis[1]).toEqual([x+48-u,y+v-92])
+    }
+    expect(samples.crouch.phase).toBe(.5)
+    expect(samples.rise.phase).toBe(.75)
+    expect(()=>readMounts({tail:[[1,2],[2,1,-1]]})).toThrow()
+    let drift=0,floor=Infinity,bend=Infinity
+    for(const action of ['walk','turn','crouch','restrained'] as const)for(let i=0;i<=200;i++){
+      const phase=i/200
+      const pose=sampleBody(rig,{...study,action,phase})
+      const moved=controls(rig,pose,study.extras,phase,mounts)
+      for(const [index,{a,b,width,end}] of moved.entries()){
+        const {a:start,b:finish}=parts[index]
+        drift=Math.max(drift,Math.abs(a.distanceTo(b)-start.distanceTo(finish)))
+        if(index<3)continue
+        drift=Math.max(drift,a.distanceTo(index===3?pose.points.pelvis:moved[index-1].b))
+        floor=Math.min(floor,a.y-width,b.y-end)
+        if(action==='restrained')drift=Math.max(drift,b.distanceTo(finish))
+      }
+      if(action==='crouch')for(const side of sides){
+        const {points:p}=pose
+        drift=Math.max(drift,p[side+'Sole'].distanceTo(rest.points[side+'Sole']))
+        bend=Math.min(bend,p[side+'Knee'].y-p[side+'Ankle'].y)
+      }
+    }
+    expect(drift).toBeLessThan(1e-8)
+    expect(floor).toBeGreaterThan(1)
+    expect(bend).toBeGreaterThan(1)
   })
   if(family==='lepus')it('holds both '+gender+' long ear anchors through the turn and keeps the staff outside the ear',()=>{
     const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
@@ -698,16 +767,20 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     expect(at('rightPalm')).toEqual(vest.near.center)
     expect(at('leftPalm')).toEqual(vest.far.center)
     for(const [index,side] of sides.entries()){
-      const [y,spans]=vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
-      const [x0,x1]=spans[index]
+      // In crossed stances the two boots share a run of ink. The
+      // isolated sole mask still gives a center and a bottom edge.
+      const support=source.measurements?.observed?.soleCenters?.[index]
+      const contact=vest.ground.find(([,runs]:[number,number[][]])=>runs.length>index)
       const key=side+'Sole'
-      const center=(x0+x1+1)/2
+      const [center,edge]=contact
+        ? [(contact[1][index][0]+contact[1][index][1]+1)/2,contact[0]+1]
+        : support
       expect(at(key)).toEqual([center,92])
-      if (y+1!==92){
+      if (edge!==92){
         const reference=JSON.parse(readFileSync(prefix+'-reference-stance.json','utf8')).studies[profile]
         const sole=sampleBody(rig,{...reference,action:'rest',phase:0}).points[key]
         expect(48+sole.x).toBeCloseTo(center)
-        expect(92-sole.y).toBeCloseTo(y+1)
+        expect(92-sole.y).toBeCloseTo(edge)
       }
     }
   })

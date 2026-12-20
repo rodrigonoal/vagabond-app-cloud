@@ -4,14 +4,15 @@ import { strict as assert } from 'node:assert'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
-const dir='docs/marionette/comparisons/kobold/'
+const family=process.argv[2]
+const dir='docs/marionette/comparisons/'+family+'/'
 const browser=await chromium.launch()
 try {
   const page=await browser.newPage()
   await page.goto((process.env.STUDIO_URL||'http://localhost:5173')+'/marionette.html?pose')
   for(const gender of ['feminine','masculine']){
     const source=JSON.parse(readFileSync(dir+gender+'-source.json'))
-    const report=await page.evaluate(async ({sheet,guide})=>{
+    const report=await page.evaluate(async ({sheet,guide,legacy})=>{
       const {sampleBody}=await import('/src/marionette/solve.ts')
       const {bowLimbs}=await import('/src/marionette/bow.ts')
       const {rig,study}=guide
@@ -22,10 +23,11 @@ try {
       canvas.width=96
       canvas.height=120
       const ctx=canvas.getContext('2d')
-      // The third row is the isolated vest. The second tile is the snout.
+      // The kobold vest mask lives on row 3. New isolated head boards
+      // separate the two ears and the muzzle on a single row.
       function readMask(tile){
         ctx.clearRect(0,0,96,120)
-        ctx.drawImage(image,96*tile,240,96,120,0,0,96,120)
+        ctx.drawImage(image,96*tile,legacy?240:0,96,120,0,0,96,120)
         const rgba=ctx.getImageData(0,0,96,120).data
         const pixels=[]
         for(let i=0;i<96*120;i++){
@@ -33,7 +35,8 @@ try {
         }
         return pixels
       }
-      const pixels=readMask(1),head=readMask(0)
+      const pixels=readMask(legacy?1:4),head=readMask(0)
+      if(!pixels.length || head.length<=pixels.length)throw Error('Empty or mismatched head mask')
       const rest=sampleBody(rig,{...study,action:'rest',phase:0}).points
       function measure(calibration,mask=pixels){
         const result={}
@@ -67,12 +70,16 @@ try {
         for(const row of Object.values(result))row.minimum=+row.minimum.toFixed(4)
         return result
       }
-      return {id:guide.id,frames:201,pixels:pixels.length,standard:measure({...study,muzzle:undefined}),fitted:measure(study),head:measure(study,head)}
-    },{sheet:readFileSync(dir+gender+'-source-parts.png','base64'),
-      guide:JSON.parse(readFileSync('docs/marionette/guides/kobold-'+gender+'.json'))})
-    assert.equal(report.pixels,source.measurements.observed.snout.mask.n)
+      return {id:guide.id,frames:201,pixels:pixels.length,standard:measure({...study,muzzle:undefined}),fitted:measure(study),head:measure(study,head),
+        ...(!legacy && {standardHead:measure({...study,muzzle:undefined},head)})}
+    },{legacy:family==='kobold',sheet:readFileSync(dir+gender+(family==='kobold'?'-source-parts.png':'-source-ears.png'),'base64'),
+      guide:JSON.parse(readFileSync('docs/marionette/guides/'+family+'-'+gender+'.json'))})
+    assert.equal(report.pixels,source.measurements.observed.snout?.mask.n??source.measurements.observed.muzzlePigment.n)
     console.log(report)
-    for(const row of Object.values(report.head))assert.equal(row.peakCoverage,0)
+    for(const row of Object.values(report.head)){
+      assert.equal(row.peakCoverage,0)
+      if(family==='grimalkin')assert(row.minimum>1)
+    }
     for(const row of Object.values(report.fitted)){
       assert.equal(row.peakCoverage,0)
       assert(row.minimum>1)

@@ -25,7 +25,8 @@ export type EarMounts = [Segment,Segment]
 export type Mounts = {
   ears?: EarMounts
   muzzle?: Segment
-  tail?: [number,number][]
+  // Local displacement and optional outer radius at the end of each link.
+  tail?: [number,number,number?][]
 }
 function validAxis(value:unknown):value is Segment {
   return Array.isArray(value) && value.length===4 && value.every(n=>Number.isFinite(n) && Math.abs(n)<=2)
@@ -44,7 +45,8 @@ export function readMounts({ears,muzzle,tail}:Mounts):Mounts {
   }
   if(tail!==undefined){
     if(!Array.isArray(tail) || tail.length<2 || tail.length>12 || !tail.every(row=>Array.isArray(row)
-      && row.length===2 && row.every(Number.isFinite) && Math.hypot(...row)>.1 && Math.hypot(...row)<=48))
+      && (row.length===2 || (row.length===3 && typeof row[2]==="number" && row[2]>0 && row[2]<=12))
+      && row.every(Number.isFinite) && Math.hypot(row[0],row[1])>.1 && Math.hypot(row[0],row[1])<=48))
       throw Error('Invalid tail chain')
     mounts.tail=tail
   }
@@ -74,16 +76,17 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
         if(tail){
           // Preserve each measured vector at rest. The first, hidden
           // link originates at the pelvis and carries the exposed curl.
-          tail.forEach(([x,y],i)=>{
+          tail.forEach(([x,y,radius],i)=>{
             const length=Math.hypot(x,y)
-            const sway=pose.action==='rest' || pose.action==='restrained'?0:.07*i*Math.sin(t-.5*i)
+            const sway=.07*i*Math.sin(t-.5*i)*pose.tailMotion
             const angle=Math.atan2(y,x)+sway
-            const width=5-3.5*i/tail.length
+            const width=tail[i-1]?.[2]??(5-3.5*i/tail.length)
+            const end=radius??(5-3.5*(i+1)/tail.length)
             const dx=length*Math.cos(angle),dy=length*Math.sin(angle)
-            const floor=width-a.y
+            const floor=Math.max(width,end)-a.y
             const lift=Math.max(-length,Math.min(length,Math.max(dy,floor)))
             const run=dy>=floor?dx:Math.sign(dx)*Math.sqrt(Math.max(0,length**2-lift**2))
-            a=link('pelvis',a,offset(a,run,lift),width,width-3.5/tail.length,'behind')
+            a=link('pelvis',a,offset(a,run,lift),width,end,'behind')
           })
           break
         }
@@ -128,7 +131,7 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
           const a=offset(p.skull,w*x,h*y),tip=offset(p.skull,w*u,h*v)
           const axis=tip.clone().sub(a)
           const radius=Math.min(5,axis.length()*.45)
-          link('skull',a,tip.addScaledVector(axis.normalize(),-radius),8,radius,'head')
+          link('skull',a,tip.addScaledVector(axis.normalize(),-radius),u<-.5?8:4,radius,'head')
         }
         break
       }
