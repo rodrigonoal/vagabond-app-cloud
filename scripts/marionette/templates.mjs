@@ -1,3 +1,4 @@
+import { vanes } from '../../apps/web/src/marionette/wing'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { skeleton, restPose, sides } from '../../apps/web/src/marionette/body'
@@ -36,14 +37,14 @@ for(const body of bodies) {
 // Family fits are separate from the shared profiles. Keep enough metadata
 // to solve the same planted stance after a guide has left the editor.
 const fits={}
-for(const body of bodies.filter(body=>/^(elf|dwarf|orc)\//.test(body.id))){
+for(const body of bodies.filter(body=>/^(elf|dwarf|orc|harpy)\//.test(body.id))){
   const [family,gender]=body.id.split('/')
   const prefix=source+'comparisons/'+family+'/'+gender
   const fit=JSON.parse(readFileSync(prefix+'-fit.json','utf8'))
   assert.equal(fit.revision,revision)
   assert.equal(fit.id,body.id)
   assert.equal(fit.profile,body.candidate)
-  const {proportions,targets,armAction}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[fit.profile]
+  const {proportions,targets,armAction}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[fit.graph?fit.id:fit.profile]
   const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
@@ -59,7 +60,8 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
   const rig = skeleton(profile,graph,study?.proportions)
   const puppet = new Puppet(rig)
   const poses = [...samples]
-  if (graph === 'wing') poses.push(['downstroke','flight',.47,false])
+  if (graph === 'wing') poses.push(['takeoff','flight',.13,false],['upstroke','flight',.47,false],
+    ['downstroke','flight',.6,false],['glide','flight',.72,true],['landing','flight',.92,false])
   if (graph === 'centaur') poses.push(['brace','brace',.5,false])
   let halfWidth=0, top=0, bottom=0
   for(const action of actions) {
@@ -111,8 +113,10 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
     const [hx,hy]=points('skull')
     const order = Object.keys(rig.joints).sort((a,b)=>rig.joints[a].order-rig.joints[b].order)
     const bow=action==='bow'?bowLimbs(pose.points).map(path=>path.map(v=>xy(v.clone().applyMatrix4(puppet.pose.matrixWorld)))):undefined
-    spec.samples[name]={action,phase,east,anchors,order,outer,bow}
-    const props = action==='bow'
+    const feathers=graph==='wing'?sides.flatMap(side=>vanes(pose.points,side,pose.wingSpread)
+      .map(ray=>ray.map(v=>xy(v.applyMatrix4(puppet.pose.matrixWorld))))):undefined
+    spec.samples[name]={action,phase,east,anchors,order,outer,bow,feathers}
+    const props = !pose.gripsEnabled ? [] : action==='bow'
       ? [['bowUpper','bowString'],['bowLower','bowString'],['arrowTail','arrowTip']]
         .map(([a,b])=>segment(points(a),points(b)))
         .concat(bow.flatMap(path=>path.slice(1).map((v,i)=>segment(path[i],v))))
@@ -127,6 +131,7 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
       outer ? `<polygon points="${outer.join(' ')}" stroke="#2888a3"/>` : '',
       group('costume-envelope',`stroke="#738998" stroke-opacity=".15" stroke-linecap="round" stroke-width="${rig.span+5}"`,
         [segment(points('sternum'),points('pelvis'))]),
+      ...(feathers?[group('primaries','stroke="#73518b" stroke-width=".8"',feathers.map(([a,b])=>segment(a,b)))]:[]),
       group('body','stroke="#345461" stroke-width=".7"',bones),
       group('underpaint','fill="#d59639" fill-opacity=".26"',overlap),
       group('cut-lines','stroke="#ab6844" stroke-dasharray="1 1" stroke-width=".5"',cuts),

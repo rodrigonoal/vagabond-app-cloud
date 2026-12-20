@@ -18,8 +18,9 @@ const family = process.argv[2]
 const output = 'docs/marionette/comparisons/'+family+'/'
 const studies = family && ['feminine','masculine'].flatMap(gender=>{
   const fit = JSON.parse(readFileSync(output+gender+'-fit.json'))
-  const study = JSON.parse(readFileSync(output+gender+'-study.json')).studies[fit.profile]
-  return [{id:fit.profile,profile:fit.profile},{id:fit.id,profile:fit.profile,study}]
+  const graph=fit.graph??'biped'
+  const study = JSON.parse(readFileSync(output+gender+'-study.json')).studies[fit.graph?fit.id:fit.profile]
+  return [{id:fit.profile,profile:fit.profile,graph},{id:fit.id,profile:fit.profile,graph,study}]
 })
 const dest = studies ? output+'sequence.webm' : 'docs/marionette/evidence/controls.webm'
 try {
@@ -40,8 +41,8 @@ try {
     sheet.width=width
     sheet.height=height
     const ctx = sheet.getContext('2d')
-    const forms = studies ? studies.map(({id,profile,study})=>({
-      id,study,puppet:new Puppet(skeleton(profile,'biped',study?.proportions))
+    const forms = studies ? studies.map(({id,profile,graph,study})=>({
+      id,study,puppet:new Puppet(skeleton(profile,graph,study?.proportions))
     })) : [...profiles,'wing','centaur','water','acid'].map(id=>{
       const graph=id==='wing'||id==='centaur'?id:'biped'
       const fluid=id==='water'||id==='acid'?id:undefined
@@ -60,10 +61,10 @@ try {
       forms.forEach(({id,fluid,puppet,study},i)=>{
         const margin=studies?260:120
         const x=margin+(width-2*margin)*i/(forms.length-1)
-        const pose=studies ? sampleSequence(puppet.definition,phase,study) : sampleBody(puppet.definition,{action,phase})
+        const pose=action==='sequence' ? sampleSequence(puppet.definition,phase,study) : sampleBody(puppet.definition,{...study,action,phase})
         if(pose.failures.length)throw Error(id+' '+action+' '+pose.failures)
         const extras=armor?['beard','hood','pauldron','collar','plates','cloak']:undefined
-        view.draw({puppet,pose,x:x-width/2,east,fluid,extras},studies?2.4:1.17,'solid',bones,phase,1)
+        view.draw({puppet,pose,x:x-width/2,east,fluid,extras},studies?(puppet.definition.graph==='wing'?2.15:2.4):1.17,'solid',bones,phase,1)
         ctx.fillText(id,x,height-18)
       })
       view.finish()
@@ -78,7 +79,9 @@ try {
   const done=once(proc,'exit')
   let frames=0
   try {
-    for(const [action,seconds,east,bones,armor] of studies ? [['sequence',7.5,false,false],['sequence',7.5,true,false]] : [
+    const passes=[['sequence',7.5,false,false],['sequence',7.5,true,false]]
+    if(family==='harpy')passes.push(['flight',3,false,false],['flight',3,true,false])
+    for(const [action,seconds,east,bones,armor] of studies ? passes : [
       ['sword',2.5,false,false],['sword',2.5,true,true],['walk',1,false,false],
       ['stop',1,false,false],['turn',5.5,false,false],['reach',1.5,true,false],
       ['axe',2,false,false],['spear',1.5,true,false],['bow',2,false,false],

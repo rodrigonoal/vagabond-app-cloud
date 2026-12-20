@@ -32,7 +32,7 @@ export const entries:Entry[] = [
   ...shared,
   ...Object.entries(fits).map(([name,{profile,graph,study}])=>({name,profile,graph,fit:study})),
 ]
-export const cast=['standard','elf/feminine','orc/masculine','dwarf/masculine','harpy','centaur']
+export const cast=['standard','elf/feminine','orc/masculine','dwarf/masculine','harpy/feminine','centaur']
 export function lookup(name:string) {
   const match=entries.find(entry=>entry.name===name)
   if(!match)throw Error('Missing study '+name)

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 const family=process.argv[2]
-assert(['elf','dwarf','orc'].includes(family),'Choose elf, dwarf or orc')
+assert(['elf','dwarf','orc','harpy'].includes(family),'Choose elf, dwarf, orc or harpy')
 const output='docs/marionette/comparisons/'+family+'/'
 const write=process.argv.includes('--write')
 const source='docs/marionette/originals/'
@@ -15,7 +15,11 @@ const save=(name,data)=>{
   else if (typeof data==='string')assert.equal(readFileSync(output+name,'utf8').replaceAll('\r\n','\n'),data,name)
   else assert(readFileSync(output+name).equals(data),name)
 }
-const candidates=family==='orc'?[
+const wing={graph:'wing',span:22/31,shoulder:55,chin:52,feet:[[32.5,92],[58.5,92]],arm:1,hip:.85,leg:.95,foot:1.1875}
+const candidates=family==='harpy'?[
+  {...wing,id:'harpy/feminine',profile:'slender',crown:17,iris:43.06,width:36},
+  {...wing,id:'harpy/masculine',profile:'standard',crown:16,iris:42.61,width:37},
+]:family==='orc'?[
   {id:'orc/feminine',profile:'broad',crown:9,chin:50,iris:30.21,shoulder:55,feet:[[24.5,92],[61.5,92]],
     width:43,span:1.22,foot:1.1875},
   {id:'orc/masculine',profile:'broad',crown:11,chin:53,iris:33.05,shoulder:58,feet:[[28,92],[66.5,92]],
@@ -29,6 +33,7 @@ const candidates=family==='orc'?[
   {id:'elf/feminine',profile:'very-slender',crown:8,chin:44,iris:33.7,shoulder:51,feet:[[40,92],[51,90]]},
   {id:'elf/masculine',profile:'slender',crown:10,chin:48,iris:37.73,shoulder:54,feet:[[33.5,92],[61,92]]},
 ]
+const graphSlot=entry=>entry.graph?entry.id:entry.profile
 const browser=await chromium.launch()
 try {
   const page=await browser.newPage()
@@ -48,13 +53,13 @@ try {
       const {Puppet}=await import('/src/marionette/puppet.ts')
       const {sampleBody,actions}=await import('/src/marionette/solve.ts')
       const {skeleton,dimensions,restPose}=await import('/src/marionette/body.ts')
-      const {profile,crown,chin,iris,shoulder,feet}=entry
+      const {profile,graph='biped',crown,chin,iris,shoulder,feet}=entry
       const reference=new Image()
       reference.src='data:image/png;base64,'+image
       await reference.decode()
       const d={...dimensions[profile]}, targets={}, columns=[]
       const record=label=>{
-        const rig=skeleton(profile,'biped',d)
+        const rig=skeleton(profile,graph,d)
         const pose=sampleBody(rig,{action:'rest',phase:0,targets})
         const at=name=>[48+pose.points[name].x,92-pose.points[name].y].map(x=>+x.toFixed(3))
         const joints=Object.fromEntries(['crown','chin','iris','rightShoulder','leftShoulder','rightPalm','leftPalm','rightSole','leftSole'].map(id=>[id,at(id)]))
@@ -81,7 +86,7 @@ try {
       if(eyes.center[1]!==iris) throw Error('Iris measurement drift '+entry.id)
       d.eyeShift=eyes.center[0]-(46-4.375*d.head)
       record('eye X')
-      const definition=skeleton(profile,'biped',d)
+      const definition=skeleton(profile,graph,d)
       const rest=restPose(definition)
       const {near,far}=measurements.results.vest
       for(const [side,{center:[x,y]}] of [['right',near],['left',far]]){
@@ -103,7 +108,7 @@ try {
       }
       const failures={}
       for(const action of actions) {
-        if (action==='flight')continue
+        if (action==='flight' && graph!=='wing')continue
         for(let i=0;i<=100;i++){
           const pose=sampleBody(definition,{action,phase:i/100,targets,armAction:'rest'})
           if(['turn','walk','stop'].includes(action) && Math.abs(Math.min(pose.points.leftSole.y,pose.points.rightSole.y))>1e-8){
@@ -125,7 +130,7 @@ try {
         ctx.fillRect(0,0,board.width,board.height)
         for(const [i,col] of columns.entries()){
           const x=i*w
-          const puppet=new Puppet(skeleton(profile,'biped',col.proportions))
+          const puppet=new Puppet(skeleton(profile,graph,col.proportions))
           const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets})
           stage.begin()
           stage.draw({puppet,pose,x:0,east},1,'solid',false,0,1)
@@ -155,7 +160,7 @@ try {
     for (const column of columns)assert.deepEqual(column.violations,[],id+' '+column.label)
     const last=columns.at(-1)
     const study=structuredClone(initial)
-    study.studies[profile]={proportions:last.proportions,targets:last.targets,armAction:'rest'}
+    study.studies[graphSlot(entry)]={proportions:last.proportions,targets:last.targets,armAction:'rest'}
     save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
     console.log(id,columns.map(col=>col.violations.length),Object.keys(failures))
   }

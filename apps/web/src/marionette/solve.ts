@@ -1,3 +1,4 @@
+import { beat, opening, tuck } from './wing'
 import { Vector3 } from 'three'
 import { restPose, sides, type Coordinate, type Points, type Skeleton } from './body'
 
@@ -83,10 +84,11 @@ function toolPlan(rig:Skeleton,action:'axe'|'spear'){
   let cache=plans.get(rig)
   if(!cache){cache={};plans.set(rig,cache)}
   if(cache[action])return cache[action]
-  // Broad fists cover almost 15 pixels across the shaft. Leave a
-  // visible gap where possible before trying tighter reachable holds.
-  const spacing=rig.palm*2.82>14?16:rig.span/rig.joints.rightElbow.length>4.5?14:12
-  const distances=new Set([spacing,spacing-1,spacing+1,12,10,14,16])
+  // A plate extends 1.45 palm radii from each grip. Reserve the glove
+  // width even when unarmored so adding armor never moves the joints.
+  const minimum=Math.min(16,Math.ceil(rig.palm*2.9+.65))
+  const spacing=Math.max(minimum,rig.span/rig.joints.rightElbow.length>4.5?14:12)
+  const distances=new Set([spacing,spacing-1,spacing+1,12,10,14,16].filter(n=>n>=minimum && n<=16))
   for(const turn of [0,5,-5,10,-10]){
     for(const distance of distances){
       const plan={turn,distance}
@@ -124,12 +126,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const angle = Math.PI/count
   const yaw = angle*step
   const flying = action === 'flight' && rig.graph === 'wing'
-  const spread = flying ? smooth(.02,.24,t)*(1-smooth(.77,1,t)) : 0
-  const stroke = (lag: number) => {
-    const v = t-lag
-    return 32*smooth(.02,.16,v)-62*smooth(.16,.3,v)+56*smooth(.3,.4,v)
-      -55*smooth(.4,.51,v)+29*smooth(.51,.61,v)
-  }
+  const spread = flying ? opening(t) : 0
   const sword = action === 'sword' || action === 'shield'
   const key = keyAt(t)
   const pickup = t<.5 ? smooth(0,.14,t)*(1-smooth(.14,.28,t)) : smooth(.84,.93,t)*(1-smooth(.93,1,t))
@@ -159,6 +156,9 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const parent = joint.parent ? points[joint.parent] : new Vector3()
     const delta = link(id)
     if (id === 'ground') delta.set(shift, lift-drop, 0)
+    if (flying && (id.endsWith('Toe') || id.endsWith('Spur'))){
+      rot(delta,(id.endsWith('Toe') ? 65 : -72)*lift/15)
+    }
     if (['spine','sternum','neck','skull','crown','iris','chin'].includes(id)) rot(delta,lean)
     if (action==='bow' && (id==='skull'||id==='neck')) {
       rot(delta,-14-4*raise)
@@ -174,7 +174,6 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
       const swing = action === 'dual' ? (near ? -70 : 70)*Math.sin(Math.PI*smooth(0,1,t)) : 0
       const attack = near ? (sword ? key[upper ? 3 : 4]+pickupAngle*pickup : (action === 'cast' || action === 'staff' ? -92 : -54)*thrust)
         : action === 'staff' ? 0 : action === 'shield' ? 16 : sword ? 10*wave : 12*thrust
-      const flap = -sign*spread*(60+stroke(upper ? 0 : .025))
       if (near && fist) {
         // Load the elbow first, then drive the upper arm, forearm and fist
         // in succession. Keep a small bend at impact.
@@ -183,20 +182,22 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         const goal = new Vector3(-1,upper ? -.12 : .12,upper ? .15 : -.15).normalize()
         rot(delta,windup*(upper ? 31 : -70))
         delta.normalize().lerp(goal,extension).setLength(joint.length)
-      } else rot(delta,attack + swing + flap - (action==='crouch'?sign*14*wave:0) - (near ? 141 : -39)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
-    }
-    if (id.endsWith('WingTip') || id.endsWith('Fan')) {
-      const fan = id.endsWith('Fan')
-      if (flying) rot(delta,sign*spread*((fan ? 34 : -60)-stroke(fan ? .05 : .08)))
+      } else rot(delta,attack + swing - (action==='crouch'?sign*14*wave:0) - (near ? 141 : -39)*reach + sign*17*(moving ? Math.cos(t*2*Math.PI) : stop))
     }
     points[id] = offsets[id] ?? parent.clone().add(delta)
     if (id.endsWith('Hip')) {
       const prefix = id.slice(0,-3)
       const knee = prefix+'Knee', ankle = prefix+'Ankle'
       const contact = prefix+(rig.graph === 'centaur' ? 'Hoof' : 'Sole')
-      const target = stance?.[contact]
+      const target = (flying ? targets : stance)?.[contact]
       const position = target ? new Vector3(...target).sub(link(contact)) : rest[ankle].clone()
-      if (flying) position.y += lift
+      if (flying) {
+        // Close only after leaving the ground. The two legs trail at
+        // different heights, returning to their own measured supports.
+        const airborne=lift/15
+        position.x+=sign*3.5*airborne
+        position.y+=lift+(near?2:4)*airborne
+      }
       if (moving) {
         // Negative X is forward. During support the backward displacement
         // exactly cancels linear travel of one stride over half the cycle.
@@ -367,6 +368,14 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     if(error>1e-6)failures.push('supportGrip')
     Object.assign(points,picks)
   }
+  if(flying){
+    const ground=targets ? sampleChains(rig,{action:'rest',phase:0,targets}).points : rest
+    beat(rig,points,ground,t)
+  }else if(rig.graph==='wing'){
+    if(sword) tuck(rig,points,'right',t)
+    if(tool || action==='bow' || action==='dual')for(const side of sides)tuck(rig,points,side)
+    if(action==='staff' || action==='shield')tuck(rig,points,'left')
+  }
   if (action !== 'bow') {
     for (const name of bowSockets) points[name] = points.rightGrip.clone()
   }
@@ -386,7 +395,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // The actual token owns world position. Never displace that anchor on a strike.
   points.ground.setScalar(0)
   const arrowOpacity = action==='bow' ? 1-smooth(bowTiming.loose,bowTiming.clear,t) : 0
-  return { action, points, failures, yaw, arrowOpacity, arrowNocked: action==='bow' && t<=bowTiming.release, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
+  return { action, points, failures, yaw, wingSpread:spread, arrowOpacity, arrowNocked: action==='bow' && t<=bowTiming.release, tool: tool ? action : undefined, gripsEnabled: !flying || spread === 0, sword: sword && t >= .14 && t <= .93 }
 }
 
 export function sampleBody(rig: Skeleton, request: PoseRequest) {

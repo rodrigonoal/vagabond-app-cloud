@@ -1,3 +1,4 @@
+import { vanes } from './wing'
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, MeshLambertMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three'
 import { bowLimbs } from './bow'
@@ -171,26 +172,43 @@ export class PoseGeometry {
         const knee=radius('Knee',6)
         limb(side+'Hip',side+'Knee',radius('Hip',7),knee,color)
         limb(side+'Knee',side+'Ankle',knee,radius('Ankle',5.4),color)
-        const boot=at(sole,0,4.5)
-        bar(sole,boot,rig.foot/2,rig.foot/2,0x293d54)
-        oval(boot,rig.foot/2,4.5,0x293d54)
+        if(p[side+'Spur']){
+          const pad=at(sole,0,4)
+          bar(p[side+'Ankle'],pad,3,3.8,0x795b36)
+          const curl=Math.min(1,pose.wingSpread,Math.max(0,sole.y-p.ground.y)/(15*scale))
+          for(const end of [p[side+'Toe'],at(sole,0,-6*curl),p[side+'Spur']]){
+            const joint=at(end,(end.x-sole.x)*curl*(east?-1:1)*.45/scale,2.4)
+            bar(pad,joint,2.6,1.9,0xc08640)
+            bar(joint,end,1.9,1-.75*curl,0x513b36)
+          }
+        }else{
+          const boot=at(sole,0,4.5)
+          bar(sole,boot,rig.foot/2,rig.foot/2,0x293d54)
+          oval(boot,rig.foot/2,4.5,0x293d54)
+        }
       }
       function arm(side:'left'|'right') {
         const color = side === 'right' ? lead : far
         const grip = p[side+'Grip']
         const width = 1.24*rig.palm
         if (p[side+'Fan']) {
-          const tip = p[side+'WingTip']
-          draw.triangle(p[side+'Elbow'],p[side+'Fan'],tip,color)
-          draw.triangle(p[side+'Elbow'],p[side+'Wrist'],tip,color)
-          draw.triangle(p[side+'Shoulder'],p[side+'Fan'],p[side+'Elbow'],color)
-          const root=p[side+'Fan']
-          for (let i=0;i<5;i++) {
-            const f = i/5
-            const a = root.clone().lerp(p[side+'Elbow'],f)
-            const b = tip.clone().lerp(p[side+'Wrist'],f)
-            b.y -= scale*(6+4*Math.sin(f*Math.PI))
-            bar(a,b,4,2.5,i%2 ? core : color)
+          const root=p[side+'Fan'], tip=p[side+'WingTip']
+          const elbow=p[side+'Elbow'], wrist=p[side+'Wrist'], socket=p[side+'Shoulder']
+          draw.triangle(elbow,root,tip,color)
+          draw.triangle(elbow,wrist,tip,color)
+          draw.triangle(socket,root,elbow,color)
+          const rays=vanes(pose.points,side,pose.wingSpread)
+          bar(wrist,root,4.6,3.8,color)
+          let previous:Vector3|undefined
+          for(const [i,[start,end]] of rays.entries()){
+            const a=start.applyMatrix4(puppet.pose.matrixWorld)
+            const b=end.applyMatrix4(puppet.pose.matrixWorld)
+            const edge=a.clone().lerp(b,.74)
+            const shade=i%2 ? core : color
+            if(previous)draw.triangle(elbow,previous,edge,color)
+            bar(a,edge,3.8,2.4,shade)
+            bar(edge,b,2.4,.65,shade)
+            previous=edge
           }
           bar(root,tip,.65,.65,color)
         }

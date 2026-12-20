@@ -221,3 +221,40 @@ test('posing room compares the cast and keeps fitted studies independent',async 
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('posing room restores fitted harpy wings, imported equipment and landing',async ({page},info)=>{
+  await page.setViewportSize({width:1360,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const motion=page.getByLabel('Motion')
+  const scrub=page.getByLabel('Phase',{exact:true})
+  const stage=page.locator('.studio')
+  const parts=page.locator('input[accept=".svg"]')
+  for(const gender of ['feminine','masculine']){
+    await profile.selectOption('harpy/'+gender)
+    await page.locator('input[accept=".json"]').setInputFiles('docs/marionette/comparisons/harpy/'+gender+'-study.json')
+    await expect(page.getByText('Release targets (4)')).toBeVisible()
+    await parts.setInputFiles('docs/marionette/guides/harpy-'+(gender==='feminine'?'masculine':'feminine')+'-parts.svg')
+    await expect(page.getByText('Use the matching parts SVG')).toBeVisible()
+    await parts.setInputFiles('docs/marionette/guides/harpy-'+gender+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
+    const equipped=await stage.screenshot()
+    for(const direction of ['west','east']){
+      await motion.selectOption('flight')
+      await scrub.fill('0')
+      const rest=await stage.screenshot()
+      for(const phase of ['0.13','0.47','0.6','0.72','0.92']){
+        await scrub.fill(phase)
+        await expect(page.getByRole('alert')).toHaveCount(0)
+        const frame=await stage.screenshot({path:info.outputPath(gender+'-'+direction+'-'+phase+'.png')})
+        expect(frame.equals(rest)).toBe(false)
+      }
+      await scrub.fill('1')
+      expect((await stage.screenshot()).equals(rest)).toBe(true)
+      await page.getByRole('button',{name:new RegExp('^'+direction+'$','i')}).click()
+    }
+    await motion.selectOption('axe')
+    await scrub.fill('0.28')
+    expect((await stage.screenshot()).equals(equipped)).toBe(true)
+  }
+})

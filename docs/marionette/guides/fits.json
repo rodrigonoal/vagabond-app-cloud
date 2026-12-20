@@ -191,6 +191,96 @@
         "armAction": "rest"
       }
     },
+    "harpy/masculine": {
+      "profile": "standard",
+      "graph": "wing",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.7708333333333334,
+          "eyeShift": -0.23499999999999943,
+          "skullHeight": 0.7346938775510204,
+          "eyeLine": 1.1826666666666665,
+          "neckLength": 0.9005102040816322,
+          "height": 0.8735632183908046,
+          "span": 0.7096774193548387,
+          "leg": 0.95,
+          "hip": 0.85,
+          "arm": 1,
+          "hand": 1,
+          "foot": 1.1875,
+          "head": 1,
+          "depth": 1
+        },
+        "targets": {
+          "rightWrist": [
+            -14.919999999999998,
+            27.11,
+            2.5559027913422057
+          ],
+          "leftWrist": [
+            9.689999999999998,
+            27.829999999999995,
+            -2.8768943743823394
+          ],
+          "rightSole": [
+            -15.5,
+            0,
+            1.463595392443307
+          ],
+          "leftSole": [
+            10.5,
+            0,
+            -4.536404607556694
+          ]
+        },
+        "armAction": "rest"
+      }
+    },
+    "harpy/feminine": {
+      "profile": "slender",
+      "graph": "wing",
+      "study": {
+        "proportions": {
+          "skullWidth": 0.7653061224489796,
+          "eyeShift": -0.10249999999999915,
+          "skullHeight": 0.728862973760933,
+          "eyeLine": 1.1913142857142858,
+          "neckLength": 0.8928571428571423,
+          "height": 0.8620689655172413,
+          "span": 0.7096774193548387,
+          "leg": 0.95,
+          "hip": 0.85,
+          "arm": 1,
+          "hand": 0.96,
+          "foot": 1.1875,
+          "head": 0.98,
+          "depth": 0.87
+        },
+        "targets": {
+          "rightWrist": [
+            -14.975599999999996,
+            26.9532,
+            2.165902791342205
+          ],
+          "leftWrist": [
+            9.747199999999996,
+            27.671999999999997,
+            -2.486894374382339
+          ],
+          "rightSole": [
+            -15.5,
+            0,
+            1.463595392443307
+          ],
+          "leftSole": [
+            10.5,
+            0,
+            -4.536404607556694
+          ]
+        },
+        "armAction": "rest"
+      }
+    },
     "orc/masculine": {
       "profile": "broad",
       "graph": "biped",

@@ -1,3 +1,4 @@
+import { vanes } from '../apps/web/src/marionette/wing'
 import { sampleSequence, sequenceSeconds } from '../apps/web/src/marionette/sequence'
 import type { PoseRequest } from '../apps/web/src/marionette/solve'
 import type { Skeleton } from '../apps/web/src/marionette/body'
@@ -98,7 +99,10 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
     }
     const glide = sampleBody(rig,{action:'flight',phase:.72})
     expect(glide.gripsEnabled).toBe(false)
-    expect(glide.points.leftWingTip.x-glide.points.rightWingTip.x).toBeGreaterThan(130)
+    // The original glide spans 114 native pixels on a 120 px carrier.
+    const span=glide.points.leftWingTip.x-glide.points.rightWingTip.x
+    expect(span).toBeGreaterThan(105)
+    expect(span).toBeLessThan(118)
     expect(glide.points.leftSole.y).toBeGreaterThan(14)
   })
   it('loads the elbow and leads the strike with the knuckles',()=>{
@@ -239,7 +243,10 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
         const direction = points.rightTip.clone().sub(points.rightGrip).normalize()
         const other = points.leftGrip.clone().sub(points.rightGrip)
         const separation = -other.dot(direction)
-        if (!frame) spacing = separation
+        if (!frame) {
+          spacing = separation
+          expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.64)
+        }
         maxMiss = Math.max(maxMiss, Math.abs(spacing-separation), 10-separation, separation-16, other.cross(direction).length())
       }
     }
@@ -490,7 +497,7 @@ for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']
     let last=at(0).points
     const spacing=last.rightGrip.distanceTo(last.leftGrip)
     if(orc)expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.7)
-    else if(action==='axe')expect(spacing).toBeCloseTo(female?12:15,6)
+    else if(action==='axe')expect(spacing).toBeCloseTo(female?13:15,6)
     let travel=0,drift=0
     for(let i=1;i<=1000;i++){
       const frame=at(i/1000)
@@ -504,5 +511,87 @@ for(const family of ['dwarf','orc'])for(const gender of ['feminine','masculine']
     }
     expect(travel).toBeLessThan(.15)
     expect(drift).toBeLessThan(1e-8)
+  })
+}
+
+for(const gender of ['feminine','masculine']){
+  const name='harpy/'+gender
+  const prefix='docs/marionette/comparisons/'+name
+  const source=JSON.parse(readFileSync(prefix+'-source.json','utf8'))
+  const {rig,study}=JSON.parse(readFileSync('docs/marionette/guides/harpy-'+gender+'.json','utf8'))
+  const sample=(action:PoseRequest['action'],phase:number)=>sampleBody(rig,{...study,action,phase})
+  const base=sample('rest',0).points
+  it('aligns the '+name+' shoulder, hand and talon landmarks',()=>{
+    const point=(key:string)=>[base[key].x+48,92-base[key].y].map(v=>+v.toFixed(2))
+    expect(point('iris')).toEqual(source.cleanCuts[source.cleanest.hair].iris.center)
+    for(const [index,side] of sides.entries()){
+      expect(point(side+'Shoulder')).toEqual([index?56:34,55])
+      expect(point(side+'Palm')).toEqual(source.folded[index].hand.center)
+      expect(point(side+'Sole')).toEqual([index?58.5:32.5,92])
+      expect(point(side+'Spur')[0]-point(side+'Toe')[0]).toBeGreaterThan(16)
+    }
+  })
+  it('preserves the landing on '+name+' and clears occupied grips throughout the flight',()=>{
+    const original=JSON.stringify(study)
+    let low=Infinity,high=-Infinity,west=Infinity,east=-Infinity,drift=0
+    for(let i=0;i<=1000;i++){
+      const frame=sample('flight',i/1000)
+      if(frame.failures.length)throw Error(frame.failures.join(','))
+      const p=frame.points
+      if(i===0 || i===1000)for(const id of Object.keys(rig.joints)){
+        expect(p[id].distanceTo(base[id]),id).toBeLessThan(1e-8)
+      }
+      if(i>20 && i<1000 && frame.gripsEnabled)throw Error('Grip during flight '+i)
+      for(const side of sides){
+        const tip=p[side+'WingTip']
+        low=Math.min(low,tip.y)
+        high=Math.max(high,tip.y)
+        west=Math.min(west,tip.x)
+        east=Math.max(east,tip.x)
+        for(const suffix of ['Elbow','Wrist','Fan','WingTip']){
+          const id=side+suffix,joint=rig.joints[id]
+          drift=Math.max(drift,Math.abs(p[id].distanceTo(p[joint.parent])-joint.length))
+        }
+      }
+    }
+    const glide=sample('flight',.72).points
+    expect(glide.leftSole.x-glide.rightSole.x).toBeCloseTo(19,8)
+    expect(glide.leftSole.y-glide.rightSole.y).toBeCloseTo(2,8)
+    for(const side of sides){
+      expect(glide[side+'Sole'].y-glide[side+'Toe'].y).toBeGreaterThan(6)
+    }
+    const bounds=source.flight.map((item:{wing:{bbox:number[]}})=>item.wing.bbox) as number[][]
+    const edge=(axis:number)=>Math.min(...bounds.map(r=>r[axis]))
+    const end=(axis:number)=>Math.max(...bounds.map(r=>r[axis]))
+    expect(Math.abs(west+48-edge(0))).toBeLessThan(1)
+    expect(Math.abs(east+48-end(2))).toBeLessThan(1)
+    expect(Math.abs(92-high-edge(1))).toBeLessThan(4)
+    expect(Math.abs(92-low-end(3))).toBeLessThan(4)
+    expect(drift).toBeLessThan(1e-8)
+    expect(JSON.stringify(study)).toBe(original)
+  })
+  it('keeps the free wing outside the torso and folds behind the '+name+' sword',()=>{
+    checkSequence(rig,study)
+    let previous=sample('sword',0).points,velocity=0,clearance=Infinity,far=Infinity
+    for(let i=1;i<=1000;i++){
+      const {points:p,sword}=sample('sword',i/1000)
+      velocity=Math.max(velocity,p.rightWingTip.distanceTo(previous.rightWingTip))
+      if(sword)clearance=Math.min(clearance,p.rightWingTip.x-p.rightGrip.x)
+      far=Math.min(far,p.leftWingTip.x-p.leftShoulder.x)
+      previous=p
+    }
+    for(let i=48;i<=80;i++){
+      const frame=sampleSequence(rig,i/179,study)
+      const grip=frame.waiting!.rightGrip
+      for(const [a,b] of vanes(frame.points,'right',0)){
+        const line=b.sub(a).setZ(0)
+        const offset=grip.clone().sub(a).setZ(0)
+        const t=Math.max(0,Math.min(1,offset.dot(line)/line.lengthSq()))
+        expect(line.multiplyScalar(t).distanceTo(offset)).toBeGreaterThan(7)
+      }
+    }
+    expect(velocity).toBeLessThan(.4)
+    expect(clearance).toBeGreaterThan(10)
+    expect(far).toBeGreaterThan(12)
   })
 }

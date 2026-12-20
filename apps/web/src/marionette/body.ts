@@ -103,6 +103,8 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
     if (z2 < -1e-8) throw new RangeError('Projected link exceeds length: ' + name)
     add(name,parent,[x,y,sign*Math.sqrt(Math.max(0,z2))],order,'segment',bend)
   }
+  // The folded wing sockets share a center at x45 in both source vests.
+  const shoulderCenter=graph==='wing'?-2.5:0
   for (const side of sides) {
     const near = side === 'right'
     const s = near ? -1 : 1
@@ -110,7 +112,7 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
     const arm = d.arm
     const leg = d.leg
     const shoulder = side+'Shoulder', elbow = side+'Elbow', wrist = side+'Wrist'
-    add(shoulder, 'sternum', [s*span/2, 2*arm, -s*3*d.depth], order)
+    add(shoulder, 'sternum', [shoulderCenter+s*span/2, 2*arm, -s*3*d.depth], order)
     link(elbow, shoulder, s*4*arm,-7*arm,9*arm,-s,order,-s)
     link(wrist, elbow, s*(near ? 2.5 : 3)*arm,-5.5*arm,7.5*arm,s,order)
     link(side+'Grip', wrist, s*(near ? 1 : 1.5)*d.hand,-4*d.hand,4.5*d.hand,-s,order+1)
@@ -118,8 +120,10 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
     add(side+'Thumb',side+'Grip',[-s*2*d.hand,1,1],order+1,'socket')
     add(side+'Knuckles',side+'Grip',[-6.5*d.hand,0,0],order+1,'socket')
     if (graph === 'wing') {
-      add(side+'Fan',wrist,[s*14,13,0],order,'segment')
-      add(side+'WingTip',side+'Fan',[s*10,-22,-2],order,'segment')
+      // Park the primaries behind the palm. Depth stores the folded
+      // length that unfolds into the flight plane (sqrt 365 and 588).
+      add(side+'Fan',wrist,[s*10,3,-16],order,'segment')
+      add(side+'WingTip',side+'Fan',[s*2,-19,-Math.sqrt(223)],order,'segment')
     }
     if (graph !== 'centaur') {
       const hip = side+'Hip', knee = side+'Knee', ankle = side+'Ankle'
@@ -128,6 +132,7 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
       link(ankle,knee,0,-6*leg,8*leg,-1,near ? 1 : -2)
       add(side+'Sole',ankle,[s*2*d.foot,-5.5*leg,0],1,'contact')
       add(side+'Toe',side+'Sole',[-7*d.foot,1,0],1,'socket')
+      if(graph==='wing')add(side+'Spur',side+'Sole',[7*d.foot,1,-1],1,'socket')
     }
   }
   return { version: 1, profile, graph, joints, height: height + (graph === 'centaur' ? 29 - pelvis : 0),

@@ -32,7 +32,7 @@ try {
       const source=new Image()
       source.src='data:image/png;base64,'+image
       await source.decode()
-      const rigTemplate=dimensions[candidate]
+      const rigTemplate=graph==='wing'?{...dimensions[candidate],span:.75}:dimensions[candidate]
       const order=[[-.08,.08,0],[.08,0,-.08],[0,-.08,.08]][Array.from(id).reduce((n,c)=>n+c.charCodeAt(0),0)%3]
       const profiles=order.map(delta=>({...rigTemplate,span:+(rigTemplate.span+delta).toFixed(2)}))
       const models=profiles.map(d=>new Puppet(skeleton(candidate,graph,d)))

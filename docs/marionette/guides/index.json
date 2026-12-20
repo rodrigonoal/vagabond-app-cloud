@@ -167,7 +167,11 @@
         "strike",
         "draw",
         "staff",
-        "downstroke"
+        "takeoff",
+        "upstroke",
+        "downstroke",
+        "glide",
+        "landing"
       ],
       "height": 87,
       "shoulders": 31,
@@ -185,7 +189,11 @@
         "strike",
         "draw",
         "staff",
-        "downstroke"
+        "takeoff",
+        "upstroke",
+        "downstroke",
+        "glide",
+        "landing"
       ],
       "height": 87,
       "shoulders": 27.28,
@@ -295,6 +303,50 @@
       "shoulders": 24.18,
       "heightRatio": 0.96552,
       "widthRatio": 0.78
+    },
+    "harpy-masculine": {
+      "profile": "standard",
+      "graph": "wing",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "takeoff",
+        "upstroke",
+        "downstroke",
+        "glide",
+        "landing"
+      ],
+      "height": 76,
+      "shoulders": 22,
+      "heightRatio": 0.87356,
+      "widthRatio": 0.70968
+    },
+    "harpy-feminine": {
+      "profile": "slender",
+      "graph": "wing",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff",
+        "takeoff",
+        "upstroke",
+        "downstroke",
+        "glide",
+        "landing"
+      ],
+      "height": 75,
+      "shoulders": 22,
+      "heightRatio": 0.86207,
+      "widthRatio": 0.70968
     },
     "orc-masculine": {
       "profile": "broad",

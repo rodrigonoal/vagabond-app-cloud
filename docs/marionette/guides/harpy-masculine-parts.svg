@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="208" height="133" data-guide="harpy-masculine" data-profile="standard" data-version="1" data-pose="grip" data-ground="104,120">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="89.89885,83.06983,89.41509,91.7702" points="89.89885,83.06983 85.40579,82.82001 85.62095,91.55924 89.41509,91.7702 93.20923,91.98116 94.39191,83.31965" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="96.20872,90.55808,99.10131,93.99088" points="96.20872,90.55808 93.68517,92.68451 95.50716,97.01943 99.10131,93.99088 102.69546,90.96233 98.73227,88.43165" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="99.10131,93.99088,62.41881,84.0715" points="99.10131,93.99088 99.46676,92.63942 62.96699,82.04431 62.41881,84.0715 61.87063,86.09869 98.73586,95.34234" fill="#bf7526"/>
+</svg>

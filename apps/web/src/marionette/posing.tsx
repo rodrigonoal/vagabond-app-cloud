@@ -15,6 +15,7 @@ import './posing.css'
 type Edit = Fit & { svg?:string; extras?:Extra[] }
 function parseParts(entry: typeof entries[number], svg:string) {
   const { graph, profile, fluid } = entry
+  if(entry.fit)return readProxies(svg,skeleton(profile,graph,entry.fit.proportions),entry.name.replace('/','-'))
   const type = fluid ?? (graph==='biped' ? '' : graph)
   return readProxies(svg,skeleton(profile,graph),type ? type+'-'+profile : profile)
 }
@@ -207,7 +208,7 @@ export function PosingRoom() {
     const old = selected.puppet.socket(drag.current)
     const target: Coordinate = [(event.clientX-box.left-width/2)*(east?-1:1)/scale,(box.bottom-44-event.clientY)/scale,old.z/scale]
     if (anatomy) {
-      const chest = selected.puppet.socket('sternum')
+      const chest = selected.puppet.socket('rightShoulder').lerp(selected.puppet.socket('leftShoulder'),.5)
       const span = Math.min(1.5, Math.max(.5, Math.abs(target[0]-chest.x*(east?-1:1)/scale)*2/31))
       change({proportions:{...edit.proportions,span:Math.round(span*100)/100}})
     } else {
@@ -221,7 +222,7 @@ export function PosingRoom() {
     }
   }
   function down(event:PointerEvent<HTMLCanvasElement>) {
-    if (layout!=='solo' || sequence && !anatomy) return
+    if (layout!=='solo' || (sequence || action==='flight' && selected.graph==='wing') && !anatomy) return
     const box = event.currentTarget.getBoundingClientRect()
     let nearest = 16
     drag.current = ''
@@ -362,6 +363,7 @@ export function PosingRoom() {
       <button aria-pressed={anatomy} onClick={()=>setAnatomy(true)}>Anatomy</button>
       {layout !== 'solo' ? 'Select a mannequin to edit.' : anatomy ? 'Drag either shoulder to adjust the span.' :
         sequence ? 'Edit the individual poses to change this sequence.' :
+        action==='flight' && selected.graph==='wing' ? 'Flight follows the shoulder. Edit the landing pose at rest.' :
         !usesStance(action) ? 'Steps and flight release foot and knee targets. Drag wrists to pose the arms.' :
         'Drag wrists, feet, knee bend guides or the main grip of a two-handed weapon.'}
       <span className="grow"/>

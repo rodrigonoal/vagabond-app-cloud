@@ -41,7 +41,7 @@ for(const body of bodies){
   }
   if(fit) {
     assert(comparison,id)
-    const project=load(prefix+'-study').studies[candidate]
+    const project=load(prefix+'-study').studies[graph==='biped'?candidate:id]
     const published=load('guides/'+variant)
     assert.deepEqual(published.study.proportions,project.proportions)
     assert.deepEqual(published.study.targets,project.targets)

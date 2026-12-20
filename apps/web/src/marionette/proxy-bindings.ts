@@ -12,7 +12,8 @@ export function readProxies(text: string, rig: Skeleton, expected: string, parse
   const document = parser.parseFromString(text,'image/svg+xml')
   const art = document.documentElement
   const variant = art.hasAttribute('data-profile')
-  const profile = art.getAttribute(variant?'data-profile':'data-guide')
+  const guide=art.getAttribute('data-guide')
+  const profile = variant && guide!==expected ? art.getAttribute('data-profile') : guide
   if (art.localName !== 'svg' || profile !== expected ||
       art.getAttribute('data-version') !== String(rig.version) || art.getAttribute('data-pose') !== 'grip') {
     throw Error('Select the matching grip guide')

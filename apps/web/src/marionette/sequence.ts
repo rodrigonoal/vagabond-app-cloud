@@ -1,3 +1,4 @@
+import { tuck } from './wing'
 import { sides, type Points, type Skeleton } from './body'
 import { bowSockets, sampleBody, solveLimb, strideLength, type PoseRequest } from './solve'
 
@@ -74,6 +75,12 @@ export function sampleSequence(rig:Skeleton,phase:number,study:Calibration={}) {
     return pose('rest')
   }
   const frame=sample()
+  if(rig.graph==='wing'){
+    // Prepare the near fan before braking beside the rack. Open it again
+    // once the hilt is released and the arm has returned to the guard.
+    const ready=.62*ease((time-1.3)/.72)*(1-ease((time-6.6)/.82))
+    tuck(rig,frame.points,'right',Math.max(0,Math.min(1,(time-3.9)/2.7)),ready)
+  }
   // In this camera the actor stays centered. During the walk, move the
   // floor-relative rack at exactly the velocity of the planted shoe. The
   // braking contact travels another half stride before the actor stops.

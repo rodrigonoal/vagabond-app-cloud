@@ -99,7 +99,7 @@ test('posing room compares the seven profiles at the measured GM and presentatio
         await expect.poll(async()=> (await read())?.cast && (await read())?.action==='rest').toBe(true)
         const cast=await read()
         expect(cast.samples.map((s:{name:string})=>s.name)).toEqual([
-          'standard','elf/feminine','orc/masculine','dwarf/masculine','harpy','centaur',
+          'standard','elf/feminine','orc/masculine','dwarf/masculine','harpy/feminine','centaur',
         ])
         for(const entry of cast.samples){
           expect(entry.crown[1]).toBeCloseTo(base-entry.height*scale,6)

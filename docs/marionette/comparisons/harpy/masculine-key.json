@@ -1,0 +1,461 @@
+{
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "id": "harpy/masculine",
+  "graph": "wing",
+  "candidate": "standard",
+  "sheet": "harpy-masculine.png",
+  "row": 2,
+  "variant": [
+    "outfit",
+    "vest"
+  ],
+  "profiles": [
+    {
+      "skullWidth": 1,
+      "eyeShift": 0,
+      "skullHeight": 1,
+      "eyeLine": 1,
+      "neckLength": 1,
+      "height": 1,
+      "span": 0.75,
+      "leg": 1,
+      "hip": 1,
+      "arm": 1,
+      "hand": 1,
+      "foot": 1,
+      "head": 1,
+      "depth": 1
+    },
+    {
+      "skullWidth": 1,
+      "eyeShift": 0,
+      "skullHeight": 1,
+      "eyeLine": 1,
+      "neckLength": 1,
+      "height": 1,
+      "span": 0.67,
+      "leg": 1,
+      "hip": 1,
+      "arm": 1,
+      "hand": 1,
+      "foot": 1,
+      "head": 1,
+      "depth": 1
+    },
+    {
+      "skullWidth": 1,
+      "eyeShift": 0,
+      "skullHeight": 1,
+      "eyeLine": 1,
+      "neckLength": 1,
+      "height": 1,
+      "span": 0.83,
+      "leg": 1,
+      "hip": 1,
+      "arm": 1,
+      "hand": 1,
+      "foot": 1,
+      "head": 1,
+      "depth": 1
+    }
+  ],
+  "details": [
+    {
+      "facing": "west",
+      "action": "rest",
+      "phase": 0,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        -22.125,
+        -18.5
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "rest",
+      "phase": 0,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        -20.885,
+        -18.5
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "rest",
+      "phase": 0,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        -23.365,
+        -18.5
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "sword",
+      "phase": 0.28,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        -30.094,
+        -24.571
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "sword",
+      "phase": 0.28,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        -28.854,
+        -24.571
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "sword",
+      "phase": 0.28,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        -31.334,
+        -24.571
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "sword",
+      "phase": 0.66,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        -37.378,
+        -29.024
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "sword",
+      "phase": 0.66,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        -36.138,
+        -29.024
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "sword",
+      "phase": 0.66,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        -38.618,
+        -29.024
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "axe",
+      "phase": 0.52,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        -8.472,
+        -24.224
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "axe",
+      "phase": 0.52,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        -7.992,
+        -24.224
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "axe",
+      "phase": 0.52,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        -8.952,
+        -24.224
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "punch",
+      "phase": 0.52,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        -37.881,
+        -36.333
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "punch",
+      "phase": 0.52,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        -36.653,
+        -36.161
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "punch",
+      "phase": 0.52,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        -39.109,
+        -36.506
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "bow",
+      "phase": 0.6,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        -33.971,
+        -28
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "bow",
+      "phase": 0.6,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        -32.731,
+        -28
+      ]
+    },
+    {
+      "facing": "west",
+      "action": "bow",
+      "phase": 0.6,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        -35.211,
+        -28
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "rest",
+      "phase": 0,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        22.125,
+        -18.5
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "rest",
+      "phase": 0,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        20.885,
+        -18.5
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "rest",
+      "phase": 0,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        23.365,
+        -18.5
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "sword",
+      "phase": 0.28,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        30.094,
+        -24.571
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "sword",
+      "phase": 0.28,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        28.854,
+        -24.571
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "sword",
+      "phase": 0.28,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        31.334,
+        -24.571
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "sword",
+      "phase": 0.66,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        37.378,
+        -29.024
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "sword",
+      "phase": 0.66,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        36.138,
+        -29.024
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "sword",
+      "phase": 0.66,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        38.618,
+        -29.024
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "axe",
+      "phase": 0.52,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        8.472,
+        -24.224
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "axe",
+      "phase": 0.52,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        7.992,
+        -24.224
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "axe",
+      "phase": 0.52,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        8.952,
+        -24.224
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "punch",
+      "phase": 0.52,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        37.881,
+        -36.333
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "punch",
+      "phase": 0.52,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        36.653,
+        -36.161
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "punch",
+      "phase": 0.52,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        39.109,
+        -36.506
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "bow",
+      "phase": 0.6,
+      "column": 0,
+      "failures": [],
+      "grip": [
+        33.971,
+        -28
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "bow",
+      "phase": 0.6,
+      "column": 1,
+      "failures": [],
+      "grip": [
+        32.731,
+        -28
+      ]
+    },
+    {
+      "facing": "east",
+      "action": "bow",
+      "phase": 0.6,
+      "column": 2,
+      "failures": [],
+      "grip": [
+        35.211,
+        -28
+      ]
+    }
+  ],
+  "guard": []
+}
