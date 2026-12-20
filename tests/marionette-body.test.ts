@@ -138,11 +138,12 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
   it('plants the staff and separates the arrow from the drawing hand after release', () => {
     const braced = sampleBody(rig,{action:'bow',phase:.6}).points
     const staff = sampleBody(rig,{action:'staff',phase:0}).points
-    let drift = 0, separation = Infinity, bottom = Infinity
+    let drift = 0, separation = Infinity, bottom = Infinity, clearance = Infinity
     for (let frame=0;frame<=100;frame++) {
       const phase = frame/100
       const p = sampleBody(rig,{action:'bow',phase}).points
       const cast = sampleBody(rig,{action:'staff',phase}).points
+      clearance = Math.min(clearance,cast.leftTip.x-cast.skull.x-rig.head[0]/2-4)
       drift = Math.max(drift,Math.abs(cast.staffFoot.y),cast.staffFoot.distanceTo(staff.staffFoot))
       for (const [id,joint] of Object.entries(rig.joints)) {
         if(joint.kind!=='contact') continue
@@ -156,6 +157,7 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
       drift = Math.max(drift,cast.leftGrip.distanceTo(staff.leftGrip),cast.leftTip.distanceTo(staff.leftTip))
     }
     expect(drift).toBeLessThan(1e-8)
+    expect(clearance).toBeGreaterThanOrEqual(2.49)
     expect(bottom).toBeGreaterThan(0)
     expect(separation).toBeGreaterThan(8)
     const after = sampleBody(rig,{action:'bow',phase:.7}).points

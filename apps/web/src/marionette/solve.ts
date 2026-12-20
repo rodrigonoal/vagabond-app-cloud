@@ -198,7 +198,20 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     return result.error
   }
   if (action === 'staff') {
-    const hand = rest.leftGrip.clone().add(new Vector3(1,6,0))
+    // Vertical shaft outside the skull and boots. Keep the four-pixel gem
+    // and its clearance independent of the width of the shoulders.
+    const headEdge=rest.skull.x+rig.head[0]/2
+    const bootEdge=rest.leftSole ? rest.leftSole.x+rig.foot/2 : -Infinity
+    const hand = rest.leftGrip.clone()
+    hand.x = Math.max(hand.x+1,headEdge+6.5,bootEdge+4)
+    // The free arm moves the chest forward by two pixels. Slide the grip
+    // up the shaft until the rear elbow can keep a bend at full extension.
+    const shiftAtContact = rest.sternum.clone().sub(rest.pelvis)
+    rot(shiftAtContact,4).add(rest.pelvis).sub(rest.sternum)
+    const delta = hand.clone().sub(rest.leftShoulder).sub(shiftAtContact)
+    const limit = .98*(rig.joints.leftElbow.length+rig.joints.leftWrist.length+rig.palm)
+    const drop = Math.sqrt(Math.max(0,limit**2-(delta.x+2)**2-delta.z**2))
+    hand.y = Math.max(hand.y+6,rest.leftShoulder.y-drop)
     const result: Points = {}
     if (fit('left',hand,result)>1e-6) failures.push('leftGrip')
     Object.assign(points,result)
@@ -271,7 +284,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
   for (const side of sides) {
     const grip = points[side+'Grip']
     const direction = action === 'dual' ? (side==='right' ? 144+50*wave : 36-50*wave)
-      : action === 'staff' && side === 'left' ? 102 : side === 'right' || tool ? toolAngle : 180
+      : action === 'staff' && side === 'left' ? 90 : side === 'right' || tool ? toolAngle : 180
     points[side+'Base'] = grip.clone().add(axis(direction,6))
     points[side+'Tip'] = grip.clone().add(axis(direction,38))
   }
