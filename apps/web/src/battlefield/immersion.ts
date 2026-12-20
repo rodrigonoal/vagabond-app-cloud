@@ -24,6 +24,24 @@ function ripple() {
   return ctx.canvas
 }
 
+// A surface effect only. Keep the actual remains type available for Raise and recovery.
+export function drownedTrace() {
+  const ctx = paint(80, 48)
+  ctx.drawImage(ripple(), 0, 27)
+  for (const [x, y, radius] of [[30, 23, 6], [46, 14, 4], [51, 30, 5], [34, 6, 2]]) {
+    ctx.beginPath()
+    ctx.arc(x, y, radius, 0, Math.PI * 2)
+    ctx.fillStyle = '#227d9aab'
+    ctx.fill()
+    ctx.strokeStyle = '#b7f7ff'
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(x - radius / 2, y - radius / 2, 3, 3)
+  }
+  return { canvas: ctx.canvas, bounds: { left: 0, top: 0, right: 80, bottom: 48 } }
+}
+
 export function contactPlates(
   plates: Plate[],
   p: Plate,

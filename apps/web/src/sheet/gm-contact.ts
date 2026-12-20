@@ -52,6 +52,7 @@ export function shadowTone(surface?: string) {
 export function materialField(tokens: Piece[], surface: GmSurface | undefined, at?: ReliefIndex) {
   const tiles = new Map<number, string>()
   const supports = new Map<number, string>()
+  const floating = new Set<number>()
   for (const t of tokens) {
     if (t.kind !== 'object') continue
     const id = t.scenery
@@ -67,19 +68,31 @@ export function materialField(tokens: Piece[], surface: GmSurface | undefined, a
               ? 'mud'
               : undefined
     const soil = t.surface ?? (t.terrain === 'water' ? 'water' : undefined)
-    if (!top && !soil) continue
+    if (!top && !soil && id !== 'floes') continue
     for (const p of gmFootprintCells(t)) {
       const key = p.x + p.y * 64
       if (top) supports.set(key, top)
+      if (id === 'skiff' || id === 'floes') floating.add(key)
       if (soil) tiles.set(key, soil)
     }
   }
-  return (x: number, y: number) => {
+  return (x: number, y: number, film = false) => {
     const key = x + y * 64
     const top = supports.get(key)
+    // A skiff supports feet but leaves water around its hull. Wet decals
+    // already contain their own shoreline, unlike an actual shallow tile.
+    if (film && floating.has(key)) return 'sea'
+    if (film && top === 'shallow') return tiles.get(key) ?? surface
     const relief = at?.(x, y)
     return top ?? relief?.material ?? tiles.get(key) ?? surface
   }
+}
+
+export function submergedRemains(piece: Piece, terrain: ReturnType<typeof materialField>) {
+  return gmFootprintCells(piece).every(({x, y}) => {
+    const material = terrain(x, y)
+    return material === 'water' || material === 'sea'
+  })
 }
 
 export function waterBank(terrain: ReturnType<typeof materialField>, x:number, y:number, columns:number, rows:number) {

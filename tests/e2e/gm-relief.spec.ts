@@ -161,12 +161,12 @@ test('registered high ground and the equipped beam track the carrier in both win
   table.sessions[0].encounters[0] = board
   await context.addInitScript(
     ([k, v]) => {
-      if (location.hash === '#gm' && !localStorage.getItem(k)) localStorage.setItem(k, v)
+      if (location.pathname === '/mesa-local/gm' && !localStorage.getItem(k)) localStorage.setItem(k, v)
     },
     [gmStorageKey, gmBackup(table)],
   )
   await page.setViewportSize({ width: 1550, height: 1030 })
-  await page.goto('/#gm')
+  await page.goto('/mesa-local/gm')
   const opened = context.waitForEvent('page')
   await button(page, 'Exibir aos jogadores').click()
   const pub = await opened
@@ -184,6 +184,7 @@ test('registered high ground and the equipped beam track the carrier in both win
     await expect.poll(() => coverage(pub)).toEqual(cells.join(','))
   }
   for (const p of [page, pub]) {
+    await stage(p).waitFor()
     await expect.poll(async ()=>(await optics(p)).relief).toHaveLength(12)
     expect(await lamp(p,99)).toBeUndefined()
   }
@@ -468,12 +469,12 @@ test('a torch crosses the stair beside a large base at two zooms without exposin
   table.sessions[0].encounters[0] = board
   await context.addInitScript(
     ([k, v]) => {
-      if (location.hash === '#gm') localStorage.setItem(k, v)
+      if (location.pathname === '/mesa-local/gm') localStorage.setItem(k, v)
     },
     [gmStorageKey, gmBackup(table)],
   )
   await page.setViewportSize({ width: 1550, height: 1030 })
-  await page.goto('/#gm')
+  await page.goto('/mesa-local/gm')
   await button(page, 'Diorama').click()
   const opened = context.waitForEvent('page')
   await button(page, 'Exibir aos jogadores').click()
@@ -487,6 +488,7 @@ test('a torch crosses the stair beside a large base at two zooms without exposin
       return center - ((hit.top + hit.height/2 - grid.top) * 14) / grid.height
     }, y + (id===dragon.id ? dragon.height??1 : 1)/2)
   for (const p of [page, pub]) {
+    await stage(p).waitFor()
     await expect(stage(p)).toBeVisible()
     const {relief}=await optics(p)
     expect(relief.some(cell=>cell.x===3 && cell.y===7 && cell.edges)).toBe(true)

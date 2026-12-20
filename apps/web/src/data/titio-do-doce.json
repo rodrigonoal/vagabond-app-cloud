@@ -14375,7 +14375,7 @@
                 ]
               },
               {
-                "scenery": "stoneSteps",
+                "scenery": "scree",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -14391,7 +14391,7 @@
                 }
               },
               {
-                "scenery": "stoneSteps",
+                "scenery": "scree",
                 "name": "",
                 "kind": "object",
                 "color": "ink",
@@ -14400,7 +14400,7 @@
                 "height": 2,
                 "x": 23,
                 "y": 10,
-                "mirrored": false,
+                "mirrored": true,
                 "id": 29,
                 "publication": {
                   "visible": true

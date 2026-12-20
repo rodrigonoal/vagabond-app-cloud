@@ -397,9 +397,10 @@ export class Atmosphere3D {
       for (let fIdx = 0; fIdx < flames.length && used < sparkLimit; fIdx++) {
         const flame = flames[fIdx]
         const origin = flame.pos
-        const perFlame = flame.kind === 'hearth' ? (low ? 4 : 14) : flame.kind === 'torch' ? (low ? 2 : 7) : flame.kind === 'magic' ? (low ? 1 : 4) : low ? 1 : 3
-        const spread = flame.kind === 'hearth' ? 0.36 : flame.kind === 'torch' ? 0.16 : 0.12
-        const rise = flame.kind === 'hearth' ? 1.55 : flame.kind === 'torch' ? 1.05 : flame.kind === 'magic' ? 0.85 : 0.65
+        if (flame.size < .2) continue
+        const perFlame = flame.kind === 'hearth' ? (low ? 2 : 6) : flame.kind === 'magic' ? (low ? 1 : 4) : low ? 1 : 2
+        const spread = flame.kind === 'hearth' ? 0.23 : flame.kind === 'torch' ? 0.075 : 0.12
+        const rise = flame.kind === 'hearth' ? 1.12 : flame.kind === 'torch' ? .5 : flame.kind === 'magic' ? 0.85 : 0.65
         for (let s = 0; s < perFlame && used < sparkLimit; s++) {
           const seed = this.particles[(seedCursor++ * 13 + fIdx * 29) % MAX_PARTICLES]
           const speed = flame.kind === 'magic' ? 0.32 + seed.vy * 0.2 : 0.62 + seed.vy * 0.55
@@ -434,7 +435,7 @@ export class Atmosphere3D {
             this.colors[offset + 2] = Math.max(0.02, 0.55 - phase * 0.85)
             this.alphas[used] = Math.sin(phase * Math.PI) * 0.95 * twinkle
             this.shapes[used] = 0
-            this.sizes[used++] = (flame.kind === 'hearth' ? 4.8 : 3.8) * (1 - phase * 0.45) * pxScale * seed.size
+            this.sizes[used++] = (flame.kind === 'hearth' ? 3.2 : 2.2) * (1 - phase * 0.45) * pxScale * seed.size
           }
         }
       }
