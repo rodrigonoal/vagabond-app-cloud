@@ -75,6 +75,25 @@ test('posing room compares the seven profiles at the measured GM and presentatio
         const frame=await grid.screenshot({path:info.outputPath(role+'-'+name+(east?'-east':'-west')+'.png')})
         expect(frame.equals(rest)).toBe(false)
       }
+      for (const east of [false,true]) {
+        const sample=async (phase:number)=>{
+          await command({token:token.id,action:'sequence',phase,east})
+          await expect.poll(async()=> (await read())?.phase).toBe(phase)
+          return (await read()).samples
+        }
+        // West and east both start on the right foot. Confirm the world
+        // contact, not just the foot position in actor-local coordinates.
+        const start=await sample(.15), end=await sample(.2)
+        for(let i=0;i<samples.length;i++){
+          expect(start[i].sole[0]).toBeCloseTo(end[i].sole[0],6)
+          expect(start[i].sole[1]).toBeCloseTo(end[i].sole[1],6)
+          expect(Math.sign(end[i].crown[0]-start[i].crown[0])).toBe(east?1:-1)
+        }
+      }
+      await command({token:token.id,action:'sequence',phase:.76})
+      await expect.poll(async()=> (await read())?.phase).toBe(.76)
+      const attack=await grid.screenshot({path:info.outputPath(role+'-sequence.png')})
+      expect(attack.equals(rest)).toBe(false)
       await command({token:token.id,action:'sword',playing:true})
       await expect.poll(async()=>{
         const data=await read()

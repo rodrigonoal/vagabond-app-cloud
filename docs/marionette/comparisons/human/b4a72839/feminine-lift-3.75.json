@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "studies": {
+    "standard": {
+      "proportions": {
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    },
+    "slender": {
+      "proportions": {
+        "height": 1,
+        "span": 0.88,
+        "leg": 1.02,
+        "hip": 0.96,
+        "arm": 1,
+        "hand": 0.96,
+        "foot": 0.94,
+        "head": 0.98,
+        "depth": 0.87
+      },
+      "targets": {
+        "leftWrist": [
+          20.14,
+          27.17,
+          -2.486894374382339
+        ],
+        "rightWrist": [
+          -20.64,
+          27.17,
+          2.165902791342205
+        ]
+      }
+    },
+    "very-slender": {
+      "proportions": {
+        "height": 1,
+        "span": 0.78,
+        "leg": 1.06,
+        "hip": 0.9,
+        "arm": 0.98,
+        "hand": 0.93,
+        "foot": 0.9,
+        "head": 0.96,
+        "depth": 0.8
+      },
+      "targets": {}
+    },
+    "broad": {
+      "proportions": {
+        "height": 1,
+        "span": 1.22,
+        "leg": 1,
+        "hip": 1.15,
+        "arm": 1.12,
+        "hand": 1.17,
+        "foot": 1.12,
+        "head": 1,
+        "depth": 1.26
+      },
+      "targets": {}
+    },
+    "short-broad": {
+      "proportions": {
+        "height": 0.83,
+        "span": 1.17,
+        "leg": 0.69,
+        "hip": 1.12,
+        "arm": 0.86,
+        "hand": 1,
+        "foot": 1,
+        "head": 0.91,
+        "depth": 1.2
+      },
+      "targets": {}
+    },
+    "short-standard": {
+      "proportions": {
+        "height": 0.83,
+        "span": 1,
+        "leg": 0.78,
+        "hip": 0.94,
+        "arm": 0.85,
+        "hand": 0.94,
+        "foot": 0.91,
+        "head": 0.89,
+        "depth": 0.96
+      },
+      "targets": {}
+    },
+    "short-slender": {
+      "proportions": {
+        "height": 0.78,
+        "span": 0.82,
+        "leg": 0.74,
+        "hip": 0.82,
+        "arm": 0.79,
+        "hand": 0.9,
+        "foot": 0.84,
+        "head": 0.86,
+        "depth": 0.84
+      },
+      "targets": {}
+    },
+    "harpy": {
+      "proportions": {
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    },
+    "centaur": {
+      "proportions": {
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    },
+    "acid": {
+      "proportions": {
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    },
+    "water": {
+      "proportions": {
+        "height": 1,
+        "span": 1,
+        "leg": 1,
+        "hip": 1,
+        "arm": 1,
+        "hand": 1,
+        "foot": 1,
+        "head": 1,
+        "depth": 1
+      },
+      "targets": {}
+    }
+  }
+}

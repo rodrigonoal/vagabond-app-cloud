@@ -227,6 +227,40 @@
       "shoulders": 31,
       "heightRatio": 1,
       "widthRatio": 1
+    },
+    "elf-masculine": {
+      "profile": "slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 82,
+      "shoulders": 27.28,
+      "heightRatio": 0.94253,
+      "widthRatio": 0.88
+    },
+    "elf-feminine": {
+      "profile": "very-slender",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 84,
+      "shoulders": 24.18,
+      "heightRatio": 0.96552,
+      "widthRatio": 0.78
     }
   }
 }

@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 
@@ -14,17 +14,25 @@ const address = process.env.STUDIO_URL || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage()
 const fps = 24
-const dest = 'docs/marionette/evidence/controls.webm'
+const family = process.argv[2]
+const output = 'docs/marionette/comparisons/'+family+'/'
+const studies = family && ['feminine','masculine'].flatMap(gender=>{
+  const fit = JSON.parse(readFileSync(output+gender+'-fit.json'))
+  const study = JSON.parse(readFileSync(output+gender+'-study.json')).studies[fit.profile]
+  return [{id:fit.profile,profile:fit.profile},{id:fit.id,profile:fit.profile,study}]
+})
+const dest = studies ? output+'sequence.webm' : 'docs/marionette/evidence/controls.webm'
 try {
   await page.goto(address+'/marionette.html?pose')
   await page.locator('.studio').waitFor()
-  const capture = await page.evaluateHandle(async ()=>{
+  const capture = await page.evaluateHandle(async studies=>{
+    const {sampleSequence} = await import('/src/marionette/sequence.ts')
     const {PoseStage} = await import('/src/marionette/pose-stage.ts')
     const {Puppet} = await import('/src/marionette/puppet.ts')
     const {sampleBody} = await import('/src/marionette/solve.ts')
     const {skeleton} = await import('/src/marionette/body.ts')
     const {profiles} = await import('/src/marionette/proportions.ts')
-    const width=1584, height=236
+    const width=studies?1536:1584, height=studies?340:236
     const stage = document.createElement('canvas')
     const view = new PoseStage(stage)
     view.resize(width,height)
@@ -32,7 +40,9 @@ try {
     sheet.width=width
     sheet.height=height
     const ctx = sheet.getContext('2d')
-    const forms = [...profiles,'wing','centaur','water','acid'].map(id=>{
+    const forms = studies ? studies.map(({id,profile,study})=>({
+      id,study,puppet:new Puppet(skeleton(profile,'biped',study?.proportions))
+    })) : [...profiles,'wing','centaur','water','acid'].map(id=>{
       const graph=id==='wing'||id==='centaur'?id:'biped'
       const fluid=id==='water'||id==='acid'?id:undefined
       return {id,fluid,puppet:new Puppet(skeleton(profiles.includes(id)?id:'standard',graph))}
@@ -47,12 +57,13 @@ try {
       ctx.fillStyle='#fff4d5'
       ctx.textAlign='center'
       view.begin()
-      forms.forEach(({id,fluid,puppet},i)=>{
-        const x=120+(width-240)*i/(forms.length-1)
-        const pose=sampleBody(puppet.definition,{action,phase})
+      forms.forEach(({id,fluid,puppet,study},i)=>{
+        const margin=studies?260:120
+        const x=margin+(width-2*margin)*i/(forms.length-1)
+        const pose=studies ? sampleSequence(puppet.definition,phase,study) : sampleBody(puppet.definition,{action,phase})
         if(pose.failures.length)throw Error(id+' '+action+' '+pose.failures)
         const extras=armor?['beard','hood','pauldron','collar','plates','cloak']:undefined
-        view.draw({puppet,pose,x:x-width/2,east,fluid,extras},1.17,'solid',bones,phase,1)
+        view.draw({puppet,pose,x:x-width/2,east,fluid,extras},studies?2.4:1.17,'solid',bones,phase,1)
         ctx.fillText(id,x,height-18)
       })
       view.finish()
@@ -60,14 +71,14 @@ try {
       ctx.textAlign='left'
       return sheet.toDataURL('image/jpeg',.95).split(',')[1]
     }
-  })
+  },studies)
   const proc=spawn(ffmpeg,['-hide_banner','-loglevel','error','-y','-f','image2pipe','-c:v','mjpeg','-r',String(fps),
     '-i','pipe:0','-an','-c:v','libvpx-vp9','-pix_fmt','yuv420p','-deadline','realtime','-cpu-used','6','-b:v','1900k',dest],
     {windowsHide:true,stdio:['pipe','ignore','inherit']})
   const done=once(proc,'exit')
   let frames=0
   try {
-    for(const [action,seconds,east,bones,armor] of [
+    for(const [action,seconds,east,bones,armor] of studies ? [['sequence',7.5,false,false],['sequence',7.5,true,false]] : [
       ['sword',2.5,false,false],['sword',2.5,true,true],['walk',1,false,false],
       ['stop',1,false,false],['turn',5.5,false,false],['reach',1.5,true,false],
       ['axe',2,false,false],['spear',1.5,true,false],['bow',2,false,false],

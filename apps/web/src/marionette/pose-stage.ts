@@ -103,6 +103,7 @@ export class PoseGeometry {
   draw(study: Study, scale: number, mode: Display, joints: boolean, phase: number, alpha: number) {
     const { puppet, pose, east, x, fluid } = study
     const { definition: rig } = puppet
+    const backToFront = Math.cos(pose.yaw)<0 ? sides : ['left','right'] as const
     const draw = this.forms
     puppet.world.position.set(x,this.floor,0)
     puppet.world.scale.setScalar(scale)
@@ -138,6 +139,13 @@ export class PoseGeometry {
       draw.opacity = alpha
     }
     if (mode !== 'joints') {
+      // The empty rack stays on the floor when the sword is in the hand.
+      if (pose.stand) {
+        const base=pose.stand.clone().applyMatrix4(puppet.pose.matrixWorld)
+        const foot={x:base.x,y:p.ground.y}
+        bar(foot,base,1.7,1.7,0x71624e)
+        bar(at(foot,-5,1),at(foot,5,1),1,1,0x71624e)
+      }
       layer('behind')
       const limb = (name:string, next:string, width:number, narrow:number, ink:number) => {
         bar(p[name],p[next],width,narrow,ink)
@@ -147,7 +155,7 @@ export class PoseGeometry {
       if (p.withers) {
         limb('croup','tail',4,4,far)
         limb('tail','tailTip',5,2,far)
-        for (const end of ['fore','hind']) for (const side of sides) {
+        for (const end of ['fore','hind']) for (const side of backToFront) {
           const prefix = end+side
           const color = side === 'right' ? lead : far
           limb(prefix+'Hip',prefix+'Knee',5,3,color)
@@ -155,7 +163,7 @@ export class PoseGeometry {
           bar(p[prefix+'Ankle'],p[prefix+'Hoof'],3,4,0x293d54)
         }
         limb('withers','croup',10,11,core)
-      } else if (!fluid) for (const side of sides) {
+      } else if (!fluid) for (const side of backToFront) {
         const color = side === 'right' ? lead : far
         limb(side+'Hip',side+'Knee',7,6,color)
         limb(side+'Knee',side+'Ankle',6,5.4,color)
@@ -219,8 +227,16 @@ export class PoseGeometry {
       oval(head,rig.head[0]/2-1.4,rig.head[1]/2-1.4,skull)
       oval(at(p.chin,0,5),6,4,skull)
       const facing = Math.cos(pose.yaw)
-      bar(at(p.iris,-10*facing,0),at(p.iris,21*facing,0),.5,.5,0xaab8b8)
-      bar(at(head,-11*facing,20),at(head,-11*facing,-20),.5,.5,0xaab8b8)
+      // Keep diagnostic strokes inside the calotte even for narrow heads.
+      const rx = rig.head[0]/2-1, ry = rig.head[1]/2-1
+      const chord = (v:number)=>Math.sqrt(Math.max(0,1-v*v))
+      const half = rx*chord((p.iris.y-head.y)/(scale*ry))
+      const origin = (p.iris.x-head.x)/(east?-scale:scale)
+      const eye = (x:number)=>at(head,Math.max(-half,Math.min(half,origin+x*facing)),(p.iris.y-head.y)/scale)
+      bar(eye(-10),eye(21),.5,.5,0xaab8b8)
+      const axis = -Math.min(11,rx*.5)*facing
+      const length = Math.min(20,ry*chord(axis/rx))
+      bar(at(head,axis,length),at(head,axis,-length),.5,.5,0xaab8b8)
       layer('head')
       arm('right')
       layer('glove')
@@ -283,11 +299,6 @@ export class PoseGeometry {
         const bladePoint = (id:string) => pose.waiting
           ? pose.waiting[id].clone().applyMatrix4(puppet.pose.matrixWorld) : p[id]
         const grip = bladePoint('rightGrip'), base = bladePoint('rightBase'), tip = bladePoint('rightTip')
-        if (pose.waiting) {
-          const foot = {x:base.x,y:p.ground.y}
-          bar(foot,base,1.7,1.7,0x71624e)
-          bar(at(foot,-5,1),at(foot,5,1),1,1,0x71624e)
-        }
         bar(grip,base,1.4,1.4,0x593824)
         bar(base,tip,2.4,.15,0x35425e)
         bar(base,tip,1.2,.1,0xebb561)

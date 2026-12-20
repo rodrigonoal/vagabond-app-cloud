@@ -1,0 +1,369 @@
+{
+  "gender": "masculine",
+  "armAction": "rest",
+  "goals": {
+    "rightWrist": [
+      -18.865599999999997,
+      26.963200000000004,
+      2.165902791342205
+    ],
+    "leftWrist": [
+      18.2672,
+      27.122,
+      -2.486894374382339
+    ],
+    "rightSole": [
+      -14.5,
+      0,
+      1.3503866318864945
+    ],
+    "leftSole": [
+      13,
+      0,
+      -4.6496133681135055
+    ]
+  },
+  "reference": {
+    "mantle": {
+      "rightPalm": [
+        0.39,
+        -1,
+        1.07
+      ]
+    },
+    "vest": {
+      "rightPalm": [
+        0,
+        0,
+        0
+      ],
+      "leftPalm": [
+        0,
+        0,
+        0
+      ]
+    },
+    "robe": {
+      "rightPalm": [
+        0.06,
+        0.36,
+        0.36
+      ],
+      "leftPalm": [
+        -0.24,
+        0.05,
+        0.25
+      ]
+    },
+    "coat": {
+      "rightPalm": [
+        0.65,
+        -1.09,
+        1.27
+      ],
+      "leftPalm": [
+        -1.05,
+        -1.33,
+        1.69
+      ]
+    },
+    "sweep": [
+      0.49,
+      1.1,
+      1.2
+    ],
+    "crop": [
+      0,
+      0,
+      0
+    ],
+    "braids": [
+      -0.2,
+      0.78,
+      0.81
+    ],
+    "tied": [
+      -0.38,
+      0.03,
+      0.38
+    ],
+    "cascade": [
+      1.71,
+      2.87,
+      3.34
+    ],
+    "fan": [
+      1.51,
+      0.9,
+      1.76
+    ]
+  },
+  "actions": {
+    "rest": {
+      "support": 0,
+      "peakPalmDelta": 0,
+      "peakPalmX": 0,
+      "fail": 0,
+      "drift": 0,
+      "alter": 2.4775519853274535,
+      "alterPalm": 2.4775519853274535,
+      "maxStep": 0,
+      "maxKneeStep": 0,
+      "jumpSole": 0,
+      "jumpR": 0,
+      "jumpL": 0
+    },
+    "breathe": {
+      "support": 0,
+      "peakPalmDelta": 0.62,
+      "peakPalmX": 0.62,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.02,
+      "maxKneeStep": 0,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "crouch": {
+      "support": 0,
+      "peakPalmDelta": 5.24,
+      "peakPalmX": 4.96,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.17,
+      "maxKneeStep": 0.06,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "walk": {
+      "support": 0,
+      "peakPalmDelta": 10.5,
+      "peakPalmX": 9.55,
+      "fail": 0,
+      "drift": 8,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.34,
+      "maxKneeStep": 0.18,
+      "jumpSole": 7.25,
+      "jumpR": 4.89,
+      "jumpL": 5.55
+    },
+    "stop": {
+      "support": 0,
+      "peakPalmDelta": 5.37,
+      "peakPalmX": 4.83,
+      "fail": 0,
+      "drift": 4,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.1,
+      "maxKneeStep": 0.11,
+      "jumpSole": 7.25,
+      "jumpR": 4.89,
+      "jumpL": 5.55
+    },
+    "turn": {
+      "support": 0,
+      "peakPalmDelta": 44.68,
+      "peakPalmX": 44.61,
+      "fail": 0,
+      "drift": 35.6,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 2.27,
+      "maxKneeStep": 6.55,
+      "jumpSole": 3.25,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "reach": {
+      "support": 0,
+      "peakPalmDelta": 39.86,
+      "peakPalmX": 9.8,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 2.22,
+      "maxKneeStep": 0,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "sword": {
+      "support": 0,
+      "peakPalmDelta": 18.68,
+      "peakPalmX": 15.51,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 1.7,
+      "maxKneeStep": 0.53,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "axe": {
+      "support": 0,
+      "peakPalmDelta": 3.56,
+      "peakPalmX": 3.55,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.21,
+      "maxKneeStep": 0.16,
+      "jumpSole": 0,
+      "jumpR": 14.69,
+      "jumpL": 15.13
+    },
+    "spear": {
+      "support": 0,
+      "peakPalmDelta": 4.56,
+      "peakPalmX": 4.55,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.27,
+      "maxKneeStep": 0.16,
+      "jumpSole": 0,
+      "jumpR": 14.69,
+      "jumpL": 14.96
+    },
+    "bow": {
+      "support": 0,
+      "peakPalmDelta": 8.39,
+      "peakPalmX": 4.62,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.35,
+      "maxKneeStep": 0,
+      "jumpSole": 0,
+      "jumpR": 8.89,
+      "jumpL": 25.93
+    },
+    "staff": {
+      "support": 0,
+      "peakPalmDelta": 26.22,
+      "peakPalmX": 12.9,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 1.73,
+      "maxKneeStep": 0.12,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 7.89
+    },
+    "shield": {
+      "support": 0,
+      "peakPalmDelta": 18.68,
+      "peakPalmX": 15.51,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 1.7,
+      "maxKneeStep": 0.53,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 6.2
+    },
+    "dual": {
+      "support": 0,
+      "peakPalmDelta": 20.61,
+      "peakPalmX": 10.5,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.69,
+      "maxKneeStep": 0,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "brawl": {
+      "support": 0,
+      "peakPalmDelta": 23.7,
+      "peakPalmX": 15.81,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 1.72,
+      "maxKneeStep": 0.12,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "restrained": {
+      "support": 0,
+      "peakPalmDelta": 0,
+      "peakPalmX": 0,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0,
+      "maxKneeStep": 0,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "punch": {
+      "support": 0,
+      "peakPalmDelta": 23.7,
+      "peakPalmX": 15.81,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 1.72,
+      "maxKneeStep": 0.12,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "cast": {
+      "support": 0,
+      "peakPalmDelta": 26.22,
+      "peakPalmX": 12.9,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 1.73,
+      "maxKneeStep": 0.12,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    },
+    "brace": {
+      "support": 0,
+      "peakPalmDelta": 1.86,
+      "peakPalmX": 0.55,
+      "fail": 0,
+      "drift": 0,
+      "alter": 0,
+      "alterPalm": 0,
+      "maxStep": 0.06,
+      "maxKneeStep": 0.03,
+      "jumpSole": 0,
+      "jumpR": 2.3,
+      "jumpL": 2.48
+    }
+  }
+}

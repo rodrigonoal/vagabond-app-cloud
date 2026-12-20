@@ -3,6 +3,11 @@
   "studies": {
     "standard": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 1,
         "leg": 1,
@@ -17,6 +22,11 @@
     },
     "slender": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 0.88,
         "leg": 1.02,
@@ -38,10 +48,16 @@
           27.17,
           2.165902791342205
         ]
-      }
+      },
+      "armAction": "rest"
     },
     "very-slender": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 0.78,
         "leg": 1.06,
@@ -56,6 +72,11 @@
     },
     "broad": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 1.22,
         "leg": 1,
@@ -70,6 +91,11 @@
     },
     "short-broad": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 0.83,
         "span": 1.17,
         "leg": 0.69,
@@ -84,6 +110,11 @@
     },
     "short-standard": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 0.83,
         "span": 1,
         "leg": 0.78,
@@ -98,6 +129,11 @@
     },
     "short-slender": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 0.78,
         "span": 0.82,
         "leg": 0.74,
@@ -112,6 +148,11 @@
     },
     "harpy": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 1,
         "leg": 1,
@@ -126,6 +167,11 @@
     },
     "centaur": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 1,
         "leg": 1,
@@ -140,6 +186,11 @@
     },
     "acid": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 1,
         "leg": 1,
@@ -154,6 +205,11 @@
     },
     "water": {
       "proportions": {
+        "skullWidth": 1,
+        "eyeShift": 0,
+        "skullHeight": 1,
+        "eyeLine": 1,
+        "neckLength": 1,
         "height": 1,
         "span": 1,
         "leg": 1,

@@ -1,3 +1,6 @@
+import { sampleSequence, sequenceSeconds } from '../apps/web/src/marionette/sequence'
+import type { PoseRequest } from '../apps/web/src/marionette/solve'
+import type { Skeleton } from '../apps/web/src/marionette/body'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { Vector3 } from 'three'
@@ -300,4 +303,109 @@ for (const rig of rigs) describe(rig.profile+' '+rig.graph, () => {
       expect(sampleBody(rig,{action,phase:.42})).toEqual(sampleBody(JSON.parse(original),{action,phase:.42}))
     })
   }
+})
+
+for(const gender of ['feminine','masculine']) {
+  it('retains the elf '+gender+' shoulder span, hand targets and planted stance',()=>{
+    const study=JSON.parse(readFileSync('docs/marionette/comparisons/elf/'+gender+'-study.json','utf8'))
+    const female=gender==='feminine'
+    const profile=female?'very-slender':'slender'
+    const {proportions,targets}=study.studies[profile]
+    const base=skeleton(profile)
+    const rig=skeleton(profile,'biped',proportions)
+    const atRest=sampleBody(rig,{action:'rest',phase:0,targets})
+    expect(atRest.failures).toEqual([])
+    expect(rig.span).toBe(base.span)
+    expect(rig.head[0]).toBeCloseTo(female?35:37,8)
+    expect(atRest.points.iris.x+48).toBeCloseTo(female?44.5:45.12,5)
+    expect(rig.height).toBe(female?84:82)
+    expect(92-atRest.points.chin.y).toBeCloseTo(female?44:48)
+    expect(92-atRest.points.iris.y).toBeCloseTo(female?33.7:37.73)
+    const palms=female?[[31.55,63.33],[66.17,62.54]]:[[27.8,68.8],[67.64,68.67]]
+    for(const [index,side] of sides.entries()){
+      const point=atRest.points[side+'Palm']
+      expect(point.x+48).toBeCloseTo(palms[index][0],5)
+      expect(92-point.y).toBeCloseTo(palms[index][1],5)
+      for (const link of ['Knee','Ankle','Elbow','Wrist']) {
+        const name=side+link
+        expect(rig.joints[name].length).toBe(base.joints[name].length)
+      }
+    }
+    const stance=Object.fromEntries(Object.entries(targets).filter(([id])=>!id.endsWith('Wrist'))) as Record<string,[number,number,number]>
+    let drift=0
+    for (const action of actions) {
+      if(action==='flight')continue
+      for(let i=0;i<=100;i++){
+        const pose=sampleBody(rig,{action,phase:i/100,targets,armAction:study.studies[profile].armAction})
+        if(action!=='rest'){
+          const free=sampleBody(rig,{action,phase:i/100,targets:stance})
+          drift=Math.max(drift,pose.points.rightGrip.distanceTo(free.points.rightGrip),pose.points.leftGrip.distanceTo(free.points.leftGrip))
+        }
+        if(pose.failures.length)throw Error(action+' '+i+' '+pose.failures)
+        const moving=['walk','turn','stop'].includes(action)
+        const expected=moving ? sampleBody(rig,{action,phase:i/100}).points : undefined
+        if(moving) drift=Math.max(drift,Math.abs(Math.min(pose.points.leftSole.y,pose.points.rightSole.y)))
+        for(const side of sides){
+          const id=side+'Sole'
+          drift=Math.max(drift,pose.points[id].distanceTo(expected?.[id] ?? new Vector3(...stance[id])))
+        }
+      }
+    }
+    expect(drift).toBeLessThan(1e-8)
+  })
+}
+
+function checkSequence(rig:Skeleton,study?:Pick<PoseRequest,'targets'|'armAction'>){
+  const pose=(seconds:number)=>sampleSequence(rig,seconds/sequenceSeconds,study)
+  const model=new Puppet(rig)
+  const stand=pose(sequenceSeconds).stand
+  let previous=pose(0), distance=0, support=0, drift=0
+  const contacts=Object.keys(rig.joints).filter(id=>/Sole$|Hoof$/.test(id))
+  for(let i=1;i<=sequenceSeconds*120;i++){
+    const frame=pose(i/120)
+    if(frame.failures.length)throw Error(i+' '+frame.failures)
+    const p=frame.points
+    if(i/120>=2.6)drift=Math.max(drift,frame.stand.distanceTo(stand))
+    model.update(p,i%2===0)
+    support=Math.max(support,Math.abs(Math.min(...contacts.map(id=>p[id].y))))
+    for(const [id,{parent,length}] of Object.entries(rig.joints)){
+      if(parent && parent!=='ground')drift=Math.max(drift,Math.abs(p[id].distanceTo(p[parent])-length))
+      distance=Math.max(distance,p[id].distanceTo(previous.points[id]))
+    }
+    previous=frame
+  }
+  expect(distance).toBeLessThan(1)
+  expect(support).toBeLessThan(1e-8)
+  expect(drift).toBeLessThan(1e-8)
+  // The stand and the current support contact are both fixed in world space.
+  for(const prefix of rig.graph==='centaur'?['fore','hind']:['']){
+    for(const side of sides){
+      const late=(side==='left')!==(prefix==='hind')
+      const id=prefix+side+(prefix?'Hoof':'Sole')
+      const start=1.1+(late?.45:0)
+      const relative=(time:number)=>{
+        const frame=pose(time)
+        return frame.points[id].x-frame.stand.x
+      }
+      for(let i=1;i<=30;i++)expect(relative(start+i*.015)).toBeCloseTo(relative(start),7)
+      if(!late)for(let i=1;i<=30;i++)expect(relative(2+i*.02)).toBeCloseTo(relative(2),7)
+    }
+  }
+  const before=pose(0)
+  for(const id of Object.keys(rig.joints))expect(previous.points[id].distanceTo(before.points[id])).toBeLessThan(1e-8)
+  for(const time of [.3,1.1,2,2.6,3.4,3.9,3.9+.14*2.7,3.9+.93*2.7,6.6,7.1]){
+    const a=pose(time-1e-8),b=pose(time+1e-8)
+    for(const id of Object.keys(rig.joints))expect(a.points[id].distanceTo(b.points[id])).toBeLessThan(.0001)
+    for(const id of ['rightGrip','rightTip'])expect((a.waiting??a.points)[id].distanceTo((b.waiting??b.points)[id])).toBeLessThan(.0001)
+  }
+}
+
+for(const rig of rigs)it('transfers support through the walk and sword sequence for '+rig.profile+' '+rig.graph,()=>{
+  checkSequence(rig)
+})
+for(const gender of ['feminine','masculine'])it('blends the elf '+gender+' hand and foot targets into motion',()=>{
+  const data=JSON.parse(readFileSync('docs/marionette/comparisons/elf/'+gender+'-study.json','utf8'))
+  const profile=gender==='feminine'?'very-slender':'slender'
+  const study=data.studies[profile]
+  checkSequence(skeleton(profile,'biped',study.proportions),study)
 })

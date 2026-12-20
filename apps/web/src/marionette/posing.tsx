@@ -3,7 +3,8 @@ import { ChevronFirst, ChevronLeft, ChevronRight, Download, FlipHorizontal2, Pau
 import { dimensions, skeleton, type Coordinate, type Dimensions } from './body'
 import { extras, type Extra } from './volumes'
 import { profiles, type Anatomy, type Profile } from './proportions'
-import { actions, repeats, sampleBody, type Action } from './solve'
+import { actions, repeats, sampleBody, usesStance, type Action } from './solve'
+import { sampleSequence, sequenceSeconds } from './sequence'
 import { Puppet } from './puppet'
 import { PoseStage, type Display } from './pose-stage'
 import { readProxies } from './proxy-bindings'
@@ -18,7 +19,7 @@ const entries: { name:string; profile:Profile; graph:Anatomy; fluid?:'acid'|'wat
   {name:'acid',profile:'standard',graph:'biped',fluid:'acid'},
   {name:'water',profile:'standard',graph:'biped',fluid:'water'},
 ]
-type Edit = { proportions:Dimensions; targets:Record<string,Coordinate>; svg?:string; extras?:Extra[] }
+type Edit = { proportions:Dimensions; targets:Record<string,Coordinate>; svg?:string; extras?:Extra[]; armAction?:Action }
 function parseParts(entry: typeof entries[number], svg:string) {
   const { graph, profile, fluid } = entry
   const type = fluid ?? (graph==='biped' ? '' : graph)
@@ -37,6 +38,11 @@ function read(text:string): Document {
   for (const entry of entries) {
     const {name} = entry
     const {proportions,targets,svg,extras:parts} = value.studies[name]
+    const armAction=value.studies[name].armAction
+    if (armAction!==undefined) {
+      if(!actions.includes(armAction))throw Error('Unknown motion')
+      base.studies[name].armAction=armAction
+    }
     if (parts !== undefined) {
       if (!Array.isArray(parts) || !parts.every(id=>extras.includes(id))) throw Error('Invalid attachment')
       base.studies[name].extras = [...new Set(parts)]
@@ -47,12 +53,14 @@ function read(text:string): Document {
       base.studies[name].svg = svg
     }
     for (const key of Object.keys(dimensions.standard) as (keyof Dimensions)[]) {
+      // Files saved before facial calibration used uniform head scaling.
+      if (proportions[key]===undefined && ['neckLength','skullWidth','eyeShift','skullHeight','eyeLine'].includes(key)) continue
       const n = proportions[key]
-      if (!Number.isFinite(n) || n < .5 || n > 1.5) throw Error('Invalid proportions')
+      if (!Number.isFinite(n) || (key==='eyeShift'?Math.abs(n)>12:n < .5 || n > 1.5)) throw Error('Invalid proportions')
       base.studies[name].proportions[key] = n
     }
     for (const [id,point] of Object.entries(targets)) {
-      if (!/^rightGrip$|^(left|right)(Wrist|Sole)$|^(fore|hind)(left|right)Hoof$/.test(id) || !Array.isArray(point)
+      if (!/^rightGrip$|^(left|right)(Wrist|Sole|Knee)$|^(fore|hind)(left|right)(Hoof|Knee)$/.test(id) || !Array.isArray(point)
         || point.length !== 3 || !point.every(n=>Number.isFinite(n) && Math.abs(n)<1000)) throw Error('Invalid target')
       base.studies[name].targets[id] = point as Coordinate
     }
@@ -84,7 +92,9 @@ export function PosingRoom() {
   const [against,compare] = useState('short-standard')
   const [playing,play] = useState(false)
   const [phase,seek] = useState(.28)
-  const [action,choose] = useState<Action>('sword')
+  const [motion,choose] = useState<Action|'sequence'>('sword')
+  const sequence = motion==='sequence'
+  const action = sequence ? 'rest' : motion
   const [east,flip] = useState(false)
   const [display,setDisplay] = useState<Display>('solid')
   const [joints,showJoints] = useState(false)
@@ -137,20 +147,21 @@ export function PosingRoom() {
     return ()=>{ observer.disconnect();view.destroy();stage.current=null }
   },[])
   useLayoutEffect(()=>stage.current!.resize(width,height),[width,height])
-  useEffect(()=>{ if (!repeats(action) && phase===1) play(false) },[action,phase])
+  const loop=!sequence && repeats(action)
+  useEffect(()=>{ if (!loop && phase===1) play(false) },[loop,phase])
   useEffect(()=>{
     if (!playing) return
     let frame = 0, last = performance.now()
     const tick = (now:number) => {
       const delta = Math.min(80,now-last)
       last = now
-      const duration = action==='walk'?900:action==='turn'?5400:2700
-      seek(t=>!repeats(action)?Math.min(1,t+delta/duration):(t+delta/duration)%1)
+      const duration = sequence?sequenceSeconds*1000:action==='walk'?900:action==='turn'?5400:2700
+      seek(t=>!loop?Math.min(1,t+delta/duration):(t+delta/duration)%1)
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return ()=>cancelAnimationFrame(frame)
-  },[playing,action])
+  },[playing,action,sequence,loop])
   useLayoutEffect(()=>{
     const view = stage.current!
     const errors: string[] = []
@@ -161,8 +172,10 @@ export function PosingRoom() {
     visible.forEach(({name,puppet,fluid,proxies},index)=>{
       const x = origin(index)
       const parts = project.studies[name].extras
-      const sample = (time:number)=> sampleBody(puppet.definition,{action,phase:time,targets:project.studies[name].targets})
-      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-.085)),east,x,fluid,extras:parts},scale,display,false,phase,.16)
+      const {targets,armAction} = project.studies[name]
+      const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,{targets,armAction})
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction})
+      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
       const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
@@ -192,17 +205,25 @@ export function PosingRoom() {
       const chest = selected.puppet.socket('sternum')
       const span = Math.min(1.5, Math.max(.5, Math.abs(target[0]-chest.x*(east?-1:1)/scale)*2/31))
       change({proportions:{...edit.proportions,span:Math.round(span*100)/100}})
-    } else change({targets:{...edit.targets,[drag.current]:target}})
+    } else {
+      const arm=/Wrist|Grip/.test(drag.current)
+      const targets={...edit.targets}
+      if(arm && edit.armAction && edit.armAction!==action) {
+        for(const id of ['leftWrist','rightWrist','rightGrip'])delete targets[id]
+      }
+      targets[drag.current]=target
+      change({targets,armAction:arm?action:edit.armAction})
+    }
   }
   function down(event:PointerEvent<HTMLCanvasElement>) {
-    if (layout!=='solo') return
+    if (layout!=='solo' || sequence && !anatomy) return
     const box = event.currentTarget.getBoundingClientRect()
     let nearest = 16
     drag.current = ''
     for (const name of selected.puppet.bones.keys()) {
       const tool = action === 'axe' || action === 'spear' || action === 'bow'
       if (anatomy ? !name.endsWith('Shoulder') :
-        !/Sole|Hoof/.test(name) && !(tool ? name==='rightGrip' : name.endsWith('Wrist'))) continue
+        !(usesStance(action) && /Sole|Hoof|Knee/.test(name)) && !(tool ? name==='rightGrip' : name.endsWith('Wrist'))) continue
       const point = selected.puppet.socket(name)
       const dist = Math.hypot(event.clientX-box.left-width/2-point.x,box.bottom-event.clientY-point.y)
       if (dist<nearest) { nearest=dist; drag.current=name }
@@ -274,8 +295,9 @@ export function PosingRoom() {
         onClick={()=>{select(name);setLayout('solo');setZoom(1)}}>{pretty(name)}</button>)}</div>
     </div></div>
     <nav>
-      <select aria-label="Motion" value={action} onChange={e=>choose(e.target.value as Action)}>
+      <select aria-label="Motion" value={motion} onChange={e=>choose(e.target.value as typeof motion)}>
         {actions.map(a=><option key={a}>{a}</option>)}
+        <option value="sequence">walk + sword</option>
       </select>
       <button aria-label="Replay" onClick={()=>{seek(0);play(true)}}><ChevronFirst/></button>
       <button aria-label="Previous frame" onClick={()=>jump(phase-1/60)}><ChevronLeft/></button>
@@ -294,7 +316,7 @@ export function PosingRoom() {
       <label><input type="checkbox" checked={underlay} disabled={layout!=='solo'} onChange={()=>reference(!underlay)}/>Human reference</label>
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({...initial().studies[focus],extras:[],svg:undefined});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({...initial().studies[focus],extras:[],svg:undefined,armAction:undefined});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>
@@ -312,7 +334,7 @@ export function PosingRoom() {
     <fieldset><legend>Rest anatomy · {pretty(focus)}</legend>
       <div className="sliders">{Object.entries(edit.proportions).map(([id,value])=>
         <label key={id}>{id} <strong>{value.toFixed(2)}</strong>
-          <input type="range" min=".5" max="1.5" step=".01" value={value}
+          <input type="range" min={id==='eyeShift'?-12:.5} max={id==='eyeShift'?12:1.5} step=".01" value={value}
             onPointerDown={remember} onKeyDown={e=>{if(!e.repeat)remember()}}
             onChange={e=>change({proportions:{...edit.proportions,[id]:+e.target.value}})}/>
         </label>)}</div>
@@ -322,9 +344,12 @@ export function PosingRoom() {
       <button aria-pressed={!anatomy} onClick={()=>setAnatomy(false)}>Pose</button>
       <button aria-pressed={anatomy} onClick={()=>setAnatomy(true)}>Anatomy</button>
       {layout !== 'solo' ? 'Select a mannequin to edit.' : anatomy ? 'Drag either shoulder to adjust the span.' :
-        'Drag wrists and feet, or the main grip of an axe or spear.'}
+        sequence ? 'Edit the individual poses to change this sequence.' :
+        !usesStance(action) ? 'Steps and flight release foot and knee targets. Drag wrists to pose the arms.' :
+        'Drag wrists, feet, knee bend guides or the main grip of a two-handed weapon.'}
       <span className="grow"/>
-      <button onClick={()=>{remember();change({targets:{}})}}>Release targets ({Object.keys(edit.targets).length})</button>
+      {edit.armAction && <span>Arm targets - {edit.armAction}</span>}
+      <button onClick={()=>{remember();change({targets:{},armAction:undefined})}}>Release targets ({Object.keys(edit.targets).length})</button>
     </nav>
   </main>
 }

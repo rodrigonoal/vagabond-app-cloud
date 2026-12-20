@@ -8,11 +8,12 @@ import { profiles } from './proportions'
 import { skeleton } from './body'
 import { Puppet } from './puppet'
 import { PoseGeometry } from './pose-stage'
+import { sampleSequence, sequenceSeconds } from './sequence'
 import { actions, repeats, sampleBody, type Action } from './solve'
 
 export type StudyOptions = {
   token: number
-  action?: Action
+  action?: Action | 'sequence'
   phase?: number
   east?: boolean
   playing?: boolean
@@ -34,7 +35,7 @@ export class StudyLineup {
   private phase=0
 
   select(request:StudyOptions) {
-    this.state = {...request,action:request.action && actions.includes(request.action)?request.action:'rest'}
+    this.state = {...request,action:request.action==='sequence' || request.action && actions.includes(request.action)?request.action:'rest'}
     this.phase=request.phase && Number.isFinite(request.phase)?Math.max(0,Math.min(1,request.phase)):0
     this.dirty=true
   }
@@ -58,10 +59,11 @@ export class StudyLineup {
     const depth=(base+(sourceHeight+.035)*slope)/pitch
     const action=state.action??'rest'
     let changed=this.dirty || !visible
-    const playing=state.playing===true && (repeats(action)||this.phase<1)
+    const loop=action!=='sequence' && repeats(action)
+    const playing=state.playing===true && (loop||this.phase<1)
     if(playing && !this.dirty) {
-      this.phase+=delta/(action==='walk'?.9:action==='turn'?5.4:2.7)
-      this.phase=repeats(action)?this.phase%1:Math.min(1,this.phase)
+      this.phase+=delta/(action==='sequence'?sequenceSeconds:action==='walk'?.9:action==='turn'?5.4:2.7)
+      this.phase=loop?this.phase%1:Math.min(1,this.phase)
       this.dirty=true
     }
     camera.updateMatrixWorld()
@@ -71,9 +73,13 @@ export class StudyLineup {
       const height=elevationY(scene,x,depth)+.035
       mesh.renderOrder=peer.zIndex
       if(this.dirty) {
-        const pose=sampleBody(puppet.definition,{action,phase:this.phase})
+        // The studio follows the walker. On a stationary table, move the
+        // root instead so the stand and the supporting foot stay planted.
+        const pose=action==='sequence' ? sampleSequence(puppet.definition,this.phase)
+          : {...sampleBody(puppet.definition,{action,phase:this.phase}),approachOffset:0}
+        const offset=pose.approachOffset*(state.east?-1:1)
         batch.begin()
-        batch.draw({puppet,pose,x:0,east:!!state.east},1,'solid',false,this.phase,1)
+        batch.draw({puppet,pose,x:offset,east:!!state.east},1,'solid',false,this.phase,1)
         batch.finish()
         changed=true
       }

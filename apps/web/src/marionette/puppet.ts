@@ -1,4 +1,5 @@
 import { Group, Object3D, Vector3 } from 'three'
+import { bowSockets } from './solve'
 import type { Points, Skeleton } from './body'
 
 const forward = new Vector3(1,0,0)
@@ -22,7 +23,7 @@ export class Puppet {
       parent.add(node)
       this.bones.set(id,node)
     }
-    for (const name of ['bowShelf','bowString','arrowTail','arrowTip','bowUpper','bowLower','staffFoot']) {
+    for (const name of [...bowSockets,'staffFoot']) {
       const node = new Object3D()
       node.name = name
       this.bones.get(name==='staffFoot'?'leftGrip':'rightGrip')!.add(node)

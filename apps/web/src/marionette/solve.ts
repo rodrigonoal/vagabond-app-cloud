@@ -12,12 +12,16 @@ const rot = (point: Vector3, degrees: number) => point.applyAxisAngle(forward, d
 const axis = (degrees: number, length: number) => rot(new Vector3(length,0,0), degrees)
 export const actions = ['rest','breathe','crouch','walk','stop','turn','reach','sword','axe','spear','bow','staff','shield','dual','brawl','restrained','punch','cast','flight','brace'] as const
 export type Action = typeof actions[number]
+export const bowSockets = ['bowShelf','bowString','arrowTail','arrowTip','bowUpper','bowLower'] as const
 export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.675, clear:.71, lower:.78 } as const
+export const strideLength = (rig:Skeleton)=>8 * Math.min(1, rig.joints.rightKnee?.length / 10 || 1)
+export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
 export type PoseRequest = {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
+  armAction?: Action
 }
 export const swordKeys = [
   // phase, pelvis shift, drop, upper arm, forearm, blade, contact
@@ -77,6 +81,8 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
   const t = Math.max(0, Math.min(1, request.phase))
   const wave = Math.sin(Math.PI*t)**2
   const raise = action==='bow' ? smooth(bowTiming.lift,bowTiming.brace,t)*(1-.38*smooth(bowTiming.lower,1,t)) : 0
+  const arms = !request.armAction || request.armAction===action ? targets : undefined
+  const stance = usesStance(action) ? targets : undefined
   const moving = action === 'walk'
   const stop = action === 'stop' ? (1-smooth(0,.82,t)) : 0
   const reach = action === 'reach' ? smooth(.08,.47,t)*(1-smooth(.64,.98,t)) : 0
@@ -105,7 +111,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     moving ? .9*Math.cos(t*2*Math.PI)**2 : sword ? key[2] : .9*stop + thrust + (turning ? 2.7*smooth(0,1,Math.min(step,count-step)) : 0)
   const shift = sword ? key[1] : action === 'axe' || action === 'spear' ? -2*pulse : -2*thrust
   const lean = (action === 'breathe' ? -2*wave : drop + (sword ? -shift*2 : 3*thrust))
-  const stride = 8 * Math.min(1, rig.joints.rightKnee?.length / 10 || 1)
+  const stride = strideLength(rig)
   const lift = flying ? 15*smooth(.12,.45,t)*(1-smooth(.76,.97,t)) : 0
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
@@ -156,7 +162,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
       const prefix = id.slice(0,-3)
       const knee = prefix+'Knee', ankle = prefix+'Ankle'
       const contact = prefix+(rig.graph === 'centaur' ? 'Hoof' : 'Sole')
-      const target = targets?.[contact]
+      const target = stance?.[contact]
       const position = target ? new Vector3(...target).sub(link(contact)) : rest[ankle].clone()
       if (flying) position.y += lift
       if (moving) {
@@ -179,11 +185,13 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
         position.add(link(contact)).applyAxisAngle(up,lock-yaw).sub(link(contact))
         position.y += 2.5*Math.sin(Math.PI*swing)**2
       }
-      chain(id,knee,ankle,position,rest[knee])
+      // A bend pole redirects the knee without changing the planted foot.
+      const pole = stance?.[knee]
+      chain(id,knee,ankle,position,pole ? new Vector3(...pole) : rest[knee])
     }
     if (id.endsWith('Shoulder')) {
       const wrist = side+'Wrist'
-      if (targets?.[wrist] && action !== 'axe' && action !== 'spear' && action !== 'bow') chain(id,side+'Elbow',wrist,new Vector3(...targets[wrist]),rest[side+'Elbow'])
+      if (arms?.[wrist] && action !== 'axe' && action !== 'spear' && action !== 'bow') chain(id,side+'Elbow',wrist,new Vector3(...arms[wrist]),rest[side+'Elbow'])
     }
   }
   function fit(side: 'right'|'left', grip: Vector3, solved: Points) {
@@ -242,7 +250,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     const lowered = Math.max(points.rightShoulder.x-lowerLimit,start-radius*1.38)
     const handle = new Vector3(lowered*(1-progress)+forwardLimit*progress,y-4-3*(1-progress),plane)
     const string = new Vector3(start+(finish-start)*pull,y,plane)
-    if (targets?.rightGrip) handle.set(...targets.rightGrip)
+    if (arms?.rightGrip) handle.set(...arms.rightGrip)
     const result: Points = {}
     if (fit('right',handle,result)>1e-6) failures.push('rightGrip')
     if (fit('left',string,result)>1e-6) failures.push('leftGrip')
@@ -284,7 +292,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     const radius = rig.span/31
     const primary = points.sternum.clone().add(new Vector3(-6*radius-(action==='spear'?2:1)*pulse,
       -9*rig.joints.rightElbow.length/9+2*pulse, 2))
-    if (targets?.rightGrip) primary.set(...targets.rightGrip)
+    if (arms?.rightGrip) primary.set(...arms.rightGrip)
     const preferred = action === 'axe' ? 164+22*pulse : 174+6*pulse
     // Wide shoulders and short arms need a wider stance throughout the clip.
     const spacing = rig.span / rig.joints.rightElbow.length > 4.5 ? 14 : 12
@@ -312,7 +320,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
     Object.assign(points,picks)
   }
   if (action !== 'bow') {
-    for (const name of ['bowShelf','bowString','arrowTail','arrowTip','bowUpper','bowLower']) points[name] = points.rightGrip.clone()
+    for (const name of bowSockets) points[name] = points.rightGrip.clone()
   }
   for (const side of sides) {
     const grip = points[side+'Grip']
@@ -336,7 +344,7 @@ function sampleChains(rig: Skeleton, request: PoseRequest) {
 export function sampleBody(rig: Skeleton, request: PoseRequest) {
   const pose = sampleChains(rig,request)
   // The weapon waits at the pickup marker and stays there again on release.
-  const waiting = (request.action === 'sword' || request.action === 'shield') && !pose.sword
-  const rest = waiting ? sampleChains(rig,{...request,phase:.14}).points : undefined
-  return { ...pose, waiting: rest }
+  const rack = request.action === 'sword' || request.action === 'shield'
+  const rest = rack ? sampleChains(rig,{...request,phase:.14}).points : undefined
+  return { ...pose, stand:rest?.rightBase, waiting:pose.sword ? undefined : rest }
 }

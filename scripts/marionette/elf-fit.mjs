@@ -1,0 +1,143 @@
+// Construct registered alternatives one adjustment at a time, in native coordinates.
+// Crown and chin are estimates. Covered landmarks are not raw pixel measurements.
+import { chromium } from '@playwright/test'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+
+const output='docs/marionette/comparisons/elf/'
+const write=process.argv.includes('--write')
+const source='docs/marionette/originals/'
+const {revision,sheets}=JSON.parse(readFileSync(source+'index.json'))
+const save=(name,data)=>{
+  if(write)writeFileSync(output+name,data)
+  else if (typeof data==='string')assert.equal(readFileSync(output+name,'utf8').replaceAll('\r\n','\n'),data,name)
+  else assert(readFileSync(output+name).equals(data),name)
+}
+const candidates=[
+  {id:'elf/feminine',profile:'very-slender',crown:8,chin:44,iris:33.7,shoulder:51,feet:[[40,92],[51,90]]},
+  {id:'elf/masculine',profile:'slender',crown:10,chin:48,iris:37.73,shoulder:54,feet:[[33.5,92],[61,92]]},
+]
+const browser=await chromium.launch()
+try {
+  const page=await browser.newPage()
+  await page.goto((process.env.STUDIO_URL||'http://localhost:5173')+'/marionette.html?pose')
+  await page.locator('.studio').waitFor()
+  await page.getByRole('button',{name:'Save',exact:true}).click()
+  const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('marionette/posing/1')))
+  for(const entry of candidates) {
+    const {id,profile}=entry
+    const gender=id.split('/')[1]
+    const measurements=JSON.parse(readFileSync(output+gender+'-source.json','utf8'))
+    assert.equal(measurements.revision,revision)
+    const sheet=sheets[id]
+    const image=readFileSync(source+sheet.file,'base64')
+    const result=await page.evaluate(async ({entry,measurements,sheet,image})=>{
+      const {PoseStage}=await import('/src/marionette/pose-stage.ts')
+      const {Puppet}=await import('/src/marionette/puppet.ts')
+      const {sampleBody,actions}=await import('/src/marionette/solve.ts')
+      const {skeleton,dimensions,restPose}=await import('/src/marionette/body.ts')
+      const {profile,crown,chin,iris,shoulder,feet}=entry
+      const reference=new Image()
+      reference.src='data:image/png;base64,'+image
+      await reference.decode()
+      const d={...dimensions[profile]}, targets={}, columns=[]
+      const record=label=>{
+        const rig=skeleton(profile,'biped',d)
+        const pose=sampleBody(rig,{action:'rest',phase:0,targets})
+        const at=name=>[48+pose.points[name].x,92-pose.points[name].y].map(x=>+x.toFixed(3))
+        const joints=Object.fromEntries(['crown','chin','iris','rightShoulder','leftShoulder','rightPalm','leftPalm','rightSole','leftSole'].map(id=>[id,at(id)]))
+        columns.push({label,proportions:{...d},targets:structuredClone(targets),joints,violations:pose.failures})
+      }
+      record('baseline')
+      d.height=(92-crown)/87
+      record('height')
+      const vertical=(chin-crown)/49
+      d.skullHeight=vertical/d.head
+      record('skull')
+      d.eyeLine=(iris-crown)/((chin-crown)*.625)
+      record('eyes')
+      d.neckLength=(shoulder-crown-46*vertical+2*d.arm)/(8*d.arm)
+      record('neck')
+      d.skullWidth=(entry.id==='elf/feminine'?35:37)/(48*d.head)
+      record('width')
+      d.eyeShift=measurements.cuts.crop.iris.center[0]-(46-4.375*d.head)
+      record('eye X')
+      const definition=skeleton(profile,'biped',d)
+      const rest=restPose(definition)
+      const {near,far}=measurements.results.vest
+      for(const [side,{center:[x,y]}] of [['right',near],['left',far]]){
+        const wrist=rest[side+'Wrist'].clone()
+        wrist.x+=x-48-rest[side+'Palm'].x
+        wrist.y+=92-y-rest[side+'Palm'].y
+        targets[side+'Wrist']=wrist.toArray()
+      }
+      record('guard')
+      for(const [i,side] of ['right','left'].entries()){
+        const sole=side+'Sole'
+        targets[sole]=[feet[i][0]-48,92-feet[i][1],rest[sole].z]
+      }
+      record('stance')
+      if(entry.id==='elf/feminine'){
+        targets.rightKnee=[-2,10,12]
+        targets.leftKnee=[0,10,6]
+        record('bend')
+      }
+      const failures={}
+      for(const action of actions) {
+        if (action==='flight')continue
+        for(let i=0;i<=100;i++){
+          const pose=sampleBody(definition,{action,phase:i/100,targets,armAction:'rest'})
+          if(['turn','walk','stop'].includes(action) && Math.abs(Math.min(pose.points.leftSole.y,pose.points.rightSole.y))>1e-8){
+            throw Error('Unsupported step '+action+' '+i)
+          }
+          if(pose.failures.length) (failures[action]??=[]).push(i)
+        }
+      }
+      const tile=document.createElement('canvas'), stage=new PoseStage(tile)
+      const w=132,h=150
+      stage.resize(w,h)
+      const frames={}
+      for(const east of [false,true]) {
+        const board=document.createElement('canvas')
+        board.width=w*columns.length
+        board.height=h*5
+        const ctx=board.getContext('2d')
+        ctx.fillStyle='#c1d1ce'
+        ctx.fillRect(0,0,board.width,board.height)
+        for(const [i,col] of columns.entries()){
+          const x=i*w
+          const puppet=new Puppet(skeleton(profile,'biped',col.proportions))
+          const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets})
+          stage.begin()
+          stage.draw({puppet,pose,x:0,east},1,'solid',false,0,1)
+          stage.finish()
+          ctx.drawImage(tile,x,0)
+          ctx.fillStyle='#20343c'
+          ctx.font='bold 12px sans-serif'
+          ctx.fillText(col.label,x+20,h-18)
+          for(let index=0;index<4;index++){
+            const y=h*(index+1)
+            ctx.drawImage(reference,east?sheet.width:0,index*sheet.height,sheet.width,sheet.height,
+              x+(w-sheet.width)/2,y+h-44-116,sheet.width,sheet.height)
+            ctx.globalAlpha=.5
+            ctx.drawImage(tile,x,y)
+            ctx.globalAlpha=1
+          }
+        }
+        frames[east?'east':'west']=board.toDataURL().split(',')[1]
+      }
+      stage.destroy()
+      return {columns,failures,frames}
+    },{entry,measurements,sheet,image})
+    const {frames,columns,failures}=result
+    for(const [side,base64] of Object.entries(frames))save(gender+'-fit-'+side+'.png',Buffer.from(base64,'base64'))
+    save(gender+'-fit.json',JSON.stringify({revision,...entry,columns,failures},null,2)+'\n')
+    assert.deepEqual(failures,{},id+' motion constraints')
+    for (const column of columns)assert.deepEqual(column.violations,[],id+' '+column.label)
+    const last=columns.at(-1)
+    const study=structuredClone(initial)
+    study.studies[profile]={proportions:last.proportions,targets:last.targets,armAction:'rest'}
+    save(gender+'-study.json',JSON.stringify(study,null,2)+'\n')
+    console.log(id,columns.map(col=>col.violations.length),Object.keys(failures))
+  }
+} finally { await browser.close() }

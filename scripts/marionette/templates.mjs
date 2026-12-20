@@ -33,14 +33,26 @@ for(const body of bodies) {
   const {graph,candidate:profile} = body
   if (graph !== 'biped' || fluid) forms.set((fluid || graph)+'-'+profile,{profile,graph,fluid})
 }
+// Family fits are separate from the shared profiles. Keep enough metadata
+// to solve the same planted stance after a guide has left the editor.
+for(const body of bodies.filter(body=>body.id.startsWith('elf/'))){
+  const [family,gender]=body.id.split('/')
+  const prefix=source+'comparisons/'+family+'/'+gender
+  const fit=JSON.parse(readFileSync(prefix+'-fit.json','utf8'))
+  assert.equal(fit.revision,revision)
+  assert.equal(fit.id,body.id)
+  assert.equal(fit.profile,body.candidate)
+  const {proportions,targets,armAction}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[fit.profile]
+  forms.set(family+'-'+gender,{profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction}})
+}
 const samples = [
   ['rest','rest',0,false],['mirror','rest',0,true],['grip','axe',.28,false],
   ['reach','cast',.52,false],['strike','sword',.66,false],
   ['draw','bow',.6,false],['staff','staff',.52,true],
 ]
 const index = {}
-for (const [id,{profile,graph,fluid}] of forms) {
-  const rig = skeleton(profile,graph)
+for (const [id,{profile,graph,fluid,study}] of forms) {
+  const rig = skeleton(profile,graph,study?.proportions)
   const puppet = new Puppet(rig)
   const poses = [...samples]
   if (graph === 'wing') poses.push(['downstroke','flight',.47,false])
@@ -49,7 +61,7 @@ for (const [id,{profile,graph,fluid}] of forms) {
   for(const action of actions) {
     if(action==='flight' && graph!=='wing')continue
     for(let i=0;i<=100;i++) {
-      const pose = sampleBody(rig,{action,phase:i/100})
+      const pose = sampleBody(rig,{...study,action,phase:i/100})
       assert.deepEqual(pose.failures,[],id+' '+action+' '+i)
       for (const [key,v] of Object.entries(pose.points)) {
         const [rx,ry] = key==='skull' ? rig.head.map(x=>x/2) : [9,9]
@@ -62,10 +74,10 @@ for (const [id,{profile,graph,fluid}] of forms) {
   const x = Math.ceil(halfWidth)+3, y = Math.ceil(top)+3
   const width = 2*x, height = y+Math.ceil(bottom)+3
   const spec = {id,version:1,revision,unit,origin:[x,y],size:[width,height],direction:'x right, y down, right arm near in west',rig,
-    fluid, sweptPadding:3, samples:{}}
+    fluid, study, sweptPadding:3, samples:{}}
   const sheets=[]
   for(const [name,action,phase,east] of poses) {
-    const pose = sampleBody(rig,{action,phase})
+    const pose = sampleBody(rig,{...study,action,phase})
     puppet.update(pose.points,east)
     const xy = point=>[rounded(x+point.x),rounded(y-point.y)]
     const anchors=Object.fromEntries([...puppet.bones.keys()].filter(key=>(action==='staff'||key!=='staffFoot')&&(action==='bow'||!/^(bow|arrow)/.test(key))).map(key=>{
@@ -135,9 +147,10 @@ for (const [id,{profile,graph,fluid}] of forms) {
     const u=(b-d)/length,v=(c-a)/length
     const polygon=[[a,b],[a+u*r,b+v*r],[c+u*s,d+v*s],[c,d],[c-u*s,d-v*s],[a-u*r,b-v*r]]
     const coords=polygon.map(pair=>pair.map(rounded).join(',')).join(' ')
-    return `<polygon id="${part}" data-start="${start}" data-end="${end}" points="${coords}" fill="${part==='weapon'?'#bf7526':part==='glove'?'#dab989':'#448576'}"/>`
+    const binding=study ? ' data-bind="'+[a,b,c,d].join(',')+'"' : ''
+    return `<polygon id="${part}" data-start="${start}" data-end="${end}"${binding} points="${coords}" fill="${part==='weapon'?'#bf7526':part==='glove'?'#dab989':'#448576'}"/>`
   })
-  save(id+'-parts.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" data-guide="${id}" data-version="1" data-pose="grip" data-ground="${x},${y}">
+  save(id+'-parts.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" data-guide="${id}"${study?' data-profile="'+profile+'"':''} data-version="1" data-pose="grip" data-ground="${x},${y}">
 ${parts.join('\n')}
 </svg>`)
   save(id+'.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="${width*poses.length}" height="${height}" viewBox="0 0 ${width*poses.length} ${height}" fill="none">

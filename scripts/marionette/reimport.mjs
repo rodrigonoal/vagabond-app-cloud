@@ -3,7 +3,9 @@ import { strict as assert } from 'node:assert'
 import { JSDOM } from 'jsdom'
 import { Puppet } from '../../apps/web/src/marionette/puppet'
 import { actions, sampleBody } from '../../apps/web/src/marionette/solve'
-import { projectProxy, registerProxy } from '../../apps/web/src/marionette/proxy-bindings'
+import { skeleton } from '../../apps/web/src/marionette/body'
+import { sampleSequence } from '../../apps/web/src/marionette/sequence'
+import { projectProxy, registerProxy, readProxies } from '../../apps/web/src/marionette/proxy-bindings'
 
 const folder = 'docs/marionette/guides/'
 const read = file=>readFileSync(folder+file,'utf8')
@@ -22,11 +24,16 @@ for (const name of Object.keys(index)) {
   const {anchors} = samples[art.dataset.pose]
   const parts = [...doc.querySelectorAll('polygon')].map(part=>registerProxy(part,anchors))
   assert.deepEqual(parts.map(p=>p.id),['sleeve','glove','weapon'])
+  if (definition.study) {
+    const imported=readProxies(read(name+'-parts.svg'),skeleton(rig.profile,rig.graph),rig.profile,new dom.window.DOMParser())
+    assert.deepEqual(imported,parts)
+  }
   dom.window.close()
-  for (const action of actions) {
+  for (const action of [...actions,'sequence']) {
     if (action==='flight' && rig.graph!=='wing') continue
     for (let frame=0;frame<=60;frame++) {
-      const pose = sampleBody(rig,{action,phase:frame/60})
+      const pose = action==='sequence' ? sampleSequence(rig,frame/60,definition.study)
+        : sampleBody(rig,{...definition.study,action,phase:frame/60})
       assert.deepEqual(pose.failures,[])
       for (const east of [false,true]) {
         puppet.update(pose.points,east)

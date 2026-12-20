@@ -36,16 +36,22 @@ export type Dimensions = {
   foot: number
   head: number
   depth: number
+  skullWidth: number
+  eyeShift: number
+  skullHeight: number
+  eyeLine: number
+  neckLength: number
 }
 // Relative candidates. Only standard has a measured source at this stage.
+const face = {skullWidth:1,eyeShift:0,skullHeight:1,eyeLine:1,neckLength:1}
 export const dimensions: Record<Profile, Dimensions> = {
-  standard: { height: 1, span: 1, leg: 1, hip: 1, arm: 1, hand: 1, foot: 1, head: 1, depth: 1 },
-  slender: { height: 1, span: .88, leg: 1.02, hip: .96, arm: 1, hand: .96, foot: .94, head: .98, depth: .87 },
-  'very-slender': { height: 1, span: .78, leg: 1.06, hip: .90, arm: .98, hand: .93, foot: .9, head: .96, depth: .8 },
-  broad: { height: 1, span: 1.22, leg: 1, hip: 1.15, arm: 1.12, hand: 1.17, foot: 1.12, head: 1, depth: 1.26 },
-  'short-broad': { height: .83, span: 1.17, leg: .69, hip: 1.12, arm: .86, hand: 1, foot: 1, head: .91, depth: 1.2 },
-  'short-standard': { height: .83, span: 1, leg: .78, hip: .94, arm: .85, hand: .94, foot: .91, head: .89, depth: .96 },
-  'short-slender': { height: .78, span: .82, leg: .74, hip: .82, arm: .79, hand: .9, foot: .84, head: .86, depth: .84 },
+  standard: { ...face, height: 1, span: 1, leg: 1, hip: 1, arm: 1, hand: 1, foot: 1, head: 1, depth: 1 },
+  slender: { ...face, height: 1, span: .88, leg: 1.02, hip: .96, arm: 1, hand: .96, foot: .94, head: .98, depth: .87 },
+  'very-slender': { ...face, height: 1, span: .78, leg: 1.06, hip: .90, arm: .98, hand: .93, foot: .9, head: .96, depth: .8 },
+  broad: { ...face, height: 1, span: 1.22, leg: 1, hip: 1.15, arm: 1.12, hand: 1.17, foot: 1.12, head: 1, depth: 1.26 },
+  'short-broad': { ...face, height: .83, span: 1.17, leg: .69, hip: 1.12, arm: .86, hand: 1, foot: 1, head: .91, depth: 1.2 },
+  'short-standard': { ...face, height: .83, span: 1, leg: .78, hip: .94, arm: .85, hand: .94, foot: .91, head: .89, depth: .96 },
+  'short-slender': { ...face, height: .78, span: .82, leg: .74, hip: .82, arm: .79, hand: .9, foot: .84, head: .86, depth: .84 },
 }
 
 // In native pixels, +X right, +Y up, +Z toward the viewer. The visible
@@ -60,7 +66,9 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
   const height = 87 * d.height
   const span = 31 * d.span
   const pelvis = 18 * d.leg
-  const chest = height - 46 * d.head - 8 * d.arm
+  const vertical = d.head * d.skullHeight
+  const neckLength = 8 * d.arm * d.neckLength
+  const chest = height - 46 * vertical - neckLength
   const rise = chest - pelvis
   add('ground', null, [0,0,0], 0)
   if (graph === 'centaur') {
@@ -83,11 +91,11 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
   } else add('pelvis','ground',[-1.5,pelvis,0],1)
   add('spine','pelvis',[.5,rise * .45,0],2,'segment')
   add('sternum','spine',[.5,rise * .55,0],2,'segment')
-  add('neck','sternum',[-1.5,8*d.arm,0],3,'segment')
-  add('skull','neck',[0,21*d.head,0],5,'segment')
-  add('crown','skull',[.5,25*d.head,0],5,'socket')
-  add('chin','skull',[-7*d.head,-24*d.head,0],5,'socket')
-  add('iris','skull',[-4.375*d.head,-5.625*d.head,4],5,'socket')
+  add('neck','sternum',[-1.5,neckLength,0],3,'segment')
+  add('skull','neck',[0,21*vertical,0],5,'segment')
+  add('crown','skull',[.5,25*vertical,0],5,'socket')
+  add('chin','skull',[-7*d.head,-24*vertical,0],5,'socket')
+  add('iris','skull',[-4.375*d.head+d.eyeShift,(25-30.625*d.eyeLine)*vertical,4],5,'socket')
   // Z is a hypothesis derived from link length and projected landmarks.
   function link(name: string, parent: string, x: number, y: number, length: number,
     sign: number, order: number, bend?: number) {
@@ -123,7 +131,7 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
     }
   }
   return { version: 1, profile, graph, joints, height: height + (graph === 'centaur' ? 29 - pelvis : 0),
-    span, head: [48*d.head,49*d.head], torso: [span, 14*d.depth], palm: 4.5*d.hand, foot: 16*d.foot }
+    span, head: [48*d.head*d.skullWidth,49*vertical], torso: [span, 14*d.depth], palm: 4.5*d.hand, foot: 16*d.foot }
 }
 
 export type Points = Record<string,Vector3>

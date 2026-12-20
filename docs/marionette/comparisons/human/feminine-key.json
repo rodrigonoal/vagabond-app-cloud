@@ -11,6 +11,11 @@
   ],
   "profiles": [
     {
+      "skullWidth": 1,
+      "eyeShift": 0,
+      "skullHeight": 1,
+      "eyeLine": 1,
+      "neckLength": 1,
       "height": 1,
       "span": 0.88,
       "leg": 1.02,
@@ -22,6 +27,11 @@
       "depth": 0.87
     },
     {
+      "skullWidth": 1,
+      "eyeShift": 0,
+      "skullHeight": 1,
+      "eyeLine": 1,
+      "neckLength": 1,
       "height": 1,
       "span": 0.8,
       "leg": 1.02,
@@ -33,6 +43,11 @@
       "depth": 0.87
     },
     {
+      "skullWidth": 1,
+      "eyeShift": 0,
+      "skullHeight": 1,
+      "eyeLine": 1,
+      "neckLength": 1,
       "height": 1,
       "span": 0.96,
       "leg": 1.02,

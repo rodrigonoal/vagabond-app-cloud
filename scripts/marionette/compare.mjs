@@ -153,6 +153,7 @@ try {
       for (const {lift,targets} of guard.filter(g=>!g.east && g.lift===3.75)) {
         const path=prefix+'lift-'+lift+'.json'
         study.studies[candidate].targets=targets
+        study.studies[candidate].armAction='rest'
         if(write)writeFileSync(path,JSON.stringify(study,null,2)+'\n')
         else assert.deepEqual(JSON.parse(readFileSync(path,'utf8')),study)
         await fresh.locator('input[accept=".json"]').setInputFiles(path)

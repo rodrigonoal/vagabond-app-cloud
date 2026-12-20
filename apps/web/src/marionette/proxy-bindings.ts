@@ -7,11 +7,13 @@ type Anchors = Record<string,{ at:XY }>
 export type Proxy = { id:string; start:string; end:string; local:XY[] }
 
 // Read numbers only. Imported markup is never mounted into the document.
-export function readProxies(text: string, rig: Skeleton, expected: string) {
+export function readProxies(text: string, rig: Skeleton, expected: string, parser = new DOMParser()) {
   if (text.length > 200_000) throw Error('Oversized proxy file')
-  const document = new DOMParser().parseFromString(text,'image/svg+xml')
+  const document = parser.parseFromString(text,'image/svg+xml')
   const art = document.documentElement
-  if (art.localName !== 'svg' || art.getAttribute('data-guide') !== expected ||
+  const variant = art.hasAttribute('data-profile')
+  const profile = art.getAttribute(variant?'data-profile':'data-guide')
+  if (art.localName !== 'svg' || profile !== expected ||
       art.getAttribute('data-version') !== String(rig.version) || art.getAttribute('data-pose') !== 'grip') {
     throw Error('Select the matching grip guide')
   }
@@ -25,6 +27,17 @@ export function readProxies(text: string, rig: Skeleton, expected: string) {
   return ['sleeve','glove','weapon'].map(id=>{
     const shape = parts.find(p=>p.id === id)
     if (!shape) throw Error('Missing ' + id)
+    // A fitted variant was exported with its own proportions. Register the
+    // drawing in that original frame before projecting it onto edited bones.
+    if (variant) {
+      const bound = (shape.getAttribute('data-bind') ?? '').split(',').map(Number)
+      if (bound.length!==4 || bound.some(n=>!Number.isFinite(n) || Math.abs(n)>1000)) throw Error('Invalid grip binding')
+      const start = shape.getAttribute('data-start') ?? ''
+      const end = shape.getAttribute('data-end') ?? ''
+      if (!Object.hasOwn(anchors,start) || !Object.hasOwn(anchors,end)) throw Error('Unknown proxy anchor')
+      anchors[start] = {at:[bound[0],bound[1]]}
+      anchors[end] = {at:[bound[2],bound[3]]}
+    }
     const part = registerProxy(shape,anchors)
     if (part.local.length > 128) throw Error('Too many vertices')
     return part

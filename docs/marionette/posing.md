@@ -6,13 +6,19 @@ From develop on Node 24 run `npm start` and open [/marionette.html?pose](http://
 
 Select a mannequin below the common floor or use Pair to compare two at the same scale. The phase slider controls a normalized motion cycle. Previous and Next move one sixtieth of that cycle. Toggle Bones, Joints, Axes, Reach, Silhouette, Onion skin and Pixel grid. In Solo, Human reference overlays the unarmed west-facing vest or its east mirror. The reference stays human when comparing a different profile.
 
-Pose mode drags wrists, planted contacts and the primary grip for two-handed tools. A red warning marks an unreachable target. Release targets before checking the unmodified clip. Anatomy mode drags the shoulder span. Sliders adjust rest proportions independently of a character's identity. Undo retains up to 40 previous studies. Save writes only to the local posing namespace. Export downloads the study as JSON including imported proxy markup. Reload recovers local data. Import restores exported JSON on another checkout. The editor does not write hero, campaign or encounter data.
+Pose mode drags wrists, knee bend guides, planted contacts and the primary grip for two-handed tools. A red warning marks an unreachable target. Release targets before checking the unmodified clip. Anatomy mode drags the shoulder span. Sliders adjust rest proportions independently of a character's identity. Undo retains up to 40 previous studies. Save writes only to the local posing namespace. Export downloads the study as JSON including imported proxy markup. Reload recovers local data. Import restores exported JSON on another checkout. The editor does not write hero, campaign or encounter data.
 
 The [human reference](evidence/landmarks.json) uses the approved bare head and vest. Native drawing coordinates start at canvas (0,24). Move to rig space by subtracting 48 from x and subtracting y from 92. A west-facing right hand is near the viewer. East reflects once around the center of the pose. Positions remain continuous. At default diorama scale one unit becomes 1.17/96 cells for a standing player. The [fit report](guides/human-fit.json) compares 25 points. Zero residual against the construction points establishes registration only. Hidden joints and true lengths remain estimates. The older skull marker sits nine pixels below the bare calotte before the outer outline.
 
+## Fitting and transitions
+
+The new controls separate skull width and height, iris height, horizontal iris shift in native pixels and neck length. The earlier version 1 projects retain unit ratios and zero horizontal shift when those fields are absent. New wrist and primary grip edits belong to the selected motion. Editing an arm in a different motion replaces the previous arm targets for this profile. Legacy projects with no motion tag keep their original unrestricted arm targets. Foot and knee targets are released for walk, stop, turn and flight. A knee guide controls the bend direction while preserving the planted contact.
+
+Load either [elf study](comparisons/elf/README.md) to compare the fitted pose. **walk + sword** plays a 7.5 second sequence once. Use individual motions to edit pose targets, then replay the sequence. It uses alternating steps in and out of the walk, with the blade waiting on a fixed stand through pickup and return. The studio camera follows the mannequin. The world camera stays fixed and the mannequin moves by two full steps and half a step during braking. Switching clips manually is still a direct cut.
+
 ## From rig to editable guide
 
-The [index](guides/index.json) lists 13 candidate combinations covering seven biped profiles, two upper body variants each for wings and centaurs, and two fluid controls. Add a body by selecting an existing graph and defining independent ratios in body.ts. Declare the new origin in proportions.ts. Regenerate the catalog after reviewing the diff. Avoid using an implicit fallback for a new ID.
+The [index](guides/index.json) lists 15 guides with 109 poses. Thirteen shared combinations cover seven biped profiles, two upper body variants each for wings and centaurs, and two fluid controls. The other two guides preserve the elf study dimensions and stance separately. Their parts carry a source axis for each polygon so a profile edit keeps the authored registration. Add a body by selecting an existing graph and defining independent ratios in body.ts. Declare the new origin in proportions.ts. Regenerate the catalog after reviewing the diff. Avoid using an implicit fallback for a new ID.
 
 ```sh
 node --import tsx scripts/marionette/templates.mjs --write
@@ -23,7 +29,7 @@ Open [standard.svg](guides/standard.svg) at native size. Each artboard uses the 
 
 Open [standard-parts.svg](guides/standard-parts.svg) and edit the sleeve, glove or weapon polygon directly. Retain the three IDs, anchor attributes and ground marker. Use simple convex polygons with transforms applied before saving. Fit SVG in Solo binds the grip artboard to the current profile. A point along the link uses fractional distance. Its transverse distance stays in native pixels. The projection uses the same named sockets after matrix updates in both facings. These are geometric controls only. They are never used as player illustrations.
 
-The test compares the projected anchor witnesses of all three parts to the sampled joints. It excludes occupied grips during wing flight. The numerical result measures attachment continuity. It excludes style, silhouette quality and visual timing. Existing character parts remain on the baseline compositor.
+The test includes the walk and sword sequence and compares the projected anchor witnesses of all three parts to the sampled joints. It excludes occupied grips during wing flight. The numerical result measures attachment continuity. It excludes style, silhouette quality and visual timing. Existing character parts remain on the baseline compositor.
 
 ## Current evidence
 
@@ -62,7 +68,7 @@ const show = detail => grid.dispatchEvent(new CustomEvent('marionette-study', { 
 show({ token: 1, action: 'bow', phase: 0.61, east: true })
 ```
 
-Use `show(null)` to dispose the meshes. No request goes through a campaign channel. The production build checks for accidental inclusion of the event, report, stage and mesh names.
+To approach the stand, strike and return the sword, run `show({ token: 1, action: 'sequence', playing: true })`. Compare the [GM](evidence/gm-sequence.png) and [player](evidence/player-sequence.png) at phase 0.76. Use `show(null)` to dispose the meshes. No request goes through a campaign channel. The production build checks for accidental inclusion of the event, report, stage and mesh names.
 
 | Window | Native scale | Frames |
 |---|---|---|
