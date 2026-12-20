@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.0 — Fighter
+### Added
+- point at targets for attacks and Hex, share spell areas and report Hit, Miss or Crit
+### Fixed
+- blend scenery, align firelight and stairs, and show bubbles for drowned enemies
+
 ## v1.3.0 — Druid
 ### Added
 - Roll silent 3D dice from the player sheet, with light and dark themes, reduced motion and a skip option. Quick rolls remain the default.
