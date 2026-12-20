@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.0 — Druid
+### Added
+- Roll silent 3D dice from the player sheet, with light and dark themes, reduced motion and a skip option. Quick rolls remain the default.
+- Reopen a failed GM map with fewer effects or recover the previous local session when a save is unreadable.
+### Improved
+- Render the tactical map, illustrated sprites, light and weather in Three.js. The GM can manage environment and atmosphere together.
+- Keep the player presentation in sync through scene changes and interrupted connections.
+### Fixed
+- Cancel interrupted drags without moving a token or spending movement. Keep two-handed grips anchored when requested.
+- Keep delayed roll results with the correct hero and reuse the original request when checking an uncertain roll.
+
 ## v1.2.0 — Cleric
 ### Added
 - integrate Marionette and GM rendering work
