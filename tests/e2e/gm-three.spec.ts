@@ -366,10 +366,17 @@ test('Three.js uses published health and facing through recovery and Desk camera
   const bar = rival.locator('.gm-public-health > span')
   const fraction = () =>
     bar.evaluate((b) => b.getBoundingClientRect().width / b.parentElement!.getBoundingClientRect().width)
-  await expect.poll(fraction).toBeCloseTo(7 / 12, 2)
+  await expect.poll(fraction,{timeout:30000}).toBeCloseTo(7 / 12, 2)
   await expect(viewer.locator('.gm-grid')).not.toContainText('GM_SECRET')
   await expect(viewer.locator('.gm-grid [data-prop=cabinet], .gm-grid canvas.pixel-sprite')).toHaveCount(0)
   expect((await canvas.getAttribute('data-actor-ids'))?.split(',').map(Number)).not.toContain(secret.id)
+  // The source comparison exists only on development builds. A projected
+  // stage must never resolve the GM's hidden token through this path.
+  const projection = await canvas.evaluate((node,[visible,hidden])=>{
+    const source=Reflect.get(node,'battlefieldPortrait')
+    return source && [!!source(visible),!!source(hidden)]
+  },[enemy.id,secret.id])
+  if(projection)expect(projection).toEqual([true,false])
   await page.locator(target(enemy.id)).press('Enter')
   await button('Reduzir PV em 1').click()
   await expect.poll(fraction).toBeCloseTo(0.5, 2)

@@ -302,7 +302,10 @@ test('legacy import through customization, export and GM snapshot', async ({ pag
   })
   await page.setViewportSize({ width: 1440, height: 940 })
   await page.goto('/#gm')
-  expect(await raster(page.locator('.gm-marker[data-token="10"] canvas'))).toBe(saved)
+  const stage=page.locator('.gm-grid canvas[data-engine=three3d][data-battlefield=ready]')
+  await expect(stage).toHaveAttribute('data-actor-ids',/(^|,)10(,|$)/,{timeout:20000})
+  const portrait=await stage.evaluate(node=>Reflect.get(node,'battlefieldPortrait')(10))
+  expect(portrait===saved).toBe(true)
 })
 
 test('pixel art editor isolates each ancestry and gender and restores only its own choices', async ({ page }, info) => {

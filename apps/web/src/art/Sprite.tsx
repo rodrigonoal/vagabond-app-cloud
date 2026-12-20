@@ -243,6 +243,17 @@ function HeroSprite({ portrait, imbuements, carry, rage, sample, east, litHands,
     }
     const map = ctx.canvas.closest<HTMLElement>('.gm-marker')
     const result = composeHero(ctx, { portrait, east, carry, rage, litHands, handLight, surface, left, right }, masks.current, !!map)
+    if(import.meta.env.DEV && !map && !carry && !rage && !surface && !left && !right && !handLight && !litHands &&
+      portrait.ancestry==='human' && ctx.canvas.closest('.character-portrait-display,.look-stage') &&
+      new URLSearchParams(location.search).has('vest')){
+      // Keep the existing portrait until the preview is ready. Palette edits,
+      // dialog close and loadout changes invalidate every earlier request.
+      let current=true
+      void import('../marionette/portrait').then(({paintVest})=>{
+        if(current)paintVest(ctx,portrait,east)
+      }).catch(error=>console.warn('Vest preview unavailable',error))
+      return ()=>{current=false}
+    }
     if (!result) return
     const { bounds, anatomy, player, eyes } = result
     if (rage && aura.current) paintRage(aura.current, ctx, eyes)

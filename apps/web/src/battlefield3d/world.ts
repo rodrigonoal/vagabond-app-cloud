@@ -257,7 +257,10 @@ export class World3D {
         const sprite = scene.appearances.get(id)?.sprite
         if (sprite && 'id' in sprite) battlefieldProfiles.set(id, sprite.id)
       }
-      Object.assign(this.canvas, { battlefieldProfiles, battlefieldOptics: {
+      // The Three board has a single canvas. Allow development comparisons
+      // against the neutral source of a token in this projection only.
+      const battlefieldPortrait=(id:number)=>boxes.has(id)?actors.art.get(id)?.canvas.toDataURL():undefined
+      Object.assign(this.canvas, { battlefieldProfiles, battlefieldPortrait, battlefieldOptics: {
         rearPanels: plates.filter(plate => plate.key.startsWith('wall/') && plate.key.includes('bay') && (plate.h ?? 0) > 1 && (plate.alpha ?? 1) > 0).length,
         sources: optical.emitters.flatMap(({ source, carrier, feet, cells }, index) => organic.has(source) ? [] :
           [{ carrier, feet, cells, point: offsets.get(index), color: source.color }]),
@@ -367,6 +370,7 @@ export class World3D {
     if (import.meta.env.DEV) {
       this.study?.destroy()
       Reflect.deleteProperty(this.canvas,'marionetteProjection')
+      Reflect.deleteProperty(this.canvas,'battlefieldPortrait')
     }
     this.composition.destroy()
     this.terrain.destroy()

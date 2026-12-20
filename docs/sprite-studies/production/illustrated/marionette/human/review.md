@@ -21,3 +21,7 @@ The neutral pigment check compares the original head to the isolated atlas. All 
 ## Open work
 
 This study has no release approval. The hair, alternative beard and detail layers, female costume, armor, equipped item variants, bow, brawl and turn still need bindings and individual review. The development comparison does not yet replace a portrait or a token. Review after those integrations at native size, with lighting and motion, before scoring. Two consecutive clean art reviews remain required.
+
+## Portrait follow-up
+
+The [sheet and editor](../../../../../marionette/comparisons/human/README.md#local-portrait) now support the unarmed neutral study behind a development query. The original upper face registered exactly. The first enlarged editor pass smoothed the fingers and buckle. The scoped pixelated rule restored the stepped scalp, iris and hand contours at desktop and 390 px phone widths. The sheet keeps its smaller, smoothed rendering. The belt and pouch remain identifiable on both sides, the feet share one baseline and the review found no visible separation in the neutral arms. This review covers the male vest only. The table still shows a diagnostic comparison beside the actor.

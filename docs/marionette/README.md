@@ -262,6 +262,24 @@ The [second playback](comparisons/human/vest-playback.json) took 50.005 s at nor
 
 The studio preview still excludes turn, bow and brawl. The real sheet and editor, live actor replacement, more clothing, item-specific choreography, a lit cast, elbow deformation alternatives, remaining family production, world effects and final performance trials remain open.
 
+## Human portrait pilot
+
+The [local portrait](comparisons/human/README.md#local-portrait) uses the male vest binding from 7250a686 in the actual character sheet and appearance editor when the development URL contains `?vest`. The neutral frame shares one renderer per page and an LRU cache of up to 24 static images. Removing the query restores the ordinary portrait. A saved character keeps the original IDs and colors. The preview excludes armor, held gear, alternate heads, beards, effects and uploaded photos. Gameplay has no default switch to the new skin.
+
+The [portrait test](../../tests/e2e/marionette-portrait.spec.ts) checks native rows, mirror, a single context, the desktop and phone layouts, fabric editing, ordinary fallback, save, reload, deterministic randomize, cancel and real JSON export and import. A cold browser run under concurrent load exceeded the original five seconds before mounting the sheet. The test allows twenty seconds for that initial load. A separate [art review](../sprite-studies/production/illustrated/marionette/human/review.md) compares edge quality in the actual editor.
+
+The previous miniature tests looked for individual DOM canvases on the board. The development renderer now exposes the neutral image only for a token in the current projection. Tests confirm the IDs are present on a ready Three board before comparing the source pixels. The first suit run caught an ID mismatch because the editor displays armor after the additional civilian clothes. The test now selects the named weight and verifies its pressed state.
+
+```sh
+npx vitest run tests/appearance-masks.test.ts tests/pixel-art.test.ts tests/pixel-art-render.test.ts --maxWorkers=1
+npx playwright test tests/e2e/pixel-art.spec.ts --grep "legacy import through customization|Kobold and Human scarf accents|only miniature choices|pixel art editor isolates" --workers=1
+VAGABOND_FACE_REVIEW=human VAGABOND_SUIT_REVIEW=1 npx playwright test tests/e2e/miniature-review.spec.ts --grep "GM Desk human" --workers=1
+npx playwright test tests/e2e/gm-three.spec.ts --grep "published health" --workers=1
+npm run measure:marionette
+```
+
+The appearance tests passed 138 cases. Four existing editor checks passed, including the 320 by 480 viewport. All 72 human source images matched the editor in the original rendering path, across both bases and both directions. The new vest remains a separate pilot with only one supported base. The player projection returned the visible skeleton and no image for the unpublished enemy. The two-window recovery and camera test also passed. The full study gate passed 1,255 unit tests, 33 browser checks and 82 integration cases. The build still warns about chunks over 500 kB. A scan found no portrait or actor inspection hooks in the production JavaScript.
+
 ## Transfer and clean checkout
 
 At 2c609145 a fresh detached checkout with Node 24.23.0 used `npm ci --no-fund --no-audit --prefer-offline`. npm reported two unapproved esbuild postinstall scripts. The index and expanded reimport test reproduced all 165 edits and 807,736 projections. The [transfer procedure](posing.md#moving-a-project-between-checkouts) preserved the complete project and produced identical screenshots between checkouts in both directions. The clean checkout reported no tracked changes. The [human vest trial](comparisons/human/README.md#vest-registration-trial) was added afterwards. The later human study checks the crown estimate against the isolated layers.

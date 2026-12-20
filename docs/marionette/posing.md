@@ -93,6 +93,10 @@ In Solo select human/masculine, Solid and Rest, then turn on Vest art. Use Glove
 
 In an existing local session, append `?marionette=<tokenId>&vest` to the GM or presentation URL using the numeric ID of a visible actor. The bare male human with teal cloth and jade trim is a fixed reference for comparing the camera and lighting. It appears two cells to the right of that actor. This switch is local to the development window. It does not equip, save, publish or replace the actor. Remove the query to return to the ordinary view.
 
+### Local sheet comparison
+
+Open [the local sheet with the vest preview](http://localhost:5173/mesa-local/ficha?vest). In the portrait editor choose a male human, bare head, plain face, no beard and the vest. Remove armor and held gear. The preview accepts palette changes. Other combinations use their ordinary sprites. Uploaded portraits keep priority. Open [the ordinary sheet](http://localhost:5173/mesa-local/ficha) to compare against the original. The query stays local and is absent from exported characters.
+
 ## Camera comparison
 
 Use `npx playwright test tests/e2e/marionette-projection.spec.ts --workers=1` on Node 24. A 15 by 8 board has one real human at the left. The other seven figures are local development meshes. They use the table renderer, camera, lights, shadow pass, frame scheduler and floor elevation. They cannot be selected as tokens or persisted. An earlier diagnostic used [GM](evidence/gm-scale.png) and [player](evidence/player-scale.png) image overlays. These remain as historical scale references.
