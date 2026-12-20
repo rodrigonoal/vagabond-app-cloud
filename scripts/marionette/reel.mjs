@@ -57,7 +57,7 @@ try {
         const pose=action==='sequence' ? sampleSequence(puppet.definition,phase,study) : sampleBody(puppet.definition,{...study,action,phase})
         if(pose.failures.length)throw Error(id+' '+action+' '+pose.failures)
         const extras=armor?['beard','hood','pauldron','collar','plates','cloak']:study?.extras
-        view.draw({puppet,pose,x:x-width/2,east,fluid,extras,ears:study?.ears},studies?(puppet.definition.graph==='wing'?2.15:2.4):1.17,'solid',bones,phase,1)
+        view.draw({puppet,pose,x:x-width/2,east,fluid,extras,mounts:study},studies?(puppet.definition.graph==='wing'?2.15:2.4):1.17,'solid',bones,phase,1)
         ctx.fillText(id,x,height-18)
       })
       view.finish()
@@ -70,6 +70,7 @@ try {
   let frames=0
   try {
     const passes=[['sequence',7.5,false,false],['sequence',7.5,true,false]]
+    if(family==='kobold')passes.push(['bow',3,false,false],['bow',3,true,false])
     if(family==='harpy')passes.push(['flight',3,false,false],['flight',3,true,false])
     for(const [action,seconds,east,bones,armor] of studies ? passes : [
       ['sword',2.5,false,false],['sword',2.5,true,true],['walk',1,false,false],

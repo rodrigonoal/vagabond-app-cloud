@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { ChevronFirst, ChevronLeft, ChevronRight, Download, FlipHorizontal2, Pause, Play, RotateCcw, Undo2 } from 'lucide-react'
 import { dimensions, skeleton, type Coordinate, type Dimensions } from './body'
-import { extras, readEarMounts } from './volumes'
+import { extras, readMounts } from './volumes'
 import { cast, entries, shared, startingPose, type Fit } from './study-library'
 import { actions, repeats, sampleBody, usesStance, type Action } from './solve'
 import { sampleSequence, sequenceSeconds } from './sequence'
 import { Puppet } from './puppet'
 import { PoseStage, type Display } from './pose-stage'
 import { readProxies } from './proxy-bindings'
+import originals from '../../../../docs/marionette/originals/index.json'
 import { miniature } from '../art/miniature'
 import { pixels } from '../art/pixels'
 import './posing.css'
@@ -23,6 +24,7 @@ type Document = { version:1; studies: Record<string,Edit> }
 function initial(): Document {
   return {version:1,studies:Object.fromEntries(shared.map(e=>[e.name,startingPose(e)]))}
 }
+const shiftKeys = ['eyeShift','skullShift','chinShift']
 const storage = 'marionette/posing/1'
 const pretty = (name:string) => name.replaceAll('-',' ').replace('/',' ')
 function read(text:string): Document {
@@ -37,13 +39,13 @@ function read(text:string): Document {
       if(value.studies[name]===undefined)continue
       base.studies[name]={proportions:{...dimensions[entry.profile]},targets:{}}
     }
-    const {proportions,targets,svg,extras:parts,ears} = value.studies[name]
+    const {proportions,targets,svg,extras:parts} = value.studies[name]
     const armAction=value.studies[name].armAction
     if (armAction!==undefined) {
       if(!actions.includes(armAction))throw Error('Unknown motion')
       base.studies[name].armAction=armAction
     }
-    if(ears!==undefined)base.studies[name].ears=readEarMounts(ears)
+    Object.assign(base.studies[name],readMounts(value.studies[name]))
     if (parts !== undefined) {
       if (!Array.isArray(parts) || !parts.every(id=>extras.includes(id))) throw Error('Invalid attachment')
       base.studies[name].extras = [...new Set(parts)]
@@ -53,11 +55,11 @@ function read(text:string): Document {
       parseParts(entry,svg)
       base.studies[name].svg = svg
     }
-    for (const key of Object.keys(dimensions.standard) as (keyof Dimensions)[]) {
+    for (const key of [...Object.keys(dimensions.standard),'skullShift','chinShift'] as (keyof Dimensions)[]) {
       // Files saved before facial calibration used uniform head scaling.
-      if (proportions[key]===undefined && ['neckLength','skullWidth','eyeShift','skullHeight','eyeLine'].includes(key)) continue
+      if (proportions[key]===undefined && ['neckLength','skullWidth','eyeShift','skullHeight','eyeLine','skullShift','chinShift'].includes(key)) continue
       const n = proportions[key]
-      if (!Number.isFinite(n) || (key==='eyeShift'?Math.abs(n)>12:n < .5 || n > 1.5)) throw Error('Invalid proportions')
+      if (!Number.isFinite(n) || (shiftKeys.includes(key)?Math.abs(n)>12:n < .5 || n > 1.5)) throw Error('Invalid proportions')
       base.studies[name].proportions[key] = n
     }
     for (const [id,point] of Object.entries(targets)) {
@@ -69,19 +71,33 @@ function read(text:string): Document {
   return base
 }
 
-function Underlay({scale,east}:{scale:number;east:boolean}) {
+type OriginalId = keyof typeof originals.sheets
+const originalUrls=import.meta.glob<string>('../../../../docs/marionette/originals/*.png',{query:'?url',import:'default',eager:true})
+const originalIds=Object.keys(originals.sheets) as OriginalId[]
+
+function Underlay({scale,east,id}:{scale:number;east:boolean;id?:OriginalId}) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const width=id?originals.sheets[id].width:96
   useLayoutEffect(()=>{
     const context = ref.current!.getContext('2d')!
-    context.clearRect(0,0,96,120)
+    context.clearRect(0,0,width,120)
+    if(id){
+      const sheet=originals.sheets[id]
+      const row=sheet.variants.findIndex(([key,name])=>key==='outfit' && name==='vest')
+      const image=new Image()
+      image.onload=()=>context.drawImage(image,east?sheet.width:0,Math.max(0,row)*sheet.height,
+        sheet.width,sheet.height,0,0,sheet.width,sheet.height)
+      image.src=originalUrls['../../../../docs/marionette/originals/'+sheet.file]
+      return ()=>{image.onload=null}
+    }
     const brush = pixels(context)
     miniature(brush,{ancestry:'human',gender:'masculine',appearance:{
       trimColor:'jade',skin:'sand',hair:'bare',dye:'copper',eyes:'teal',beard:'none',detail:'plain',outfit:'vest',fabric:'teal',
     }})
     brush.finish(east)
-  },[east])
-  return <canvas aria-label="Human vest reference" ref={ref} width={96} height={120} style={{
-    width:scale*96,height:scale*120,left:'50%',bottom:44-scale*4,transform:'translateX(-50%)',imageRendering:'pixelated',
+  },[east,id,width])
+  return <canvas aria-label={id?pretty(id)+' original reference':'Human vest reference'} ref={ref} width={width} height={120} style={{
+    width:scale*width,height:scale*120,left:'50%',bottom:44-scale*4,transform:'translateX(-50%)',imageRendering:'pixelated',
   }}/>
 }
 
@@ -101,6 +117,9 @@ export function PosingRoom() {
   const [joints,showJoints] = useState(false)
   const [labels,showLabels] = useState(false)
   const [underlay,reference] = useState(false)
+  const [original,chooseOriginal]=useState<OriginalId|''>('')
+  const autoOriginal=originalIds.find(id=>id===focus)
+  const referenceId=original||autoOriginal
   const [onion,trace] = useState(false)
   const [reach,showReach] = useState(false)
   const [axes,showAxes] = useState(false)
@@ -181,11 +200,11 @@ export function PosingRoom() {
       const parts = study.extras
       const {targets,armAction} = study
       const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,{targets,armAction})
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,ears:study.ears})
-      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,ears:study.ears},scale,display,false,phase,.16)
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,ears:study.ears,muzzle:study.muzzle})
+      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
-      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts,ears:study.ears},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
+      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts,mounts:study},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
       if (labels && layout==='solo') {
         for (const [id,point] of Object.entries(projected)) {
           if (!/Shoulder|Elbow|Wrist|Grip|Sole|Hoof|sternum|neck|pelvis|crown|Knee/.test(id)) continue
@@ -306,7 +325,7 @@ export function PosingRoom() {
       <label>Zoom<input type="range" min=".5" max="2" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
     </nav>
     <div className="stage-scroll"><div className="studio" data-layout={group?'lineup':layout} ref={surface} style={{width:group?Math.max(1,zoom)*100+'%':undefined,backgroundSize:grid?scale+'px '+scale+'px':undefined}} data-grid={grid}>
-      {underlay && layout==='solo' && <Underlay scale={scale} east={east}/>}
+      {underlay && layout==='solo' && <Underlay scale={scale} east={east} id={referenceId}/>}
       <canvas ref={canvas} aria-label="3D mannequin stage" onPointerDown={down} onPointerMove={move}
         onLostPointerCapture={()=>drag.current=''}/>
       <div className="joint-labels" ref={names}/>
@@ -332,10 +351,15 @@ export function PosingRoom() {
       <label><input type="checkbox" checked={onion} onChange={()=>trace(!onion)}/>Onion skin</label>
       <label><input type="checkbox" checked={grid} onChange={()=>showGrid(!grid)}/>Pixel grid</label>
       <label><input type="checkbox" checked={labels} disabled={layout!=='solo'} onChange={()=>showLabels(!labels)}/>Joint names</label>
-      <label><input type="checkbox" checked={underlay} disabled={layout!=='solo'} onChange={()=>reference(!underlay)}/>Human reference</label>
+      <label><input type="checkbox" checked={underlay} disabled={layout!=='solo'} onChange={()=>reference(!underlay)}/>{referenceId?'Original reference':'Human reference'}</label>
+      {layout==='solo' && underlay && <select aria-label="Reference body" value={original}
+        onChange={event=>chooseOriginal(event.target.value as OriginalId|'')}>
+        <option value="">Auto ({autoOriginal?pretty(autoOriginal):'human vest'})</option>
+        {originalIds.map(id=><option key={id} value={id}>{pretty(id)}</option>)}
+      </select>}
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],ears:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],ears:undefined,tail:undefined,muzzle:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>
@@ -353,11 +377,11 @@ export function PosingRoom() {
     <fieldset><legend>Rest anatomy · {pretty(focus)}</legend>
       <div className="sliders">{Object.entries(edit.proportions).map(([id,value])=>
         <label key={id}>{id} <strong>{value.toFixed(2)}</strong>
-          <input type="range" min={id==='eyeShift'?-12:.5} max={id==='eyeShift'?12:1.5} step=".01" value={value}
+          <input type="range" min={shiftKeys.includes(id)?-12:.5} max={shiftKeys.includes(id)?12:1.5} step=".01" value={value}
             onPointerDown={remember} onKeyDown={e=>{if(!e.repeat)remember()}}
             onChange={e=>change({proportions:{...edit.proportions,[id]:+e.target.value}})}/>
         </label>)}</div>
-      <div>{changes.length ? changes.map(([key,value])=>key+' '+(selected.fit?.proportions??dimensions[selected.profile])[key as keyof Dimensions].toFixed(2)+' → '+value).join(' · ') : 'Original proportions'}</div>
+      <div>{changes.length ? changes.map(([key,value])=>key+' '+((selected.fit?.proportions??dimensions[selected.profile])[key as keyof Dimensions]??0).toFixed(2)+' → '+value).join(' · ') : 'Original proportions'}</div>
     </fieldset>
     <nav>
       <button aria-pressed={!anatomy} onClick={()=>setAnatomy(false)}>Pose</button>

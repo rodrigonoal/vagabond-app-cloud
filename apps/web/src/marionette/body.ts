@@ -38,6 +38,8 @@ export type Dimensions = {
   depth: number
   skullWidth: number
   eyeShift: number
+  skullShift?: number
+  chinShift?: number
   skullHeight: number
   eyeLine: number
   neckLength: number
@@ -100,9 +102,9 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
   add('spine','pelvis',[.5,rise * .45,0],2,'segment')
   add('sternum','spine',[.5,rise * .55,0],2,'segment')
   add('neck','sternum',[-1.5,neckLength,0],3,'segment')
-  add('skull','neck',[0,21*vertical,0],5,'segment')
+  add('skull','neck',[d.skullShift??0,21*vertical,0],5,'segment')
   add('crown','skull',[.5,25*vertical,0],5,'socket')
-  add('chin','skull',[-7*d.head,-24*vertical,0],5,'socket')
+  add('chin','skull',[-7*d.head+(d.chinShift??0),-24*vertical,0],5,'socket')
   add('iris','skull',[-4.375*d.head+d.eyeShift,(25-30.625*d.eyeLine)*vertical,4],5,'socket')
   // Z is a hypothesis derived from link length and projected landmarks.
   function link(name: string, parent: string, x: number, y: number, length: number,

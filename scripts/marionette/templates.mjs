@@ -46,8 +46,8 @@ for(const body of bodies.filter(body=>fittedIds.has(body.id))){
   assert.equal(fit.revision,revision)
   assert.equal(fit.id,body.id)
   assert.equal(fit.profile,body.candidate)
-  const {proportions,targets,armAction,extras,ears}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
-  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,ears}}
+  const {proportions,targets,armAction,extras,ears,muzzle,tail}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,ears,muzzle,tail}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }
@@ -66,7 +66,7 @@ for (const [id,{profile,graph,fluid,study}] of forms) {
   if (graph === 'wing') poses.push(['takeoff','flight',.13,false],['upstroke','flight',.47,false],
     ['downstroke','flight',.6,false],['glide','flight',.72,true],['landing','flight',.92,false])
   if (graph === 'centaur') poses.push(['brace','brace',.5,false],['step','walk',.75,false])
-  const mounts=(pose,phase)=>controls(rig,pose,study?.extras??[],phase,study?.ears)
+  const mounts=(pose,phase)=>controls(rig,pose,study?.extras??[],phase,study)
   let halfWidth=0, top=0, bottom=0
   for(const action of actions) {
     if(action==='flight' && graph!=='wing')continue

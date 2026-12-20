@@ -67,9 +67,16 @@ try {
       record('neck')
       d.skullWidth=(entry.width??(entry.id==='elf/feminine'?35:37))/(48*d.head)
       record('width')
+      if(entry.muzzle){
+        const {estimated,observed}=measurements.measurements
+        d.skullShift=estimated.skullX-46
+        record('skull X')
+        d.chinShift=observed.chinEdge[0]-estimated.skullX+7*d.head
+        record('chin X')
+      }
       const eyes=measurements.cleanest ? measurements.cleanCuts[measurements.cleanest.hair].iris : measurements.cuts.crop.iris
       if(eyes.center[1]!==iris) throw Error('Iris measurement drift '+entry.id)
-      d.eyeShift=eyes.center[0]-((horse?30:46)-4.375*d.head)
+      d.eyeShift=eyes.center[0]-((horse?30:46)+(d.skullShift??0)-4.375*d.head)
       record('eye X')
       const definition=skeleton(profile,graph,d)
       const rest=restPose(definition)
@@ -111,6 +118,22 @@ try {
         attachments.extras=['ears']
         record('ears')
       }
+      if(entry.muzzle){
+        const {estimated,observed}=measurements.measurements
+        const {points:{skull,pelvis}}=sampleBody(definition,{action:'rest',phase:0,targets})
+        const [w,h]=definition.head
+        attachments.muzzle=[...estimated.snoutRoot,...observed.snout.tip.center].map((v,i)=>
+          i%2?(92-skull.y-v)/h:(v-48-skull.x)/w)
+        attachments.extras=['muzzle']
+        record('muzzle')
+        if(entry.tail){
+          const {firstSeen,tip}=observed.tail
+          const chain=[[48+pelvis.x,92-pelvis.y],firstSeen.center,...entry.tail,tip.center]
+          attachments.tail=chain.slice(1).map(([x,y],i)=>[x-chain[i][0],chain[i][1]-y])
+          attachments.extras.push('tail')
+          record('tail')
+        }
+      }
       const failures={}
       for(const action of actions) {
         if (action==='flight' && graph!=='wing')continue
@@ -136,9 +159,10 @@ try {
         for(const [i,col] of columns.entries()){
           const x=i*w
           const puppet=new Puppet(skeleton(profile,graph,col.proportions))
-          const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets,...(col.label==='ears'?attachments:{})})
+          const extras=attachments.extras?.includes(col.label)?attachments.extras.slice(0,attachments.extras.indexOf(col.label)+1):[]
+          const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets})
           stage.begin()
-          stage.draw({puppet,pose,x:0,east,...(col.label==='ears'?attachments:{})},1,'solid',false,0,1)
+          stage.draw({puppet,pose,x:0,east,extras,mounts:attachments},1,'solid',false,0,1)
           stage.finish()
           ctx.drawImage(tile,x,0)
           ctx.fillStyle='#20343c'

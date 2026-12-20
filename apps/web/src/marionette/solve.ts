@@ -1,4 +1,4 @@
-import type { EarMounts } from './volumes'
+import type { Mounts } from './volumes'
 import { beat, opening, tuck } from './wing'
 import { Vector3 } from 'three'
 import { restPose, sides, type Coordinate, type Points, type Skeleton } from './body'
@@ -19,12 +19,11 @@ export const bowTiming = { lift:.06, brace:.42, anchor:.59, release:.63, loose:.
 export const strideLength = (rig:Skeleton)=>rig.graph==='centaur'?5:8*Math.min(1,rig.joints.rightKnee.length/10)
 export const usesStance = (action:Action)=>!['walk','turn','stop','flight'].includes(action)
 export const repeats = (action:Action)=>action!=='stop' && action!=='bow'
-export type PoseRequest = {
+export type PoseRequest = Pick<Mounts,'ears'|'muzzle'> & {
   action: Action
   phase: number
   targets?: Record<string, Coordinate>
   armAction?: Action
-  ears?: EarMounts
 }
 export const swordKeys = [
   // phase, pelvis shift, drop, upper arm, forearm, blade, contact
@@ -343,20 +342,36 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
     const progress = raise
     const pull = smooth(.15,bowTiming.anchor,t)*(1-smooth(.69,.98,t))
     const length = rig.joints.rightElbow.length+rig.joints.rightWrist.length+rig.palm
-    const radius = Math.min(21,rest.leftShoulder.y-6.5)
+    // An extended muzzle occupies the upper limb's release path. Choose
+    // a 21 px string so the released lower limb also clears the toes.
+    const compact=!!request.muzzle
+    const radius = compact ? 10.5 : Math.min(21,rest.leftShoulder.y-6.5)
     const brace = 9
     const plane = 3.5
     const shoulder = points.leftShoulder
     const start = shoulder.x-Math.min(.82*length,Math.sqrt(Math.max(0,(.98*length)**2-7**2-(plane-shoulder.z)**2)))
     const finish = shoulder.x-.70*length
     const extension = Math.sqrt(Math.max(0,(.98*length)**2-7**2-(plane-points.rightShoulder.z)**2))
-    const forwardLimit = Math.max(points.rightShoulder.x-extension,finish-radius*1.83)
+    // The short bow reaches its wood-length limit before full arm
+    // extension. Leave the rigid riser in the length budget.
+    const forwardLimit = Math.max(points.rightShoulder.x-extension,finish-radius*(compact?1.70:1.83))
     const readyDrop = Math.min(7,length-10.8)
-    const y = shoulder.y-readyDrop+(readyDrop-3)*progress
+    // Leave the boot, glove and four-pixel arrow rest below the shot.
+    const y = compact ? 9+rig.palm*1.32+1.5+4+.125*progress : shoulder.y-readyDrop+(readyDrop-3)*progress
     const lowerLimit = Math.sqrt(Math.max(0,(.97*length)**2-(readyDrop+7)**2-(plane-points.rightShoulder.z)**2))
     const lowered = Math.max(points.rightShoulder.x-lowerLimit,start-radius*1.38)
-    const handle = new Vector3(lowered*(1-progress)+forwardLimit*progress,y-4-3*(1-progress),plane)
+    const handle = new Vector3(lowered*(1-progress)+forwardLimit*progress,y-4-(compact?0:3)*(1-progress),plane)
     const string = new Vector3(start+(finish-start)*pull,y,plane)
+    if(compact){
+      // Project each target onto the forward reach at its own height.
+      const reachAt=(s:Vector3,v:Vector3)=>s.x-Math.sqrt(Math.max(0,
+        (.98*length)**2-(s.y-v.y)**2-(s.z-v.z)**2))
+      string.x=Math.max(string.x,reachAt(shoulder,string))
+      // Start at brace height. The bow arm makes the draw visible even
+      // while the string hand stays near the center of the chest.
+      const reach=(string.x-brace)*(1-progress)+forwardLimit*progress
+      handle.x=Math.max(reach,reachAt(points.rightShoulder,handle))
+    }
     if (arms?.rightGrip) handle.set(...arms.rightGrip)
     const result: Points = {}
     if (fit('right',handle,result)>1e-6) failures.push('rightGrip')

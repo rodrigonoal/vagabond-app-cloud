@@ -27,6 +27,10 @@ export const calibrations=[
     arm:.90,referenceFeet:[[34,92],[61,91]],feet:[[34,92],[61,92]],ears:true},
   {id:'goblin/masculine',profile:'short-slender',span:29/31,crown:22,chin:60,width:42,iris:44.36,shoulder:66,
     arm:.90,foot:1,feet:[[33.5,92],[62,92]],ears:true},
+  {id:'kobold/feminine',profile:'short-standard',span:27/31,crown:20,chin:57,width:34,iris:39.11,shoulder:60,
+    arm:.96,foot:.9,referenceFeet:[[29.5,92],[61,91]],feet:[[29.5,92],[61,92]],muzzle:true,tail:[[75,68],[76,58]]},
+  {id:'kobold/masculine',profile:'short-standard',span:29/31,crown:20,chin:60,width:38,iris:39.13,shoulder:61,
+    arm:.96,foot:1.10,hip:1.04,feet:[[31.5,92],[65,92]],muzzle:true,tail:[[77,72],[78,60]]},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
 test('posing room compares profiles, mirrors and restores the edited skeleton', async ({page},info)=>{
@@ -366,4 +367,83 @@ test('posing room restores fitted goblin ears and keeps the source foot separate
   await project.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(malformed))})
   await expect(page.getByText('Invalid or missing study')).toBeVisible()
   expect((await stage.screenshot()).equals(guard)).toBe(true)
+})
+
+test('posing room preserves kobold head offsets and tail axes on a fresh import',async ({page},info)=>{
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  const profile=page.getByLabel('Profile')
+  const stage=page.locator('.studio')
+  const picker=page.locator('input[accept=".json"]')
+  const motion=page.getByLabel('Motion')
+  const scrub=page.getByLabel('Phase',{exact:true})
+  const press=(name:string)=>page.getByRole('button',{name:new RegExp('^'+name+'$','i')}).click()
+  await press('Solo')
+  await page.locator('summary').filter({hasText:'Attachment volumes'}).click()
+  for(const gender of ['feminine','masculine']){
+    await profile.selectOption('kobold/'+gender)
+    await motion.selectOption('bow')
+    await scrub.fill('0.675')
+    await expect(page.getByLabel('muzzle',{exact:true})).toBeChecked()
+    await expect(page.getByLabel('tail',{exact:true})).toBeChecked()
+    // The fitted and shared slots have different roster labels.
+    const style='.roster { visibility:hidden }'
+    const fitted=await stage.screenshot({style,path:info.outputPath(gender+'-loose.png')})
+    await profile.selectOption('short-standard')
+    await picker.setInputFiles('docs/marionette/comparisons/kobold/'+gender+'-study.json')
+    await expect(page.getByText('Restored',{exact:true})).toBeVisible()
+    await expect(page.getByLabel('tail',{exact:true})).toBeChecked()
+    expect((await stage.screenshot({style})).equals(fitted)).toBe(true)
+    await press('West')
+    for(const time of ['0','0.59','0.63','0.675','0.78','1']){
+      await scrub.fill(time)
+      await expect(page.getByRole('alert')).toHaveCount(0)
+    }
+    await press('East')
+    await profile.selectOption('kobold/'+gender)
+    await page.locator('input[accept=".svg"]').setInputFiles('docs/marionette/guides/kobold-'+gender+'-parts.svg')
+    await expect(page.getByText('Three parts fitted')).toBeVisible()
+  }
+})
+
+test('posing room loads every archived reference at native dimensions in both facings',async ({page},info)=>{
+  test.setTimeout(120000)
+  await page.setViewportSize({width:1420,height:940})
+  await page.goto('/marionette.html?pose')
+  await page.getByLabel('Profile').selectOption('kobold/feminine')
+  await page.getByLabel('Motion').selectOption('rest')
+  await page.getByLabel('Original reference',{exact:true}).check()
+  const menu=page.getByLabel('Reference body')
+  await expect(menu.locator('option')).toHaveCount(45)
+  const canvas=page.locator('canvas[aria-label$="original reference"]')
+  const painted=()=>canvas.evaluate(node=>{
+    const ref=node as HTMLCanvasElement
+    const pixels=ref.getContext('2d')!.getImageData(0,0,ref.width,ref.height).data
+    return pixels.some((channel,i)=>i%4===3 && channel>0)?ref.toDataURL():''
+  })
+  await expect(canvas).toHaveAttribute('aria-label','kobold feminine original reference')
+  await expect.poll(painted).not.toBe('')
+  await page.locator('.studio').screenshot({path:info.outputPath('kobold-underlay.png')})
+  const ids=await menu.locator('option').evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value).filter(Boolean))
+  const originals=JSON.parse(readFileSync('docs/marionette/originals/index.json','utf8'))
+  const west=new Map<string,string>()
+  for(const direction of ['west','east']){
+    for(const id of ids){
+      await menu.selectOption(id)
+      await expect(canvas).toHaveAttribute('aria-label',id.replaceAll('-',' ').replace('/',' ')+' original reference')
+      await expect.poll(painted).not.toBe('')
+      const expected=originals.sheets[id]
+      expect(await canvas.evaluate(node=>{
+        const ref=node as HTMLCanvasElement
+        return [ref.width,ref.height]
+      })).toEqual([expected.width,expected.height])
+      const pixels=await painted()
+      if(direction==='west')west.set(id,pixels)
+      else expect(pixels===west.get(id)).toBe(false)
+    }
+    await page.getByRole('button',{name:new RegExp('^'+direction+'$','i')}).click()
+  }
+  await menu.selectOption('')
+  await expect(canvas).toHaveAttribute('aria-label','kobold feminine original reference')
+  await expect.poll(async()=>await painted()===west.get('kobold/feminine')).toBe(true)
 })

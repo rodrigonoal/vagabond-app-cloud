@@ -3,14 +3,13 @@
 import library from '../../../../docs/marionette/guides/fits.json'
 import { dimensions, type Coordinate, type Dimensions } from './body'
 import { profiles, type Anatomy, type Profile } from './proportions'
-import type { EarMounts, Extra } from './volumes'
+import type { Mounts, Extra } from './volumes'
 import type { Action } from './solve'
 
-export type Fit = {
+export type Fit = Mounts & {
   proportions: Dimensions
   targets: Record<string,Coordinate>
   armAction?: Action
-  ears?: EarMounts
   extras?: Extra[]
 }
 export type Entry = {

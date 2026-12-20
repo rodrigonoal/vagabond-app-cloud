@@ -22,17 +22,38 @@ export type Control = {
 type Segment = [number,number,number,number]
 export type EarMounts = [Segment,Segment]
 
-export function readEarMounts(value:unknown):EarMounts {
-  if (!Array.isArray(value) || value.length!==2 || !value.every(row=>
-    Array.isArray(row) && row.length===4 && row.every(n=>Number.isFinite(n) && Math.abs(n)<=2)
-    && Math.hypot(row[0]-row[2],row[1]-row[3])>1e-6
-  )) throw Error('Invalid ear mounts')
-  return value as EarMounts
+export type Mounts = {
+  ears?: EarMounts
+  muzzle?: Segment
+  tail?: [number,number][]
+}
+function validAxis(value:unknown):value is Segment {
+  return Array.isArray(value) && value.length===4 && value.every(n=>Number.isFinite(n) && Math.abs(n)<=2)
+    && Math.hypot(value[0]-value[2],value[1]-value[3])>1e-6
+}
+
+export function readMounts({ears,muzzle,tail}:Mounts):Mounts {
+  const mounts:Mounts={}
+  if(ears!==undefined){
+    if (!Array.isArray(ears) || ears.length!==2 || !ears.every(validAxis))throw Error('Invalid ear mounts')
+    mounts.ears=ears
+  }
+  if(muzzle!==undefined){
+    if(!validAxis(muzzle))throw Error('Invalid muzzle')
+    mounts.muzzle=muzzle
+  }
+  if(tail!==undefined){
+    if(!Array.isArray(tail) || tail.length<2 || tail.length>12 || !tail.every(row=>Array.isArray(row)
+      && row.length===2 && row.every(Number.isFinite) && Math.hypot(...row)>.1 && Math.hypot(...row)<=48))
+      throw Error('Invalid tail chain')
+    mounts.tail=tail
+  }
+  return mounts
 }
 
 // Construction volumes in native pixels. These only read the solved sockets.
 // Appended chains start on the skeleton and inherit facing from the pose group.
-export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, ears?:EarMounts) {
+export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, selected: Extra[], phase:number, {ears,muzzle,tail}:Mounts={}) {
   const parts: Control[] = []
   const p = pose.points
   const head = rig.head[1]/49
@@ -50,6 +71,22 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
       case 'tail': {
         if (p.croup) break // The horse has its own articulated tail.
         let a = p.pelvis
+        if(tail){
+          // Preserve each measured vector at rest. The first, hidden
+          // link originates at the pelvis and carries the exposed curl.
+          tail.forEach(([x,y],i)=>{
+            const length=Math.hypot(x,y)
+            const sway=pose.action==='rest' || pose.action==='restrained'?0:.07*i*Math.sin(t-.5*i)
+            const angle=Math.atan2(y,x)+sway
+            const width=5-3.5*i/tail.length
+            const dx=length*Math.cos(angle),dy=length*Math.sin(angle)
+            const floor=width-a.y
+            const lift=Math.max(-length,Math.min(length,Math.max(dy,floor)))
+            const run=dy>=floor?dx:Math.sign(dx)*Math.sqrt(Math.max(0,length**2-lift**2))
+            a=link('pelvis',a,offset(a,run,lift),width,width-3.5/tail.length,'behind')
+          })
+          break
+        }
         for (let i=0;i<5;i++) {
           const floor = Math.asin(Math.max(-1,Math.min(1,(3.4-.6*i-a.y)/8)))
           const angle = Math.max(floor,-.74 + .28*i + .17*Math.sin(t-.5*i))
@@ -75,7 +112,17 @@ export function controls(rig: Skeleton, pose: ReturnType<typeof sampleBody>, sel
         }
         break
       case 'crest': ray('crown',4*Math.sin(t-.7),14,7,.4,'behind'); break
-      case 'muzzle': ray('iris',-27*head,-6,8,5,'head'); break
+      case 'muzzle': {
+        if(!muzzle)ray('iris',-27*head,-6,8,5,'head')
+        else {
+          const [x,y,u,v]=muzzle, [w,h]=rig.head
+          const a=offset(p.skull,w*x,h*y),tip=offset(p.skull,w*u,h*v)
+          const axis=tip.clone().sub(a)
+          const radius=Math.min(5,axis.length()*.45)
+          link('skull',a,tip.addScaledVector(axis.normalize(),-radius),8,radius,'head')
+        }
+        break
+      }
       case 'hair': ray('crown',16*head,-8*head,5,8,'head'); break
       case 'hood': ray('skull',0,2,rig.head[0]/2+3,rig.head[1]/2+3,'behind'); break
       case 'beard': ray('chin',5,-16*head,11,4,'head'); break

@@ -456,6 +456,40 @@
       "heightRatio": 0.75862,
       "widthRatio": 0.87097
     },
+    "kobold-masculine": {
+      "profile": "short-standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 72,
+      "shoulders": 29,
+      "heightRatio": 0.82759,
+      "widthRatio": 0.93548
+    },
+    "kobold-feminine": {
+      "profile": "short-standard",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 72,
+      "shoulders": 27,
+      "heightRatio": 0.82759,
+      "widthRatio": 0.87097
+    },
     "orc-masculine": {
       "profile": "broad",
       "graph": "biped",

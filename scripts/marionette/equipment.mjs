@@ -44,7 +44,7 @@ try {
           const samples=Object.keys(points).filter(key=>/Shoulder|Elbow|Wrist|Grip|Sole|Hoof|crown/.test(key))
           for(const [i,extras] of [[],['plates','pauldron']].entries()){
             stage.begin()
-            stage.draw({puppet,pose,x:0,east,extras:[...study.extras??[],...extras],ears:study.ears},1,'solid',false,phase,1)
+            stage.draw({puppet,pose,x:0,east,extras:[...(study.extras??[]),...extras],mounts:study},1,'solid',false,phase,1)
             stage.finish()
             const current=samples.map(key=>puppet.socket(key))
             if(!i)bare=current

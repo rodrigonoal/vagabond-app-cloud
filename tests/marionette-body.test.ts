@@ -9,7 +9,7 @@ import { restPose, skeleton, sides } from '../apps/web/src/marionette/body'
 import { profiles } from '../apps/web/src/marionette/proportions'
 import { Puppet } from '../apps/web/src/marionette/puppet'
 import { bowLimbs } from '../apps/web/src/marionette/bow'
-import { controls, extras, readEarMounts } from '../apps/web/src/marionette/volumes'
+import { controls, extras, readMounts } from '../apps/web/src/marionette/volumes'
 import { area, fluidCage } from '../apps/web/src/marionette/fluid'
 import { actions, bowTiming, repeats, sampleBody, solveLimb } from '../apps/web/src/marionette/solve'
 
@@ -446,6 +446,8 @@ const registeredBipeds=[
   ['halfling','masculine','short-slender',30,65,13],
   ['goblin','feminine','short-slender',27,71,13],
   ['goblin','masculine','short-slender',29,70,13],
+  ['kobold','feminine','short-standard',27,72,13],
+  ['kobold','masculine','short-standard',29,72,13],
 ] as const
 for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
   const prefix='docs/marionette/comparisons/'+family+'/'+gender
@@ -453,12 +455,67 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
   const project=JSON.parse(readFileSync(prefix+'-study.json','utf8'))
   const study=project.studies[profile]
   const rig=skeleton(profile,'biped',study.proportions)
+  if (family==='kobold')it('keeps the '+gender+' snout, tail and short bow registered through release',()=>{
+    const mounts=readMounts(study)
+    const {estimated,observed}=source.measurements
+    const rest=sampleBody(rig,{...study,action:'rest',phase:0})
+    const parts=controls(rig,rest,study.extras,0,mounts)
+    const at=(p:Vector3)=>[48+p.x,92-p.y].map(n=>+n.toFixed(2))
+    expect(at(rest.points.skull)[0]).toBe(estimated.skullX)
+    expect(at(rest.points.chin)).toEqual(observed.chinEdge)
+    const [snout,...tail]=parts
+    expect(at(snout.a)).toEqual(estimated.snoutRoot)
+    expect(at(snout.b.clone().addScaledVector(snout.b.clone().sub(snout.a).normalize(),snout.end))).toEqual(observed.snout.tip.center)
+    expect(tail[0].a).toEqual(rest.points.pelvis)
+    expect(at(tail[0].b)).toEqual(observed.tail.firstSeen.center)
+    expect(at(tail[tail.length-1].b)).toEqual(observed.tail.tip.center)
+    let drift=0,floor=Infinity,gap=Infinity
+    const radius=10.5
+    let lowerGap=Infinity,draw=0
+    for(let i=0;i<=200;i++){
+      const phase=i/200
+      const pose=sampleBody(rig,{...study,action:'bow',phase})
+      expect(pose.failures).toEqual([])
+      const p=pose.points
+      const moved=controls(rig,pose,study.extras,phase,mounts)
+      moved.forEach(({a,b,width,end},j)=>{
+        drift=Math.max(drift,Math.abs(a.distanceTo(b)-parts[j].a.distanceTo(parts[j].b)))
+        floor=Math.min(floor,a.y-width,b.y-end)
+      })
+      const grip=p.rightGrip,sole=p.rightSole
+      const x=(grip.x-sole.x)/(rig.foot/2+rig.palm*1.41)
+      const y=(grip.y-sole.y-4.5)/(4.5+rig.palm*1.32)
+      gap=Math.min(gap,Math.hypot(x,y))
+      if(pose.arrowNocked)drift=Math.max(drift,p.bowString.distanceTo(p.leftGrip))
+      const pull=p.bowShelf.distanceTo(p.bowString)
+      if(!i || phase>=bowTiming.loose)drift=Math.max(drift,Math.abs(pull-9))
+      draw=Math.max(draw,pull-9)
+      const limbs=bowLimbs(p)
+      limbs[1].forEach((v,j)=>{
+        const dx=2*Math.abs(v.x-sole.x)/rig.foot
+        if(dx>1)return
+        const boot=sole.y+4.5+4.5*Math.sqrt(1-dx**2)
+        const edge=1.4-.8*Math.max(0,j-1)/(limbs[1].length-2)
+        lowerGap=Math.min(lowerGap,v.y-boot-edge)
+      })
+      for(const path of limbs){
+        const wood=path.slice(1).reduce((s,v,j)=>s+v.distanceTo(path[j]),0)
+        drift=Math.max(drift,Math.abs(wood-radius-5.5),Math.abs(path[path.length-1].distanceTo(p.bowString)-radius))
+        for(const v of path)floor=Math.min(floor,v.y)
+      }
+    }
+    expect(floor).toBeGreaterThan(2)
+    expect(lowerGap).toBeGreaterThan(1)
+    expect(draw).toBeCloseTo(8.85,6)
+    expect(gap).toBeGreaterThan(1.1)
+    expect(drift).toBeLessThan(1e-6)
+  })
   if (family==='goblin')it('mounts the '+gender+' ears independently at native scale and in the mirrored guide',()=>{
-    const ears=readEarMounts(study.ears)
+    const mounts=readMounts(study)
     const cut=source.ears[source.cleanest.hair]
     const {samples,origin:[x,y]}=JSON.parse(readFileSync(guideDir+family+'-'+gender+'.json','utf8'))
     const rest=sampleBody(rig,{...study,action:'rest',phase:0})
-    const parts=controls(rig,rest,study.extras,0,ears)
+    const parts=controls(rig,rest,study.extras,0,mounts)
     expect(parts).toHaveLength(2)
     for(const [i,{a,b,root}] of parts.entries()){
       const {tipSkin,baseEstimate}=i===0?cut.short:cut.long
@@ -474,7 +531,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     let drift=0
     for(const action of ['walk','sword','turn','staff'] as const)for(let tick=0;tick<=100;tick++){
       const pose=sampleBody(rig,{...study,action,phase:tick/100})
-      const moved=controls(rig,pose,study.extras,tick/100,ears)
+      const moved=controls(rig,pose,study.extras,tick/100,mounts)
       moved.forEach(({a,b},i)=>{
         drift=Math.max(drift,Math.abs(a.distanceTo(b)-parts[i].a.distanceTo(parts[i].b)),
           Math.abs(a.distanceTo(pose.points.skull)-parts[i].a.distanceTo(rest.points.skull)))
