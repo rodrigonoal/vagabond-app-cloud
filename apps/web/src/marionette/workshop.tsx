@@ -15,7 +15,6 @@ import { bind, grips, human, joints, rotate, sub, type Joint } from './rig'
 import { height, initial, inset, layers, loadSkin, pilotGender, pilots, portrait, projectPose, render, top, width, type Gender, type Layer, type Project } from './skin'
 import './workshop.css'
 import { Review } from './review'
-import { PosingRoom } from './posing'
 
 const actions: Partial<Record<Motion, Gesture>> = { Slash: 'swing', Thrust: 'swing', 'Great axe': 'two', Punch: 'fist',
   Block: 'bash', Bow: 'bow', Crossbow: 'bolt', Firearm: 'bullet', Cast: 'cast', Throw: 'throw' }
@@ -237,7 +236,7 @@ function Workshop() {
       window.scrollTo(0, 0)
     }}/>
   return <main>
-    <header><h1>Marionette</h1><a style={{color:'var(--mint)'}} href="?pose">Posing room</a><select aria-label="Ancestry" value={project.actor} onChange={event => {
+    <header><h1>Marionette</h1><select aria-label="Ancestry" value={project.actor} onChange={event => {
       const actor = event.target.value as Project['actor']
       switchFit(actor, project.gender)
     }}>{Object.entries(pilots).map(([actor, pilot]) => <option key={actor} value={actor}>{pilot.label}</option>)}</select>
@@ -301,4 +300,4 @@ function Workshop() {
   </main>
 }
 
-if (import.meta.env.DEV) createRoot(document.getElementById('workshop')!).render(new URLSearchParams(location.search).has('pose') ? <PosingRoom/> : <Workshop/>)
+if (import.meta.env.DEV) createRoot(document.getElementById('workshop')!).render(<Workshop/>)

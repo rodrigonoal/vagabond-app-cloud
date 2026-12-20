@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="178" height="113" data-guide="flame-kindled-feminine" data-profile="slender" data-version="1" data-pose="grip" data-ground="89,100">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="72.90413,66.06983,72.73782,74.76501" points="72.90413,66.06983 68.40495,65.98378 68.93851,74.69234 72.73782,74.76501 76.53713,74.83768 77.40331,66.15588" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="79.65638,73.86449,82.36466,76.99088" points="79.65638,73.86449 77.16211,76.02519 78.81221,80.06824 82.36466,76.99088 85.91711,73.91352 82.15065,71.70379" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="82.36466,76.99088,45.68216,67.0715" points="82.36466,76.99088 82.73011,75.63942 46.23034,65.04431 45.68216,67.0715 45.13398,69.09869 81.99921,78.34234" fill="#bf7526"/>
-</svg>

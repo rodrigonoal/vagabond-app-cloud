@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="194" height="91" data-guide="halfling-feminine" data-profile="short-slender" data-version="1" data-pose="grip" data-ground="97,78">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="82.90354,49.06983,83.01818,55.84863" points="82.90354,49.06983 78.40418,49.14592 79.21872,55.91288 83.01818,55.84863 86.81764,55.78438 87.4029,48.99374" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="88.32312,54.66469,91.13826,57.57088" points="88.32312,54.66469 85.95283,56.96072 87.7624,60.84098 91.13826,57.57088 94.51412,54.30078 90.69341,52.36866" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="91.13826,57.57088,54.45575,47.6515" points="91.13826,57.57088 91.50371,56.21942 55.00393,45.62431 54.45575,47.6515 53.90757,49.67869 90.77281,58.92234" fill="#bf7526"/>
-</svg>

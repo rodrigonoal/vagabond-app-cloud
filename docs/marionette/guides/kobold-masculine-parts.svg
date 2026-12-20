@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="176" height="98" data-guide="kobold-masculine" data-profile="short-standard" data-version="1" data-pose="grip" data-ground="88,85">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="72.9024,54.06983,72.4791,62.42022" points="72.9024,54.06983 68.40817,53.84201 68.68397,62.22784 72.4791,62.42022 76.27423,62.6126 77.39663,54.29765" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="79.02705,61.3252,81.75002,64.55088" points="79.02705,61.3252 76.50539,63.45387 78.15856,67.58262 81.75002,64.55088 85.34148,61.51914 81.54871,59.19653" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="81.75002,64.55088,45.06752,54.6315" points="81.75002,64.55088 82.11547,63.19942 45.6157,52.60431 45.06752,54.6315 44.51934,56.65869 81.38457,65.90234" fill="#bf7526"/>
-</svg>

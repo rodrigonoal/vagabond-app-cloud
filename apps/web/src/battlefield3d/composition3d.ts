@@ -82,9 +82,6 @@ export class Composition3D {
   private layers = [this.grid, this.guides.floor, this.guides.over, this.guides.preview]
   private plane = new THREE.PlaneGeometry()
   private cards = new Map<string, Card>()
-  actorMaterial(id:number) {
-    return this.cards.get('actor'+id)?.mesh.material
-  }
   private dynamicCards: Card[] = []
   private fxGroup = new THREE.Group()
   private fxCapacity = 256

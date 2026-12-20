@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="234" height="111" data-guide="draken-feminine" data-profile="standard" data-version="1" data-pose="grip" data-ground="117,98">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="98.90009,61.07479,97.42184,70.05853" points="98.90009,61.07479 94.4598,60.34415 93.67226,69.44155 97.42184,70.05853 101.17142,70.67551 103.34038,61.80543" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="104.51713,68.89938,107.13481,72.54584" points="104.51713,68.89938 101.83636,70.82382 103.31674,75.28671 107.13481,72.54584 110.95288,69.80497 107.1979,66.97494" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="107.13481,72.54584,70.45231,62.62646" points="107.13481,72.54584 107.50026,71.19438 71.00049,60.59927 70.45231,62.62646 69.90413,64.65365 106.76936,73.8973" fill="#bf7526"/>
-</svg>

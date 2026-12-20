@@ -28,7 +28,6 @@
     "measure": "node --import tsx scripts/measure-session.mjs",
     "measure:generation": "node --import tsx scripts/measure-generation.mjs",
     "measure:sheet": "node --import tsx scripts/measure-sheet.mjs",
-    "measure:marionette": "node scripts/marionette/check.mjs",
     "measure:soak": "node --import tsx scripts/soak-session.mjs",
     "review:surfaces": "node --import tsx scripts/review-surfaces.mjs",
     "release:status": "node scripts/release.mjs status",

@@ -1,4 +1,0 @@
-/* Keep the registered pixels sharp when the editor enlarges a static frame. */
-.look-stage .pixel-sprite[data-marionette^="human-"] {
-  image-rendering: pixelated;
-}

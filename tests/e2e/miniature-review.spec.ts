@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { enableGmAccount } from './account-navigation'
 import { chooseCatalog } from './catalog'
 import { initialDecisions } from '../../packages/domain/src/choices'
-import { armorStyles, catalog, ratEars } from '../../packages/domain/src/appearance'
+import { catalog, ratEars } from '../../packages/domain/src/appearance'
 import { deriveCharacter } from '../../packages/domain/src/character'
 import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
 import { gmHeroCombat } from '../../packages/domain/src/gm-hero-combat'
@@ -78,16 +78,9 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         }
         if (reviewSuits) {
           await tab('Roupa')
-          // The editor moves armor behind all civilian additions. Preserve the
-          // catalog ID when selecting the same item on both surfaces.
-          const armor = h % 4
-          const outfits = editor.getByRole('group',{name:'Roupa',exact:true})
-          defaults.outfit = armor ? armorStyles[armor-1] : options.outfit[0]
-          const choice = armor
-            ? outfits.getByTitle(['Armadura leve','Armadura média','Armadura pesada'][armor-1],{exact:true})
-            : outfits.locator('button:has([data-crop="outfit"])').first()
-          await choice.click()
-          await expect(choice).toHaveAttribute('aria-pressed','true')
+          const index = h % 4 === 0 ? 0 : 3 + (h % 4)
+          defaults.outfit = options.outfit[index]
+          await editor.locator('button:has([data-crop="outfit"])').nth(index).click()
           await editor.screenshot({ path: info.outputPath(ancestry, gender + '-' + defaults.outfit + '.png') })
           await tab('Cabeça')
         }
@@ -168,20 +161,17 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
     )
     await page.goto('/#gm')
     const grid = page.locator('.gm-grid')
-    const stage = grid.locator('canvas[data-engine=three3d][data-battlefield=ready]')
-    const ids = board.tokens.map(token=>token.id).sort((a,b)=>a-b)
-    expect(ids).toHaveLength(previews.length * 2)
-    await expect(stage).toHaveAttribute('data-actor-ids',ids.join(','),{timeout:20000})
+    const canvases = grid.locator('canvas.pixel-sprite')
+    await expect(canvases).toHaveCount(previews.length * 2, { timeout: 15000 })
     await page
       .getByRole('button', { name: 'Restaurar zoom', exact: true })
       .first()
       .evaluate((el: HTMLElement) => el.click())
     await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
-    const views = await stage.evaluate((node,ids) =>
-      Promise.all(ids.map(async id => {
-        const canvas = new Image()
-        canvas.src = Reflect.get(node,'battlefieldPortrait')(id)
-        await canvas.decode()
+    const views = await canvases.evaluateAll((sprites: HTMLCanvasElement[]) =>
+      sprites.map((canvas) => {
+        const token = canvas.closest('[data-token]')!
+        const id = Number(token.getAttribute('data-token'))
         const copy = document.createElement('canvas')
         copy.width = canvas.width
         copy.height = canvas.height
@@ -189,14 +179,14 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         if (id % 2 === 0) ctx.setTransform(-1, 0, 0, 1, copy.width, 0)
         ctx.drawImage(canvas, 0, 0)
         return { id, data: copy.toDataURL() }
-      })),ids
+      })
     )
     for (const { id, data } of views)
       expect(data === previews[Math.floor((id - 1) / 2)], ancestry + ' token ' + id).toBe(true)
     if (spaceRows) {
       await page.getByRole('button', { name: 'Diorama', exact: true }).click()
       await expect(grid).toHaveAttribute('data-diorama', 'true')
-      await expect(stage).toHaveAttribute('data-actor-ids',ids.join(','))
+      await expect(canvases).toHaveCount(previews.length * 2)
       await grid.screenshot({ path: info.outputPath(ancestry, 'diorama.png') })
     }
   })

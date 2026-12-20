@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="218" height="107" data-guide="elf-masculine" data-profile="slender" data-version="1" data-pose="grip" data-ground="109,94">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="94.75917,56.06983,93.6362,64.64599" points="94.75917,56.06983 90.29726,55.48558 89.86836,64.15263 93.6362,64.64599 97.40404,65.13935 99.22108,56.65408" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="100.46423,63.55796,103.0797,66.99088" points="100.46423,63.55796 97.83927,65.55786 99.34112,69.83922 103.0797,66.99088 106.81828,64.14254 103.08919,61.55806" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="103.0797,66.99088,66.3972,57.0715" points="103.0797,66.99088 103.44515,65.63942 66.94538,55.04431 66.3972,57.0715 65.84902,59.09869 102.71425,68.34234" fill="#bf7526"/>
-</svg>

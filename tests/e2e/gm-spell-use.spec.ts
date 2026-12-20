@@ -107,16 +107,15 @@ test('casts on a map cell and shares the cloud, then uses blue fire for Frostbur
       return count
     },bytes.toString('base64'))
   }
-  // Allow for WebGL readback in two software-rendered windows.
-  for (const view of views) await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','18'))
+  for (const view of views) await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','4'))
   const before=await Promise.all(views.map(coldPixels))
   await confirm.click()
   await Promise.all(views.map(async(view,index)=>{
     await expect(view.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-effects','true')
     await expect(view.locator('.gm-grid [data-token="2"]')).toHaveAttribute('data-frostburn','true')
-    await expect.poll(()=>coldPixels(view),{timeout:15000}).toBeGreaterThan(before[index]+16)
+    await expect.poll(()=>coldPixels(view),{timeout:3000}).toBeGreaterThan(before[index]+16)
   }))
-  await Promise.all(views.map((view,index)=>view.locator('.gm-grid').screenshot({path:info.outputPath(index?'blue-player.png':'blue.png')})))
+  await grid.screenshot({path:info.outputPath('blue.png')})
 })
 
 test('GM wards a creature, spends mana to protect it and reverses a borrowed beast profile', async({page})=>{

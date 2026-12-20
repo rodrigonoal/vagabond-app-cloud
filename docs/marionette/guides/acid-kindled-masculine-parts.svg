@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="178" height="126" data-guide="acid-kindled-masculine" data-profile="standard" data-version="1" data-pose="grip" data-ground="89,113">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="72.90235,78.06983,73.0095,86.46718" points="72.90235,78.06983 68.40272,78.12725 69.20981,86.51566 73.0095,86.46718 76.80919,86.4187 77.40198,78.01241" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="79.59583,85.48534,82.36287,88.55088" points="79.59583,85.48534 77.14616,87.69648 78.87395,91.70008 82.36287,88.55088 85.85179,85.40168 82.0455,83.2742" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="82.36287,88.55088,45.68037,78.6315" points="82.36287,88.55088 82.72832,87.19942 46.22855,76.60431 45.68037,78.6315 45.13219,80.65869 81.99742,89.90234" fill="#bf7526"/>
-</svg>

@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="174" height="123" data-guide="water-kindled-feminine" data-profile="standard" data-version="1" data-pose="grip" data-ground="87,110">
-<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="71.90354,76.07045,71.46197,84.26001" points="71.90354,76.07045 67.41007,75.82817 67.66748,84.05542 71.46197,84.26001 75.25646,84.4646 76.39701,76.31273" fill="#448576"/>
-<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="77.86094,83.22745,80.44471,86.3315" points="77.86094,83.22745 75.32463,85.33864 76.83239,89.33835 80.44471,86.3315 84.05703,83.32465 80.39725,81.11626" fill="#dab989"/>
-<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="80.44471,86.3315,43.76221,76.41212" points="80.44471,86.3315 80.81016,84.98004 44.31039,74.38493 43.76221,76.41212 43.21403,78.43931 80.07926,87.68296" fill="#bf7526"/>
-</svg>
