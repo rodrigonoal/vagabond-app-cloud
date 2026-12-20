@@ -1,10 +1,12 @@
 # Movimento e recuperação da mesa
 
-A base local `37976fcd` restaura a árvore de `5fdae710`, com `apps` e `packages` iguais aos de QA `c05518e6`. O código do jogo usado no ensaio está em `bb045b6a`. A versão usa Three.js 0.187, WebGL 2 e o tabuleiro nativo. O ensaio fica em um contexto descartável, sem acesso ao backend.
+A base local `37976fcd` restaura a árvore de `5fdae710`, com `apps` e `packages` iguais aos de QA `c05518e6`. O ensaio de 30 minutos usou `bb045b6a`. A verificação adicional de redimensionamento está em `6e1e1528`. A versão usa Three.js 0.187, WebGL 2 e o tabuleiro nativo. O ensaio fica em um contexto descartável, sem acesso ao backend.
 
 ## Incidente confirmado
 
 Em uma mesa com um herói, pressione a peça em (5,6), mova uma coluna à direita, tire o foco da janela e solte o botão. O replay de produção `probe 101` gravou (6,6) após a perda de foco. A mesa aceitava a soltura depois da interrupção. Escape também não percorria a mesma limpeza da prévia do Three.js. O replay corrigido mantém (5,6) para perda de foco, Escape e cancelamento. Uma soltura válida produz (6,6).
+
+Durante uma repetição em produção, a mudança de 1440 × 960 para 1400 × 920 seguida de soltura imediata gravou a coluna 6 e consumiu 5 de movimento. A soltura pode ocorrer antes de o navegador avisar sobre a mudança de tamanho. O teste unitário que altera a largura sem emitir o evento reproduziu a aceitação indevida. A correção compara largura, altura e DPR com os valores da captura antes de autorizar o movimento. Os oito testes unitários de posse e recuperação passaram após a mudança. Na compilação de produção, os oito testes de navegador passaram juntos em 37,7 s e o caso de redimensionamento passou em cinco repetições adicionais em 22,4 s. O replay curto 313 e o probe 211 passaram. Não se repetiu o ensaio de 30 minutos após esta última mudança.
 
 A origem do relato de encerramento do processo permanece desconhecida. Uma perda simulada de contexto, uma exceção de desenho e um encerramento espontâneo são eventos diferentes. O ensaio não mede memória de vídeo.
 
@@ -30,12 +32,14 @@ Use Node 24, dependências do lockfile e o Chromium do Playwright. Cada execuç�
 
 ```powershell
 npm run build
-node --import tsx scripts/gm-replay.mjs probe 101
-node --import tsx scripts/gm-replay.mjs short 303
+node --import tsx scripts/gm-replay.mjs probe 211
+node --import tsx scripts/gm-replay.mjs short 313
 node --import tsx scripts/gm-replay.mjs switch 409
 node --import tsx scripts/gm-replay.mjs packets 191
 node --import tsx scripts/gm-replay.mjs control 238
 node --import tsx scripts/gm-replay.mjs soak 731
+$env:VAGABOND_TEST_PREVIEW='1'
+npx playwright test tests/e2e/gm-recovery.spec.ts --output=test-results/recovery --workers=1 --timeout=90000
 ```
 
 Para desenvolvimento, use `$env:GM_DEV='1'` antes de uma execução. Para uma ocorrência real, abra a mesa com `?gmTrace=1` e execute `copy(JSON.stringify(window.gmTrace()))` no console do Chromium enquanto a janela ainda responde. O diagnóstico guarda em memória até 512 eventos e 2.048 amostras por série. Não registra nomes, posições, fichas, tokens de acesso ou conteúdo de mapas. Os contadores de recursos descrevem os objetos pertencentes à vista e os relatados por Three.js. Um processo encerrado não consegue exportar esse histórico.
@@ -47,6 +51,7 @@ Windows 11 Home 10.0.26300, Node 24.23.0, Chromium 159.0.8154.6 sem interface, 1
 | Replay | Válidos | Recusados | Cancelados | Duração total | Verificação |
 | --- | ---: | ---: | ---: | ---: | --- |
 | soak 731 | 714 | 102 | 204 | 1.807,74 s | 1.800,01 s contínuos de ações |
+| short 313 | 14 | 2 | 4 | 12,64 s | Versão com a correção de redimensionamento, restauração de contexto e duas trocas |
 | switch 409 | 14 | 2 | 4 | 65,96 s | 50 trocas de encontro |
 | packets 191 | 14 | 2 | 4 | 15,32 s | Atraso, duplicação, desconexão, retomada, DPR 1,5 e recarga da projeção |
 | lit 731 | 14 | 2 | 4 | 14,99 s | Perda e restauração forçadas do contexto e duas trocas |
@@ -54,6 +59,8 @@ Windows 11 Home 10.0.26300, Node 24.23.0, Chromium 159.0.8154.6 sem interface, 1
 | control 238 | 28 | 4 | 8 | 69,89 s | Mesmo controle com outras janelas e testes em execução |
 
 Cada tentativa da sequência consulta a posição nas duas janelas, a gravação local, a liberação do arrasto e o número de solicitações de movimento e de gravação. As canceladas e recusadas geraram zero solicitações e zero gravações. No ensaio longo, a recontagem das 1.020 ações alternando entre as colunas 5 e 6 somente nas válidas terminou em (5,6), igual à projeção e ao registro final. Não houve falha, expiração, fechamento inesperado ou travamento persistente nesses replays. A comparação da projeção usa os marcadores do DOM. Não é uma comparação de pixels.
+
+Durante a preparação do ensaio houve seis expirações registradas como falhas. Os probes 102, 103 e 104 falharam na carga inicial em desenvolvimento. Os replays curtos 301 e 302 expiraram ao abrir a apresentação e o 303 expirou na primeira ação após a troca de cena. A tabela registra execuções completas após os ajustes de servidor, seleção da janela e identificação da cena. Essas expirações não comprovam que o navegador encerrou o processo. Na primeira rodada de testes da compilação, a troca de qualidade tentava importar um arquivo de desenvolvimento. O teste agora usa a preferência de sessão e recarrega a página.
 
 ### Tempos em milissegundos
 
@@ -72,6 +79,6 @@ Entre o aquecimento e o fim dos 30 minutos, cada janela manteve um canvas, um co
 
 ### Cobertura e limites
 
-Passaram 82 testes de integração, 43 testes focados, lint, tipos e build. Os seis testes de recuperação em navegador cobrem clique e arrasto, custo e desfazer, recarga, restauração de cópia anterior, duas entradas de toque, interrupções, falha de desenho, ponte, escada, chuva, tocha e gravações simuladas. A segunda gravação espera a anterior, e o teste de erro HTTP 503 verifica o reenvio com a mesma chave e revisão antes da próxima. Nove testes da mesa Three.js passaram na rodada inicial. A comparação de luz em desenvolvimento excedeu 150 s. As 72 variantes passaram em 10,1 s com o worker de produção. A suíte ampla também tem 22 falhas reproduzíveis em `tests/marionette.test.ts` sobre o pulso em poses de duas mãos. Não houve mudança na arte.
+Passaram 82 testes de integração, 43 testes focados na primeira rodada, lint, tipos e build. Os oito testes de recuperação em navegador cobrem clique e arrasto, custo e desfazer, recarga, restauração de cópia anterior, duas entradas de toque, interrupções, falha de desenho, ponte, escada, chuva, tocha e gravações simuladas. Um ator voador de 2 × 2 sobre a ponte preservou a posição e o custo após abertura de um diálogo nativo e uso da roda do mouse. A seguir, o deslocamento e o desfazer preservaram o modo de voo e o tamanho. Na taverna, seis movimentos e seus respectivos comandos de desfazer confirmaram a mesma peça ao iniciar na parte superior, central e inferior, tanto com o cenário bloqueado quanto liberado. Nenhuma outra peça se moveu. A segunda gravação espera a anterior, e o teste de erro HTTP 503 verifica o reenvio com a mesma chave e revisão antes da próxima. Nove testes da mesa Three.js passaram na rodada inicial. A comparação de luz em desenvolvimento excedeu 150 s. As 72 variantes passaram em 10,1 s com o worker de produção. A suíte ampla também tem 22 falhas reproduzíveis em `tests/marionette.test.ts` sobre o pulso em poses de duas mãos. Não houve mudança na arte.
 
-O foco, a visibilidade e a troca de densidade foram simulados. Não houve teste em telefone físico, troca real de monitor, servidor remoto ou encerramento espontâneo pelo driver. Não se esgotaram as combinações de voo, obstáculos, pontos de seleção do corpo, bloqueio de cenário, efeitos individuais, exclusão e diálogos durante o arrasto. O fechamento informado pelo mestre continua sem diagnóstico conclusivo.
+O foco, a visibilidade e a troca de densidade foram simulados. Não houve teste em telefone físico, troca real de monitor, servidor remoto ou encerramento espontâneo pelo driver. Não se esgotaram as combinações de obstáculos, efeitos individuais e exclusão durante o arrasto. O fechamento informado pelo mestre continua sem diagnóstico conclusivo.
