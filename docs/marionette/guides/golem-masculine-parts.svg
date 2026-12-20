@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="123" data-guide="golem-masculine" data-profile="broad" data-version="1" data-pose="grip" data-ground="126,110">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="105.40116,74.06983,105.07878,82.63087" points="105.40116,74.06983 100.90435,73.9005 101.28147,82.48788 105.07878,82.63087 108.87609,82.77386 109.89797,74.23916" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="111.15983,79.85959,116.04475,84.77088" points="111.15983,79.85959 108.8201,82.18675 112.71241,88.08532 116.04475,84.77088 119.37709,81.45644 113.49956,77.53243" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="116.04475,84.77088,79.36224,74.8515" points="116.04475,84.77088 116.4102,83.41942 79.91042,72.82431 79.36224,74.8515 78.81406,76.87869 115.6793,86.12234" fill="#bf7526"/>
+</svg>

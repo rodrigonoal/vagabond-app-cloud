@@ -51,7 +51,7 @@ try {
         columns.push({label,proportions:{...d},targets:structuredClone(targets),joints,violations:pose.failures})
       }
       record('baseline')
-      for(const field of ['span','leg','foot','hip','arm']){
+      for(const field of ['span','leg','foot','hip','arm','hand','wristLift','elbowMin','elbowMax']){
         if(entry[field]===undefined || d[field]===entry[field])continue
         d[field]=entry[field]
         record(field)
@@ -67,11 +67,11 @@ try {
       record('neck')
       d.skullWidth=(entry.width??(entry.id==='elf/feminine'?35:37))/(48*d.head)
       record('width')
-      if(entry.muzzle){
+      if(entry.muzzle || entry.heavy){
         const {estimated,observed}=measurements.measurements
         d.skullShift=estimated.skullX-46
         record('skull X')
-        d.chinShift=observed.chinEdge[0]-estimated.skullX+7*d.head
+        d.chinShift=(estimated.chinX??observed.chinEdge[0])-estimated.skullX+7*d.head
         record('chin X')
       }
       const eyes=measurements.cleanest ? measurements.cleanCuts[measurements.cleanest.hair].iris : measurements.cuts.crop.iris
@@ -134,6 +134,12 @@ try {
           record('tail')
         }
       }
+      if(entry.heavy){
+        attachments.heavy=true
+        attachments.extras=['plates','pauldron']
+        record('plates')
+        record('pauldron')
+      }
       const failures={}
       for(const action of actions) {
         if (action==='flight' && graph!=='wing')continue
@@ -162,7 +168,7 @@ try {
           const extras=attachments.extras?.includes(col.label)?attachments.extras.slice(0,attachments.extras.indexOf(col.label)+1):[]
           const pose=sampleBody(puppet.definition,{action:'rest',phase:0,targets:col.targets})
           stage.begin()
-          stage.draw({puppet,pose,x:0,east,extras,mounts:attachments},1,'solid',false,0,1)
+          stage.draw({puppet,pose,x:0,east,extras,mounts:attachments,heavy:attachments.heavy},1,'solid',false,0,1)
           stage.finish()
           ctx.drawImage(tile,x,0)
           ctx.fillStyle='#20343c'

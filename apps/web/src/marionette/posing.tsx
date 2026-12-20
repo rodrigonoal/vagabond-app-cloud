@@ -24,7 +24,15 @@ type Document = { version:1; studies: Record<string,Edit> }
 function initial(): Document {
   return {version:1,studies:Object.fromEntries(shared.map(e=>[e.name,startingPose(e)]))}
 }
-const shiftKeys = ['eyeShift','skullShift','chinShift']
+const optionalSliders = ['skullShift','chinShift','wristLift','elbowMin','elbowMax']
+function range(key:string) {
+  if(['eyeShift','skullShift','chinShift'].includes(key))return [-12,12]
+  if(key==='elbowMin')return [2,60]
+  if(key==='elbowMax')return [130,170]
+  if(key==='wristLift')return [0,5]
+  if(key==='foot'||key==='hand')return [.5,1.6]
+  return [.5,1.5]
+}
 const storage = 'marionette/posing/1'
 const pretty = (name:string) => name.replaceAll('-',' ').replace('/',' ')
 function read(text:string): Document {
@@ -40,7 +48,11 @@ function read(text:string): Document {
       base.studies[name]={proportions:{...dimensions[entry.profile]},targets:{}}
     }
     const {proportions,targets,svg,extras:parts} = value.studies[name]
-    const armAction=value.studies[name].armAction
+    const {armAction,heavy}=value.studies[name]
+    if(heavy!==undefined){
+      if(typeof heavy!=='boolean')throw Error('Invalid stopping motion')
+      base.studies[name].heavy=heavy
+    }
     if (armAction!==undefined) {
       if(!actions.includes(armAction))throw Error('Unknown motion')
       base.studies[name].armAction=armAction
@@ -55,11 +67,12 @@ function read(text:string): Document {
       parseParts(entry,svg)
       base.studies[name].svg = svg
     }
-    for (const key of [...Object.keys(dimensions.standard),'skullShift','chinShift'] as (keyof Dimensions)[]) {
+    for (const key of [...Object.keys(dimensions.standard),...optionalSliders] as (keyof Dimensions)[]) {
       // Files saved before facial calibration used uniform head scaling.
-      if (proportions[key]===undefined && ['neckLength','skullWidth','eyeShift','skullHeight','eyeLine','skullShift','chinShift'].includes(key)) continue
+      if (proportions[key]===undefined && ['neckLength','skullWidth','eyeShift','skullHeight','eyeLine',...optionalSliders].includes(key)) continue
       const n = proportions[key]
-      if (!Number.isFinite(n) || (shiftKeys.includes(key)?Math.abs(n)>12:n < .5 || n > 1.5)) throw Error('Invalid proportions')
+      const [min,max]=range(key)
+      if (!Number.isFinite(n) || n<min || n>max) throw Error('Invalid proportions')
       base.studies[name].proportions[key] = n
     }
     for (const [id,point] of Object.entries(targets)) {
@@ -198,13 +211,13 @@ export function PosingRoom() {
     visible.forEach(({name,puppet,fluid,proxies,study},index)=>{
       const x = origin(index)
       const parts = study.extras
-      const {targets,armAction} = study
-      const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,{targets,armAction})
-        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,ears:study.ears,muzzle:study.muzzle})
-      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study},scale,display,false,phase,.16)
+      const {targets,armAction,heavy} = study
+      const sample = (time:number)=>sequence ? sampleSequence(puppet.definition,time,{targets,armAction,heavy})
+        : sampleBody(puppet.definition,{action,phase:time,targets,armAction,heavy,ears:study.ears,muzzle:study.muzzle})
+      if (onion) view.draw({puppet,pose:sample(Math.max(0,phase-(sequence?.03:.085))),east,x,fluid,extras:parts,mounts:study,heavy},scale,display,false,phase,.16)
       const pose = sample(phase)
       if (pose.failures.length) errors.push(pretty(name)+' · '+pose.failures.join(', '))
-      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts,mounts:study},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
+      const projected = view.draw({puppet,pose,east,x,fluid,proxies,extras:parts,mounts:study,heavy},scale,display,joints,phase,underlay && layout==='solo' ? .48 : 1)
       if (labels && layout==='solo') {
         for (const [id,point] of Object.entries(projected)) {
           if (!/Shoulder|Elbow|Wrist|Grip|Sole|Hoof|sternum|neck|pelvis|crown|Knee/.test(id)) continue
@@ -359,7 +372,7 @@ export function PosingRoom() {
       </select>}
       <span className="grow"/>
       <button disabled={!history.length} onClick={()=>{setProject(history.at(-1)!);setHistory(history.slice(0,-1))}}><Undo2/>Undo</button>
-      <button onClick={()=>{remember();change({extras:[],ears:undefined,tail:undefined,muzzle:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
+      <button onClick={()=>{remember();change({extras:[],ears:undefined,tail:undefined,muzzle:undefined,heavy:undefined,svg:undefined,armAction:undefined,...startingPose(selected)});jump(0)}}><RotateCcw/>Reset profile</button>
     </nav>
     {faults && <div role="alert">Unreachable · {faults}</div>}
     <details>
@@ -377,7 +390,7 @@ export function PosingRoom() {
     <fieldset><legend>Rest anatomy · {pretty(focus)}</legend>
       <div className="sliders">{Object.entries(edit.proportions).map(([id,value])=>
         <label key={id}>{id} <strong>{value.toFixed(2)}</strong>
-          <input type="range" min={shiftKeys.includes(id)?-12:.5} max={shiftKeys.includes(id)?12:1.5} step=".01" value={value}
+          <input type="range" min={range(id)[0]} max={range(id)[1]} step=".01" value={value}
             onPointerDown={remember} onKeyDown={e=>{if(!e.repeat)remember()}}
             onChange={e=>change({proportions:{...edit.proportions,[id]:+e.target.value}})}/>
         </label>)}</div>

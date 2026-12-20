@@ -46,8 +46,8 @@ for(const body of bodies.filter(body=>fittedIds.has(body.id))){
   assert.equal(fit.revision,revision)
   assert.equal(fit.id,body.id)
   assert.equal(fit.profile,body.candidate)
-  const {proportions,targets,armAction,extras,ears,muzzle,tail}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
-  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,ears,muzzle,tail}}
+  const {proportions,targets,armAction,extras,ears,muzzle,tail,heavy}=JSON.parse(readFileSync(prefix+'-study.json','utf8')).studies[graphSlot(fit)]
+  const definition={profile:fit.profile,graph:body.graph,study:{proportions,targets,armAction,extras,ears,muzzle,tail,heavy}}
   forms.set(family+'-'+gender,definition)
   fits[body.id]=definition
 }

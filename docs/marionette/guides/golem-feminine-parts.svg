@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="117" data-guide="golem-feminine" data-profile="broad" data-version="1" data-pose="grip" data-ground="125,104">
+<polygon id="sleeve" data-start="rightShoulder" data-end="rightElbow" data-bind="106.39868,66.06983,106.8874,74.68195" points="106.39868,66.06983 101.90591,66.32479 103.0935,74.89725 106.8874,74.68195 110.6813,74.46665 110.89145,65.81487" fill="#448576"/>
+<polygon id="glove" data-start="rightWrist" data-end="rightGrip" data-bind="113.35569,72.84221,117.39146,76.77088" points="113.35569,72.84221 111.05382,75.20683 114.11305,80.13867 117.39146,76.77088 120.66987,73.40309 115.65756,70.47759" fill="#dab989"/>
+<polygon id="weapon" data-start="rightGrip" data-end="rightTip" data-bind="117.39146,76.77088,80.70896,66.8515" points="117.39146,76.77088 117.75691,75.41942 81.25714,64.82431 80.70896,66.8515 80.16078,68.87869 117.02601,78.12234" fill="#bf7526"/>
+</svg>

@@ -3,7 +3,7 @@ import { sides, type Points, type Skeleton } from './body'
 import { bowSockets, sampleBody, solveLimb, strideLength, type PoseRequest } from './solve'
 
 type Pose = ReturnType<typeof sampleBody>
-type Calibration = Pick<PoseRequest, 'targets'|'armAction'>
+type Calibration = Pick<PoseRequest, 'targets'|'armAction'|'heavy'>
 const ease = (t:number) => {
   const x = Math.min(1,Math.max(0,t))
   return x*x*(3-2*x)
@@ -11,7 +11,7 @@ const ease = (t:number) => {
 
 // Join grounded poses. Rotate links about their parent. Never blend world
 // matrices, which would shorten the limbs. Transfer support one step at a time.
-function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number):Pose {
+function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number, clearance=3):Pose {
   const a=from.points, b=to.points, points:Points={}
   const t=ease(phase)
   const failures=[...from.failures,...to.failures]
@@ -34,7 +34,7 @@ function bridge(rig:Skeleton, from:Pose, to:Pose, phase:number):Pose {
       // A shuffle under a lowered glove needs less lift than a stride.
       // Keep full clearance for transfers of two native pixels or more.
       const travel=a[sole].distanceTo(b[sole])
-      if(travel>1e-4)target.y+=Math.min(3,travel*1.5)*Math.sin(Math.PI*step)**2
+      if(travel>1e-4)target.y+=clearance*Math.min(1,travel/2)*Math.sin(Math.PI*step)**2
       const pole=a[id].clone().lerp(b[id],step)
       const solved=solveLimb(points[hip],target,pole,joint.length,rig.joints[ankle].length,joint.limit)
       points[id]=solved.middle
@@ -66,12 +66,14 @@ export function sampleSequence(rig:Skeleton,phase:number,study:Calibration={}) {
   const pose=(action:PoseRequest['action'],phase=0)=>sampleBody(rig,{...study,action,phase})
   // Keep the sword on the same stand throughout, including approach and return.
   const pickup=pose('sword',.14)
+  // A loaded stance slides the boot forward with a shallower lift.
+  const clearance=study.heavy?1.5:3
   const sample=()=>{
     if(time<.3) return pose('rest')
-    if(time<1.1) return bridge(rig,pose('rest'),pose('walk'),(time-.3)/.8)
+    if(time<1.1) return bridge(rig,pose('rest'),pose('walk'),(time-.3)/.8,clearance)
     if(time<2) return pose('walk',(time-1.1)/.9)
     if(time<2.6) return pose('stop',(time-2)/.6)
-    if(time<3.4) return bridge(rig,pose('stop',1),pose('rest'),(time-2.6)/.8)
+    if(time<3.4) return bridge(rig,pose('stop',1),pose('rest'),(time-2.6)/.8,clearance)
     if(time<3.9) return bridge(rig,pose('rest'),pose('sword'),(time-3.4)/.5)
     if(time<6.6) return pose('sword',(time-3.9)/2.7)
     if(time<7.1) return bridge(rig,pose('sword',1),pose('rest'),(time-6.6)/.5)

@@ -40,6 +40,9 @@ export type Dimensions = {
   eyeShift: number
   skullShift?: number
   chinShift?: number
+  wristLift?: number
+  elbowMin?: number
+  elbowMax?: number
   skullHeight: number
   eyeLine: number
   neckLength: number
@@ -124,7 +127,8 @@ export function skeleton(profile: Profile, graph: Anatomy = 'biped', d = dimensi
     const shoulder = side+'Shoulder', elbow = side+'Elbow', wrist = side+'Wrist'
     add(shoulder, 'sternum', [shoulderCenter+s*span/2, 2*arm, -s*3*d.depth], order)
     link(elbow, shoulder, s*4*arm,-7*arm,9*arm,-s,order,-s)
-    link(wrist, elbow, s*(near ? 2.5 : 3)*arm,-5.5*arm,7.5*arm,s,order)
+    link(wrist, elbow, s*(near ? 2.5 : 3)*arm,-5.5*arm+(d.wristLift??0),7.5*arm,s,order)
+    if(d.elbowMin!==undefined || d.elbowMax!==undefined)joints[elbow].limit=[d.elbowMin??2,d.elbowMax??170]
     link(side+'Grip', wrist, s*(near ? 1 : 1.5)*d.hand,-4*d.hand,4.5*d.hand,-s,order+1)
     add(side+'Palm',side+'Grip',[(near ? -.39 : -.07)*d.hand,(near ? .08 : .05)*d.hand,0],order+1,'socket')
     add(side+'Thumb',side+'Grip',[-s*2*d.hand,1,1],order+1,'socket')

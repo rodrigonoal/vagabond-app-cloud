@@ -13,6 +13,15 @@ export type Display = 'solid' | 'joints' | 'silhouette'
 type Point = { x: number; y: number }
 type Sample = ReturnType<typeof sampleBody>
 
+// Swap the two rigid cuffs when their centers meet on screen. At a quarter
+// turn their depth offsets have already separated the projected palms.
+export function stoneArmOrder(pose: Sample) {
+  const leftInFront = pose.action === 'turn'
+    ? pose.points.leftGrip.x < pose.points.rightGrip.x
+    : Math.cos(pose.yaw) < 0
+  return leftInFront ? sides : ['left','right'] as const
+}
+
 // Diagnostic geometry only. All unpainted parts and bones share one buffer.
 class Forms {
   private geo = new BufferGeometry()
@@ -89,7 +98,7 @@ class Forms {
   }
 }
 
-export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[]; mounts?: Mounts }
+export type Study = { puppet: Puppet; pose: Sample; east: boolean; x: number; fluid?: 'acid'|'water'; proxies?: Proxy[]; extras?: Extra[]; heavy?: boolean; mounts?: Mounts }
 export class PoseGeometry {
   reach = false
   axes = false
@@ -118,6 +127,15 @@ export class PoseGeometry {
     const lead = 0x38766e, far = 0x49577b, core = 0x5b8583, skull = 0xf6efde, mark = 0xe39243
     draw.opacity = alpha
     draw.silhouette = mode === 'silhouette'
+    const stone=study.heavy && study.extras?.includes('plates')
+    const arms=stone?stoneArmOrder(pose):['left','right'] as const
+    // Keep the armor simple in the posing room. These flat facets show
+    // where the hinges and overlapping plates sit before illustration.
+    function slab(center:Point,w:number,h:number,ink:number){
+      const path=[[-.62,-1],[.62,-1],[1,-.58],[1,.58],[.62,1],[-.62,1],[-1,.58],[-1,-.58]]
+        .map(([u,v])=>at(center,u*w,v*h))
+      path.forEach((a,i)=>draw.triangle(a,path[(i+1)%path.length],center,ink))
+    }
     const parts = controls(rig,pose,study.extras ?? [],phase,study.mounts)
     function layer(depth: Control['layer']) {
       const ink = {behind:0x544d76,body:0x785339,head:0x934356,glove:0x643a66}[depth]
@@ -126,6 +144,19 @@ export class PoseGeometry {
         if (part.layer!==depth) continue
         const a = part.a.clone().applyMatrix4(puppet.pose.matrixWorld)
         const b = part.b.clone().applyMatrix4(puppet.pose.matrixWorld)
+        if(stone && part.module==='plates' && part.root==='sternum'){
+          for(let i=0;i<3;i++){
+            const start=i/3,end=start+.265
+            const width=(t:number)=>part.width+(part.end-part.width)*t
+            bar(a.clone().lerp(b,start),a.clone().lerp(b,end),width(start),width(end),i%2?0x435673:ink)
+          }
+          continue
+        }
+        if(stone && part.module==='plates' && part.root.endsWith('Wrist'))continue
+        if(stone && part.module==='pauldron'){
+          slab(a,part.width,part.end*.8,ink)
+          continue
+        }
         if (part.module==='plates' && part.root==='sternum') {
           const left = at(a,-part.width,0), right = at(a,part.width,0)
           const base = at(b,part.end,0)
@@ -194,6 +225,20 @@ export class PoseGeometry {
           oval(boot,rig.foot/2,4.5,0x293d54)
         }
       }
+      // Draw a rigid cuff together with its own arm. A distant glove
+      // passes behind the chest on a turn. A support grip comes forward.
+      function gauntlet(side:'left'|'right') {
+        const elbow=p[side+'Elbow'],wrist=p[side+'Wrist'],grip=p[side+'Grip']
+        const front=side===arms[1]
+        const ink=front?0x88576b:0x555070
+        const radius=rig.palm*1.45
+        bar(elbow.clone().lerp(wrist,.16),wrist,rig.palm*1.35,rig.palm,ink)
+        slab(grip,radius,radius*.88,ink)
+        bar(at(grip,-radius*.62,0),at(grip,radius*.62,0),.55,.55,0x293d54)
+        // The circular pin and band show the turn of the rigid hinge.
+        oval(elbow,3.8,3.8,0x293d54)
+        oval(elbow,2.4,2.4,front?0xc0ad83:0x8d99a5)
+      }
       function arm(side:'left'|'right') {
         const color = side === 'right' ? lead : far
         const grip = p[side+'Grip']
@@ -224,9 +269,10 @@ export class PoseGeometry {
         if (pose.gripsEnabled) {
           oval(grip,rig.palm*1.41,rig.palm*1.32,0xe5bc87)
           oval(p[side+'Thumb'],1.8,1.8,mark)
+          if(stone)gauntlet(side)
         }
       }
-      arm('left')
+      arm(arms[0])
       const width = rig.span/2
       if (fluid) {
         const rings = fluidCage(rig,pose.points,fluid,pose.action==='restrained'?0:phase)
@@ -266,7 +312,7 @@ export class PoseGeometry {
       const length = Math.min(20,ry*chord(axis/rx))
       bar(at(head,axis,length),at(head,axis,-length),.5,.5,0xaab8b8)
       layer('head')
-      arm('right')
+      arm(arms[1])
       layer('glove')
       if (pose.action==='bow') {
         const nock=p.bowString
@@ -319,6 +365,7 @@ export class PoseGeometry {
         // front of them to hold the rear half of the same handle.
         limb('leftElbow','leftWrist',rig.palm*1.07,rig.palm*.80,far)
         limb('leftWrist','leftGrip',rig.palm*.80,rig.palm*.7,far)
+        if(stone)gauntlet('left')
         bar(base,study.proxies ? grip : head,1.3,1.3,0x714124)
         if (pose.tool==='axe') bar(across(-1),across(1),5,7,0x344058)
         else bar(head,tip,3,0,0x344058)
@@ -341,8 +388,9 @@ export class PoseGeometry {
         for (let i=2;i<polygon.length;i++) draw.triangle(polygon[0],polygon[i-1],polygon[i],ink)
       }
       if (parts.length && pose.gripsEnabled && pose.action!=='brawl' && !study.proxies) {
-        oval(p.rightGrip,rig.palm*.92,rig.palm*.84,0xe5bc87)
-        oval(p.rightThumb,1.6,1.6,mark)
+        const near=arms[1]
+        oval(p[near+'Grip'],rig.palm*.92,rig.palm*.84,0xe5bc87)
+        oval(p[near+'Thumb'],1.6,1.6,mark)
       }
       if (pose.tool) for (const side of sides) {
         oval(p[side+'Grip'],rig.palm,rig.palm*.88,0xe5bc87)

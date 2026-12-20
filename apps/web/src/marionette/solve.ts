@@ -24,6 +24,7 @@ export type PoseRequest = Pick<Mounts,'ears'|'muzzle'> & {
   phase: number
   targets?: Record<string, Coordinate>
   armAction?: Action
+  heavy?: boolean
 }
 export const swordKeys = [
   // phase, pelvis shift, drop, upper arm, forearm, blade, contact
@@ -39,12 +40,22 @@ export const swordKeys = [
   [1,0,0,0,0,194],
 ] as const
 
-function keyAt(phase: number) {
+// A long withdrawal after releasing the heavy weapon has little time
+// to accelerate. Ease over the first and last sixth at constant force.
+function withdraw(t:number) {
+  const x=Math.min(1,Math.max(0,(t-.93)/.07))
+  const ramp=1/6
+  if(x<ramp)return x*x/(2*ramp*(1-ramp))
+  if(x>1-ramp)return 1-(1-x)**2/(2*ramp*(1-ramp))
+  return (x-ramp/2)/(1-ramp)
+}
+
+function keyAt(phase: number, heavy=false) {
   const end = swordKeys.findIndex(row => row[0] >= phase)
   if (end <= 0) return swordKeys[0]
   const a = swordKeys[end-1], b = swordKeys[end]
   const f = (phase-a[0])/(b[0]-a[0])
-  const t = f*f*(3-2*f)
+  const t = heavy && phase>=.93 && a[0]===.93 ? withdraw(phase) : f*f*(3-2*f)
   return a.map((n,i)=>n+(b[i]-n)*t)
 }
 
@@ -87,9 +98,11 @@ function toolPlan(rig:Skeleton,action:'axe'|'spear'){
   if(cache[action])return cache[action]
   // A plate extends 1.45 palm radii from each grip. Reserve the glove
   // width even when unarmored so adding armor never moves the joints.
-  const minimum=Math.min(16,Math.ceil(rig.palm*2.9+.65))
+  // Wide plates require a visible gap even at the 16 degree low guard.
+  const plates=rig.palm*2.9
+  const minimum=plates>16?Math.ceil(10*(plates+1)/Math.cos(16*rad))/10:Math.ceil(plates+.65)
   const spacing=Math.max(minimum,rig.span/rig.joints.rightElbow.length>4.5?14:12)
-  const distances=new Set([spacing,spacing-1,spacing+1,12,10,14,16].filter(n=>n>=minimum && n<=16))
+  const distances=new Set([spacing,spacing-1,spacing+1,12,10,14,16].filter(n=>n>=minimum && n<=23))
   for(const turn of [0,5,-5,10,-10]){
     for(const distance of distances){
       const plan={turn,distance}
@@ -129,15 +142,19 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   const flying = action === 'flight' && rig.graph === 'wing'
   const spread = flying ? opening(t) : 0
   const sword = action === 'sword' || action === 'shield'
-  const key = keyAt(t)
-  const pickup = t<.5 ? smooth(0,.14,t)*(1-smooth(.14,.28,t)) : smooth(.84,.93,t)*(1-smooth(.93,1,t))
+  const key = keyAt(t,request.heavy)
+  const release = request.heavy ? withdraw(t) : smooth(.93,1,t)
+  const pickup = t<.5 ? smooth(0,.14,t)*(1-smooth(.14,.28,t)) : smooth(.84,.93,t)*(1-release)
   const pulse = Math.sin(Math.PI*Math.min(1, Math.max(0, (t-.18)/.68)))**4
   const fist = action === 'punch' || action === 'brawl'
   const windup = fist ? smooth(.03,.24,t)*(1-smooth(.25,.43,t)) : 0
   const shoulder = fist ? smooth(.21,.46,t)*(1-smooth(.53,.86,t)) : 0
   const thrust = fist || action === 'staff' || action === 'cast' ? pulse : 0
+  // Sink under the load as the free foot lands, then recover with
+  // both contacts still locked. The stopping distance does not change.
+  const settle=request.heavy && action==='stop'?1.65*smooth(.42,.79,t)*(1-smooth(.79,1,t)):0
   const drop = action === 'axe' || action === 'spear' ? 1.8*pulse : action === 'crouch' ? 4*wave : action === 'brace' ? 1.8*wave :
-    moving ? .9*Math.cos(t*2*Math.PI)**2 : sword ? key[2] : .9*stop + thrust + (turning ? 2.7*smooth(0,1,Math.min(step,count-step)) : 0)
+    moving ? .9*Math.cos(t*2*Math.PI)**2 : sword ? key[2] : .9*stop + settle + thrust + (turning ? 2.7*smooth(0,1,Math.min(step,count-step)) : 0)
   const shift = sword ? key[1] : action === 'axe' || action === 'spear' ? -2*pulse : -2*thrust
   const lean = (action === 'breathe' ? -2*wave : drop + (sword ? -shift*2 : 3*thrust))
   const stride = strideLength(rig)
@@ -146,7 +163,10 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   // Lift through extension until the returning hand clears the empty
   // stand. Short forearms sweep a larger angle to cover the same rise.
   const elevation=rig.graph==='centaur'?23:150/rig.joints.rightElbow.length+Math.abs(pickupAngle)*.35
-  const raiseGuard=sword ? elevation*smooth(.42,.64,t)*(1-smooth(.83,.93,t)) : 0
+  // A stone gauntlet wider than the 15 px guard needs an additional
+  // lift during recovery, before the wrist turns back toward the hilt.
+  const clearance=request.heavy?10*Math.max(0,rig.palm*1.45-7.5):0
+  const raiseGuard=sword ? (elevation+clearance)*smooth(.42,.64,t)*(1-smooth(.83,.93,t)) : 0
   const offsets: Record<string,Vector3> = {}
   const set = (id: string, value: Vector3) => { offsets[id] = value }
   const link = (id: string) => new Vector3(...rig.joints[id].local)
@@ -241,16 +261,16 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         chain(id,elbow,wrist,new Vector3(...arms[wrist]),rest[elbow])
       }
     }
-    if (id.endsWith('Grip') && rig.graph==='biped' && !arms?.[side+'Wrist'] && (moving || action==='stop' || sword)) {
+    if (id.endsWith('Grip') && rig.graph==='biped' && !arms?.[side+'Wrist'] && (moving || action==='stop' || sword || (turning && request.heavy))) {
       // Flex from the elbow for the whole stride. Reserve the boot's
       // nine pixels, three for the step and space for the glove and bob.
       // Release the sword arm before contact with the waiting hilt.
-      const walk=moving || action==='stop'
-      const margin=walk?6.6:near?1:2.6
+      const walk=moving || action==='stop' || turning
+      const margin=turning?9:walk?6.6:near?1:2.6
       const lift=Math.max(0,9+rig.palm*1.32+margin-rest[id].y)
       const calibrated=request.armAction==='rest' && targets?.[side+'Wrist']
       const weight=action==='stop' && !calibrated ? 1-smooth(.62,1,t) :
-        !walk && near ? 1-smooth(0,.14,t)+smooth(.93,1,t) : 1
+        !walk && near ? 1-smooth(0,.14,t)+release : 1
       if(lift*weight>0){
         const elbow=side+'Elbow', wrist=side+'Wrist'
         const target=points[wrist].clone()
@@ -261,7 +281,14 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
         const swing=short*Math.max(0,points[id].y-rest[id].y)
         target.y+=(lift-swing)*weight
         target.z+=sign*2*short*weight
-        const result=chain(side+'Shoulder',elbow,wrist,target,points[elbow])
+        const pole=points[elbow].clone()
+        if(request.heavy && walk){
+          // Angle the hinged forearm toward the camera on the near
+          // side. The elbow flares away from the torso behind the cuff.
+          pole.x-=sign*10
+          target.z+=sign*4
+        }
+        const result=chain(side+'Shoulder',elbow,wrist,target,pole)
         points[elbow]=result.middle
         points[wrist]=result.end
         points[id]=result.end.clone().add(delta)
@@ -412,11 +439,13 @@ function sampleChains(rig: Skeleton, request: PoseRequest, pickupAngle=0, trial?
   let toolAngle = sword ? key[5] : 180
   if (tool) {
     const radius = rig.span/31
-    const primary = points.sternum.clone().add(new Vector3(-6*radius-(action==='spear'?2:1)*pulse,
+    const {turn,distance}=trial ?? toolPlan(rig,action)
+    // Keep room for the support elbow when the grips spread apart.
+    const forward=.75*Math.max(0,distance-20)
+    const primary = points.sternum.clone().add(new Vector3(-6*radius-forward-(action==='spear'?2:1)*pulse,
       -9*rig.joints.rightElbow.length/9+2*pulse, 2))
     if (arms?.rightGrip) primary.set(...arms.rightGrip)
     const preferred = action === 'axe' ? 164+22*pulse : 174+6*pulse
-    const {turn,distance}=trial ?? toolPlan(rig,action)
     toolAngle=preferred+turn
     const contact=primary.clone().sub(axis(toolAngle,distance))
     const picks: Points = {}
@@ -467,7 +496,7 @@ export function sampleBody(rig: Skeleton, request: PoseRequest) {
       ? Math.min(base,request.targets.rightWrist[0]+rig.joints.rightGrip.local[0]) : base
     const arm=rest.rightGrip.clone().sub(rest.rightShoulder)
     const radius=Math.hypot(arm.x,arm.y)
-    const distance=rest.rightShoulder.x-guard+rig.palm*1.41+2
+    const distance=rest.rightShoulder.x-guard+rig.palm*1.41+(request.heavy?2.55:2)
     if(distance > -arm.x && radius>1e-6){
       const angle=-Math.PI+Math.acos(Math.min(.998,distance/radius))
       pickupAngle=(angle-Math.atan2(arm.y,arm.x))/rad

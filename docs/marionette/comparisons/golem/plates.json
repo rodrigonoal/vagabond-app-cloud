@@ -1,0 +1,17 @@
+{
+  "revision": "418ea4cc2f506a86973c37b4c542ca6396eed40dbb100238e57ac4eba5587355",
+  "report": {
+    "feminine": {
+      "joints": 33,
+      "drift": 0,
+      "drop": 1.65,
+      "footDrift": 1.831026719408895e-15
+    },
+    "masculine": {
+      "joints": 33,
+      "drift": 0,
+      "drop": 1.65,
+      "footDrift": 3.552713678800501e-15
+    }
+  }
+}

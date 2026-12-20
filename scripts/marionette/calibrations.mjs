@@ -31,6 +31,12 @@ export const calibrations=[
     arm:.96,foot:.9,referenceFeet:[[29.5,92],[61,91]],feet:[[29.5,92],[61,92]],muzzle:true,tail:[[75,68],[76,58]]},
   {id:'kobold/masculine',profile:'short-standard',span:29/31,crown:20,chin:60,width:38,iris:39.13,shoulder:61,
     arm:.96,foot:1.10,hip:1.04,feet:[[31.5,92],[65,92]],muzzle:true,tail:[[77,72],[78,60]]},
+  {id:'golem/feminine',profile:'broad',span:36/31,crown:0,chin:47,width:46,iris:29.18,shoulder:54,
+    arm:.98,hip:1.42,hand:1.26,foot:1.35,wristLift:1.75,elbowMin:30,elbowMax:162,heavy:true,
+    referenceFeet:[[21.5,92],[66,91]],feet:[[21.5,92],[66,92]]},
+  {id:'golem/masculine',profile:'broad',span:40/31,crown:-6,chin:50,width:59,iris:20.75,shoulder:56,
+    arm:.98,hip:1.28,hand:1.55,foot:1.56,wristLift:3.3,elbowMin:30,elbowMax:162,heavy:true,
+    feet:[[27.5,92],[65.5,92]]},
 ]
 export const fittedIds=new Set(calibrations.map(entry=>entry.id))
 export const graphSlot=entry=>entry.graph?entry.id:entry.profile

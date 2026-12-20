@@ -10,6 +10,7 @@ export type Fit = Mounts & {
   proportions: Dimensions
   targets: Record<string,Coordinate>
   armAction?: Action
+  heavy?: boolean
   extras?: Extra[]
 }
 export type Entry = {

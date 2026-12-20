@@ -1,3 +1,4 @@
+import { stoneArmOrder } from '../apps/web/src/marionette/pose-stage'
 import { vanes } from '../apps/web/src/marionette/wing'
 import { sampleSequence, sequenceSeconds } from '../apps/web/src/marionette/sequence'
 import type { PoseRequest } from '../apps/web/src/marionette/solve'
@@ -448,6 +449,8 @@ const registeredBipeds=[
   ['goblin','masculine','short-slender',29,70,13],
   ['kobold','feminine','short-standard',27,72,13],
   ['kobold','masculine','short-standard',29,72,13],
+  ['golem','feminine','broad',36,92,18.2],
+  ['golem','masculine','broad',40,98,22.1],
 ] as const
 for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
   const prefix='docs/marionette/comparisons/'+family+'/'+gender
@@ -455,6 +458,61 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
   const project=JSON.parse(readFileSync(prefix+'-study.json','utf8'))
   const study=project.studies[profile]
   const rig=skeleton(profile,'biped',study.proportions)
+  if(family==='golem')it('keeps the '+gender+' front cuff continuous through both sides of the turn',()=>{
+    let previous:Vector3|undefined
+    const changes:number[]=[]
+    let front='right'
+    for(let i=0;i<132;i++){
+      const frame=sampleBody(rig,{...study,action:'turn',phase:i/131})
+      const near=stoneArmOrder(frame)[1]
+      const grip=frame.points[near+'Grip']
+      if(near!==front)changes.push(i)
+      if(previous)expect(Math.hypot(grip.x-previous.x,grip.y-previous.y)).toBeLessThan(2.5)
+      previous=grip
+      front=near
+    }
+    expect(changes).toEqual([28,104])
+  })
+  if(family==='golem')it('holds the '+gender+' stone hinges, braking supports and plate widths',()=>{
+    const stop=(heavy:boolean)=>sampleBody(rig,{...study,action:'stop',phase:.79,heavy}).points
+    const light=stop(false),loaded=stop(true)
+    expect(light.pelvis.y-loaded.pelvis.y).toBeCloseTo(1.65)
+    const guard=sampleBody(rig,{...study,action:'rest',phase:0}).points
+    const {skullX,chinX}=source.measurements.estimated
+    expect(guard.skull.x+48).toBeCloseTo(skullX)
+    expect(guard.chin.x+48).toBeCloseTo(chinX)
+    for(const side of sides){
+      const sole=side+'Sole'
+      expect(light[sole].distanceTo(loaded[sole])).toBeLessThan(1e-8)
+      expect(rig.joints[side+'Elbow'].limit).toEqual([30,162])
+    }
+    let low=180,high=0,space=Infinity,elbowGap=Infinity,drift=0
+    for(const action of [...actions,'sequence'] as const){
+      if(action==='flight')continue
+      for(let tick=0;tick<=100;tick++){
+        const phase=tick/100
+        const frame=action==='sequence'?sampleSequence(rig,phase,study):sampleBody(rig,{...study,action,phase})
+        if(frame.failures.length)throw Error(action+' '+frame.failures)
+        const p=frame.points
+        if(action==='axe' || action==='spear'){
+          space=Math.min(space,p.leftGrip.x-p.rightGrip.x-2.9*rig.palm)
+          drift=Math.max(drift,Math.abs(p.rightGrip.distanceTo(p.leftGrip)-spacingPx))
+        }
+        for(const side of sides){
+          const elbow=p[side+'Elbow'],grip=p[side+'Grip']
+          const angle=p[side+'Shoulder'].clone().sub(elbow).angleTo(p[side+'Wrist'].clone().sub(elbow))*180/Math.PI
+          low=Math.min(low,angle)
+          high=Math.max(high,angle)
+          if(action==='walk'||action==='stop')elbowGap=Math.min(elbowGap,Math.hypot(grip.x-elbow.x,grip.y-elbow.y))
+        }
+      }
+    }
+    expect(low).toBeGreaterThanOrEqual(30-1e-6)
+    expect(high).toBeLessThanOrEqual(162+1e-6)
+    expect(space).toBeGreaterThanOrEqual(1)
+    expect(drift).toBeLessThan(1e-8)
+    expect(elbowGap).toBeGreaterThan(rig.palm*1.3)
+  })
   if (family==='kobold')it('keeps the '+gender+' snout, tail and short bow registered through release',()=>{
     const mounts=readMounts(study)
     const {estimated,observed}=source.measurements
@@ -646,7 +704,7 @@ for(const [family,gender,profile,span,height,spacingPx] of registeredBipeds){
     const at=(phase:number)=>sampleBody(rig,{...study,action,phase})
     let last=at(0).points
     const spacing=last.rightGrip.distanceTo(last.leftGrip)
-    if(family==='orc')expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.7)
+    if(family==='orc'||family==='golem')expect(spacing-2*rig.palm*1.45).toBeGreaterThan(.7)
     if(action==='axe')expect(spacing).toBeCloseTo(spacingPx,6)
     let travel=0,drift=0
     for(let i=1;i<=1000;i++){

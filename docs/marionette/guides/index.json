@@ -378,6 +378,40 @@
       "heightRatio": 0.81609,
       "widthRatio": 0.87097
     },
+    "golem-masculine": {
+      "profile": "broad",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 98,
+      "shoulders": 40,
+      "heightRatio": 1.12644,
+      "widthRatio": 1.29032
+    },
+    "golem-feminine": {
+      "profile": "broad",
+      "graph": "biped",
+      "poses": [
+        "rest",
+        "mirror",
+        "grip",
+        "reach",
+        "strike",
+        "draw",
+        "staff"
+      ],
+      "height": 92,
+      "shoulders": 36,
+      "heightRatio": 1.05747,
+      "widthRatio": 1.16129
+    },
     "harpy-masculine": {
       "profile": "standard",
       "graph": "wing",
