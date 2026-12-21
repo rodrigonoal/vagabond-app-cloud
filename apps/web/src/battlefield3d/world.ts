@@ -42,6 +42,7 @@ export class World3D {
   private stopped = false
   private lost = false
   private draws = 0
+  private shadowSkip = 0
   private revision = 0
   private lastTime = performance.now()
   private elapsed = 0
@@ -184,6 +185,7 @@ export class World3D {
       this.composition.effects.reset()
       this.composition.field.reset(this.composition.textures)
       this.composition.wakes.clear()
+      this.composition.resetAtlas()
       this.atmosphere.reset()
       this.movement = new Movement()
     }
@@ -241,7 +243,7 @@ export class World3D {
       if (!boxes || this.stopped || revision !== this.revision) return
       await Promise.all([floorReady, pieces.reconcile(plates, textures)])
       if (this.stopped || revision !== this.revision) return
-      this.composition.bind(scene, plates, illumination?.receivers)
+      this.composition.bind(scene, plates, illumination?.receivers, this.lighting.shadowFixtures)
       this.renderer.shadowMap.needsUpdate = true
       actorBounds.set(this.board, boxes)
       this.invalidate()
@@ -344,9 +346,17 @@ export class World3D {
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
       this.terrain.update(this.elapsed, this.lighting.ambientScalar + this.atmosphere.lightningBoost, lights)
       if (this.composition.shadowsDirty || this.lighting.shadowsDirty) {
-        this.renderer.shadowMap.needsUpdate = true
-        this.composition.shadowsDirty = false
-        this.lighting.shadowsDirty = false
+        if (!offsets.size && !effects) {
+          this.renderer.shadowMap.needsUpdate = true
+          this.composition.shadowsDirty = false
+          this.lighting.shadowsDirty = false
+          this.shadowSkip = 0
+        } else if (++this.shadowSkip >= 2) {
+          this.renderer.shadowMap.needsUpdate = true
+          this.composition.shadowsDirty = false
+          this.lighting.shadowsDirty = false
+          this.shadowSkip = 0
+        }
       }
       this.renderer.render(this.scene3d, this.camera)
       trace?.frame(performance.now(), this.continuous, () => {

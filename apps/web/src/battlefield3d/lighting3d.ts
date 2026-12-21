@@ -132,16 +132,45 @@ const flameFragment = /* glsl */ `
 export type ActivePointLight = {
   id: number
   light: THREE.PointLight
-  halo: THREE.Sprite
   baseX: number
   baseY: number
   baseZ: number
   baseIntensity: number
+  haloOpacity: number
+  haloSize: number
   color: THREE.Color
   flicker: boolean
   phase: number
   carrier?: number
 }
+
+const MAX_HALOS = 16
+
+const haloVertex = /* glsl */ `
+  attribute vec3 aHaloPos;
+  attribute vec4 aHaloColor;
+  attribute float aHaloSize;
+  varying vec2 vUv;
+  varying vec4 vColor;
+  void main() {
+    vUv = uv;
+    vColor = aHaloColor;
+    vec4 mvPos = modelViewMatrix * vec4(aHaloPos, 1.0);
+    mvPos.xy += position.xy * aHaloSize;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`
+
+const haloFragment = /* glsl */ `
+  uniform sampler2D uMap;
+  varying vec2 vUv;
+  varying vec4 vColor;
+  void main() {
+    vec4 tex = texture2D(uMap, vUv);
+    gl_FragColor = vec4(tex.rgb * vColor.rgb, tex.a * vColor.a);
+    #include <colorspace_fragment>
+  }
+`
 
 function makeGlowTexture(): THREE.CanvasTexture {
   const size = 128
@@ -174,6 +203,7 @@ export class Lighting3D {
   private flashFade = 0
   private activeCount = 0
   readonly flames: FlameSource[] = []
+  readonly shadowFixtures = new Set<number>()
   private flameOrigins = new Float32Array(MAX_FLAMES * 3)
   private flameMetas = new Float32Array(MAX_FLAMES * 4)
   private flameColors = new Float32Array(MAX_FLAMES * 3)
@@ -183,6 +213,15 @@ export class Lighting3D {
   private flameGeo = new THREE.InstancedBufferGeometry()
   private flameMat: THREE.ShaderMaterial
   private flameMesh: THREE.Mesh
+  private haloPositions = new Float32Array(MAX_HALOS * 3)
+  private haloColors = new Float32Array(MAX_HALOS * 4)
+  private haloSizes = new Float32Array(MAX_HALOS)
+  private haloPosAttr = new THREE.InstancedBufferAttribute(this.haloPositions, 3).setUsage(THREE.DynamicDrawUsage)
+  private haloColorAttr = new THREE.InstancedBufferAttribute(this.haloColors, 4).setUsage(THREE.DynamicDrawUsage)
+  private haloSizeAttr = new THREE.InstancedBufferAttribute(this.haloSizes, 1).setUsage(THREE.DynamicDrawUsage)
+  private haloGeo = new THREE.InstancedBufferGeometry()
+  private haloMat: THREE.ShaderMaterial
+  private haloMesh: THREE.Mesh
   private skyKey = ''
   private changeLeft = 0
   private targetSky = new THREE.Color()
@@ -207,6 +246,7 @@ export class Lighting3D {
     this.sun.shadow.bias = -0.0006
     this.sun.shadow.normalBias = 0.03
     this.sun.shadow.radius = 2.5
+    this.sun.shadow.camera.layers.set(1)
 
     const baseQuad = new THREE.PlaneGeometry(1, 1)
     this.flameGeo.index = baseQuad.index
@@ -236,7 +276,29 @@ export class Lighting3D {
     this.flameMesh.renderOrder = 100000
     this.flameMesh.visible = false
 
-    this.group.add(this.hemi, this.sun, this.sun.target, this.flashLight, this.flameMesh)
+    this.haloGeo.index = baseQuad.index
+    this.haloGeo.attributes.position = baseQuad.attributes.position
+    this.haloGeo.attributes.uv = baseQuad.attributes.uv
+    this.haloGeo.setAttribute('aHaloPos', this.haloPosAttr)
+    this.haloGeo.setAttribute('aHaloColor', this.haloColorAttr)
+    this.haloGeo.setAttribute('aHaloSize', this.haloSizeAttr)
+    this.haloGeo.instanceCount = 0
+
+    this.haloMat = new THREE.ShaderMaterial({
+      vertexShader: haloVertex,
+      fragmentShader: haloFragment,
+      uniforms: { uMap: { value: this.glowTexture } },
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+    })
+    this.haloMesh = new THREE.Mesh(this.haloGeo, this.haloMat)
+    this.haloMesh.frustumCulled = false
+    this.haloMesh.renderOrder = 100000
+    this.haloMesh.visible = false
+
+    this.group.add(this.hemi, this.sun, this.sun.target, this.flashLight, this.haloMesh, this.flameMesh)
   }
 
   triggerFlash(x: number, y: number, z: number, color: number, intensity = 5.5, distance = 9) {
@@ -472,6 +534,7 @@ export class Lighting3D {
     specs.sort((a, b) => priority(b) - priority(a))
     const active = specs.slice(0, maxLights)
     let shadowUsed = 0
+    this.shadowFixtures.clear()
 
     for (let i = 0; i < active.length; i++) {
       const spec = active[i]
@@ -482,24 +545,17 @@ export class Lighting3D {
         pl.shadow.bias = -0.001
         pl.shadow.camera.near = .08
         pl.shadow.radius = 4
-        const haloMat = new THREE.SpriteMaterial({
-          map: this.glowTexture,
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0.45,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-        const halo = new THREE.Sprite(haloMat)
-        this.group.add(pl, halo)
+        pl.shadow.camera.layers.set(1)
+        this.group.add(pl)
         entry = {
           id: spec.id,
           light: pl,
-          halo,
           baseX: 0,
           baseY: 0,
           baseZ: 0,
           baseIntensity: 0,
+          haloOpacity: 0.2,
+          haloSize: 1.5,
           color: new THREE.Color(),
           flicker: false,
           phase: (spec.id * 1.618) % 6.283,
@@ -512,6 +568,8 @@ export class Lighting3D {
       entry.baseY = spec.y
       entry.baseZ = spec.z
       entry.baseIntensity = spec.intensity
+      entry.haloOpacity = Math.min(0.32, 0.045 + spec.intensity * 0.05)
+      entry.haloSize = Math.min(2.8, 0.9 + spec.radius * 0.18)
       entry.color.setHex(spec.color)
       entry.flicker = spec.flicker
       entry.carrier = spec.carrier
@@ -523,26 +581,20 @@ export class Lighting3D {
       entry.light.visible = true
 
       const wantShadow = spec.shadow && shadowUsed < maxShadowPoints
-      if (wantShadow) shadowUsed++
+      if (wantShadow) {
+        shadowUsed++
+        if (spec.carrier !== undefined) this.shadowFixtures.add(spec.carrier)
+      }
       entry.light.castShadow = wantShadow
       // Only this light ignores its own fixture. Other lamps and the sun
       // still cast the silhouette of the same sprite.
       entry.light.shadow.camera.userData.fixture = spec.carrier
-
-      entry.halo.visible = true
-      entry.halo.renderOrder = 100000
-      entry.halo.position.set(spec.x, spec.y, spec.z)
-      ;(entry.halo.material as THREE.SpriteMaterial).color.copy(entry.color)
-      entry.halo.material.opacity = Math.min(0.32, 0.045 + spec.intensity * 0.05)
-      const haloSize = Math.min(2.8, 0.9 + spec.radius * 0.18)
-      entry.halo.scale.set(haloSize, haloSize, 1)
     }
 
     for (let i = active.length; i < this.pool.length; i++) {
       this.pool[i].light.visible = false
       this.pool[i].light.intensity = 0
       this.pool[i].light.castShadow = false
-      this.pool[i].halo.visible = false
     }
     this.activeCount = active.length
   }
@@ -587,12 +639,20 @@ export class Lighting3D {
       const lp = entry.light.position
       if (lp.x !== x || lp.y !== entry.baseY || lp.z !== z) {
         lp.set(x, entry.baseY, z)
-        entry.halo.position.set(x, entry.baseY, z)
         if (entry.light.castShadow) this.shadowsDirty = true
       }
       entry.light.intensity = intensity
-      const haloScale = (entry.halo.scale.x * 0.85) + (0.9 + entry.light.distance * 0.18) * (0.15 * wave)
-      entry.halo.scale.set(haloScale, haloScale, 1)
+      const haloScale = entry.haloSize * (0.85 + 0.15 * wave)
+      const o3 = i * 3
+      const o4 = i * 4
+      this.haloPositions[o3] = x
+      this.haloPositions[o3 + 1] = entry.baseY
+      this.haloPositions[o3 + 2] = z
+      this.haloColors[o4] = entry.color.r
+      this.haloColors[o4 + 1] = entry.color.g
+      this.haloColors[o4 + 2] = entry.color.b
+      this.haloColors[o4 + 3] = entry.haloOpacity
+      this.haloSizes[i] = haloScale
 
       if (waterLights.length < 4) {
         const slot = this.waterLightPool[waterLights.length]
@@ -601,6 +661,20 @@ export class Lighting3D {
         slot.intensity = intensity * 0.35
         waterLights.push(slot)
       }
+    }
+
+    this.haloMesh.visible = this.activeCount > 0
+    if (this.activeCount > 0) {
+      this.haloGeo.instanceCount = this.activeCount
+      this.haloPosAttr.clearUpdateRanges()
+      this.haloPosAttr.addUpdateRange(0, this.activeCount * 3)
+      this.haloPosAttr.needsUpdate = true
+      this.haloColorAttr.clearUpdateRanges()
+      this.haloColorAttr.addUpdateRange(0, this.activeCount * 4)
+      this.haloColorAttr.needsUpdate = true
+      this.haloSizeAttr.clearUpdateRanges()
+      this.haloSizeAttr.addUpdateRange(0, this.activeCount)
+      this.haloSizeAttr.needsUpdate = true
     }
 
     // Update instanced 3D procedural flames & arcane glints (single draw call)
@@ -674,9 +748,10 @@ export class Lighting3D {
     this.glowTexture.dispose()
     this.flameGeo.dispose()
     this.flameMat.dispose()
+    this.haloGeo.dispose()
+    this.haloMat.dispose()
     for (const entry of this.pool) {
       entry.light.shadow.dispose()
-      entry.halo.material.dispose()
     }
     this.pool.length = 0
   }

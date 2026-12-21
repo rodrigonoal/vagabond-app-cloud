@@ -13,47 +13,13 @@ import { Textures } from '../battlefield/textures'
 import { tempo } from '../sheet/gm-living'
 import { surfaceSamples, type surfaceField } from '../sheet/gm-surface-light'
 import { elevationY, plateLean } from './terrain3d'
-
-// Round the lit edges of a cutout using its original alpha. Sampling in
-// screen directions also handles mirrored and rotated plates.
-const spriteNormals: THREE.MeshLambertMaterial['onBeforeCompile'] = shader => {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
-    #include <normal_fragment_maps>
-    #ifdef USE_MAP
-      vec2 dx = normalize(dFdx(vMapUv)) * 0.045;
-      vec2 dy = normalize(dFdy(vMapUv)) * 0.045;
-      vec2 rim = vec2(
-        texture2D(map, vMapUv - dx).a - texture2D(map, vMapUv + dx).a,
-        texture2D(map, vMapUv - dy).a - texture2D(map, vMapUv + dy).a
-      );
-      normal = normalize(normal + vec3(rim * 1.15, 0.0));
-    #endif
-  `)
-}
+import { CardAtlas, CardBatch, CardMaterialPool, ShadowBatch, ShadowMaterialPool, type Card } from './cards3d'
 
 // Three copies the colour material's alpha cutoff to the shadow material
 // before every draw. Reject faint fringes, and the emitter in its own cube map.
 const silhouetteShadow: THREE.Mesh['onBeforeShadow'] = (_, object, __, camera, ___, depth) => {
   const owner = camera.userData.fixture
   depth.alphaTest = owner !== undefined && owner === object.userData.fixture ? 2 : .38
-}
-
-type Card = {
-  sprite: ProjectedSprite
-  plate: Plate
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>
-  floor: boolean
-  placed: boolean
-  lx: number
-  ly: number
-  lrot: number
-  lsx: number
-  lsy: number
-  lax: number
-  lay: number
-  ltw: number
-  lth: number
-  lpitch: number
 }
 
 export class Composition3D {
@@ -112,6 +78,23 @@ export class Composition3D {
   private plane = new THREE.PlaneGeometry()
   private cards = new Map<string, Card>()
   private dynamicCards: Card[] = []
+  private atlas = new CardAtlas()
+  private cardMats = new CardMaterialPool()
+  private shadowMats = new ShadowMaterialPool()
+  private floorBackBatch = new CardBatch(this.cardMats.materials, -10, true)
+  private floorMidBatch = new CardBatch(this.cardMats.materials, -5, true)
+  private overBatch = new CardBatch(this.cardMats.materials, 1, true)
+  private shadowBatch = new ShadowBatch(this.shadowMats.materials)
+  private fixtureShadows = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>()
+  private shadowFixtures: ReadonlySet<number> = new Set()
+  private floorBackList: Card[] = []
+  private floorMidList: Card[] = []
+  private overList: Card[] = []
+  private shadowList: Card[] = []
+  private cardsDirty = false
+  private staticCardsDirty = false
+  private shadowBatchDirty = false
+  private receiveShadows = true
   private fxGroup = new THREE.Group()
   private fxCapacity = 256
   private fxPos!: Float32Array
@@ -175,7 +158,15 @@ export class Composition3D {
         .replace('directionalLight.shadowIntensity,', 'directionalLight.shadowIntensity * 0.32,')
       shader.fragmentShader = shader.fragmentShader.replace('#include <shadowmask_pars_fragment>', mask)
     }
-    this.group.add(this.film, this.shade, this.fxGroup)
+    this.group.add(
+      this.floorBackBatch.mesh,
+      this.floorMidBatch.mesh,
+      this.overBatch.mesh,
+      this.shadowBatch.mesh,
+      this.film,
+      this.shade,
+      this.fxGroup,
+    )
   }
 
   private initFxBuffers(capacity: number) {
@@ -284,10 +275,67 @@ export class Composition3D {
     this.guides.placement(scene.guides, scene.light.ground, this.textures, this.refresh)
   }
 
+  resetAtlas() {
+    for (const card of this.cards.values()) this.remove(card)
+    this.dynamicCards.length = 0
+    this.atlas.reset(map => {
+      this.cardMats.release(map)
+      this.shadowMats.release(map)
+    })
+  }
+
+  private removeFixtureShadow(key: string) {
+    const mesh = this.fixtureShadows.get(key)
+    if (!mesh) return
+    this.group.remove(mesh)
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+    this.fixtureShadows.delete(key)
+  }
+
+  private syncFixtureShadow(card: Card) {
+    const key = card.plate.key
+    const need = card.visible && card.castShadow && card.fixture !== undefined && this.shadowFixtures.has(card.fixture)
+    if (!need) {
+      this.removeFixtureShadow(key)
+      return
+    }
+    let mesh = this.fixtureShadows.get(key)
+    if (!mesh) {
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3).setUsage(THREE.DynamicDrawUsage))
+      geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(8), 2).setUsage(THREE.DynamicDrawUsage))
+      geo.setIndex([0, 3, 2, 0, 2, 1])
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity)
+      const mat = new THREE.MeshBasicMaterial({ map: card.activeMap, alphaTest: 0.38, side: THREE.DoubleSide })
+      mesh = new THREE.Mesh(geo, mat)
+      mesh.frustumCulled = false
+      mesh.castShadow = true
+      mesh.receiveShadow = false
+      mesh.layers.set(1)
+      mesh.onBeforeShadow = silhouetteShadow
+      this.group.add(mesh)
+      this.fixtureShadows.set(key, mesh)
+    }
+    mesh.userData.fixture = card.fixture
+    if (mesh.material.map !== card.activeMap) {
+      mesh.material.map = card.activeMap
+      mesh.material.needsUpdate = true
+    }
+    const pos = mesh.geometry.attributes.position as THREE.BufferAttribute
+    ;(pos.array as Float32Array).set(card.corners)
+    pos.needsUpdate = true
+    const uv = mesh.geometry.attributes.uv as THREE.BufferAttribute
+    const ua = uv.array as Float32Array
+    ua[0] = card.u0; ua[1] = card.vTop
+    ua[2] = card.u1; ua[3] = card.vTop
+    ua[4] = card.u1; ua[5] = card.vBot
+    ua[6] = card.u0; ua[7] = card.vBot
+    uv.needsUpdate = true
+  }
+
   private remove(card: Card) {
-    this.group.remove(card.mesh)
-    card.mesh.material.dispose()
-    if (card.mesh.geometry !== this.plane) card.mesh.geometry.dispose()
+    this.removeFixtureShadow(card.plate.key)
     this.cards.delete(card.plate.key)
   }
 
@@ -422,15 +470,37 @@ export class Composition3D {
     this.fxMesh.visible = true
   }
 
-  bind(scene: BattlefieldScene, plates: Plate[], receivers?: ReturnType<typeof surfaceField>) {
+  bind(
+    scene: BattlefieldScene,
+    plates: Plate[],
+    receivers?: ReturnType<typeof surfaceField>,
+    shadowFixtures: ReadonlySet<number> = this.shadowFixtures,
+  ) {
     const dark = scene.lighting?.ambient === 'dark'
     const dim = scene.lighting?.ambient === 'dim'
     const unlit = scene.lighting?.level === 'off'
+    this.receiveShadows = !unlit
+    this.shadowFixtures = shadowFixtures
     const actorById = receivers ? new Map(scene.light.actors.map((a) => [a.id, a])) : undefined
     for (const card of this.cards.values()) if (card.sprite.destroyed) this.remove(card)
     for (const plate of plates) {
       const sprite = this.pieces.spriteFor(plate.key)!
-      const originalMap = sprite.texture.map
+      const original = sprite.texture
+      const rawMap = original.map
+      const packed = !plate.smooth ? this.atlas.pack(rawMap) : undefined
+      let originalMap: THREE.Texture
+      let baseU0 = 0, baseU1 = 1
+      let baseVTop = rawMap.flipY ? 1 : 0
+      let baseVBot = rawMap.flipY ? 0 : 1
+      if (packed) {
+        originalMap = packed.map
+        baseU0 = packed.u0
+        baseU1 = packed.u1
+        baseVTop = packed.vTop
+        baseVBot = packed.vBot
+      } else {
+        originalMap = rawMap
+      }
       const actor = plate.key.startsWith('actor')
       const floor = !actor && plate.z <= 2 && !plate.key.startsWith('wall/')
       const relief = plate.key.startsWith('cut') || plate.key.startsWith('access')
@@ -438,117 +508,201 @@ export class Composition3D {
         plate.key.endsWith('-light') ||
         plate.art.startsWith('mask/') ||
         (actor && plate.key.includes('/'))
+      const solid = !floor && scene.pitch < 1 && !glow && !plate.smooth
+      const depthTest = solid || (floor && plate.z < 0 && !relief)
+      const alphaTest = plate.smooth || glow ? 0.001 : 0.04
+      const fixture = plate.receiver ?? (plate.key.startsWith('prop') ? Number.parseInt(plate.key.slice(4)) : undefined)
       let card = this.cards.get(plate.key)
-      if (!card || card.sprite !== sprite) {
+      if (!card || card.originalMap !== originalMap || card.sprite !== sprite) {
         if (card) this.remove(card)
-        const material = new THREE.MeshLambertMaterial({
-          map: originalMap, emissiveMap: originalMap, toneMapped: false, transparent: true,
-          alphaTest: plate.smooth || glow ? 0.001 : 0.04, shadowSide: THREE.DoubleSide,
-        })
-        const mesh = new THREE.Mesh(this.plane, material)
-        mesh.matrixAutoUpdate = false
         card = {
-          sprite, plate, mesh, floor,
+          sprite, plate, original, originalMap, activeMap: originalMap, packed: !!packed,
+          u0: baseU0, u1: baseU1, vTop: baseVTop, vBot: baseVBot,
+          baseU0, baseU1, baseVTop, baseVBot,
+          floor, solid,
+          visible: false, castShadow: false, receiveShadow: true, depthTest, alphaTest, fixture,
+          renderOrder: sprite.zIndex,
+          diffR: 1, diffG: 1, diffB: 1, opacity: 1, emisR: 0, emisG: 0, emisB: 0,
+          matIdx: -1, shadowMatIdx: -1, overSlot: -1, shadowSlot: -1,
+          corners: new Float32Array(12), nx: 0, ny: 1, nz: 0,
           placed: false, lx: NaN, ly: NaN, lrot: NaN, lsx: NaN, lsy: NaN,
           lax: NaN, lay: NaN, ltw: NaN, lth: NaN, lpitch: NaN,
         }
         this.cards.set(plate.key, card)
-        this.group.add(mesh)
       }
       card.plate = plate
+      card.original = original
+      card.packed = !!packed
+      card.baseU0 = baseU0; card.baseU1 = baseU1; card.baseVTop = baseVTop; card.baseVBot = baseVBot
+      card.u0 = baseU0; card.u1 = baseU1; card.vTop = baseVTop; card.vBot = baseVBot
       card.floor = floor
+      card.solid = solid
+      card.depthTest = depthTest
+      card.alphaTest = alphaTest
+      card.fixture = fixture
       card.placed = false
-      const material = card.mesh.material
       const tint = plate.tint ?? 0xffffff
+      const color = this.tmpColor
       if (glow) {
-        material.color.setHex(0x000000)
-        material.emissive.setHex(0xffffff)
-        material.emissiveIntensity = plate.key.endsWith('-glint') ? 1.2 : dark ? 1.45 : dim ? 1.25 : 1.12
+        card.diffR = 0; card.diffG = 0; card.diffB = 0
+        const intensity = plate.key.endsWith('-glint') ? 1.2 : dark ? 1.45 : dim ? 1.25 : 1.12
+        card.emisR = intensity; card.emisG = intensity; card.emisB = intensity
       } else if (unlit) {
-        material.color.setHex(0x000000)
-        material.emissive.setHex(tint)
-        material.emissiveIntensity = 1
+        card.diffR = 0; card.diffG = 0; card.diffB = 0
+        color.setHex(tint)
+        card.emisR = color.r; card.emisG = color.g; card.emisB = color.b
       } else if (actor) {
         const actorId = Number(plate.key.slice(5))
         const lightActor = actorById?.get(actorId)
+        color.setHex(tint)
         if (receivers && lightActor) {
           const { sample } = surfaceSamples(receivers, lightActor)
           const [r, g, b] = sample(0.5, 0.55)
-          const sr = Math.min(1, r / 255)
-          const sg = Math.min(1, g / 255)
-          const sb = Math.min(1, b / 255)
-          material.emissive.setRGB(sr, sg, sb)
-          material.emissiveIntensity = dark ? 0.34 : dim ? 0.52 : 0.72
-          material.color.setHex(tint).multiplyScalar(dark ? 1 : dim ? 0.82 : 0.41)
+          const ei = dark ? 0.34 : dim ? 0.52 : 0.72
+          card.emisR = Math.min(1, r / 255) * ei
+          card.emisG = Math.min(1, g / 255) * ei
+          card.emisB = Math.min(1, b / 255) * ei
+          const dm = dark ? 1 : dim ? 0.82 : 0.41
+          card.diffR = color.r * dm; card.diffG = color.g * dm; card.diffB = color.b * dm
         } else {
-          material.emissive.setHex(tint)
-          if (dark) material.emissive.multiplyScalar(0.32)
-          else if (dim) material.emissive.multiplyScalar(0.58)
-          material.emissiveIntensity = dark ? 0.42 : dim ? 0.62 : 0.75
-          material.color.setHex(tint).multiplyScalar(dark ? 1 : dim ? 0.8 : 0.4)
+          const em = (dark ? 0.32 : dim ? 0.58 : 1) * (dark ? 0.42 : dim ? 0.62 : 0.75)
+          card.emisR = color.r * em; card.emisG = color.g * em; card.emisB = color.b * em
+          const dm = dark ? 1 : dim ? 0.8 : 0.4
+          card.diffR = color.r * dm; card.diffG = color.g * dm; card.diffB = color.b * dm
         }
       } else {
-        material.color.setHex(tint).multiplyScalar(floor ? (dark ? 0.9 : 0.75) : 1)
-        material.emissive.setHex(tint)
-        if (dark) material.emissive.multiply(this.darkTint)
-        material.emissiveIntensity = dark ? 0.19 : dim ? 0.36 : 0.52
+        color.setHex(tint)
+        const dm = floor ? (dark ? 0.9 : 0.75) : 1
+        card.diffR = color.r * dm; card.diffG = color.g * dm; card.diffB = color.b * dm
+        const ei = dark ? 0.19 : dim ? 0.36 : 0.52
+        if (dark) color.multiply(this.darkTint)
+        card.emisR = color.r * ei; card.emisG = color.g * ei; card.emisB = color.b * ei
       }
-      const solid = !floor && scene.pitch < 1 && !glow && !plate.smooth
-      // Keep painter's ordering for the illustrations, but write the depth of
-      // their opaque pixels so flames, sparks and halos can pass behind them.
-      if (solid && material.onBeforeCompile !== spriteNormals) {
-        material.onBeforeCompile = spriteNormals
-        material.needsUpdate = true
-      }
-      material.depthWrite = solid
-      material.depthTest = solid || (floor && plate.z < 0 && !relief)
-      material.depthFunc = solid ? THREE.AlwaysDepth : THREE.LessEqualDepth
-      card.mesh.castShadow = solid && !unlit
-      card.mesh.userData.fixture = plate.receiver ?? (plate.key.startsWith('prop') ? Number.parseInt(plate.key.slice(4)) : undefined)
-      card.mesh.onBeforeShadow = silhouetteShadow
-      card.mesh.receiveShadow = !unlit && !glow
+      card.castShadow = solid && !unlit
+      card.receiveShadow = !unlit && !glow
+      card.activeMap = originalMap
+      card.matIdx = this.cardMats.get(card.activeMap, card.alphaTest, card.depthTest, card.solid)
+      card.shadowMatIdx = card.castShadow ? this.shadowMats.get(card.activeMap) : -1
       this.place(card, scene, false)
+      this.syncFixtureShadow(card)
     }
     this.dynamicCards.length = 0
     for (const card of this.cards.values()) {
       if (card.plate.z > 0) this.dynamicCards.push(card)
     }
+    this.atlas.commit()
+    this.staticCardsDirty = true
+    this.cardsDirty = true
+    this.shadowBatchDirty = true
+    this.flushCardBatches()
     this.effects.sync(scene)
     this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
     this.textures.sweep()
     this.dirty = true
   }
 
+  private flushCardBatches() {
+    if (this.staticCardsDirty) {
+      this.floorBackList.length = 0
+      this.floorMidList.length = 0
+      for (const card of this.cards.values()) {
+        if (!card.visible) continue
+        if (card.renderOrder < -8.25) this.floorBackList.push(card)
+        else if (card.renderOrder < -2) this.floorMidList.push(card)
+      }
+      this.floorBackBatch.rebuild(this.floorBackList, this.receiveShadows)
+      this.floorMidBatch.rebuild(this.floorMidList, this.receiveShadows)
+      this.staticCardsDirty = false
+    }
+    if (this.cardsDirty) {
+      this.overList.length = 0
+      for (const card of this.cards.values()) {
+        if (card.visible && card.renderOrder >= -2) this.overList.push(card)
+        else card.overSlot = -1
+      }
+      this.overBatch.rebuild(this.overList, this.receiveShadows, true)
+      this.cardsDirty = false
+    } else {
+      this.overBatch.flushSlotUpdates()
+    }
+    if (this.shadowBatchDirty) {
+      this.shadowList.length = 0
+      for (const card of this.cards.values()) {
+        if (card.visible && card.castShadow && !(card.fixture !== undefined && this.shadowFixtures.has(card.fixture))) {
+          this.shadowList.push(card)
+        } else {
+          card.shadowSlot = -1
+        }
+      }
+      this.shadowBatch.rebuild(this.shadowList)
+      this.shadowBatchDirty = false
+    } else {
+      this.shadowBatch.flushSlotUpdates()
+    }
+  }
+
   private place(card: Card, scene: BattlefieldScene, trackShadow = false) {
-    const { sprite, mesh, floor } = card
+    const { sprite, floor } = card
+    const isFixtureShadow = card.fixture !== undefined && this.shadowFixtures.has(card.fixture)
     if (sprite.destroyed || !sprite.visible) {
-      if (mesh.visible) {
-        mesh.visible = false
-        if (trackShadow && mesh.castShadow) this.shadowsDirty = true
+      if (card.visible) {
+        card.visible = false
+        this.cardsDirty = true
+        if (trackShadow && card.castShadow) {
+          this.shadowsDirty = true
+          if (isFixtureShadow) this.syncFixtureShadow(card)
+          else this.shadowBatchDirty = true
+        }
       }
       return
     }
-    if (!mesh.visible) {
-      mesh.visible = true
-      if (trackShadow && mesh.castShadow) this.shadowsDirty = true
+    if (!card.visible) {
+      card.visible = true
+      this.cardsDirty = true
+      if (trackShadow && card.castShadow) {
+        this.shadowsDirty = true
+        if (isFixtureShadow) this.syncFixtureShadow(card)
+        else this.shadowBatchDirty = true
+      }
     }
     const texture = sprite.texture
-    if (mesh.material.map !== texture.map) {
-      mesh.material.map = mesh.material.emissiveMap = texture.map
-      if (trackShadow && mesh.castShadow) this.shadowsDirty = true
+    const rawMap = texture.map
+    const sameSource = rawMap === card.original.map
+    const nextMap = sameSource ? card.originalMap : rawMap
+    let slotDirty = false
+    if (nextMap !== card.activeMap) {
+      card.activeMap = nextMap
+      card.matIdx = this.cardMats.get(nextMap, card.alphaTest, card.depthTest, card.solid)
+      if (card.castShadow) card.shadowMatIdx = this.shadowMats.get(nextMap)
+      this.cardsDirty = true
+      if (trackShadow && card.castShadow) {
+        this.shadowsDirty = true
+        if (!isFixtureShadow) this.shadowBatchDirty = true
+      }
     }
-    // A waterline clips only this card, even when several share one map.
-    const bottom = 1 - texture.height / texture.map.image.height
-    if (bottom && mesh.geometry === this.plane) mesh.geometry = this.plane.clone()
-    const uv = mesh.geometry.attributes.uv
-    if (uv.getY(2) !== Math.fround(bottom)) {
-      uv.setY(2, bottom)
-      uv.setY(3, bottom)
-      uv.needsUpdate = true
-      if (trackShadow && mesh.castShadow) this.shadowsDirty = true
+    const nextU0 = sameSource ? card.baseU0 : 0
+    const nextU1 = sameSource ? card.baseU1 : 1
+    const nextVTop = sameSource ? card.baseVTop : (rawMap.flipY ? 1 : 0)
+    const ry = rawMap.image?.height ? texture.height / rawMap.image.height : 1
+    const nextVBot = sameSource
+      ? card.baseVTop - (card.baseVTop - card.baseVBot) * ry
+      : (rawMap.flipY ? 1 - ry : ry)
+    if (card.u0 !== nextU0 || card.u1 !== nextU1 || card.vTop !== nextVTop || card.vBot !== nextVBot) {
+      card.u0 = nextU0
+      card.u1 = nextU1
+      card.vTop = nextVTop
+      card.vBot = nextVBot
+      slotDirty = true
+      if (trackShadow && card.castShadow) this.shadowsDirty = true
     }
-    if (mesh.renderOrder !== sprite.zIndex) mesh.renderOrder = sprite.zIndex
-    if (mesh.material.opacity !== sprite.alpha) mesh.material.opacity = sprite.alpha
+    if (card.renderOrder !== sprite.zIndex) {
+      card.renderOrder = sprite.zIndex
+      this.cardsDirty = true
+    }
+    if (card.opacity !== sprite.alpha) {
+      card.opacity = sprite.alpha
+      slotDirty = true
+    }
     const pitch = scene.pitch
     const width = texture.width
     const height = texture.height
@@ -556,7 +710,7 @@ export class Composition3D {
     const sy = sprite.scale.y
     const ax = sprite.anchor.x
     const ay = sprite.anchor.y
-    if (
+    const transformChanged = !(
       card.placed &&
       card.lx === sprite.x &&
       card.ly === sprite.y &&
@@ -568,37 +722,63 @@ export class Composition3D {
       card.ltw === width &&
       card.lth === height &&
       card.lpitch === pitch
-    ) return
-    card.placed = true
-    card.lx = sprite.x
-    card.ly = sprite.y
-    card.lrot = sprite.rotation
-    card.lsx = sx
-    card.lsy = sy
-    card.lax = ax
-    card.lay = ay
-    card.ltw = width
-    card.lth = height
-    card.lpitch = pitch
-    const slope = Math.sqrt(1 - pitch * pitch)
-    const lift = floor ? 0.01 : elevationY(scene, sprite.x, sprite.y / pitch)
-    const depth = (sprite.y + lift * slope) / pitch
-    // Stand the plate up so shadows start at its foot. Preserve the exact
-    // projected pixel height (down * pitch + rise * slope = 1).
-    const down = floor ? 1 / pitch : plateLean(pitch)
-    const rise = floor || !slope ? 0 : (1 - down * pitch) / slope
-    const { a, b, c, d } = sprite
-    const across = (0.5 - ax) * width
-    const along = (0.5 - ay) * height
-    const offset = b * across + d * along
-    mesh.matrix.set(
-      a * width, -c * height, 0, sprite.x + a * across + c * along,
-      -b * width * rise, d * height * rise, floor ? 1 : down, lift - offset * rise,
-      b * width * down, -d * height * down, rise, depth + offset * down,
-      0, 0, 0, 1,
     )
-    mesh.matrixWorldNeedsUpdate = true
-    if (trackShadow && mesh.castShadow) this.shadowsDirty = true
+    if (transformChanged) {
+      card.placed = true
+      card.lx = sprite.x
+      card.ly = sprite.y
+    this.flushCardBatches()
+      card.lrot = sprite.rotation
+      card.lsx = sx
+      card.lsy = sy
+      card.lax = ax
+      card.lay = ay
+      card.ltw = width
+      card.lth = height
+      card.lpitch = pitch
+      const slope = Math.sqrt(1 - pitch * pitch)
+      const lift = floor ? 0.01 : elevationY(scene, sprite.x, sprite.y / pitch)
+      const depth = (sprite.y + lift * slope) / pitch
+      // Stand the plate up so shadows start at its foot. Preserve the exact
+      // projected pixel height (down * pitch + rise * slope = 1).
+      const down = floor ? 1 / pitch : plateLean(pitch)
+      const rise = floor || !slope ? 0 : (1 - down * pitch) / slope
+      const { a, b, c, d } = sprite
+      const across = (0.5 - ax) * width
+      const along = (0.5 - ay) * height
+      const offset = b * across + d * along
+
+      const hx = 0.5 * a * width
+      const hy = -0.5 * b * width * rise
+      const hz = 0.5 * b * width * down
+      const vx = -0.5 * c * height
+      const vy = 0.5 * d * height * rise
+      const vz = -0.5 * d * height * down
+      const cx = sprite.x + a * across + c * along
+      const cy = lift - offset * rise
+      const cz = depth + offset * down
+
+      const corners = card.corners
+      corners[0] = cx - hx + vx; corners[1] = cy - hy + vy; corners[2] = cz - hz + vz
+      corners[3] = cx + hx + vx; corners[4] = cy + hy + vy; corners[5] = cz + hz + vz
+      corners[6] = cx + hx - vx; corners[7] = cy + hy - vy; corners[8] = cz + hz - vz
+      corners[9] = cx - hx - vx; corners[10] = cy - hy - vy; corners[11] = cz - hz - vz
+
+      card.nx = 0
+      card.ny = floor ? 1 : down
+      card.nz = rise
+      slotDirty = true
+      if (trackShadow && card.castShadow) this.shadowsDirty = true
+    }
+    if (slotDirty && trackShadow) {
+      if (!this.cardsDirty && card.overSlot >= 0) this.overBatch.updateSlot(card.overSlot, card)
+      else this.cardsDirty = true
+      if (card.castShadow) {
+        if (isFixtureShadow) this.syncFixtureShadow(card)
+        else if (!this.shadowBatchDirty && card.shadowSlot >= 0) this.shadowBatch.updateSlot(card.shadowSlot, card)
+        else this.shadowBatchDirty = true
+      }
+    }
   }
 
   draw(scene: BattlefieldScene, cell: number, aim: Aim | undefined, offsets: Map<number, Motion>, trips: Trip[]) {
@@ -684,6 +864,16 @@ export class Composition3D {
     this.effects.destroy()
     for (const volley of this.volleys.keys()) this.removeVolley(volley)
     for (const card of this.cards.values()) this.remove(card)
+    this.atlas.reset(map => {
+      this.cardMats.release(map)
+      this.shadowMats.release(map)
+    })
+    this.floorBackBatch.dispose()
+    this.floorMidBatch.dispose()
+    this.overBatch.dispose()
+    this.shadowBatch.dispose()
+    this.cardMats.dispose()
+    this.shadowMats.dispose()
     for (const map of this.fxMatIndex.keys()) map.removeEventListener('dispose', this.releaseFx)
     this.fxGeo.dispose()
     for (const mat of this.fxMaterials) mat.dispose()
