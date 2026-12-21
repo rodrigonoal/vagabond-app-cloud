@@ -616,12 +616,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       if (value === item.time[unit]) return item
       const board = currentGmEncounter(item)
       const counting = unit === 'round' && board.trackTurns && !board.tacticalOff && board.grid?.mode !== 'hex'
-      const renew = unit==='round' && delta>0 && !counting && board.tokens.some(t=>t.biteSpent)
+      const renew = unit==='round' && delta>0 && !counting && board.tokens.some(t=>t.biteSpent || t.sneakSpent)
       const expire = unit === 'round' && delta > 0 && board.spellZones?.some(zone=>zone.duration==='round')
       return { ...item, time: { ...item.time, [unit]: value },
         encounters: counting || expire || renew ? item.encounters.map(entry => entry !== board ? entry : {
           ...(counting && delta > 0 ? gmTrackTurns(board, true, true) : board), time: { ...board.time, round: value },
-          ...(renew && {tokens:board.tokens.map(t=>t.biteSpent?{...t,biteSpent:undefined}:t)}),
+          ...(renew && {tokens:board.tokens.map(t=>t.biteSpent || t.sneakSpent ? {...t,biteSpent:undefined,sneakSpent:undefined}:t)}),
           ...(expire && { spellZones: board.spellZones?.filter(zone=>zone.duration!=='round') }),
         }) : item.encounters }
     })
@@ -1724,6 +1724,17 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
         <GmComboChoice key={action.id} options={menu.options(action)} start={steps=>selectAction(action.id,true,steps)} cancel={stopStrike}/>)}
       {action?.names[1]==='Mordida' && !recipients.length && <small>Requer alvo Contido.</small>}
       {!action && selectedHero && <div className="gm-strike-line">
+        {selectedToken && (selectedHero.combat?.hunter || selectedHero.combat?.classId === 'hunter') &&
+          <label>{t('Marca do Caçador · abrir mão do Movimento','Hunter’s Mark · give up Movement')}
+            <select disabled={actionBlocked} value={selectedToken.markedEnemy ?? ''} onChange={event => {
+              const markedEnemy = Number(event.currentTarget.value) || undefined
+              edit(current => ({...current,tokens:current.tokens.map(token => token.heroId === selectedHero.id ? {...token,markedEnemy} : token)}),
+                true,t('Marca do Caçador','Hunter’s Mark'))
+            }}>
+              <option value="">{t('Sem marca','No mark')}</option>
+              {encounter.enemies.filter(enemy => !enemy.remains).map(enemy => <option key={enemy.id} value={enemy.id}>{enemy.name}</option>)}
+            </select>
+          </label>}
         <button className="gm-button" type="button" disabled={!primaryAttack} onClick={()=>primaryAttack && selectAction(primaryAttack.id)}>
           {t('Atacar','Attack')}</button>
         {gmBreath(selectedHero) && <button className="gm-button" type="button" disabled={selectedHero.conditions.includes('incapacitated')}

@@ -44,6 +44,7 @@ import {activeLights,litHands,type LitHands,handLight,type HandLight} from './gm
 import {validSources,type GmLightSource} from './light-items'
 export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surface' | 'scenery' | 'mirrored' | 'terrain' | 'mapRole' | 'id' | 'x' | 'y' | 'width' | 'height' | 'color' | 'symbol' | 'shape' | 'footprint' | 'facing'> & {
   hexed?: true
+  marked?: true
   shroud?: 'darkness'|'ink'
   warded?: true
   frostburn?: true
@@ -145,6 +146,11 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
   const creatureById = new Map(encounter.enemies.map((creature) => [creature.id, creature]))
   const disclosed = (t: GmToken) => gmMarkerIsPublic(t) && t.publication?.showEffects !== false && t.publication?.showConditions !== false
   const hexed = settings.conditions && hexedTokens(encounter, heroes, disclosed)
+  const marks = new Set(encounter.tokens.flatMap(owner => {
+    const hero = owner.heroId && heroById.get(owner.heroId)
+    return hero && !hero.archived && !hero.conditions.includes('invisible') && owner.markedEnemy && disclosed(owner) &&
+      (hero.combat?.hunter || hero.combat?.classId === 'hunter') ? [owner.markedEnemy] : []
+  }))
   const tokens = encounter.tokens.flatMap<PublicToken>((token) => {
     const hero = token.heroId === undefined ? undefined : heroById.get(token.heroId)
     const backdrop = !hex && settings.background && gmBackdrop(token, encounter)
@@ -211,6 +217,7 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
         ...(token.surface && !encounter.underlay && settings.background && { surface: token.surface }),
       }),
       ...(name && { name }),
+      ...(settings.combatEffects && conditions && !conditions.includes('invisible') && disclosed(token) && creature && marks.has(creature.id) && {marked:true as const}),
       ...(!remains && hexed && hexed.has(token.id) && disclosed(token) && gmMarkerSharesConditions(token) && !participant?.conditions.includes('invisible') && { hexed: true as const }),
       ...(conditions && !conditions.includes('invisible') && publication?.showEffects!==false && creature?.hp && (creature.winter?.darkness||creature.winter?.ink)
         ? {shroud:creature.winter.darkness?'darkness' as const:'ink' as const}:{}),
@@ -407,6 +414,7 @@ function validPublicTokens(tokens: unknown, partial = false): tokens is PublicTo
       (token.frostburn === undefined || token.frostburn === true && Array.isArray(token.conditions) && token.conditions.includes('burning')) &&
       (token.shroud===undefined || ['darkness','ink'].includes(String(token.shroud)) && !token.remains) &&
       (token.warded === undefined || token.warded === true && !token.remains) &&
+      (token.marked === undefined || token.marked === true && !token.remains && token.kind === 'marker') &&
       (token.rage === undefined || token.rage === true && token.kind === 'hero' && Array.isArray(token.conditions) && token.conditions.includes('berserk')) &&
       (token.hexed === undefined || token.hexed === true && token.kind === 'marker' && !token.remains) &&
       (token.attachment === undefined || record(token.attachment) && (token.attachment.pose === 'two-handed' || token.attachment.pose === 'grapple' || token.attachment.pose === 'reach') &&

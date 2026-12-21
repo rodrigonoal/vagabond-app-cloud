@@ -13,7 +13,7 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import { spellById } from './abilities'
 import { printedDamageRoll } from './attack-dice'
 import type { GmTacticalAction } from './gm-action-range'
-import type { CombatEffect } from './gm-combat-effect'
+import type { CombatCue, CombatEffect } from './gm-combat-effect'
 import { gmFormConditions, gmHeroForm } from './gm-druid'
 import { gmBreath } from './gm-breath'
 import { gmAttackDamageType, gmSpellDamageType } from './gm-hero-combat'
@@ -90,6 +90,8 @@ export type Strike = Report & {
   mode?: SpellMode
   mana?: number
   tap?: number
+  favorSneak?: boolean
+  mark?: boolean
   criticalEffect?: boolean
   piercing?: number
   bonus?: number
@@ -272,6 +274,11 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   if (action.id.startsWith('bully-') && (!maul || action.id !== 'bully-' + maul.held.id || targets.length > 1 || parts[0].type !== 'blunt')) return
   if (grip && attackIndex(action.id) !== undefined) return
   const breath = action.id === 'draken-breath'
+  const equipped = combat?.attacks[Number(attackIndex(action.id))]
+  const singleAttack = source && equipped && !strike.manual && !spell && !breath && targets.length === 1
+  const sneakDice = singleAttack && !source.sneakSpent && (equipped.sneak || equipped.ranged) ? combat?.sneakDice : undefined
+  const canMark = !!(singleAttack && targets[0].type === 'creature' && (combat?.hunter || combat?.classId === 'hunter'))
+  if ((strike.favorSneak && !sneakDice) || (strike.mark && !canMark)) return
   const weapon = breath ? gmBreath(hero) : maul ? bullyWeapon(maul.hero) : combat?.attacks[Number(attackIndex(action.id))]
   if (breath ? !weapon || !combat?.breathPrepared || hero?.conditions.includes('incapacitated') : weapon?.cone) return
   if(action.weapon && action.weapon!==weapon?.weapon)return
@@ -434,7 +441,8 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     const blocked = details.every((d) => d.immune)
     const gain = details.reduce((sum, d) => sum + (restore || d.absorbed ? d.amount : 0), 0)
     // A weak component ignores protection. Charge armor just once against the remaining components.
-    const rating = Math.min(armor, 0) + Math.max(0, armor - (strike.piercing ?? 0))
+    const sneak = strike.favorSneak && hit && target !== collateral ? sneakDice : undefined
+    const rating = Math.min(armor, 0) + Math.max(0, armor - (strike.piercing ?? 0) - (sneak ?? 0))
     const shield = damaging.some((d) => !d.weak) && hit && deals ? rating : 0
     const afterSave = (n: number) => (defense?.halfDamage ? Math.floor(n / 2) : n)
     const reduced = (list: typeof details, applies: boolean) => {
@@ -614,7 +622,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       (entity.effects?.length ?? 0) + timed.length > gmLimits.counters ||
       (deals && hit && hp == null)
     return {
-      infected: infection && condition === "sickened", target, flankers, vulnerable, hindered, magicWard, armPenalty,
+      sneak, infected: infection && condition === "sickened", target, flankers, vulnerable, hindered, magicWard, armPenalty,
       hp,
       next,
       damage,
@@ -693,7 +701,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     deals,
     restore,
     rules,
-    canInfect, weapon, release,
+    canInfect, weapon, release, sneakDice, canMark, markBenefit: equipped?.markBenefit,
     checks,
     spell,
     source,
@@ -743,10 +751,28 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
     const drain = returned ? 'return' : loss ? 'loss' : undefined
     const bolts = review.allocations[strike.targets.indexOf(row.target)]
     if (!review.source || !row.token) continue
-    const previous = effects.find((f) => f.result === row.result && f.damageType === row.type && f.drain === drain && f.bolts === bolts)
+    const cues: CombatCue[] = []
+    if (strike.mark && review.source.markedEnemy !== row.target.id) cues.push('hunters-mark')
+    const recovered = row.next != null && row.hp != null && row.next > row.hp ? row.next - row.hp : undefined
+    if (row.hit) {
+      if (row.sneak && row.result !== 'immune' && row.target.final === undefined) cues.push('sneak-attack')
+      if (review.canMark && review.markBenefit && (strike.mark || review.source.markedEnemy === row.target.id)) cues.push('precision')
+      if (recovered) cues.push('heal')
+      if (row.condition) cues.push('condition')
+      if (row.cleanup.length) cues.push('cleanse')
+      if (row.shield > 0 && row.target.final === undefined && row.details.some(part => !part.weak && part.amount > 0)) cues.push('armor')
+      if (row.defense?.halfDamage && row.target.final === undefined) cues.push('save')
+      if (row.hp && row.next === 0 && row.target.type === 'hero') cues.push('down')
+      if (row.flankers.length && row.details.some(part => part.needed && !part.absorbed && !part.immune) && row.target.final === undefined) cues.push('flank')
+      if (review.tap) cues.push('tap')
+      if (action.id === 'draken-breath') cues.push('breath')
+      if (action.id.startsWith('bully-')) cues.push('bully')
+    }
+    const previous = effects.find((f) => f.result === row.result && f.damageType === row.type && f.drain === drain && f.bolts === bolts &&
+      f.recovered === recovered && (f.cues?.join() ?? '') === cues.join() && row.next !== 0)
     if (previous) previous.targets.push(row.token.id)
     else effects.push({ attacker: review.source.id, targets: [row.token.id], damageType: row.type, result: row.result,
-      ...(drain && {drain}), ...(bolts && {bolts}) })
+      ...(cues.length && {cues}), ...(recovered && {recovered}), ...(drain && {drain}), ...(bolts && {bolts}) })
   }
   const visual = spellVisuals.find(id=>id===review.spell)
   if (visual && review.source && !strike.resourcesOnly && !review.results.length && (review.ground || review.check === 'fail')) {
@@ -789,8 +815,11 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
       id:nextGmId(encounter.overlays??[]),tool:'glyph' as const,origin:{x:strike.aim.x,y:strike.aim.y},
       steps:0,widthSteps:0,heightSteps:0,name:action.names[0],opacity:.65,color:'purple' as const,public:false,
     }]}),
-    ...(review.results.some(row=>row.infected) && {tokens:encounter.tokens.map(token=>
-      token.id===review.source?.id ? {...token,biteSpent:true as const} : token)}),
+    ...((strike.mark || strike.favorSneak || review.results.some(row=>row.infected)) && {tokens:encounter.tokens.map(token=>
+      token.id===review.source?.id ? {...token,
+        ...(strike.mark && {markedEnemy:strike.targets[0].id}),
+        ...(review.results.some(row=>row.sneak) && {sneakSpent:true as const}),
+        ...(review.results.some(row=>row.infected) && {biteSpent:true as const})} : token)}),
     enemies: encounter.enemies.map((enemy) => {
       const row = review.results.find((r) => r.target.type === 'creature' && r.target.id === enemy.id)
       if (actor.type !== 'creature' || actor.id !== enemy.id)
@@ -820,5 +849,12 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
   const bodies = review.bodies
   const transformed = bodies ? patchGmEncounter(changed,sessionId,board.id,()=>bodies) : changed
   const next = syncSpellZones(reconcileGrapples(transformed))
+  const committed = next.sessions.find(session => session.id === sessionId)?.encounters.find(encounter => encounter.id === board.id)
+  for (const [index, effect] of effects.entries()) {
+    if (index && visual) effect.followup = true
+    const target = board.tokens.find(token => token.id === effect.targets[0])
+    if (target?.enemyId && committed?.enemies.some(enemy => enemy.id === target.enemyId && enemy.remains) &&
+        board.enemies.some(enemy => enemy.id === target.enemyId && !enemy.remains)) (effect.cues ??= []).push('defeat')
+  }
   return { effects, next, apply: (current: GmTable) => (current === table ? next : current) }
 }

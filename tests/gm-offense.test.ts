@@ -7,7 +7,7 @@ import {
   newGmResolution,
   prepareGmEnemyDamage,
 } from '@vagabond/domain/gm-resolution'
-import { changeEnemyHp } from '@vagabond/domain/gm-table'
+import { changeEnemyHp, removeGmEnemy } from '@vagabond/domain/gm-table'
 import { remainsFor } from '@vagabond/domain/gm-remains'
 import { expect, it } from 'vitest'
 import { gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
@@ -35,6 +35,36 @@ function combat(id = 'weapon-0', targets = [1]) {
   return { ...f, plan, preview, draft, enemy }
 }
 
+it('requires a reported Favor hit with a qualifying weapon and consumes Sneak Attack once', () => {
+  const { hero, draft, plan, encounter } = combat()
+  draft.roll = 11
+  draft.parts = [{type:'slash',raw:8}]
+  hero.combat!.sneakDice = 2
+  hero.combat!.attacks[0].sneak = true
+  expect(plan()!.effects[0].cues).not.toContain('sneak-attack')
+  draft.favorSneak = true
+  const result = plan()!
+  expect(result.effects[0].cues).toEqual(['sneak-attack'])
+  expect(result.next.sessions[0].encounters[0].enemies[0].hp).toBe(1)
+  encounter.tokens[0].sneakSpent = true
+  expect(plan()).toBeUndefined()
+})
+
+it('replaces the Hunter mark on a committed attack and clears it on target removal', () => {
+  const {hero, draft, plan, encounter} = combat()
+  hero.combat!.hunter = true
+  encounter.tokens[0].markedEnemy = 2
+  draft.mark = true
+  draft.roll = 11
+  draft.parts[0].raw = 4
+  const result = plan()!
+  expect(result.effects[0].cues).toContain('hunters-mark')
+  expect(readGmBackup(gmBackup(result.next))).toBeTruthy()
+  const board = result.next.sessions[0].encounters[0]
+  expect(board.tokens[0].markedEnemy).toBe(1)
+  expect(removeGmEnemy(board,1).tokens[0].markedEnemy).toBeUndefined()
+})
+
 it('requires a check and reported weapon total, and binds the transaction to its snapshot', () => {
   const { table, plan, draft, preview, creature } = combat()
   expect(readGmBackup(gmBackup(table))).toBeTruthy()
@@ -44,6 +74,7 @@ it('requires a check and reported weapon total, and binds the transaction to its
   expect(plan()).toBeUndefined()
   draft.parts = [{ type: 'slash', raw: 8 }]
   expect(preview().results[0].next).toBe(4)
+  expect(plan()!.effects[0].cues).toBeUndefined()
   draft.targets[0].final = undefined
   const p = plan()!
   expect(p.apply(table).sessions[0].encounters[0].enemies[0].hp).toBe(3)
@@ -51,7 +82,7 @@ it('requires a check and reported weapon total, and binds the transaction to its
   const changed = { ...table }
   expect(p.apply(changed)).toBe(changed)
   expect(creature.hp).toBe(9)
-  expect(p.effects).toEqual([{ attacker: 1, targets: [2], result: 'damage', damageType: 'slash' }])
+  expect(p.effects).toEqual([{ attacker: 1, targets: [2], result: 'damage', damageType: 'slash', cues: ['armor'] }])
   draft.targets.push(draft.targets[0])
   expect(plan()).toBeUndefined()
 })

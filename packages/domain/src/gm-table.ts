@@ -168,6 +168,8 @@ export type GmToken = {
   movementSpeed?: number
   speeds?: Partial<Record<GmMovementMode, number>>
   biteSpent?: true
+  sneakSpent?: true
+  markedEnemy?: number
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -317,7 +319,7 @@ export function patchGmEnemy(encounter: GmEncounter, id: number, apply: (enemy: 
 
 export function removeGmEnemy(encounter: GmEncounter, id: number): GmEncounter {
   return { ...encounter, enemies: encounter.enemies.filter(enemy => enemy.id !== id),
-    tokens: encounter.tokens.filter(token => token.enemyId !== id),
+    tokens: encounter.tokens.filter(token => token.enemyId !== id).map(token => token.markedEnemy === id ? {...token,markedEnemy:undefined} : token),
     hexes: encounter.hexes?.map(hex => hex.enemyId === id ? { ...hex, enemyId: null, spells: [] } : hex),
     acted: encounter.acted && { ...encounter.acted, enemyIds: encounter.acted.enemyIds.filter(enemy => enemy !== id) } }
 }
@@ -471,6 +473,7 @@ const combat = (value: unknown) => record(value) &&
     (item.range === null || distance(item.range)) && [item.bite, item.thrown, item.cone, item.cleave, item.grapple].every((flag) => optional(flag, (flag) => flag === true)) &&
     optional(item.weapon,k=>text(k,256)) && optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
     optional(item.metal, v => text(v, 120)) && optional(item.relic, bool) &&
+    optional(item.sneak, flag => flag === true) && optional(item.markBenefit, flag => flag === true) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
     optional(item.notes, bilingualNotes) && optional(item.restingDamage, damage => text(damage)) && text(item.damage)) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
@@ -502,6 +505,7 @@ const combat = (value: unknown) => record(value) &&
     boundedList(item.checks, 20, (check) => record(check) && pairedText(check.names) &&
       (check.difficulty === null || signed(check.difficulty)) && optional(check.discount, integer))))
   && optional(value.classId, (item) => text(item))
+  && optional(value.sneakDice, count => integer(count, 1, 4)) && optional(value.hunter, flag => flag === true)
   && optional(value.hexTarget, item => text(item, hexTargetMaxLength))
   && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&
@@ -595,6 +599,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.windowLight, item => value.kind === 'object' && bool(item)) &&
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
+  optional(value.markedEnemy, id) && optional(value.sneakSpent, flag => flag === true) &&
   optional(value.biteSpent, flag => flag === true) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)

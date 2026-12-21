@@ -427,6 +427,10 @@ export function GmOffense({
         ? <small>{t('Mordida imunda já usada neste turno.', 'Filthy Bite already used this turn.')}</small>
         : review.canInfect && <label><input type="checkbox" checked={!!s.infect} onChange={e=>set({infect:e.currentTarget.checked})}/>
           {t('Ao causar dano, deixar Enjoado (Cd4)', 'On damage, inflict Sickened (Cd4)')}</label>)}
+      {(review?.canMark || s.mark) && <label><input type="checkbox" checked={!!s.mark} onChange={event => set({mark:event.currentTarget.checked})}/>
+        {t('Marca do Caçador','Hunter’s Mark')}</label>}
+      {(review?.sneakDice || s.favorSneak) && <label><input type="checkbox" checked={!!s.favorSneak} onChange={event => set({favorSneak:event.currentTarget.checked})}/>
+        {t('Ataque Furtivo com Vantagem','Sneak Attack with Favor')} · {t('Dano inclui','Damage includes')} +{hero?.combat?.sneakDice}d4</label>}
       {prompt && !s.outcome && <small role="status">{prompt}</small>}
       {attacking && (
         <div className="gm-resolution-outcomes" role="group" aria-label={t('Resultado do ataque', 'Attack outcome')}>

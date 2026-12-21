@@ -80,6 +80,8 @@ export type GmHeroCombat = {
   brawl?: number
   sprite?: Character['sprite']
   classId?: string
+  sneakDice?: number
+  hunter?: true
   hexTarget?: string
   might?: number
   studiedDice?: number
@@ -88,7 +90,7 @@ export type GmHeroCombat = {
   castMax?: number; spellBonus?: number; instrument?: boolean; handsReady?: boolean
   weaponMagic?: WeaponMagic[]
   released?: string[]
-  attacks: { bite?: true; weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string; restingDamage?: string;
+  attacks: { sneak?: true; markBenefit?: true; bite?: true; weapon?: string; names: [string, string]; range: number | null; thrown?: true; cleave?: true; cone?: true; grapple?: true; ranged?: boolean; damage: string; restingDamage?: string;
     defense?: number; crit?: number; difficulty?: number; piercing?: number; metal?: string; relic?: boolean; bonus?: number; notes?: [string, string][] }[]
   spells: string[]
   spellCasting?: { id: string; checks: { names: [string, string]; difficulty: number | null; discount?: number }[];
@@ -125,6 +127,8 @@ export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
       ...(properties.some(({ id, active }) => id === 'cleave' && active) && { cleave: true as const }),
       ...(properties.some(({id,active}) => id === 'grapple' && active) && { grapple:true as const }),
       thrown: properties.some(({ id, active }) => id === 'thrown' && active) ? true as const : undefined,
+      ...(id !== 'unarmed' && (skills.some(skill => skill.id === 'finesse' || skill.id === 'ranged') || properties.some(prop => prop.active && prop.id === 'keen')) && {sneak:true as const}),
+      ...(properties.some(prop => prop.active && (prop.id === 'keen' || prop.id === 'vicious')) && {markBenefit:true as const}),
       ranged: skills.some(({ id }) => id === 'ranged'), damage, crit: critic, notes: notes.map(({ pt, en }) => [pt, en]),
       defense: properties.some(({ id, active }) => id === 'defense' && active) ? preferredAttackSkill(skills)?.difficulty ?? undefined : undefined }
   })
@@ -186,6 +190,8 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     ...(sheet.damageImmunities.length && { damageImmunities: sheet.damageImmunities.map((damage) => gmDamageType[damage]) }),
     ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
     reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,
+    ...(sheet.sneakAttackDice && {sneakDice:sheet.sneakAttackDice}),
+    ...(sheet.features.some(feature => feature.id === 'hunters-mark') && {hunter:true as const}),
     saveNotes, traits: rules(sheet.traits), features: rules(sheet.features),
     spells: sheet.spells.map(({ entry }) => entry.id), perks: sheet.perks.map(({ entry }) => entry.id),
     modifiers: (tracking?.modifiers ?? []).slice(0, 100).map(({ kind, amount, note }) => ({
