@@ -74,7 +74,7 @@ export function gmAttackDamageType(names: readonly [string, string]) {
 }
 
 type GmCastCheck = { names: [string, string]; difficulty: number }
-type GmCombatRule = { names: [string, string]; text: [string, string] }
+type GmCombatRule = { id?: string; names: [string, string]; text: [string, string] }
 
 export type GmHeroCombat = {
   brawl?: number
@@ -192,7 +192,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,
     ...(sheet.sneakAttackDice && {sneakDice:sheet.sneakAttackDice}),
     ...(sheet.features.some(feature => feature.id === 'hunters-mark') && {hunter:true as const}),
-    saveNotes, traits: rules(sheet.traits), features: rules(sheet.features),
+    saveNotes, traits: rules(sheet.traits), features: rules(sheet.features).map((rule,index) => ({...rule,id:sheet.features[index].id})),
     spells: sheet.spells.map(({ entry }) => entry.id), perks: sheet.perks.map(({ entry }) => entry.id),
     modifiers: (tracking?.modifiers ?? []).slice(0, 100).map(({ kind, amount, note }) => ({
       kind, amount: Math.max(-10000, Math.min(10000, amount)), note: note.slice(0, 8000),

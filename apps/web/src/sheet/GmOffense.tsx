@@ -1,5 +1,6 @@
 import { GmWardReaction, type WardControls } from './GmWardReaction'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { benefits, classReports, type ClassReport } from '@vagabond/domain/gm-class-action'
 import { winterArms, winterProtection } from '@vagabond/domain/gm-winter'
 import { gmCountdownFaces, type GmEncounter, type GmHero, type GmToken } from '@vagabond/domain/gm-table'
 import { gmRecipientKey, type GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
@@ -20,6 +21,36 @@ import { gmDruidBeasts } from '@vagabond/domain/gm-druid'
 import { spellById } from '@vagabond/domain/abilities'
 import { statusRules } from '@vagabond/rulebook/status'
 import { feedback, impacts } from './GmCombatEffects'
+
+export function GmBenefit({hero,party,apply}:{hero:GmHero;party:GmHero[];apply:(report:ClassReport)=>boolean}) {
+  const translate = useT()
+  const english = useLanguage() === 'en'
+  const choices = classReports(hero)
+  const [selected, select] = useState(choices[0])
+  const [failed, setFailed] = useState(false)
+  const benefit = choices.includes(selected) ? selected : choices[0]
+  if (!benefit) return null
+  const healing = benefit === 'revelator-lay-on-hands'
+  const step = benefit === 'step-up'
+  return <form className="gm-strike-line" onSubmit={event => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    setFailed(!apply({heroId:hero.id,benefit,english,recipient:Number(data.get('recipient')),roll:Number(data.get('roll'))}))
+  }}>
+    <label>{healing || step ? translate('Habilidade','Ability') : 'Virtuoso'}
+      <select value={benefit} onChange={event=>select(event.currentTarget.value as ClassReport['benefit'])}>
+        {choices.map(choice => <option key={choice} value={choice}>{benefits[choice][english ? 1 : 0]}</option>)}
+      </select>
+    </label>
+    {(step || healing) && <label>{translate('Alvo','Target')}<select name="recipient" required>
+      {party.filter(target => step ? target.id !== hero.id : target.hp != null && target.maxHp != null && target.hp < target.maxHp)
+        .map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
+    </select></label>}
+    {healing && <label>{translate('Cura informada','Reported healing')}<input name="roll" type="number" required min={1}/></label>}
+    <button type="submit" className="gm-button" disabled={healing && !hero.mana}>{healing ? translate('Curar · 1 Mana','Heal · 1 Mana') : translate('Passou · aplicar','Passed · apply')}</button>
+    {failed && <small role="status">{translate('Habilidade indisponível','Ability unavailable')}</small>}
+  </form>
+}
 import { useLanguage, useT } from './language'
 import './gm-offense.css'
 

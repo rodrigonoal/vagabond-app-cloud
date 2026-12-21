@@ -13,6 +13,8 @@ import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { effectField, hazardField, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
 import { trace } from '../battlefield/trace'
 import { gestureCue } from './gm-gesture-cue'
+import { planClassReport, type ClassReport } from '@vagabond/domain/gm-class-action'
+import { GmBenefit } from './GmOffense'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
@@ -796,11 +798,31 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         emptyAction={!tableToolsOpen && generateButton}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
+        reportBenefit={report => {
+          const plan = planClassReport(table,encounter,report)
+          if (!plan || latestTable.current !== table) return false
+          pendingImpact.current = {committed:plan.next,effects:plan.effects}
+          edit(current => current === table ? plan.next : current,encounterScope,plan.name)
+          return true
+        }}
+        reportFeature={(change, label, owner, enemyId, feature) => {
+          const committed = patchGmEncounter(table,session.id,encounter.id,change)
+          if (committed === table || latestTable.current !== table) return
+          const source = encounter.tokens.find(token => token.heroId === owner)
+          const target = enemyId && encounter.tokens.find(token => token.enemyId === enemyId)
+          if (source && target) pendingImpact.current = {committed,effects:[{
+            attacker:source.id,targets:[target.id],damageType:'magic',result:'contact',cues:[feature]
+          }]}
+          edit(current => current === table ? committed : current,encounterScope,label)
+        }}
         canUseForce={(hero) => gmCanUseForceOfNature(hero, session)}
         changeDruidForm={(hero, choice, force) => {
           const apply = (current: GmTable) => gmApplyDruidForm(current, session.id, encounter.id, hero.id, choice, force)
-          if (apply(table) === table) return false
-          edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
+          const committed = apply(table)
+          if (committed === table || latestTable.current !== table) return false
+          const source = encounter.tokens.find(token => token.heroId === hero.id)
+          if (source) pendingImpact.current = {committed,effects:[{attacker:source.id,targets:[source.id],result:'contact',damageType:'magic',cues:['feral-shift']}]}
+          edit(current => current === table ? committed : current, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
           return true
         }}
         sceneId={presentation.sceneId} audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined} triggerGlyph={triggerGlyph}
@@ -1011,7 +1033,9 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 
 function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
-  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
+  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, reportFeature, reportBenefit, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
+  reportBenefit: (report:ClassReport) => boolean
+  reportFeature: (change:Parameters<EncounterEdit>[0],label:string,owner:number,enemyId:number | undefined,feature:'hex'|'hunters-mark') => void
   sceneId: string
   shareCast:(preview?:CastPlacement)=>void
   board:ReturnType<typeof currentGmEncounter>
@@ -1439,7 +1463,8 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
   }
   const chooseHex = (id: number | null) => {
     if (!selectedHero || !hexAim || (id !== null && !hex?.enemies.some(enemy => enemy.id === id))) return
-    edit(current => gmSetHex(current, selectedHero, id, id !== null && hexAim.spell || undefined), true, t('Maldição', 'Hex'))
+    reportFeature(current => gmSetHex(current, selectedHero, id, id !== null && hexAim.spell || undefined),
+      t('Maldição', 'Hex'),selectedHero.id,id ?? undefined,'hex')
     setTargeting(false)
     setShowInspector(true)
   }
@@ -1724,15 +1749,21 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
         <GmComboChoice key={action.id} options={menu.options(action)} start={steps=>selectAction(action.id,true,steps)} cancel={stopStrike}/>)}
       {action?.names[1]==='Mordida' && !recipients.length && <small>Requer alvo Contido.</small>}
       {!action && selectedHero && <div className="gm-strike-line">
+        {selectedToken && <GmBenefit key={selectedHero.id} hero={selectedHero}
+          party={heroes.filter(hero => encounter.heroIds.includes(hero.id) && !hero.archived && hero.hp !== 0)} apply={reportBenefit}/>}
         {selectedToken && (selectedHero.combat?.hunter || selectedHero.combat?.classId === 'hunter') &&
           <label>{t('Marca do Caçador · abrir mão do Movimento','Hunter’s Mark · give up Movement')}
             <select disabled={actionBlocked} value={selectedToken.markedEnemy ?? ''} onChange={event => {
               const markedEnemy = Number(event.currentTarget.value) || undefined
-              edit(current => ({...current,tokens:current.tokens.map(token => token.heroId === selectedHero.id ? {...token,markedEnemy} : token)}),
-                true,t('Marca do Caçador','Hunter’s Mark'))
+              reportFeature(current => ({...current,tokens:current.tokens.map(token => token.heroId === selectedHero.id ? {...token,markedEnemy,
+                ...(markedEnemy && token.movement?.enabled && movement.effective !== undefined && {
+                  movement:{...token.movement,spent:movement.effective + token.movement.extra}
+                })} : token)}),
+                t('Marca do Caçador','Hunter’s Mark'),selectedHero.id,markedEnemy,'hunters-mark')
             }}>
               <option value="">{t('Sem marca','No mark')}</option>
-              {encounter.enemies.filter(enemy => !enemy.remains).map(enemy => <option key={enemy.id} value={enemy.id}>{enemy.name}</option>)}
+              {encounter.enemies.filter(enemy => !enemy.remains).map(enemy => <option key={enemy.id} value={enemy.id}
+                disabled={movement.unable || movement.effective === 0 || !!(selectedToken.movement?.enabled && selectedToken.movement.spent)}>{enemy.name}</option>)}
             </select>
           </label>}
         <button className="gm-button" type="button" disabled={!primaryAttack} onClick={()=>primaryAttack && selectAction(primaryAttack.id)}>

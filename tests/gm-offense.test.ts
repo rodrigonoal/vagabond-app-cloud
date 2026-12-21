@@ -22,6 +22,25 @@ import {
   type StrikeTarget,
 } from '@vagabond/domain/gm-offense'
 import { battleFixture } from './fixtures/gm-battle'
+import { planClassReport } from '@vagabond/domain/gm-class-action'
+
+it('only grants a reported benefit with the feature and bounds healing by missing HP', () => {
+  const {table,hero,encounter} = battleFixture()
+  const report = {heroId:hero.id,benefit:'revelator-lay-on-hands' as const,english:true,recipient:hero.id,roll:7}
+  expect(planClassReport(table,encounter,report)).toBeUndefined()
+  hero.hp = 4
+  hero.maxHp = 6
+  hero.mana = 1
+  hero.combat!.features = [{id:report.benefit,names:['',''],text:['','']}]
+  const plan = planClassReport(table,encounter,report)!
+  expect(plan.next.heroes[0]).toMatchObject({hp:6,mana:0})
+  expect(plan.effects[0].recovered).toBe(2)
+  expect(planClassReport(plan.next,encounter,report)).toBeUndefined()
+  hero.combat!.classId = 'bard'
+  const performance = planClassReport(table,encounter,{...report,benefit:'resolve'})!
+  expect(performance.next.heroes[0].effects?.[0]).toMatchObject({sourceFeature:'resolve',timing:'round'})
+  expect(performance.effects[0].cues).toEqual(['resolve'])
+})
 
 function combat(id = 'weapon-0', targets = [1]) {
   const f = battleFixture()

@@ -61,7 +61,7 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
   label: boolean
   name?: string
   conditions?: readonly GmCondition[]
-  effects?: Pick<GmTimedEffect, 'id' | 'name' | 'die' | 'remaining'>[]
+  effects?: Pick<GmTimedEffect, 'id' | 'name' | 'die' | 'remaining' | 'sourceFeature'>[]
   health?: { fraction?: number; points?: { current: number; max: number } }
 }
 
@@ -182,9 +182,12 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
         ...(points && { points: { current, max } }) } : undefined
     const effects = settings.conditions && publication?.showEffects !== false ? participant?.effects?.flatMap((effect) => {
+      if (effect.sourceFeature && !encounter.tokens.some(owner => owner.heroId === effect.featureOwner && disclosed(owner) &&
+          heroes.some(actor => actor.id === owner.heroId && !actor.archived && !actor.conditions.includes('invisible')))) return []
       const name = effect.name.trim() || (effect.condition && publication?.showConditions !== false
         ? statusRules[effect.condition][language].name : undefined)
-      return name ? [{ id: effect.id, name, die: effect.die, remaining: effect.remaining }] : []
+      return name ? [{ id: effect.id, name, die: effect.die, remaining: effect.remaining,
+        ...(effect.sourceFeature && {sourceFeature:effect.sourceFeature}) }] : []
     }) : undefined
     const manual=token.lights?.some(s=>!s.appearance)
     const windowLight=manual&&lights.length&&lights.every(s=>s.appearance)?false:token.windowLight

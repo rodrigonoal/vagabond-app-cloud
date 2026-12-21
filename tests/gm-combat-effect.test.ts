@@ -80,6 +80,13 @@ it('sends only visible participants, suppresses stale, duplicate and malformed i
   expect(acceptsImpact({...message,attacker:2,targets:[1]},scene,4,0)).toBe(true)
   expect(acceptsImpact(message,scene,4,1)).toBe(false)
   expect(acceptsImpact(message,scene,5,0)).toBe(false)
+  expect(acceptsImpact({...message,recovered:8},scene,4,0)).toBe(false)
+  expect(acceptsImpact({...message,cues:['hunters-mark']},scene,4,0)).toBe(false)
+  const heal = {...message,result:'contact' as const,cues:['heal' as const],recovered:4}
+  const hidden = {...scene,tokens:scene.tokens.map(token => ({...token,health:undefined}))}
+  expect(projectImpact(heal,hidden)).toBeUndefined()
+  expect(projectImpact(heal,scene)?.recovered).toBeUndefined()
+  expect(acceptsImpact(heal,scene,4,0)).toBe(false)
   for (const patch of [{targets:[3]}, {targets:[1,1]}, {targets:[]}, {damageType:'bad'}, {result:'bad'}, {sequence:0}])
     expect(acceptsImpact({...message,...patch},scene,4,0)).toBe(false)
 })

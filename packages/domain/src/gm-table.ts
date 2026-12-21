@@ -122,6 +122,7 @@ export type GmTimedEffect = { id: number; name: string; condition?: GmCondition;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
   immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number;
+  sourceFeature?: 'step-up' | 'resolve' | 'valor' | 'inspiration'; featureOwner?: number
   restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
   last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
@@ -432,7 +433,8 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
     && contains(gmCountdownFaces, value.die) && value.remaining === undefined && optional(schedule.poison, (poison) => poison === true)
     && optional(schedule.countdownOnly, (flag) => flag === true && schedule.poison === true)
     && optional(schedule.paralysis, (flag) => bool(flag) && schedule.countdownOnly === true)) &&
-  optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
+  optional(value.sourceFeature, feature => typeof feature === 'string' && ['step-up','resolve','valor','inspiration'].includes(feature) && id(value.featureOwner) && value.timing === 'round') &&
+  optional(value.featureOwner,id) && optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
   optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
   optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
     value.remaining === 1 && value.die === undefined && value.condition === undefined)
@@ -499,7 +501,7 @@ const combat = (value: unknown) => record(value) &&
     && (item.spellId === undefined ? contains(gmDruidDamageTypes, item.type) : text(item.spellId) && item.type === undefined)) &&
   optional(value.saveNotes, (items) => boundedList(items, 100, pairedText))
   && [value.traits, value.features].every((items) => optional(items, (items) =>
-    boundedList(items, 100, (item) => record(item) && pairedText(item.names) && pairedText(item.text))))
+    boundedList(items, 100, (item) => record(item) && optional(item.id,text) && pairedText(item.names) && pairedText(item.text))))
   && optional(value.spellCasting, (items) => boundedList(items, 200, (item) =>
     record(item) && text(item.id) && optional(item.deliveryDiscount, integer) && optional(item.temporary, bool) &&
     boundedList(item.checks, 20, (check) => record(check) && pairedText(check.names) &&

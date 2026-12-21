@@ -59,7 +59,7 @@ describe('Bully · Alpha 5 p. 67', () => {
     strike.parts[0].raw = 4
     const hit = plan()!
     expect(board(hit.next).enemies.map(e => e.hp)).toEqual([7, 6])
-    expect(hit.effects).toEqual([{attacker:1, targets:[3, 2], damageType:'blunt', result:'damage'}])
+    expect(hit.effects).toEqual([{attacker:1, targets:[3, 2], damageType:'blunt', result:'damage', cues:['armor','bully']}])
     expect(wieldedBeing(board(hit.next), hit.next.heroes, 1)).toBeDefined()
     expect(hit.apply(hit.next)).toBe(hit.next)
     strike.roll = 4

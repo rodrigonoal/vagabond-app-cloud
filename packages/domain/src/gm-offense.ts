@@ -622,6 +622,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       (entity.effects?.length ?? 0) + timed.length > gmLimits.counters ||
       (deals && hit && hp == null)
     return {
+      cleansed: cleanup.some(status => entity.conditions.includes(status)),
       sneak, infected: infection && condition === "sickened", target, flankers, vulnerable, hindered, magicWard, armPenalty,
       hp,
       next,
@@ -759,10 +760,9 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
       if (review.canMark && review.markBenefit && (strike.mark || review.source.markedEnemy === row.target.id)) cues.push('precision')
       if (recovered) cues.push('heal')
       if (row.condition) cues.push('condition')
-      if (row.cleanup.length) cues.push('cleanse')
+      if (row.cleansed) cues.push('cleanse')
       if (row.shield > 0 && row.target.final === undefined && row.details.some(part => !part.weak && part.amount > 0)) cues.push('armor')
       if (row.defense?.halfDamage && row.target.final === undefined) cues.push('save')
-      if (row.hp && row.next === 0 && row.target.type === 'hero') cues.push('down')
       if (row.flankers.length && row.details.some(part => part.needed && !part.absorbed && !part.immune) && row.target.final === undefined) cues.push('flank')
       if (review.tap) cues.push('tap')
       if (action.id === 'draken-breath') cues.push('breath')
