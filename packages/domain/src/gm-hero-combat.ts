@@ -167,6 +167,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     temporary,
   }))
   const rules = (entries: Character['traits']): GmCombatRule[] => entries.map((entry) => ({
+    id: entry.id,
     names: [entry.name, entry.original],
     text: [traitText(entry, sheet.draconicElement, false), traitText(entry, sheet.draconicElement, true)],
   }))
@@ -192,7 +193,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,
     ...(sheet.sneakAttackDice && {sneakDice:sheet.sneakAttackDice}),
     ...(sheet.features.some(feature => feature.id === 'hunters-mark') && {hunter:true as const}),
-    saveNotes, traits: rules(sheet.traits), features: rules(sheet.features).map((rule,index) => ({...rule,id:sheet.features[index].id})),
+    saveNotes, traits: rules(sheet.traits), features: rules(sheet.features),
     spells: sheet.spells.map(({ entry }) => entry.id), perks: sheet.perks.map(({ entry }) => entry.id),
     modifiers: (tracking?.modifiers ?? []).slice(0, 100).map(({ kind, amount, note }) => ({
       kind, amount: Math.max(-10000, Math.min(10000, amount)), note: note.slice(0, 8000),

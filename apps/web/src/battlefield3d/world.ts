@@ -5,7 +5,7 @@ import { landscapeEdge, terrainLayers } from '../battlefield/landscape'
 import { reliefPlates } from '../battlefield/terrain'
 import { lightPlates } from '../battlefield/lighting'
 import { structures, furnishings } from '../battlefield/scenery'
-import { actorBounds, type BattlefieldScene } from '../battlefield/scene'
+import { actorBounds, type Appearance, type BattlefieldScene } from '../battlefield/scene'
 import type { Plate } from '../battlefield/plates'
 import { Movement, type Trip } from '../battlefield/motion'
 import type { Aim } from '../battlefield/tactical'
@@ -44,6 +44,7 @@ export class World3D {
   private lastTime = performance.now()
   private elapsed = 0
   private scene?: BattlefieldScene
+  private falling = new Map<number, { look: Appearance; waitForEvent: number }>()
   private scenery: Plate[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -174,6 +175,7 @@ export class World3D {
     const previous = this.scene
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
+      this.falling.clear()
       this.aim = undefined
       this.dragOffset = undefined
       this.composition.effects.reset()
@@ -182,6 +184,15 @@ export class World3D {
       this.composition.resetAtlas()
       this.atmosphere.reset()
       this.movement = new Movement()
+    }
+    if (previous && !replaced && previous.appearances !== scene.appearances) {
+      for (const id of this.falling.keys()) if (!scene.appearances.get(id)?.remains) this.falling.delete(id)
+      if (options.motion && !this.reduced.matches && options.quality !== 'off' && !document.hidden) {
+        for (const [id, look] of scene.appearances) {
+          const prior = previous.appearances.get(id)
+          if (look.remains && prior?.sprite && !prior.remains) this.falling.set(id, { look: prior, waitForEvent: performance.now() + 120 })
+        }
+      }
     }
     this.scene = scene
     if (!previous || replaced || previous.guides !== scene.guides || previous.lines !== scene.lines || previous.light.ground !== scene.light.ground) {
@@ -219,6 +230,11 @@ export class World3D {
     }
     this.scenery = plates.filter(plate => plate.glow || /^prop\d+$/.test(plate.key))
     this.syncLighting(scene)
+    if (this.falling.size) {
+      const appearances = new Map(scene.appearances)
+      for (const [id, pending] of this.falling) appearances.set(id, { ...pending.look, health: 0 })
+      scene = { ...scene, appearances }
+    }
     void this.build(scene, plates, revision, floorReady).catch(error => {
       if (!this.stopped && revision === this.revision) this.failed(error)
     })
@@ -296,6 +312,15 @@ export class World3D {
     try {
       const scene = this.scene
       const now = performance.now()
+      if (this.falling.size) {
+        const count = this.falling.size
+        for (const [id, pending] of this.falling) {
+          const until = this.composition.effects.contactTime(id) ?? pending.waitForEvent
+          if (now >= until || !options.motion || this.reduced.matches || options.quality === 'off') this.falling.delete(id)
+        }
+        if (this.falling.size !== count) this.sync({ ...scene, appearances: new Map(scene.appearances) })
+        if (this.falling.size) this.invalidate()
+      }
       const delta = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000))
       this.lastTime = now
       const motion = options.motion && !this.reduced.matches && !this.atmosphere.style(scene)?.paused

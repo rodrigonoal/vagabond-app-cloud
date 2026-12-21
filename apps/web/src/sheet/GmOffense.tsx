@@ -1,6 +1,9 @@
 import { GmWardReaction, type WardControls } from './GmWardReaction'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { benefits, classReports, type ClassReport } from '@vagabond/domain/gm-class-action'
+import { activations, heroActivations, type ActivationReport } from '@vagabond/domain/gm-activations'
+import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
+import { Check as CheckIcon, Zap } from 'lucide-react'
 import { winterArms, winterProtection } from '@vagabond/domain/gm-winter'
 import { gmCountdownFaces, type GmEncounter, type GmHero, type GmToken } from '@vagabond/domain/gm-table'
 import { gmRecipientKey, type GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
@@ -22,6 +25,57 @@ import { spellById } from '@vagabond/domain/abilities'
 import { statusRules } from '@vagabond/rulebook/status'
 import { feedback, impacts } from './GmCombatEffects'
 
+export function GmActivation({hero,board,apply}:{hero:GmHero;board:GmEncounter;apply:(report:ActivationReport)=>boolean}) {
+  const translate=useT()
+  const english=useLanguage()==='en'
+  const [all,setAll]=useState(false)
+  const [selected,select]=useState('')
+  const [failed,setFailed]=useState(false)
+  const learned=heroActivations(hero)
+  const label=(item:typeof learned[number])=>english?item.rule.original:item.rule.name
+  const choices=(all?[...activations.values()]:learned).sort((left,right)=>label(left).localeCompare(label(right)))
+  const current=choices.find(item=>item.rule.id===selected)
+  const tokens=board.tokens.filter(token=>token.kind!=='object')
+  const last=board.tokens.find(token=>token.heroId===hero.id)?.lastActivation
+  const previous=last && activations.get(last.id)
+  const pick=(value:string)=>{select(value);setFailed(false)}
+  return <form className="gm-activation" onSubmit={event=>{
+    event.preventDefault()
+    if (!current) return
+    const data=new FormData(event.currentTarget)
+    const ok=apply({activation:selected,heroId:hero.id,targets:data.getAll('target').map(Number),english,
+      healing:Number(data.get('healing')),override:all && !learned.includes(current)})
+    if (ok) pick('')
+    else setFailed(true)
+  }}>
+    <div className="gm-activation-heading">
+      <strong><Zap size={15} aria-hidden/>{translate('Habilidades','Abilities')}</strong>
+      <label><input type="checkbox" checked={all} onChange={event=>{setAll(event.target.checked);pick('')}}/>{translate('Todas · Mestre','All · GM')}</label>
+    </div>
+    <Selection searchable={choices.length>8} aria-label={translate('Ativação','Activation')} value={selected} onChange={pick} disabled={!choices.length}>
+      <ChoiceOption value="">{choices.length?translate('Escolher habilidade','Choose ability'):translate('Sem ativações','No activations')}</ChoiceOption>
+      {(['class','perk','trait'] as const).map((group,index)=>{
+        const entries=choices.filter(item=>item.group===group)
+        return entries.length>0 && <ChoiceGroup key={group} label={(english?['Class','Perks','Ancestry']:['Classe','Habilidades','Ancestralidade'])[index]}>
+          {entries.map(item=><ChoiceOption key={item.rule.id} value={item.rule.id}>{label(item)}</ChoiceOption>)}
+        </ChoiceGroup>
+      })}
+    </Selection>
+    {current && <div key={selected} className="gm-activation-fields">
+      {current.target==='many' ? <fieldset><legend>{translate('Alvos','Targets')}</legend>{tokens.map(token=><label key={token.id}>
+        <input type="checkbox" name="target" value={token.id}/>{token.name}</label>)}</fieldset> :
+        (current.target==='one' || current.target==='heal') && <Selection name="target" aria-label={translate('Alvo','Target')} required defaultValue="" searchable={tokens.length>8}>
+          <ChoiceOption value="" disabled>{translate('Alvo','Target')}</ChoiceOption>
+          {tokens.map(token=><ChoiceOption key={token.id} value={token.id}>{token.name}</ChoiceOption>)}
+        </Selection>}
+      {(current.target==='heal' || current.target==='recover') && <label>{translate('Cura','Healing')}<input name="healing" type="number" required min={1}/></label>}
+      <button type="submit" className="gm-button"><CheckIcon size={16} aria-hidden/>{translate('Registrar uso','Report use')}</button>
+      {failed && <small role="alert">{translate('Confira os alvos e os PV.','Check targets and HP.')}</small>}
+    </div>}
+    {!current && previous && <small role="status">{label(previous)} · {translate('Rodada','Round')} {last.round}</small>}
+  </form>
+}
+
 export function GmBenefit({hero,party,apply}:{hero:GmHero;party:GmHero[];apply:(report:ClassReport)=>boolean}) {
   const translate = useT()
   const english = useLanguage() === 'en'
@@ -32,20 +86,20 @@ export function GmBenefit({hero,party,apply}:{hero:GmHero;party:GmHero[];apply:(
   if (!benefit) return null
   const healing = benefit === 'revelator-lay-on-hands'
   const step = benefit === 'step-up'
-  return <form className="gm-strike-line" onSubmit={event => {
+  return <form className="gm-activation" onSubmit={event => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     setFailed(!apply({heroId:hero.id,benefit,english,recipient:Number(data.get('recipient')),roll:Number(data.get('roll'))}))
   }}>
-    <label>{healing || step ? translate('Habilidade','Ability') : 'Virtuoso'}
-      <select value={benefit} onChange={event=>select(event.currentTarget.value as ClassReport['benefit'])}>
-        {choices.map(choice => <option key={choice} value={choice}>{benefits[choice][english ? 1 : 0]}</option>)}
-      </select>
-    </label>
-    {(step || healing) && <label>{translate('Alvo','Target')}<select name="recipient" required>
+    <ChoiceField label={healing || step ? translate('Habilidade','Ability') : 'Virtuoso'}>
+      <Selection value={benefit} onChange={value=>select(value as ClassReport['benefit'])}>
+        {choices.map(choice => <ChoiceOption key={choice} value={choice}>{benefits[choice][english ? 1 : 0]}</ChoiceOption>)}
+      </Selection>
+    </ChoiceField>
+    {(step || healing) && <ChoiceField label={translate('Alvo','Target')}><Selection name="recipient" required>
       {party.filter(target => step ? target.id !== hero.id : target.hp != null && target.maxHp != null && target.hp < target.maxHp)
-        .map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
-    </select></label>}
+        .map(target => <ChoiceOption key={target.id} value={target.id}>{target.name}</ChoiceOption>)}
+    </Selection></ChoiceField>}
     {healing && <label>{translate('Cura informada','Reported healing')}<input name="roll" type="number" required min={1}/></label>}
     <button type="submit" className="gm-button" disabled={healing && !hero.mana}>{healing ? translate('Curar · 1 Mana','Heal · 1 Mana') : translate('Passou · aplicar','Passed · apply')}</button>
     {failed && <small role="status">{translate('Habilidade indisponível','Ability unavailable')}</small>}
@@ -626,12 +680,7 @@ export function GmOffense({
           )}
           {spell && (
             <div className="gm-strike-line">
-              <Amount
-                label={t('Custo em Mana', 'Mana cost')}
-                hint={review?.mana}
-                value={s.mana}
-                set={(mana) => set({ mana, quickening:false, arcaneSurge:false })}
-              />
+              <strong>{t('Custo em Mana', 'Mana cost')}: {review?.mana ?? '—'}</strong>
               {(review?.canSurge || s.arcaneSurge) && <label><input type="checkbox" checked={!!s.arcaneSurge}
                 onChange={event => set({arcaneSurge:event.currentTarget.checked,mana:undefined})}/>
                 {t('Surto Arcano','Arcane Surge')}</label>}

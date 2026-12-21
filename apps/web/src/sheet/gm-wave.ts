@@ -95,7 +95,7 @@ export function wavePlan({ origin, cells, shape }: SpatialEffect, ground: Pick<G
     }
   }
   plan.sort((a, b) => a.y - b.y)
-  return { left, top, width, height, ox, oy, angle, plan, spans, aura, line, directed, points, extent }
+  return { left, top, width, height, ox, oy, angle, axis, plan, spans, aura, line, directed, points, extent }
 }
 
 const sides = [[0,-1],[1,0],[0,1],[-1,0]] as const
@@ -120,7 +120,7 @@ export function spellWave(field: SpatialEffect, ground: Pick<Ground, 'shift' | '
     const intensity = .19 + .81 * Math.exp(-2.35 * (distance / (width + .22)) ** 2)
     return { x:point.x, y:point.y, delay, intensity, sides:sides.filter(([dx,dy]) => !occupied.has(`${x+dx},${y+dy}`)) }
   })
-  return { ...layout, tiles }
+  return { ...layout, tiles, radius }
 }
 
 export function lightningEnd(field: SpatialEffect, layout: ReturnType<typeof spellWave>) {

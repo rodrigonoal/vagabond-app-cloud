@@ -62,6 +62,21 @@
     radial-gradient(closest-side,transparent 64%,#8cddff27 82%,#55cfff77 95%,#d1ffff 98%,transparent);
   box-shadow:0 0 7px #539dffaa,inset 0 0 6px #baf2ff;
 }
+.gm-grid[data-diorama] .gm-ward-ring {
+  scale:1 .42;
+  transform-origin:bottom;
+  opacity:.76;
+}
+.gm-grid[data-diorama] .gm-zone[data-zone=gas],
+.gm-grid[data-diorama] .gm-zone[data-zone=water] {
+  background:none;
+}
+.gm-grid[data-diorama] .gm-zone[data-zone=gas] i,
+.gm-grid[data-diorama] .gm-zone[data-zone=water] i {
+  scale:1 .56;
+  transform-origin:bottom;
+  opacity:.67;
+}
 .gm-life-return {
   position:absolute;
   pointer-events:none;

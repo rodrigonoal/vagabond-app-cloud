@@ -38688,6 +38688,7 @@
           ],
           "traits": [
             {
+              "id": "darksight",
               "names": [
                 "Noturno",
                 "Darksight"
@@ -38698,6 +38699,7 @@
               ]
             },
             {
+              "id": "sturdy",
               "names": [
                 "Resiliência anã",
                 "Sturdy"
@@ -38708,6 +38710,7 @@
               ]
             },
             {
+              "id": "dwarf-tough",
               "names": [
                 "Duro Como Rocha",
                 "Tough"
@@ -38720,6 +38723,7 @@
           ],
           "features": [
             {
+              "id": "crowd-control",
               "names": [
                 "Controle de campo",
                 "Crowd Control"
@@ -38727,10 +38731,10 @@
               "text": [
                 "Sem gastar Ação, tente Empurrar um alvo Imediato quando ele se mover para perto o bastante para ficar Imediato a você ou quando você rolar um dado de dano de uma arma com Defesa. No mesmo turno, você pode mover-se enquanto empurra esses alvos à sua frente. Se empurrar um alvo para um espaço ocupado, o alvo e o ocupante sofrem o dano da sua arma.",
                 "You can try to Shove a Close Target (no Action) when they Move Close to you, or when you roll a Defense Weapon’s damage die. Further, you can push Targets you Shove ahead of you while you Move during the same Turn. If you push it into an occupied space, it deals your Weapon’s damage to the Target and whatever occupied the space."
-              ],
-              "id": "crowd-control"
+              ]
             },
             {
+              "id": "stalwart",
               "names": [
                 "Baluarte",
                 "Stalwart"
@@ -38738,8 +38742,7 @@
               "text": [
                 "Você ganha a habilidade Protetor. Quando faz a Ação Preparar, pode usar a Ação ou o Movimento preparado até o fim do seu próximo turno.",
                 "You gain the Protector Perk and, when you take the Hold Action, you can use the held Action or Move as late as the end of your next Turn."
-              ],
-              "id": "stalwart"
+              ]
             }
           ],
           "spells": [],
@@ -38902,6 +38905,7 @@
           ],
           "traits": [
             {
+              "id": "darksight",
               "names": [
                 "Noturno",
                 "Darksight"
@@ -38912,6 +38916,7 @@
               ]
             },
             {
+              "id": "sturdy",
               "names": [
                 "Resiliência anã",
                 "Sturdy"
@@ -38922,6 +38927,7 @@
               ]
             },
             {
+              "id": "dwarf-tough",
               "names": [
                 "Duro Como Rocha",
                 "Tough"
@@ -38934,6 +38940,7 @@
           ],
           "features": [
             {
+              "id": "spellcaster",
               "names": [
                 "Conjuração arcana",
                 "Spellcaster"
@@ -38941,10 +38948,10 @@
               "text": [
                 "Conjure com Arcanismo. Aprenda quatro feitiços. Sua Mana máxima é 4 no nível 1 (quatro vezes seu nível), e seu limite de Conjuração é 3 (2 mais seu nível).",
                 "You can Cast Spells using Arcana. Spells: You learn 4 Spells. Mana: Your Max Mana is equal to (4 × your Level), and your Cast Max for Spells is equal to (2 + your Level)."
-              ],
-              "id": "spellcaster"
+              ]
             },
             {
+              "id": "page-master",
               "names": [
                 "Mestre dos grimórios",
                 "Page Master"
@@ -38952,8 +38959,7 @@
               "text": [
                 "Você ganha a habilidade Rato de Biblioteca. Pode gastar um Dado de Estudo para aprender um feitiço pela Jornada.",
                 "You gain the Bookworm Perk, and you can spend a Studied Die to learn a Spell for the Shift."
-              ],
-              "id": "page-master"
+              ]
             }
           ],
           "spells": [
@@ -39086,6 +39092,7 @@
           ],
           "traits": [
             {
+              "id": "burden-bearer",
               "names": [
                 "Porte de carga",
                 "Burden Bearer"
@@ -39096,6 +39103,7 @@
               ]
             },
             {
+              "id": "one-with-nature",
               "names": [
                 "Em sintonia com a natureza",
                 "One with Nature"
@@ -39106,6 +39114,7 @@
               ]
             },
             {
+              "id": "swift",
               "names": [
                 "Veloz",
                 "Swift"
@@ -39118,6 +39127,7 @@
           ],
           "features": [
             {
+              "id": "hunters-mark",
               "names": [
                 "Marca do caçador",
                 "Hunter’s Mark"
@@ -39125,10 +39135,10 @@
               "text": [
                 "Ao atacar um alvo ou abrir mão do Movimento, você pode declará-lo sua Marca até declarar uma nova. Contra sua Marca, armas com a propriedade Afiada ou Brutal também recebem a outra propriedade e você causa um crítico se um bônus elevar o resultado acima da sua faixa de crítico. Em testes para rastrear a Marca, role dois d20 e use o maior.",
                 "You can choose a Target when you attack it or by skipping your Move, declaring it as your Mark until you declare a new Mark. The following rules apply while you have a Mark: • Your attacks against it with Weapons that have the Keen or Vicious property also have the other property, and Crit if a Bonus causes the result to exceed your Crit range. • You roll two d20s on Checks to track it, and use the higher result."
-              ],
-              "id": "hunters-mark"
+              ]
             },
             {
+              "id": "survivalist",
               "names": [
                 "Mestre da sobrevivência",
                 "Survivalist"
@@ -39136,8 +39146,7 @@
               "text": [
                 "Você ganha uma habilidade que exija treinamento em Sobrevivência, ignorando os demais pré-requisitos. Você tem Vantagem nos testes de rastrear, navegar e resistir a temperaturas extremas. Pode coletar ao viajar em ritmo normal.",
                 "You gain a Perk with Survival Training as a Prerequisite, ignoring other prerequisites for it. Further, you have Favor on Checks to track, navigate, and against extreme temperatures, and you can Forage at a Normal Travel Pace."
-              ],
-              "id": "survivalist"
+              ]
             }
           ],
           "spells": [],

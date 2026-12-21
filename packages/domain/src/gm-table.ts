@@ -173,6 +173,9 @@ export type GmToken = {
   surgeRound?: number
   quickeningRound?: number
   markedEnemy?: number
+  lastActivation?: {id:string;round:number;targets:number[]}
+  spellFocus?: {spell:string; mode:'damage'|'effect'|'both'; glyph?:number; holder?:number; weapon?:string
+    aura?:{deliverySteps:number; damageSteps:number; effectSteps:number; paidRound?:number; wardTargets?:number[]}}[]
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -604,6 +607,14 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
   optional(value.markedEnemy, id) && optional(value.sneakSpent, flag => flag === true) &&
+  optional(value.spellFocus, list=>Array.isArray(list) && list.length<=gmLimits.counters && list.every(item=>record(item) &&
+    text(item.spell) && (item.mode==='damage' || item.mode==='effect' || item.mode==='both') && optional(item.glyph,id) &&
+    optional(item.aura, aura=>record(aura) && item.glyph===undefined && item.holder===undefined && optional(aura.paidRound,integer) &&
+      optional(aura.wardTargets, targets=>item.spell==='ward' && Array.isArray(targets) && targets.length<=gmLimits.tokens && targets.every(id)) &&
+      [aura.deliverySteps,aura.damageSteps,aura.effectSteps].every(step=>integer(step) && step>=0 && step<=99)) &&
+    (item.holder===undefined && item.weapon===undefined || item.glyph===undefined && id(item.holder) && text(item.weapon)))) &&
+  optional(value.lastActivation, item => record(item) && text(item.id) && integer(item.round) &&
+    Array.isArray(item.targets) && item.targets.length>0 && item.targets.length<=gmLimits.tokens && item.targets.every(id)) &&
   optional(value.surgeRound, integer) && optional(value.quickeningRound, integer) &&
   optional(value.biteSpent, flag => flag === true) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 

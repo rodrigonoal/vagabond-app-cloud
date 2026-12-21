@@ -82,6 +82,7 @@ export class Composition3D {
   private cardMats = new CardMaterialPool()
   private shadowMats = new ShadowMaterialPool()
   private floorBackBatch = new CardBatch(this.cardMats.materials, -10, true)
+  private accentBase = new WeakMap<object, [number,number,number]>()
   private floorMidBatch = new CardBatch(this.cardMats.materials, -5, true)
   private overBatch = new CardBatch(this.cardMats.materials, 1, true)
   private shadowBatch = new ShadowBatch(this.shadowMats.materials)
@@ -546,6 +547,7 @@ export class Composition3D {
         if (dark) color.multiply(this.darkTint)
         card.emisR = color.r * ei; card.emisG = color.g * ei; card.emisB = color.b * ei
       }
+      this.accentBase.delete(card)
       card.castShadow = solid && !unlit
       card.receiveShadow = !unlit && !glow
       card.activeMap = originalMap
@@ -637,7 +639,20 @@ export class Composition3D {
     const rawMap = texture.map
     const sameSource = rawMap === card.original.map
     const nextMap = sameSource ? card.originalMap : rawMap
-    let slotDirty = false
+    const accent = this.effects.accents.get(sprite)
+    const original = this.accentBase.get(card)
+    let slotDirty = !!accent || !!original
+    if (accent) {
+      const base = original ?? [card.emisR,card.emisG,card.emisB] as const
+      if (!original) this.accentBase.set(card,[...base])
+      const light = this.tmpColor.setHex(accent.color).multiplyScalar(accent.strength)
+      card.emisR = base[0]+light.r
+      card.emisG = base[1]+light.g
+      card.emisB = base[2]+light.b
+    } else if (original) {
+      ;[card.emisR,card.emisG,card.emisB]=original
+      this.accentBase.delete(card)
+    }
     if (nextMap !== card.activeMap) {
       card.activeMap = nextMap
       card.matIdx = this.cardMats.get(nextMap, card.alphaTest, card.depthTest, card.solid)
@@ -667,8 +682,17 @@ export class Composition3D {
       card.renderOrder = sprite.zIndex
       this.cardsDirty = true
     }
-    if (card.opacity !== sprite.alpha) {
-      card.opacity = sprite.alpha
+    const opacity=sprite.alpha*(accent?.opacity ?? 1)
+    if(card.solid && (accent || original)) {
+      const fading=(accent?.opacity ?? 1)<1
+      const material=this.cardMats.get(card.activeMap,fading?.01:card.alphaTest,card.depthTest,!fading)
+      if(card.matIdx!==material) {
+        card.matIdx=material
+        this.cardsDirty=true
+      }
+    }
+    if (card.opacity !== opacity) {
+      card.opacity = opacity
       slotDirty = true
     }
     const pitch = scene.pitch
@@ -758,7 +782,21 @@ export class Composition3D {
     const active = this.effects.update()
     this.actors.end(this.pieces)
     for (let i = 0; i < this.dynamicCards.length; i++) {
-      this.place(this.dynamicCards[i], scene, true)
+      const card=this.dynamicCards[i]
+      const sprite=card.sprite
+      const accent=this.effects.accents.get(sprite)
+      if (!accent) {
+        this.place(card,scene,true)
+        continue
+      }
+      const angle=sprite.rotation, foot=sprite.y, width=sprite.scale.x, height=sprite.scale.y
+      sprite.rotation+=accent.lean
+      sprite.y-=accent.lift ?? 0
+      sprite.scale.set(width*(accent.width ?? 1),height*accent.scale)
+      this.place(card,scene,true)
+      sprite.rotation=angle
+      sprite.y=foot
+      sprite.scale.set(width,height)
     }
     if (fade || wakes || active) this.invalidate()
     const { columns, rows, lines, pitch, hex } = scene

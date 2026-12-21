@@ -12,7 +12,7 @@ import { publicDiscoveries } from './gm-discovery-state'
 import type { GmPublicDiscovery } from './gm-discovery-state'
 import { statusRules } from '@vagabond/rulebook/status'
 import { isScenery } from './gm-scenery'
-import { barbarianRage, gmHarpyFlight, gmPortraitPose, hexedTokens } from './gm-visual-status'
+import { activeAuras, auraTones, barbarianRage, gmHarpyFlight, gmPortraitPose, hexedTokens, type ActiveAura } from './gm-visual-status'
 import { gmBackdrop, gmLimits, gmSurfaces, defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
 import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
 import type { GmPoint } from './gm-grid'
@@ -47,6 +47,7 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
   marked?: true
   shroud?: 'darkness'|'ink'
   warded?: true
+  auras?: ActiveAura[]
   frostburn?: true
   rage?: true
   attachment?: ActorAttachment
@@ -73,8 +74,8 @@ function publicAreaGeometry({ wall, tool, origin, end, steps, widthSteps, height
 
 export type GmVisualView = { neutral?:boolean; diorama: boolean; east: ReadonlySet<number> }
 
-export type CastPreview = { area?: GmAreaGeometry; marks: number[] }
-export type CastPlacement = CastPreview & { caster: number; anchor?: number }
+export type CastPreview = { area?: GmAreaGeometry; marks: number[]; cubes?:GmAreaGeometry['origin'][] }
+export type CastPlacement = CastPreview & { caster: number; anchor?: number; picks?:{point:GmAreaGeometry['origin'];token?:number}[] }
 
 export type GmPublicScene = {
   cast?: CastPreview
@@ -172,6 +173,8 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
     const conditions = !remains && settings.conditions && gmMarkerSharesConditions(token) && participant
       ? gmFormConditions(participant.conditions, form).slice() : undefined
     const profile = form ?? creature
+    const auras = hero && current !== 0 && settings.combatEffects && conditions && !conditions.includes('invisible') &&
+      publication?.showEffects !== false && disclosed(token) && activeAuras(token)
     const lights = activeLights(token.lights, hero?.combat?.heldLights)
     const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights,hero?.combat?.sprite)
     const sprite = remains ? undefined : creature?.civilian ? {portrait:gmPortraitPose(civilianPortrait(creature.civilian),token.movementMode)} : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
@@ -220,6 +223,7 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
         ...(token.surface && !encounter.underlay && settings.background && { surface: token.surface }),
       }),
       ...(name && { name }),
+      ...(auras && {auras}),
       ...(settings.combatEffects && conditions && !conditions.includes('invisible') && disclosed(token) && creature && marks.has(creature.id) && {marked:true as const}),
       ...(!remains && hexed && hexed.has(token.id) && disclosed(token) && gmMarkerSharesConditions(token) && !participant?.conditions.includes('invisible') && { hexed: true as const }),
       ...(conditions && !conditions.includes('invisible') && publication?.showEffects!==false && creature?.hp && (creature.winter?.darkness||creature.winter?.ink)
@@ -260,9 +264,11 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
       token.enemyId !== undefined ? creatureById.get(token.enemyId) : undefined
     return !actor?.conditions.includes('invisible')
   }
+  const cubes = cast?.picks?.filter(pick=>pick.token===undefined || mayMark(pick.token)).map(({point})=>({x:point.x,y:point.y}))
   const preview = cast && settings.overlays && mayMark(cast.caster) &&
     (cast.anchor === undefined || mayMark(cast.anchor)) ? {
-      ...(!hex && cast.area && { area:publicAreaGeometry(cast.area) }),
+      ...(!hex && cast.area && (!cubes || cubes.length) && { area:publicAreaGeometry(cubes ? {...cast.area,origin:cubes[0],steps:cubes.length-1} : cast.area) }),
+      ...(!hex && cubes?.length && {cubes}),
       marks:cast.marks.filter(mayMark),
     } : undefined
   const sourceVisible = (area: GmAreaGeometry) => area.sourceToken === undefined ||
@@ -417,6 +423,9 @@ function validPublicTokens(tokens: unknown, partial = false): tokens is PublicTo
       (token.frostburn === undefined || token.frostburn === true && Array.isArray(token.conditions) && token.conditions.includes('burning')) &&
       (token.shroud===undefined || ['darkness','ink'].includes(String(token.shroud)) && !token.remains) &&
       (token.warded === undefined || token.warded === true && !token.remains) &&
+      (token.auras === undefined || token.kind==='hero' && !token.remains && Array.isArray(token.auras) &&
+        token.auras.length<=gmLimits.counters && token.auras.every(aura=>record(aura) && auraTones.some(tone=>tone===aura.tone) &&
+          nonNegativeInteger(aura.radius) && aura.radius>=2 && aura.radius<=101)) &&
       (token.marked === undefined || token.marked === true && !token.remains && token.kind === 'marker') &&
       (token.rage === undefined || token.rage === true && token.kind === 'hero' && Array.isArray(token.conditions) && token.conditions.includes('berserk')) &&
       (token.hexed === undefined || token.hexed === true && token.kind === 'marker' && !token.remains) &&
@@ -480,6 +489,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       && (d.kind === 'item' || d.kind === 'treasure' || d.kind === 'trap')))
     && Array.isArray(value.scene.overlays) && Array.isArray(value.scene.clocks)
     && (value.scene.cast === undefined || record(value.scene.cast) && Array.isArray(value.scene.cast.marks)
+      && (value.scene.cast.cubes===undefined || Array.isArray(value.scene.cast.cubes) && value.scene.cast.cubes.every(point))
       && value.scene.cast.marks.every(nonNegativeInteger) && (value.scene.cast.area === undefined || areaGeometry(value.scene.cast.area)))
     && (value.scene.previewArea === undefined || areaGeometry(value.scene.previewArea))
     && (value.scene.weather===undefined || record(value.scene.weather) && typeof value.scene.weather.snow==='boolean' && typeof value.scene.weather.fog==='boolean'

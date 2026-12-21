@@ -27,7 +27,10 @@ export type CombatCue = typeof combatCues[number]
 export function spellVisual(id: string | undefined) {
   return spellVisuals.find(key => key === id)
 }
+const patterns = ['rush','guard','rally','strike','aim','bind','craft','pulse'] as const
+export type Flourish = { pattern:typeof patterns[number]; tone:SpellVisual; sprite?:true }
 export type CombatEffect = {
+  flourish?: Flourish
   cues?: CombatCue[]
   recovered?: number
   followup?: true
@@ -79,6 +82,13 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
   const targets = [...new Set(effect.targets.filter(id => visible.has(id)))]
   if(!targets.length&&!effect.field)return
   const projected:CombatEffect={attacker,result,damageType,targets}
+  if (effect.flourish!==undefined) {
+    const {pattern,tone}=effect.flourish??{}
+    if (!targets.length || manual || result!=='contact' || !patterns.includes(pattern) ||
+        !spellVisuals.includes(tone) || narrativeSpells.has(tone)) return
+    if (effect.flourish.sprite!==undefined && effect.flourish.sprite!==true) return
+    projected.flourish={pattern,tone,...(effect.flourish.sprite && {sprite:true as const})}
+  }
   if (effect.followup === true) projected.followup = true
   if (effect.cues !== undefined) {
     if (!Array.isArray(effect.cues) || effect.cues.length > combatCues.length || !effect.cues.every(cue => combatCues.includes(cue))) return

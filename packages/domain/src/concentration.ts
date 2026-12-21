@@ -12,7 +12,8 @@ const perfectGoad = 'jester-perfect-goad'
 const abilityPrefix = 'ability-'
 const harpyFlight = `${abilityPrefix}harpy-flight`
 
-export const spellSupportsConcentration = (spell: Spell) => !/^contínua\b|\bsem concentração\b/i.test(spell.duration)
+export const spellSupportsConcentration = (spell: Spell, delivery?: string) =>
+  delivery === 'aura' || !/^contínua\b|\bsem concentração\b/i.test(spell.duration)
 export const isPreparationDelivery = (delivery: string | undefined): delivery is 'imbue' | 'glyph' =>
   delivery === 'imbue' || delivery === 'glyph'
 
@@ -69,7 +70,7 @@ export function concentrationOptions(sheet: Character, includePreparation = fals
   })
 }
 
-export function spellConcentrationLimit(sheet: Character) {
+export function spellConcentrationLimit(sheet: {heroClass?:{id?:string};level:number}) {
   return sheet.heroClass?.id === 'wizard' ? 1 + Math.floor((sheet.level + 2) / 4) : 1
 }
 

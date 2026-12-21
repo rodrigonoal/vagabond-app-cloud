@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { activations, planActivation } from '@vagabond/domain/gm-activations'
+import { benefits, planClassReport } from '@vagabond/domain/gm-class-action'
 import { fixture, locationFixture } from '../../scripts/battlefield/fixture'
 import { gmBackup, gmStorageKey, readGmBackup } from '@vagabond/domain/gm-table'
 import { spellById } from '@vagabond/domain/abilities'
@@ -8,6 +11,7 @@ import { sceneCues } from '@vagabond/domain/gm-atmosphere'
 import { gmPresentationSettingsKey, projectGmScene } from '@vagabond/domain/gm-presentation'
 import { narrativeSpells, projectImpact, spellVisuals, type CombatEffect, type SpellVisual } from '@vagabond/domain/gm-combat-effect'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
+import { deliveryIds } from '@vagabond/domain/spell-calculator'
 import { planStrike, reviewStrike, startStrike } from '@vagabond/domain/gm-offense'
 import { openDisplay } from '../../scripts/battlefield/workload'
 import { reduceMotion } from './gm-motion'
@@ -27,6 +31,7 @@ function resolvedSpell(sample:ReturnType<typeof fixture>, visual:SpellVisual, mo
   hero.hp = 4
   hero.combat = {...hero.combat!,spells:[visual],castMax:12,handsReady:true}
   const victim = encounter.enemies.find(enemy => enemy.profileId === 'bandit')!
+  if (process.env.SPELLCRAFT_GALLERY) victim.hp=victim.maxHp=20
   if (visual === 'cure' || visual === 'hymn') victim.hp = 1
   if (visual === 'raise') Object.assign(victim,{hp:0,remains:'natural'})
   const action = gmHeroActions(hero,'remote').find(item => item.id === 'spell-'+visual)!
@@ -58,6 +63,165 @@ function resolvedSpell(sample:ReturnType<typeof fixture>, visual:SpellVisual, mo
   if (visual === 'leech') expect(event?.drain).toBe(mode === 'both' ? 'return' : undefined)
   return {scene,event:event!}
 }
+
+test('build Spellcraft gallery from projected receipts',async ({page,context,baseURL})=>{
+  test.skip(!process.env.SPELLCRAFT_GALLERY,'Opt-in screenshot export')
+  test.setTimeout(600_000)
+  const output=process.env.SPELLCRAFT_GALLERY!
+  mkdirSync(output,{recursive:true})
+  const sample=fixture(32)
+  const table=readGmBackup(sample.stored)!
+  const board=table.sessions[0].encounters[0]
+  const [actor,ally]=table.heroes
+  actor.hp=ally.hp=1
+  actor.mana=actor.maxMana=10
+  const attacker=board.tokens.find(token=>token.heroId===actor.id)!.id
+  const friend=board.tokens.find(token=>token.heroId===ally.id)!.id
+  const target=board.tokens.find(token=>board.enemies.some(enemy=>enemy.id===token.enemyId && enemy.profileId==='bandit'))!.id
+  const project=(state:typeof table)=>projectGmScene({encounter:state.sessions[0].encounters[0],heroes:state.heroes,view:{diorama:true,east:new Set()}},
+    {...sample.settings,idleAnimations:false},'pt')
+  const shots:{id:string;name:string;original:string;group:string;source:string}[]=[]
+  const study=!!process.env.SPELLCRAFT_STUDY
+  await page.setViewportSize({width:1920,height:1200})
+  await openDisplay(page,6,true,baseURL)
+  await page.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','1'))
+  const stage=page.locator(canvas)
+  await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+  await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
+  const capture=async (id:string,name:string,original:string,group:string,source:string,scene:ReturnType<typeof project>,effect:CombatEffect,ms:number,focus=effect.targets[0])=>{
+    if(process.env.SPELLCRAFT_SAMPLE && !new RegExp(process.env.SPELLCRAFT_SAMPLE).test(id)) return
+    const event=projectImpact(effect,scene)
+    expect(event,id).toBeDefined()
+    await page.evaluate(scene=>window.emitScene(scene),scene)
+    await context.clock.runFor(150)
+    const center=await page.locator(`[data-token="${focus}"]`).first().boundingBox()
+    if(!center) throw Error(`No target for ${id}`)
+    const wide=group==='delivery' || study && !!effect.field
+    const width=wide?880:480, height=wide?660:360
+    const line=effect.method==='line'
+    const clip={x:Math.max(0,Math.min(1920-width,Math.round(center.x+center.width/2-width/2+(line?180:0)))),
+      y:Math.max(0,Math.min(1200-height,Math.round(center.y+center.height/2-height*.55+(line?-80:wide && effect.method!=='aura'?135:0)))),width,height}
+    const before=await page.screenshot({clip,type:'jpeg',quality:94})
+    const count=Number(await stage.getAttribute('data-spell-instances'))
+    await page.evaluate(event=>window.emitImpact(event),event!)
+    await context.clock.runFor(32)
+    await context.clock.fastForward(ms-32)
+    await context.clock.runFor(32)
+    await expect(stage,id).toHaveAttribute('data-effects','true')
+    const sprite=effect.flourish?.sprite || effect.cues?.some(cue=>['inspiration','valor','resolve','step-up'].includes(cue))
+    const instances=Number(await stage.getAttribute('data-spell-instances'))
+    if(sprite) expect(instances,id).toBe(count)
+    else expect(instances,id).toBeGreaterThan(count)
+    const frame=await page.screenshot({clip,type:'jpeg',quality:94,path:`${output}/${id}.jpg`})
+    expect(frame.equals(before),id).toBe(false)
+    if (study) writeFileSync(`${output}/${id}-idle.jpg`,before)
+    shots.push({id,name,original,group,source})
+    await context.clock.fastForward(1550)
+    await context.clock.runFor(32)
+  }
+  if (study) {
+    const point=(id:number)=>{
+      const {x,y}=board.tokens.find(token=>token.id===id)!
+      return {x,y}
+    }
+    for(const visual of spellVisuals){
+      const rule=spellById.get(visual)!
+      const {scene,event}=resolvedSpell(sample,visual,'effect')
+      for(const method of deliveryIds){
+        const id=`${visual}-${method}`
+        if(narrativeSpells.has(visual)) {
+          expect(projectImpact({visual,method,attacker,targets:[target],result:'contact',damageType:'untyped',mode:'effect'},scene),id).toBeUndefined()
+          continue
+        }
+        const origin=point(['aura','line','cone'].includes(method)?attacker:target)
+        const cells=[]
+        for(let row=-5;row<=3;row++) for(let column=-3;column<=3;column++){
+          if(method==='line'?column>0 && row===0:method==='cone'?row<0 && Math.abs(column)<=-row/2:
+            method==='glyph' || method==='cube'?column===0 && row===0:Math.hypot(column,row)<=2.5)
+            cells.push({x:origin.x+column,y:origin.y+row})
+        }
+        const spatial=method!=='remote' && method!=='touch' && method!=='imbue'
+        const effect:CombatEffect=spatial ? {visual,method,attacker,targets:[],gesture:'cast',result:'contact',mode:'effect',
+          damageType:event!.damageType,field:{shape:method,origin,cells}} :
+          {...event!,method,gesture:method==='imbue'?'swing':event!.gesture,delivery:method==='touch'?'touch':method==='remote'?'remote':undefined}
+        const time=spatial ? method==='aura'?720:method==='sphere'?650:method==='line'?610:570 :
+          method==='imbue'?145:visual==='missile'?method==='touch'?350:490:
+          method==='remote' && !['blink','portal','raise','cure','hymn'].includes(visual)?590:435
+        await capture(id,rule.name,rule.original,method,visual,scene,effect,time,method==='aura'||method==='line'?attacker:target)
+      }
+    }
+    writeFileSync(`${output}/frames.json`,JSON.stringify(shots))
+    console.log(`${shots.length} projected delivery frames`)
+    return
+  }
+  for(const [id,item] of activations){
+    const targets=item.target==='heal'?[friend]:item.target==='many'?[target,friend]:[target]
+    const report=planActivation(table,board,{activation:id,targets,heroId:actor.id,override:true,english:true,healing:2})!
+    await capture(id,item.rule.name,item.rule.original,item.group,item.owner || 'perk',project(report.next),report.effects[0],95)
+  }
+  for(const benefit of Object.keys(benefits) as (keyof typeof benefits)[]){
+    actor.combat!.features=[{id:benefit==='step-up'||benefit==='revelator-lay-on-hands'?benefit:'virtuoso',names:['Test','Test'],text:['Test','Test']}]
+    const plan=planClassReport(table,board,{heroId:actor.id,benefit,english:true,recipient:ally.id,roll:2})!
+    const event=plan.effects.find(effect=>effect.targets.includes(friend))!
+    await capture(benefit,...benefits[benefit],'class','benefit',project(plan.next),event,95)
+  }
+  for(const visual of spellVisuals){
+    const rule=spellById.get(visual)!
+    if(narrativeSpells.has(visual)) continue
+    for(const mode of rule.damageBase?['effect','damage','both'] as const:['effect'] as const){
+      const {scene,event}=resolvedSpell(sample,visual,mode)
+      await capture(`spell-${visual}-${mode}`,rule.name,rule.original,'spell',mode,scene,event!,
+        ['blink','portal','raise','cure','hymn'].includes(visual)?280:visual==='missile'?490:520)
+    }
+  }
+  const scene=project(table)
+  const position=(id:number)=>{
+    const {x,y}=board.tokens.find(token=>token.id===id)!
+    return {x,y}
+  }
+  for(const shape of ['sphere','aura','cone','line'] as const){
+    const origin=position(shape==='sphere'?target:attacker)
+    const cells=[]
+    for(let row=-5;row<=3;row++) for(let column=-3;column<=3;column++){
+      if(shape==='line'?column>0 && row===0:shape==='cone'?row<0 && Math.abs(column)<=-row/2:Math.hypot(column,row)<=2.5)
+        cells.push({x:origin.x+column,y:origin.y+row})
+    }
+    for(const visual of ['burn','freeze','zap','ward'] as const){
+      if(visual==='ward' && shape!=='line') continue
+      const event:CombatEffect={attacker,targets:[],visual,mode:visual==='ward'?'effect':'damage',method:shape,gesture:'cast',
+        damageType:visual==='burn'?'fire':visual==='freeze'?'cold':visual==='zap'?'shock':'untyped',result:'contact',field:{shape,origin,cells}}
+      const times=shape==='sphere'?[visual==='zap'?400:410,555,735]:shape==='aura'?[446,720,1100]:shape==='line'?
+        visual==='zap'?[410,555,790]:[402,712,1060]:[430,610,790]
+      for(const [index,time] of times.entries()){
+        const label={sphere:'Esfera',aura:'Aura',cone:'Cone',line:'Linha'}[shape]
+        const frames=shape==='line' && visual!=='zap'?['Subida','Muro','Dissipação']:['Início','Propagação','Limite']
+        await capture(`delivery-${shape}-${visual}-${index}`,`${label} · ${spellById.get(visual)!.name}`,`${shape} ${visual}`,
+          'delivery',frames[index],scene,event,time,shape==='aura'||shape==='line'?attacker:target)
+      }
+    }
+  }
+  const base:CombatEffect={attacker,targets:[target],result:'contact',damageType:'magic'}
+  const extras:Record<string,Partial<CombatEffect>>={
+    'sneak-attack':{cues:['sneak-attack'],gesture:'swing',result:'damage',damageType:'slash'},
+    'feral-shift':{cues:['feral-shift'],targets:[attacker]},bully:{cues:['bully'],result:'damage',damageType:'blunt'},
+    breath:{cues:['breath'],damageType:'fire',result:'damage'},cardistry:{gesture:'card',cues:['cardistry'],result:'damage'},
+    'sorcerer-quickening':{visual:'burn',gesture:'cast',cues:['sorcerer-quickening']},
+    tap:{visual:'leech',gesture:'cast',cues:['tap']},'magus-arcane-surge':{visual:'zap',gesture:'swing',method:'imbue',cues:['magus-arcane-surge']},
+    'hunters-mark':{cues:['hunters-mark']},hex:{cues:['hex']},save:{cues:['save']},armor:{cues:['armor']},cleanse:{cues:['cleanse']},
+    condition:{cues:['condition']},flank:{cues:['flank'],result:'damage'},critical:{critical:true,result:'damage'},
+    weak:{result:'weak'},resist:{result:'resist'},immune:{result:'immune'},absorb:{result:'absorb'},miss:{result:'miss'},
+  }
+  for(const [id,options] of Object.entries(extras)){
+    const view=structuredClone(scene)
+    const token=view.tokens.find(item=>item.id===target)!
+    if(id==='hunters-mark') token.marked=true
+    if(id==='hex') token.hexed=true
+    const early=['tap','sorcerer-quickening','magus-arcane-surge','sneak-attack'].includes(id)
+    await capture(id,id,id,'combat','renderer fixture',view,{...base,...options},early?55:id==='cardistry'?410:90,early?attacker:options.targets?.[0]??target)
+  }
+  writeFileSync(`${output}/shots.js`,`window.shots=${JSON.stringify(shots,null,2)}\n`)
+  console.log(`${shots.length} checked frames in ${output}`)
+})
 
 test('Portal never renders a concealed destination in the public view',async ({page,context,baseURL})=>{
   const sample = fixture(32)
@@ -120,6 +284,49 @@ test('committed GM spell receipts render through the public channel',async ({pag
   }
 })
 
+test('GM activations reach the player once after confirmation and survive reload without replay',async ({page,context},info)=>{
+  const {table,hero}=battleFixture()
+  hero.combat!.perks=['provoker','second-wind','rally']
+  await page.setViewportSize({width:1440,height:900})
+  await page.addInitScript(([key,value])=>{if(!localStorage.getItem(key)) localStorage.setItem(key,value)},[gmStorageKey,gmBackup(table)])
+  await page.goto('/mesa-local/gm')
+  const diorama=page.getByRole('button',{name:'Diorama',exact:true}).first()
+  if(await diorama.getAttribute('aria-pressed')!=='true') await diorama.click()
+  const [player]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
+  const views=[page,player]
+  const listeners=await Promise.all(views.map(async view=>{
+    await expect(view.locator(canvas)).toBeVisible()
+    return view.evaluateHandle(()=>{
+      const receipts:string[]=[]
+      document.addEventListener('battlefield-impact',event=>receipts.push((event as CustomEvent).detail.flourish?.pattern),true)
+      return receipts
+    })
+  }))
+  await page.locator('.gm-grid [data-token="1"]').first().click()
+  const control=page.locator('.gm-activation')
+  const ability=control.getByRole('combobox',{name:'Ativação'})
+  await ability.click()
+  await expect(page.locator('[data-option-id="cross-counter"]')).toHaveCount(0)
+  await page.locator('[data-option-id="provoker"]').click()
+  await control.getByRole('combobox',{name:'Alvo'}).click()
+  await page.locator('[data-option-id="2"]').click()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  const widths=await control.locator('.choice-control,button[type=submit]').evaluateAll(nodes=>nodes.map(node=>node.clientWidth))
+  expect(Math.max(...widths)-Math.min(...widths)).toBeLessThanOrEqual(2)
+  await expect(page.locator('[role="listbox"],.MuiPopover-root,.MuiAutocomplete-popper')).toHaveCount(0)
+  await page.screenshot({path:info.outputPath('gm-controls.png'),animations:'disabled'})
+  for(const events of listeners) expect(await events.jsonValue()).toEqual([])
+  await control.locator('button[type=submit]').click()
+  for(const events of listeners) await expect.poll(()=>events.jsonValue()).toEqual(['bind'])
+  await control.getByLabel('Todas · Mestre').check()
+  await ability.click()
+  await expect(page.locator('[data-option-id="cross-counter"]')).toHaveCount(1)
+  await page.reload()
+  await page.locator('.gm-grid [data-token="1"]').first().click()
+  await expect(control.getByRole('status')).toContainText('Provocador')
+  expect(await listeners[1].jsonValue()).toEqual(['bind'])
+})
+
 test('Hunter and Virtuoso commit once on the GM desk and refresh without replay', async ({page,context},info) => {
   const {table,hero,ally} = battleFixture()
   hero.combat!.classId = 'hunter'
@@ -143,10 +350,12 @@ test('Hunter and Virtuoso commit once on the GM desk and refresh without replay'
   }))
   const grid = page.locator('.gm-grid').first()
   await grid.locator('[data-token="1"]').click()
-  await page.getByLabel(/Marca do Caçador ·/).selectOption({index:1})
+  await page.getByRole('combobox',{name:/Marca do Caçador ·/}).click()
+  await page.getByRole('option').nth(1).click()
   for (const received of events) await expect.poll(() => received.jsonValue()).toEqual(['hunters-mark'])
   await grid.locator('[data-token="7"]').click()
-  await page.getByLabel('Virtuoso').selectOption('resolve')
+  await page.getByRole('combobox',{name:/Virtuoso/}).click()
+  await page.locator('[data-option-id="resolve"]').click()
   await page.getByRole('button',{name:'Passou · aplicar'}).click()
   for (const received of events) await expect.poll(() => received.jsonValue()).toContain('resolve')
   for (const [index,view] of views.entries()) {
@@ -159,7 +368,8 @@ test('Hunter and Virtuoso commit once on the GM desk and refresh without replay'
   await expect.poll(async () => Number(await player.locator(canvas).getAttribute('data-spell-instances'))).toBeGreaterThan(0)
   expect(await player.locator(canvas).getAttribute('data-effects')).toBeNull()
   await grid.locator('[data-token="1"]').click()
-  await page.getByLabel(/Marca do Caçador ·/).selectOption('')
+  await page.getByRole('combobox',{name:/Marca do Caçador ·/}).click()
+  await page.getByRole('option',{name:'Sem marca'}).click()
   await expect(player.locator(canvas)).not.toHaveAttribute('data-spell-instances',/^[1-9]/)
 })
 

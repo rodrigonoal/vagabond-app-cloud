@@ -1,6 +1,24 @@
 import { hexLimit } from './hex'
+import { narrativeSpells, spellVisual } from './gm-combat-effect'
 import type { GmEncounter, GmHero, GmToken } from './gm-table'
 import type { Portrait } from './sprite'
+
+export const auraTones = ['burn','zap','cold','poison','grove','dawn','dusk','wind'] as const
+export type ActiveAura = { tone: typeof auraTones[number]; radius: number }
+
+export function activeAuras(token:GmToken): ActiveAura[] | undefined {
+  const auras:ActiveAura[]=[]
+  for (const focus of token.spellFocus??[]) {
+    const spell=spellVisual(focus.spell)
+    if (!focus.aura || !spell || narrativeSpells.has(spell)) continue
+    const tone = spell==='zap' ? 'zap' : ['burn','erupt','forge'].includes(spell) ? 'burn' :
+      ['freeze','frostburn','ward','aqua'].includes(spell) ? 'cold' : ['gas','goop'].includes(spell) ? 'poison' :
+      ['cure','hymn','life','mend','sprout'].includes(spell) ? 'grove' : ['bless','light','guide'].includes(spell) ? 'dawn' :
+      ['fear','doom','raise','shade','leech'].includes(spell) ? 'dusk' : 'wind'
+    auras.push({tone,radius:2+focus.aura.deliverySteps})
+  }
+  return auras.length ? auras : undefined
+}
 
 export const gmHarpyFlight = (id: string, mode?: GmToken['movementMode']) =>
   id === 'harpy' && (mode === 'fly' || mode === 'glide')

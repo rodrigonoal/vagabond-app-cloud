@@ -1,6 +1,7 @@
 import { ProjectedSprite, SpriteFrame } from './sprites'
 import { narrativeSpells, type CombatEffect, type SpellVisual } from '@vagabond/domain/gm-combat-effect'
 import { options } from './view-options'
+import type { ActiveAura } from '@vagabond/domain/gm-visual-status'
 import { weaponCanvas } from '../art/weapon-light'
 import { playerGesture } from '../sheet/gm-gesture'
 import { headroom } from '../art/pixels'
@@ -16,6 +17,7 @@ import { actorBounds, type BattlefieldScene } from './scene'
 type Point = { x: number; y: number }
 export interface SpellCast {
   cues?: CombatEffect['cues']
+  flourish?: CombatEffect['flourish']
   visual: Element
   spell?: SpellVisual
   mode?: CombatEffect['mode']
@@ -31,6 +33,9 @@ export interface SpellCast {
   field?: {
     shape: NonNullable<CombatEffect['field']>['shape']
     tiles: ReturnType<typeof spellWave>['tiles']
+    extent: number
+    heading: number
+    halfWidth: number
     offsetX: number
     offsetY: number
   }
@@ -58,7 +63,7 @@ type Animation = {
   ids: number[]
 }
 type Kind = CombatEffect['damageType']
-export type StateMark = { id: number; kind: 'burn' | 'frostburn' | 'ward' | 'focus' | 'rage' | 'hunter' | 'hex'; spell?: SpellVisual; at: Point; foot: number; size: number }
+export type StateMark = { id: number; kind: 'burn' | 'frostburn' | 'ward' | 'focus' | 'rage' | 'hunter' | 'hex' | 'aura'; spell?: SpellVisual; aura?:ActiveAura; at: Point; foot: number; size: number }
 
 export class Effects {
   paused = ''
@@ -67,6 +72,9 @@ export class Effects {
   private marks = new Map<number, StateMark[]>()
   private seen = new Set<string>()
   private jobs: Animation[] = []
+  private contacts = new Map<number, number>()
+  readonly accents = new Map<ProjectedSprite,{color:number; strength:number; lean:number; scale:number; width?:number; opacity?:number; lift?:number}>()
+  private wavefront?: { attacker: number; start: number; release: number; shape: string; x: number; y: number; extent: number; travel: number }
   private pool: ProjectedSprite[] = []
   private used = 0
   private dead = false
@@ -149,15 +157,19 @@ export class Effects {
     this.seen.clear()
   }
 
+  contactTime(id: number) {
+    return this.contacts.get(id)
+  }
+
   sync(scene: BattlefieldScene) {
     if (this.scene && this.scene.sceneId !== scene.sceneId) this.reset()
     this.scene = scene
     this.marks.clear()
     for (const [id, look] of scene.appearances) {
       if (look.remains || look.health === 0) continue
-      const add = (kind: StateMark['kind'], spell?: SpellVisual) => {
+      const add = (kind: StateMark['kind'], spell?: SpellVisual, aura?:ActiveAura) => {
         const marks = this.marks.get(id) ?? []
-        marks.push({ id, kind, spell, at: { x: 0, y: 0 }, foot: 0, size: 0 })
+        marks.push({ id, kind, spell, aura, at: { x: 0, y: 0 }, foot: 0, size: 0 })
         this.marks.set(id, marks)
       }
       if (look.burning) add(look.frostburn ? 'frostburn' : 'burn')
@@ -166,6 +178,7 @@ export class Effects {
       if (look.hexed) add('hex')
       if (look.rage) add('rage')
       for (const spell of look.focus ?? []) add('focus', spell)
+      for (const aura of look.auras ?? []) add('aura', undefined, aura)
     }
   }
 
@@ -201,6 +214,31 @@ export class Effects {
     const queue = (duration: number, ids: number[], draw: Animation['draw'], finish?: () => void) => {
       if (this.jobs.length >= 1024) this.jobs.shift()?.finish?.()
       this.jobs.push({ start, scale, duration, ids, draw, finish })
+    }
+    const benefit = event.cues?.find(cue=>['inspiration','valor','resolve','step-up'].includes(cue))
+    if (event.flourish?.sprite || benefit) {
+      const style=event.flourish?.pattern ?? (benefit==='step-up'?'rush':benefit==='resolve'?'guard':'rally')
+      const color=heal ? 0x64da91 : {rush:0x89ddce,guard:0x92bdff,rally:0xffcb62,strike:0xff8748,
+        aim:0xffdf99,bind:0xcb7b99,craft:0xf5b061,pulse:0xc8b0ff}[style]
+      const duration=reduced?240:525
+      const participants=[...new Set([attacker,...targets])]
+      queue(duration,participants,age=>{
+        const phase=age/duration
+        const pulse=reduced?.32:Math.sin(Math.PI*phase**.68)**2
+        for(const id of participants){
+          const sprite=this.pieces.actor(id)
+          const look=this.scene?.appearances.get(id)
+          if (!sprite?.visible || !look || look.remains || look.health===0) continue
+          const acting=id===attacker
+          const side=look.east?1:-1
+          const bend=style==='rush'?-.15:style==='strike'?.14:style==='aim'?.055:style==='bind'?.08:0
+          const stretch=style==='guard'?-.065:style==='rally'?.085:style==='rush'?-.04:.025
+          this.accents.set(sprite,{color,strength:pulse*(acting?.97:.64),lean:reduced?0:side*pulse*bend*(acting?1:-.5),
+            scale:reduced?1:1+pulse*stretch})
+        }
+      })
+      this.invalidate()
+      return
     }
     const wave = event.delivery === 'wave'
     const windup = event.visual && !imbued ? 320 : 100
@@ -258,7 +296,7 @@ export class Effects {
     const owners = attacker ? [attacker] : []
     const common = {
       visual, spell: event.visual, mode: event.mode, wave, crowded: targets.length > 1 || event.followup, guard: event.guard, reduced, heal, cues:event.cues,
-      drain: event.drain, gesture: event.gesture, physical: !event.visual && !heal,
+      flourish:event.flourish, drain: event.drain, gesture: event.gesture, physical: !event.visual && !heal && !event.flourish,
       method: event.method ?? (event.delivery === 'touch' ? 'touch' : undefined),
       result, critical: !!event.critical && result !== 'miss', release,
       darts: Math.max(1, Math.min(10000, event.bolts ?? 1)), seed: event.stamp?.seed ?? attacker * 31,
@@ -268,11 +306,15 @@ export class Effects {
         point.x >= 0 && point.y >= 0 && point.x < scene.columns && point.y < scene.rows
       if (!valid(field.origin) || field.cells.length > scene.columns * scene.rows || !field.cells.every(valid)) return
       const layout = spellWave(field, scene.light.ground)
-      const end = field.shape === 'line' && visual === 'zap' ? lightningEnd(field, layout) : undefined
+      const lightning = field.shape === 'line' && visual === 'zap'
+      const end = lightning ? lightningEnd(field, layout) : undefined
       const target = end ? { x: end.x, y: end.y - .46 } : { x: layout.ox, y: layout.oy }
-      const area = { shape: field.shape, tiles: layout.tiles, offsetX: 0, offsetY: 0 }
+      const area = { shape: field.shape, tiles: layout.tiles, offsetX: 0, offsetY: 0,
+        extent: layout.extent, halfWidth: layout.radius + .35, heading: layout.axis }
+      this.wavefront = { attacker, start, release, shape: field.shape, x: layout.ox, y: layout.oy, extent: layout.extent,
+        travel: field.shape === 'sphere' ? visual === 'zap' ? 105 : 195 : 0 }
       const cast: SpellCast = { ...common, source: origin?.cast ?? target, sourceFoot: origin?.foot ?? layout.oy,
-        target, foot: end?.y ?? layout.oy, size: 1, delay: release, duration: reduced ? 220 : 710, lead: true, field: area }
+        target, foot: end?.y ?? layout.oy, size: 1, delay: release, duration: reduced ? 220 : layout.aura ? 1100 : field.shape==='line' && !lightning ? 920 : 710, lead: true, field: area }
       const guide = [field.shape === 'wall' ? 'line' : field.shape, field.origin.x, field.origin.y].join(',')
       const anchor = layout.aura && origin ? { x: origin.sprite.x, y: origin.sprite.y } : undefined
       this.paused = guide
@@ -304,6 +346,14 @@ export class Effects {
       const travel = !direct && (event.visual || ranged || event.delivery === 'remote') ?
         Math.min(300, (event.visual === 'missile' ? 148 : 80) + distance * 24) : 0
       let delay = reduced ? 0 : wave || field ? 455 : release + travel
+      const front = this.wavefront
+      if (!reduced && wave && front && front.attacker === attacker && front.shape === common.method && Math.abs(start - front.start) < 150) {
+        const fraction = Math.min(1, Math.hypot(chest.x - front.x, (foot - front.y) / scene.pitch) / front.extent)
+        const propagation = front.shape === 'cone' ? 525 * (1 - (1 - fraction) ** (1 / 1.45)) :
+          front.shape === 'sphere' ? (710 - front.travel) * .79 * (1 - (1 - fraction) ** (1 / 2.2)) :
+          front.shape === 'aura' ? 429 * (1 - Math.cbrt(1 - fraction)) : front.shape === 'line' && visual !== 'zap' ? 95 : undefined
+        if (propagation !== undefined) delay = Math.max(0, (front.start - start) / scale + front.release + front.travel + propagation)
+      }
       if (!reduced && flight && event.gesture !== 'card' && id === targets[0]) {
         const angle = Math.atan2(chest.y - origin.cast.y, dx)
         const east = dx > 0
@@ -379,19 +429,57 @@ export class Effects {
           )
         }
       }
+      if (!reduced && result !== 'miss' && !heal && delay > 0) {
+        this.contacts.set(id, Math.max(this.contacts.get(id) ?? 0, start + (delay + 55) * scale))
+      }
       react(id, delay)
       const duration = reduced ? 220 : heal ? 620 : result === 'miss' ? 210 : event.visual === 'missile' ? 205 :
         event.visual === 'raise' || event.drain ? 560 : event.visual ? 420 : 310
       const cast: SpellCast = { ...common, source: origin.cast, sourceFoot: origin.foot, target: chest, foot, size,
         delay, duration, lead, seed: common.seed + id, physical: common.physical && !flight }
-      queue(delay + duration, ids, age => this.spatialSpell?.(cast, age))
+      const respond = !reduced && event.mode!=='damage' && !event.drain &&
+        (result==='contact'||result==='damage'||result==='weak') && common.method!=='imbue' && common.method!=='aura' && event.visual
+      queue(delay + duration, ids, age => {
+        if(respond && age>=delay) this.spellPose(id,respond,(age-delay)/duration)
+        this.spatialSpell?.(cast, age)
+      })
       lead = false
     }
     this.invalidate()
   }
 
+  private spellPose(id:number, spell:SpellVisual, phase:number) {
+    const sprite=this.pieces.actor(id)
+    const look=this.scene?.appearances.get(id)
+    if(!sprite?.visible || !look || look.remains || look.health===0) return
+    const pulse=Math.min(1,phase*5,(1-phase)*3.6)
+    const side=look.east?1:-1
+    const pose={color:0xffffff,strength:0,scale:1,lean:0,width:1,opacity:1,lift:0}
+    switch(spell) {
+      case 'shrink': pose.scale=pose.width=1-.4*pulse; break
+      case 'levitate': pose.lift=.19*pulse; break
+      case 'kinesis': pose.lift=.23*pulse; pose.lean=side*.19*pulse; break
+      case 'sleep': pose.scale=1-.19*pulse; pose.lean=side*.26*pulse; break
+      case 'fear': pose.lean=-side*.18*pulse; break
+      case 'fade': case 'blink': case 'mirage':
+        pose.opacity=1-(spell==='mirage'?.4:.74)*pulse
+        pose.width=1-(spell==='blink'?.49:.09)*pulse
+        break
+      case 'apoplex': pose.color=0xff4020; pose.strength=.87*pulse; pose.lean=side*.075*pulse; break
+      case 'enflesh': pose.color=0xfc7e62; pose.strength=.66*pulse; break
+      case 'hymn': case 'cure': case 'life': pose.color=0x84ffda; pose.strength=.49*pulse; break
+      case 'tempo': pose.lean=side*.15*pulse*Math.sin(phase*12); break
+      case 'polymorph': pose.width=1+.18*pulse; pose.scale=1-.17*pulse; break
+      default:return
+    }
+    this.accents.set(sprite,pose)
+  }
+
   cancel() {
     this.generation++
+    this.accents.clear()
+    this.contacts.clear()
+    this.wavefront = undefined
     for (const job of this.jobs) job.finish?.()
     this.jobs.length = 0
     this.paused = ''
@@ -407,6 +495,9 @@ export class Effects {
   }
 
   update() {
+    const now = performance.now()
+    this.accents.clear()
+    for (const [id, until] of this.contacts) if (until <= now || !this.scene?.appearances.has(id)) this.contacts.delete(id)
     if (options.quality !== 'off') for (const [id, marks] of this.marks) {
       const body = this.pose(id, 'magic')
       if (!body?.sprite.visible) continue
@@ -418,7 +509,13 @@ export class Effects {
         mark.at.x = body.chest.x + side * body.span * (mark.kind === 'focus' ? -.46 : .38)
         mark.at.y = mark.kind === 'focus' ? body.chest.y - body.height * .19 + index++ * mark.size * .57 :
           mark.kind === 'ward' ? body.chest.y : body.foot - body.height * .24
-        if (mark.kind === 'hunter' || mark.kind === 'hex') {
+        if (mark.kind === 'focus' || mark.kind === 'ward') {
+          mark.at.x = body.sprite.x + (mark.kind === 'focus' ? side * (.31 + .17 * (index-1)) : 0)
+          mark.at.y = mark.foot = body.foot
+        } else if (mark.kind === 'aura') {
+          mark.at.x = body.sprite.x
+          mark.at.y = mark.foot = body.foot - .38 * (this.scene?.pitch ?? 1)
+        } else if (mark.kind === 'hunter' || mark.kind === 'hex') {
           mark.at.x = body.chest.x + (mark.kind === 'hex' ? -side : side) * body.span * .42
           mark.at.y = body.chest.y - body.height * .36
         }
@@ -427,7 +524,6 @@ export class Effects {
     }
     if (!this.jobs.length) return false
     this.used = 0
-    const now = performance.now()
     this.jobs = this.jobs.filter((job) => {
       const age = (now - job.start) / job.scale
       if (age >= job.duration || job.ids.some((id) => !this.scene?.appearances.has(id))) {

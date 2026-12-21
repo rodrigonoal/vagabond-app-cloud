@@ -14,7 +14,7 @@ import { GmSpellPreview } from './GmSpellPreview'
 import { spellPreviewMode } from '../battlefield/view-options'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
-import { barbarianRage, gmPortraitPose, hexedTokens } from '@vagabond/domain/gm-visual-status'
+import { activeAuras, barbarianRage, gmPortraitPose, hexedTokens } from '@vagabond/domain/gm-visual-status'
 import { currentGrapple, actorAttachments } from '@vagabond/domain/gm-grapple'
 import { useAttachments } from './gm-attachments'
 import { Toast } from './Toast'
@@ -146,7 +146,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   flankDestination?:Square; movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
   freeMode?: boolean
   castPreview?: import('../battlefield/tactical').Guides['cast']
-  onCastPoint?: (point:Square,id?:number)=>void
+  onCastPoint?: (point:Square,id?:number,add?:boolean)=>void
   spellAim?: GmArea
   turnBar?: React.ReactNode
   inlineTurn?: boolean
@@ -432,6 +432,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         frostburn:visibleState && participant?.effects?.some(effect=>effect.frostburn),
         warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
         focus:visibleState ? hero?.mapMagic?.focus : undefined,
+        auras:hero && visibleState && (!previewOnly || token.publication?.showEffects!==false) ? activeAuras(token) : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
         rage: !form && !!hero && !remains && barbarianRage(hero, hero.conditions) && (!previewOnly ||
           token.publication?.visible !== false && !hero.conditions.includes('invisible') &&
@@ -1826,6 +1827,20 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       onScroll={reportCamera} onKeyDown={(event) => { if (tool === 'pan' && event.target === event.currentTarget) panByKey(event) }}
       data-aiming={aiming || undefined}
       onContextMenuCapture={event => {
+        if (onCastPoint && event.ctrlKey) {
+          event.preventDefault()
+          event.stopPropagation()
+          if (groundPress.current) {
+            const hit=grid.current && pickFigure(grid.current,event.clientX,event.clientY)
+            const token=hit && markerById.get(Number(hit.dataset.token))
+            const point=cellAt(event)
+            if (token) onCastPoint({x:token.x,y:token.y},token.id,true)
+            else if (canPlaceToken(encounter,point.x,point.y)) onCastPoint(point,undefined,true)
+            groundPress.current=undefined
+            suppressClick.current=true
+          }
+          return
+        }
         if (!aiming) return
         event.preventDefault()
         event.stopPropagation()
@@ -1879,15 +1894,18 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (targeting && event.detail && tool === 'pan') { event.stopPropagation(); return }
           if (onCastPoint && event.detail) {
             event.stopPropagation()
+            if (suppressClick.current) return
             const start = groundPress.current
+            groundPress.current=undefined
             if (start && Math.hypot(event.clientX-start.x,event.clientY-start.y) >= 5) return
             const hit = pickFigure(event.currentTarget,event.clientX,event.clientY)
             const object = (event.target as Element).closest<HTMLElement>('[data-token][data-kind=object]')
             const point = cellAt(event)
             const token = hit || object ? markerById.get(Number((hit || object)?.dataset.token)) :
               encounter.tokens.find(t=>t.kind==='object' && !t.terrain && gmFootprintHasCell(t,point,hex))
-            if (token) onCastPoint({x:token.x,y:token.y},token.id)
-            else if (canPlaceToken(encounter,point.x,point.y)) onCastPoint(point)
+            const add=event.ctrlKey || event.metaKey
+            if (token && castPreview?.area?.tool!=='glyph' && spellAim?.tool!=='glyph') onCastPoint({x:token.x,y:token.y},token.id,add)
+            else if (canPlaceToken(encounter,point.x,point.y)) onCastPoint(point,undefined,add)
             return
           }
           if (event.detail && (measureDestination || areaTool)) {
