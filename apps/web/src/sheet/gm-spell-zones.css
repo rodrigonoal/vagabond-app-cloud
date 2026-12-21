@@ -49,9 +49,6 @@
   from { transform:translate(-5%,6%) scale(.91); opacity:.6; }
   to { transform:translate(6%,-11%) scale(1.06); opacity:1; }
 }
-.gm-projectile[data-visual=frostburn], .gm-impact[data-visual=frostburn] canvas, .gm-wave[data-visual=frostburn] {
-  filter:hue-rotate(189deg) saturate(1.55);
-}
 
 .gm-grid .gm-ward-ring {
   position:absolute;

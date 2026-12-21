@@ -5,28 +5,11 @@
 .gm-impact-picker label, .gm-impact-picker small { display: block; margin-block: .3rem; }
 .gm-impact-picker fieldset { margin: .35rem 0; min-width: 0; max-height: 8rem; overflow: auto; }
 .gm-impact-picker select { display: block; width: 100%; min-height: 2rem; }
-.gm-impact {
-  position: absolute;
-  aspect-ratio: 1;
-  pointer-events: none;
-  z-index: 10000;
-  translate: -50% -50%;
-}
-.gm-vfx-plane,.gm-projectile,.gm-wave,.gm-flash,.gm-impact canvas {position:absolute;pointer-events:none;image-rendering:pixelated}
-.gm-impact canvas {width:180%;height:180%;left:-40%;top:-40%}
-.gm-impact[data-delivery=touch] {scale:.78}
-.gm-projectile {z-index:9999;translate:-50% -50%}
-.gm-wave {z-index:3}
 @keyframes gm-rim {
   0%, 100% { opacity:0 }
   33% { opacity:.54 }
   67% { opacity:.28 }
 }
-/* A resolution can briefly re-render the tactical plane during a cast. */
-.gm-grid:has(> .gm-wave[data-playing]) :is(.gm-public-action-area,.gm-overlay-origin,
-  .gm-tactical-cell:is([data-tactical=range],[data-tactical=cover],[data-tactical=blocked])) {opacity:0}
-.gm-wave:is([data-hit=shock],[data-shape=glyph]) {z-index:67}
-.gm-flash {z-index:66;mix-blend-mode:screen}
 .gm-field-controls {display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .gm-field-controls select {background:var(--paper);color:inherit;border:1px solid var(--rule);border-radius:5px;font:inherit}
 .gm-field-controls :is(select,button) {min-height:2rem}

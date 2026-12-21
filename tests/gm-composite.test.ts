@@ -1,7 +1,8 @@
 import { it, expect } from 'vitest'
 import { creatureFinish, contactStrength, finishInk } from '../apps/web/src/art/creature-materials'
 import { castSocket } from '../apps/web/src/sheet/gm-impact-pose'
-import { pigment } from '../apps/web/src/sheet/gm-vfx'
+import { signatures } from '../apps/web/src/battlefield/spellcraft'
+import { spellById } from '@vagabond/domain/abilities'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 
 it('lights painted fire independently of attack type', () => {
@@ -40,12 +41,7 @@ it('favors the near shoulder and mirrors mouths, eyes and torso sockets', () => 
   expect(castSocket('', false).y).toBeCloseTo(0.3)
   expect(castSocket('dragon-ancient', true).x).toBeGreaterThan(0.8)
 })
-it('retains the bright core and physical contacts while thinning residue and vapor', () => {
-  expect(pigment(0, 3, 255, 226, 56)).toBe(1)
-  expect(pigment(0, 3, 192, 60, 55)).toBeLessThan(0.86)
-  expect(pigment(1, 2, 255, 255, 255)).toBe(1)
-  expect(pigment(1, 7, 90, 90, 170)).toBeLessThan(0.86)
-  expect(pigment(3, 8, 90, 90, 70)).toBeLessThan(pigment(3, 2, 90, 90, 70))
-  expect(pigment(7, 3, 90, 90, 90)).toBeLessThan(0.66)
-  for (const i of [4, 5, 6]) expect(pigment(i, 3, 40, 50, 60)).toBe(1)
+it('covers the live spell catalog with distinct procedural compositions', () => {
+  expect(Object.keys(signatures).sort()).toEqual([...spellById.keys()].sort())
+  expect(new Set(Object.values(signatures).map(recipe => recipe.join(':'))).size).toBe(spellById.size)
 })

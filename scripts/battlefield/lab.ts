@@ -206,42 +206,6 @@ try {
       await writeFile(join(output,'study.json'),JSON.stringify(study,null,2))
       console.log(output,frames.length,study.cell,clip)
     }
-    if (process.argv.includes('--atlas')) {
-      const sweep = await player.evaluate(async ({ids,compact}) => {
-        const modulePath = '/src/battlefield/spell-ink.ts'
-        const { drawSpell, spellPixels: size, spellFrames: frames } = await import(modulePath)
-        const surface = document.createElement('canvas')
-        surface.width = surface.height = size
-        const context = surface.getContext('2d', {willReadFrequently:true})!
-        const sequences = new Set<string>()
-        const problems: string[] = []
-        for (const id of ids) {
-          const images: string[] = []
-          for (let frame = 0; frame < frames; frame++) {
-            context.clearRect(0,0,size,size)
-            drawSpell(context,id,frame/(frames-1),compact)
-            const {data} = context.getImageData(0,0,size,size)
-            let visible = false
-            for (let pixel = 0; pixel < size * size; pixel++) {
-              if (!data[pixel*4+3]) continue
-              visible = true
-              if (pixel < size || pixel >= size*(size-1) || pixel%size === 0 || pixel%size === size-1) {
-                problems.push(`${id} ${frame}: edge`)
-                break
-              }
-            }
-            if (!visible) problems.push(`${id} ${frame}: blank`)
-            images.push(surface.toDataURL())
-          }
-          const sequence = images.join('')
-          if (sequences.has(sequence) || new Set(images).size < 2) problems.push(`${id}: duplicate or static`)
-          sequences.add(sequence)
-        }
-        return { total: ids.length*frames, unique: sequences.size, problems }
-      }, {ids:spellVisuals,compact:await measure()<32})
-      console.log(sweep)
-      expect(sweep.problems).toEqual([])
-    }
     await expect(controls.locator('form')).toHaveAttribute('aria-busy','false')
     await controls.getByText('Pin A').click()
     await controls.getByText('Filmstrip').click()

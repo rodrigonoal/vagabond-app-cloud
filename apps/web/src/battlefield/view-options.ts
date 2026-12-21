@@ -2,6 +2,11 @@ import type { Atmosphere, SceneCue } from '@vagabond/domain/gm-atmosphere'
 
 export const qualities = ['auto','low','balanced','high','off'] as const
 export type ViewOptions = { quality: typeof qualities[number]; motion: boolean; contrast: boolean; flashes: boolean }
+
+export function spellPreviewMode() {
+  if (!import.meta.env.DEV && import.meta.env.MODE !== 'league-test') return
+  return new URLSearchParams(location.search).get('spellfx') === '3d'
+}
 const preferenceKey = 'vagabond-fx:' + (typeof location === 'undefined' ? '' : location.pathname)
 function readOptions(): ViewOptions {
   const defaults: ViewOptions = { quality: 'auto', motion: true, contrast: false, flashes: false }

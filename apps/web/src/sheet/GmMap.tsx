@@ -10,6 +10,8 @@ import { GmWeather } from './GmWeather'
 import { GmAtmosphere } from './GmAtmosphere'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 import { GmSpellZones } from './GmSpellZones'
+import { GmSpellPreview } from './GmSpellPreview'
+import { spellPreviewMode } from '../battlefield/view-options'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
 import { barbarianRage, gmPortraitPose, hexedTokens } from '@vagabond/domain/gm-visual-status'
@@ -425,6 +427,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         (!previewOnly || token.publication?.visible!==false && !concealedCells?.some(cell=>cell.x===token.x && cell.y===token.y))
       if (sprite || remains) map.set(token.id, { sprite, remains, health: hero?.hp ?? enemy?.hp,
         burning:visibleState && states.includes('burning'),
+        marked:visibleState && !previewOnly && !!enemy && encounter.tokens.some(owner => owner.markedEnemy === enemy.id && !!owner.heroId && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
+        hexed:visibleState && !previewOnly && hexed.has(token.id),
         frostburn:visibleState && participant?.effects?.some(effect=>effect.frostburn),
         warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
         focus:visibleState ? hero?.mapMagic?.focus : undefined,
@@ -1815,6 +1819,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       {onCastPoint ? '×' : t('Cancelar seleção de alvo', 'Cancel targeting')}</button></div>}
     {!previewOnly && <TrapAlerts board={encounter} edit={edit} label={semanticLabel}
       inspect={d=>{changeTool('move');setInspectMode(true);setInspection({point:{x:d.x,y:d.y}})}}/>}
+    {!previewOnly && native && spellPreviewMode() && <GmSpellPreview grid={grid} board={encounter} name={tokenName} />}
     <div className="gm-map-scroll" data-live-map={liveMap || undefined} ref={viewport} data-diorama={diorama || undefined} data-surroundings={surroundings}
       style={diorama ? { '--gm-clearance':clearance, paddingInline:gutter*cellSize,'--gm-cell': `${cellSize}px` } as CSSProperties : undefined} data-pan={tool === 'pan'} data-targeting={targeting || undefined} role="region"
       aria-label={hex ? t('Grade de Jornada', 'Travel grid') : t('Grade de combate', 'Combat grid')} tabIndex={0}

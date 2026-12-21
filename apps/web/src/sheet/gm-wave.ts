@@ -102,12 +102,46 @@ const sides = [[0,-1],[1,0],[0,1],[-1,0]] as const
 export function spellWave(field: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>) {
   const layout = wavePlan(field,ground)
   const occupied = new Set(field.cells.map(point => `${point.x},${point.y}`))
+  const cube = field.shape === 'cube'
+  const centerX = cube ? (Math.min(...field.cells.map(p => p.x)) + Math.max(...field.cells.map(p => p.x))) / 2 : field.origin.x
+  const centerY = cube ? (Math.min(...field.cells.map(p => p.y)) + Math.max(...field.cells.map(p => p.y))) / 2 : field.origin.y
+  const radius = Math.max(1, ...layout.points.map(point => {
+    if (layout.directed) return Math.abs(point.across)
+    const cell = field.cells[point.index]
+    return Math.hypot(cell.x - centerX, cell.y - centerY)
+  }))
   const tiles = layout.points.map(point => {
     const {x,y} = field.cells[point.index]
     const progress = Math.max(0,layout.directed ? point.along : point.distance) / layout.extent
     const delay = layout.aura || field.shape === 'cube' || field.shape === 'glyph' ? 0 :
       Math.round(progress * (layout.directed ? 240 : 170))
-    return { x:point.x, y:point.y, delay, sides:sides.filter(([dx,dy]) => !occupied.has(`${x+dx},${y+dy}`)) }
+    const distance = layout.directed ? Math.abs(point.across) : Math.hypot(x - centerX, y - centerY)
+    const width = field.shape === 'cone' ? radius * (.45 + .55 * progress) : radius
+    const intensity = .19 + .81 * Math.exp(-2.35 * (distance / (width + .22)) ** 2)
+    return { x:point.x, y:point.y, delay, intensity, sides:sides.filter(([dx,dy]) => !occupied.has(`${x+dx},${y+dy}`)) }
   })
   return { ...layout, tiles }
+}
+
+export function lightningEnd(field: SpatialEffect, layout: ReturnType<typeof spellWave>) {
+  const occupied = new Set(field.cells.map(cell => `${cell.x},${cell.y}`))
+  const candidates = [...layout.points].sort((left, right) =>
+    (right.along - Math.abs(right.across)) - (left.along - Math.abs(left.across)))
+  for (const point of candidates) {
+    const cell = field.cells[point.index]
+    const dx = cell.x - field.origin.x
+    const dy = cell.y - field.origin.y
+    const steps = Math.max(Math.abs(dx), Math.abs(dy)) * 2
+    let clear = true
+    for (let step = 1; step < steps; step++) {
+      const column = field.origin.x + Math.round(dx * step / steps)
+      const row = field.origin.y + Math.round(dy * step / steps)
+      if (column === field.origin.x && row === field.origin.y) continue
+      if (!occupied.has(`${column},${row}`)) {
+        clear = false
+        break
+      }
+    }
+    if (clear) return point
+  }
 }

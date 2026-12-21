@@ -6,7 +6,7 @@ import { headroom } from '../art/pixels'
 import { playerRig, players, stopMotion, type PlayerRig } from '../marionette/player'
 import { width as actionWidth } from '../marionette/skin'
 import type { Motion } from '../marionette/motion'
-import { tempo } from './gm-living'
+import { tempo } from './gm-travel'
 
 type Turn = [degrees: number, x: number, y: number]
 type Point = { x: number; y: number }
