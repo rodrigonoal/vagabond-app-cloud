@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vagabond Codex | Efeitos de combate</title>
+  <style>
+    :root { --ink:#1d292b; --muted:#506161; --rule:#b2c1bd; --accent:#9a381d; --paper:#f6f8f6; color:var(--ink); font:16px 'Avenir Next','Trebuchet MS',sans-serif; background:linear-gradient(135deg,#e3eeeb,transparent 40rem),var(--paper); min-height:100% }
+    * { box-sizing:border-box }
+    body { margin:0 auto; max-width:1480px; padding:28px 3% }
+    header,nav,footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px }
+    header,footer { justify-content:space-between }
+    h1 { font:700 2rem Georgia,serif; margin:.18em 0 }
+    small,output { font-weight:600; font-size:.85rem; color:var(--muted) }
+    small { color:var(--accent) }
+    input { font:inherit; padding:10px; color:inherit; border:1px solid var(--rule); border-radius:4px; width:min(100%,21rem); background:#ffffffc9 }
+    nav { margin:16px 0 22px; border-bottom:1px solid var(--rule); gap:0 20px }
+    a { color:inherit; text-decoration:none }
+    nav a { font-weight:600; border-bottom:3px solid transparent; padding:10px 0; font-size:.93rem }
+    nav a[aria-current],nav a:hover { color:var(--accent); border-color:currentColor }
+    main { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px 16px }
+    figure { margin:0; min-width:0 }
+    img { display:block; width:100%; aspect-ratio:4/3; object-fit:contain; background:var(--ink); border-radius:4px }
+    a:hover img { outline:2px solid var(--accent); outline-offset:2px }
+    figcaption { padding:8px 0; display:grid; gap:3px; overflow-wrap:anywhere }
+    strong { font:700 1.125rem Georgia,serif }
+    span { color:var(--muted); font-size:.85rem }
+    footer { margin-top:24px; border-top:1px solid var(--rule); padding:16px 0 }
+    footer a { text-decoration:underline }
+    @media(max-width:900px) { main { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+    @media(max-width:560px) { body { padding:16px } h1 { font-size:1.55rem } main { grid-template-columns:1fr; gap:12px } nav { column-gap:14px } input { width:100% } }
+  </style>
+</head>
+<body>
+  <header id="top">
+    <div><small>Vagabond Codex &nbsp; / &nbsp; Mesa do Mestre</small><h1>Efeitos de combate</h1></div>
+    <a href="../study/index.html"><small>Feitiços · Antes e depois</small></a>
+    <output aria-live="polite"></output>
+    <input type="search" aria-label="Buscar captura" placeholder="Buscar em português ou inglês">
+  </header>
+  <nav aria-label="Categorias"></nav>
+  <main></main>
+  <footer><span>Vagabond Codex · Three.js</span><a href="#top">Voltar ao início</a></footer>
+  <script src="./shots.js"></script>
+  <script>
+    const categories = {all:'Tudo',line:'Linha',aura:'Aura',cone:'Cone',sphere:'Esfera',spell:'Feitiços',class:'Classes',perk:'Habilidades',trait:'Traços',combat:'Combate',gm:'Interface'}
+    const controls = {'aura-focus':'Aura · concentrar', 'aura-active':'Aura · disparar ou encerrar', 'gm-controls':'Ativações', 'quick-cast':'Conjuração rápida', touch:'Conjuração por toque', remote:'Remota · vários alvos', cube:'Cubo · várias casas', sphere:'Esfera · centro livre', imbue:'Imbuir · arma', glyph:'Glifo · ativação'}
+    const modes = {damage:'Dano',effect:'Efeito',both:'Dano e efeito'}
+    const search = document.querySelector('input')
+    const gallery = document.querySelector('main')
+    const menu = document.querySelector('nav')
+    const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    const title = value => value.replaceAll('-',' ').replace(/\b\w/g,letter=>letter.toUpperCase())
+    const items = window.shots.map(shot=>{
+      const {id,source,group} = shot
+      const category = group==='delivery' ? id.split('-')[1] : group
+      const name = group==='combat' ? title(id) : shot.name
+      const caption = group==='delivery' ? `${source} · Prévia 3D` : group==='combat' ? 'Demonstração visual' :
+        group==='spell' ? `${modes[source]} · Conjuração resolvida` : source==='benefit' ? 'Benefício aplicado' :
+        `${source==='perk' ? categories.perk : title(source)} · Uso declarado`
+      return {...shot,category,name,caption,file:id+'.jpg'}
+    })
+    for (const [id,name] of Object.entries(controls)) items.push({id,name,category:'gm',file:id+'.png',caption:'Mesa do Mestre'})
+    for (const [id,name] of [['aura-player','Aura · concentração ativa'],['aura-trigger','Aura · novo disparo']]) {
+      items.unshift({id,name,category:'aura',file:id+'.png',caption:'Tela dos jogadores'})
+    }
+    const order = Object.keys(categories)
+    items.sort((left,right)=>order.indexOf(left.category)-order.indexOf(right.category) ||
+      Number(right.id.startsWith('delivery-aura-zap'))-Number(left.id.startsWith('delivery-aura-zap')))
+    for (const [key,label] of Object.entries(categories)) {
+      const link = document.createElement('a')
+      link.href = '#'+key
+      link.textContent = label
+      menu.append(link)
+    }
+    function render() {
+      const current = location.hash.slice(1) || 'all'
+      if (current==='top' && gallery.children.length) return
+      const category = Object.hasOwn(categories,current) ? current : 'all'
+      for (const link of menu.children) link.toggleAttribute('aria-current',link.hash==='#'+category)
+      const query = normalize(search.value.trim())
+      const results = items.filter(item=>(category==='all' || item.category===category) &&
+        normalize([item.name,item.original,item.id,item.caption].join(' ')).includes(query))
+      document.querySelector('output').textContent = `${results.length} de ${items.length} capturas`
+      gallery.replaceChildren(...results.map(item=>{
+        const figure = document.createElement('figure')
+        const link = document.createElement('a')
+        const image = new Image()
+        image.loading = 'lazy'
+        image.src = link.href = './'+item.file
+        image.alt = `${item.name} · ${item.caption}`
+        link.append(image)
+        const label = document.createElement('figcaption')
+        const name = document.createElement('strong')
+        name.textContent = item.name
+        const note = document.createElement('span')
+        note.textContent = item.caption
+        label.append(name,note)
+        figure.append(link,label)
+        return figure
+      }))
+      if (!results.length) gallery.textContent = 'Nenhuma captura encontrada.'
+    }
+    search.addEventListener('input',render)
+    window.addEventListener('hashchange',render)
+    render()
+  </script>
+</body>
+</html>
