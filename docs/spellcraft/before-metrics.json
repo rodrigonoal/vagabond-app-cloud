@@ -1,0 +1,49 @@
+{
+  "cpu": "Apple M3 Pro",
+  "platform": "darwin",
+  "browser": "159.0.8154.6",
+  "measurements": [
+    {
+      "playing": 30,
+      "actors": 6,
+      "frames": [
+        16.7,
+        16.7,
+        16.8
+      ],
+      "over33": 1,
+      "samples": 627,
+      "input": [
+        8.5,
+        13.1,
+        26.5
+      ],
+      "tasks": 1,
+      "heapMiB": [
+        91,
+        104
+      ]
+    },
+    {
+      "playing": 30,
+      "actors": 6,
+      "frames": [
+        16.7,
+        16.8,
+        16.8
+      ],
+      "over33": 0,
+      "samples": 629,
+      "input": [
+        8.6,
+        10.6,
+        11.1
+      ],
+      "tasks": 0,
+      "heapMiB": [
+        87,
+        94
+      ]
+    }
+  ]
+}
