@@ -2,6 +2,8 @@
 
 ## Application checks
 
+Use screenshots, frame sheets and live playback for visual review. Do not generate or commit review videos.
+
 Use Node 24. Run the tests that exercise the files you touch. For CSS use the affected Playwright spec and viewport. For rules use the relevant Vitest file. `npm run test:quick` covers draft recovery, projection and lighting. Before integration use `npm run test:integration` plus the affected tests. Reserve `npm run test:release` for publication. See docs/deep-cleanup.md for the inventory and measurement procedure.
 
 The sheet opens at / or /ficha. Follow apps/web/src/navigation.ts for internal paths. Local play shares App and the rules under /mesa-local/. Keep /gm permission checks, local saves, cloud revisions and the public scene projection independent. Compare real GM and player windows when changing maps or synchronization.

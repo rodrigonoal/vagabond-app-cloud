@@ -9,7 +9,7 @@ const seed=Number(process.env.SEED??3889)
 const dir='/tmp/vag-walk-'+seed
 await mkdir(dir,{recursive:true})
 const browser=await chromium.launch()
-const context=await browser.newContext({viewport:{width:1720,height:1180},recordVideo:{dir,size:{width:1720,height:1180}}})
+const context=await browser.newContext({viewport:{width:1720,height:1180}})
 const gm=await context.newPage()
 const table=initialGmTable()
 table.heroes=gmRepresentativeHeroes()
@@ -91,7 +91,7 @@ try {
     await player.waitForTimeout(450)
   }
   await player.screenshot({path:dir+'/walk.png'})
-  console.log('Acknowledged',path.length-1,'steps in both windows',player.video()?.path && await player.video()!.path())
+  console.log('Acknowledged',path.length-1,'steps in both windows')
 } finally {
   await context.close()
   await browser.close()

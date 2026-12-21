@@ -2,7 +2,7 @@
 
 My assessment is **90.8 / 100** across the 16 studies. The low score is 88. These are visual judgments. A one or two point difference is within the uncertainty of this review. A failed gate takes precedence over a total.
 
-I compared the seed 32 before and after frames first, then checked the wider view and stress cases at 49 and 106. The initial column is my retrospective whole-scene rating of the original captures. The new totals sum the weighted columns below. The rubric assigns 15 points to sprite cohesion, 13 to composition, 10 each to terrain, projection, placement and lighting, 8 to depth, 7 each to continuity and immersion, 6 to readable play and 4 to movement and effects. The last column uses the shared [movement](move-player.webm) and [combat](combat-after.webm) evidence. Only the river study has a dedicated movement recording. No extra points for the quantity of decorations.
+I compared the seed 32 before and after frames first, then checked the wider view and stress cases at 49 and 106. The initial column is my retrospective whole-scene rating of the original captures. The new totals sum the weighted columns below. The rubric assigns 15 points to sprite cohesion, 13 to composition, 10 each to terrain, projection, placement and lighting, 8 to depth, 7 each to continuity and immersion, 6 to readable play and 4 to movement and effects. The last column uses the shared [movement and combat](living/README.md) evidence. Only the river study has a dedicated movement recording. No extra points for the quantity of decorations.
 
 | Study | Initial | Cohesion | Composition | Terrain | Projection | Placement | Light | Depth | Continuity | Immersion | Play | Motion | Total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

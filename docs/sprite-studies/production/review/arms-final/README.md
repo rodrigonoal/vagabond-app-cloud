@@ -1,6 +1,6 @@
 # Mãos e equipamento das miniaturas
 
-[Abrir as pranchas](index.html) · [Briga](../matrix-final/index.html) · [Matriz de trajes](../matrix-final/matrix.csv) · [Equipamentos](../matrix-final/equipment.csv) · [Gestos](../gestures-final/README.md) · [Filme da Mesa](../gestures-final/mesa.webm) · [Cinco telas do jogo](../surfaces-final/README.md)
+[Abrir as pranchas](index.html) · [Briga](../matrix-final/index.html) · [Matriz de trajes](../matrix-final/matrix.csv) · [Equipamentos](../matrix-final/equipment.csv) · [Gestos](../gestures-final/README.md) · [Cinco telas do jogo](../surfaces-final/README.md)
 
 A comparação usa o compositor da versão full-stack, a partir de `e373a0d9`. O seletor **Antes / Depois** mantém a escala e a disposição dos personagens. Em **Trajes** e **Equipamentos**, clique em uma miniatura para identificar a roupa ou os itens. O zoom de 1× mantém o tamanho da prancha. Os recortes de ombros e de acessórios já vêm ampliados em 2×.
 

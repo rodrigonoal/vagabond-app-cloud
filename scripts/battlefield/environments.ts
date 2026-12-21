@@ -63,7 +63,7 @@ try {
     if (!f) throw Error('no layout for ' + name)
     const { board } = f
     const context = await browser.newContext({
-      ...(ford ? { recordVideo: { dir: 'test-results/ford', size: { width: 1440, height: 960 } } } : {}),
+      ...(ford && process.env.GM_RECORD ? { recordVideo: { dir: 'test-results/ford', size: { width: 1440, height: 960 } } } : {}),
       viewport: { width: 1440, height: 960 },
     })
     const errors: string[] = []

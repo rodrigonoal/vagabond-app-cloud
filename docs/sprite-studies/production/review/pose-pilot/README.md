@@ -15,7 +15,7 @@ With the web development server running, open `/pose-review.html?actor=orc`. Eac
 | [Human, scarf](human/README.md) | [Native](proof/human-native.png) | [2×](proof/human-large.png) | [East](proof/human-east.png) | [Seven poses](proof/human-poses.png) |
 | [Dwarf, heavy armor](dwarf/README.md) | [Native](proof/dwarf-native.png) | [2×](proof/dwarf-large.png) | [East](proof/dwarf-east.png) | [Seven poses](proof/dwarf-poses.png) |
 
-See the [contact frames](gestures.png) and [normal and slow playback](gestures.mp4). The comparison exercises the live GM gesture on the left. On the right each action draws a sequence of completed poses. The hand, sleeve and clothing change together. Head and ground registration stay fixed.
+See the [contact frames](gestures.png). The comparison exercises the live GM gesture on the left. On the right each action draws a sequence of completed poses. The hand, sleeve and clothing change together. Head and ground registration stay fixed.
 
 ## Battlefield check
 

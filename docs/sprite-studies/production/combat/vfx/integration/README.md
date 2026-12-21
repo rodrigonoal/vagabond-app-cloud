@@ -1,10 +1,10 @@
 # Combat in the diorama
 
-Open [the comparison viewer](index.html) locally. The controls work without a server. Select a study and a zoom, then open a still for its full 1200 × 396 capture. The playback tab has manual controls for normal and one-third speed. Nothing plays automatically.
+Open [the comparison viewer](index.html) locally. The controls work without a server. Select a study and a zoom, then open a still for its full 1200 × 396 capture.
 
 ## Reading the comparisons
 
-Combat and Impacts pair the renderer at `764ea75c` on the left with the new rendering on the right. Both use the same offline atlas. All 99 cells and the PNG digest are unchanged. Each view is a real public map with a deterministic fixture. The captures use a shared clock setting. The videos document the visual selection pass before the final optimizations to edge lights and public delivery timing. Browser frame scheduling can shift the exact cel by one beat.
+Combat and Impacts pair the renderer at `764ea75c` on the left with the new rendering on the right. Both use the same offline atlas. All 99 cells and the PNG digest are unchanged. Each view is a real public map with a deterministic fixture. The captures use a shared clock setting. Browser frame scheduling can shift the exact cel by one beat.
 
 - **Fire.** In the goblin, troll and cluster studies the broad wave sits behind the figures. Different flame tips, rising embers and splashes cross each figure at its own depth. The face remains visible even at half scale. Empty ground still gets the eruption. Ground light and the small contact detail serve different purposes on a flying target.
 - **Lightning.** Compare the east and west launches with the staff, sword, eye and breath views. A registered item supplies the painted tip or staff head. An ordinary caster launches at shoulder height, 70% above the bottom of the visible ink. Several nonhuman silhouettes have their own mirrored sockets. Other creatures use an estimate from their visible bounds. The illustration can pass above a square while the rules retain the original set of affected cells.
@@ -47,5 +47,4 @@ node scripts/player-art/combat-integration.mjs
 node scripts/player-art/combat-integration.mjs --quick --variant=opaque --cases=crowd,east,acid,poison
 node scripts/player-art/combat-integration.mjs --quick --variant=thin --cases=crowd,east,acid,poison
 node scripts/player-art/combat-integration.mjs --flanks
-node scripts/player-art/combat-integration.mjs --record --cases=single,large,crowd,east,west,staff,blade,empty,flight,cold,acid,poison,magic,ember,slime,lit,dim,dark,slash-hit,blunt-hit,pierce-hit,shock-hit
 ```

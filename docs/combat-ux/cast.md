@@ -1,6 +1,6 @@
 # Conjuração na Mesa do Mestre
 
-[Gravação sincronizada da mesa e da projeção](cast.mp4) · [Revisão de ambientes](../sprite-studies/production/environment/review/winter-three.md)
+[Revisão de ambientes](../sprite-studies/production/environment/review/winter-three.md)
 
 O botão **Conjurar** abre os feitiços do personagem. Escolher um feitiço inicia a mira à distância. O mestre pode trocar a entrega, tocar no mapa para reposicionar a área e esperar a rolagem física. **Errou**, **Acertou** e **Crítico** encerram a ação. **Aplicar** resolve efeitos sem teste. O menu **Dano** permite escolher o efeito ou ambos quando o feitiço admite dano. Os ajustes detalhados continuam disponíveis em **…**.
 
@@ -24,4 +24,4 @@ Contagem por operação de interface. Abrir uma lista e escolher um item contam 
 
 A nova sequência dispensa rolar o inspetor, repetir alvos e confirmar a mesma resolução. Cada novo centro exige um clique. A Aura já vem com os destinatários selecionados e permite alternar cada um. A fita de conjuração começa com o valor em branco e aceita zero.
 
-A gravação usa dados de teste, incluindo um morcego oculto. O teste de navegador em `tests/e2e/gm-cast.spec.ts` também verifica reconexão, espera de 30 segundos na execução de mouse sem gravação, desfazer e retorno ao movimento. Os testes de domínio estão em `tests/gm-cast.test.ts`.
+O cenário usa dados de teste, incluindo um morcego oculto. O teste de navegador em `tests/e2e/gm-cast.spec.ts` também verifica reconexão, espera de 30 segundos na execução de mouse sem gravação, desfazer e retorno ao movimento. Os testes de domínio estão em `tests/gm-cast.test.ts`.

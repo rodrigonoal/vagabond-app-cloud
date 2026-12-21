@@ -6,8 +6,6 @@ Código na branch `feature/dados-3d`, a partir de `37976fcd`. A alteração não
 
 Entre em **Jogar**, abra **Rolador de dados**, selecione **Dados 3D** e use a mesma seleção de dados. **Rolar** aceita um novo lançamento mesmo se a animação anterior ainda estiver em movimento. **Pular animação** revela os valores já confirmados. As rolagens são silenciosas, inclusive em dispositivos com a antiga preferência de som ativada. A escolha entre Rápida e Dados 3D fica no dispositivo, fora do JSON da ficha.
 
-[Vídeo da ficha em velocidade normal](demo.webm) · [Janela do mestre](gm.webm)
-
 | Etapa | Ficha | Consulta manual do mestre |
 | --- | --- | --- |
 | [Rápida](quick.png) e [Dados 3D](mobile-0.png) | d6 · 4, d6 · 2, d8 · 7 | 4, 2, 7 na demonstração autenticada |
@@ -52,6 +50,5 @@ npm test -- --maxWorkers=1 tests/dice-geometry.test.ts tests/quick-roll.test.ts
 npx playwright test tests/e2e/dados-3d.spec.ts --workers=1
 npm run build
 $env:VAGABOND_TEST_PREVIEW='1'
-$env:DICE_DEMO='1'
 npx playwright test tests/e2e/dados-3d.spec.ts --grep 'mixed roll, skip' --workers=1
 ```

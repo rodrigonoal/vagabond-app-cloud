@@ -1,6 +1,6 @@
 # Held weapons and release
 
-[Normal-speed comparison](facing.webm) · [Paused with reduced motion](paused.png) · [Isolated weapons](plates.png)
+[Paused with reduced motion](paused.png) · [Isolated weapons](plates.png)
 
 The first row shows Fia without an active spell. Each row repeats the same six poses and sizes. The last two columns shade the carrier to 58% brightness. The center pair deliberately shares a timing offset for the facing comparison. The weapon effects stay attached to the anatomical hand when Fia turns. The cold dagger has a separate mask from the warm torch.
 

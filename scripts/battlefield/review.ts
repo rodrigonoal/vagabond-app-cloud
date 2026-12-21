@@ -20,7 +20,7 @@ try {
     const materials = process.argv.includes('--materials')
     const f = fixture(seed, false, west, materials)
     const context = await browser.newContext({
-      ...(motion || combat ? { recordVideo: { dir: 'test-results/travel', size: { width: 1440, height: 960 } } } : {}),
+      ...(process.env.GM_RECORD && (motion || combat) ? { recordVideo: { dir: 'test-results/travel', size: { width: 1440, height: 960 } } } : {}),
       viewport: { width: 1440, height: 960 },
       hasTouch: true,
     })

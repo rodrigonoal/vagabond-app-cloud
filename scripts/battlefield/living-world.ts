@@ -121,7 +121,7 @@ try {
         await readFile(resolve(output,id+'.json'),'utf8')===stored
       let camera=reusable?cameras.get(id):undefined
       if (selected && !reusable) {
-        const page=await browser.newPage({viewport,recordVideo:motion?{dir:output,size:viewport}:undefined})
+        const page=await browser.newPage({viewport,recordVideo:motion && process.env.GM_RECORD?{dir:output,size:viewport}:undefined})
         page.on('pageerror',error=>console.error(id,error.message))
         await page.addInitScript(([key,value])=>{
           if (location.pathname==='/mesa-local/gm') localStorage.setItem(key,value)

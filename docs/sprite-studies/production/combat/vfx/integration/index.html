@@ -18,7 +18,7 @@ button[aria-pressed=true] {color:#291c1b;background:#ffcd83;border-color:transpa
 :focus-visible {outline:3px solid white;outline-offset:3px}
 nav {margin:.75rem 0}
 .heads {display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:8px 0;color:#ffcf88;background:#201e2b}
-img,video {display:block;width:100%;height:auto;max-width:1200px;background:#211e2c}
+img {display:block;width:100%;height:auto;max-width:1200px;background:#211e2c}
 figure {margin:1rem 0}
 figcaption {font-size:.92em;color:#cfcbdb;margin:.3rem 0 .6rem}
 #screen {min-height:20vw}
@@ -39,10 +39,9 @@ const studies={
   'Materials':['ember-start','ember','ember-water','slime-start','slime','slime-water','lit','dim','dark'],
   'Impacts':['slash','blunt','pierce','fire','shock','cold','acid','poison','magic'].map(k=>k+'-hit'),
   'Flanking':['stone','grass','water','snow','wood'],
-  'Opacity':['crowd','east','acid','poison'],
-  'Playback':['normal','slow']
+  'Opacity':['crowd','east','acid','poison']
 }
-const names={single:'Goblin',large:'Troll',crowd:'Clustered enemies',east:'Casting east',west:'Casting west',staff:'Staff head',blade:'Imbued sword',dragon:'Dragon breath',eye:'Eye beam',empty:'Empty lane',flight:'Airborne target',cold:'Frost',acid:'Acid',poison:'Poison',magic:'Magic','ember-start':'Elemental · departure',ember:'Elemental · passage','ember-water':'Elemental · shallows','slime-start':'Slime · stone',slime:'Slime · grass','slime-water':'Slime · water',lit:'Daylight',dim:'Penumbra',dark:'Darkness',normal:'Real time',slow:'Three times slower'}
+const names={single:'Goblin',large:'Troll',crowd:'Clustered enemies',east:'Casting east',west:'Casting west',staff:'Staff head',blade:'Imbued sword',dragon:'Dragon breath',eye:'Eye beam',empty:'Empty lane',flight:'Airborne target',cold:'Frost',acid:'Acid',poison:'Poison',magic:'Magic','ember-start':'Elemental · departure',ember:'Elemental · passage','ember-water':'Elemental · shallows','slime-start':'Slime · stone',slime:'Slime · grass','slime-water':'Slime · water',lit:'Daylight',dim:'Penumbra',dark:'Darkness'}
 let mode=Object.hasOwn(studies,location.hash.slice(1))?location.hash.slice(1):'Combat',zoom=100
 function buttons(id,values,current,set){
  const root=$(id)
@@ -61,12 +60,11 @@ function choose(next){
  draw()
 }
 function draw(){
- const scene=$('scene').value,field=mode==='Flanking',alpha=mode==='Opacity',movie=mode==='Playback'
+ const scene=$('scene').value,field=mode==='Flanking',alpha=mode==='Opacity'
  $('zooms').hidden=alpha
  const frame=(prefix,label)=>'<figure><figcaption>'+label+'</figcaption><a href="'+prefix+scene+'-'+(alpha?100:zoom)+'.jpg"><img alt="'+label+' · '+scene+'" width="1200" height="396" src="'+prefix+scene+'-'+(alpha?100:zoom)+'.jpg"></a></figure>'
  const heads='<div class="heads">'+(field?'<span>Goblin · two allies</span><span>Troll · three allies</span>':'<span>Approved atlas</span><span>Scene integration</span>')+'</div>'
- $('screen').innerHTML=heads+(movie?
- '<video controls playsinline preload="metadata" width="1200" height="396" src="'+zoom+'-'+(scene==='normal'?1:3)+'x.webm"></video><p>Fire, casting directions and equipment, open space, flight, elemental effects, moving creatures, changes in lighting and direct hits.</p>':
+ $('screen').innerHTML=heads+(
  field?frame('chevrons-','Inward chevrons · selected')+frame('brackets-','Broken brackets')+frame('ground-','Directional ground markers'):
  alpha?frame('','Selective transparency · selected')+frame('opaque-','Opaque ink')+frame('thin-','Uniform 58% opacity'):
  frame('',$('scene').selectedOptions[0].text+' · '+zoom+'%'))

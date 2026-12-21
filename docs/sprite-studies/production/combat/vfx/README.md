@@ -31,17 +31,17 @@ The [study board](studies.png) uses an unscaled crop from a live GM encounter fo
 | Acid | Crown splash | Leaning crest | Bubbles | Start with the splash. Let side jets lean away, break into drops and collapse into uneven patches. The first independent jets repeated visibly. |
 | Slash | Single arc | Triple rake | Horizontal swipe | The single curve leaves the most room for the face. The small gold catch on the tip marks contact. |
 
-### Individual frames and recordings
+### Individual frames and timing
 
-Each row of the [runtime sheet](library.png) has nine 96 × 96 cells. The first six poses advance in steps. The other three supply accents. Times below are the start of poses two to six, then the end of one local sequence in milliseconds. Arrival at outer clusters is additional. The gallery links every individual transparent PNG. The recordings show an area, then an isolated hit. Slow playback runs the same clock at one-third speed.
+Each row of the [runtime sheet](library.png) has nine 96 × 96 cells. The first six poses advance in steps. The other three supply accents. Times below are the start of poses two to six, then the end of one local sequence in milliseconds. Arrival at outer clusters is additional. The gallery links every individual transparent PNG.
 
 | Family | Timing | Evidence |
 | --- | --- | --- |
-| [fire](masters/fire.png) | 75, 155, 255, 410, 590, 810 | [Frames](frames/fire) · [Normal](review/fire-normal.webm) · [Slow](review/fire-slow.webm) · [Previous](before/fire-lit-100.jpg) · [Current](review/fire-lit-100.jpg) · [Unlit](review/fire-off-100.jpg) |
-| [shock](masters/shock.png) | 66, 112, 185, 267, 395, 660 | [Frames](frames/shock) · [Normal](review/shock-normal.webm) · [Slow](review/shock-slow.webm) · [Previous](before/shock-lit-100.jpg) · [Current](review/shock-lit-100.jpg) · [Unlit](review/shock-off-100.jpg) |
-| [cold](masters/cold.png) | 80, 160, 287, 493, 645, 805 | [Frames](frames/cold) · [Normal](review/cold-normal.webm) · [Slow](review/cold-slow.webm) · [Previous](before/cold-lit-100.jpg) · [Current](review/cold-lit-100.jpg) · [Unlit](review/cold-off-100.jpg) |
-| [acid](masters/acid.png) | 112, 200, 320, 468, 638, 870 | [Frames](frames/acid) · [Normal](review/acid-normal.webm) · [Slow](review/acid-slow.webm) · [Previous](before/acid-lit-100.jpg) · [Current](review/acid-lit-100.jpg) · [Unlit](review/acid-off-100.jpg) |
-| [slash](masters/slash.png) | 46, 93, 135, 205, 296, 460 | [Frames](frames/slash) · [Normal](review/slash-normal.webm) · [Slow](review/slash-slow.webm) · [Previous](before/slash-lit-100.jpg) · [Current](review/slash-lit-100.jpg) · [Unlit](review/slash-off-100.jpg) |
+| [fire](masters/fire.png) | 75, 155, 255, 410, 590, 810 | [Frames](frames/fire) · [Previous](before/fire-lit-100.jpg) · [Current](review/fire-lit-100.jpg) · [Unlit](review/fire-off-100.jpg) |
+| [shock](masters/shock.png) | 66, 112, 185, 267, 395, 660 | [Frames](frames/shock) · [Previous](before/shock-lit-100.jpg) · [Current](review/shock-lit-100.jpg) · [Unlit](review/shock-off-100.jpg) |
+| [cold](masters/cold.png) | 80, 160, 287, 493, 645, 805 | [Frames](frames/cold) · [Previous](before/cold-lit-100.jpg) · [Current](review/cold-lit-100.jpg) · [Unlit](review/cold-off-100.jpg) |
+| [acid](masters/acid.png) | 112, 200, 320, 468, 638, 870 | [Frames](frames/acid) · [Previous](before/acid-lit-100.jpg) · [Current](review/acid-lit-100.jpg) · [Unlit](review/acid-off-100.jpg) |
+| [slash](masters/slash.png) | 46, 93, 135, 205, 296, 460 | [Frames](frames/slash) · [Previous](before/slash-lit-100.jpg) · [Current](review/slash-lit-100.jpg) · [Unlit](review/slash-off-100.jpg) |
 
 I checked all 45 benchmark cells for palette, gaps, silhouette continuity and edge clipping. The split after the fourth fire pose, space between lightning forks, exposed gaps between ice planes, holes below liquid crests and broken tip of the fading slash are intentional. The final slash slivers and the outermost bolt filaments are the first details to fall away at 50%. The main arc, forks and material colors remain legible. The large elemental can obscure part of the ice tip or flame behind it. The direct hit remains on top.
 
@@ -77,10 +77,9 @@ Use the repository's Node 24 installation and Playwright Chromium from the works
 node scripts/player-art/combat-vfx.mjs --check
 npm.cmd run build
 node scripts/player-art/combat-review.mjs
-node scripts/player-art/combat-review.mjs --record
 node scripts/player-art/combat-review.mjs --extras
 npm.cmd test -- --maxWorkers=1 tests/gm-wave tests/gm-living tests/gm-combat-effect tests/gm-map-geometry tests/gm-offense tests/gm-travel
 npm.cmd run test:e2e -- gm-living gm-combat-effects gm-offense gm-travel --workers=1
 ```
 
-Use `node scripts/player-art/combat-vfx.mjs --install` after changing an illustrated master or a palette. The atlas has 99 transparent cells in 235,739 bytes. Masters, individual frames and review media stay out of the web build. To measure a recorded session set `GM_RECORD=1` in the environment and run the gm-living tests matching "empty fire|moving pulse" with `--trace off`. For the smaller viewport add `GM_MOBILE_REVIEW=1`. Set `VAGABOND_TEST_PREVIEW=1` for the production preview. Set `GM_MEASURE=1` instead of `GM_RECORD` to collect timing samples without recording.
+Use `node scripts/player-art/combat-vfx.mjs --install` after changing an illustrated master or a palette. The atlas has 99 transparent cells in 235,739 bytes. Masters, individual frames and review media stay out of the web build. To measure timing set `GM_MEASURE=1` in the environment and run the gm-living tests matching "empty fire|moving pulse" with `--trace off`. For the smaller viewport add `GM_MOBILE_REVIEW=1`. Set `VAGABOND_TEST_PREVIEW=1` for the production preview.

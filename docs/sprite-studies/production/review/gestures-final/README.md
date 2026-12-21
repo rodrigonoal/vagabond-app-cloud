@@ -1,6 +1,6 @@
 # Gestos de combate
 
-[Assistir à gravação da projeção pública](mesa.webm) · [Quadros dos gestos](steps.png) · [Antes e depois](comparison.png) · [Punho do Golem](golem.png)
+[Quadros dos gestos](steps.png) · [Antes e depois](comparison.png) · [Punho do Golem](golem.png)
 
 ## Reprodução no Chromium
 
@@ -48,4 +48,4 @@ npm test -- tests/gm-gesture-cue.test.ts tests/gm-visual-status.test.ts
 npx playwright test gm-gesture-reel.spec.ts gm-gestures.spec.ts --workers=1
 ```
 
-A variável `STUDY_URL` permite outra origem do Vite. O gerador salva as pranchas de cada traje na pasta de saída e os seis quadros de cada gesto nas aparências iniciais. Para repetir a última verificação, defina `GESTURE_FILTER` como `torch|cards` e use outra pasta de saída com `--all`. Para gravar a sequência, habilite a opção de vídeo do Playwright no teste `gm-gesture-reel.spec.ts`.
+A variável `STUDY_URL` permite outra origem do Vite. O gerador salva as pranchas de cada traje na pasta de saída e os seis quadros de cada gesto nas aparências iniciais. Para repetir a última verificação, defina `GESTURE_FILTER` como `torch|cards` e use outra pasta de saída com `--all`.

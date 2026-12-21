@@ -1,8 +1,9 @@
 import { chromium } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
+const path = process.argv[2]
+if (!path) throw new Error('Provide a local recording path')
 const browser = await chromium.launch()
 try {
-  const path = process.argv[2] ?? 'docs/pixi/native/travel.webm'
   const page = await browser.newPage({ viewport: { width: 1080, height: 1200 } })
   await page.goto(pathToFileURL(path).href)
   const result = await page.evaluate(async () => {

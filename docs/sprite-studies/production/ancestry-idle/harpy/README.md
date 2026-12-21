@@ -26,13 +26,13 @@ The GM controls the encounter marker independently of the player's Focus. On the
 
 ## Playback review
 
-Watch [normal speed](five/rhythm.mp4) and [quarter speed](five/slow.mp4). The upper row divides the cycle equally across five poses. The lower row uses the selected timing. Both show three west-facing Harpies at 781, 976 and 1,166 ms followed by three east-facing Harpies at 809, 988 and 1,159 ms. The clips show separate captures with independent starting phases.
+I compared even and selected timing across the [five poses](five/proof.png) using three west-facing Harpies at 781, 976 and 1,166 ms followed by three east-facing Harpies at 809, 988 and 1,159 ms.
 
 The even version rushed through the folded return. Holding the broad pose longer than the opening makes the push readable at map scale. The selected sequence spends 17%, 11%, 17%, 24% and 31% of each cycle on the five illustrated positions. Lift follows the push by up to two native pixels. The middle pair carried the most convincing weight. The fastest pair looks busier and the slowest pair holds the curl longer. Marker-specific timing keeps groups from flapping in lockstep.
 
 Compare the [GM map](five/desk.png) and [player window](five/player.png). In a local Chromium run with six airborne and six grounded markers, each flyer produced five distinct raster images in each window. After one second of warmup, both windows averaged 60 animation callbacks per second with a 17 ms 95th-percentile interval across 10.5 seconds without recording. This measures the local browser and scene. Video recording adds overhead. Playback of the 25 fps comparison clips decoded 180 and 719 frames with zero reported drops.
 
-Run `tests/e2e/harpy-flight.spec.ts` with `HARPY_BENCH=1` for the longer sample. Set `HARPY_STUDY=even` to capture the uniform timing control or `HARPY_STUDY=1` for the selected cycle. The test saves the GM recording as `cycles.webm`.
+Run `tests/e2e/harpy-flight.spec.ts` with `HARPY_BENCH=1` for the longer sample.
 
 ## Verification
 

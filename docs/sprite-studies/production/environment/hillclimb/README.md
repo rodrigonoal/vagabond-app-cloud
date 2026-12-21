@@ -1,6 +1,6 @@
 # Environmental hillclimb
 
-[Open the local atlas and gameplay recordings](index.html) · [Final visual scores and limitations](review.md) · [Performance](performance.md)
+[Open the local atlas](index.html) · [Final visual scores and limitations](review.md) · [Performance](performance.md)
 
 The atlas starts with paired GM and public views. Use the catalog entries in the selector for all 75 original and revised sites at seed 32. The additional tests compare the same five material fixtures across both builds. The two dedicated studies below isolate changes to layout and height.
 
@@ -10,8 +10,7 @@ The atlas starts with paired GM and public views. Use the catalog entries in the
 | [Four compositions](structure/compositions/index.html) and [selection notes](structure/compositions/README.md) | Compare all three candidates against the installed keep, two shrines and sailing ship. The same party, 85% zoom and lighting reveal differences in circulation, wear and scale. |
 | [Heights and trenches](elevation/index.html) and [geometry notes](elevation/README.md) | Switch between the three displacement trials and the chosen profile. Compare one actor at six levels, stairs, torchlit walls, flight and the five trench arrangements with and without a grid. |
 | [Lighting](light.jpg), [immersion](contact.jpg) and [actor review](actor-review.md) | Inspect carried flames and compare water, snow and hoof contact. The final pass addressed the hoof overhang found during the separate miniature review. |
-| [Movement and combat](living/README.md) and [weapon study](weapons/README.md) | Watch a throw, recovery, miss and return, compare three timings per family, inspect the spell mapping and replay a field independently of damage. |
-| [Desk](move-desk.webm) and [player](move-player.webm) | Compare the same committed crossing. See [the original](living/cross-before.webm) and [the new pass](living/cross-after.webm) at recorded speed. |
+| [Movement and combat](living/README.md) and [weapon study](weapons/README.md) | Inspect equipment, compare three timings per family and review spell mapping. |
 
 For a quick check without the viewer, open [caves and shore](windows-0.jpg), [trail to ship](windows-4.jpg), [interiors and keep](windows-8.jpg) or [depth and water](windows-12.jpg). The corresponding phone samples are [1](phone-0.jpg), [2](phone-4.jpg), [3](phone-8.jpg) and [4](phone-12.jpg).
 

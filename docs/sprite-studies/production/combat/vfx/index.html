@@ -12,8 +12,8 @@ nav,header,.tools,.pair,#cels,#examples{display:flex;flex-wrap:wrap;gap:.55rem;a
 header{justify-content:space-between}a{color:#ffda90}button,select{min-height:44px;background:#282736;color:#efeada;font:inherit;border:1px solid #625e76;border-radius:6px;padding:.5rem .85rem;cursor:pointer}
 button[aria-pressed=true]{background:#f6cb82;color:#211627;border-color:transparent}
 :focus-visible{outline:3px solid white;outline-offset:3px}
-img,video{max-width:100%;height:auto;display:block}figure{margin:.5rem 0}
-video{width:100%;background:#0b0b14}figcaption{font-size:.87rem;color:#c3becf;margin:.3rem 0}
+img{max-width:100%;height:auto;display:block}figure{margin:.5rem 0}
+figcaption{font-size:.87rem;color:#c3becf;margin:.3rem 0}
 #cels img{image-rendering:pixelated;background:#242334;border-radius:6px}
 #examples figure{flex:1 0 235px;max-width:310px}
 #cels a{flex:1 0 72px;max-width:96px;text-align:center;text-decoration:none}
@@ -37,10 +37,6 @@ details{margin:1rem 0}summary{cursor:pointer;min-height:44px;color:#ffda90}
 <div class="pair"><figure><img id="oldhit" width="310" height="245" alt="Previous direct hit"><figcaption>Previous direct hit</figcaption></figure>
 <figure><img id="hit" width="310" height="245" alt="Illustrated direct hit"><figcaption>Illustrated direct hit</figcaption></figure></div>
 </details>
-<h2>Playback</h2>
-<div class="tools"><button id="normal">Normal speed</button><button id="slow">One-third speed</button><a id="clip">Open recording</a></div>
-<video controls playsinline preload="metadata"></video>
-<p>Each clip shows the field first, then a separate strike on the goblin.</p>
 <h2>Painted frames</h2>
 <p>Frames 1–6 form the main sequence. Frames 7–9 supply secondary shapes. Choose a frame for its transparent PNG.</p>
 <div id="cels"></div>
@@ -65,18 +61,12 @@ shock:['Lightning','A fine leader opens into staggered, branching discharges wit
 cold:['Ice','A directional fan of spears grows out of frost and breaks into smaller pieces.'],
 acid:['Acid','A falling drop displaces a heavy crest, then settles into bubbles and separate slicks.'],
 slash:['Slash','A short rising edge catches the light at its tip and separates into slivers.']}
-let name='fire',slow=false
+let name='fire'
 function shot(){
  const light=q('#light').value,zoom=q('#zoom')
  zoom.disabled=light==='off'
  if(zoom.disabled)zoom.value='100'
  q('#full').href=q('#scene').src='review/'+name+'-'+light+'-'+zoom.value+'.jpg'
-}
-function movie(){
- q('#clip').href=q('video').src='review/'+name+(slow?'-slow':'-normal')+'.webm'
- q('video').poster='review/'+name+'-lit-100.jpg'
- q('#slow').setAttribute('aria-pressed',slow)
- q('#normal').setAttribute('aria-pressed',!slow)
 }
 function select(key){
  name=key
@@ -96,7 +86,6 @@ function select(key){
  a.append(String(i))
  }
  shot()
- movie()
 }
 for(const [id,[label]] of Object.entries(choices)){
  const button=q('nav').appendChild(document.createElement('button'))
@@ -104,8 +93,6 @@ for(const [id,[label]] of Object.entries(choices)){
  button.textContent=label
  button.onclick=()=>select(id)
 }
-q('#normal').onclick=()=>{slow=false;movie();q('video').play()}
-q('#slow').onclick=()=>{slow=true;movie();q('video').play()}
 q('#light').onchange=q('#zoom').onchange=shot
 function example(parent,path,title){
  const fig=q(parent).appendChild(document.createElement('figure'))

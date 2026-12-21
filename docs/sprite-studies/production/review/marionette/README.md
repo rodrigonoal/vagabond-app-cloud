@@ -12,7 +12,7 @@ Travel samples Walk on the existing route clock. The grounded costume keeps its 
 
 ## All 22 ancestries and both wardrobes | awaiting visual review
 
-[Motion comparison](wardrobe-motion.mp4) shows twelve bodies at equal scale through a slowed thrust, slash, axe swing and cast. Use the **male Elf in light armor** at top left as the reference for extension, cuff overlap and recovery. Check the Human scarf, Dwarf armor, female Orc vest and Halfling mantle for how much of the arm should remain visible. The [male](male-motion.png) and [female](female-motion.png) sheets show the starting outfits at native scale, not every garment.
+Compare the twelve bodies at equal scale through a thrust, slash, axe swing and cast. Use the **male Elf in light armor** at top left as the reference for extension, cuff overlap and recovery. Check the Human scarf, Dwarf armor, female Orc vest and Halfling mantle for how much of the arm should remain visible. The [male](male-motion.png) and [female](female-motion.png) sheets show the starting outfits at native scale, not every garment.
 
 In [Pose review](http://127.0.0.1:4382/marionette.html?review), select a gender and one ancestry to compare every outfit for that body. All ancestries shows the current outfit per ancestry. Choose equipment for its usual gesture, or a motion such as Cast or Breathe for its default loadout. Flip the facing, filter flagged rows, or select a frame to open it paused in the rig. Edits are separate for each ancestry, gender and outfit in the current workshop session. Old projects without a gender use the original pilot (female Orc, male otherwise).
 
@@ -47,11 +47,11 @@ Review in the [development workshop](http://127.0.0.1:4382/marionette.html). The
 
 ## Dwarf hands | earlier study
 
-[Unarmed, axe and sword holds](dwarf-hands.png). Keep the original rounded fists and shading in front of the handle. The previous five-row mask cut off the edges. Both fists now use the full idle skin clusters, with no rotation at rest and only the change in hilt angle during movement. The resting axe preserves 68 near and 102 far skin pixels. The blade comparison and playback below predate this hand correction.
+[Unarmed, axe and sword holds](dwarf-hands.png). Keep the original rounded fists and shading in front of the handle. The previous five-row mask cut off the edges. Both fists now use the full idle skin clusters, with no rotation at rest and only the change in hilt angle during movement. The resting axe preserves 68 near and 102 far skin pixels. The blade comparison below predates this hand correction.
 
 ## Dane axe and sword | earlier grip
 
-[Blade comparison](dane-axe.png): Human above, Dwarf below. Left to right: earlier double blade, single blade, windup, contact. [Playback](dane-axe.mp4): Human left, Dwarf right, both weapons at normal and reduced speed in both directions. Select the ancestry and `Great axe` in [Marionette](http://127.0.0.1:4382/marionette.html). The original game preview still uses the double blade.
+[Blade comparison](dane-axe.png): Human above, Dwarf below. Left to right: earlier double blade, single blade, windup, contact. Select the ancestry and `Great axe` in [Marionette](http://127.0.0.1:4382/marionette.html). The original game preview still uses the double blade.
 
 The workshop keeps the larger curved blade on [gesture plate 17](../../../../../apps/web/src/art/atlas/gestures.txt), cutting the smaller blade back to the socket. The flatter hold puts the lower wrist at its unarmed position. Both the fist and foreground knuckles now use the weapon's grip position and rotation. The windup briefly overlaps the hairline. Review the hold separately from the moving frames.
 
@@ -59,13 +59,13 @@ The [Dwarf pilot](../../../../../apps/web/src/art/atlas/pose-dwarf.json) supplie
 
 ## Earlier double-blade grip
 
-[Idle, hold, windup and contact](axe-grip.png) | [Normal and slow playback in both directions](axe-grip.mp4). The unarmed Human is on the left. The lower elbow and wrist match idle at rest and stay within two native pixels of their shoulder-relative idle positions during the snapped swing. The blade-side fist sits on the shaft without a visible sleeve. The scarf overlaps the supporting shoulder. Bind pose retains the full rig.
+[Idle, hold, windup and contact](axe-grip.png). The unarmed Human is on the left. The lower elbow and wrist match idle at rest and stay within two native pixels of their shoulder-relative idle positions during the snapped swing. The blade-side fist sits on the shaft without a visible sleeve. The scarf overlaps the supporting shoulder. Bind pose retains the full rig.
 
 The workshop repeats 17 columns of painted wood from [gesture plate 17](../../../../../apps/web/src/art/atlas/gestures.txt) with an eight-row drop to clear the face without scaling either hand or the axe head. The original plate is unchanged. The rounded elbow cut was discarded. The earlier proof below predates this grip.
 
 ## Initial idle arm proof
 
-[Before and after at 3x and 1x](idle-arms.png) | [20-second motion comparison](idle-arms.mp4). Before is the rigid sleeve from `59c422fd`, not the live game. After uses the same Human outfit and clip times. The video slows the gestures for inspection, reverses the punch and slash, and ends with the axe joint overlay.
+[Before and after at 3x and 1x](idle-arms.png). Before is the rigid sleeve from `59c422fd`, not the live game. After uses the same Human outfit and clip times.
 
 This workshop experiment uses the existing illustration directly, superseding the separate-parts brief below for these arms only. [Source](../../../../../apps/web/src/art/atlas/human.txt): tile 8 (zero-based), masculine scarf, 64 x 56, fitted to 62 x 44. [Cut boundaries](../../../../../apps/web/src/marionette/idle-arms.ts) follow each sleeve, cuff and fist. Adjacent pieces share painted edges under rotation. The game supplies the colors and trim. Outlines sit behind the assembly, and the original knuckles draw over the handles. No new art or edits to the master.
 
@@ -75,9 +75,9 @@ This workshop experiment uses the existing illustration directly, superseding th
 
 ## Original workshop checkpoint
 
-Run `npm start -- --host 127.0.0.1 --port 4382 --strictPort` and open [Marionette](http://127.0.0.1:4382/marionette.html). The standalone Vite entry is not in the production application. [Recorded comparison](human.mp4) (36 seconds) and [workshop view](workshop.png). Left: current miniature, idle frame and applicable game gestures during playback. Right: Human skeleton with fit references. Scrubbing affects the rig, not the game's real-time gesture timers. The original stays still for motions without a matching game gesture.
+Run `npm start -- --host 127.0.0.1 --port 4382 --strictPort` and open [Marionette](http://127.0.0.1:4382/marionette.html). The standalone Vite entry is not in the production application. [Workshop view](workshop.png). Left: current miniature, idle frame and applicable game gestures during playback. Right: Human skeleton with fit references. Scrubbing affects the rig, not the game's real-time gesture timers. The original stays still for motions without a matching game gesture.
 
-1. Inspect at 1x and 3x. The recording begins at native scale, shows the walking rig enlarged and compares A, B and C on the same slash. The later clips use B at half speed. Scaling is bounded by the available pane width.
+1. Inspect at 1x and 3x. Compare A, B and C on the same slash. Scaling is bounded by the available pane width.
 2. Use Bind pose and Bones for registration. Drag a joint or change its parent-local coordinates. The near arm is mint, the other arm amber. Red squares are equipment sockets. Undo restores one drag. Motion targets are solved again when leaving the bind pose.
 3. Hide `outfit` to inspect the leg rig or install independent torso, pelvis and leg plates. On the scarf, a hand PNG replaces the fist only. On other outfits it replaces the whole fallback sleeve. The head retains the original hair and dyes.
 4. Part PNG sets the selected attachment. Pivot coordinates are offsets from its top left for new PNGs, adjustments to the registered pivot for defaults. Key PNG overrides the selected slot only for this motion's 52-64% contact interval in C. Use Export to download a versioned Human definition with embedded parts, appearance and order. Import restores it separately from character saves. Motion definitions remain project code.

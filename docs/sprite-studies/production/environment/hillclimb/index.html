@@ -8,23 +8,17 @@ h1,h2{font:2rem Georgia;margin:.6em 0 .4em}h2{font-size:1.55rem}
 small{letter-spacing:.13em;color:#d4be95}a{color:#ffda90}p{margin:.5rem 0 .9rem;max-width:72ch}
 nav,section{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
 select,nav a{min-height:44px;background:#282938;border:1px solid #6c6273;border-radius:6px;color:#ffe4a5;font:inherit;padding:.5rem .7rem;max-width:100%}
-nav a{text-decoration:none}a:focus-visible,select:focus-visible,video:focus-visible{outline:3px solid white}
-video,img{width:100%;display:block;border-radius:6px}video{margin-top:.75rem;max-height:70vh;background:#0d0f18}
+nav a{text-decoration:none}a:focus-visible,select:focus-visible{outline:3px solid white}
+img{width:100%;display:block;border-radius:6px}
 #art{margin-top:1rem}#art img{max-height:90vh;object-fit:contain;object-position:top left}label{max-width:100%}
 </style>
 <small>VAGABOND CODEX &nbsp; / &nbsp; GM DESK</small>
 <h1>Diorama review</h1>
-<nav><a href="../../combat/vfx/index.html">Illustrated combat</a><a href="structure/compositions/index.html">Compare four layouts</a><a href="elevation/index.html">Inspect elevation</a><a href="#motion">Watch gameplay</a><a href="review.md">Scoring</a><a href="performance.md">Performance</a></nav>
+<nav><a href="../../combat/vfx/index.html">Illustrated combat</a><a href="structure/compositions/index.html">Compare four layouts</a><a href="elevation/index.html">Inspect elevation</a><a href="living/README.md">Gameplay studies</a><a href="review.md">Scoring</a><a href="performance.md">Performance</a></nav>
 <h2>Environment atlas</h2>
 <section><select id="album" aria-label="Comparison sheet"></select><a id="open" href="windows-0.jpg">Full resolution</a></section>
 <p id="guide"></p>
 <div id="art"><img id="image" alt="GM and player views of four encounters"></div>
-<h2 id="motion">Gameplay recordings</h2>
-<p>These recordings document the earlier environment pass. The <a href="../../combat/vfx/index.html">combat gallery</a> shows the current effects.</p>
-<section><select id="clip" aria-label="Scenario"></select><select id="trial" aria-label="Recording"></select></section>
-<p id="caption"></p>
-<video controls playsinline preload="metadata"></video>
-<p>Each clip plays at its recorded speed. Use the timeline to skip the initial setup. The alternate timings were recorded in separate sessions.</p>
 <script>
 const q=s=>document.querySelector(s)
 const albums=[]
@@ -50,25 +44,4 @@ q('#album').onchange=()=>{
  q('#guide').textContent=hint;q('#open').href=q('#image').src=file;q('#image').alt=t
 }
 q('#album').onchange()
-const clips=[
-['Torch and miss','The right dagger leaves the hand. The other hand keeps the light.','torch'],
-['Dual wielding','The fire dagger leaves, frost stays. Reconnection, undo and ending one spell follow.','dual'],
-['Return','A bound dagger reverses after contact.','return','return-a','return-c'],
-['Bow','The bow stays equipped.','bow'],
-['Empty fire and occupied areas','Five shapes on a 23-participant board.','sphere','area-a','area-c','square-wave'],
-['GM controls','The same trial from the desk.','area-desk'],
-['Aura, immunity and swimming','A pulse travels with the caster. Watch the fire elemental, then the harpy and eel.','pulse','swim-a','swim-c'],
-['Hit responses','Nine damage types followed by six outcomes.','hit-b','hit-a','hit-c','../combat-before'],
-['River crossing','The same two clicks and lit carrier in both builds.','cross-after',null,null,'cross-before'],
-['Movement timing','Click, keyboard and drag on the player map.','walk-b','walk-a','walk-c'],
-['Confirmed death','Watch the hit before the change of pose.','../death']]
-for(const [i,c] of clips.entries())q('#clip').add(new Option(c[0],i))
-q('#trial').onchange=()=>{q('video').src='living/'+q('#trial').value+'.webm'}
-q('#clip').onchange=()=>{
- const [,hint,...files]=clips[q('#clip').selectedIndex]
- q('#caption').textContent=hint;q('#trial').replaceChildren()
- files.forEach((f,i)=>{if(f)q('#trial').add(new Option(['Selected','Shorter','Longer','Original'][i],f))})
- q('#trial').hidden=files.length===1;q('#trial').onchange()
-}
-q('#clip').onchange()
 </script></html>

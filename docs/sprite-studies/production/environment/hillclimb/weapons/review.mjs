@@ -77,7 +77,6 @@ try {
   })
   const context = await browser.newContext({
     viewport,
-    recordVideo: { dir: 'test-results-art/weapon-study', size: viewport },
   })
   const page = await context.newPage()
   page.on('pageerror', console.error)
@@ -173,7 +172,6 @@ try {
   })
   await page.screenshot({ path: file('plates.png') })
   await context.close()
-  await page.video().saveAs(file('facing.webm'))
 } finally {
   await browser.close()
 }
