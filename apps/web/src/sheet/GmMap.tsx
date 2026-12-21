@@ -10,9 +10,11 @@ import { GmWeather } from './GmWeather'
 import { GmAtmosphere } from './GmAtmosphere'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 import { GmSpellZones } from './GmSpellZones'
+import { GmSpellPreview } from './GmSpellPreview'
+import { spellPreviewMode } from '../battlefield/view-options'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
-import { barbarianRage, gmPortraitPose, hexedTokens } from '@vagabond/domain/gm-visual-status'
+import { activeAuras, barbarianRage, gmPortraitPose, hexedTokens } from '@vagabond/domain/gm-visual-status'
 import { currentGrapple, actorAttachments } from '@vagabond/domain/gm-grapple'
 import { useAttachments } from './gm-attachments'
 import { Toast } from './Toast'
@@ -144,7 +146,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   flankDestination?:Square; movementCells?: readonly Square[]; onMeasureDestination?: (point?: Square) => void
   freeMode?: boolean
   castPreview?: import('../battlefield/tactical').Guides['cast']
-  onCastPoint?: (point:Square,id?:number)=>void
+  onCastPoint?: (point:Square,id?:number,add?:boolean)=>void
   spellAim?: GmArea
   turnBar?: React.ReactNode
   inlineTurn?: boolean
@@ -425,9 +427,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         (!previewOnly || token.publication?.visible!==false && !concealedCells?.some(cell=>cell.x===token.x && cell.y===token.y))
       if (sprite || remains) map.set(token.id, { sprite, remains, health: hero?.hp ?? enemy?.hp,
         burning:visibleState && states.includes('burning'),
+        marked:visibleState && !previewOnly && !!enemy && encounter.tokens.some(owner => owner.markedEnemy === enemy.id && !!owner.heroId && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
+        hexed:visibleState && !previewOnly && hexed.has(token.id),
         frostburn:visibleState && participant?.effects?.some(effect=>effect.frostburn),
         warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
         focus:visibleState ? hero?.mapMagic?.focus : undefined,
+        auras:hero && visibleState && (!previewOnly || token.publication?.showEffects!==false) ? activeAuras(token) : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
         rage: !form && !!hero && !remains && barbarianRage(hero, hero.conditions) && (!previewOnly ||
           token.publication?.visible !== false && !hero.conditions.includes('invisible') &&
@@ -1815,12 +1820,27 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       {onCastPoint ? '×' : t('Cancelar seleção de alvo', 'Cancel targeting')}</button></div>}
     {!previewOnly && <TrapAlerts board={encounter} edit={edit} label={semanticLabel}
       inspect={d=>{changeTool('move');setInspectMode(true);setInspection({point:{x:d.x,y:d.y}})}}/>}
+    {!previewOnly && native && spellPreviewMode() && <GmSpellPreview grid={grid} board={encounter} name={tokenName} />}
     <div className="gm-map-scroll" data-live-map={liveMap || undefined} ref={viewport} data-diorama={diorama || undefined} data-surroundings={surroundings}
       style={diorama ? { '--gm-clearance':clearance, paddingInline:gutter*cellSize,'--gm-cell': `${cellSize}px` } as CSSProperties : undefined} data-pan={tool === 'pan'} data-targeting={targeting || undefined} role="region"
       aria-label={hex ? t('Grade de Jornada', 'Travel grid') : t('Grade de combate', 'Combat grid')} tabIndex={0}
       onScroll={reportCamera} onKeyDown={(event) => { if (tool === 'pan' && event.target === event.currentTarget) panByKey(event) }}
       data-aiming={aiming || undefined}
       onContextMenuCapture={event => {
+        if (onCastPoint && event.ctrlKey) {
+          event.preventDefault()
+          event.stopPropagation()
+          if (groundPress.current) {
+            const hit=grid.current && pickFigure(grid.current,event.clientX,event.clientY)
+            const token=hit && markerById.get(Number(hit.dataset.token))
+            const point=cellAt(event)
+            if (token) onCastPoint({x:token.x,y:token.y},token.id,true)
+            else if (canPlaceToken(encounter,point.x,point.y)) onCastPoint(point,undefined,true)
+            groundPress.current=undefined
+            suppressClick.current=true
+          }
+          return
+        }
         if (!aiming) return
         event.preventDefault()
         event.stopPropagation()
@@ -1874,15 +1894,18 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (targeting && event.detail && tool === 'pan') { event.stopPropagation(); return }
           if (onCastPoint && event.detail) {
             event.stopPropagation()
+            if (suppressClick.current) return
             const start = groundPress.current
+            groundPress.current=undefined
             if (start && Math.hypot(event.clientX-start.x,event.clientY-start.y) >= 5) return
             const hit = pickFigure(event.currentTarget,event.clientX,event.clientY)
             const object = (event.target as Element).closest<HTMLElement>('[data-token][data-kind=object]')
             const point = cellAt(event)
             const token = hit || object ? markerById.get(Number((hit || object)?.dataset.token)) :
               encounter.tokens.find(t=>t.kind==='object' && !t.terrain && gmFootprintHasCell(t,point,hex))
-            if (token) onCastPoint({x:token.x,y:token.y},token.id)
-            else if (canPlaceToken(encounter,point.x,point.y)) onCastPoint(point)
+            const add=event.ctrlKey || event.metaKey
+            if (token && castPreview?.area?.tool!=='glyph' && spellAim?.tool!=='glyph') onCastPoint({x:token.x,y:token.y},token.id,add)
+            else if (canPlaceToken(encounter,point.x,point.y)) onCastPoint(point,undefined,add)
             return
           }
           if (event.detail && (measureDestination || areaTool)) {

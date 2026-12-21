@@ -1,5 +1,5 @@
 import { visibleInk, castingTips } from '../art/map-fit'
-import { unit } from './gm-living'
+const unit = (grid: HTMLElement) => parseFloat(grid.style.getPropertyValue('--gm-cell')) || 40
 import type { SpatialEffect } from '@vagabond/domain/gm-combat-effect'
 
 // Local to the already visible plate, normalized to the painted area facing west.

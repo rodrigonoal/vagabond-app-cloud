@@ -100,6 +100,9 @@ it('plays an empty hazard once with public sight and no private wall outline', (
   })!
   expect(cue.field.cells.length).toBeLessThan(cue.audience!.cells.length)
   expect(stageArea([], cue)).toEqual([])
+  const [wave, recipient] = stageArea([{attacker:1,targets:[2],visual:'burn',damageType:'fire',result:'damage',cues:['sorcerer-quickening','armor']}],cue)
+  expect(wave.cues).toEqual(['sorcerer-quickening'])
+  expect(recipient.cues).toContain('armor')
   const [unpublished] = stageArea([{ attacker: 45, targets: [1], damageType: 'magic', result: 'contact' }], cue)
   expect(projectImpact(unpublished, scene)).toBeUndefined()
   const event = projectImpact(

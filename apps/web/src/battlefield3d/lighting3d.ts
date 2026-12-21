@@ -199,7 +199,7 @@ export class Lighting3D {
   get shadowTargets() {
     return Number(!!this.sun.shadow.map) + this.pool.filter(entry => entry.light.shadow.map).length
   }
-  private flashLight = new THREE.PointLight(0xffb454, 0, 10, 1.6)
+  readonly flashLight = new THREE.PointLight(0xffb454, 0, 10, 1.6)
   private flashFade = 0
   private activeCount = 0
   readonly flames: FlameSource[] = []

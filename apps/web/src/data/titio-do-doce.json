@@ -38642,6 +38642,8 @@
               "difficulty": 6,
               "relic": false,
               "cleave": true,
+              "sneak": true,
+              "markBenefit": true,
               "ranged": false,
               "damage": "d10",
               "crit": 19,
@@ -38686,6 +38688,7 @@
           ],
           "traits": [
             {
+              "id": "darksight",
               "names": [
                 "Noturno",
                 "Darksight"
@@ -38696,6 +38699,7 @@
               ]
             },
             {
+              "id": "sturdy",
               "names": [
                 "Resiliência anã",
                 "Sturdy"
@@ -38706,6 +38710,7 @@
               ]
             },
             {
+              "id": "dwarf-tough",
               "names": [
                 "Duro Como Rocha",
                 "Tough"
@@ -38718,6 +38723,7 @@
           ],
           "features": [
             {
+              "id": "crowd-control",
               "names": [
                 "Controle de campo",
                 "Crowd Control"
@@ -38728,6 +38734,7 @@
               ]
             },
             {
+              "id": "stalwart",
               "names": [
                 "Baluarte",
                 "Stalwart"
@@ -38898,6 +38905,7 @@
           ],
           "traits": [
             {
+              "id": "darksight",
               "names": [
                 "Noturno",
                 "Darksight"
@@ -38908,6 +38916,7 @@
               ]
             },
             {
+              "id": "sturdy",
               "names": [
                 "Resiliência anã",
                 "Sturdy"
@@ -38918,6 +38927,7 @@
               ]
             },
             {
+              "id": "dwarf-tough",
               "names": [
                 "Duro Como Rocha",
                 "Tough"
@@ -38930,6 +38940,7 @@
           ],
           "features": [
             {
+              "id": "spellcaster",
               "names": [
                 "Conjuração arcana",
                 "Spellcaster"
@@ -38940,6 +38951,7 @@
               ]
             },
             {
+              "id": "page-master",
               "names": [
                 "Mestre dos grimórios",
                 "Page Master"
@@ -39021,6 +39033,8 @@
               "range": null,
               "difficulty": 8,
               "relic": false,
+              "sneak": true,
+              "markBenefit": true,
               "ranged": true,
               "damage": "d8",
               "crit": 19,
@@ -39069,6 +39083,7 @@
           "rushBlockedByLoad": false,
           "immunities": [],
           "ignoresReflexHinder": false,
+          "hunter": true,
           "saveNotes": [
             [
               "Mestre da sobrevivência · Vantagem contra temperaturas extremas.",
@@ -39077,6 +39092,7 @@
           ],
           "traits": [
             {
+              "id": "burden-bearer",
               "names": [
                 "Porte de carga",
                 "Burden Bearer"
@@ -39087,6 +39103,7 @@
               ]
             },
             {
+              "id": "one-with-nature",
               "names": [
                 "Em sintonia com a natureza",
                 "One with Nature"
@@ -39097,6 +39114,7 @@
               ]
             },
             {
+              "id": "swift",
               "names": [
                 "Veloz",
                 "Swift"
@@ -39109,6 +39127,7 @@
           ],
           "features": [
             {
+              "id": "hunters-mark",
               "names": [
                 "Marca do caçador",
                 "Hunter’s Mark"
@@ -39119,6 +39138,7 @@
               ]
             },
             {
+              "id": "survivalist",
               "names": [
                 "Mestre da sobrevivência",
                 "Survivalist"

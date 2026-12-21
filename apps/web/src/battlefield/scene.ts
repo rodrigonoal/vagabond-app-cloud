@@ -6,7 +6,10 @@ export type Appearance = {
   burning?: boolean
   frostburn?: boolean
   warded?: boolean
+  marked?: boolean
+  hexed?: boolean
   focus?: SpellVisual[]
+  auras?: PublicToken['auras']
   carry?: 'front' | 'grapple'
   attachment?: PublicToken['attachment']
   rage?: boolean

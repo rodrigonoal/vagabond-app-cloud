@@ -7,7 +7,7 @@ import {
   newGmResolution,
   prepareGmEnemyDamage,
 } from '@vagabond/domain/gm-resolution'
-import { changeEnemyHp } from '@vagabond/domain/gm-table'
+import { changeEnemyHp, removeGmEnemy } from '@vagabond/domain/gm-table'
 import { remainsFor } from '@vagabond/domain/gm-remains'
 import { expect, it } from 'vitest'
 import { gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
@@ -22,6 +22,25 @@ import {
   type StrikeTarget,
 } from '@vagabond/domain/gm-offense'
 import { battleFixture } from './fixtures/gm-battle'
+import { planClassReport } from '@vagabond/domain/gm-class-action'
+
+it('only grants a reported benefit with the feature and bounds healing by missing HP', () => {
+  const {table,hero,encounter} = battleFixture()
+  const report = {heroId:hero.id,benefit:'revelator-lay-on-hands' as const,english:true,recipient:hero.id,roll:7}
+  expect(planClassReport(table,encounter,report)).toBeUndefined()
+  hero.hp = 4
+  hero.maxHp = 6
+  hero.mana = 1
+  hero.combat!.features = [{id:report.benefit,names:['',''],text:['','']}]
+  const plan = planClassReport(table,encounter,report)!
+  expect(plan.next.heroes[0]).toMatchObject({hp:6,mana:0})
+  expect(plan.effects[0].recovered).toBe(2)
+  expect(planClassReport(plan.next,encounter,report)).toBeUndefined()
+  hero.combat!.classId = 'bard'
+  const performance = planClassReport(table,encounter,{...report,benefit:'resolve'})!
+  expect(performance.next.heroes[0].effects?.[0]).toMatchObject({sourceFeature:'resolve',timing:'round'})
+  expect(performance.effects[0].cues).toEqual(['resolve'])
+})
 
 function combat(id = 'weapon-0', targets = [1]) {
   const f = battleFixture()
@@ -35,6 +54,85 @@ function combat(id = 'weapon-0', targets = [1]) {
   return { ...f, plan, preview, draft, enemy }
 }
 
+it('keeps a surviving recipient separate even when the first hit of the same type is lethal', () => {
+  const {encounter,draft,plan} = combat('spell-missile',[1,2])
+  encounter.enemies[0].hp = 1
+  encounter.enemies[1].profileId = encounter.enemies[0].profileId
+  draft.mode = 'effect'
+  draft.damageSteps = 1
+  draft.targets.forEach(target => { target.damage = 4; target.bolts = 1 })
+  const hit = plan()!
+  expect(hit.effects.map(effect => effect.targets)).toEqual([[2],[3]])
+  expect(hit.effects[0].cues).toContain('defeat')
+  expect(hit.effects[1].cues ?? []).not.toContain('defeat')
+})
+
+it('requires an equipped Imbue and discounts only the first reported Surge per round', () => {
+  const {hero,draft,plan,encounter,session} = combat('spell-burn')
+  hero.combat!.classId = 'magus'
+  draft.delivery = 'imbue'
+  draft.mode = 'damage'
+  draft.outcome = 'pass'
+  draft.parts = [{type:'fire',raw:4}]
+  draft.arcaneSurge = true
+  expect(plan()).toBeUndefined()
+  hero.combat!.loadout = {right:'weapon:sword|1|1h'}
+  hero.combat!.weaponMagic = [{weapon:'sword-1',spell:'burn'}]
+  const normal = plan({...draft,arcaneSurge:false})!
+  const surge = plan()!
+  expect(surge.next.heroes[0].mana).toBe(normal.next.heroes[0].mana! + 1)
+  expect(surge.effects[0].cues).toContain('magus-arcane-surge')
+  expect(planStrike(surge.next,session.id,surge.next.sessions[0].encounters[0],draft)).toBeUndefined()
+  expect(encounter.tokens[0].surgeRound).toBeUndefined()
+})
+
+it('commits Quickening once with its own cast maximum and movement cost', () => {
+  const {hero,draft,plan,encounter,session} = combat('spell-burn')
+  hero.combat!.classId = 'sorcerer'
+  hero.level = 10
+  draft.delivery = 'touch'
+  draft.mode = 'damage'
+  draft.outcome = 'pass'
+  draft.parts = [{type:'fire',raw:4}]
+  draft.quickening = true
+  encounter.tokens[0].movement = {enabled:true,extra:0,spent:1,traveled:1}
+  expect(plan()).toBeUndefined()
+  encounter.tokens[0].movement.spent = 0
+  const quick = plan()!
+  expect(quick.effects[0].cues).toContain('sorcerer-quickening')
+  expect(planStrike(quick.next,session.id,quick.next.sessions[0].encounters[0],draft)).toBeUndefined()
+})
+
+it('requires a reported Favor hit with a qualifying weapon and consumes Sneak Attack once', () => {
+  const { hero, draft, plan, encounter } = combat()
+  draft.roll = 11
+  draft.parts = [{type:'slash',raw:8}]
+  hero.combat!.sneakDice = 2
+  hero.combat!.attacks[0].sneak = true
+  expect(plan()!.effects[0].cues).not.toContain('sneak-attack')
+  draft.favorSneak = true
+  const result = plan()!
+  expect(result.effects[0].cues).toEqual(['sneak-attack'])
+  expect(result.next.sessions[0].encounters[0].enemies[0].hp).toBe(1)
+  encounter.tokens[0].sneakSpent = true
+  expect(plan()).toBeUndefined()
+})
+
+it('replaces the Hunter mark on a committed attack and clears it on target removal', () => {
+  const {hero, draft, plan, encounter} = combat()
+  hero.combat!.hunter = true
+  encounter.tokens[0].markedEnemy = 2
+  draft.mark = true
+  draft.roll = 11
+  draft.parts[0].raw = 4
+  const result = plan()!
+  expect(result.effects[0].cues).toContain('hunters-mark')
+  expect(readGmBackup(gmBackup(result.next))).toBeTruthy()
+  const board = result.next.sessions[0].encounters[0]
+  expect(board.tokens[0].markedEnemy).toBe(1)
+  expect(removeGmEnemy(board,1).tokens[0].markedEnemy).toBeUndefined()
+})
+
 it('requires a check and reported weapon total, and binds the transaction to its snapshot', () => {
   const { table, plan, draft, preview, creature } = combat()
   expect(readGmBackup(gmBackup(table))).toBeTruthy()
@@ -44,6 +142,7 @@ it('requires a check and reported weapon total, and binds the transaction to its
   expect(plan()).toBeUndefined()
   draft.parts = [{ type: 'slash', raw: 8 }]
   expect(preview().results[0].next).toBe(4)
+  expect(plan()!.effects[0].cues).toBeUndefined()
   draft.targets[0].final = undefined
   const p = plan()!
   expect(p.apply(table).sessions[0].encounters[0].enemies[0].hp).toBe(3)
@@ -51,7 +150,7 @@ it('requires a check and reported weapon total, and binds the transaction to its
   const changed = { ...table }
   expect(p.apply(changed)).toBe(changed)
   expect(creature.hp).toBe(9)
-  expect(p.effects).toEqual([{ attacker: 1, targets: [2], result: 'damage', damageType: 'slash' }])
+  expect(p.effects).toEqual([{ attacker: 1, targets: [2], result: 'damage', damageType: 'slash', cues: ['armor'] }])
   draft.targets.push(draft.targets[0])
   expect(plan()).toBeUndefined()
 })

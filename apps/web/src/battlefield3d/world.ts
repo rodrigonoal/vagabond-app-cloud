@@ -1,24 +1,20 @@
 import { trace } from '../battlefield/trace'
 import * as THREE from 'three'
-import { gmCellCenter, gmGridSize } from '@vagabond/domain/gm-grid'
-import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
+import { gmGridSize } from '@vagabond/domain/gm-grid'
 import { landscapeEdge, terrainLayers } from '../battlefield/landscape'
 import { reliefPlates } from '../battlefield/terrain'
 import { lightPlates } from '../battlefield/lighting'
 import { structures, furnishings } from '../battlefield/scenery'
-import { actorBounds, type BattlefieldScene } from '../battlefield/scene'
+import { actorBounds, type Appearance, type BattlefieldScene } from '../battlefield/scene'
 import type { Plate } from '../battlefield/plates'
 import { Movement, type Trip } from '../battlefield/motion'
 import type { Aim } from '../battlefield/tactical'
 import { options, type AtmosphereChange } from '../battlefield/view-options'
-import { Terrain3D, elevationY } from './terrain3d'
+import { Terrain3D } from './terrain3d'
 import { Lighting3D } from './lighting3d'
 import { Atmosphere3D } from './atmosphere3d'
 import { Composition3D } from './composition3d'
-
-const impactColors: Record<string, number> = {
-  fire: 0xff8d3b, cold: 0x7ae2ff, shock: 0x99e8ff, magic: 0xb078ff, poison: 0x7ce85b, acid: 0xb7ed50,
-}
+import { Spells3D } from './spells3d'
 
 export class World3D {
   private renderer: THREE.WebGLRenderer
@@ -28,6 +24,7 @@ export class World3D {
   private lighting = new Lighting3D()
   private atmosphere = new Atmosphere3D()
   private composition: Composition3D
+  private spells = new Spells3D()
   private movement = new Movement()
   private dragOffset?: { id: number; x: number; y: number; end?: boolean }
   private aim?: Aim
@@ -47,6 +44,7 @@ export class World3D {
   private lastTime = performance.now()
   private elapsed = 0
   private scene?: BattlefieldScene
+  private falling = new Map<number, { look: Appearance; waitForEvent: number }>()
   private scenery: Plate[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -70,6 +68,13 @@ export class World3D {
     this.renderer.toneMappingExposure = 1.08
     this.composition = new Composition3D(this.board, this.invalidate)
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
+    this.composition.group.add(this.spells.mesh)
+    this.composition.effects.stateMark = mark => {
+      if (this.scene) this.spells.mark(this.scene, mark)
+    }
+    this.composition.effects.spatialSpell = (cast, age) => {
+      if (this.scene) this.spells.draw(this.scene, cast, age)
+    }
     if (trace) {
       trace.counts.contexts++
       trace.counts.observers++
@@ -99,16 +104,6 @@ export class World3D {
 
   private impact = (event: Event) => {
     this.composition.effects.handle(event)
-    const detail = (event as CustomEvent<CombatEffect>).detail
-    if (!this.scene || !options.flashes || this.reduced.matches || detail.result === 'miss') return
-    const target = this.scene.placement.positioned.find(token => detail.targets.includes(token.id))
-    if (!target) return
-    const point = gmCellCenter(target, this.scene.hex)
-    const y = elevationY(this.scene, point.x, point.y)
-    const color = impactColors[detail.damageType] ?? 0xffd280
-    this.lighting.triggerFlash(point.x, y, point.y, color)
-    this.atmosphere.burst(point.x, y + 0.65, point.y, color)
-    this.invalidate()
   }
 
   async start() {
@@ -180,6 +175,7 @@ export class World3D {
     const previous = this.scene
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
+      this.falling.clear()
       this.aim = undefined
       this.dragOffset = undefined
       this.composition.effects.reset()
@@ -188,6 +184,15 @@ export class World3D {
       this.composition.resetAtlas()
       this.atmosphere.reset()
       this.movement = new Movement()
+    }
+    if (previous && !replaced && previous.appearances !== scene.appearances) {
+      for (const id of this.falling.keys()) if (!scene.appearances.get(id)?.remains) this.falling.delete(id)
+      if (options.motion && !this.reduced.matches && options.quality !== 'off' && !document.hidden) {
+        for (const [id, look] of scene.appearances) {
+          const prior = previous.appearances.get(id)
+          if (look.remains && prior?.sprite && !prior.remains) this.falling.set(id, { look: prior, waitForEvent: performance.now() + 120 })
+        }
+      }
     }
     this.scene = scene
     if (!previous || replaced || previous.guides !== scene.guides || previous.lines !== scene.lines || previous.light.ground !== scene.light.ground) {
@@ -225,6 +230,11 @@ export class World3D {
     }
     this.scenery = plates.filter(plate => plate.glow || /^prop\d+$/.test(plate.key))
     this.syncLighting(scene)
+    if (this.falling.size) {
+      const appearances = new Map(scene.appearances)
+      for (const [id, pending] of this.falling) appearances.set(id, { ...pending.look, health: 0 })
+      scene = { ...scene, appearances }
+    }
     void this.build(scene, plates, revision, floorReady).catch(error => {
       if (!this.stopped && revision === this.revision) this.failed(error)
     })
@@ -275,7 +285,7 @@ export class World3D {
     }
     this.canvas.dataset.battlefield = 'ready'
     this.canvas.dataset.uploads = String(textures.uploads + this.terrain.textures.uploads)
-    this.canvas.dataset.textureBytes = String(textures.bytes + this.terrain.textures.bytes + this.composition.effects.bytes)
+    this.canvas.dataset.textureBytes = String(textures.bytes + this.terrain.textures.bytes)
     this.board.dispatchEvent(new Event('battlefield-actors'))
     this.invalidate()
   }
@@ -302,6 +312,15 @@ export class World3D {
     try {
       const scene = this.scene
       const now = performance.now()
+      if (this.falling.size) {
+        const count = this.falling.size
+        for (const [id, pending] of this.falling) {
+          const until = this.composition.effects.contactTime(id) ?? pending.waitForEvent
+          if (now >= until || !options.motion || this.reduced.matches || options.quality === 'off') this.falling.delete(id)
+        }
+        if (this.falling.size !== count) this.sync({ ...scene, appearances: new Map(scene.appearances) })
+        if (this.falling.size) this.invalidate()
+      }
       const delta = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000))
       this.lastTime = now
       const motion = options.motion && !this.reduced.matches && !this.atmosphere.style(scene)?.paused
@@ -340,10 +359,17 @@ export class World3D {
         if (end) this.dragOffset = undefined
       }
       const atmosphere = this.atmosphere.update(scene, delta, now, cell, this.lighting.flames, this.composition.pieces, this.camera)
+      this.spells.begin()
       const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
       this.composition.updateFilm(scene, this.elapsed, this.atmosphere.wetness)
       const wind = ((this.atmosphere.style(scene)?.wind ?? 16) / 100) * 1.4
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
+      this.spells.finish(this.lighting.flashLight)
+      if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
+        const count = this.spells.mesh.count
+        if (count) this.canvas.dataset.spellInstances = String(count)
+        else if (this.canvas.dataset.spellInstances) delete this.canvas.dataset.spellInstances
+      }
       this.terrain.update(this.elapsed, this.lighting.ambientScalar + this.atmosphere.lightningBoost, lights)
       if (this.composition.shadowsDirty || this.lighting.shadowsDirty) {
         if (!offsets.size && !effects) {
@@ -400,6 +426,7 @@ export class World3D {
     }
     this.events.abort()
     this.resize.disconnect()
+    this.spells.destroy()
     this.composition.destroy()
     this.terrain.destroy()
     this.lighting.destroy()

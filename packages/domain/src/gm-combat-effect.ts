@@ -20,10 +20,20 @@ export const spellVisuals = [
   'shade','shrink','sleep','speak','sprout','tempo','terraform','truth','ward','zap',
 ] as const
 export type SpellVisual = typeof spellVisuals[number]
+export const narrativeSpells = new Set<SpellVisual>(['amplify','babble','speak','truth'])
+export const combatCues = ['heal','condition','cleanse','armor','save','defeat','down','flank','tap','breath','cardistry','bully',
+  'sneak-attack','hunters-mark','precision','inspiration','resolve','valor','step-up','revelator-lay-on-hands','feral-shift','hex','magus-arcane-surge','sorcerer-quickening'] as const
+export type CombatCue = typeof combatCues[number]
 export function spellVisual(id: string | undefined) {
   return spellVisuals.find(key => key === id)
 }
+const patterns = ['rush','guard','rally','strike','aim','bind','craft','pulse'] as const
+export type Flourish = { pattern:typeof patterns[number]; tone:SpellVisual; sprite?:true }
 export type CombatEffect = {
+  flourish?: Flourish
+  cues?: CombatCue[]
+  recovered?: number
+  followup?: true
   stamp?: { time: number; seed: number; sceneId?: string; eventId?: number }
   drain?: 'loss' | 'return'
   bolts?: number
@@ -66,12 +76,40 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
   const { attacker, result, damageType } = effect
   // The committed scene already contains the remains when the lethal hit arrives.
   const manual=attacker===0 && !!effect.field && !effect.targets.length
-  if (!manual && !scene.tokens.some(t => t.id === attacker && t.kind !== 'object' && !t.remains)) return
+  if (!manual && !scene.tokens.some(t => t.id === attacker && t.kind !== 'object' && !t.remains && !t.conditions?.includes('invisible'))) return
   const lethal = result === 'damage' || result === 'weak' || result === 'resist'
-  const visible = new Set(scene.tokens.filter(t => t.kind !== 'object' && (!t.remains || lethal)).map(t => t.id))
+  const visible = new Set(scene.tokens.filter(t => t.kind !== 'object' && !t.conditions?.includes('invisible') && (!t.remains || lethal)).map(t => t.id))
   const targets = [...new Set(effect.targets.filter(id => visible.has(id)))]
   if(!targets.length&&!effect.field)return
   const projected:CombatEffect={attacker,result,damageType,targets}
+  if (effect.flourish!==undefined) {
+    const {pattern,tone}=effect.flourish??{}
+    if (!targets.length || manual || result!=='contact' || !patterns.includes(pattern) ||
+        !spellVisuals.includes(tone) || narrativeSpells.has(tone)) return
+    if (effect.flourish.sprite!==undefined && effect.flourish.sprite!==true) return
+    projected.flourish={pattern,tone,...(effect.flourish.sprite && {sprite:true as const})}
+  }
+  if (effect.followup === true) projected.followup = true
+  if (effect.cues !== undefined) {
+    if (!Array.isArray(effect.cues) || effect.cues.length > combatCues.length || !effect.cues.every(cue => combatCues.includes(cue))) return
+    const recipients = scene.tokens.filter(token => targets.includes(token.id))
+    const cues = effect.cues.filter(cue => {
+      if (cue === 'tap' || cue === 'sorcerer-quickening') return !!effect.visual && !manual && result !== 'miss' &&
+        (cue !== 'tap' || !!scene.tokens.find(token => token.id === attacker)?.health)
+      if (!targets.length || result === 'miss') return false
+      if (cue === 'defeat') return recipients.every(token => token.remains)
+      if (cue === 'down' || cue === 'heal' || cue === 'revelator-lay-on-hands') return recipients.every(token => token.health)
+      if (cue === 'hunters-mark' || cue === 'precision') return recipients.every(token => token.marked)
+      if (cue === 'hex') return recipients.every(token => token.hexed)
+      if (cue === 'condition' || cue === 'cleanse') return recipients.every(token => token.conditions)
+      if (['inspiration','resolve','valor','step-up'].includes(cue)) return recipients.every(token => token.effects?.some(item => item.sourceFeature === cue))
+      return true
+    })
+    if (cues.length) projected.cues = [...new Set(cues)]
+    if (!cues.length && !effect.visual && result === 'contact' && effect.cues.length) return
+    if (cues.includes('heal') && recipients.every(token => token.health?.points) &&
+      Number.isSafeInteger(effect.recovered) && effect.recovered! > 0) projected.recovered = effect.recovered
+  }
   if (effect.stamp !== undefined) {
     const stamp = effect.stamp
     if (!stamp || !Number.isSafeInteger(stamp.time) || stamp.time < 0 || stamp.seed !== (stamp.seed >>> 0)) return
@@ -80,7 +118,7 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
     projected.stamp = { time: stamp.time, seed: stamp.seed, ...(stamp.sceneId && {sceneId:stamp.sceneId,eventId:stamp.eventId}) }
   }
   if (effect.visual !== undefined) {
-    if (!spellVisuals.includes(effect.visual)) return
+    if (!spellVisuals.includes(effect.visual) || narrativeSpells.has(effect.visual)) return
     projected.visual = effect.visual
   }
   if (effect.mode !== undefined) {
@@ -142,11 +180,14 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
 export function acceptsImpact(value: unknown, scene: GmPublicScene, revision: number, last: number, now = Date.now()): value is CombatMessage {
   if (!value || typeof value !== 'object') return false
   const event = value as CombatMessage
-  return event.type === 'impact' && event.revision === revision && Number.isSafeInteger(event.sequence) && event.sequence > last &&
+  const valid = event.type === 'impact' && event.revision === revision && Number.isSafeInteger(event.sequence) && event.sequence > last &&
     (event.stamp === undefined ? scene.sceneId === undefined : !!event.stamp && (!scene.sceneId || event.stamp.eventId === event.sequence) &&
       event.stamp.time <= now + 100 && now - event.stamp.time < 1500 &&
       event.stamp.seed === impactStamp(revision,event.sequence,event.stamp.time).seed) &&
     (event.damageType === 'untyped' || gmDruidDamageTypes.includes(event.damageType)) && impactResults.includes(event.result) &&
-    Array.isArray(event.targets) && (event.targets.length > 0 || !!event.field) && event.targets.length <= scene.tokens.length &&
-    projectImpact(event, scene)?.targets.length === event.targets.length
+    Array.isArray(event.targets) && (event.targets.length > 0 || !!event.field) && event.targets.length <= scene.tokens.length
+  if (!valid) return false
+  const projected = projectImpact(event, scene)
+  return !!projected && projected.targets.length === event.targets.length && projected.recovered === event.recovered &&
+    projected.cues?.length === event.cues?.length && projected.followup === event.followup
 }

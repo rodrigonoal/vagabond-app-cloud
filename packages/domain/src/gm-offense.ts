@@ -5,15 +5,16 @@ import { gmAttackFlank, gmFlankers, gmFlankVulnerable } from './gm-size'
 import type { GmPoint } from './gm-grid'
 import { raiseProfile, spellBodies } from './gm-spell-forms'
 import { spellGround, syncSpellZones } from './gm-spell-zones'
-import { spellVisuals } from './gm-combat-effect'
+import { narrativeSpells, spellVisual } from './gm-combat-effect'
 import { gmIsAttack, gmProtectedArmor } from './gm-resolution'
 import { heldThrow, releaseWeapon } from './gm-equipment'
 import { resolveEnemyDeath } from './gm-remains'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { spellById } from './abilities'
+import { spellConcentrationLimit, spellSupportsConcentration } from './concentration'
 import { printedDamageRoll } from './attack-dice'
 import type { GmTacticalAction } from './gm-action-range'
-import type { CombatEffect } from './gm-combat-effect'
+import type { CombatCue, CombatEffect } from './gm-combat-effect'
 import { gmFormConditions, gmHeroForm } from './gm-druid'
 import { gmBreath } from './gm-breath'
 import { gmAttackDamageType, gmSpellDamageType } from './gm-hero-combat'
@@ -30,6 +31,7 @@ import {
 } from './gm-resolution'
 import type { GmResolutionDraft, GmResolutionRecipient } from './gm-resolution'
 import { heldKey } from './weapon-magic'
+import { gmParticipantMovement } from './gm-movement'
 import { gmLimits, linkedToken, nextGmId, patchGmEncounter } from './gm-table'
 import type {
   GmCondition,
@@ -66,6 +68,7 @@ export type StrikeTarget = GmLink &
 export type StrikePart = { type: DamageKind; raw?: number; weak?: number; dice?: number }
 export type Strike = Report & {
   preparation?: { token?:number; hand?:'left'|'right' }
+  releaseFocus?: boolean
   aim?: GmPoint
   area?: GmPoint[]
   publicArea?: GmPoint[]
@@ -90,6 +93,10 @@ export type Strike = Report & {
   mode?: SpellMode
   mana?: number
   tap?: number
+  arcaneSurge?: boolean
+  quickening?: boolean
+  favorSneak?: boolean
+  mark?: boolean
   criticalEffect?: boolean
   piercing?: number
   bonus?: number
@@ -173,6 +180,8 @@ export function gmCastCost(hero: GmHero, request: Strike) {
       lineHeightSteps: request.lineHeightSteps,
       mode: request.mode ?? 'damage',
       hpPayment: tap,
+      arcaneSurge: request.arcaneSurge,
+      quickening: request.quickening,
       elvenDiscount: !!selected?.discount,
     },
     { currentMana: hero.mana, conditionIds: hero.conditions.filter((c) => c !== 'fatigued') },
@@ -272,6 +281,11 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   if (action.id.startsWith('bully-') && (!maul || action.id !== 'bully-' + maul.held.id || targets.length > 1 || parts[0].type !== 'blunt')) return
   if (grip && attackIndex(action.id) !== undefined) return
   const breath = action.id === 'draken-breath'
+  const equipped = combat?.attacks[Number(attackIndex(action.id))]
+  const singleAttack = source && equipped && !strike.manual && !spell && !breath && targets.length === 1
+  const sneakDice = singleAttack && !source.sneakSpent && (equipped.sneak || equipped.ranged) ? combat?.sneakDice : undefined
+  const canMark = !!(singleAttack && targets[0].type === 'creature' && (combat?.hunter || combat?.classId === 'hunter'))
+  if ((strike.favorSneak && !sneakDice) || (strike.mark && !canMark)) return
   const weapon = breath ? gmBreath(hero) : maul ? bullyWeapon(maul.hero) : combat?.attacks[Number(attackIndex(action.id))]
   if (breath ? !weapon || !combat?.breathPrepared || hero?.conditions.includes('incapacitated') : weapon?.cone) return
   if(action.weapon && action.weapon!==weapon?.weapon)return
@@ -286,16 +300,52 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const cast = hero && spell ? gmCastCost(hero, strike) : undefined
   if (spell && !cast) return
   const preparing = !!strike.preparation
+  const focus=source?.spellFocus?.find(item=>item.spell===spell)
+  const glyph=focus?.glyph===undefined ? undefined : encounter.overlays?.find(area=>area.id===focus.glyph && area.tool==='glyph')
+  const holderCombat=focus?.holder===undefined ? undefined : heroes.find(item=>item.id===focus.holder)?.combat
+  const aura=strike.releaseFocus && strike.delivery==='aura' ? focus?.aura : undefined
+  const releasing=strike.releaseFocus && !preparing && !!focus && (aura ? strike.mode===focus.mode && !strike.concentrate && strike.mana===undefined &&
+    (strike.deliverySteps??0)===aura.deliverySteps && (strike.effectSteps??0)===aura.effectSteps : strike.delivery==='glyph' ? !!glyph &&
+    strike.aim?.x===glyph.origin.x && strike.aim?.y===glyph.origin.y : strike.delivery==='imbue' && !!focus.weapon &&
+    [heldKey(holderCombat?.loadout?.left),heldKey(holderCombat?.loadout?.right)].includes(focus.weapon) &&
+    !!holderCombat?.weaponMagic?.some(entry=>entry.weapon===focus.weapon && entry.spell===spell))
+  if (strike.releaseFocus && !releasing) return
+  const entry=spell && spellById.get(spell)
+  const maintaining=!!(preparing || strike.concentrate && entry && spellSupportsConcentration(entry,strike.delivery))
+  const limit=spellConcentrationLimit({level:hero?.level??1,heroClass:{id:combat?.classId}})
+  const focusFull=maintaining && (!!focus || (source?.spellFocus?.length??0)>=limit)
+  const slots = combat?.loadout
+  const imbued = spell && strike.delivery === 'imbue' && !preparing && combat?.weaponMagic?.some(entry =>
+    entry.spell === spell && [heldKey(slots?.left),heldKey(slots?.right)].includes(entry.weapon))
+  const canSurge = !!(imbued && combat?.classId === 'magus' && (hero?.level ?? 0) >= 4 && source &&
+    source.surgeRound !== encounter.time.round && targets.length === 1 && !strike.resourcesOnly)
+  const move = combat?.classId === 'sorcerer' && source ? gmParticipantMovement(source,hero) : undefined
+  const canQuicken = !!(spell && move && source && (hero?.level ?? 0) >= 2 && !preparing && !cast?.prep &&
+    !move.unable && move.effective !== 0 && !(source.movement?.enabled && source.movement.spent) &&
+    source.quickeningRound !== encounter.time.round && !strike.resourcesOnly)
+  if ((strike.arcaneSurge && !canSurge) || (strike.quickening && !canQuicken) ||
+      ((strike.arcaneSurge || strike.quickening) && strike.mana !== undefined)) return
   const holder = preparing ? encounter.tokens.find(t=>t.id===strike.preparation?.token)?.heroId : undefined
   const kit = heroes.find(h=>h.id===holder)?.combat?.loadout
-  const weaponKey = kit && heldKey(kit[strike.preparation?.hand ?? 'right'] ?? kit.left)
+  const weaponKey = kit && heldKey(strike.preparation?.hand ? kit[strike.preparation.hand] : kit.right ?? kit.left)
   if (preparing && (!strike.resourcesOnly || !cast?.prep)) return
   const preparationValid = !preparing || (strike.delivery==='glyph'
     ? strike.aim && strike.aim.x>=0 && strike.aim.y>=0 && strike.aim.x<encounter.columns && strike.aim.y<encounter.rows &&
       (encounter.overlays?.length??0)<gmLimits.overlays && !encounter.overlays?.some(o=>o.tool==='glyph' &&
         Math.max(Math.abs(o.origin.x-strike.aim!.x),Math.abs(o.origin.y-strike.aim!.y))<=1)
     : strike.delivery==='imbue' && !!weaponKey && /-\d+$/.test(weaponKey))
-  const mana = strike.mana ?? (preparing ? 0 : cast?.cast.mana ?? 0) + (cast?.prep?.mana ?? 0)
+  const contested = strike.delivery==='aura' && targets.some(target=>target.type==='creature' &&
+    encounter.enemies.some(enemy=>enemy.id===target.id && !enemy.raisedBy && enemy.kind!=='npc') &&
+    (encounter.tokens.find(token=>token.enemyId===target.id)?.side??'opposition')==='opposition')
+  const paid = aura?.paidRound===encounter.time.round
+  const previous = paid ? aura?.wardTargets??[] : []
+  const wardTargets = strike.delivery==='aura' && spell==='ward' ? [...new Set([...previous,...targets.flatMap(target=>{
+    const token=linkedToken(encounter,target)
+    return token ? [token.id] : []
+  })])] : undefined
+  const upkeep = wardTargets ? wardTargets.length-previous.length : !paid && (contested || spell==='polymorph') ? 1 : 0
+  const mana = strike.mana ?? (aura ? upkeep + (strike.damageSteps??0) :
+    (preparing ? 0 : cast?.cast.mana ?? 0) + (imbued || releasing ? 0 : cast?.prep?.mana ?? 0))
   const tap = strike.tap ?? 0
   const difficulty =
     strike.difficulty ??
@@ -313,7 +363,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     !!enemy?.recharges?.some((r) => r.action === action.id) ||
     (!!daily && spent >= Number(daily[1])) ||
     (!!cast &&
-      (!preparing && cast.cast.exceedsLimit || !!cast.prep?.exceedsLimit || !cast.handsReady || !!cast.prohibitingConditions.length))
+      (!preparing && (aura ? mana > (combat?.castMax??0) : cast.cast.exceedsLimit) || !imbued && !releasing && !!cast.prep?.exceedsLimit || !cast.handsReady || !!cast.prohibitingConditions.length))
   const deals = restore
     ? !spell || !!strike.effectSteps
     : spell
@@ -434,7 +484,8 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     const blocked = details.every((d) => d.immune)
     const gain = details.reduce((sum, d) => sum + (restore || d.absorbed ? d.amount : 0), 0)
     // A weak component ignores protection. Charge armor just once against the remaining components.
-    const rating = Math.min(armor, 0) + Math.max(0, armor - (strike.piercing ?? 0))
+    const sneak = strike.favorSneak && hit && target !== collateral ? sneakDice : undefined
+    const rating = Math.min(armor, 0) + Math.max(0, armor - (strike.piercing ?? 0) - (sneak ?? 0))
     const shield = damaging.some((d) => !d.weak) && hit && deals ? rating : 0
     const afterSave = (n: number) => (defense?.halfDamage ? Math.floor(n / 2) : n)
     const reduced = (list: typeof details, applies: boolean) => {
@@ -614,7 +665,8 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       (entity.effects?.length ?? 0) + timed.length > gmLimits.counters ||
       (deals && hit && hp == null)
     return {
-      infected: infection && condition === "sickened", target, flankers, vulnerable, hindered, magicWard, armPenalty,
+      cleansed: cleanup.some(status => entity.conditions.includes(status)),
+      sneak, infected: infection && condition === "sickened", target, flankers, vulnerable, hindered, magicWard, armPenalty,
       hp,
       next,
       damage,
@@ -667,7 +719,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   const ground = groundSpell && spellGround(encounter, heroes, {...strike,outcome:check})
   const allocations = missile && !resourcesOnly ? targets.map(target => target.bolts ?? 1) : []
   if (allocations.length) allocations[0] = (cast?.damageDice?.count ?? 0) - allocations.slice(1).reduce((sum,count) => sum+count,0)
-  const ready = preparationValid &&
+  const ready = preparationValid && (!focusFull || check==='fail') &&
     (!bodySpell || check==='fail' || !!bodies) && (!groundSpell || !!ground && !!check) &&
     allocations.every(count => Number.isSafeInteger(count) && count > 0) &&
     (targets.length > 0 || groundSpell && !deals || resourcesOnly) &&
@@ -679,7 +731,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   return {
     collateral: collateral && results.find(row => row.target === collateral),
     bodies: check && check !== 'fail' ? bodies : undefined, ready: !!ready, ground: check && check !== 'fail' ? ground : undefined,
-    recovered, allocations, preparationValid, holder, weaponKey,
+    recovered, allocations, preparationValid, holder, weaponKey, focusFull, maintaining, glyph, aura, upkeep, wardTargets,
     caster,
     check,
     difficulty,
@@ -693,7 +745,8 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     deals,
     restore,
     rules,
-    canInfect, weapon, release,
+    canInfect, weapon, release, sneakDice, canMark, markBenefit: equipped?.markBenefit,
+    canSurge, canQuicken, move,
     checks,
     spell,
     source,
@@ -729,13 +782,37 @@ export function prepareEnemyStrike(
 
 // Each preview belongs to one immutable desk snapshot. Reapplying it on a later
 // revision, including a cloud replacement, is a no-op. Effects are never saved.
+export function endSpellFocus(table:GmTable, sessionId:number, board:GmEncounter, actor:number, spell:string) {
+  const source=board.tokens.find(token=>token.heroId===actor)
+  const focus=source?.spellFocus?.find(item=>item.spell===spell)
+  if (!focus || !table.sessions.some(session=>session.id===sessionId && session.encounters.includes(board))) return table
+  const heroes=table.heroes.map(hero=>{
+    if (hero.id!==focus.holder || !hero.combat?.weaponMagic) return hero
+    const weaponMagic=hero.combat.weaponMagic.flatMap(entry=>{
+      if (entry.weapon!==focus.weapon || entry.spell!==spell) return [entry]
+      const {spell:removed,...rest}=entry
+      return Object.keys(rest).length>1 ? [rest] : []
+    })
+    return {...hero,combat:{...hero.combat,weaponMagic}}
+  })
+  return syncSpellZones(patchGmEncounter({...table,heroes},sessionId,board.id,current=>({...current,
+    overlays:current.overlays?.filter(item=>item.tool!=='glyph' || item.id!==focus.glyph),
+    spellZones:current.spellZones?.filter(zone=>spell!=='gas' || zone.duration!=='focus' || zone.caster!==actor),
+    tokens:current.tokens.map(token=>token===source?{...token,spellFocus:token.spellFocus?.filter(item=>item!==focus)}:token),
+  })))
+}
+
 export function planStrike(table: GmTable, sessionId: number, board: GmEncounter, strike: Strike) {
   const review = reviewStrike(board, table.heroes, strike)
   if (!review?.ready || !table.sessions.find((s) => s.id === sessionId)?.encounters.includes(board)) return
   const { actor, action } = strike
   const effects: CombatEffect[] = []
+  const visual = spellVisual(review.spell)
+  const silent = visual && narrativeSpells.has(visual)
+  const depleted = new Set<CombatEffect>()
   let recovery = review.recovered
   for (const row of review.results) {
+    if (silent) continue
     const loss = review.spell === 'leech' && strike.mode !== 'damage' && row.hp != null && row.next != null
       ? Math.max(0,row.hp-row.next) : 0
     const returned = Math.min(recovery, Math.floor(loss/2))
@@ -743,13 +820,33 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
     const drain = returned ? 'return' : loss ? 'loss' : undefined
     const bolts = review.allocations[strike.targets.indexOf(row.target)]
     if (!review.source || !row.token) continue
-    const previous = effects.find((f) => f.result === row.result && f.damageType === row.type && f.drain === drain && f.bolts === bolts)
+    const cues: CombatCue[] = []
+    if (strike.mark && review.source.markedEnemy !== row.target.id) cues.push('hunters-mark')
+    const recovered = row.next != null && row.hp != null && row.next > row.hp ? row.next - row.hp : undefined
+    if (row.hit) {
+      if (row.sneak && row.result !== 'immune' && row.target.final === undefined) cues.push('sneak-attack')
+      if (review.canMark && review.markBenefit && (strike.mark || review.source.markedEnemy === row.target.id)) cues.push('precision')
+      if (recovered) cues.push('heal')
+      if (row.condition) cues.push('condition')
+      if (row.cleansed) cues.push('cleanse')
+      if (row.shield > 0 && row.target.final === undefined && row.details.some(part => !part.weak && part.amount > 0)) cues.push('armor')
+      if (row.defense?.halfDamage && row.target.final === undefined) cues.push('save')
+      if (row.flankers.length && row.details.some(part => part.needed && !part.absorbed && !part.immune) && row.target.final === undefined) cues.push('flank')
+      if (review.tap) cues.push('tap')
+      if (strike.arcaneSurge) cues.push('magus-arcane-surge')
+      if (strike.quickening) cues.push('sorcerer-quickening')
+      if (action.id === 'draken-breath') cues.push('breath')
+      if (action.id.startsWith('bully-')) cues.push('bully')
+    }
+    const previous = effects.find((f) => !depleted.has(f) && f.result === row.result && f.damageType === row.type && f.drain === drain && f.bolts === bolts &&
+      f.recovered === recovered && (f.cues?.join() ?? '') === cues.join() && row.next !== 0)
     if (previous) previous.targets.push(row.token.id)
     else effects.push({ attacker: review.source.id, targets: [row.token.id], damageType: row.type, result: row.result,
-      ...(drain && {drain}), ...(bolts && {bolts}) })
+      ...(cues.length && {cues}), ...(recovered && {recovered}), ...(drain && {drain}), ...(bolts && {bolts}) })
+    if (row.next === 0) depleted.add(effects[effects.length - 1])
   }
-  const visual = spellVisuals.find(id=>id===review.spell)
-  if (visual && review.source && !strike.resourcesOnly && !review.results.length && (review.ground || review.check === 'fail')) {
+  const emptySphere = strike.resourcesOnly && strike.delivery === 'sphere' && strike.aim && !strike.preparation
+  if (visual && !silent && review.source && !review.results.length && (emptySphere || !strike.resourcesOnly && (review.ground || review.check === 'fail'))) {
     effects.push({ attacker: review.source.id, targets: [], damageType: strike.parts[0]?.type ?? 'magic',
       result: review.check === 'fail' ? 'miss' : 'contact' })
   }
@@ -789,8 +886,16 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
       id:nextGmId(encounter.overlays??[]),tool:'glyph' as const,origin:{x:strike.aim.x,y:strike.aim.y},
       steps:0,widthSteps:0,heightSteps:0,name:action.names[0],opacity:.65,color:'purple' as const,public:false,
     }]}),
-    ...(review.results.some(row=>row.infected) && {tokens:encounter.tokens.map(token=>
-      token.id===review.source?.id ? {...token,biteSpent:true as const} : token)}),
+    ...((strike.mark || strike.favorSneak || strike.arcaneSurge || strike.quickening || review.results.some(row=>row.infected)) && {tokens:encounter.tokens.map(token=>
+      token.id===review.source?.id ? {...token,
+        ...(strike.arcaneSurge && {surgeRound:encounter.time.round}),
+        ...(strike.quickening && {quickeningRound:encounter.time.round,
+          ...(token.movement?.enabled && review.move?.effective !== undefined && {
+            movement:{...token.movement,spent:review.move.effective + token.movement.extra}
+          })}),
+        ...(strike.mark && {markedEnemy:strike.targets[0].id}),
+        ...(review.results.some(row=>row.sneak) && {sneakSpent:true as const}),
+        ...(review.results.some(row=>row.infected) && {biteSpent:true as const})} : token)}),
     enemies: encounter.enemies.map((enemy) => {
       const row = review.results.find((r) => r.target.type === 'creature' && r.target.id === enemy.id)
       if (actor.type !== 'creature' || actor.id !== enemy.id)
@@ -819,6 +924,28 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
   }))
   const bodies = review.bodies
   const transformed = bodies ? patchGmEncounter(changed,sessionId,board.id,()=>bodies) : changed
-  const next = syncSpellZones(reconcileGrapples(transformed))
-  return { effects, next, apply: (current: GmTable) => (current === table ? next : current) }
+  const resolved=transformed.sessions.find(session=>session.id===sessionId)?.encounters.find(item=>item.id===board.id)
+  const consume=strike.releaseFocus && (strike.delivery==='glyph' || review.aura && review.check==='fail') && resolved && review.spell
+  const released=consume ? endSpellFocus(transformed,sessionId,resolved!,actor.id,consume) : transformed
+  const spell=review.spell
+  const focused=spell && (review.maintaining || review.aura) && review.check!=='fail' && review.source ?
+    patchGmEncounter(released,sessionId,board.id,current=>({...current,tokens:current.tokens.map(token=>token.id!==review.source!.id?token:{...token,
+      spellFocus:[...(token.spellFocus??[]).filter(item=>item.spell!==spell),{spell,mode:strike.mode??'effect',
+        ...(strike.delivery==='aura' && {aura:{deliverySteps:strike.deliverySteps??0,damageSteps:strike.damageSteps??0,
+          effectSteps:strike.effectSteps??0,paidRound:review.upkeep ? board.time.round : review.aura?.paidRound,wardTargets:review.wardTargets}}),
+        ...(strike.preparation && strike.delivery==='glyph' && {glyph:nextGmId(board.overlays??[])}),
+        ...(strike.preparation && strike.delivery==='imbue' && {holder:review.holder,weapon:review.weaponKey}),
+      }],
+    })})) : released
+  const next = syncSpellZones(reconcileGrapples(focused))
+  const committed = next.sessions.find(session => session.id === sessionId)?.encounters.find(encounter => encounter.id === board.id)
+  for (const [index, effect] of effects.entries()) {
+    if (index && visual) effect.followup = true
+    const target = board.tokens.find(token => token.id === effect.targets[0])
+    if (target?.enemyId && committed?.enemies.some(enemy => enemy.id === target.enemyId && enemy.remains) &&
+        board.enemies.some(enemy => enemy.id === target.enemyId && !enemy.remains)) (effect.cues ??= []).push('defeat')
+  }
+  const defenses=review.spell && review.deals && !review.restore ? review.results.filter(row=>row.hit &&
+    ['weak','absorb','immune','resist'].includes(row.result)).map(row=>({name:row.target.name,result:row.result})) : []
+  return { effects, next, defenses, apply: (current: GmTable) => (current === table ? next : current) }
 }

@@ -122,6 +122,7 @@ export type GmTimedEffect = { id: number; name: string; condition?: GmCondition;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
   immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number;
+  sourceFeature?: 'step-up' | 'resolve' | 'valor' | 'inspiration'; featureOwner?: number
   restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
   last?: { roll?: number; leader?: string; target: number; passed: boolean; round: number } }
@@ -168,6 +169,13 @@ export type GmToken = {
   movementSpeed?: number
   speeds?: Partial<Record<GmMovementMode, number>>
   biteSpent?: true
+  sneakSpent?: true
+  surgeRound?: number
+  quickeningRound?: number
+  markedEnemy?: number
+  lastActivation?: {id:string;round:number;targets:number[]}
+  spellFocus?: {spell:string; mode:'damage'|'effect'|'both'; glyph?:number; holder?:number; weapon?:string
+    aura?:{deliverySteps:number; damageSteps:number; effectSteps:number; paidRound?:number; wardTargets?:number[]}}[]
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -317,7 +325,7 @@ export function patchGmEnemy(encounter: GmEncounter, id: number, apply: (enemy: 
 
 export function removeGmEnemy(encounter: GmEncounter, id: number): GmEncounter {
   return { ...encounter, enemies: encounter.enemies.filter(enemy => enemy.id !== id),
-    tokens: encounter.tokens.filter(token => token.enemyId !== id),
+    tokens: encounter.tokens.filter(token => token.enemyId !== id).map(token => token.markedEnemy === id ? {...token,markedEnemy:undefined} : token),
     hexes: encounter.hexes?.map(hex => hex.enemyId === id ? { ...hex, enemyId: null, spells: [] } : hex),
     acted: encounter.acted && { ...encounter.acted, enemyIds: encounter.acted.enemyIds.filter(enemy => enemy !== id) } }
 }
@@ -430,7 +438,8 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
     && contains(gmCountdownFaces, value.die) && value.remaining === undefined && optional(schedule.poison, (poison) => poison === true)
     && optional(schedule.countdownOnly, (flag) => flag === true && schedule.poison === true)
     && optional(schedule.paralysis, (flag) => bool(flag) && schedule.countdownOnly === true)) &&
-  optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
+  optional(value.sourceFeature, feature => typeof feature === 'string' && ['step-up','resolve','valor','inspiration'].includes(feature) && id(value.featureOwner) && value.timing === 'round') &&
+  optional(value.featureOwner,id) && optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
   optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
   optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
     value.remaining === 1 && value.die === undefined && value.condition === undefined)
@@ -471,6 +480,7 @@ const combat = (value: unknown) => record(value) &&
     (item.range === null || distance(item.range)) && [item.bite, item.thrown, item.cone, item.cleave, item.grapple].every((flag) => optional(flag, (flag) => flag === true)) &&
     optional(item.weapon,k=>text(k,256)) && optional(item.difficulty, signed) && optional(item.piercing, integer) && optional(item.bonus, signed) &&
     optional(item.metal, v => text(v, 120)) && optional(item.relic, bool) &&
+    optional(item.sneak, flag => flag === true) && optional(item.markBenefit, flag => flag === true) &&
     optional(item.defense, signed) && optional(item.ranged, bool) && optional(item.crit, (crit) => integer(crit, 1, 20)) &&
     optional(item.notes, bilingualNotes) && optional(item.restingDamage, damage => text(damage)) && text(item.damage)) &&
   [value.spells, value.perks].every((items) => Array.isArray(items) && items.length <= 200 && items.every((item) => text(item))) &&
@@ -496,12 +506,13 @@ const combat = (value: unknown) => record(value) &&
     && (item.spellId === undefined ? contains(gmDruidDamageTypes, item.type) : text(item.spellId) && item.type === undefined)) &&
   optional(value.saveNotes, (items) => boundedList(items, 100, pairedText))
   && [value.traits, value.features].every((items) => optional(items, (items) =>
-    boundedList(items, 100, (item) => record(item) && pairedText(item.names) && pairedText(item.text))))
+    boundedList(items, 100, (item) => record(item) && optional(item.id,text) && pairedText(item.names) && pairedText(item.text))))
   && optional(value.spellCasting, (items) => boundedList(items, 200, (item) =>
     record(item) && text(item.id) && optional(item.deliveryDiscount, integer) && optional(item.temporary, bool) &&
     boundedList(item.checks, 20, (check) => record(check) && pairedText(check.names) &&
       (check.difficulty === null || signed(check.difficulty)) && optional(check.discount, integer))))
   && optional(value.classId, (item) => text(item))
+  && optional(value.sneakDice, count => integer(count, 1, 4)) && optional(value.hunter, flag => flag === true)
   && optional(value.hexTarget, item => text(item, hexTargetMaxLength))
   && optional(value.castCheck, (item) => record(item) && signed(item.difficulty) && pairedText(item.names))
 const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id) && text(value.name) &&
@@ -595,6 +606,16 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.windowLight, item => value.kind === 'object' && bool(item)) &&
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
+  optional(value.markedEnemy, id) && optional(value.sneakSpent, flag => flag === true) &&
+  optional(value.spellFocus, list=>Array.isArray(list) && list.length<=gmLimits.counters && list.every(item=>record(item) &&
+    text(item.spell) && (item.mode==='damage' || item.mode==='effect' || item.mode==='both') && optional(item.glyph,id) &&
+    optional(item.aura, aura=>record(aura) && item.glyph===undefined && item.holder===undefined && optional(aura.paidRound,integer) &&
+      optional(aura.wardTargets, targets=>item.spell==='ward' && Array.isArray(targets) && targets.length<=gmLimits.tokens && targets.every(id)) &&
+      [aura.deliverySteps,aura.damageSteps,aura.effectSteps].every(step=>integer(step) && step>=0 && step<=99)) &&
+    (item.holder===undefined && item.weapon===undefined || item.glyph===undefined && id(item.holder) && text(item.weapon)))) &&
+  optional(value.lastActivation, item => record(item) && text(item.id) && integer(item.round) &&
+    Array.isArray(item.targets) && item.targets.length>0 && item.targets.length<=gmLimits.tokens && item.targets.every(id)) &&
+  optional(value.surgeRound, integer) && optional(value.quickeningRound, integer) &&
   optional(value.biteSpent, flag => flag === true) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)

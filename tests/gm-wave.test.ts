@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { spellWave, wavePlan } from '../apps/web/src/sheet/gm-wave'
+import { lightningEnd, spellWave, wavePlan } from '../apps/web/src/sheet/gm-wave'
 
 const flat = { shift: () => 0, pitch: 1 }
 const origin = { x: 2, y: 2 }
@@ -19,6 +19,27 @@ it('sweeps widened lanes together, including empty elevated cells', () => {
   const {tiles} = spellWave({shape:'line',origin,cells},{pitch:.58,shift:point => point.x === 5 ? 1 : 0})
   expect(tiles.map(tile=>tile.delay)).toEqual([80,80,80,160,160,160,240,240,240])
   expect(tiles[7].y).toBeCloseTo(1.5*.58)
+  expect(tiles[4].intensity).toBeGreaterThan(tiles[3].intensity)
+  expect(tiles[4].intensity).toBe(tiles[7].intensity)
+})
+
+it('fades from the field center independently of projection and elevation', () => {
+  for (const shape of ['sphere', 'cube', 'aura'] as const) {
+    const field = { shape, origin: shape === 'cube' ? square[0] : origin, cells: square }
+    const values = spellWave(field, flat).tiles.map(tile => tile.intensity)
+    expect(values).toEqual(spellWave(field, { pitch: .58, shift: point => point.x }).tiles.map(tile => tile.intensity))
+    expect(Math.max(...values)).toBe(1)
+    expect(Math.min(...values)).toBeGreaterThan(0)
+    expect(Math.min(...values)).toBeLessThan(.5)
+    expect(new Set(values).size).toBe(3)
+  }
+})
+
+it('carries shock down the central lane without jumping gaps in the disclosed field', () => {
+  const cells = [3,4,5,7,8].flatMap(x => [1,2,3].map(y => ({x,y})))
+  const field = { shape: 'line' as const, origin, cells }
+  const layout = spellWave(field, flat)
+  expect(lightningEnd(field, layout)).toMatchObject({ x: 5.5, y: 2.5 })
 })
 
 it('composes one cast over a square without moving, reordering or dropping targets', () => {

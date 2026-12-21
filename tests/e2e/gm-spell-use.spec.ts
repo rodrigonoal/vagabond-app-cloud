@@ -111,13 +111,19 @@ test('casts on a map cell and shares the cloud, then uses blue fire for Frostbur
     },bytes.toString('base64'))
   }
   for (const view of views) await view.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','4'))
+  const active='canvas[data-battlefield=ready][data-effects=true]'
+  await Promise.all(views.map(view=>expect(view.locator(active)).toHaveCount(0)))
   const before=await Promise.all(views.map(coldPixels))
-  await confirm.click()
-  await Promise.all(views.map(async(view,index)=>{
-    await expect(view.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-effects','true')
-    await expect(view.locator('.gm-grid [data-token="2"]')).toHaveAttribute('data-frostburn','true')
+  const impacts=views.map(async(view,index)=>{
+    const target=view.locator('.gm-grid [data-token="2"]')
+    await expect.poll(()=>view.evaluate(selector=>({
+      active:!!document.querySelector(selector),
+      frostburn:document.querySelector('.gm-grid [data-token="2"]')?.getAttribute('data-frostburn')
+    }),active),{message:index?'Player Frostburn':'GM Frostburn',intervals:[30,80,120]}).toEqual({active:true,frostburn:'true'})
+    await expect(target).toHaveAttribute('data-frostburn','true')
     await expect.poll(()=>coldPixels(view),{timeout:3000}).toBeGreaterThan(before[index]+16)
-  }))
+  })
+  await Promise.all([...impacts,confirm.click()])
   await grid.screenshot({path:info.outputPath('blue.png')})
 })
 

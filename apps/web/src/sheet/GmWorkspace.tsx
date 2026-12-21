@@ -13,6 +13,9 @@ import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { effectField, hazardField, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
 import { trace } from '../battlefield/trace'
 import { gestureCue } from './gm-gesture-cue'
+import { planClassReport, type ClassReport } from '@vagabond/domain/gm-class-action'
+import { GmActivation, GmBenefit } from './GmOffense'
+import { planActivation, type ActivationReport } from '@vagabond/domain/gm-activations'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import type { SelectionFocus } from './Selection'
@@ -74,7 +77,7 @@ import { GmHeroProfile, GmTacticalRange } from './GmTacticalRange'
 import { useMapCast } from './GmCast'
 import type { CastPlacement } from '@vagabond/domain/gm-presentation'
 import { GmOffense } from './GmOffense'
-import { gmOffenseTargets, startStrike, planStrike, prepareEnemyStrike, type Strike } from '@vagabond/domain/gm-offense'
+import { gmOffenseTargets, startStrike, planStrike, prepareEnemyStrike, endSpellFocus, type Strike } from '@vagabond/domain/gm-offense'
 import { spellDeliveryDimensions } from '@vagabond/domain/spell-calculator'
 import { GmTacticalResolution } from './GmTacticalResolution'
 import { GmTacticalEvents } from './GmTacticalEvents'
@@ -616,12 +619,12 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       if (value === item.time[unit]) return item
       const board = currentGmEncounter(item)
       const counting = unit === 'round' && board.trackTurns && !board.tacticalOff && board.grid?.mode !== 'hex'
-      const renew = unit==='round' && delta>0 && !counting && board.tokens.some(t=>t.biteSpent)
+      const renew = unit==='round' && delta>0 && !counting && board.tokens.some(t=>t.biteSpent || t.sneakSpent)
       const expire = unit === 'round' && delta > 0 && board.spellZones?.some(zone=>zone.duration==='round')
       return { ...item, time: { ...item.time, [unit]: value },
         encounters: counting || expire || renew ? item.encounters.map(entry => entry !== board ? entry : {
           ...(counting && delta > 0 ? gmTrackTurns(board, true, true) : board), time: { ...board.time, round: value },
-          ...(renew && {tokens:board.tokens.map(t=>t.biteSpent?{...t,biteSpent:undefined}:t)}),
+          ...(renew && {tokens:board.tokens.map(t=>t.biteSpent || t.sneakSpent ? {...t,biteSpent:undefined,sneakSpent:undefined}:t)}),
           ...(expire && { spellZones: board.spellZones?.filter(zone=>zone.duration!=='round') }),
         }) : item.encounters }
     })
@@ -796,11 +799,36 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
         emptyAction={!tableToolsOpen && generateButton}
         sessionXp={{ answers: session.xpAnswers,
           change: (id, criterion, checked) => editSession((item) => setGmSessionXpAnswer(item, id, criterion, checked)) }}
+        stopFocus={(owner,spell)=>edit(current=>endSpellFocus(current,session.id,encounter,owner,spell),encounterScope,t('Encerrar concentração','End concentration'))}
+        reportBenefit={report => {
+          const plan = 'activation' in report ? planActivation(table,encounter,report) : planClassReport(table,encounter,report)
+          if (!plan || latestTable.current !== table) return false
+          if (!cloud && !preserveInvalid) {
+            try { writeGmTable(plan.next); persistedTable.current=plan.next }
+            catch { setSaved(false); return false }
+          }
+          pendingImpact.current = {committed:plan.next,effects:plan.effects}
+          edit(current => current === table ? plan.next : current,encounterScope,plan.name)
+          return true
+        }}
+        reportFeature={(change, label, owner, enemyId, feature) => {
+          const committed = patchGmEncounter(table,session.id,encounter.id,change)
+          if (committed === table || latestTable.current !== table) return
+          const source = encounter.tokens.find(token => token.heroId === owner)
+          const target = enemyId && encounter.tokens.find(token => token.enemyId === enemyId)
+          if (source && target) pendingImpact.current = {committed,effects:[{
+            attacker:source.id,targets:[target.id],damageType:'magic',result:'contact',cues:[feature]
+          }]}
+          edit(current => current === table ? committed : current,encounterScope,label)
+        }}
         canUseForce={(hero) => gmCanUseForceOfNature(hero, session)}
         changeDruidForm={(hero, choice, force) => {
           const apply = (current: GmTable) => gmApplyDruidForm(current, session.id, encounter.id, hero.id, choice, force)
-          if (apply(table) === table) return false
-          edit(apply, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
+          const committed = apply(table)
+          if (committed === table || latestTable.current !== table) return false
+          const source = encounter.tokens.find(token => token.heroId === hero.id)
+          if (source) pendingImpact.current = {committed,effects:[{attacker:source.id,targets:[source.id],result:'contact',damageType:'magic',cues:['feral-shift']}]}
+          edit(current => current === table ? committed : current, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
           return true
         }}
         sceneId={presentation.sceneId} audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined} triggerGlyph={triggerGlyph}
@@ -828,6 +856,9 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
             catch { setSaved(false); return false }
           }
           pendingImpact.current = { committed, effects: stageArea(plan.effects,cue,strike.parts[0]?.type) }
+          if (plan.defenses.length) setNotice(plan.defenses.map(({name,result})=>name+' · '+(
+            result==='weak'?t('Fraqueza','Weakness'):result==='immune'?t('Imunidade','Immunity'):
+            result==='absorb'?t('Absorção','Absorption'):t('Resistência','Resistance'))).join(' / '))
           shareCast(undefined)
           edit(current=>current===table ? committed : current, encounterScope, t('Resolução de Ação', 'Action resolution'))
           return true
@@ -1011,7 +1042,10 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 
 function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
-  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
+  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, reportFeature, reportBenefit, stopFocus, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
+  stopFocus:(owner:number,spell:string)=>void
+  reportBenefit: (report:ClassReport | ActivationReport) => boolean
+  reportFeature: (change:Parameters<EncounterEdit>[0],label:string,owner:number,enemyId:number | undefined,feature:'hex'|'hunters-mark') => void
   sceneId: string
   shareCast:(preview?:CastPlacement)=>void
   board:ReturnType<typeof currentGmEncounter>
@@ -1179,7 +1213,7 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
   const rangeTargets = actionField?.targets ?? []
   const cueForAction = () => areaCells && selectedToken && range ?
     effectField(encounter,audience,selectedToken,range,aimPoint,action?.id==='spell-instant-wall',areaCells) : undefined
-  const selectAction = (id: string, quick=false, chosenSteps?:GmTacticalAction[]) => {
+  const selectAction = (id: string, quick=false, chosenSteps?:GmTacticalAction[], focus?:NonNullable<GmToken['spellFocus']>[number]) => {
     setSpellList(undefined)
     setAdjusting(false)
     cast.reset()
@@ -1212,14 +1246,17 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
     if (option && selected && selected.type !== 'marker' && enhanced) {
       const candidates = selectedHero ? heroTargets(option) : gmResolutionRecipients(encounter, heroes, selected.id)
       const spell = selectedHero && id.startsWith('spell-')
-      if (spell) setDelivery('remote')
+      const method=focus?.aura ? 'aura' : focus ? focus.glyph!==undefined?'glyph':'imbue' : spell?'remote':delivery
+      if (spell) setDelivery(method)
       const aim = assistance && (spell && selectedToken && tacticalMap || candidates.some(r => r.token))
       const target = !aim && last && !id.startsWith('spell-') ? gmMatchingRecipient(candidates,last) : undefined
       if (aim) {
         setTargeting(true)
         requestAnimationFrame(focusMap)
       }
-      setStrike({ ...startStrike(selected,option,spell?'remote':delivery,selectedHero), manual:id==='direct',
+      setStrike({ ...startStrike(selected,option,method,selectedHero), manual:id==='direct',
+        ...(focus && {releaseFocus:true,mode:focus.mode}),
+        ...(focus?.aura && {deliverySteps:focus.aura.deliverySteps,damageSteps:focus.aura.damageSteps,effectSteps:focus.aura.effectSteps}),
         targets:target && target.type!=='marker' && target.participant?.hp!==0
           ? [{type:target.type,id:target.id,name:target.name}] : [] })
     } else setStrike(undefined)
@@ -1439,7 +1476,8 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
   }
   const chooseHex = (id: number | null) => {
     if (!selectedHero || !hexAim || (id !== null && !hex?.enemies.some(enemy => enemy.id === id))) return
-    edit(current => gmSetHex(current, selectedHero, id, id !== null && hexAim.spell || undefined), true, t('Maldição', 'Hex'))
+    reportFeature(current => gmSetHex(current, selectedHero, id, id !== null && hexAim.spell || undefined),
+      t('Maldição', 'Hex'),selectedHero.id,id ?? undefined,'hex')
     setTargeting(false)
     setShowInspector(true)
   }
@@ -1455,7 +1493,14 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
       if (rangeKey) setAreaAim({id:rangeKey,point:s.aim,aiming:false})
     },
     commit:(s,draft)=>{
-      const cue=draft.area && !draft.delayed && selectedToken && s.action.range ?
+      const published=audience?.cast?.cubes
+      const cue=s.releaseFocus && s.delivery==='glyph' && draft.point ? {
+        field:{shape:'cube' as const,origin:draft.point,cells:[draft.point]},
+        audience:audience?.cast?.area ? {shape:'cube' as const,origin:draft.point,cells:[draft.point]} : undefined,
+      } : draft.cells && draft.point ? {
+        field:{shape:'cube' as const,origin:draft.point,cells:draft.cells},
+        audience:published?.length ? {shape:'cube' as const,origin:published[0],cells:published} : undefined,
+      } : draft.area && !draft.delayed && selectedToken && s.action.range ?
         effectField(encounter,audience?.cast?.area ? audience : undefined,selectedToken,s.action.range,draft.point,s.action.id==='spell-instant-wall') : undefined
       if (!commitOffense(s,cue)) return false
       if (participant) previousStrike.current.set(participant,{action:s.action.id})
@@ -1512,7 +1557,15 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
           : assistance && inspectorOpen && measuring ? (point) => setMeasurement(point ? { token: measurement.token,
             point: selectedToken ? gmFootprintCenter(gmCenterAnchor(point, selectedToken, encounter), selectedToken) : point } : undefined) : undefined}
         mapLibrary={mapLibrary} mapAssetInUse={mapAssetInUse} renameMapAsset={renameMapAsset} deleteMapAsset={deleteMapAsset}
-        sceneId={sceneId} triggerGlyph={triggerGlyph} atmosphereCue={atmosphereCue} playArea={playEffect && (request=>{
+        sceneId={sceneId} triggerGlyph={id=>{
+          const owner=encounter.tokens.find(token=>token.spellFocus?.some(item=>item.glyph===id))
+          const focus=owner?.spellFocus?.find(item=>item.glyph===id)
+          if (!owner?.heroId || !focus) return triggerGlyph(id)
+          if (owner!==selectedToken) {
+            setSelected({type:'hero',id:owner.heroId})
+            setShowInspector(true)
+          } else selectAction('spell-'+focus.spell,false,undefined,focus)
+        }} atmosphereCue={atmosphereCue} playArea={playEffect && (request=>{
           const cue=hazardField(encounter,audience,request)
           if(cue)playEffect({attacker:0,targets:[],damageType:request.type,result:'contact',...cue})
         })}
@@ -1723,21 +1776,51 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
         </label> :
         <GmComboChoice key={action.id} options={menu.options(action)} start={steps=>selectAction(action.id,true,steps)} cancel={stopStrike}/>)}
       {action?.names[1]==='Mordida' && !recipients.length && <small>Requer alvo Contido.</small>}
-      {!action && selectedHero && <div className="gm-strike-line">
-        <button className="gm-button" type="button" disabled={!primaryAttack} onClick={()=>primaryAttack && selectAction(primaryAttack.id)}>
-          {t('Atacar','Attack')}</button>
+      {!action && selectedHero && <div className="gm-hero-commands">
+        <div className="gm-primary-actions">
+          <button className="gm-button" type="button" disabled={!primaryAttack} onClick={()=>primaryAttack && selectAction(primaryAttack.id)}>
+            {t('Atacar','Attack')}</button>
+          {actions.some(a=>a.kind==='cast' && a.id.startsWith('spell-')) && <button className="gm-button" type="button"
+            aria-expanded={spellList===participant} onClick={()=>setSpellList(spellList===participant?undefined:participant)}>{t('Conjurar','Cast')}</button>}
+          <button className="gm-button" type="button" onClick={()=>selectAction('direct')}>{t('Aplicar dano','Apply damage')}</button>
+        </div>
+        {participant && spellList===participant && <div className="gm-spell-list">
+          {actions.filter(a=>a.id.startsWith('spell-')).map(a=><button type="button" className="gm-button" key={a.id}
+            onClick={()=>selectAction(a.id)}>{a.names[english?1:0]}</button>)}
+        </div>}
+        {selectedToken?.spellFocus?.map(focus=>{
+          const option=actions.find(item=>item.id==='spell-'+focus.spell)
+          const method=focus.aura?'Aura':focus.glyph!==undefined?t('Glifo','Glyph'):focus.weapon?t('Imbuir','Imbue'):t('Concentração','Concentration')
+          return <div className="gm-active-focus" key={focus.spell}>
+            <strong>{method} · {option?.names[english?1:0]??focus.spell}</strong>
+            {(focus.aura || focus.glyph!==undefined || focus.weapon) && <button type="button" className="gm-button" disabled={!option || !assistance || !tacticalMap}
+              onClick={()=>option && selectAction(option.id,false,undefined,focus)}>{focus.aura?t('Disparar','Trigger'):t('Ativar','Activate')}</button>}
+            <button type="button" className="gm-button" onClick={()=>stopFocus(selectedHero.id,focus.spell)}>{t('Encerrar','End')}</button>
+          </div>
+        })}
+        {selectedToken && <GmActivation key={'activation-'+selectedHero.id} hero={selectedHero} board={encounter} apply={reportBenefit}/>}
+        {selectedToken && <GmBenefit key={selectedHero.id} hero={selectedHero}
+          party={heroes.filter(hero => encounter.heroIds.includes(hero.id) && !hero.archived && hero.hp !== 0)} apply={reportBenefit}/>}
+        {selectedToken && (selectedHero.combat?.hunter || selectedHero.combat?.classId === 'hunter') &&
+          <ChoiceField label={t('Marca do Caçador · abrir mão do Movimento','Hunter’s Mark · give up Movement')}>
+            <Selection disabled={actionBlocked} value={selectedToken.markedEnemy ?? ''} onChange={value => {
+              const markedEnemy = Number(value) || undefined
+              reportFeature(current => ({...current,tokens:current.tokens.map(token => token.heroId === selectedHero.id ? {...token,markedEnemy,
+                ...(markedEnemy && token.movement?.enabled && movement.effective !== undefined && {
+                  movement:{...token.movement,spent:movement.effective + token.movement.extra}
+                })} : token)}),
+                t('Marca do Caçador','Hunter’s Mark'),selectedHero.id,markedEnemy,'hunters-mark')
+            }}>
+              <ChoiceOption value="">{t('Sem marca','No mark')}</ChoiceOption>
+              {encounter.enemies.filter(enemy => !enemy.remains).map(enemy => <ChoiceOption key={enemy.id} value={enemy.id}
+                disabled={movement.unable || movement.effective === 0 || !!(selectedToken.movement?.enabled && selectedToken.movement.spent)}>{enemy.name}</ChoiceOption>)}
+            </Selection>
+          </ChoiceField>}
         {gmBreath(selectedHero) && <button className="gm-button" type="button" disabled={selectedHero.conditions.includes('incapacitated')}
           onClick={() => selectedHero.combat?.breathPrepared ? selectAction('draken-breath') :
             changeHero(selectedHero.id, prepareGmBreath, t('Preparar sopro', 'Prepare breath'))}>
           {selectedHero.combat?.breathPrepared ? t('Disparar sopro', 'Fire breath') : t('Preparar sopro', 'Prepare breath')}
         </button>}
-        {actions.some(a=>a.kind==='cast' && a.id.startsWith('spell-')) && <button className="gm-button" type="button"
-          aria-expanded={spellList===participant} onClick={()=>setSpellList(spellList===participant?undefined:participant)}>{t('Conjurar','Cast')}</button>}
-        <button className="gm-button" type="button" onClick={()=>selectAction('direct')}>{t('Aplicar dano','Apply damage')}</button>
-      </div>}
-      {!action && selectedHero && participant && spellList===participant && <div className="gm-spell-list">
-        {actions.filter(a=>a.id.startsWith('spell-')).map(a=><button type="button" className="gm-button" key={a.id}
-          onClick={()=>selectAction(a.id)}>{a.names[english?1:0]}</button>)}
       </div>}
       {!action && selectedHero && participant && menuActions.filter(a=>a.id===previousStrike.current.get(participant)?.action).map(a=>
         <button type="button" key={a.id} className="gm-button" onClick={()=>selectAction(a.id,true)}>{t('Repetir','Repeat')} · {a.names[0]}</button>)}

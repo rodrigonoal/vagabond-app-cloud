@@ -122,6 +122,8 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
         {effective !== undefined && <label><input type="checkbox" checked={!!tracker?.enabled} onChange={(event) => track({ enabled: event.currentTarget.checked })} />
           {' '}{t('Acompanhar movimento', 'Track movement')}</label>}
       </>}
+        {token?.sneakSpent && !manage && <button type="button" className="gm-button" onClick={()=>patch(marker=>({...marker,sneakSpent:undefined}))}>
+          {t('Novo turno · renovar Ataque Furtivo','New turn · reset Sneak Attack')}</button>}
         {token?.biteSpent && !manage && <button type="button" className="gm-button" onClick={()=>patch(marker=>({...marker,biteSpent:undefined}))}>
           {t('Novo turno · renovar Mordida imunda','New turn · reset Filthy Bite')}</button>}
       {token && tracker?.enabled && <>

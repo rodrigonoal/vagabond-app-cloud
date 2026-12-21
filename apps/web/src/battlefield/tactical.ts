@@ -15,7 +15,7 @@ type Box = GmPoint & { width?: number; height?: number }
 type Footprint = Parameters<typeof gmFootprintCells>[0]
 
 export type Guides = {
-  cast?: { area?: GmArea; marks: readonly Footprint[] }
+  cast?: { area?: GmArea; marks: readonly Footprint[]; cubes?:GmArea['origin'][] }
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
   range?: readonly GmPoint[]
@@ -158,7 +158,7 @@ export class Tactical {
     const { pitch, shift } = ground
     const spell = this.spell.clear()
     const area = plan.cast?.area
-    const shape = area && projectedArea(area, ground)
+    const shape = plan.cast?.cubes ? {cells:plan.cast.cubes.map(cell=>({x:cell.x,y:cell.y-ground.shift(cell)}))} : area && projectedArea(area, ground)
     const edge = { color:0xffe6a3, alpha:.94, width:unit }
     const wash = { color:0xfab951, alpha:.14 }
     if (shape) {

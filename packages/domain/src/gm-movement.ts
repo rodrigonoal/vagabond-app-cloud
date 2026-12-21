@@ -214,6 +214,7 @@ export function gmTrackTurns<T extends GmEncounterState>(board: T, enabled: bool
     tokens: board.tokens.map(token => {
       if (token.kind === 'object') return token
       if (fresh && token.biteSpent) token = {...token,biteSpent:undefined}
+      if (fresh && token.sneakSpent) token = {...token,sneakSpent:undefined}
       if (fresh || !token.movement) return enabled ? { ...token, movement: newGmMovement(token) } : token
       return { ...token, movement: { ...token.movement, enabled } }
     }),

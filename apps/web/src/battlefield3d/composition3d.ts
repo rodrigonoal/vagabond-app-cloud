@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { GuideMesh } from './guides'
 import type { ProjectedSprite } from '../battlefield/sprites'
 import { Actors } from '../battlefield/actors'
-import { Effects, type Volley } from '../battlefield/effects'
+import { Effects } from '../battlefield/effects'
 import { Wakes } from '../battlefield/immersion'
 import { LightField } from '../battlefield/light-field'
 import type { Motion, Trip } from '../battlefield/motion'
@@ -10,7 +10,7 @@ import { Plates, type Plate } from '../battlefield/plates'
 import { actorBounds, type BattlefieldScene } from '../battlefield/scene'
 import { Tactical, hexCell, type Aim } from '../battlefield/tactical'
 import { Textures } from '../battlefield/textures'
-import { tempo } from '../sheet/gm-living'
+import { tempo } from '../sheet/gm-travel'
 import { surfaceSamples, type surfaceField } from '../sheet/gm-surface-light'
 import { elevationY, plateLean } from './terrain3d'
 import { CardAtlas, CardBatch, CardMaterialPool, ShadowBatch, ShadowMaterialPool, type Card } from './cards3d'
@@ -82,6 +82,7 @@ export class Composition3D {
   private cardMats = new CardMaterialPool()
   private shadowMats = new ShadowMaterialPool()
   private floorBackBatch = new CardBatch(this.cardMats.materials, -10, true)
+  private accentBase = new WeakMap<object, [number,number,number]>()
   private floorMidBatch = new CardBatch(this.cardMats.materials, -5, true)
   private overBatch = new CardBatch(this.cardMats.materials, 1, true)
   private shadowBatch = new ShadowBatch(this.shadowMats.materials)
@@ -120,7 +121,7 @@ export class Composition3D {
   private lastHover = ''
   private lastHex?: boolean
   private hover = ''
-  private volleys = new Map<Volley, THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>()
+
   shadowsDirty = false
 
   private board: HTMLElement
@@ -129,7 +130,7 @@ export class Composition3D {
   constructor(board: HTMLElement, invalidate: () => void) {
     this.board = board
     this.invalidate = invalidate
-    this.effects = new Effects(board, this.pieces, this.actors, invalidate, volley => this.addVolley(volley))
+    this.effects = new Effects(board, this.pieces, this.actors, invalidate)
     this.layers.forEach(({ mesh }, index) => {
       mesh.renderOrder = mesh === this.guides.spell.mesh ? 1.5 : 200000 + index
       this.group.add(mesh)
@@ -202,38 +203,6 @@ export class Composition3D {
   private focus = () => {
     this.hover = Array.from(this.board.querySelectorAll<HTMLElement>('[data-threatening]'), marker => marker.dataset.token).join(',')
     this.refresh()
-  }
-
-  private addVolley(volley: Volley) {
-    const frame = volley.texture
-    const map = frame.map.clone()
-    const { width, height } = map.image
-    map.repeat.set(frame.width / width, -frame.height / height)
-    map.offset.set(frame.x / width, 1 - frame.y / height)
-    map.needsUpdate = true
-    const geometry = new THREE.BufferGeometry()
-    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity)
-    geometry.setAttribute('position', new THREE.BufferAttribute(volley.vertices, 2).setUsage(THREE.DynamicDrawUsage))
-    geometry.setAttribute('uv', new THREE.BufferAttribute(volley.uvs, 2))
-    geometry.setIndex(new THREE.BufferAttribute(volley.indices, 1))
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-      map, transparent: true, toneMapped: false, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
-    }))
-    mesh.frustumCulled = false
-    mesh.material.forceSinglePass = true
-    mesh.scale.y = -1
-    mesh.renderOrder = volley.zIndex
-    this.volleys.set(volley, mesh)
-    this.group.add(mesh)
-  }
-
-  private removeVolley(volley: Volley) {
-    const mesh = this.volleys.get(volley)!
-    this.group.remove(mesh)
-    mesh.geometry.dispose()
-    mesh.material.map?.dispose()
-    mesh.material.dispose()
-    this.volleys.delete(volley)
   }
 
   private refresh = () => {
@@ -578,6 +547,7 @@ export class Composition3D {
         if (dark) color.multiply(this.darkTint)
         card.emisR = color.r * ei; card.emisG = color.g * ei; card.emisB = color.b * ei
       }
+      this.accentBase.delete(card)
       card.castShadow = solid && !unlit
       card.receiveShadow = !unlit && !glow
       card.activeMap = originalMap
@@ -669,7 +639,20 @@ export class Composition3D {
     const rawMap = texture.map
     const sameSource = rawMap === card.original.map
     const nextMap = sameSource ? card.originalMap : rawMap
-    let slotDirty = false
+    const accent = this.effects.accents.get(sprite)
+    const original = this.accentBase.get(card)
+    let slotDirty = !!accent || !!original
+    if (accent) {
+      const base = original ?? [card.emisR,card.emisG,card.emisB] as const
+      if (!original) this.accentBase.set(card,[...base])
+      const light = this.tmpColor.setHex(accent.color).multiplyScalar(accent.strength)
+      card.emisR = base[0]+light.r
+      card.emisG = base[1]+light.g
+      card.emisB = base[2]+light.b
+    } else if (original) {
+      ;[card.emisR,card.emisG,card.emisB]=original
+      this.accentBase.delete(card)
+    }
     if (nextMap !== card.activeMap) {
       card.activeMap = nextMap
       card.matIdx = this.cardMats.get(nextMap, card.alphaTest, card.depthTest, card.solid)
@@ -699,8 +682,17 @@ export class Composition3D {
       card.renderOrder = sprite.zIndex
       this.cardsDirty = true
     }
-    if (card.opacity !== sprite.alpha) {
-      card.opacity = sprite.alpha
+    const opacity=sprite.alpha*(accent?.opacity ?? 1)
+    if(card.solid && (accent || original)) {
+      const fading=(accent?.opacity ?? 1)<1
+      const material=this.cardMats.get(card.activeMap,fading?.01:card.alphaTest,card.depthTest,!fading)
+      if(card.matIdx!==material) {
+        card.matIdx=material
+        this.cardsDirty=true
+      }
+    }
+    if (card.opacity !== opacity) {
+      card.opacity = opacity
       slotDirty = true
     }
     const pitch = scene.pitch
@@ -788,19 +780,23 @@ export class Composition3D {
     if (trips.length) this.actors.walk(this.board, this.pieces, trips, tempo(this.board))
     const wakes = this.wakes.update(scene)
     const active = this.effects.update()
-    for (const [volley, mesh] of this.volleys) {
-      if (volley.destroyed) this.removeVolley(volley)
-      else {
-        mesh.visible = volley.visible
-        if (volley.visible) {
-          mesh.rotation.x = -Math.asin(scene.pitch)
-          mesh.geometry.attributes.position.needsUpdate = true
-        }
-      }
-    }
     this.actors.end(this.pieces)
     for (let i = 0; i < this.dynamicCards.length; i++) {
-      this.place(this.dynamicCards[i], scene, true)
+      const card=this.dynamicCards[i]
+      const sprite=card.sprite
+      const accent=this.effects.accents.get(sprite)
+      if (!accent) {
+        this.place(card,scene,true)
+        continue
+      }
+      const angle=sprite.rotation, foot=sprite.y, width=sprite.scale.x, height=sprite.scale.y
+      sprite.rotation+=accent.lean
+      sprite.y-=accent.lift ?? 0
+      sprite.scale.set(width*(accent.width ?? 1),height*accent.scale)
+      this.place(card,scene,true)
+      sprite.rotation=angle
+      sprite.y=foot
+      sprite.scale.set(width,height)
     }
     if (fade || wakes || active) this.invalidate()
     const { columns, rows, lines, pitch, hex } = scene
@@ -862,7 +858,7 @@ export class Composition3D {
     this.film.material.dispose()
     this.film.geometry.dispose()
     this.effects.destroy()
-    for (const volley of this.volleys.keys()) this.removeVolley(volley)
+
     for (const card of this.cards.values()) this.remove(card)
     this.atlas.reset(map => {
       this.cardMats.release(map)

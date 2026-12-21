@@ -454,11 +454,11 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, prepare, clearance, gutter, contacts, panes, bodies, placement: layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const appearances = useMemo(() => new Map(scene.tokens.filter(token => token.sprite || token.remains)
-    .map(({id, sprite, remains, east, facing, health, attachment, rage, movementMode, hovering, conditions, frostburn, warded}) => {
+    .map(({id, sprite, remains, east, facing, health, attachment, rage, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
       const held = attachment?.pose === 'two-handed'
       const mirrored = held ? tokensById.get(attachment.parent)?.east : gripFacing.get(id) ?? east
       return [id, { sprite, remains, east: mirrored, attachment, carry: carries.get(id), rage, health: health?.fraction,
-        burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,
+        burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,marked,hexed,auras,
         airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
         facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]
     })), [scene.tokens, tokensById, carries, gripFacing])
@@ -655,7 +655,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
         {native?.({sceneId:scene.sceneId,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
-          guides:{threats,cast:scene.cast && {area:scene.cast.area, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
+          guides:{threats,cast:scene.cast && {area:scene.cast.area,cubes:scene.cast.cubes, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
         {!native&&inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
