@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.5 — Fighter
+### Performance
+- batch cards and shadows with shelf atlas and instanced relief/halos
+### Maintenance
+- remove video exports and use stills for visual checks
+
 ## v1.4.4 — Fighter
 ### Fixed
 - block walks through solid obstacles even when turn tracking is off
