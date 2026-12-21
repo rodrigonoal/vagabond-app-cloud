@@ -630,8 +630,14 @@ export function GmOffense({
                 label={t('Custo em Mana', 'Mana cost')}
                 hint={review?.mana}
                 value={s.mana}
-                set={(mana) => set({ mana })}
+                set={(mana) => set({ mana, quickening:false, arcaneSurge:false })}
               />
+              {(review?.canSurge || s.arcaneSurge) && <label><input type="checkbox" checked={!!s.arcaneSurge}
+                onChange={event => set({arcaneSurge:event.currentTarget.checked,mana:undefined})}/>
+                {t('Surto Arcano','Arcane Surge')}</label>}
+              {(review?.canQuicken || s.quickening) && <label><input type="checkbox" checked={!!s.quickening}
+                onChange={event => set({quickening:event.currentTarget.checked,mana:undefined})}/>
+                {t('Aceleração · abrir mão do Movimento','Quickening · give up Movement')}</label>}
               {hero?.combat?.classId === 'sorcerer' && (
                 <Amount label={t('Pagar em PV', 'Spend HP')} value={s.tap} set={(tap) => set({ tap })} />
               )}

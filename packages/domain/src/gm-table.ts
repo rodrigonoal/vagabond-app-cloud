@@ -170,6 +170,8 @@ export type GmToken = {
   speeds?: Partial<Record<GmMovementMode, number>>
   biteSpent?: true
   sneakSpent?: true
+  surgeRound?: number
+  quickeningRound?: number
   markedEnemy?: number
   movementMode?: GmMovementMode
   movement?: GmMovementLog
@@ -602,6 +604,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
   optional(value.markedEnemy, id) && optional(value.sneakSpent, flag => flag === true) &&
+  optional(value.surgeRound, integer) && optional(value.quickeningRound, integer) &&
   optional(value.biteSpent, flag => flag === true) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)

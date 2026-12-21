@@ -20,8 +20,9 @@ export const spellVisuals = [
   'shade','shrink','sleep','speak','sprout','tempo','terraform','truth','ward','zap',
 ] as const
 export type SpellVisual = typeof spellVisuals[number]
+export const narrativeSpells = new Set<SpellVisual>(['amplify','babble','speak','truth'])
 export const combatCues = ['heal','condition','cleanse','armor','save','defeat','down','flank','tap','breath','cardistry','bully',
-  'sneak-attack','hunters-mark','precision','inspiration','resolve','valor','step-up','revelator-lay-on-hands','feral-shift','hex','magus-arcane-surge'] as const
+  'sneak-attack','hunters-mark','precision','inspiration','resolve','valor','step-up','revelator-lay-on-hands','feral-shift','hex','magus-arcane-surge','sorcerer-quickening'] as const
 export type CombatCue = typeof combatCues[number]
 export function spellVisual(id: string | undefined) {
   return spellVisuals.find(key => key === id)
@@ -83,6 +84,8 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
     if (!Array.isArray(effect.cues) || effect.cues.length > combatCues.length || !effect.cues.every(cue => combatCues.includes(cue))) return
     const recipients = scene.tokens.filter(token => targets.includes(token.id))
     const cues = effect.cues.filter(cue => {
+      if (cue === 'tap' || cue === 'sorcerer-quickening') return !!effect.visual && !manual && result !== 'miss' &&
+        (cue !== 'tap' || !!scene.tokens.find(token => token.id === attacker)?.health)
       if (!targets.length || result === 'miss') return false
       if (cue === 'defeat') return recipients.every(token => token.remains)
       if (cue === 'down' || cue === 'heal' || cue === 'revelator-lay-on-hands') return recipients.every(token => token.health)
@@ -105,7 +108,7 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
     projected.stamp = { time: stamp.time, seed: stamp.seed, ...(stamp.sceneId && {sceneId:stamp.sceneId,eventId:stamp.eventId}) }
   }
   if (effect.visual !== undefined) {
-    if (!spellVisuals.includes(effect.visual)) return
+    if (!spellVisuals.includes(effect.visual) || narrativeSpells.has(effect.visual)) return
     projected.visual = effect.visual
   }
   if (effect.mode !== undefined) {

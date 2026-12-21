@@ -54,6 +54,55 @@ function combat(id = 'weapon-0', targets = [1]) {
   return { ...f, plan, preview, draft, enemy }
 }
 
+it('keeps a surviving recipient separate even when the first hit of the same type is lethal', () => {
+  const {encounter,draft,plan} = combat('spell-missile',[1,2])
+  encounter.enemies[0].hp = 1
+  encounter.enemies[1].profileId = encounter.enemies[0].profileId
+  draft.mode = 'effect'
+  draft.damageSteps = 1
+  draft.targets.forEach(target => { target.damage = 4; target.bolts = 1 })
+  const hit = plan()!
+  expect(hit.effects.map(effect => effect.targets)).toEqual([[2],[3]])
+  expect(hit.effects[0].cues).toContain('defeat')
+  expect(hit.effects[1].cues ?? []).not.toContain('defeat')
+})
+
+it('requires an equipped Imbue and discounts only the first reported Surge per round', () => {
+  const {hero,draft,plan,encounter,session} = combat('spell-burn')
+  hero.combat!.classId = 'magus'
+  draft.delivery = 'imbue'
+  draft.mode = 'damage'
+  draft.outcome = 'pass'
+  draft.parts = [{type:'fire',raw:4}]
+  draft.arcaneSurge = true
+  expect(plan()).toBeUndefined()
+  hero.combat!.loadout = {right:'weapon:sword|1|1h'}
+  hero.combat!.weaponMagic = [{weapon:'sword-1',spell:'burn'}]
+  const normal = plan({...draft,arcaneSurge:false})!
+  const surge = plan()!
+  expect(surge.next.heroes[0].mana).toBe(normal.next.heroes[0].mana! + 1)
+  expect(surge.effects[0].cues).toContain('magus-arcane-surge')
+  expect(planStrike(surge.next,session.id,surge.next.sessions[0].encounters[0],draft)).toBeUndefined()
+  expect(encounter.tokens[0].surgeRound).toBeUndefined()
+})
+
+it('commits Quickening once with its own cast maximum and movement cost', () => {
+  const {hero,draft,plan,encounter,session} = combat('spell-burn')
+  hero.combat!.classId = 'sorcerer'
+  hero.level = 10
+  draft.delivery = 'touch'
+  draft.mode = 'damage'
+  draft.outcome = 'pass'
+  draft.parts = [{type:'fire',raw:4}]
+  draft.quickening = true
+  encounter.tokens[0].movement = {enabled:true,extra:0,spent:1,traveled:1}
+  expect(plan()).toBeUndefined()
+  encounter.tokens[0].movement.spent = 0
+  const quick = plan()!
+  expect(quick.effects[0].cues).toContain('sorcerer-quickening')
+  expect(planStrike(quick.next,session.id,quick.next.sessions[0].encounters[0],draft)).toBeUndefined()
+})
+
 it('requires a reported Favor hit with a qualifying weapon and consumes Sneak Attack once', () => {
   const { hero, draft, plan, encounter } = combat()
   draft.roll = 11

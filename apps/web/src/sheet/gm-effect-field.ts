@@ -57,8 +57,12 @@ export function stageArea(events: CombatEffect[], cue?: Cue, type?: CombatEffect
   // with no actor on the map must not expose its private aiming point.
   if (!cue || !events.length || events.every(event => event.visual && event.result === 'miss')) return events
   const attacker = events[0].attacker
+  const cues = events.flatMap(event => event.cues ?? []).filter(cue => cue === 'tap' || cue === 'sorcerer-quickening')
   return [
-    { attacker, ...(events[0].visual && {visual:events[0].visual, mode:events[0].mode, method:events[0].method}), ...(events[0].gesture && {gesture: events[0].gesture, hand: events[0].hand}), targets: [], damageType: type ?? events[0]?.damageType ?? 'magic', result: 'contact', ...cue },
+    { attacker, ...(cues.length && {cues:[...new Set(cues)]}),
+      ...(events[0].visual && {visual:events[0].visual, mode:events[0].mode, method:events[0].method}),
+      ...(events[0].gesture && {gesture: events[0].gesture, hand: events[0].hand}),
+      targets: [], damageType: type ?? events[0]?.damageType ?? 'magic', result: 'contact', ...cue },
     ...events.filter(event => event.targets.length).map((e) => ({ ...e, delivery: 'wave' as const })),
   ]
 }
