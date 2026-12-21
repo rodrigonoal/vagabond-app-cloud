@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#14141e">
+  <title>Lossless Composition · Vagabond Codex</title>
+  <style>
+    *{box-sizing:border-box}
+    body{min-height:100vh;padding:1px 0;margin:0;background:#14141e;color:#f5eede;font:16px/1.5 system-ui,sans-serif}
+    main{max-width:1198px;margin:5vh auto;padding:0 20px}
+    h1{font:normal clamp(30px,5vw,48px)/1.12 Georgia,serif;margin:10px 0 24px}
+    small,label,figcaption{color:#d8b979;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;font-weight:650}
+    .bar,.controls,.stage,header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    header{justify-content:space-between}
+    .bar{margin:18px 0 22px}
+    label{display:grid;gap:6px;flex:1}
+    label:first-child{flex:3}
+    select,button{background:#292939;color:#fbf5eb;border:1px solid #525165;border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}
+    select{text-transform:none;letter-spacing:normal;font:15px system-ui}
+    button:hover,select:hover{border-color:#e4bf79}
+    .stage{gap:2px;flex-wrap:nowrap;border-radius:12px;overflow:hidden}
+    figure{flex:1;min-width:0;margin:0;text-align:center;padding:20px 0;background:#262538;border:1px solid #343449}
+    canvas{display:block;max-width:100%;image-rendering:pixelated;margin:auto}
+    figcaption{color:#eee4d0;margin-bottom:12px}
+    #readout{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0;font:14px/1.5 monospace;color:#d0ccdb}
+    output{color:#8fddc1}output[data-error=true]{color:#ff9797}
+    input{accent-color:#eac688;flex:1;min-width:100px}
+    #play{min-width:86px;background:#edcb86;color:#251f23;font-weight:bold}
+    footer{margin-top:30px;border-top:1px solid #444154;padding:18px 0;color:#b9b6c7;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+    @media(max-width:800px){main{margin:20px auto;padding:0 12px}.stage{display:grid}figure{padding:10px 0}figcaption{margin-bottom:0}label:first-child{flex-basis:100%}input{order:4;flex-basis:100%}}
+  </style>
+</head>
+<body>
+  <main>
+    <header><small>Vagabond Codex &nbsp; / &nbsp; Spritomania</small><small>Spellbook study</small></header>
+    <h1>Lossless Composition</h1>
+    <div class="bar">
+      <label>Performance<select id="example"></select></label>
+      <label>Action<select id="action"></select></label>
+      <label>Facing<select id="facing"><option>West</option><option>East</option></select></label>
+      <label>Scale<select id="scale"><option value="1">1×</option><option selected value="2">2×</option></select></label>
+    </div>
+    <div class="stage">
+      <figure><figcaption>Original</figcaption><canvas width="192" height="120"></canvas></figure>
+      <figure><figcaption>Composed</figcaption><canvas width="192" height="120"></canvas></figure>
+    </div>
+    <div id="readout"><span id="time"></span><span id="event"></span><output id="difference"></output></div>
+    <div class="controls">
+      <button id="play">Play</button>
+      <button id="prev" aria-label="Previous pose">←</button><button id="next" aria-label="Next pose">→</button>
+      <input type="range" min="0" value="0" step="1" aria-label="Time in milliseconds">
+      <select id="speed" aria-label="Playback speed"><option value="0.25">¼ speed</option><option value="0.5">½ speed</option><option value="1" selected>Normal</option></select>
+    </div>
+    <footer><button id="verify">Check all frames</button><output id="report" aria-live="polite">Eight performances · Six ancestries · Both facings</output></footer>
+  </main>
+  <script type="module" src="/src/art/modular/review.ts"></script>
+</body>
+</html>

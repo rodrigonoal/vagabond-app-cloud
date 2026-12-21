@@ -1,5 +1,5 @@
 import { additionalPlates, laurewindPlates, fitHead, hideCuff } from './additions'
-import { harpyWardrobe, planted } from './harpy'
+import { harpyWardrobe, planted, type HarpyHead } from './harpy'
 import { sideCarry, singleSlot, stances, uprightEquipment, wardrobe } from './carry'
 import gestures from './atlas/gestures.txt?raw'
 import { accented, hasAccent, registerAccent } from './garment-accents'
@@ -367,7 +367,11 @@ const carry = wardrobe(upright, arms, birds, plate(angledTorch), plate)
 export type Paint = ReturnType<typeof painter>
 // A complete illustrated body owns both grips. It sits between trailing hair
 // and the face and bypasses the resting cuff masks and replacement sleeves.
-export type BodyPose = (brush: Brush, draw: Paint) => () => void
+export type BodyPose = {
+  (brush: Brush, draw: Paint): () => void
+  // A grounded wing pose may have its own illustrated face and collar fit.
+  harpyHead?: HarpyHead
+}
 type Hand = Pose['near']
 
 // Painted details are constrained to the selected cheek and its indexed
@@ -566,7 +570,7 @@ export function miniature(b: Brush, p: Portrait, helmet = false, sample: boolean
   const index = extraCut >= 0 ? 4 + (feminine ? collection.moreHair![0].length : 0) + extraCut
     : beardRow > 0 ? 2 + beardRow * 2 + addedCut
     : Number(feminine) * 2 + addedCut + Math.max(0, hornRow) * 4
-  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair)) : undefined
+  const avian = id === 'harpy' ? birds.select(a.outfit, feminine, p, options.hair.indexOf(a.hair), planted(p) ? bodyPose?.harpyHead : undefined) : undefined
   const style = avian?.fit ?? (addedCut >= 0 ? more?.heads[index] : undefined)
   const suit = addedSuit ? more?.suits[Number(feminine)] : travel?.suit
   const outfitTile = addedSuit ? more!.tiles[feminine ? 5 : 4] : travel?.tile

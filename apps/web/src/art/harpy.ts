@@ -14,6 +14,7 @@ const hover = 9
 // Order on both illustrated costume sheets. The socket is the center of
 // the open neck, deliberately off-center on windblown skirts.
 const clothes = ['scarf', 'mantle', 'vest', 'robe', 'light-armor', 'medium-armor', 'heavy-armor', 'sky', 'laurewind']
+export type HarpyHead = { head: Tile; fit: HeadFit & { cheek: [number, number] } }
 const collars = [13, 16, 15, 14, 15, 13, 15, 14, 14, 12, 14, 14, 13, 14, 12, 14, 13, 13]
 export function harpyWardrobe(decode: (s: string) => Tile[]) {
   const arms = decode(book.arms)
@@ -48,7 +49,7 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
       return [outfit, { socket, cells }] as const
     }),
   )
-  function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number) {
+  function select(outfit: Appearance['outfit'], feminine: boolean, p: Portrait, cut: number, registered?: HarpyHead) {
     const suit = outfits.get(outfit === 'skyScout' || outfit === 'skyDancer' ? 'sky' : outfit)
     if (!suit) throw new Error('Missing Harpy pose for ' + outfit)
     const down = planted(p)
@@ -57,9 +58,9 @@ export function harpyWardrobe(decode: (s: string) => Tile[]) {
     // The original eight glide heads were illustrated in flight. All
     // twelve have upright plates. The later four have new flight plates.
     const index = cut < 4 ? (down ? cut + Number(feminine) * 4 : -1) : (down ? 8 : 12) + Number(feminine) * 2 + cut - 4
-    const fit = fits[index]
+    const fit = registered?.fit ?? fits[index]
     return {
-      head: heads[index],
+      head: registered?.head ?? heads[index],
       fit,
       lift: down ? 0 : hover,
       flight(paint: Paint) {
