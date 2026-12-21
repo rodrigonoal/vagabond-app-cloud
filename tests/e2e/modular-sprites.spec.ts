@@ -11,10 +11,15 @@ test('lossless book bindings match frozen artwork in both facings', async ({ pag
   await page.getByRole('button', { name: 'Check all frames' }).click()
   await expect(page.locator('#report')).toHaveText('150 renders · 0 pixels changed')
   await expect(page.locator('#event')).toHaveText('cast at 158 ms')
-  await page.locator('#example').selectOption({ index: 1 })
-  await expect(page.locator('#event')).toHaveText('cast at 237 ms')
+  await expect(page.locator('#example option')).toHaveText([
+    'Human · Spellbook', 'Human · Shortsword + Spellbook', 'Elf · Spellbook',
+    'Orc · Shortsword + Spellbook', 'Dwarf · Shortsword + Spellbook',
+    'Harpy · Shortsword + Spellbook', 'Centaur · Spellbook',
+  ])
+  await page.locator('#example').selectOption({ label: 'Human · Shortsword + Spellbook' })
+  await expect(page.locator('#event')).toHaveText('cast at 205 ms')
   await page.locator('#action').selectOption('Slash')
-  await expect(page.locator('#event')).toHaveText('contact at 135 ms')
+  await expect(page.locator('#event')).toHaveText('contact at 154 ms')
   await page.getByRole('button', { name: 'Next pose' }).click()
   await expect(page.locator('#time')).toContainText('Pose 2')
   await page.locator('#facing').selectOption('East')
@@ -24,10 +29,8 @@ test('lossless book bindings match frozen artwork in both facings', async ({ pag
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('#time')).not.toContainText('Pose 2')
   await page.getByRole('button', { name: 'Pause' }).click()
-  await page.locator('#example').selectOption({ index: 2 })
-  await expect(page.locator('#event')).toHaveText('cast at 205 ms')
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.locator('#example').selectOption({ index: 6 })
+  await page.locator('#example').selectOption({ label: 'Harpy · Shortsword + Spellbook' })
   await page.locator('#scale').selectOption('2')
   await page.getByRole('button', { name: 'Next pose' }).click()
   await expect(page.locator('#difference')).toHaveText('0 pixels changed')

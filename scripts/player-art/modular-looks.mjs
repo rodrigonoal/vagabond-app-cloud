@@ -13,8 +13,8 @@ try {
   const current = await browser.newPage()
   await original.goto((process.env.ART_SERVER ?? 'http://127.0.0.1:6391') + '/spritomania.html')
   await current.goto((process.env.MODULAR_SERVER ?? 'http://127.0.0.1:6392') + '/modular-sprites.html')
-  for (const { base } of examples) {
-    const binding = bindings.find(b => b.base === base.name)
+  for (const { base, archived } of examples) {
+    const binding = archived ?? bindings.find(b => b.base === base.name)
     const { ancestry, gender, outfit, rightProp } = base
     const looks = Array.from({ length: 256 }, (_, i) => ({
       ancestry, gender, appearance: { ...randomAppearance({ ancestry, gender }, 14731 + i), outfit },
@@ -35,10 +35,9 @@ try {
           brush.finish(east)
         }
       } else {
-        const { examples, harpy } = await import('/src/art/modular/benchmarks.ts')
+        const { examples, harpy, performanceFor } = await import('/src/art/modular/benchmarks.ts')
         const { paintPose } = await import('/src/art/modular/draw.ts')
-        const { bookWardrobe } = await import('/src/art/modular/library.ts')
-        frames = bookWardrobe()(examples.find(e => e.binding.name === name).base).frames
+        frames = performanceFor(examples.find(e => e.binding.name === name)).frames
         paint = (look, frame, east) => paintPose(ctx, look, frame, east, harpy)
       }
       const hashes = []

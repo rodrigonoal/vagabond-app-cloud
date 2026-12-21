@@ -36,7 +36,7 @@ try {
     })
     shots.forEach((canvas, i) => sheet.getContext('2d').drawImage(canvas, i % 8 * 192, Math.floor(i / 8) * portraitHeight))
     return sheet.toDataURL().split(',')[1]
-  }, examples.map(e => bindings.find(b => b.base === e.base.name).name))
+  }, examples.map(e => (e.archived ?? bindings.find(b => b.base === e.base.name)).name))
   const file = dir + 'reference.png'
   const image = PNG.sync.read(Buffer.from(data, 'base64'))
   if (process.argv.includes('--write')) writeFileSync(file, PNG.sync.write(image, { filterType: 0, deflateStrategy: 0, deflateLevel: 9 }))

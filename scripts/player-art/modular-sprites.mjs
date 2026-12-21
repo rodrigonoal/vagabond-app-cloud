@@ -5,6 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
+import { itemById, weaponGrips } from '../../packages/domain/src/gear.ts'
+import { heldProp } from '../../packages/domain/src/sprite.ts'
 import { extract } from './index-atlas.mjs'
 import { equipBook } from '../../apps/web/src/art/modular/overlay.ts'
 
@@ -15,6 +17,27 @@ const json = file => JSON.parse(read(file))
 const art = 'apps/web/src/art/atlas/'
 const dir = 'docs/sprite-studies/production/spritomania/'
 const entries = json(art + 'equipped.json')
+// File names and legacy style labels are never inventory identifiers.
+const weapons = new Set()
+const otherItems = new Set()
+for (const sheet of entries) {
+  for (const pair of [sheet, ...(sheet.compatible ?? [])]) {
+    for (const hand of ['left', 'right']) {
+      const id = pair[hand]
+      if (!id) continue
+      const item = itemById.get(id)
+      assert(item, sheet.name + ' references unknown equipment ' + id)
+      if (item.weapon) {
+        assert(weaponGrips(item).includes(sheet.both ? '2h' : '1h'), sheet.name + ' grip for ' + id)
+        assert.equal(heldProp(item, 'weapon', sheet.both ? 2 : 1), sheet[hand + 'Prop'], sheet.name)
+        weapons.add(id)
+      } else {
+        otherItems.add(id)
+      }
+    }
+  }
+}
+console.log({ sheets: entries.length, weapons: [...weapons].sort(), otherItems: [...otherItems].sort() })
 const { drawings } = json(dir + 'coverage.json')
 const { spellbooks } = json(dir + 'families.json')
 const names = [
@@ -50,7 +73,12 @@ const cases = new Map()
 const files = new Set()
 const bodies = new Set()
 const bindings = []
-let poses = 0, exceptions = 0
+// Archive styles identify drawings only. Pick one design for an ancestry's
+// Shortsword across every fit. Never silently substitute a different blade.
+const shortswords = new Map([['human', 'wayfarer'], ['orc', 'tusk'], ['dwarf', 'forge']])
+const loadouts = new Set()
+const selected = new Set()
+let poses = 0, exceptions = 0, checked = 0
 for (const entry of entries.filter(d => d.left === 'spellbook')) {
   const { name } = entry
   const bases = entries.filter(d => !d.left && ['ancestry','gender','outfit','style','right','both']
@@ -72,16 +100,26 @@ for (const entry of entries.filter(d => d.left === 'spellbook')) {
   const expected = unpack(entry)
   const result = equipBook(base, binding, plates)
   assert.deepStrictEqual(result, expected, 'Reconstruction differs for ' + name)
-  files.add(entry.source ?? name)
-  bodies.add(bases[0].source ?? base.name)
-  bindings.push(binding)
-  poses += placements.length
+  checked++
+  const key = JSON.stringify([entry.ancestry, entry.gender, entry.outfit, entry.right])
+  loadouts.add(key)
+  const design = entry.right === 'shortsword' ? shortswords.get(entry.ancestry) ?? 'original' : 'original'
+  const active = entry.style === design
+  if (active) {
+    assert(!selected.has(key), 'Duplicate book loadout ' + key)
+    selected.add(key)
+    files.add(entry.source ?? name)
+    bodies.add(bases[0].source ?? base.name)
+    bindings.push(binding)
+    poses += placements.length
+  }
   if (names.includes(name)) {
     const digest = createHash('sha256').update(JSON.stringify(expected, (_, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v)).digest('hex')
-    cases.set(name, { base, digest })
+    cases.set(name, active ? { base, digest } : { base, digest, archived: binding })
   }
 }
+assert.deepStrictEqual(selected, loadouts, 'Missing ancestry design for a book loadout')
 assert.equal(cases.size, names.length)
 function sizes(list) {
   let bytes = 0, gzip = 0
@@ -97,7 +135,7 @@ const original = measure(files)
 const reused = measure(bodies)
 const payload = encode({ plates, bindings })
 const compact = sizes([payload])
-console.log({ sequences: bindings.length, poses, exceptions, files: files.size, original,
+console.log({ checked, sequences: bindings.length, poses, exceptions, files: files.size, original,
   bases: bodies.size, reused, compact, saved: original.bytes - compact.bytes })
 
 // Only small, fixed examples enter the development gallery.

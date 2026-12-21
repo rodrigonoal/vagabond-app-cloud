@@ -1,5 +1,4 @@
-import { bookWardrobe } from './library'
-import { appearance, examples, harpy } from './benchmarks'
+import { appearance, examples, harpy, performanceFor } from './benchmarks'
 import { paintPose } from './draw'
 import type { Cue } from './overlay'
 import reference from './reference.png'
@@ -15,13 +14,14 @@ const [original, composed] = canvases.map(c => c.getContext('2d', { willReadFreq
 const frozen = new Image()
 frozen.src = reference
 await frozen.decode()
-const wear = bookWardrobe()
-const labels = ['Human · Coat', 'Human · Shortsword', 'Human · Wayfarer', 'Elf · Mantle',
-  'Orc · Tusk', 'Dwarf · Forge', 'Harpy · Light armor', 'Centaur · Coat']
+const labels = examples.map(({ base }) => {
+  const ancestry = base.ancestry[0].toUpperCase() + base.ancestry.slice(1)
+  return ancestry + ' · ' + (base.right === 'shortsword' ? 'Shortsword + Spellbook' : 'Spellbook')
+})
 const offsets: number[] = []
 let offset = 0
 for (const [i, sample] of examples.entries()) {
-  example.add(new Option(labels[i]))
+  if (!sample.archived) example.add(new Option(labels[i], String(i)))
   offsets.push(offset)
   offset += sample.binding.placements.length
 }
@@ -30,6 +30,7 @@ for (const [i, sample] of examples.entries()) {
 // first use. Neither the gallery nor playback builds the whole wardrobe.
 let active = -1
 const rasters = new Map<number, ImageData>()
+let performanceSheet: ReturnType<typeof performanceFor>
 function compare(index: number, pose: number, east: boolean) {
   const sample = examples[index]
   const slot = offsets[index] + pose
@@ -38,13 +39,14 @@ function compare(index: number, pose: number, east: boolean) {
   original.drawImage(frozen, slot % 8 * 192, Math.floor(slot / 8) * 120, 192, 120, 0, 0, 192, 120)
   if (active !== index) {
     rasters.clear()
+    performanceSheet = performanceFor(sample)
     active = index
   }
   const key = pose * 2 + Number(east)
   let raster = rasters.get(key)
   if (raster) composed.putImageData(raster, 0, 0)
   else {
-    paintPose(composed, appearance(sample), wear(sample.base)!.frames[pose], east, harpy)
+    paintPose(composed, appearance(sample), performanceSheet.frames[pose], east, harpy)
     raster = composed.getImageData(0, 0, 192, 120)
     rasters.set(key, raster)
   }
@@ -67,7 +69,7 @@ function show(ms: number) {
   document.querySelector('#time')!.textContent = 'Pose ' + (i + 1) + ' / ' + cue.timeline.length + ' · ' + ms + ' / ' + cue.duration + ' ms'
   if (previous === i) return
   previous = i
-  const changed = compare(example.selectedIndex, cue.timeline[i][1], facing.selectedIndex === 1)
+  const changed = compare(Number(example.value), cue.timeline[i][1], facing.selectedIndex === 1)
   difference.value = changed + ' pixels changed'
   difference.dataset.error = String(changed !== 0)
 }
@@ -91,7 +93,7 @@ function selectCue() {
   show(0)
 }
 function choose() {
-  const sheet = wear(examples[example.selectedIndex].base)!
+  const sheet = performanceFor(examples[Number(example.value)])
   cues = { [sheet.motion]: sheet, ...sheet.moves, ...sheet.responses }
   action.replaceChildren(...Object.keys(cues).map(k => new Option(k)))
   action.value = 'Cast'
@@ -128,7 +130,7 @@ document.querySelector('#verify')!.addEventListener('click', () => {
   for (const [index, entry] of examples.entries()) {
     for (let i = 0; i < entry.binding.placements.length; i++) for (const east of [false, true]) {
       const changed = compare(index, i, east)
-      if (changed) errors.push(labels[index] + ' frame ' + i + (east ? ' east' : ' west') + ' (' + changed + ')')
+      if (changed) errors.push(labels[index] + (entry.archived ? ' (archived)' : '') + ' frame ' + i + (east ? ' east' : ' west') + ' (' + changed + ')')
       count++
     }
   }

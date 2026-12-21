@@ -10,9 +10,9 @@ const { plates, bindings } = book
 test('the portable records retain every hand placement and the two concealed-hand exceptions', () => {
   expect(plates).toHaveLength(4)
   expect(new Set(bindings.map(b => b.name)).size).toBe(bindings.length)
-  expect(bindings.length).toBeGreaterThanOrEqual(221)
+  expect(bindings).toHaveLength(214)
   const marks = bindings.flatMap(b => b.placements)
-  expect(marks.length).toBeGreaterThanOrEqual(1817)
+  expect(marks).toHaveLength(1738)
   expect(marks.every(([cell]) => !!plates[cell])).toBe(true)
   expect(bookBinding('elf/casting')!.placements.filter(mark => mark.length === 4).map(mark => mark[3]))
     .toEqual([7, 4])
@@ -20,6 +20,16 @@ test('the portable records retain every hand placement and the two concealed-han
     expect(name.split('/')[0]).toBe(base.split('/')[0])
     expect(bookBinding(base)?.name).toBe(name)
   }
+})
+
+test('only the ancestry Shortsword is available for each reviewed fit', () => {
+  for (const [ancestry, design] of [['human', 'wayfarer'], ['dwarf', 'forge'], ['orc', 'tusk']]) {
+    expect(bookBinding(ancestry + '/sword')).toBeUndefined()
+    expect(bookBinding(ancestry + '/' + design)).toBeDefined()
+  }
+  expect(examples.filter(e => e.archived).map(e => e.base.name)).toEqual(['human/sword'])
+  expect(bookWardrobe()(examples[1].base)).toBeUndefined()
+  expect(bookWardrobe()(examples[2].base)?.right).toBe('shortsword')
 })
 
 test.each(examples.map(e => [e.binding.name, e] as const))('%s preserves the complete original performance', (_, example) => {
@@ -44,11 +54,12 @@ test('the active selection composes once and retires the previous equipment', ()
   expect(first).toBeDefined()
   expect(wear(base)).toBe(first)
   expect(wear({ ...base })).not.toBe(first)
-  const other = wear(examples[1].base)
+  const other = wear(examples[2].base)
+  expect(other).toBeDefined()
   expect(other).not.toBe(first)
   expect(bookBinding('human/unsupported')).toBeUndefined()
   expect(wear({ ...base, name: 'human/unsupported' })).toBeUndefined()
-  expect(wear(examples[1].base)).not.toBe(other)
+  expect(wear(examples[2].base)).not.toBe(other)
   expect(wear()).toBeUndefined()
 })
 
