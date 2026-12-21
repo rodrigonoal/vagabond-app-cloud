@@ -187,12 +187,10 @@ export class Terrain3D {
       baseGeo.setAttribute('color', new THREE.BufferAttribute(colors, 4))
     }
     const baseColor = surface ? (surfaceTints[surface] ?? 0x8b867d) : 0x68657a
-    const baseMat = new THREE.MeshStandardMaterial({
+    const baseMat = new THREE.MeshLambertMaterial({
       color: new THREE.Color(baseColor).multiplyScalar(0.55),
       emissive: surface ? 0 : 0x292737,
       transparent: room, vertexColors: room, depthWrite: !room,
-      roughness: 0.95,
-      metalness: 0.02,
     })
     const baseMesh = new THREE.Mesh(baseGeo, baseMat)
     baseMesh.position.set(size.width / 2, -0.06, size.height / 2)
@@ -209,7 +207,7 @@ export class Terrain3D {
       const geo = new THREE.PlaneGeometry(w, h)
       geo.rotateX(-Math.PI / 2)
       const tex = textures.image(background.src, undefined, true, false).texture
-      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0.0 })
+      const mat = new THREE.MeshLambertMaterial({ map: tex })
       const mesh = new THREE.Mesh(geo, mat)
       mesh.position.set(background.x + w / 2, -0.01, background.y + h / 2)
       mesh.receiveShadow = true
@@ -222,11 +220,9 @@ export class Terrain3D {
       const repeatX = size.width / (surface === 'wood' ? 7.5 : 4)
       const repeatZ = size.height / (surface === 'wood' ? 5.5 : 4)
       tex.repeat.set(repeatX, repeatZ)
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = new THREE.MeshLambertMaterial({
         map: tex,
         color: 0xffffff,
-        roughness: surface === 'ice' ? 0.25 : surface === 'stone' ? 0.82 : 0.9,
-        metalness: surface === 'ice' ? 0.12 : 0.03,
       })
       const mesh = new THREE.Mesh(geo, mat)
       mesh.position.set(size.width / 2, 0, size.height / 2)
@@ -252,61 +248,75 @@ export class Terrain3D {
       }
     }
 
-    // 3. True 3D Extruded Relief Prisms (raised stages, ledges, stairs, pits)
+    // 3. True 3D Extruded Relief Prisms (instanced per material for 1 draw call each)
     if (!hex && pitch < 0.999 && light.ground.relief?.length) {
-      const boxGeo = new THREE.BoxGeometry(1, 1, 1)
-      this.disposables.push(boxGeo)
-      const matCache = new Map<string, THREE.MeshStandardMaterial[]>()
-
-      const getPrismMaterials = (matName: string) => {
-        const cached = matCache.get(matName)
-        if (cached) return cached
-        const key = matName
-        const topTex = textures.image(key, undefined, false, false).texture
-        const topMat = new THREE.MeshStandardMaterial({
-          map: topTex,
-          roughness: key === 'ice' ? 0.25 : 0.85,
-          metalness: 0.04,
-        })
-        const sideMat = new THREE.MeshStandardMaterial({
-          map: topTex,
-          color: 0x9e958d,
-          roughness: 0.92,
-          metalness: 0.05,
-        })
-        // Box faces: +X, -X, +Y (top), -Y, +Z (front), -Z
-        const mats = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
-        matCache.set(matName, mats)
-        this.disposables.push(topMat, sideMat)
-        return mats
-      }
+      const raisedGroups = new Map<string, { x: number; y: number; h: number }[]>()
+      const pits: { x: number; y: number; depth: number }[] = []
 
       for (const cell of light.ground.relief) {
         const shift = light.ground.shift(cell)
         const h = (shift * pitch) / cosAlpha
         if (Math.abs(h) < 0.02) continue
-
         if (h > 0) {
-          const mats = getPrismMaterials(surfaces[cell.material])
-          const prism = new THREE.Mesh(boxGeo, mats)
-          prism.scale.set(1.002, h, 1.002)
-          prism.position.set(cell.x + 0.5, h / 2, cell.y + 0.5)
-          prism.castShadow = true
-          prism.receiveShadow = true
-          this.group.add(prism)
+          const matName = surfaces[cell.material]
+          let list = raisedGroups.get(matName)
+          if (!list) {
+            list = []
+            raisedGroups.set(matName, list)
+          }
+          list.push({ x: cell.x, y: cell.y, h })
         } else {
-          // Depressed pit / cut trench
-          const depth = Math.min(1.2, Math.abs(h))
-          const pitMat = new THREE.MeshStandardMaterial({
-            color: 0x161824,
-            roughness: 0.98,
-          })
-          const pit = new THREE.Mesh(boxGeo, pitMat)
-          pit.scale.set(0.98, depth, 0.98)
-          pit.position.set(cell.x + 0.5, -depth / 2 + 0.005, cell.y + 0.5)
-          pit.receiveShadow = true
-          this.group.add(pit)
-          this.disposables.push(pitMat)
+          pits.push({ x: cell.x, y: cell.y, depth: Math.min(1.2, Math.abs(h)) })
+        }
+      }
+
+      if (raisedGroups.size || pits.length) {
+        const boxGeo = new THREE.BoxGeometry(1, 1, 1)
+        const normals = boxGeo.attributes.normal
+        const vColors = new Float32Array(normals.count * 3)
+        for (let i = 0; i < normals.count; i++) {
+          const isTop = normals.getY(i) > 0.5
+          vColors[i * 3] = isTop ? 1 : 0.62
+          vColors[i * 3 + 1] = isTop ? 1 : 0.58
+          vColors[i * 3 + 2] = isTop ? 1 : 0.55
+        }
+        boxGeo.setAttribute('color', new THREE.BufferAttribute(vColors, 3))
+        this.disposables.push(boxGeo)
+        const dummy = new THREE.Object3D()
+
+        for (const [matName, list] of raisedGroups) {
+          const topTex = textures.image(matName, undefined, false, false).texture
+          const mat = new THREE.MeshLambertMaterial({ map: topTex, vertexColors: true })
+          const inst = new THREE.InstancedMesh(boxGeo, mat, list.length)
+          for (let i = 0; i < list.length; i++) {
+            const item = list[i]
+            dummy.position.set(item.x + 0.5, item.h / 2, item.y + 0.5)
+            dummy.scale.set(1.002, item.h, 1.002)
+            dummy.updateMatrix()
+            inst.setMatrixAt(i, dummy.matrix)
+          }
+          inst.instanceMatrix.needsUpdate = true
+          inst.castShadow = true
+          inst.receiveShadow = true
+          inst.layers.enable(1)
+          this.group.add(inst)
+          this.disposables.push(mat, inst)
+        }
+
+        if (pits.length) {
+          const pitMat = new THREE.MeshLambertMaterial({ color: 0x161824 })
+          const inst = new THREE.InstancedMesh(boxGeo, pitMat, pits.length)
+          for (let i = 0; i < pits.length; i++) {
+            const item = pits[i]
+            dummy.position.set(item.x + 0.5, -item.depth / 2 + 0.005, item.y + 0.5)
+            dummy.scale.set(0.98, item.depth, 0.98)
+            dummy.updateMatrix()
+            inst.setMatrixAt(i, dummy.matrix)
+          }
+          inst.instanceMatrix.needsUpdate = true
+          inst.receiveShadow = true
+          this.group.add(inst)
+          this.disposables.push(pitMat, inst)
         }
       }
     }
