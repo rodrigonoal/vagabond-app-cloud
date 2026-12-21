@@ -350,6 +350,27 @@ test('dark battlefield separates outcomes, cleans up and honors local effects of
   expect(ids).toContain(attacker)
   expect(target).toBeDefined()
   const event:CombatEffect = {attacker,targets:[target],damageType:'slash',result:'damage'}
+  const path = sample.paths[1]
+  const selector = `.gm-grid > [data-token="${path.id}"]`
+  const actor = page.locator(selector)
+  await actor.scrollIntoViewIfNeeded()
+  const box = (await actor.boundingBox())!
+  const cell = (await page.locator('.gm-grid').first().boundingBox())!.width / sample.board.columns
+  const left = box.x + box.width / 2
+  const top = box.y + box.height / 2
+  await page.mouse.move(left,top)
+  await Promise.all([page,player].map(view => dispatch(view,{...event,visual:'zap',damageType:'shock',gesture:'cast',delivery:'remote'})))
+  await page.mouse.down()
+  await page.mouse.move(left + (path.to.x - path.x) * cell,top + (path.to.y - path.y) * cell * .58,{steps:8})
+  await page.mouse.up()
+  for (const view of [page,player]) {
+    await expect(view.locator(selector)).toHaveAttribute('data-x',String(path.to.x))
+    await expect(view.locator(selector)).toHaveAttribute('data-y',String(path.to.y))
+  }
+  await actor.press(path.reverse)
+  await expect(player.locator(selector)).toHaveAttribute('data-x',String(path.x))
+  await expect(player.locator(selector)).toHaveAttribute('data-y',String(path.y))
+  await expect(stage).not.toHaveAttribute('data-effects','true')
   await player.evaluate(() => document.documentElement.style.setProperty('--gm-tempo','1'))
   await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
   await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))

@@ -11,6 +11,7 @@ test('calculator coverage and public outcome transport across all deliveries and
   const [source, recipient] = scene.tokens.filter(token => token.kind !== 'object' && !token.remains)
   expect(spellMatrix).toHaveLength(spells.length*deliveries.length*3)
   let packets = 0
+  let suppressed = 0
   for (const row of spellMatrix) {
     const {visual,delivery:method,mode,id} = row
     expect(row.valid,`${id}/${method}/${mode}`).toBe(mode === 'effect' || !!row.damageBase)
@@ -22,12 +23,19 @@ test('calculator coverage and public outcome transport across all deliveries and
     for (const result of impactResults) {
       const event = { attacker:source.id,targets:[recipient.id],damageType:'magic' as const,visual,method,mode,result }
       const projected = projectImpact(event,scene)
+      if (['amplify','babble','speak','truth'].includes(id)) {
+        expect(projected).toBeUndefined()
+        expect(acceptsImpact({...event,type:'impact',revision:2,sequence:3},scene,2,2)).toBe(false)
+        suppressed++
+        continue
+      }
       expect(projected).toEqual(event)
       expect(acceptsImpact({...projected,type:'impact',revision:2,sequence:3},scene,2,2)).toBe(true)
       packets++
     }
   }
-  console.info(`${spellMatrix.length} estimates, ${packets/impactResults.length} accepted by calculator, ${packets} projected outcome packets`)
+  expect(suppressed).toBe(4 * deliveries.length * impactResults.length)
+  console.info(`${spellMatrix.length} estimates, ${(packets+suppressed)/impactResults.length} accepted by calculator, ${packets} projected and ${suppressed} suppressed outcome packets`)
 })
 
 test('visual IDs exactly cover the current localized spell catalog without duplicates', () => {

@@ -616,7 +616,14 @@ export class Spells3D {
       }
       this.ring(this.to, .38 * fade, palette, fade, true, phase, 1, 8)
     }
-    if (cast.result === 'resist' || cues?.includes('save')) this.ring(this.to, radius, palettes.wind, fade, true, phase * 2, .72)
+    if (cast.result === 'resist') this.ring(this.to, radius, palettes.wind, fade, true, phase * 2, .72)
+    if (cues?.includes('save')) {
+      for (const side of [-1,1]) {
+        this.last.set(side * radius * .54, radius * .07, 0).add(this.to)
+        this.tip.set(0, radius * .58, 0).add(this.to)
+        this.shape(this.last, .052, palettes.wind[2], fade, this.tip)
+      }
+    }
     if (cast.guard || cues?.includes('armor')) this.ring(this.to, radius * .85, palettes.blunt, fade, true, .4, .48, 3)
     if (cues?.includes('hunters-mark') || cues?.includes('precision')) this.sign(this.to, radius * (1.4 - phase), fade)
     if (cues?.includes('sneak-attack')) this.ring(this.to, radius, palettes.dusk, fade, true, 2.3 - phase * 3, .42)
@@ -649,6 +656,16 @@ export class Spells3D {
         this.ring(this.head, radius * .76, cast.heal ? palettes.grove : palettes.wind, fade, false, phase * 6 + index, .7, 14)
         this.head.y += .14
       }
+      if (cues?.includes('cleanse')) {
+        for (let index = 0; index < 5; index++) {
+          this.tip.copy(this.to)
+          this.tip.x += (index - 2) * radius * .39
+          this.tip.y += phase * .83 + (index % 2) * .18
+          this.last.copy(this.tip)
+          this.last.y -= .23 * fade
+          this.shape(this.last, .044, palettes.wind[2], fade, this.tip)
+        }
+      }
       if (cast.heal) {
         this.head.x += Math.min(.46, cast.size * .28)
         this.head.y += .16
@@ -666,6 +683,13 @@ export class Spells3D {
       this.head.copy(this.to)
       this.head.y -= phase * .46
       this.ring(this.head, radius, cues.includes('defeat') ? palettes.dusk : palettes.blunt, fade, false, 0, 1, cues.includes('defeat') ? 8 : 3)
+      if (cues.includes('defeat')) for (let index = 0; index < 8; index++) {
+        const angle = index * turn / 8
+        this.tip.set(Math.cos(angle) * radius * .82, Math.sin(angle) * radius * .55, 0).add(this.head)
+        this.last.copy(this.tip)
+        this.last.y += .22 * fade
+        this.shape(this.last, .053, index % 2 ? palettes.dusk[2] : palettes.dusk[0], fade, this.tip)
+      }
     }
     if (cast.result === 'weak' || cues?.includes('flank')) {
       for (const side of [-1, 1]) {
@@ -722,8 +746,21 @@ export class Spells3D {
     if (cast.result === 'miss') {
       if (phase < 0) return
       this.head.copy(cast.spell && !cast.wave ? this.from : this.to)
-      this.head.y += cast.spell ? .04 : cast.size * .6
-      this.ring(this.head, .16 + .28 * phase, palette, 1 - phase, true, phase * 2, .31, 8)
+      if (cast.spell) {
+        this.ring(this.head, .37 * (1 - phase), palette, 1 - phase, true, phase * 2, .62, 8)
+      } else {
+        const side = this.to.x >= this.from.x ? 1 : -1
+        this.head.x += side * Math.min(.83, cast.size * .48)
+        this.head.y += .24 * phase
+        for (const offset of [0,.12]) {
+          this.last.copy(this.head)
+          this.last.y += offset
+          this.tip.copy(this.last)
+          this.tip.x -= side * .27
+          this.tip.y -= .15
+          this.shape(this.last, .043, palettes.wind[2], 1 - phase, this.tip)
+        }
+      }
       return
     }
     if (cast.field) return this.area(scene, cast, cast.field, cast.reduced ? 320 : age - cast.release)
