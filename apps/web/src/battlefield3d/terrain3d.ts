@@ -4,6 +4,8 @@ import { washes } from '../sheet/gm-environment'
 import { surfaces } from '../sheet/GmRelief'
 import { marginX, marginY } from '../sheet/gm-perimeter'
 import type { BattlefieldScene } from '../battlefield/scene'
+import type { StairFlight } from '../battlefield/terrain'
+import { stairMesh } from './stairs3d'
 import { Textures3D } from './textures3d'
 
 const WATER_MATERIALS = new Set(['water', 'sea', 'shallow', 'eddy', 'puddle', 'tarn'])
@@ -128,24 +130,73 @@ export class Terrain3D {
   group = new THREE.Group()
   private disposables: { dispose(): void }[] = []
   private waterMaterial?: THREE.ShaderMaterial
+  private stairMeshObj?: THREE.InstancedMesh
+  private stairMaterial?: THREE.MeshLambertMaterial
   readonly textures = new Textures3D()
   private ready = Promise.resolve()
   get hasWater() { return !!this.waterMaterial }
   private key = ''
+  private stairKey = ''
+  private lastInputs?: {
+    columns: number; rows: number; pitch: number; hex: boolean
+    surface: BattlefieldScene['surface']; background: BattlefieldScene['background']
+    surroundings: boolean; relief: BattlefieldScene['light']['ground']['relief']
+    placement: BattlefieldScene['placement']; paintedFloor: boolean
+  }
 
   constructor() {
     this.group.name = 'terrain3d'
   }
 
+  private clearStairs() {
+    if (!this.stairMeshObj) return
+    this.group.remove(this.stairMeshObj)
+    this.stairMeshObj.geometry.dispose()
+    this.stairMaterial?.dispose()
+    this.stairMeshObj.dispose()
+    this.stairMeshObj = undefined
+    this.stairMaterial = undefined
+  }
+
   private clear() {
+    this.clearStairs()
     while (this.group.children.length) this.group.remove(this.group.children[0])
     for (const item of this.disposables) item.dispose()
     this.disposables.length = 0
     this.waterMaterial = undefined
   }
 
-  sync(scene: BattlefieldScene, paintedFloor: boolean) {
+  private syncStairs(stairs: StairFlight[], pitch: number, bounce: number) {
+    const nextStairKey = stairs.length ? `${pitch}:${stairs.map(s => `${s.x},${s.y},${s.dx},${s.dy},${s.width},${s.run},${s.top},${s.bottom},${s.wood ? 1 : 0},${s.ladder ? 1 : 0}`).join(';')}` : ''
+    if (nextStairKey === this.stairKey) {
+      if (this.stairMaterial) this.stairMaterial.emissiveIntensity = bounce
+      return
+    }
+    this.stairKey = nextStairKey
+    this.clearStairs()
+    if (!stairs.length) return
+    const steps = stairMesh(stairs, pitch)
+    this.stairMeshObj = steps
+    this.stairMaterial = steps.material
+    this.stairMaterial.emissiveIntensity = bounce
+    this.group.add(steps)
+  }
+
+  sync(scene: BattlefieldScene, paintedFloor: boolean, stairs: StairFlight[]) {
     const { columns, rows, pitch, hex, surface, background, surroundings, light, placement } = scene
+    const ambient = scene.lighting?.ambient
+    const bounce = ambient === 'dark' ? .19 : ambient === 'dim' ? .36 : .52
+    const prev = this.lastInputs
+    if (prev && prev.columns === columns && prev.rows === rows && prev.pitch === pitch && prev.hex === hex &&
+      prev.surface === surface && prev.background === background && prev.surroundings === !!surroundings &&
+      prev.relief === light.ground.relief && prev.placement === placement && prev.paintedFloor === paintedFloor) {
+      this.syncStairs(stairs, pitch, bounce)
+      return this.ready
+    }
+    this.lastInputs = {
+      columns, rows, pitch, hex, surface, background, surroundings: !!surroundings,
+      relief: light.ground.relief, placement, paintedFloor,
+    }
     const reliefSig = light.ground.relief?.map((c) => `${c.x},${c.y},${c.level},${c.trim ?? ''},${c.material ?? ''}`).join(';') ?? ''
     const waterCells: { x: number; z: number; y: number }[] = []
     if (!hex) {
@@ -159,8 +210,12 @@ export class Terrain3D {
       }
     }
     const nextKey = JSON.stringify([columns, rows, pitch, hex, surface, background, !!surroundings, reliefSig, paintedFloor, waterCells])
-    if (nextKey === this.key) return this.ready
+    if (nextKey === this.key) {
+      this.syncStairs(stairs, pitch, bounce)
+      return this.ready
+    }
     this.key = nextKey
+    this.stairKey = ''
     this.clear()
     const textures = this.textures
     textures.beginSweep()
@@ -320,6 +375,8 @@ export class Terrain3D {
         }
       }
     }
+
+    this.syncStairs(stairs, pitch, bounce)
 
     // 4. True Animated 3D Water Surface across water/sea/shallow cells
     if (!hex) {

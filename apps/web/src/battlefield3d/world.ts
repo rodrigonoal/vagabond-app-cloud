@@ -52,6 +52,9 @@ export class World3D {
   private listening = false
   private resumeTimer = 0
   private continuous = false
+  private readonly backdropColor = new THREE.Color('rgb(' + landscapeEdge + ')')
+  private lastCamPose = ''
+  private lastCamProj = ''
 
   constructor(canvas: HTMLCanvasElement, failed: (error: unknown) => void, low = false) {
     this.low = low
@@ -220,14 +223,14 @@ export class World3D {
     const revision = ++this.revision
     const plates: Plate[] = []
     // Continue the perimeter gradient behind weather at very low zoom.
-    this.scene3d.background = scene.surroundings ? new THREE.Color('rgb(' + landscapeEdge + ')') : null
+    this.scene3d.background = scene.surroundings ? this.backdropColor : null
     const paintedFloor = !scene.hex && !scene.background && terrainLayers(scene, plates)
-    const floorReady = this.terrain.sync(scene, paintedFloor)
+    const stairs = scene.hex ? [] : reliefPlates(scene, plates)
     if (!scene.hex) {
-      reliefPlates(scene, plates)
       structures(scene, plates)
-      furnishings(scene, plates)
+      furnishings(scene, plates, stairs)
     }
+    const floorReady = this.terrain.sync(scene, paintedFloor, stairs)
     this.scenery = plates.filter(plate => plate.glow || /^prop\d+$/.test(plate.key))
     this.syncLighting(scene)
     if (this.falling.size) {
@@ -342,16 +345,29 @@ export class World3D {
       const { pitch } = scene
       const shake = this.atmosphere.shakeOffset
       const distance = Math.max(60, scene.rows + 20)
-      this.camera.position.set(shake.x, distance * pitch, distance * Math.sqrt(1 - pitch ** 2) + shake.y)
-      if (pitch === 1) this.camera.up.set(0, 0, -1)
-      else this.camera.up.set(0, 1, 0)
-      this.camera.lookAt(shake.x, 0, shake.y)
-      this.camera.far = distance * 3
-      this.camera.left = -x / cell
-      this.camera.right = (width - x) / cell
-      this.camera.top = y / cell
-      this.camera.bottom = -(height - y) / cell
-      this.camera.updateProjectionMatrix()
+      const camPose = `${shake.x},${shake.y},${distance},${pitch}`
+      if (camPose !== this.lastCamPose) {
+        this.lastCamPose = camPose
+        this.camera.position.set(shake.x, distance * pitch, distance * Math.sqrt(1 - pitch ** 2) + shake.y)
+        if (pitch === 1) this.camera.up.set(0, 0, -1)
+        else this.camera.up.set(0, 1, 0)
+        this.camera.lookAt(shake.x, 0, shake.y)
+      }
+      const leftBound = -x / cell
+      const rightBound = (width - x) / cell
+      const topBound = y / cell
+      const bottomBound = -(height - y) / cell
+      const farBound = distance * 3
+      const camProj = `${leftBound},${rightBound},${topBound},${bottomBound},${farBound}`
+      if (camProj !== this.lastCamProj) {
+        this.lastCamProj = camProj
+        this.camera.far = farBound
+        this.camera.left = leftBound
+        this.camera.right = rightBound
+        this.camera.top = topBound
+        this.camera.bottom = bottomBound
+        this.camera.updateProjectionMatrix()
+      }
       const offsets = this.movement.sample()
       if (this.dragOffset) {
         const { id, x: dx, y: dy, end } = this.dragOffset
@@ -366,7 +382,7 @@ export class World3D {
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
       this.spells.finish(this.lighting.flashLight)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
-        const count = this.spells.mesh.count
+        const count = this.spells.strokeCount
         if (count) this.canvas.dataset.spellInstances = String(count)
         else if (this.canvas.dataset.spellInstances) delete this.canvas.dataset.spellInstances
       }

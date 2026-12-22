@@ -44,6 +44,36 @@ function scene(delivery:DeliveryId,spell='zap'){
   return {table,hero,encounter,strike,cast,plan,resolve,project}
 }
 
+it.each(['blink','portal'])('ends the saved %s grant when the caster stops focusing',spell=>{
+  const {table,encounter,strike,plan,hero}=scene('remote',spell)
+  strike.concentrate=true
+  const cast=castAt(encounter,table.heroes,encounter.tokens[0],strike,{token:2,point:{x:6,y:3},destination:{x:7,y:4}})
+  const next=readGmBackup(gmBackup(plan(cast.draft).next))!
+  const session=next.sessions[0],board=session.encounters[0]
+  if(spell==='portal')expect(board.spellZones?.[0].duration).toBe('focus')
+  else expect(board.enemies[0].effects?.[0]).toMatchObject({timing:'manual',blinkCaster:encounter.tokens[0].id})
+  const result=endSpellFocus(next,session.id,board,hero.id,spell).sessions[0].encounters[0]
+  expect(result.spellZones??[]).toEqual([])
+  expect(result.enemies[0].effects??[]).toEqual([])
+})
+
+it('quick casts Portal on two surfaces without treating occupants as travelers',()=>{
+  const {table,encounter,strike,plan,resolve}=scene('remote','portal')
+  const first={x:6,y:3},second={x:7,y:4}
+  const place=(destination?:typeof first,exitToken?:number)=>castAt(encounter,table.heroes,encounter.tokens[0],strike,
+    {point:first,token:2,destination,exitToken})
+  expect(place().placed).toBe(false)
+  const cast=place(second)
+  expect(cast.draft.targets).toEqual([])
+  const next=plan(resolve(cast).strike!).next
+  const board=next.sessions[0].encounters[0]
+  const project=(encounter:typeof board)=>projectGmScene({encounter,heroes:next.heroes},initialGmPresentationSettings,'en')
+  expect(project(board).spellZones).toEqual([{kind:'portal',cells:[first,second],side:1}])
+  const privateCast=place({x:7,y:3},6)
+  expect(privateCast.share).toBeUndefined()
+  expect(project(plan(privateCast.draft).next.sessions[0].encounters[0]).spellZones).toEqual([])
+})
+
 it.each(['remote','cube'] as const)('adds and removes exact %s picks and prices only those selected',delivery=>{
   const {table,encounter,strike,project}=scene(delivery)
   const place=(aim:ReturnType<typeof pickCast>)=>castAt(encounter,table.heroes,encounter.tokens[0],strike,aim)

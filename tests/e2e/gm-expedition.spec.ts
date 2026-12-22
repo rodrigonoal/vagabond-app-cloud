@@ -5,7 +5,7 @@ import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/sr
 import { reviewBoard } from './expedition-review'
 import { enableGmAccount } from './account-navigation'
 import { expectChoice, selectChoice } from './selection'
-import { savedGmTable } from './gm-workspace-navigation'
+import { pickMapArea, savedGmTable } from './gm-workspace-navigation'
 
 test.beforeEach(({context}) => enableGmAccount(context))
 
@@ -48,7 +48,7 @@ for (const environment of recipeIds) {
     const before = await mirror.isChecked()
     await mirror.setChecked(!before)
     await dialog.getByRole('button',{name:'Salvar',exact:true}).click()
-    await page.getByRole('group',{name:'Ferramentas do mapa'}).getByRole('button',{name:'Esfera',exact:true}).click()
+    await pickMapArea(page,'Esfera')
     const box = (await grid.boundingBox())!
     await page.mouse.click(box.x+box.width*.5,box.y+box.height*.51)
     await expect(grid.locator('.gm-shape-sphere').first()).toBeVisible()

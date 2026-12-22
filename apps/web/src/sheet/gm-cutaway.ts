@@ -122,8 +122,8 @@ function faceSample(
 
 // Daylight arrives over the north-west shoulder. Cast and contact weights
 // are independent, so overlapping foundations do not stack black borders.
-const contact = 0.32
-const cast = 0.22
+const contact = 0.39
+const cast = 0.34
 const highlight = 0.08
 function shadowInk(surface?: GmSurface) {
   switch (surface) {
@@ -169,10 +169,11 @@ function castShadow(
   c: GmReliefCell,
   originX: number,
   originY: number,
-  lift: number,
+  southDrop: number,
+  eastDrop: number,
+  westDrop: number,
   south: number,
   east: number,
-  west: number,
   suspended: boolean,
   surface?: GmSurface,
 ) {
@@ -185,8 +186,8 @@ function castShadow(
     const local = contact * Math.max(0, 1 - distance / 4)
     return soft + (1 - soft) * local
   }
-  if (lift > east) {
-    const run = Math.ceil((lift - east) * 0.68)
+  if (eastDrop > 0) {
+    const run = Math.ceil(eastDrop * 0.68)
     const start = y - east
     for (let i = 0; i < run; i++) {
       const col = x + span + i
@@ -200,8 +201,8 @@ function castShadow(
       }
     }
   }
-  if (lift > south) {
-    const run = Math.ceil((lift - south) * 0.68)
+  if (southDrop > 0) {
+    const run = Math.ceil(southDrop * 0.68)
     const drop = Math.ceil(run * slope)
     const start = y + rise - south
     // A suspended span casts its whole silhouette on the lower surface.
@@ -210,8 +211,8 @@ function castShadow(
       // Use the exact inverse of the rounded east projection so neighbouring
       // spans share one continuous shadow, including at a change of height.
       const drift = Math.min(run, Math.ceil((j + 1) / slope))
-      const left = x + (suspended ? run : west >= lift ? 0 : drift)
-      const right = x + span + (suspended ? run : east >= lift ? 0 : drift)
+      const left = x + (suspended ? run : westDrop <= 0 ? 0 : drift)
+      const right = x + span + (suspended ? run : eastDrop <= 0 ? 0 : drift)
       const strength = suspended ? cast * Math.min(1, (drop - j) / 4) : weight(j, drop)
       for (let col = left; col < right && col < dest.width; col++) {
         shade(dest, 4 * ((start + j) * dest.width + col), strength, ink)
@@ -251,8 +252,35 @@ export function paintRise(
   const east = Math.round(shift({ x: c.x + 1, y: c.y }) * rise) - lift
   const north = Math.round(shift({ x: c.x, y: c.y - 1 }) * rise) - lift
   const exposed = foot > top + rise
-  castShadow(dest, c, originX, originY, lift, south, east + lift, west + lift, suspended, surface)
+  const grade = c.trim === 'rise' ? .55 : c.level
+  const drop = (dx: number, dy: number) => {
+    const other = at(c.x + dx, c.y + dy)
+    return grade - (other?.trim === 'rise' ? .55 : other?.trim === 'dip' ? -.55 : other?.level ?? 0)
+  }
+  const leftDrop = drop(-1, 0), rightDrop = drop(1, 0), backDrop = drop(0, -1), frontDrop = drop(0, 1)
+  const flat = lift === 0 && grade > 0
+  castShadow(dest, c, originX, originY, flat ? frontDrop * 12 : lift - south,
+    flat ? rightDrop * 12 : -east, flat ? leftDrop * 12 : -west, south, east + lift, suspended, surface)
   const block = c.x * span
+  const dstData = dest.data
+  const dstWidth = dest.width
+  const faceData = face.data
+  const floorData = floor.data
+  const floorWidth = floor.width
+  const floorHeight = floor.height
+  const riseSpan = rise * 2
+  const gradeLight = (snow ? .018 : .05) * grade
+  const baseSideGain = (snow ? .87 : .9) - contact * (suspended ? .72 : .2)
+  const checkNorth = north > 0
+  const checkEast = east > 0
+  const checkBack = backDrop < 0
+  const checkNorthRim = north < 0
+  const checkLeftDrop = leftDrop > 0
+  const checkRightDrop = rightDrop > 0
+  const checkBackDrop = backDrop > 0
+  const checkFrontDrop = frontDrop > 0
+  const flatFront = flat && checkFrontDrop
+  const flatRight = flat && checkRightDrop
   for (let i = 0; i < span; i++) {
     const x = block + i
     let end = rise - 1 - Math.max(0, front[i])
@@ -261,47 +289,70 @@ export function paintRise(
     if (exposed) while (end >= 0 && distance(i, end) < 0) end--
     const lip = exposed ? top + end - (snow ? 1 : 0) : top + rise
     const fascia = foot - lip
+    const invFascia = 1 / Math.max(1, fascia)
     const corner = Math.min(i - left[rise - 1], span - 1 - i - right[rise - 1])
     const shade = west > 0 ? Math.max(0, 1 - i / Math.min(13, west)) : 0
+    const shadeGain = 1 - contact * shade
+    const seam = (west < 0 && i < 2) || (east < 0 && i >= span - 2)
+    const seamOuter = seam && (i === 0 || i === span - 1)
+    const xEdge = Math.min(checkLeftDrop ? i : span, checkRightDrop ? span - 1 - i : span)
+    const eastGain = checkEast && i > span - 5 ? 0.7 + (span - i) * 0.07 : 1
+    const leftGain = leftDrop < 0 && i < 12 ? .67 + .33 * i / 12 : 1
+    const flatRightEdge = flatRight && span - i <= 2
+    const floorU = ropes ? Math.floor((i * floorWidth) / span) : Math.floor(x * 0.67)
+    const sideBlocked = end < rise / 2 || corner < -1
+    const xCol = x - originX
     for (let v = top; v < foot; v++) {
-      const idx = ((v - originY) * dest.width + x - originX) * 4
       const side = v >= lip
-      const j = Math.min(rise - 1, v - top)
+      const j = v - top < rise - 1 ? v - top : rise - 1
       const d = distance(i, j)
-      if (side ? end < rise / 2 || corner < -1 : d < 0) continue
-      const texture = side ? face : floor
-      const h = (v - lip) / Math.max(1, fascia)
+      if (side ? sideBlocked : d < 0) continue
+      const idx = ((v - originY) * dstWidth + xCol) * 4
+      const h = (v - lip) * invFascia
+      const srcData = side ? faceData : floorData
       const src = side
         ? faceSample(face, c.material, surface, x, v - lip, fascia, c.y)
         : ropes
-          ? texel(
-              floor,
-              Math.floor((i * floor.width) / span),
-              Math.floor(((c.y * rise + j) * floor.height) / (rise * 2)),
-            )
-          : texel(floor, Math.floor(x * 0.67), Math.floor((c.y * rise + j) * 1.1))
-      const seam = (west < 0 && i < 2) || (east < 0 && i >= span - 2)
+          ? texel(floor, floorU, Math.floor(((c.y * rise + j) * floorHeight) / riseSpan))
+          : texel(floor, floorU, Math.floor((c.y * rise + j) * 1.1))
       let gain = 1
+      let light = 0
       if (side) {
-        gain = (snow ? 0.94 : 0.99) - 0.32 * h - contact * (suspended ? 0.72 : 0.2)
+        gain = baseSideGain - .42 * h
         if (v === foot - 1 || corner === 0) gain *= 0.46
         else if (v === lip) gain *= 1 + highlight
         else if (corner < 3 || seam) gain *= 0.7
       } else {
-        const rim = d <= 1 || seam || (north < 0 && j < 2)
-        if (rim) gain = d === 0 || (seam && (i === 0 || i === span - 1)) ? 0.55 : 1 + highlight
+        const rim = d <= 1 || seam || (checkNorthRim && j < 2)
+        if (rim) gain = d === 0 || seamOuter ? 0.55 : 1 + highlight
         else if (masonry && d <= 3) gain = d === 3 ? 0.68 : 1.12
         else if (timber && exposed && lip - v < 3) gain = lip - v === 1 ? 0.57 : 1.15
         else if (snow && exposed && lip - v < 4) gain = 1.14
-        if (north > 0 && j < 6) gain *= 1 - contact * (1 - j / 6)
-        if (east > 0 && i > span - 5) gain *= 0.7 + (span - i) * 0.07
+        if (checkNorth && j < 6) gain *= 1 - contact * (1 - j / 6)
+        gain *= eastGain
+        const yEdge = Math.min(checkBackDrop ? j : rise, checkFrontDrop ? end - j : rise)
+        const edge = Math.min(d, xEdge, yEdge)
+        light = gradeLight + (edge < 3 ? .32 : edge < 8 ? .12 * (1 - (edge - 3) * 0.2) : 0)
+        if (flatFront && end - j < 2) { gain *= .48; light = 0 }
+        if (flatRightEdge) { gain *= .65; light = 0 }
+        if (checkBack && j < 9) gain *= .6 + .4 * j / 9
+        gain *= leftGain
       }
-      gain *= 1 - contact * shade
-      for (let z = 0; z < 3; z++) {
-        const colour = texture.data[src + 3] ? texture.data[src + z] : side && v < lip + 4 ? floor.data[z] : 32
-        dest.data[idx + z] = colour * gain
+      const scale = gain * shadeGain * (1 - light)
+      if (srcData[src + 3]) {
+        dstData[idx] = srcData[src] * scale + 255 * light
+        dstData[idx + 1] = srcData[src + 1] * scale + 237 * light
+        dstData[idx + 2] = srcData[src + 2] * scale + 196 * light + (side ? 9 * h : 0)
+      } else if (side && v < lip + 4) {
+        dstData[idx] = floorData[0] * scale + 255 * light
+        dstData[idx + 1] = floorData[1] * scale + 237 * light
+        dstData[idx + 2] = floorData[2] * scale + 196 * light + 9 * h
+      } else {
+        dstData[idx] = 32 * scale + 255 * light
+        dstData[idx + 1] = 32 * scale + 237 * light
+        dstData[idx + 2] = 32 * scale + 196 * light + (side ? 9 * h : 0)
       }
-      dest.data[idx + 3] = 255
+      dstData[idx + 3] = 255
     }
   }
 }
@@ -327,7 +378,7 @@ export function paintCut(
   const height = Math.round(rise * Math.max(0, (below ? Math.min(0, shift(below)) : 0) - shift(c)))
   const block = c.x * span
   const line = c.y * rise
-  const dark = shallow ? 0.91 : c.walkable ? (c.level === -2 ? 0.48 : 0.72) : c.level === -2 ? 0.13 : 0.34
+  const dark = shallow ? .84 : c.walkable ? (c.level === -2 ? .41 : .61) : c.level === -2 ? .13 : .34
   const dst = dest.data
   for (let i = 0; i < span; i++) {
     const u = block + i

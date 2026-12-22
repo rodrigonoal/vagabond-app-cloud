@@ -95,7 +95,7 @@ export type GmPublicScene = {
   overlays: PublicOverlay[]
   previewArea?: GmAreaGeometry
   weather?: { snow?:boolean; rain?:boolean; fog?:boolean; sheltered?:GmPoint[] }
-  spellZones?: { kind:'gas'|'water'; cells:GmPoint[] }[]
+  spellZones?: { kind:'gas'|'water'|'portal'; cells:GmPoint[]; side?:number }[]
   actionArea?: GmPoint[]
   clocks: { id: string; name: string; segments: number; filled: number }[]
   camera?: GmPresentationCamera
@@ -301,7 +301,9 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
       spellZones: encounter.spellZones.flatMap(zone => {
         const caster = encounter.tokens.find(t => t.heroId === zone.caster)
         if (!caster || !disclosed(caster) || heroById.get(zone.caster)?.conditions.includes('invisible')) return []
-        return [{ kind: zone.kind, cells: (zone.visibleCells ?? zone.cells).map(({x,y})=>({x,y})) }]
+        const cells=(zone.visibleCells ?? zone.cells).map(({x,y})=>({x,y}))
+        if(zone.kind==='portal' && cells.length!==2)return []
+        return [{ kind: zone.kind, cells, ...(zone.kind==='portal' && {side:zone.side}) }]
       }),
     }),
     ...(preview && (preview.area || preview.marks.length) && { cast:preview }),
@@ -496,7 +498,8 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       && (value.scene.weather.rain===undefined || typeof value.scene.weather.rain==='boolean')
       && (value.scene.weather.sheltered===undefined || Array.isArray(value.scene.weather.sheltered) && value.scene.weather.sheltered.every(point)))
     && (value.scene.spellZones === undefined || Array.isArray(value.scene.spellZones) && value.scene.spellZones.every(z=>
-      record(z) && (z.kind==='gas'||z.kind==='water') && Array.isArray(z.cells) && z.cells.every(point)))
+      record(z) && Array.isArray(z.cells) && z.cells.every(point) && (z.kind==='gas'||z.kind==='water'||
+        z.kind==='portal' && z.cells.length===2 && nonNegativeInteger(z.side) && z.side>=1 && z.side<=gmLimits.maxGrid)))
     && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))
 }
 

@@ -5,7 +5,7 @@ import { harpyHandsOccupied } from '@vagabond/domain/gm-equipment'
 import type { GmHero } from '@vagabond/domain/gm-table'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
-import { gmFootprintCenter, gmFormatMovement, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
+import { gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { newGmMovement } from '@vagabond/domain/gm-movement'
 import type { gmParticipantMovement } from '@vagabond/domain/gm-movement'
@@ -26,7 +26,7 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
 }) {
   const t = useT()
   const english = useLanguage() === 'en'
-  const { effective, modes, chosen, prone, dazed, remaining, speeds } = movement
+  const { effective, modes, chosen, prone, dazed, remaining } = movement
   const [takeoff, setTakeoff] = useState<GmMovementMode>()
   const tracker = token?.movement
   const unit = english ? 1 : feetPerSquare / metersPerSquare
@@ -41,9 +41,6 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
     patch((marker) => ({ ...marker, movement: { ...marker.movement ?? newGmMovement(marker), ...change } }))
   const origin = token && (tracker?.enabled ? tracker.center ?? gmFootprintCenter(tracker.origin, token) : gmFootprintCenter(token))
   const measured = measurement?.point && origin && gmMovementDistance(origin, measurement.point,board&&boardLevels(board))
-  const speed = effective === undefined ? t('Sem velocidade definida', 'Speed unspecified') : gmFormatMovement(effective, english)
-  const movementSummary = tracker?.enabled && remaining !== undefined && effective !== undefined
-    ? t('Restante', 'Remaining') + ' ' + gmFormatMovement(Math.max(0, remaining), english) + ' / ' + speed : speed
   const airborne = token?.movementMode === 'fly' || token?.movementMode === 'glide'
   function chooseMode(movementMode: GmMovementMode) {
     if (hero && harpyHandsOccupied(hero, movementMode, wielding)) setTakeoff(movementMode)
@@ -70,12 +67,13 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
         setTakeoff(undefined)
       }}>{t('Exceção do Mestre · voar assim mesmo', 'GM override · fly anyway')}</button>
     </PlayDialog>}
-    {board?.grid?.mode !== 'hex' && <GmInspectorSection className="gm-movement-panel" open={manage || !!measurement}
+    {token && board?.grid?.mode !== 'hex' && <GmInspectorSection className="gm-movement-panel" open={manage || !!measurement}
     title={manage ? t('Ajustes de movimento', 'Movement overrides') : t('Movimento', 'Movement')}
-    meta={!manage ? [movementSummary, movement.movementMode && speedsLabel[movement.movementMode]].filter(Boolean).join(' · ') : undefined}>
-      {!manage && modes.length > 0 && <ChoiceField className="field" label={t('Tipo de movimento', 'Movement type')}>
-        <Selection value={chosen} disabled={!token || prone} onChange={value => chooseMode(value as GmMovementMode)}>
-          {modes.map((mode) => <ChoiceOption key={mode} value={mode}>{speedsLabel[mode]} · {distance(speeds[mode]!)}</ChoiceOption>)}
+    meta={manage ? undefined : tracker?.forfeited ? t('Movimento cedido · Teletransporte','Move skipped · Blink')
+      : modes.length > 1 ? <span className="gm-movement-mode">{speedsLabel[chosen]}</span> : undefined}>
+      {!manage && modes.length > 1 && <ChoiceField className="field" label={t('Tipo de movimento', 'Movement type')}>
+        <Selection value={chosen} disabled={prone} onChange={value => chooseMode(value as GmMovementMode)}>
+          {modes.map((mode) => <ChoiceOption key={mode} value={mode}>{speedsLabel[mode]}</ChoiceOption>)}
         </Selection>
       </ChoiceField>}
       {!manage && prone && <small>{t('Caído: rastejar custa o dobro de Velocidade.', 'Prone: crawling costs twice the Speed.')}{' '}
@@ -89,8 +87,6 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
             {t('Mostrar alcance teórico', 'Show theoretical reach')}</label>}
           <button type="button" className="gm-button" aria-pressed={!!measurement} onClick={measure}>{t('Medir destino', 'Measure destination')}</button>
         </div>
-        {visible && effective !== undefined && <small className="gm-tactical-note">{t('Confira paredes, obstáculos e terreno na mesa.',
-          'Check walls, obstacles and terrain at the table.')}</small>}
         {measurement && <output aria-live="polite">{measured === undefined
           ? t('Marque o destino no mapa.', 'Choose a destination on the map.')
           : distance(measured)}</output>}
@@ -127,8 +123,8 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
         {token?.biteSpent && !manage && <button type="button" className="gm-button" onClick={()=>patch(marker=>({...marker,biteSpent:undefined}))}>
           {t('Novo turno · renovar Mordida imunda','New turn · reset Filthy Bite')}</button>}
       {token && tracker?.enabled && <>
-        <output className="gm-tactical-note" aria-live="polite">{t('Percorrido', 'Traveled')} · {distance(tracker.traveled)}<br />
-          {t('Restante', 'Remaining')} · {distance(Math.max(0, remaining ?? 0))}</output>
+        {manage && <output className="gm-tactical-note" aria-live="polite">{t('Percorrido', 'Traveled')} · {distance(tracker.traveled)}<br />
+          {t('Restante', 'Remaining')} · {distance(Math.max(0, remaining ?? 0))}</output>}
         {((remaining ?? 0) < 0 || movement.unable && tracker.spent > 0) &&
           <small className="warning" role="status">{t('Limite de movimento excedido.', 'Movement limit exceeded.')}</small>}
         {manage && <ChoiceField className="field" label={t('Classificar movimento no mapa', 'Classify map movement')}>
@@ -154,7 +150,7 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
           </form>
         </GmInspectorSection>}
 
-        {manage && <button type="button" className="gm-button" onClick={() => patch((marker) => ({ ...marker, movement: newGmMovement(marker) }))}>
+        {manage && <button type="button" className="gm-button" onClick={() => patch((marker) => ({ ...marker, movedUntracked:undefined, movement: newGmMovement(marker) }))}>
           {t('Restaurar movimento', 'Reset movement')}</button>}
       </>}
     </GmInspectorSection>}

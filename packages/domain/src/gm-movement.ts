@@ -3,13 +3,14 @@ import { currentGrapple } from './gm-grapple'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmMoveTo } from './gm-facing'
 import { feetPerSquare, metersPerSquare } from './distance'
-import { gmFootprintCells, gmFootprintsOverlap } from './gm-grid'
+import { gmFootprintCells, gmFootprintsOverlap, gmGridSteps } from './gm-grid'
+import { rangeLimits } from './gear'
 import type { GmPoint } from './gm-grid'
 import type { GmCondition, GmDruidForm, GmEncounterState, GmEnemy, GmHero, GmMovementLog, GmToken } from './gm-table'
 import { gmOpposingTokens, gmTokenSize } from './gm-size'
 import { gmFootprintCenter, gmMovementOverlay, gmReachableMovement, gmTraceMovement, movementCache } from './gm-path'
 import type { GmRouteRequest } from './gm-path'
-import { reliefTraversal } from './gm-relief'
+import { reliefIndex, reliefTraversal } from './gm-relief'
 import { gmCreatureSpeeds, gmMovementModes } from './gm-speed'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from './gm-druid'
 import { fatiguePreventsRush } from './sheet-tracking'
@@ -126,6 +127,7 @@ function dragCost(board: GmEncounterState, token: GmToken, heroes: readonly GmHe
 }
 
 export function gmMovementGuide(board: GmEncounterState, token: GmToken, movement: Movement, heroes: readonly GmHero[]) {
+  if(token.movement?.forfeited)return []
   const budget = (movement.remaining ?? 0) / (movement.prone ? 2 : 1) / dragCost(board, token, heroes)
   if (!board.trackTurns && !board.relief?.length && !swimmingOnly(token, movement) &&
     !board.tokens.some(t => t.kind === 'object' && solidTerrain(t))) return gmMovementOverlay(token, board.columns, board.rows, budget)
@@ -141,6 +143,7 @@ export function gmMovementGuide(board: GmEncounterState, token: GmToken, movemen
 // These costs describe the registered map only. Unrecorded features can change any result.
 export function gmMovementCells(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
   heroes: readonly GmHero[] = [], route?: GmRouteRequest) {
+  if(token.movement?.forfeited)return []
   return gmMovementSearch(board, token, movement, heroes)(token, movement.remaining ?? 0, route)
 }
 
@@ -171,6 +174,37 @@ function movementGeometry(board: GmEncounterState, token: GmToken, movement: Mov
       blocked: wall && movement.movementMode !== 'phase' || barriers.some((other) => overlaps(other, token, point)) }
   }
   return { width, height, inspect, relief }
+}
+
+export function gmTeleportLanding(board:GmEncounterState, token:GmToken, heroes:readonly GmHero[], blink=false) {
+  const hero=heroes.find(item=>item.id===token.heroId)
+  const enemy=board.enemies.find(item=>item.id===token.enemyId)
+  const movement=gmParticipantMovement(token,hero,enemy,gmHeroForm(board,token.heroId))
+  const log=token.movement
+  if(board.grid?.mode==='hex')return
+  if(blink) {
+    const actor=hero??enemy
+    if(!actor || actor.conditions.includes('blinded') || movement.unable || movement.effective===0 || token.movedUntracked ||
+      log?.spent || log?.traveled || log?.forfeited || !actor.effects?.some(effect=>effect.blinkCaster &&
+        (effect.timing==='round' || board.tokens.some(source=>source.id===effect.blinkCaster && source.spellFocus?.some(focus=>focus.spell==='blink')))))return
+  }
+  const terrain={...board,tokens:board.tokens.map(item=>item.door && item.door!=='open'?{...item,terrain:'wall' as const}:item)}
+  const {width,height,inspect,relief}=movementGeometry(terrain,token,{...movement,passBeings:true},heroes)
+  const visible=gmSquareVisibility(terrain)
+  const occupied=board.tokens.filter(item=>item.id!==token.id && (item.kind!=='object' || !item.terrain && !item.surface && !item.door && item.mapRole!=='start'))
+  const levels=board.relief?.length && !board.underlay ? reliefIndex(board.relief) : undefined
+  return (point:GmPoint)=>{
+    if(!Number.isInteger(point.x)||!Number.isInteger(point.y)||point.x<0||point.y<0||point.x>=width||point.y>=height||
+      blink && gmGridSteps(token,point,false,levels)*feetPerSquare>rangeLimits.near ||
+      point.x===token.x && point.y===token.y || inspect(point).occupied || occupied.some(item=>overlaps(item,token,point)))return false
+    if(!blink)return true
+    return visible(token,point) && Number.isFinite(gmTraceMovement(token,[],point,inspect,undefined,relief?.step).cost)
+  }
+}
+
+export function gmBlink(board:GmEncounterState,token:GmToken,heroes:readonly GmHero[],point:GmPoint):GmToken {
+  if(!gmTeleportLanding(board,token,heroes,true)?.(point))return token
+  return {...token,x:point.x,y:point.y,movement:{...token.movement??newGmMovement(token),forfeited:true}}
 }
 
 // Verify the actual committed legs for presentation without changing
@@ -214,6 +248,7 @@ export function gmTrackTurns<T extends GmEncounterState>(board: T, enabled: bool
     tokens: board.tokens.map(token => {
       if (token.kind === 'object') return token
       if (fresh && token.biteSpent) token = {...token,biteSpent:undefined}
+      if (fresh && token.movedUntracked) token = {...token,movedUntracked:undefined}
       if (fresh && token.sneakSpent) token = {...token,sneakSpent:undefined}
       if (fresh || !token.movement) return enabled ? { ...token, movement: newGmMovement(token) } : token
       return { ...token, movement: { ...token.movement, enabled } }
@@ -260,7 +295,8 @@ export function gmRecordManualMove(board: GmEncounterState, token: GmToken, poin
   const movement=token.movement ?? (board.trackTurns && moved !== token ? newGmMovement(token) : undefined)
   if (board.grid?.mode === 'hex'||token.kind==='object'||movement&&movement.displacement!=='tactical')return moved
   const {distance,cost,blocked,overBudget}=gmReliefMove(board,token,point,heroes,via,jump)
-  if(blocked||overBudget)return token
-  if(board.tacticalOff||!distance||!movement?.enabled)return moved
+  if(blocked||overBudget||movement?.forfeited)return token
+  if(!distance)return moved
+  if(board.tacticalOff||!movement?.enabled)return {...moved,movedUntracked:true}
   return { ...moved, movement: { ...movement, traveled: movement.traveled + distance, spent: movement.spent + cost } }
 }

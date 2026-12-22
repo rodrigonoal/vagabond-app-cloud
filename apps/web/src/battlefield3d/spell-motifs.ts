@@ -21,17 +21,17 @@ export class SpellMotifs {
     const alpha=Math.min(1,Math.max(.18,phase*11))*fade
     const time=cast.reduced?.42:phase
     const bloom=.55+.45*open
-    const scale=size*bloom
+    const scale=bloom*(spell==='ward'?.85*Math.min(size,1.25):size)
     const steps=compact?10:18
     const floor=cast.method==='aura'||cast.method==='imbue'||cast.method==='glyph'
     const offset=!floor && cast.method!=='line' &&
-      ['fear','guide','knock','moon','sleep','charm','doom','leech','light','tempo','hand','morph','mute','enflesh','forge','junk','mend','rust','animate','beast','disintegrate','kinesis','hymn','enchant'].includes(spell)
+      ['fear','guide','knock','moon','sleep','charm','doom','leech','light','tempo','hand','morph','mute','enflesh','forge','junk','mend','rust','animate','beast','disintegrate','hymn','enchant'].includes(spell)
     const point=(out:Vector3,across:number,height:number,depth:number)=>{
       if(floor) {
         if(spell==='adhere'||spell==='cure'||spell==='confuse') return out.set(across*scale,.08+.06*height,depth*scale*1.28).add(base)
         return out.set(across*scale,.084+depth*.071,(.91-height+depth*.12)*scale*1.27).add(base)
       }
-      if(spell==='portal'||spell==='ward'||spell==='enchant'||spell==='shade'||spell==='gust'||spell==='dispel') height*=.66
+      if(spell==='portal'||spell==='ward'||spell==='enchant'||spell==='gust'||spell==='dispel') height*=.66
       if(offset) return out.set((across*.89+.89)*scale,(height*.84+.02)*scale,(depth+.14)*scale).add(base)
       return out.set(across*scale,height*scale,depth*scale).add(base)
     }
@@ -221,12 +221,27 @@ export class SpellMotifs {
         for(let row=0;row<4;row++) curve(5,.061,mid,(unit,out)=>point(out,(unit-.5)*(.69-.16*row),.29+row*.09,.1))
         return true
       }
-      case 'kinesis': case 'disintegrate': {
-        const crumble=spell==='disintegrate'
-        const lift=crumble?.76:.6+.6*sin(time*Math.PI)
-        const shift=crumble?-.21:1.06*(time-.5)
+      case 'kinesis': {
+        const squeeze=sin(time*Math.PI)
+        for(const side of [-1,1]) {
+          for(let layer=0;layer<3;layer++) {
+            const reach=.91+.12*layer-.42*squeeze
+            const pressure:Curve=(unit,out)=>point(out,side*(reach+.19*sin(unit*Math.PI)),
+              .12+.92*unit+.21*squeeze,.42*cos(unit*Math.PI))
+            curve(steps,.102,0x8f50ed,pressure,.94,.46)
+            curve(steps,.035,layer?0xc7a1ff:0xfff3ff,pressure,.93)
+          }
+          for(let grain=0;grain<6;grain++) {
+            const age=(time+grain*.33)%1
+            dot(side*(.43+.39*age),.1+age*.77,.38*sin(grain*2),.066*(1-age),0xd4bdff)
+          }
+        }
+        return true
+      }
+      case 'disintegrate': {
+        const lift=.76, shift=-.21
         for(let row=0;row<5;row++) for(let column=0;column<5;column++) {
-          const age=crumble?Math.max(0,time*1.68+(row+column)*.112-.84):0
+          const age=Math.max(0,time*1.68+(row+column)*.112-.84)
           if(age>=1) continue
           const loose=age*age
           const across=shift+.17*(column-2)+loose*(.58+.62*sin(row*17+column))
@@ -236,15 +251,7 @@ export class SpellMotifs {
           curve(2,size,color,(unit,out)=>point(out,across+(unit-.5)*size*1.58,height+unit*.052,.08),.12)
           if(age>0) dot(across+.07,height+.11,.12,.046*(1-age),bright)
         }
-        if(crumble) {
-          curve(steps,.066,bright,(unit,out)=>point(out,-.71+.94*unit,1.51-.88*time-.26*unit+.08*sin(unit*15),.22),.8)
-        } else for(const side of [-1,1]) {
-          const orbit:Curve=(unit,out)=>point(out,shift+side*(.51+.23*sin(unit*Math.PI))-.42*(1-unit)**3,
-            lift-.91+unit*1.37,.21)
-          curve(steps,.072,mid,orbit,.92)
-          curve(steps,.029,bright,orbit,.98)
-          for(const edge of [-1,1]) curve(5,.049,bright,(unit,out)=>point(out,shift+side*.51+unit*(side*.23+edge*.15),lift+.46-unit*.26,.21),.47)
-        }
+        curve(steps,.066,bright,(unit,out)=>point(out,-.71+.94*unit,1.51-.88*time-.26*unit+.08*sin(unit*15),.22),.8)
         return true
       }
       case 'gust': {
@@ -320,16 +327,6 @@ export class SpellMotifs {
           curve(steps,.094,mid,(unit,out)=>point(out,side*(.56+.29*sin(unit*3)),.13+unit*(.76+.32*sin(time*12)),.15),.87)
           for(let fang=0;fang<2;fang++) curve(6,.072,bright,(unit,out)=>point(out,side*(.13+.19*fang-.09*unit),level-.48-.26*unit,.48),.82)
         }
-        return true
-      }
-      case 'color': {
-        const rainbow=[0xff5376,0xff9834,0xffed72,0x5eff99,0x49c5ff,0xc77aff]
-        for(const [index,color] of rainbow.entries()) {
-          const angle=(index+.5)*Math.PI/6
-          curve(steps,.136,color,(unit,out)=>point(out,(.14+.93*unit)*cos(angle),.29+(.14+unit*(floor?1.09:.66))*sin(angle),.24),.85)
-          dot(1.06*cos(angle),.29+(floor?1.23:.8)*sin(angle),.26,.063,color)
-        }
-        star(0,.32,.4,.23)
         return true
       }
       case 'missile': {
@@ -450,6 +447,47 @@ export class SpellMotifs {
         return true
       }
       case 'cure': case 'life': case 'bless': case 'hymn': {
+        if(spell==='life' && !floor && !cast.field) {
+          const pulse=sin(time*turn)**2
+          band(.05,.42+.39*pulse,0xffd885,0,.047)
+          band(.09,.39+.23*pulse,0xfffbd8,0,.023)
+          for(const side of [-1,1]) for(let ray=0;ray<5;ray++) {
+            const age=(time+ray*.21)%1
+            const angle=.23+ray*.68+time*.26
+            const across=side*.79*sin(angle)
+            const depth=.87*cos(angle)
+            const lift=age*(depth>.32?.48:1.59)
+            const shaft:Curve=(unit,out)=>point(out,across*(1+.16*unit),.05+unit*lift,depth)
+            curve(7,.11,0xffb646,shaft,.92,(1-age)*.72)
+            curve(7,.027,0xfffbd9,shaft,.92,1-age)
+            if(ray%2===0) star(across*1.16,.08+lift,depth,.127*sin(age*Math.PI))
+          }
+          return true
+        }
+        const restore=spell==='cure' && !floor && !cast.field
+        if(restore) for(const side of [-1,1]) {
+          const spiral:Curve=(unit,out)=>{
+            const angle=unit*turn*1.04-time*4.2
+            const reach=(.81-.36*unit)*(.81+open*.19)
+            const depth=side*reach*sin(angle)
+            point(out,side*reach*cos(angle),.06+unit*(.48+.29*time)-.26*depth,depth)
+          }
+          curve(steps*2,.115,0x29b7b0,spiral,1,.37)
+          curve(steps*2,.034,side<0?0xffe8a8:0x9effed,spiral,.94)
+          for(let mote=0;mote<6;mote++) {
+            const age=(time+mote*.37)%1
+            const across=side*(.44+.27*cos(mote*2.4+time))
+            const depth=.73*sin(mote*2.4+time)
+            const lift=age*(depth>.24?.61:1.39)
+            dot(across,.12+lift,depth,.061*sin(age*Math.PI),bright)
+            if(mote%3===0) star(side*.61,.14+lift,depth,.104*sin(age*Math.PI))
+          }
+        }
+        if(restore && cast.heal) {
+          for(const angle of [0,Math.PI/2]) curve(5,.069,0xfff4c6,(unit,out)=>point(out,
+            .46*cos(angle)*(unit-.5),.55+.46*sin(angle)*(unit-.5),.5))
+        }
+        if(restore) return true
         const revive=spell==='life'
         const level=.17+time*(revive?1.38:.44)
         if(spell==='cure' || revive) {
@@ -457,8 +495,12 @@ export class SpellMotifs {
             const angle=petal*turn/7+time*.6
             for(const side of [-1,1]) {
               const leaf:Curve=(unit,out)=>{
-                const reach=unit*(.25+.58*open), bend=.17*side*sin(Math.PI*unit)
-                point(out,cos(angle)*reach+sin(angle)*bend,.08+unit*(.8-.48*open)+.09*sin(Math.PI*unit),sin(angle)*reach-cos(angle)*bend)
+                const layered=spell==='cure' && !floor
+                const reach=layered?.21+unit*.66*open:unit*(.25+.58*open)
+                const bend=.17*side*sin(Math.PI*unit)
+                const depth=sin(angle)*reach-cos(angle)*bend
+                const height=layered?.025+unit*(.31-.24*sin(angle))+.05*sin(Math.PI*unit):.08+unit*(.8-.48*open)+.09*sin(Math.PI*unit)
+                point(out,cos(angle)*reach+sin(angle)*bend,height,depth)
               }
               curve(7,.112,dark,leaf,.78)
               curve(7,.068,mid,leaf,.85)
@@ -467,7 +509,7 @@ export class SpellMotifs {
           }
           if(revive) dot(0,.22,0,.19,0xffd264)
           else {
-            for(const angle of [0,Math.PI/2]) curve(6,.089,0xf6ffd5,(unit,out)=>point(out,
+            if(cast.heal) for(const angle of [0,Math.PI/2]) curve(6,.089,0xf6ffd5,(unit,out)=>point(out,
               .59*cos(angle)*(unit-.5),.65+.59*sin(angle)*(unit-.5),.59*sin(angle)*(unit-.5)+.09))
             for(let mote=0;mote<9;mote++) {
               const age=(time+mote/9)%1
@@ -478,7 +520,8 @@ export class SpellMotifs {
           }
           for(let index=0;index<5;index++) {
             const angle=index*turn/5+time*2
-            star(.61*cos(angle),.3+((time+index*.37)%1)*1.25,.59*sin(angle),.104)
+            const lift=spell==='cure' && !floor?.38+.45*Math.abs(cos(angle)):1.25
+            star(.61*cos(angle),.3+((time+index*.37)%1)*lift,.59*sin(angle),.104)
           }
         }
         if(spell==='hymn') {
@@ -509,20 +552,30 @@ export class SpellMotifs {
         break
       }
       case 'adhere': {
-        for(let arm=0;arm<7;arm++) {
-          const angle=arm*turn/7+.34
+        for(let arm=0;arm<9;arm++) {
+          const angle=arm*turn/9+.24*sin(arm*3.4)
+          const reach=(.77+.17*cos(arm*4.2))*(.63+.37*open)
+          const across=reach*cos(angle), depth=.81*reach*sin(angle)
+          const bead=.13+.056*sin(arm*2.6)
+          dot(across,.035,depth,bead*1.34,dark,.61)
+          dot(across,.072,depth,bead,mid,.76)
+          dot(across-.03,.08+bead*.66,depth,.031,bright)
           const thread:Curve=(unit,out)=>{
-            const distance=.22+.69*unit
-            point(out,distance*cos(angle),.61*(1-unit)**2+.06,distance*sin(angle))
+            const distance=.3+.7*unit
+            point(out,distance*across,.06+(.36+.13*sin(arm))*(1-unit)**2*(1-time),distance*depth)
           }
-          curve(10,.073,mid,thread,.61)
-          thread(1,this.next)
-          paint(this.next,.109*scale,bright,alpha)
-          for(let arc=1;arc<=2;arc++) curve(9,.036,mid,(unit,out)=>{
-            const around=angle+unit*turn/7
-            const reach=.27+.31*arc-.13*sin(unit*Math.PI)
-            point(out,reach*cos(around),.07,reach*sin(around))
-          })
+          curve(7,.087,dark,thread,.61,.55)
+          curve(7,.046,mid,thread,.73,.94)
+          const next=(arm+1)%9
+          const nextAngle=(arm+1)*turn/9+.24*sin(next*3.4)
+          const nextReach=(.77+.17*cos(next*4.2))*(.63+.37*open)
+          const link:Curve=(unit,out)=>{
+            const around=angle+(nextAngle-angle)*unit
+            const radius=(reach+(nextReach-reach)*unit)*(1-.26*sin(unit*Math.PI))
+            point(out,radius*cos(around),.055,.81*radius*sin(around))
+          }
+          curve(6,.119,dark,link,.55,.55)
+          curve(6,.054,mid,link,.41,.84)
         }
         break
       }
@@ -557,24 +610,35 @@ export class SpellMotifs {
         return true
       }
       case 'ward': {
-        const radius=.78
-        for(let petal=0;petal<6;petal++) {
-          const angle=petal*turn/6+time
-          const arch:Curve=(unit,out)=>{
-            const path=angle+unit*.8
-            const width=radius*sin(.47+unit*2.66)
-            point(out,width*cos(path),unit*1.5,width*sin(path))
+        const shield=(side:number)=>{
+          const across=side*(1.04-.26*open)
+          const pane=(out:Vector3,lane:number,up:number)=>{
+            const width=(floor?.61:.387)*(1-(1-up)**3)
+            const crest=.18*(1-Math.abs(lane))**2*up
+            point(out,across+lane*width,.09+1.37*up+crest,.26-.064*Math.abs(lane)-.044*side*lane)
           }
-          curve(steps,.115,dark,arch,.84,.48)
-          curve(steps,.039,mid,arch,.85)
+          const lanes=compact || cast.field?4:7
+          for(let layer=1-lanes;layer<lanes;layer++) {
+            const lane=layer/lanes
+            curve(6,(floor?.81:.53)/lanes,lane<0?0x328bc9:0x17448e,(unit,out)=>pane(out,lane,unit),.18,.4)
+          }
+          for(const edge of [-1,1]) {
+            const border:Curve=(unit,out)=>pane(out,edge,unit)
+            curve(9,.058,0x986338,border,0,.54)
+            curve(9,.034,0xffe198,border,0,.79)
+            curve(8,.019,0xb4eeff,(unit,out)=>pane(out,edge*.81,.12+unit*.78),0,.64)
+          }
+          curve(10,.046,0xffdb84,(unit,out)=>pane(out,2*unit-1,1),0,.78)
+          curve(6,.021,0x91dfff,(unit,out)=>pane(out,0,.13+unit*.82),0,.58)
+          dot(across,.9,.31,.106,0xeab85b,.72)
+          dot(across,.9,.37,.063,0xfff5d2,.8)
         }
-        for(const side of [-1,1]) {
-          const rim:Curve=(unit,out)=>point(out,side*.4*pow(sin(Math.PI*unit),.62),.41+.84*unit,.64-.1*cos(unit*turn))
-          curve(steps,.076,mid,rim,.55)
-          curve(steps,.032,bright,rim,.6)
+        if(floor) shield(0)
+        else {
+          shield(-1)
+          shield(1)
         }
-        star(0,.9,.62,.22)
-        break
+        return true
       }
       case 'sleep': case 'moon': case 'light': case 'confuse': {
         const level=floor?.91:1.13+.16*sin(time*Math.PI)
@@ -622,6 +686,22 @@ export class SpellMotifs {
         return true
       }
       case 'raise': {
+        if(!floor && !cast.field) {
+          band(.07,.69*open,0x65ccb3,.03,.037)
+          for(const side of [-1,1]) for(let strand=0;strand<3;strand++) {
+            const angle=strand*2.4+side+time*5
+            const height=(.81+.31*cos(angle))*(.36+.92*open)
+            const tendril:Curve=(unit,out)=>point(out,side*(.48+.1*strand+.12*sin(angle+8*unit)+.086*sin(13*unit)),
+              .05+height*unit,.43*cos(angle+unit*4))
+            curve(steps,.124,0x192432,tendril,.83,.92)
+            curve(steps,.043,0x73ecc3,tendril,.91)
+            for(let grain=0;grain<4;grain++) {
+              const age=(time+grain*.23)%1
+              dot(side*(.59+.24*sin(angle+age*5)),age*1.43,.41*cos(angle),.071*(1-age),grain%2?0x193032:0xb8edb1)
+            }
+          }
+          return true
+        }
         for(const side of [-1,1]) {
           const level=.56+.74*time
           curve(steps,.099,0x84f6ce,(unit,out)=>point(out,side*(.62+.18*sin(6*unit+time*5)),level*unit,.19),.93)
@@ -631,24 +711,43 @@ export class SpellMotifs {
         }
         return true
       }
-      case 'portal': case 'shade': {
-        const gate=spell==='portal'
-        const vortex=spell==='shade'
-        const height=1.36
+      case 'portal': {
+        if(!floor) {
+          for(let arm=0;arm<3;arm++) {
+            const vortex:Curve=(unit,out)=>{
+              const angle=arm*turn/3+unit*turn*.83+time*4.5
+              const radius=.74-.49*unit
+              point(out,radius*cos(angle),0,.88*radius*sin(angle))
+            }
+            curve(steps,.142,0x281859,vortex,.26,.94)
+            curve(steps,.062,0x9456ff,vortex,.74)
+            curve(steps,.018,0xe8ceff,vortex,.89)
+          }
+          for(const side of [-1,1]) {
+            const radius=.81+.085*side
+            const rim:Curve=(unit,out)=>point(out,radius*cos(unit*turn),0,.88*radius*sin(unit*turn))
+            curve(steps*2,.095,side>0?0x355fdc:0x38267e,rim,0,.72)
+            for(let arc=0;arc<3;arc++) {
+              curve(steps,.047,side>0?0xaceaff:0xffce84,(unit,out)=>{
+                const angle=turn*(arc+.83*unit)/3+side*time*3
+                point(out,radius*cos(angle),.01,.88*radius*sin(angle))
+              },.79)
+            }
+          }
+          return true
+        }
         for(let arm=0;arm<3;arm++) {
           const spiral:Curve=(unit,out)=>{
-            const angle=arm*turn/3+unit*turn*(gate?1.38:1.18)+time*(vortex?-3.4:4.5)
-            const radius=gate?.76*(1-unit):.61+.12*cos(turn*unit)
-            point(out,radius*cos(angle),gate?.83+sin(angle)*radius:unit*height,gate?-.2+unit*.24:radius*sin(angle))
+            const angle=arm*turn/3+unit*turn*1.38+time*4.5
+            const radius=.76*(1-unit)
+            point(out,radius*cos(angle),.83+sin(angle)*radius,-.2+unit*.24)
           }
-          curve(steps*2,vortex?.2:.114,dark,spiral,.96,.88)
+          curve(steps*2,.114,dark,spiral,.96,.88)
           curve(steps*2,.055,mid,spiral,.96)
           curve(steps*2,.018,bright,spiral,1)
         }
-        if(gate) {
-          curve(steps*2,.035,0xffbd64,(unit,out)=>point(out,.77*cos(turn*unit),.83+.77*sin(turn*unit),-.2))
-          star(0,.83,.12,.18)
-        }
+        curve(steps*2,.035,0xffbd64,(unit,out)=>point(out,.77*cos(turn*unit),.83+.77*sin(turn*unit),-.2))
+        star(0,.83,.12,.18)
         break
       }
       case 'charm': case 'doom': case 'leech': {

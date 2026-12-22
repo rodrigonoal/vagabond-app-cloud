@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { gmStorageKey, gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
 import { livingFixture } from '../fixtures/gm-living'
-import { savedGmTable } from './gm-workspace-navigation'
+import { pickMapArea, savedGmTable } from './gm-workspace-navigation'
 import { selectChoice } from './selection'
 
 const record = !!process.env.GM_RECORD
@@ -124,8 +124,7 @@ test('empty fire, occupied cone, aura and wall are visual only', async ({ page }
   test.setTimeout(80000)
   const { player } = await load(page, 'dual', true)
   const grid = page.locator('.gm-grid')
-  const tool = (name: string) =>
-    page.getByRole('group', { name: 'Ferramentas do mapa' }).getByRole('button', { name, exact: true }).click()
+  const tool = (name: string) => pickMapArea(page,name)
   const cell = async (x: number, y: number) => {
     const box = (await grid.boundingBox())!
     await page.mouse.click(box.x + ((x + 0.5) * box.width) / 14, box.y + ((y + 0.5) * box.height) / 10)
@@ -269,10 +268,7 @@ test('resolving a drawn sphere opens a review before the only damage commit', as
   const { player, form } = await load(page, 'torch')
   const initial = await savedGmTable(page)
   await marker(page).click()
-  await page
-    .getByRole('group', { name: 'Ferramentas do mapa' })
-    .getByRole('button', { name: 'Esfera', exact: true })
-    .click()
+  await pickMapArea(page,'Esfera')
   const box = (await page.locator('.gm-grid').boundingBox())!
   await page.mouse.click(box.x + (8.5 * box.width) / 14, box.y + (4.5 * box.height) / 10)
   await button(page, 'Resolver efeito').click()
@@ -301,7 +297,7 @@ test('atlas na apresentação · áreas livres e ocupadas',async({page},info)=>{
     for(const shape of ['Esfera','Cone','Linha','Muralha','Aura']){
       if(shape==='Muralha')await page.getByLabel('Muralha',{exact:true}).check()
       else {
-        await page.getByRole('group',{name:'Ferramentas do mapa'}).getByRole('button',{name:shape,exact:true}).click()
+        await pickMapArea(page,shape)
         await cell(shape==='Linha'||shape==='Cone'?2:occupied?5:10,occupied?4:8)
         if(shape==='Linha'||shape==='Cone')await cell(10,occupied?4:8)
       }

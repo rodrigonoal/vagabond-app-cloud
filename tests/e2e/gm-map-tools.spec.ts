@@ -5,7 +5,7 @@ import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 
 import { enableGmAccount } from './account-navigation'
-import { openCompactMapTools } from './gm-workspace-navigation'
+import { openCompactMapTools, pickMapArea } from './gm-workspace-navigation'
 import { areasFor, stage } from './gm-native'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
@@ -83,7 +83,8 @@ test('preserva a âncora de peças largas e move grupos por teclado e mouse', as
 
 test('Escape cancela a mira com a atmosfera fechada e libera o próximo arraste', async ({ page }) => {
   await addMarker(page,'Guia')
-  await tool(page,'Cone').click()
+  await expect(tool(page,'Cone')).toHaveCount(0)
+  await pickMapArea(page, 'Cone')
   await clickCell(page,4,3)
   await expect(viewport(page)).toHaveAttribute('data-aiming','true')
   await page.keyboard.press('Escape')
@@ -192,7 +193,7 @@ test('desenha os raios e acrescenta um quadrado por cubo de amplificação', asy
     },{image,shape,box,view})
   }
 
-  await tool(page, 'Aura').click()
+  await pickMapArea(page, 'Aura')
   await clickCell(page, 4, 3)
   const dashed=await rim('aura',4)
   expect(dashed).toBeGreaterThan(.35)
@@ -200,13 +201,13 @@ test('desenha os raios e acrescenta um quadrado por cubo de amplificação', asy
   await page.getByLabel('Aumentos de raio · +2 m').fill('1')
   await expect.poll(async()=>(await areasFor(page,'aura'))[0]?.width).toBe(6)
 
-  await tool(page, 'Esfera').click()
+  await pickMapArea(page, 'Esfera')
   await clickCell(page, 6, 3)
   expect(await rim('sphere',2)).toBeGreaterThan(.9)
   await page.getByLabel('Aumentos de raio · +2 m').fill('1')
   await expect.poll(async()=>(await areasFor(page,'sphere'))[0]?.width).toBe(4)
 
-  await tool(page, 'Cubo').click()
+  await pickMapArea(page, 'Cubo')
   await page.getByLabel('Cubos adicionais').fill('2')
   await clickCell(page, 5, 3)
   await expect.poll(async()=>(await areasFor(page,'cube'))[0]?.cubes).toBe(3)
@@ -228,7 +229,7 @@ for (const published of [false,true]) test(`saved empty-cell glyph triggers once
     const view = message.page()
     if (view && message.text() === 'glyph received') impacts.set(view,(impacts.get(view) ?? 0)+1)
   })
-  await tool(page,'Glifo').click()
+  await pickMapArea(page, 'Glifo')
   await clickCell(page,5,3)
   await page.getByRole('button',{name:'Manter no mapa'}).click()
   await page.getByRole('checkbox',{name:'Exibir aos jogadores'}).setChecked(published)
@@ -281,14 +282,14 @@ test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async
   const sphere = () => areasFor(display,'sphere')
   const cone = () => areasFor(display,'cone')
 
-  await tool(page, 'Aura').click()
+  await pickMapArea(page, 'Aura')
   await expect.poll(aura).toBeUndefined()
   await clickCell(page, 4, 3)
   await expect.poll(aura).toBe(4)
   await page.getByLabel('Aumentos de raio · +2 m').fill('1')
   await expect.poll(aura).toBe(6)
 
-  await tool(page, 'Cone').click()
+  await pickMapArea(page, 'Cone')
   await clickCell(page, 4, 3)
   await expect.poll(aura).toBeUndefined()
   await expect.poll(cone).toHaveLength(0)
@@ -321,7 +322,7 @@ test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async
   await clickCell(page, 6, 3)
   await expect.poll(cone).toHaveLength(1)
 
-  await tool(page, 'Esfera').click()
+  await pickMapArea(page, 'Esfera')
   await expect.poll(cone).toHaveLength(0)
   await clickCell(page, 6, 3)
   await expect.poll(sphere).toHaveLength(1)
@@ -349,7 +350,7 @@ test('exibe ao vivo a Aura e a Esfera desenhadas pela ferramenta do mapa', async
 })
 
 test('salva, move e duplica a direção de uma sobreposição e consulta a nota privada de um ponto', async ({ page }) => {
-  await tool(page, 'Cone').click()
+  await pickMapArea(page, 'Cone')
   await clickCell(page, 1, 1)
   await clickCell(page, 1, 1)
   await expect(page.getByText('Escolha outra célula para indicar a direção.')).toBeVisible()

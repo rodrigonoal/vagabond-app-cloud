@@ -4,11 +4,11 @@ import { boardLevels } from '@vagabond/domain/gm-relief'
 import { raiseProfile } from '@vagabond/domain/gm-spell-forms'
 import { feetPerSquare } from '@vagabond/domain/distance'
 import { gmFootprintHasCell, type GmPoint } from '@vagabond/domain/gm-grid'
-import type { GmEncounter, GmHero, GmToken, GmAreaGeometry } from '@vagabond/domain/gm-table'
+import { gmMarkerIsPublic, type GmEncounter, type GmHero, type GmToken, type GmAreaGeometry } from '@vagabond/domain/gm-table'
 import { gmActionField } from './gm-map-geometry'
 
 type Picked = {point:GmPoint;token?:number}
-export type CastAim = { point?:GmPoint; token?:number; toggled?:number[]; destination?:GmPoint; picks?:Picked[]; hand?:'left'|'right' }
+export type CastAim = { point?:GmPoint; token?:number; toggled?:number[]; destination?:GmPoint; exitToken?:number; picks?:Picked[]; hand?:'left'|'right' }
 export function pickCast(aim:CastAim,point:GmPoint,token:number|undefined,cube:boolean,add:boolean):CastAim {
   const picks=add ? [...(aim.picks ?? [])] : []
   const index=picks.findIndex(item=>cube ? item.point.x===point.x && item.point.y===point.y : item.token===token)
@@ -29,7 +29,8 @@ export function castAt(board:GmEncounter, heroes:GmHero[], caster:GmToken, s:Str
   const delayed = !s.releaseFocus && (delivery==='glyph'||delivery==='imbue')
   const glyphId=s.releaseFocus && delivery==='glyph' ? caster.spellFocus?.find(item=>item.spell===spell)?.glyph : undefined
   const glyph=board.overlays?.find(item=>item.tool==='glyph' && item.id===glyphId)
-  const ground = (spell==='gas'||spell==='aqua') && s.mode!=='damage'
+  const portal=spell==='portal' && !delayed
+  const ground = (spell==='gas'||spell==='aqua'||portal) && s.mode!=='damage'
   const anchor = board.tokens.find(token=>token.id===aim.token)
   const picks=aim.picks ?? []
   const cubes=delivery==='cube' && picks.length>1 ? picks : undefined
@@ -48,15 +49,15 @@ export function castAt(board:GmEncounter, heroes:GmHero[], caster:GmToken, s:Str
   const inside = new Set(coverage?.targets.map(t=>t.id))
   const eligible = roster.filter(r=>r.token && (cubes ? cubes.some(pick=>gmFootprintHasCell(r.token!,pick.point)) :
     remote ? remote.has(r.token.id) : area ? inside.has(r.token.id) : r.token===anchor))
-  const helpful = ['ward','cure','hymn','guide','mend','haste','raise','bless','invisibility'].includes(spell??'') && s.mode==='effect'
-  const chosen = delayed ? [] : eligible.filter(r=>{
+  const helpful = ['ward','cure','hymn','guide','mend','haste','raise','bless','invisibility','blink'].includes(spell??'') && s.mode==='effect'
+  const chosen = delayed || portal ? [] : eligible.filter(r=>{
     if (!aura) return true
     const opponent = r.type==='creature' && board.enemies.some(e=>e.id===r.id && !e.raisedBy && e.kind!=='npc') && (!r.token?.side || r.token.side==='opposition')
     const initial = spell==='raise' || (helpful ? !opponent : opponent)
     return initial !== !!aim.toggled?.includes(r.token!.id)
   })
   const object = !remote && anchor?.kind==='object' ? anchor : undefined
-  const marks = delayed ? (delivery==='imbue' && anchor ? [anchor] : [])
+  const marks = portal ? [] : delayed ? (delivery==='imbue' && anchor ? [anchor] : [])
     : object && !area ? [object] : chosen.map(r=>r.token!)
   const aimBlocked = blocked || !!(anchor && !area && field && !ground && !inside.has(anchor.id) && !object) ||
     !!remote && eligible.some(row=>!inside.has(row.token!.id)) || !!(cubes && range && cubes.some(({point})=>{
@@ -66,11 +67,15 @@ export function castAt(board:GmEncounter, heroes:GmHero[], caster:GmToken, s:Str
   const beyond = anchor && range && range.feet!==null && !area
     ? Math.max(0, Math.ceil((gmActionDistance(caster,anchor,boardLevels(board))-range.feet)/feetPerSquare)) : 0
   const push = ground && s.water==='push'
-  const cells=cubes?.map(pick=>pick.point)
+  const entrance=portal && aura ? aim.point : point
+  const cells=portal ? (entrance?[entrance,...aim.destination?[aim.destination]:[]]:[]) : cubes?.map(pick=>pick.point)
+  const privatePair=portal && (glyph && !glyph.public || [aim.token,aim.exitToken].some(id=>id!==undefined &&
+    !board.tokens.some(token=>token.id===id && gmMarkerIsPublic(token) && token.publication?.showEffects!==false)))
   const draft:Strike = {...s, targets:chosen.map(({type,id,name})=>s.targets.find(t=>t.type===type && t.id===id)??{type,id,name}),
     ...(cubes && {deliverySteps:cubes.length-1}),
-    aim:push ? aim.destination : point, objectId:object?.id, area:ground && area ? cells ?? coverage?.cells : undefined,
-    publicArea:ground && area && range ? cells ?? gmActionField(board,caster,range,point,false).cells : undefined,
+    aim:push ? aim.destination : entrance, objectId:object?.id, area:portal ? field?.cells : ground && area ? cells ?? coverage?.cells : undefined,
+    portalExit:portal ? aim.destination : undefined,
+    publicArea:portal ? privatePair ? [] : cells : ground && area && range ? cells ?? gmActionField(board,caster,range,point,false).cells : undefined,
     resourcesOnly:delayed || !!(object && !ground && !area && spell!=='raise') ||
       !!((delivery==='sphere' || aura && (s.concentrate || s.releaseFocus)) && area && !chosen.length && !ground && spell!=='raise' && spell!=='polymorph'),
     preparation:delayed ? {token:anchor?.id,hand:aim.hand} : undefined,
@@ -80,9 +85,9 @@ export function castAt(board:GmEncounter, heroes:GmHero[], caster:GmToken, s:Str
     return sum+(body && raiseProfile(body)?.hd || 0)
   },0) : 0
   const stamp = JSON.stringify([caster.x,caster.y,anchor?.id,anchor?.x,anchor?.y,chosen.map(r=>[r.type,r.id,r.name,r.token!.id,r.token!.x,r.token!.y])])
-  return {draft,point,anchor,area,cells,marks,eligible,aimBlocked,beyond,ground,push,hd,delayed,stamp,
-    placed:!!point && (!aim.token || !!anchor) && !!(area || !range?.area && (anchor || ground)),
-    share:point && (!glyph || glyph.public) && (area || marks.length) ? {area,caster:caster.id,anchor:remote || cubes ? undefined : anchor?.id,
+  return {draft,point,anchor,area,cells,marks,eligible,aimBlocked,beyond,ground,push,hd,delayed,stamp,portal,
+    placed:portal ? !!entrance && !!aim.destination : !!point && (!aim.token || !!anchor) && !!(area || !range?.area && (anchor || ground)),
+    share:!portal && point && (!glyph || glyph.public) && (area || marks.length) ? {area,caster:caster.id,anchor:remote || cubes ? undefined : anchor?.id,
       ...(cubes && {picks:cubes}),marks:marks.map(t=>t.id)} : undefined}
 }
 
@@ -128,7 +133,8 @@ export function reportedCast(board:GmEncounter,heroes:GmHero[],hero:GmHero,cast:
   }
   if (review.insufficient) strike.mana=hero.mana??0
   if (!(review.insufficient?reviewStrike(board,heroes,strike):review)?.ready)
-    return error(cast.push ? t('Escolha um destino livre ao alcance.','Pick a free destination in range.') :
+    return error(cast.portal ? t('Confira a entrada, o espaço e a saída a até 6 casas.','Check entrance, space and exit within 6 squares.') :
+      cast.push ? t('Escolha um destino livre ao alcance.','Pick a free destination in range.') :
       s.action.id==='spell-polymorph' ? t('Escolha uma fera com DV válidos nos ajustes.','Choose a legal beast HD in adjustments.') :
       t('Confira os alvos, PV e ajustes do feitiço.','Check targets, HP and spell adjustments.'))
   return {strike}

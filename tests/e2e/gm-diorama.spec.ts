@@ -6,7 +6,7 @@ import { gmBackup, gmStorageKey, initialGmTable } from '../../packages/domain/sr
 import { enableGmAccount } from './account-navigation'
 import { tavernEncounter } from '../fixtures/legacy-tavern'
 import { expectChoice, selectChoice } from './selection'
-import { openCompactMapTools, savedGmTable } from './gm-workspace-navigation'
+import { openCompactMapTools, pickMapArea, savedGmTable } from './gm-workspace-navigation'
 
 async function openTavern(page: Page, engine: 'legacy' | '3d' = 'legacy') {
   const table = initialGmTable()
@@ -198,7 +198,7 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   await button(page,'Tática').click()
   await expect(measured).toHaveText('8 m · 4 quadrados')
   await expect(page.getByLabel('Distância de deslocamento', {exact:true})).toContainText('10 m · 5 quadrados')
-  await tool('Esfera').click()
+  await pickMapArea(page,'Esfera')
   await click(7,5)
   const sphere = grid.locator('.gm-shape-sphere')
   const flat = (await sphere.boundingBox())!
@@ -238,7 +238,7 @@ test('connected walls fade over a selected hero and guide contrast follows the t
   await page.locator('.gm-map-scroll').screenshot({path:info.outputPath('screen.png')})
   await hero.press('ArrowRight')
   await expect(faded).toHaveCount(0)
-  await page.getByRole('group',{name:'Ferramentas do mapa'}).getByRole('button',{name:'Esfera',exact:true}).click()
+  await pickMapArea(page,'Esfera')
   expect(await guide()).toBeGreaterThan(quiet)
 })
 

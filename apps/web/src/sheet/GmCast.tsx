@@ -74,7 +74,7 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
   const {delivery,action,parts}=strike
   const spell=spellOf(action)!
   const review=reviewStrike(board,heroes,cast.draft.resourcesOnly ? {...cast.draft,outcome:'pass'} : cast.draft)
-  const noCheck=cast.delayed || spell==='raise' || review?.restore || spell==='missile' && strike.mode!=='damage'
+  const noCheck=cast.delayed || cast.portal || spell==='raise' || review?.restore || spell==='missile' && strike.mode!=='damage'
   const damage=!!review?.deals && !cast.draft.resourcesOnly
   const entry=spellById.get(spell)
   const dice=review?.cast?.damageDice ?? (review?.restore && strike.effectSteps ? {count:strike.effectSteps,sides:6}:undefined)
@@ -94,8 +94,13 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
     change({...strike,parts:clean,mana:undefined,...patch})
   }
   const place=(point:GmPoint,id?:number,add=false)=>{
-    if (strike.releaseFocus && delivery==='glyph') return
+    if (strike.releaseFocus && delivery==='glyph' && !cast.portal) return
     refresh()
+    if(cast.portal) {
+      if(delivery==='glyph' || aim.point && !aim.destination)setAim({...aim,destination:point,exitToken:id})
+      else setAim({point,token:id})
+      return
+    }
     if (parts.some(part=>part.raw!==undefined || part.weak!==undefined)) change({...strike,parts:clean})
     if (delivery==='cube' || delivery==='remote' && id!==undefined && !cast.push) {
       const next=pickCast(aim,point,id,delivery==='cube',multi || add)
@@ -147,7 +152,9 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
   const prompt=delivery==='sphere' ? t('Centro','Center') : delivery==='cone'||delivery==='line' ? t('Direção','Direction') :
     delivery==='cube'||delivery==='glyph' ? t('Quadrado','Square') : t('Alvo','Target')
   const single=names[0]??cast.anchor?.name
-  const title=cast.push && !aim.destination ? t('Clique no destino','Click destination') :
+  const title=cast.portal ? !cast.draft.aim ? t('Entrada','Entrance') : !aim.destination ? t('Saída · até 6 casas','Exit · within 6 squares') :
+    [cast.draft.aim,aim.destination].map(cell=>`${cell.x+1},${cell.y+1}`).join(' ↔ ') :
+    cast.push && !aim.destination ? t('Clique no destino','Click destination') :
     !cast.placed ? prompt : cast.delayed && delivery==='glyph' ? t('Glifo','Glyph') :
     cast.area || names.length>1 || !single ? names.length+(names.length===1?t(' alvo',' target'):t(' alvos',' targets')) : single+(spell==='raise'?t(' (cadáver)',' (corpse)'):'')
   const activeAura=strike.releaseFocus && delivery==='aura'
@@ -169,7 +176,12 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
       <Selection instantMenu disabled={strike.releaseFocus} aria-label={t('Método de entrega','Delivery method')} value={delivery} onChange={value=>switchDelivery(value as DeliveryId)}>
         {deliveryIds.map(id=><ChoiceOption key={id} value={id}>{en?id[0].toUpperCase()+id.slice(1):gmSpellDeliveries.find(d=>d.id===id)?.name}</ChoiceOption>)}
       </Selection>
-      {(delivery==='remote' || delivery==='cube') && <button type="button" className="gm-button gm-cast-icon" aria-pressed={multi}
+      {cast.portal && <span className="gm-cast-step" title={t('Lado do portal','Portal side')}>
+        <button type="button" disabled={(strike.portalSide??1)<=1} aria-label={t('Reduzir portal','Shrink portal')} onClick={()=>adjust({portalSide:(strike.portalSide??1)-1})}><Minus size={15}/></button>
+        <span>{(strike.portalSide??1)*5}{feet}</span>
+        <button type="button" disabled={(strike.portalSide??1)>=Math.min(6,board.columns,board.rows)} aria-label={t('Ampliar portal','Enlarge portal')} onClick={()=>adjust({portalSide:(strike.portalSide??1)+1})}><Plus size={15}/></button>
+      </span>}
+      {!cast.portal && (delivery==='remote' || delivery==='cube') && <button type="button" className="gm-button gm-cast-icon" aria-pressed={multi}
         aria-label={t('Múltiplos alvos','Multiple targets')} title={t('Adicionar ou remover · Ctrl/Cmd','Add or remove · Ctrl/Cmd')} onClick={()=>setMulti(!multi)}><Users size={17}/></button>}
     {entry?.damageBase && gmSpellDamageType(spell) ? <div className="gm-cast-segments" role="group" aria-label={t('Modo','Mode')}>
       {(['damage','both','effect'] as const).map((mode:SpellMode)=><button className="gm-button" key={mode} type="button" data-mode={mode} disabled={activeAura}
@@ -191,7 +203,7 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
       {weapons.map(({hand,name})=><ChoiceOption key={hand} value={hand}>{name}</ChoiceOption>)}
     </Selection> : <span role="alert">{t('Sem arma equipada','No weapon equipped')}</span>)}
     <strong data-mana>{review?.mana??'—'} Mana</strong>
-    {!cast.delayed && !strike.releaseFocus && <button className="gm-button gm-cast-icon" aria-label={t('Ajustes do feitiço','Spell adjustments')} title={t('Ajustes do feitiço','Spell adjustments')} type="button" onClick={()=>advanced(cast.draft)}><SlidersHorizontal size={16}/></button>}
+    {!cast.delayed && !strike.releaseFocus && !cast.portal && <button className="gm-button gm-cast-icon" aria-label={t('Ajustes do feitiço','Spell adjustments')} title={t('Ajustes do feitiço','Spell adjustments')} type="button" onClick={()=>advanced(cast.draft)}><SlidersHorizontal size={16}/></button>}
     </div>
     <div className="gm-cast-resolve">
     <span className="gm-cast-target" role="status" title={names.join(', ')}><Crosshair size={15}/><span>{title}</span></span>
