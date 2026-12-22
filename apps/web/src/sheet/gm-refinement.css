@@ -171,6 +171,7 @@
 .gm-inspector-section[open] > summary > svg { rotate: 90deg; }
 .gm-inspector-section > summary > span { flex: 1; }
 .gm-inspector-section > summary > small { color: var(--muted); font-weight: 600; text-align: end; }
+.gm-movement-panel[open] .gm-movement-mode { display: none; }
 .gm-inspector-body .gm-inspector-section > summary { padding-block: .2rem; }
 .gm-inspector-section > summary:hover { background: var(--hover); }
 .gm-inspector-section[open] > summary {

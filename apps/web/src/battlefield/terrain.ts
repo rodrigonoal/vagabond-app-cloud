@@ -1,17 +1,45 @@
-import { reliefVectors } from '@vagabond/domain/gm-relief'
+import { reliefVectors, type GmRelief } from '@vagabond/domain/gm-relief'
 import { cutBounds, paintRelief, reliefChunks } from '../sheet/GmCutaway'
 import { rise, span } from '../sheet/gm-cutaway'
-import { reliefAccess } from '../sheet/GmRelief'
+import { projectGround, reliefAccess, type Ground } from '../sheet/GmRelief'
+import { scenePitch } from '../sheet/GmSceneArt'
 import type { BattlefieldScene } from './scene'
 import { paint, type Plate } from './plates'
 
+export type StairFlight = {
+  x: number; y: number; dx: number; dy: number; width: number; run: number
+  top: number; bottom: number; wood: boolean; ladder?: boolean
+}
+
+const groundCache = new WeakMap<GmRelief, Ground>()
+const reliefCache = new WeakMap<GmRelief, Map<string, { plates: Plate[]; stairs: StairFlight[] }>>()
+
+export function stairGround(ground: Ground) {
+  if (ground.pitch !== 1 || !ground.relief?.length) return ground
+  let cached = groundCache.get(ground.relief)
+  if (!cached) {
+    cached = projectGround(ground.relief, scenePitch(true))
+    groundCache.set(ground.relief, cached)
+  }
+  return cached
+}
+
 export function reliefPlates({ light: { ground }, pitch, surface }: BattlefieldScene, plates: Plate[]) {
   const { relief, at, shift } = ground
-  if (!relief?.length) return
+  if (!relief?.length) return [] as StairFlight[]
+  const cacheKey = `${pitch}:${surface ?? ''}`
+  let byKey = reliefCache.get(relief)
+  const hit = byKey?.get(cacheKey)
+  if (hit) {
+    for (let i = 0; i < hit.plates.length; i++) plates.push(hit.plates[i])
+    return hit.stairs.slice()
+  }
+  const builtPlates: Plate[] = []
+  const stairs: StairFlight[] = []
   for (const [id, cells] of [...reliefChunks(relief, surface, true)].sort(([first], [second]) => first - second)) {
     const { x, y, w, h } = cutBounds(cells)
     const border = relief.filter((c) => c.x >= x - 1 && c.x <= x + w && c.y >= y - 1 && c.y <= y + h)
-    plates.push({
+    builtPlates.push({
       key: 'cut' + id,
       art: 'cut' + JSON.stringify([id, pitch, surface, border]),
       x,
@@ -23,20 +51,36 @@ export function reliefPlates({ light: { ground }, pitch, surface }: BattlefieldS
       source: () => paintRelief(paint(w * span, h * rise).canvas, { cells, at, shift, surface }, pitch === 1),
     })
   }
-  const flights = new Map<string, Plate>()
-  for (const cell of [...relief].sort((a,b) => a.x - b.x))
+  const accessGround = stairGround(ground)
+  const flights = new Map<string, StairFlight>()
+  for (const cell of [...relief].sort((first,second) => first.y - second.y || first.x - second.x))
     reliefVectors.forEach(([dx, dy], i) => {
-      const a = reliefAccess(ground, cell, dx, dy, i)
+      const a = reliefAccess(accessGround, cell, dx, dy, i)
       if (!a) return
-      // Adjoining treads along one crest form a single flight. Keep ladders
-      // independent and never bridge a gap or a change in grade.
-      const run = a.near && a.via === 'stairs' ? [a.cy, a.span, a.plate].join('/') : undefined
-      const previous = run && flights.get(run)
-      if (previous && Math.abs(previous.x + previous.w / 2 - (a.cx - .5)) < .05) {
-        previous.x += .5
-        previous.w += 1
+      if (a.via === 'stairs' || a.via === 'ladder') {
+        const here = accessGround.shift(cell) * accessGround.pitch
+        const there = accessGround.shift({x:cell.x+dx,y:cell.y+dy}) * accessGround.pitch
+        const direction = Math.sign(here - there)
+        const top = Math.max(here,there), bottom = Math.min(here,there)
+        const ladder = a.via === 'ladder'
+        const wood = ladder || cell.material === 'timber' || cell.material === 'bridge'
+        const run = ladder ? .36 : Math.min(1.1, .72 + (top - bottom) * .32)
+        const offset = .5 + direction * (ladder || pitch === 1 ? 0 : .18)
+        const x = cell.x + .5 + dx * offset, y = cell.y + .5 + dy * offset
+        const key = [dx * direction,dy * direction,dx ? x : y,top,bottom,wood].join('/')
+        const previous = flights.get(key)
+        if (!ladder && previous && Math.abs((dx ? y - previous.y : x - previous.x) - (Math.round(previous.width) + 1) / 2) < .01) {
+          if (dx) previous.y += .5
+          else previous.x += .5
+          previous.width++
+          return
+        }
+        const flight = {x,y,dx:dx*direction,dy:dy*direction,top,bottom,width:ladder ? .42 : .94,run,wood,ladder}
+        stairs.push(flight)
+        if (!ladder) flights.set(key,flight)
         return
       }
+      if (pitch === 1) return
       const access: Plate = {
         key: 'access' + [cell.x, cell.y, i],
         art: a.plate + (a.profile ? '-side' : ''),
@@ -51,7 +95,13 @@ export function reliefPlates({ light: { ground }, pitch, surface }: BattlefieldS
         skew: a.profile ? 0 : Math.atan(a.tilt),
         angle: a.profile ? 0 : a.turn,
       }
-      plates.push(access)
-      if (run) flights.set(run, access)
+      builtPlates.push(access)
     })
+  if (!byKey) {
+    byKey = new Map()
+    reliefCache.set(relief, byKey)
+  }
+  byKey.set(cacheKey, { plates: builtPlates, stairs })
+  for (let i = 0; i < builtPlates.length; i++) plates.push(builtPlates[i])
+  return stairs.slice()
 }

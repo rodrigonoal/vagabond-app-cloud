@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { pickMapArea } from '../tests/e2e/gm-workspace-navigation'
 import { gmRepresentativeHeroes } from '@vagabond/domain/gm-generation-party'
 import { gmBackup, gmStorageKey, initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmHero, GmUnderlay } from '@vagabond/domain/gm-table'
@@ -83,7 +84,7 @@ try {
             if (await grid.locator('[data-tactical="movement"]').count()) overlay = 'movement'
             overlayMs = Date.now() - startOverlay
           } else if (slot % 3 === 2) {
-            await panel.getByRole('button', { name: 'Aura', exact: true }).click()
+            await pickMapArea(page, 'Aura')
             const rect = await grid.boundingBox()
             if (rect) {
               const startOverlay = Date.now()

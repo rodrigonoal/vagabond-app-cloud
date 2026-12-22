@@ -4,6 +4,7 @@ import { cpus, platform, release } from 'node:os'
 import { gmBackup, gmStorageKey, readGmBackup } from '@vagabond/domain/gm-table'
 import { gmPresentationSettingsKey } from '@vagabond/domain/gm-presentation'
 import { selectChoice } from '../../tests/e2e/selection'
+import { pickMapArea } from '../../tests/e2e/gm-workspace-navigation'
 import { liveWorkload, openDisplay, url, viewport } from './workload'
 
 type Draw = {
@@ -402,7 +403,7 @@ async function runLive(storm: boolean, run: number) {
       await gm.mouse.up()
       await expect.poll(()=>view.evaluate((element,initial)=>Math.abs(element.scrollLeft-initial),before)).toBeGreaterThan(20)
       await button(gm,'Ajustar e centralizar mapa').click()
-      await button(gm,'Cone').click()
+      await pickMapArea(gm,'Cone')
       await gm.mouse.click(middle.x,middle.y)
       await gm.mouse.move(middle.x+110,middle.y-42,{steps:10})
       await gm.mouse.move(middle.x-80,middle.y+60,{steps:16})

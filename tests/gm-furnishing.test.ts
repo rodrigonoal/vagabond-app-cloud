@@ -6,10 +6,11 @@ import { masonryLayout } from '../apps/web/src/sheet/GmMasonry'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import { projectGround } from '../apps/web/src/sheet/GmRelief'
 import { reliefPlates } from '../apps/web/src/battlefield/terrain'
+import { stairMesh } from '../apps/web/src/battlefield3d/stairs3d'
 import type { BattlefieldScene } from '../apps/web/src/battlefield/scene'
 import type { Plate } from '../apps/web/src/battlefield/plates'
 
-it('joins contiguous stair treads at the crest and fits the illustrated profile to the rise', () => {
+it('joins contiguous stair treads at the crest and fits side flights to the rise', () => {
   const ground = projectGround([
     ...[1, 2, 4].map(x => ({
       x, y: 1, level: 1 as const, walkable: true, material: 'stone' as const, rim: 'climb' as const,
@@ -18,16 +19,34 @@ it('joins contiguous stair treads at the crest and fits the illustrated profile 
     { x: 7, y: 3, level: 3, walkable: true, material: 'stone', rim: 'climb', edges: { east: 'stairs', south: 'ladder' } },
   ], .58)
   const plates: Plate[] = []
-  reliefPlates({ pitch: .58, surface: 'stone', light: { ground } } as BattlefieldScene, plates)
-  const flights = plates.filter(p => p.art === 'stoneSteps')
-  expect(flights).toHaveLength(2)
+  const flights = reliefPlates({ pitch: .58, surface: 'stone', light: { ground } } as BattlefieldScene, plates)
+  expect(flights).toHaveLength(4)
   expect(flights[0].x).toBe(2)
-  expect(flights[0].w).toBeCloseTo(1.94)
-  expect(flights[0].y).toBeCloseTo(2 * .58 - .4 / 2)
-  const profile = plates.find(p => p.art === 'stoneSteps-side')!
-  expect(profile.h).toBeCloseTo(1.2 + .38 * .58)
-  expect(profile.skew).toBe(0)
-  expect(plates.filter(p => p.art === 'stairs')).toHaveLength(1)
+  expect(flights[0].width).toBeCloseTo(1.94)
+  expect(flights[0].top).toBeCloseTo(.4)
+  expect(flights[1].x).toBe(4.5)
+  expect(flights.find(flight => flight.dx === 1)?.top).toBeCloseTo(1.2)
+  expect(flights.filter(flight => flight.ladder)).toHaveLength(1)
+  expect(plates.some(plate => plate.key.startsWith('access'))).toBe(false)
+})
+
+it.each([scenePitch(false), scenePitch(true)])('builds descending steps into a pit at pitch %s', pitch => {
+  const ground = projectGround([
+    { x: 2, y: 3, level: -1, walkable: true, material: 'stone', rim: 'climb', edges: { north: 'stairs' } },
+  ], pitch)
+  const plates: Plate[] = []
+  const flights = reliefPlates({ pitch, surface: 'stone', light: { ground } } as BattlefieldScene, plates)
+  expect(flights).toHaveLength(1)
+  expect(flights[0]).toMatchObject({ top: 0, dy: 1, wood: false })
+  expect(flights[0].bottom).toBeCloseTo(-.42 * scenePitch(true))
+  const mesh = stairMesh(flights, pitch)
+  mesh.computeBoundingBox()
+  expect(mesh.boundingBox!.min.y).toBeCloseTo(flights[0].bottom / (pitch === 1 ? 1 : Math.sqrt(1 - pitch * pitch)))
+  expect(mesh.boundingBox!.max.y).toBeGreaterThanOrEqual(0)
+  expect(mesh.castShadow && mesh.receiveShadow).toBe(true)
+  mesh.dispose()
+  mesh.geometry.dispose()
+  mesh.material.dispose()
 })
 
 const piece = (scenery: GmSceneryId, x = 4, y = 4): GmToken => {

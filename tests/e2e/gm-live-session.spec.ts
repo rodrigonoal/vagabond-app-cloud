@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { gmBackup, gmStorageKey, readGmBackup } from '@vagabond/domain/gm-table'
 import { selectChoice } from './selection'
-import { savedGmTable } from './gm-workspace-navigation'
+import { pickMapArea, savedGmTable } from './gm-workspace-navigation'
 import { liveFixture } from '../fixtures/gm-live'
 import { enableGmAccount } from './account-navigation'
 
@@ -88,7 +88,6 @@ for (const width of [1550,1024]) test('live encounter at '+width,async ({page},i
   const action = (id:string) => selectChoice(inspector.getByLabel('Ação para consultar'),id)
   const form = inspector.locator('.gm-strike')
   const grid = page.locator('.gm-grid').first()
-  const tool = (name:string) => page.getByRole('group',{name:'Ferramentas do mapa'}).getByRole('button',{name,exact:true})
   const point = async(x:number,y:number) => {
     const rect = (await grid.boundingBox())!
     return {x:rect.x+x*rect.width/18,y:rect.y+y*rect.height/13}
@@ -128,7 +127,7 @@ for (const width of [1550,1024]) test('live encounter at '+width,async ({page},i
   await expect(mirror(23)).toHaveAttribute('data-y','8')
   await marker(2).click()
   await expect(marker(2)).toHaveAttribute('data-primary','true')
-  await tool('Cone').click()
+  await pickMapArea(page,'Cone')
   await move(3.5,3.5)
   await page.mouse.down()
   await page.mouse.up()
@@ -209,7 +208,7 @@ test('gear, saved auras and manual movement stay in step with the player window'
   await dialog.getByLabel('Mão esquerda').selectOption('light:torch-basic')
   await dialog.getByRole('button',{name:'Aplicar na mesa'}).click()
   await expect(mirror.locator('canvas[data-emission=warm]').first()).toBeAttached()
-  await page.getByRole('group',{name:'Ferramentas do mapa'}).getByRole('button',{name:'Aura',exact:true}).click()
+  await pickMapArea(page,'Aura')
   await hero.click()
   await button(page,'Manter no mapa').click()
   await button(page,'Salvar sobreposição').click()
@@ -258,7 +257,7 @@ test.describe('touch play', () => {
     await expect(page.getByRole('checkbox',{name:'Modo livre do Mestre'})).toBeChecked()
     await page.setViewportSize({width:1024,height:690})
     await button(page,'Ferramentas do mapa').tap()
-    await button(page,'Cone').tap()
+    await pickMapArea(page,'Cone',true)
     await marker(1).tap()
     await marker(2).tap()
     await expect(page.locator('.gm-grid .gm-shape-cone').first()).toBeVisible()

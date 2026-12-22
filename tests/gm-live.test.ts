@@ -6,6 +6,77 @@ import { gmOffenseTargets, startStrike, reviewStrike, planStrike } from '@vagabo
 import { initialGmPresentationSettings, projectGmScene, presentationUpdate, isPresentationMessage } from '@vagabond/domain/gm-presentation'
 import { gmBackup, patchGmEncounter, readGmBackup } from '@vagabond/domain/gm-table'
 import { liveFixture } from './fixtures/gm-live'
+import { gmBlink, gmParticipantMovement, gmRecordManualMove, newGmMovement } from '@vagabond/domain/gm-movement'
+import { crossPortal } from '@vagabond/domain/gm-spell-zones'
+
+it('links two Portal surfaces, charges the caster per being and lets objects pass back for free',()=>{
+  const {hero,table,encounter,session}=liveFixture()
+  const action=gmHeroActions(hero,'remote').find(item=>item.id==='spell-portal')!
+  const strike=startStrike({type:'hero',id:hero.id},action,'remote',hero)
+  const source=encounter.tokens.find(item=>item.heroId===hero.id)!
+  const first={x:1,y:1},second={x:7,y:1}
+  Object.assign(source,first)
+  strike.aim=first
+  strike.portalExit={x:8,y:1}
+  expect(planStrike(table,session.id,encounter,strike)).toBeUndefined()
+  strike.portalExit=second
+  const cast=planStrike(table,session.id,encounter,strike)!.next
+  const saved=readGmBackup(gmBackup(cast))!
+  const board=saved.sessions[0].encounters[0]
+  const zone=board.spellZones![0]
+  expect(zone).toMatchObject({kind:'portal',cells:[first,second],duration:'round'})
+  const mana=saved.heroes[0].mana!
+  expect(crossPortal(saved,session.id,board,zone.id,source.id,second,'unwilling-fail')).toBe(saved)
+  expect(crossPortal(saved,session.id,board,zone.id,source.id,{x:9,y:1},'willing')).toBe(saved)
+  const empty={...saved,heroes:saved.heroes.map(actor=>({...actor,mana:0}))}
+  expect(crossPortal(empty,session.id,board,zone.id,source.id,second,'willing')).toBe(empty)
+  const moved=crossPortal(saved,session.id,board,zone.id,source.id,{x:8,y:1},'unwilling-pass')
+  expect(moved.heroes[0].mana).toBe(mana-1)
+  const after=moved.sessions[0].encounters[0]
+  expect(after.tokens.find(item=>item.id===source.id)).toMatchObject({x:8,y:1})
+  const crate=after.tokens.find(item=>item.id===51)!
+  Object.assign(crate,second)
+  expect(crossPortal(moved,session.id,after,zone.id,crate.id,first)).toBe(moved)
+  crate.width=1
+  const returned=crossPortal(moved,session.id,after,zone.id,crate.id,first)
+  expect(returned.heroes[0].mana).toBe(mana-1)
+  expect(returned.sessions[0].encounters[0].tokens.find(item=>item.id===crate.id)).toMatchObject(first)
+})
+
+it('grants Blink without moving the target or using its movement on cast',()=>{
+  const {hero,table,encounter,session}=liveFixture()
+  hero.combat!.spells.push('blink')
+  const action=gmHeroActions(hero,'remote').find(item=>item.id==='spell-blink')!
+  const strike=startStrike({type:'hero',id:hero.id},action,'remote',hero)
+  strike.targets=[{type:'hero',id:hero.id,name:hero.name}]
+  strike.outcome='pass'
+  const next=planStrike(table,session.id,encounter,strike)!.next
+  const saved=readGmBackup(gmBackup(next))!
+  const target=saved.sessions[0].encounters[0].tokens.find(token=>token.heroId===hero.id)!
+  const before=encounter.tokens.find(token=>token.heroId===hero.id)!
+  expect([target.x,target.y,target.movement]).toEqual([before.x,before.y,before.movement])
+  expect(saved.heroes.find(item=>item.id===hero.id)?.effects).toContainEqual(expect.objectContaining({name:'Teletransporte',timing:'round'}))
+  const board=saved.sessions[0].encounters[0]
+  const actor={...target,x:1,y:1,speeds:{walk:5}}
+  const other={...board.tokens.find(item=>item.enemyId)!,x:3,y:1}
+  board.tokens=[actor,other]
+  const end={x:7,y:1}
+  expect(gmBlink(board,actor,saved.heroes,other)).toBe(actor)
+  expect(gmBlink(board,actor,saved.heroes,{x:8,y:1})).toBe(actor)
+  const moved=gmBlink(board,actor,saved.heroes,end)
+  expect(moved).toMatchObject({...end,movement:{spent:0,traveled:0,forfeited:true}})
+  expect(gmParticipantMovement(moved,saved.heroes[0]).remaining).toBe(5)
+  expect(gmRecordManualMove(board,moved,actor,saved.heroes)).toBe(moved)
+  expect(gmBlink(board,moved,saved.heroes,{x:6,y:1})).toBe(moved)
+  const spent={...actor,movement:{...newGmMovement(actor),spent:5}}
+  expect(gmBlink(board,spent,saved.heroes,end)).toBe(spent)
+  const walked=gmRecordManualMove({...board,trackTurns:false},actor,{x:2,y:1},saved.heroes)
+  expect(gmBlink(board,walked,saved.heroes,end)).toBe(walked)
+  for(const condition of ['blinded','restrained'] as const)
+    expect(gmBlink(board,actor,saved.heroes.map(item=>({...item,conditions:[condition]})),end)).toBe(actor)
+  board.tokens=[actor,{...other,kind:'object',terrain:'wall',symbol:'wall',enemyId:undefined}]
+  expect(gmBlink(board,actor,saved.heroes,end)).toBe(actor)
+})
 
 it('routes every catalog spell through its own effect or damage mode',()=>{
   const {hero, encounter, table} = liveFixture()

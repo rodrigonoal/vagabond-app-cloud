@@ -72,6 +72,8 @@ export type Strike = Report & {
   aim?: GmPoint
   area?: GmPoint[]
   publicArea?: GmPoint[]
+  portalExit?: GmPoint
+  portalSide?: number
   water?: 'fill' | 'drain' | 'push'
   objectId?: number
   concentrate?: boolean
@@ -611,6 +613,9 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       timed.push({ id: 1, name: 'Envelhecimento · 1d6 + '+(hp-next)+' anos', timing: 'shift', remaining: 1 })
     if (applied && effect && spell === 'ward' && hero)
       timed.push({ id: 1, name: 'Escudo Arcano · +1', timing: 'round', remaining: 1, wardCaster: hero.id })
+    if (applied && effect && spell === 'blink' && source && !preparing)
+      timed.push({ id: 1, name: spellById.get(spell)!.name, blinkCaster: source.id,
+        ...(maintaining || aura ? {timing:'manual' as const} : {timing:'round' as const, remaining:1}) })
     if (slow || cleanup.length)
       timed.push({
         id: 1,
@@ -715,7 +720,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   if (resourcesOnly && (!spell || targets.length || !check || !player)) return
   const bodySpell = !resourcesOnly && (spell === 'raise' || spell === 'polymorph')
   const bodies = bodySpell && hero && spellBodies(encounter,heroes,hero,{...strike,targets: strike.targets.filter(t=>results.some(r=>r.target===t && r.hit))})
-  const groundSpell = !resourcesOnly && effect && (spell === 'gas' || spell === 'aqua')
+  const groundSpell = !resourcesOnly && effect && (spell === 'gas' || spell === 'aqua' || spell === 'portal')
   const ground = groundSpell && spellGround(encounter, heroes, {...strike,outcome:check})
   const allocations = missile && !resourcesOnly ? targets.map(target => target.bolts ?? 1) : []
   if (allocations.length) allocations[0] = (cast?.damageDice?.count ?? 0) - allocations.slice(1).reduce((sum,count) => sum+count,0)
@@ -785,8 +790,11 @@ export function prepareEnemyStrike(
 export function endSpellFocus(table:GmTable, sessionId:number, board:GmEncounter, actor:number, spell:string) {
   const source=board.tokens.find(token=>token.heroId===actor)
   const focus=source?.spellFocus?.find(item=>item.spell===spell)
-  if (!focus || !table.sessions.some(session=>session.id===sessionId && session.encounters.includes(board))) return table
-  const heroes=table.heroes.map(hero=>{
+  if (!source || !focus || !table.sessions.some(session=>session.id===sessionId && session.encounters.includes(board))) return table
+  const releaseBlink=<Participant extends GmHero|GmEncounter['enemies'][number]>(participant:Participant):Participant=>
+    spell==='blink' && participant.effects?.some(effect=>effect.blinkCaster===source.id && effect.timing==='manual')
+      ? {...participant,effects:participant.effects.filter(effect=>effect.blinkCaster!==source.id || effect.timing!=='manual')} : participant
+  const heroes=table.heroes.map(releaseBlink).map(hero=>{
     if (hero.id!==focus.holder || !hero.combat?.weaponMagic) return hero
     const weaponMagic=hero.combat.weaponMagic.flatMap(entry=>{
       if (entry.weapon!==focus.weapon || entry.spell!==spell) return [entry]
@@ -797,7 +805,8 @@ export function endSpellFocus(table:GmTable, sessionId:number, board:GmEncounter
   })
   return syncSpellZones(patchGmEncounter({...table,heroes},sessionId,board.id,current=>({...current,
     overlays:current.overlays?.filter(item=>item.tool!=='glyph' || item.id!==focus.glyph),
-    spellZones:current.spellZones?.filter(zone=>spell!=='gas' || zone.duration!=='focus' || zone.caster!==actor),
+    enemies:current.enemies.map(releaseBlink),
+    spellZones:current.spellZones?.filter(zone=>zone.kind!==spell || zone.duration!=='focus' || zone.caster!==actor),
     tokens:current.tokens.map(token=>token===source?{...token,spellFocus:token.spellFocus?.filter(item=>item!==focus)}:token),
   })))
 }

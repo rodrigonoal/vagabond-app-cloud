@@ -21,3 +21,9 @@ export async function openCompactMapTools(page: Page) {
   const tools = page.getByRole('button', { name: 'Ferramentas do mapa', exact: true })
   if (await tools.getAttribute('aria-expanded') === 'false') await tools.tap()
 }
+
+export async function pickMapArea(page: Page, name: string, touch = false) {
+  const action = touch ? 'tap' : 'click'
+  await page.getByRole('button', { name: 'Áreas do mapa', exact: true })[action]()
+  await page.getByRole('menuitem', { name, exact: true })[action]()
+}

@@ -7,7 +7,8 @@ import { advancedPlayClass } from '../fixtures/class-play'
 import { downloadCharacter } from './export'
 
 import { openLibraryLinks, enableGmAccount } from './account-navigation'
-import { closeSessionTools, openCompactMapTools, openSessionTool, savedGmTable } from './gm-workspace-navigation'
+import { areasFor } from './gm-native'
+import { closeSessionTools, openCompactMapTools, openSessionTool, pickMapArea, savedGmTable } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -385,7 +386,7 @@ test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a esca
   await configure('hex', '7.5')
   await expect(page.getByText('Jornada · 7,5 km por hex')).toBeVisible()
   await expect(inspector(page).getByText('Velocidade de Jornada', { exact: true }).locator('..')).toContainText(`${Number(travel).toLocaleString('pt-BR')} km`)
-  await expect(page.getByRole('button', { name: 'Aura', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Áreas do mapa', exact: true })).toHaveCount(0)
   await hero.getByRole('button', { name: 'Lua', exact: true }).click()
   const summary = inspector(page)
   const health = summary.getByLabel('Pontos de vida')
@@ -423,7 +424,7 @@ test('importa Mana e velocidade de Jornada, ajusta os dois recursos e usa a esca
   await page.getByRole('button', { name: 'Cenário bloqueado' }).click()
   await configure('square')
   await expect(map(page).locator('canvas[data-battlefield=ready][data-board=flat]')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Aura', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Áreas do mapa', exact: true })).toBeVisible()
   await expect(map(page).getByRole('button', { name: 'Lua · 2, 2' })).toBeVisible()
   await configure('hex')
   await expect(page.getByText('Jornada · 7,5 km por hex')).toBeVisible()
@@ -770,16 +771,14 @@ test('faz zoom, desenha áreas e cancela posicionamentos sem alterar PV', async 
   expect((await marker.boundingBox())!.width).toBeGreaterThan(firstBounds.width)
   await expect(marker).toHaveAttribute('data-x', '7')
   await page.getByRole('button', { name: 'Ajustar e centralizar mapa' }).click()
-  await page.getByRole('button', { name: 'Cone', exact: true }).click()
+  await pickMapArea(page, 'Cone')
   await page.getByLabel('Aumentos de comprimento · +2 m').fill('1')
   await square(page, 2, 2)
   await square(page, 5, 2)
-  const cone = map(page).locator('.gm-shape-cone')
-  await expect(cone).toBeVisible()
-  expect(await cone.evaluate((element) => Math.round(element.clientWidth / (element.parentElement!.clientWidth / 12)))).toBe(4)
-  await page.getByRole('button', { name: 'Glifo', exact: true }).click()
+  await expect.poll(async () => (await areasFor(page, 'cone'))[0]?.width).toBe(4)
+  await pickMapArea(page, 'Glifo')
   await marker.click()
-  await expect(map(page).locator('.gm-shape-glyph')).toBeVisible()
+  await expect.poll(() => areasFor(page, 'glyph')).toHaveLength(1)
   await expectEnemyHp(page, 'Goblin', '4/4')
   await page.getByRole('button', { name: 'Grade', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Tamanho da Grade' })
@@ -992,7 +991,7 @@ test('mantém a escala quando a grade fica ligeiramente mais alta que a área vi
 
 test('alinha uma imagem na prévia e mantém a camada por encontro após zoom, recarga e troca de mapa', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 940 })
-  await page.goto('/#gm')
+  await page.goto('/?battlefield=legacy#gm')
   await changeEncounter(page, 'Salvar preparação')
   await backgroundButton(page).click()
   const dialog = backgroundDialog(page)
@@ -1031,7 +1030,7 @@ test('alinha uma imagem na prévia e mantém a camada por encontro após zoom, r
   await expect(page.getByRole('button', { name: 'Recolher mapa' })).toBeVisible()
   await expect(mapImage(page)).toHaveAttribute('style', previewStyle!)
   await page.getByRole('button', { name: 'Recolher mapa' }).click()
-  await page.getByRole('button', { name: 'Aura', exact: true }).click()
+  await pickMapArea(page, 'Aura')
   await square(page, 1, 1)
   await expect(map(page).locator('.gm-shape-aura')).toBeVisible()
 
@@ -1119,9 +1118,9 @@ test.describe('mesa por toque', () => {
     await map(page).tap({ position: { x: width * 4.5, y: width * .5 } })
     await expect(page.getByLabel('Distância medida')).toHaveText('8 m · 4 quadrados')
     await openCompactMapTools(page)
-    await page.getByRole('button', { name: 'Aura', exact: true }).tap()
+    await pickMapArea(page, 'Aura', true)
     await map(page).tap({ position: { x: width * 3.5, y: width * 2.5 } })
-    await expect(map(page).locator('.gm-shape-aura')).toBeVisible()
+    await expect.poll(async () => (await areasFor(page, 'aura'))[0]?.width).toBe(4)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 })

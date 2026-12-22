@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { livingFixture } from '../../tests/fixtures/gm-living'
+import { pickMapArea } from '../../tests/e2e/gm-workspace-navigation'
 const native = process.argv.includes('--native')
 const out = 'docs/pixi/' + (native ? 'native' : 'legacy')
 const browser = await chromium.launch({ args: ['--enable-gpu'] })
@@ -35,8 +36,6 @@ try {
   const surface = grid.locator('canvas[data-battlefield=ready]')
   if (native) for (const c of [surface, canvas]) await c.waitFor()
   const persisted = () => gm.evaluate((k) => localStorage.getItem(k), gmStorageKey)
-  const tool = (name: string) =>
-    gm.getByRole('group', { name: 'Ferramentas do mapa' }).getByRole('button', { name, exact: true }).click()
   const cell = async (x: number, y: number) => {
     const box = (await grid.boundingBox())!
     await gm.mouse.click(
@@ -60,7 +59,7 @@ try {
     ['Aura', 'aura', 'acid'],
     ['Linha', 'line', 'shock'],
   ]) {
-    await tool(name)
+    await pickMapArea(gm, name)
     await cell(shape === 'sphere' ? 12 : 4, 4)
     if (shape === 'line' || shape === 'cone') await cell(9, 4)
     const preview = async (visible: boolean) => {

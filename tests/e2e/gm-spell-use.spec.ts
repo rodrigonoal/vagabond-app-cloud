@@ -6,6 +6,61 @@ import {selectChoice} from './selection'
 
 if (process.platform === 'darwin') test.use({launchOptions:{args:['--enable-gpu','--use-angle=metal']}})
 
+test('GM opens a linked Portal, resolves consent and grants a separate Blink move',async({page,context},info)=>{
+  test.setTimeout(60000)
+  const {table,hero,encounter}=battleFixture()
+  hero.combat!.spells=['portal','blink']
+  encounter.tokens[0].publication={visible:true,showEffects:true,showConditions:true}
+  await page.setViewportSize({width:1550,height:1010})
+  await page.addInitScript(([key,data])=>{if(!localStorage.getItem(key))localStorage.setItem(key,data)},[gmStorageKey,gmBackup(table)])
+  await page.goto('/mesa-local/gm')
+  const saved=async()=>readGmBackup((await page.evaluate(key=>localStorage.getItem(key),gmStorageKey))!)!
+  const marker=(id:number)=>page.locator(`.gm-grid [data-token="${id}"]`)
+  const grid=page.locator('.gm-grid').first()
+  const pick=async(x:number,y:number)=>{
+    const bounds=(await grid.boundingBox())!
+    await page.mouse.click(bounds.x+bounds.width*(x+.5)/encounter.columns,bounds.y+bounds.height*(y+.5)/encounter.rows)
+  }
+  const cast=async(spell:string)=>{
+    await marker(1).click()
+    await selectChoice(page.getByRole('region',{name:'Participante selecionado'}).getByLabel('Ação para consultar'),'spell-'+spell)
+  }
+  await page.getByRole('button',{name:'Diorama',exact:true}).first().click()
+  const [player]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
+  await player.setViewportSize({width:390,height:844})
+  await cast('portal')
+  await marker(2).click()
+  await expect(page.locator('.gm-cast-target')).toContainText('Saída')
+  await pick(1,6)
+  await page.locator('.gm-cast [data-confirm]').click()
+  for(const view of [page,player])await expect(view.locator('[data-zone=portal]')).toHaveCount(2)
+  await player.locator('.gm-grid').first().screenshot({path:info.outputPath('portal-player.png')})
+  const mana=(await saved()).heroes[0].mana!
+  await page.getByRole('button',{name:/Atravessar · Goblin/}).click()
+  await pick(1,6)
+  const cross=page.locator('.gm-target-tools').getByRole('button',{name:/1 Mana/})
+  await page.getByLabel('Travessia',{exact:true}).selectOption('unwilling-fail')
+  await expect(cross).toBeDisabled()
+  await page.getByLabel('Travessia',{exact:true}).selectOption('unwilling-pass')
+  await page.screenshot({path:info.outputPath('portal-gm.png')})
+  await cross.click()
+  await expect.poll(async()=>(await saved()).heroes[0].mana).toBe(mana-1)
+  await expect.poll(async()=>(await saved()).sessions[0].encounters[0].tokens.find(token=>token.id===2)?.y).toBe(6)
+  await cast('blink')
+  await marker(1).click()
+  await page.locator('.gm-cast [data-result=pass]').click()
+  await page.locator('.gm-cast [data-confirm]').click()
+  await page.locator('[data-spell-travel]').getByRole('button',{name:/Teletransporte/}).click()
+  await pick(1,3)
+  await page.getByRole('button',{name:'Abrir mão do Movimento'}).click()
+  await expect.poll(async()=>(await saved()).sessions[0].encounters[0].tokens[0]).toMatchObject({x:1,y:3,movement:{forfeited:true,spent:0}})
+  await expect(page.locator('[data-spell-travel]').getByRole('button',{name:/Teletransporte/})).toBeDisabled()
+  await page.getByRole('button',{name:'Aumentar Rodada'}).first().click()
+  for(const view of [page,player])await expect(view.locator('[data-zone=portal]')).toHaveCount(0)
+  await expect(page.locator('[data-spell-travel]')).toHaveCount(0)
+  await expect.poll(async()=>(await saved()).sessions[0].encounters[0].tokens[0].movement?.forfeited).toBeUndefined()
+})
+
 test('GM splits three purchased missiles and publishes exactly the two confirmed allocations', async({page,context},info)=>{
   const {table}=battleFixture()
   await page.setViewportSize({width:1550,height:1010})

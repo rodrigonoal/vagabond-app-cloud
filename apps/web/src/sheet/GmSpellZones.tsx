@@ -20,10 +20,13 @@ export const FieldMist=memo(function FieldMist({cells,kind,pitch,shift}:Projecti
 })
 
 export function GmSpellZones({ zones,pitch,shift }: Projection & {
-  zones?: readonly { kind: 'gas' | 'water'; cells: GmPoint[] }[]
+  zones?: readonly { kind: 'gas' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
 }) {
   if (!zones?.length) return null
   return <div className="gm-spell-zones" aria-hidden="true">
-    {zones.map(({kind,cells},i)=><FieldMist kind={kind} key={i} cells={cells} pitch={pitch} shift={shift}/>)}
+    {zones.map(({kind,cells,side=1},index)=>kind==='portal' ? cells.map((cell,end)=>
+      <div key={`${index}-${end}`} className="gm-zone" data-zone="portal" style={{left:gmMapCells(cell.x),
+        top:gmMapCells((cell.y-shift(cell))*pitch),width:gmMapCells(side),height:gmMapCells(side*pitch)}}/>) :
+      <FieldMist kind={kind} key={index} cells={cells} pitch={pitch} shift={shift}/>)}
   </div>
 }

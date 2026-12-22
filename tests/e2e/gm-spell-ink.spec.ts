@@ -39,6 +39,12 @@ function resolvedSpell(sample:ReturnType<typeof fixture>, visual:SpellVisual, mo
   strike.mode = mode
   strike.outcome = 'pass'
   strike.targets = [{type:'creature',id:victim.id,name:victim.name}]
+  if(visual==='portal') {
+    const entrance=encounter.tokens.find(token=>token.enemyId===victim.id)!
+    strike.targets=[]
+    strike.aim={x:entrance.x,y:entrance.y}
+    strike.portalExit={x:entrance.x+1,y:entrance.y}
+  }
   if (visual === 'polymorph') strike.beast = 'wolf'
   if (visual === 'missile' && mode !== 'damage') strike.damageSteps = 2
   if (reviewStrike(encounter,table.heroes,strike)?.deals) strike.parts[0].raw = 5
@@ -56,7 +62,9 @@ function resolvedSpell(sample:ReturnType<typeof fixture>, visual:SpellVisual, mo
     expect(plan!.effects,visual).toEqual([])
     return {scene,event:undefined}
   }
-  const event = projectImpact({...plan!.effects[0],gesture:visual === 'missile' ? 'missile' : 'cast',delivery:'remote'},scene)
+  const openings=board.spellZones?.find(zone=>zone.kind==='portal')?.cells
+  const event = projectImpact({...plan!.effects[0],gesture:visual === 'missile' ? 'missile' : 'cast',delivery:'remote',
+    ...(openings && {field:{shape:'cube' as const,origin:openings[0],cells:openings}})},scene)
   expect(event?.visual,visual).toBe(visual)
   expect(event?.mode,visual).toBe(mode)
   if (visual === 'missile') expect(event?.bolts).toBe(mode === 'damage' ? undefined : 3)
@@ -88,7 +96,7 @@ test('build Spellcraft gallery from projected receipts',async ({page,context,bas
   const stage=page.locator(canvas)
   await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})
   await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
-  const capture=async (id:string,name:string,original:string,group:string,source:string,scene:ReturnType<typeof project>,effect:CombatEffect,ms:number,focus=effect.targets[0])=>{
+  const capture=async (id:string,name:string,original:string,group:string,source:string,scene:ReturnType<typeof project>,effect:CombatEffect,ms:number,focus=effect.targets[0]??target)=>{
     if(process.env.SPELLCRAFT_SAMPLE && !new RegExp(process.env.SPELLCRAFT_SAMPLE).test(id)) return
     const event=projectImpact(effect,scene)
     expect(event,id).toBeDefined()
@@ -227,7 +235,7 @@ test('Portal never renders a concealed destination in the public view',async ({p
   const sample = fixture(32)
   const {scene,event} = resolvedSpell(sample,'portal')
   if (!event) throw Error('Expected a Portal receipt')
-  const hidden = {...event,targets:[sample.privateId]}
+  const hidden = {...event,field:undefined,targets:[sample.privateId]}
   expect(projectImpact(hidden,scene)).toBeUndefined()
   expect(projectImpact({...event,targets:[sample.privateId,...event.targets]},scene)).toEqual(event)
   await openDisplay(page,6,true,baseURL)

@@ -280,7 +280,7 @@ test('Harpy can take off and land directly from the tactical inspector with a wa
   const fly = inspector.getByRole('button', { name: 'Voar', exact: true })
   const land = inspector.getByRole('button', { name: 'Pousar', exact: true })
   const summary = inspector.locator('.gm-movement-panel > summary').first()
-  await expect(summary).toContainText('Caminhada')
+  await expect(summary).toHaveText('Movimento')
   await expect(inspector.locator('.gm-movement-panel[open]')).toHaveCount(0)
   await expect(fly).toBeInViewport()
   await inspector.screenshot({ path: info.outputPath('takeoff.png'), animations: 'disabled' })
@@ -290,9 +290,11 @@ test('Harpy can take off and land directly from the tactical inspector with a wa
   const check = async (active: boolean) => {
     for (const token of [gm, player]) {
       await expect(token).toBeVisible()
-      await expect(token.locator('canvas[data-flight]')).toHaveCount(active ? 1 : 0)
+      if (active) await expect(token).toHaveAttribute('data-airborne', 'true')
+      else await expect(token).not.toHaveAttribute('data-airborne')
     }
-    await expect(summary).toContainText(active ? '12 m · Voo' : '12 m · Caminhada')
+    await expect(active ? land : fly).toBeVisible()
+    await expect(summary).toHaveText(active ? /^Movimento\s*Voo$/ : 'Movimento')
   }
   await fly.click()
   const prompt = page.getByRole('dialog', { name: /Voo de Harpia/ })
@@ -316,7 +318,8 @@ test('Harpy can take off and land directly from the tactical inspector with a wa
   await gm.click()
   await expect(land).toBeVisible()
   await land.click()
-  await expect(summary).toContainText('Caminhada')
+  await expect(fly).toBeVisible()
+  await expect(summary).toHaveText('Movimento')
 })
 
 test('GM and audience follow the Harpy movement selector even when hands change', async ({

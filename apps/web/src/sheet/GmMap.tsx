@@ -36,7 +36,7 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { gmCompactQuery } from './gm-compact'
-import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Image, Lightbulb, Maximize2, Minimize2, Minus, Move, Search, PencilLine, Plus, Ruler, SquareDashedMousePointer, Triangle, X } from 'lucide-react'
+import { Box, Circle, CircleDot, Ellipsis, EyeOff, Focus, Gem, Grid2X2, Hand, Image, Lightbulb, Maximize2, Minimize2, Minus, Move, Search, PencilLine, Plus, Ruler, Shapes, SquareDashedMousePointer, Triangle, X } from 'lucide-react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { canPlaceToken, defaultGmGrid, gmInitialFacing, gmInitialMovement, gmLimits, gmBackdrop, gmMarkerIsPublic, gmMapRoles, gmSides, gmSizes, gmSurfaces, gmTerrainTypes, nextGmId, tokenColors, tokenKinds, tokenSymbols } from '@vagabond/domain/gm-table'
 import type { EncounterEdit, GmAreaGeometry, GmEncounter, GmGrid, GmHero, GmMapAsset, GmOverlay, GmToken } from '@vagabond/domain/gm-table'
@@ -126,10 +126,11 @@ const labelPreferences = (): MapLabels => {
     return { neutral:saved?.neutral===true, names: saved?.names !== false, health: saved?.health === true, conditions: saved?.conditions !== false }
   } catch { return { names: true, health: false, conditions: true } }
 }
-const mapTools = ['move', 'pan', 'ruler', 'aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
+const navigationTools = ['move', 'pan', 'ruler'] as const
+const areaTools = ['aura', 'cone', 'line', 'cube', 'sphere', 'glyph'] as const
 const toolIcons = { move: Move, pan: Hand, ruler: Ruler, aura: Circle, cone: Triangle, line: Minus, cube: Box, sphere: CircleDot, glyph: Gem }
 export type GmMapHandle = { editSelected: () => void; rotateSelected: (turn: -1 | 1) => void }
-type MapTool = typeof mapTools[number]
+type MapTool = typeof navigationTools[number] | typeof areaTools[number]
 type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'spell-target' | 'spell-eligible' | 'enemy-area' | 'search' | 'trap-clue' | 'antimagic' }
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
@@ -201,6 +202,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const headingId = previewOnly ? formId + '-heading' : 'gm-map-heading'
   const helpId = previewOnly ? formId + '-help' : 'gm-map-help'
   const markerMenuId = useId()
+  const areaMenuId = useId()
+  const [areaMenu, setAreaMenu] = useState<HTMLButtonElement>()
   const [editor, setEditor] = useState<{ token?: number; draft: MarkerDraft; publicOnly?: boolean; pattern?: string }>()
   const [markerMenu, setMarkerMenu] = useState<MarkerMenu>()
   const [catalogOpen, setCatalogOpen] = useState(false)
@@ -878,7 +881,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const inside=(p:{x:number;y:number})=>p.x<columns && p.y<rows
       const board: GmEncounter = { ...current, columns, rows, surface,
         weather:current.weather && {...current.weather,sheltered:current.weather.sheltered?.filter(inside)},
-        spellZones:current.spellZones?.map(zone=>({...zone,cells:zone.cells.filter(inside),visibleCells:zone.visibleCells?.filter(inside)})).filter(zone=>zone.cells.length),
+        spellZones:current.spellZones?.map(zone=>({...zone,cells:zone.cells.filter(inside),visibleCells:zone.visibleCells?.filter(inside)}))
+          .filter(zone=>zone.kind==='portal' ? zone.cells.length===2 && zone.cells.every(cell=>inside({x:cell.x+(zone.side??1)-1,y:cell.y+(zone.side??1)-1})) : zone.cells.length),
         lighting:current.lighting?{...current.lighting,points:current.lighting.points?.filter(c=>c.x<columns&&c.y<rows),dim:current.lighting.dim?.filter(c=>c.x<columns&&c.y<rows)}:current.lighting, relief:current.relief?.filter(c=>c.x<columns&&c.y<rows), grid: { mode: gridMode, hexKm } }
       return settings.mode === gridMode ? board : (current.druidForms ?? []).reduce((next, form) => {
         const hero = heroesById.get(form.heroId)
@@ -990,10 +994,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const angle = Math.atan2(dy, dx)
   const english = language === 1
   const distance = (km: number) => `${km.toLocaleString(english ? 'en' : 'pt-BR', { maximumFractionDigits: 2 })} km`
-  const tools = hex ? mapTools.slice(0, 3) : mapTools
   const label = { move: t('Mover', 'Move'), pan: t('Deslocar vista', 'Pan view'), ruler: t('Régua', 'Ruler'), cone: t('Cone', 'Cone'), line: t('Linha', 'Line'),
     aura: 'Aura', cube: t('Cubo', 'Cube'), sphere: t('Esfera', 'Sphere'), glyph: t('Glifo', 'Glyph') }
   const areaTool = !hex && tool !== 'pan' && tool !== 'move' && tool !== 'ruler' ? tool : undefined
+  const AreaIcon = areaTool ? toolIcons[areaTool] : Shapes
+  const areaLabel = t('Áreas do mapa', 'Map areas')
   const delivery = areaTool && deliveryIncrement[areaTool]
   const [hideArea,setHideArea]=useState(false)
   const completeArea = useMemo<GmArea | undefined>(() => anchorPoint && areaTool && ((areaTool !== 'cone' && areaTool !== 'line') || end)
@@ -1738,16 +1743,35 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     </div>
     {!previewOnly && <div className="gm-map-navigation" id={compact ? 'gm-map-tool-panel' : undefined} hidden={compact && !mapToolsOpen}>
     <div className="gm-map-tools" role="group" aria-label={t('Ferramentas do mapa', 'Map tools')}>
-      {[tools.slice(0, 3), tools.slice(3)].filter((group) => group.length > 0).map((group) =>
-        <div className="gm-map-tool-group" key={group[0]}>{group.map((item) => {
+      <div className="gm-map-tool-group">{navigationTools.map((item) => {
         const Icon = toolIcons[item]
         return <HelperText key={item} text={label[item]}><button className="gm-button" type="button" aria-label={label[item]}
           aria-pressed={!lightTool && !placement && !moving && tool === item}
           aria-keyshortcuts={item === 'move' ? 'M' : item === 'pan' ? 'P' : item === 'ruler' ? 'R' : undefined}
           onClick={() => { changeTool(item); if (compact) { setMapToolsOpen(false); mapToolsToggle.current?.focus() } }}>
           <Icon size={16} aria-hidden="true" />{compact && label[item]}</button></HelperText>
-        })}</div>)}
+        })}</div>
       <div className="gm-map-tool-group">
+        {!hex && !targeting && <>
+          <HelperText text={areaTool ? `${areaLabel} · ${label[areaTool]}` : areaLabel}>
+            <button className="gm-button" type="button" aria-label={areaLabel} aria-pressed={!!areaTool}
+              aria-haspopup="menu" aria-controls={areaMenu ? areaMenuId : undefined} aria-expanded={!!areaMenu}
+              onClick={event=>setAreaMenu(event.currentTarget)}>
+              <AreaIcon size={16} aria-hidden="true"/>{compact && (areaTool ? label[areaTool] : t('Áreas','Areas'))}
+            </button>
+          </HelperText>
+          {areaMenu && <Menu open anchorEl={areaMenu} onClose={()=>setAreaMenu(undefined)}
+            slotProps={{list:{id:areaMenuId,'aria-label':areaLabel}}}>
+            {areaTools.map(item=>{
+              const Icon=toolIcons[item]
+              return <MenuItem key={item} selected={item===areaTool} onClick={()=>{
+                setAreaMenu(undefined)
+                changeTool(item)
+                if(compact){setMapToolsOpen(false);mapToolsToggle.current?.focus()}
+              }} sx={{gap:1}}><Icon size={16} aria-hidden="true"/>{label[item]}</MenuItem>
+            })}
+          </Menu>}
+        </>}
       {!hex&&!encounter.underlay&&<HelperText text={t('Fonte de luz','Light source')}><button type="button" className="gm-button"
         aria-label={t('Fonte de luz','Light source')} aria-pressed={lightTool}
         onClick={()=>{
@@ -1777,17 +1801,17 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           onClick={clearPlacement}><X size={16} aria-hidden="true" />{compact && t('Limpar', 'Clear')}</button></HelperText>}
       </div>
     </div>
-    {!hex && <div className="gm-map-orientation" role="group" aria-label={t('Girar participante', 'Rotate participant')}>
+    {orientation && <div className="gm-map-orientation" role="group" aria-label={t('Girar participante', 'Rotate participant')}>
       <span className="gm-map-orientation-label">{t('Girar', 'Rotate')}</span>
-      <HelperText text={t('Girar à esquerda', 'Turn left')}><button className="gm-button" type="button" disabled={!orientation}
-        aria-label={t('Girar à esquerda', 'Turn left')} onClick={() => orientation && turnMarker(orientation, -1)}>
+      <HelperText text={t('Girar à esquerda', 'Turn left')}><button className="gm-button" type="button"
+        aria-label={t('Girar à esquerda', 'Turn left')} onClick={() => turnMarker(orientation, -1)}>
         <RotateCcw size={16} aria-hidden="true" />
       </button></HelperText>
-      <HelperText text={t('Girar à direita', 'Turn right')}><button className="gm-button" type="button" disabled={!orientation}
-        aria-label={t('Girar à direita', 'Turn right')} onClick={() => orientation && turnMarker(orientation, 1)}>
+      <HelperText text={t('Girar à direita', 'Turn right')}><button className="gm-button" type="button"
+        aria-label={t('Girar à direita', 'Turn right')} onClick={() => turnMarker(orientation, 1)}>
         <RotateCw size={16} aria-hidden="true" />
       </button></HelperText>
-      <output aria-label={t('Frente', 'Facing')}>{orientation ? gmFacingLabel(gmTokenFacing(orientation), english) : '—'}</output>
+      <output aria-label={t('Frente', 'Facing')}>{gmFacingLabel(gmTokenFacing(orientation), english)}</output>
     </div>}
     {compact && <div className="gm-map-setup">{setupControls}{discoveriesInMenu && discoveriesButton}
       {!previewOnly && environmentMenu}

@@ -52,15 +52,15 @@ export function GmActivation({hero,board,apply}:{hero:GmHero;board:GmEncounter;a
       <strong><Zap size={15} aria-hidden/>{translate('Habilidades','Abilities')}</strong>
       <label><input type="checkbox" checked={all} onChange={event=>{setAll(event.target.checked);pick('')}}/>{translate('Todas · Mestre','All · GM')}</label>
     </div>
-    <Selection searchable={choices.length>8} aria-label={translate('Ativação','Activation')} value={selected} onChange={pick} disabled={!choices.length}>
-      <ChoiceOption value="">{choices.length?translate('Escolher habilidade','Choose ability'):translate('Sem ativações','No activations')}</ChoiceOption>
+    {choices.length>0 && <Selection searchable={choices.length>8} aria-label={translate('Ativação','Activation')} value={selected} onChange={pick}>
+      <ChoiceOption value="">{translate('Escolher habilidade','Choose ability')}</ChoiceOption>
       {(['class','perk','trait'] as const).map((group,index)=>{
         const entries=choices.filter(item=>item.group===group)
         return entries.length>0 && <ChoiceGroup key={group} label={(english?['Class','Perks','Ancestry']:['Classe','Habilidades','Ancestralidade'])[index]}>
           {entries.map(item=><ChoiceOption key={item.rule.id} value={item.rule.id}>{label(item)}</ChoiceOption>)}
         </ChoiceGroup>
       })}
-    </Selection>
+    </Selection>}
     {current && <div key={selected} className="gm-activation-fields">
       {current.target==='many' ? <fieldset><legend>{translate('Alvos','Targets')}</legend>{tokens.map(token=><label key={token.id}>
         <input type="checkbox" name="target" value={token.id}/>{token.name}</label>)}</fieldset> :

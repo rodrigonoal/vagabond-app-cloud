@@ -116,12 +116,12 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
-export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'water'; duration: 'round' | 'hour' | 'focus' | 'permanent';
+export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'water' | 'portal'; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
   cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
-  immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number;
+  immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number; blinkCaster?: number;
   sourceFeature?: 'step-up' | 'resolve' | 'valor' | 'inspiration'; featureOwner?: number
   restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
@@ -129,7 +129,7 @@ export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
 export type GmMovementLog = {
   origin: { x: number; y: number }; traveled: number; spent: number; extra: number; enabled: boolean
   center?: { x: number; y: number }
-  displacement: typeof gmDisplacements[number]; dazedAction?: boolean
+  displacement: typeof gmDisplacements[number]; dazedAction?: boolean; forfeited?: true
 }
 import {validSources,isLightId} from './light-items'
 import type {GmLightSource} from './light-items'
@@ -169,6 +169,7 @@ export type GmToken = {
   movementSpeed?: number
   speeds?: Partial<Record<GmMovementMode, number>>
   biteSpent?: true
+  movedUntracked?: true
   sneakSpent?: true
   surgeRound?: number
   quickeningRound?: number
@@ -439,7 +440,7 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
     && optional(schedule.countdownOnly, (flag) => flag === true && schedule.poison === true)
     && optional(schedule.paralysis, (flag) => bool(flag) && schedule.countdownOnly === true)) &&
   optional(value.sourceFeature, feature => typeof feature === 'string' && ['step-up','resolve','valor','inspiration'].includes(feature) && id(value.featureOwner) && value.timing === 'round') &&
-  optional(value.featureOwner,id) && optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
+  optional(value.blinkCaster,id) && optional(value.featureOwner,id) && optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
   optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
   optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
     value.remaining === 1 && value.die === undefined && value.condition === undefined)
@@ -570,7 +571,7 @@ const movement = (value: unknown) => record(value) && record(value.origin) &&
     typeof coordinate === 'number' && coordinate >= 0 && coordinate < gmLimits.maxGrid)) &&
   [value.traveled, value.spent].every((item) => typeof item === 'number' && item >= 0 && item <= Number.MAX_SAFE_INTEGER) &&
   distance(value.extra) && bool(value.enabled) &&
-  contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool)
+  contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool) && optional(value.forfeited, flag=>flag===true)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
   optional(value.grapple, g => record(g) && id(g.by) && g.by !== value.id && optional(g.wielded, flag => flag === true) && optional(g.imposed, flag => flag === true)) &&
@@ -606,7 +607,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.windowLight, item => value.kind === 'object' && bool(item)) &&
   optional(value.lights,validSources) && optional(value.facing, (item) => contains(gmFacings, item)) && optional(value.movementSpeed, distance) &&
   optional(value.speeds, (speeds) => record(speeds) && Object.entries(speeds).every(([mode, speed]) => contains(gmMovementModes, mode) && distance(speed))) &&
-  optional(value.markedEnemy, id) && optional(value.sneakSpent, flag => flag === true) &&
+  optional(value.markedEnemy, id) && optional(value.sneakSpent, flag => flag === true) && optional(value.movedUntracked, flag=>flag===true) &&
   optional(value.spellFocus, list=>Array.isArray(list) && list.length<=gmLimits.counters && list.every(item=>record(item) &&
     text(item.spell) && (item.mode==='damage' || item.mode==='effect' || item.mode==='both') && optional(item.glyph,id) &&
     optional(item.aura, aura=>record(aura) && item.glyph===undefined && item.holder===undefined && optional(aura.paidRound,integer) &&
@@ -657,7 +658,10 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.atmosphere,validAtmosphere)) return false
   if (!optional(value.weather,w=>record(w) && optional(w.publicShelter,bool) && optional(w.snow,bool) && optional(w.rain,bool) && optional(w.fog,bool) && optional(w.sheltered,validCells))) return false
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
-    record(zone) && id(zone.id) && id(zone.caster) && (zone.kind === 'gas' || zone.kind === 'water') &&
+    record(zone) && id(zone.id) && id(zone.caster) && (zone.kind === 'gas' || zone.kind === 'water' ||
+      zone.kind === 'portal' && Array.isArray(zone.cells) && zone.cells.length===2 && integer(zone.side,1,Math.min(columns,height)) &&
+      zone.cells.every(cell=>record(cell) && integer(cell.x,0,columns-Number(zone.side)) && integer(cell.y,0,height-Number(zone.side))) &&
+      (zone.duration==='focus' || zone.duration==='round')) &&
     ['round','hour','focus','permanent'].includes(String(zone.duration)) && validCells(zone.cells) && optional(zone.visibleCells, validCells)))) return false
   const links = tokens.flatMap(({ enemyId }) => enemyId === undefined ? [] : [enemyId])
   const heroLinks = tokens.flatMap(({ heroId }) => heroId === undefined ? [] : [heroId])

@@ -12,6 +12,7 @@ import { sceneDepth } from '../sheet/gm-environment'
 import { paint, type Plate } from './plates'
 import { coversActor } from './occlusion'
 import type { BattlefieldScene } from './scene'
+import { stairGround, type StairFlight } from './terrain'
 
 export function grade(shade?: string) {
   const scale = Number(shade?.match(/brightness\(([\d.]+)/)?.[1] ?? 1)
@@ -369,7 +370,7 @@ async function floatingHull() {
   return water.canvas
 }
 
-export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
+export function furnishings(scene: BattlefieldScene, plates: Plate[], stairs: StairFlight[]) {
   const {
     placement: { bar, positioned, variants, focus },
     columns,
@@ -377,6 +378,7 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
     pitch,
     light,
   } = scene
+  const accessGround = stairGround(light.ground)
   const rail = scene.placement.masonry.props.has('hull') && landscape(scene.placement.masonry, scene)?.rail
   if (bar)
     plates.push({
@@ -479,11 +481,11 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
     }
     if (base.layer === 'floor' || scenery === 'stairs' || scenery === 'stoneSteps') {
       const steps = scenery === 'stairs' || scenery === 'stoneSteps'
-      if (steps && pitch < 1 && light.ground.relief?.some(cell =>
+      if (steps && light.ground.relief?.some(cell =>
         cell.x >= token.x - 1 && cell.x <= token.x + width && cell.y >= token.y - 1 && cell.y <= token.y + height &&
         reliefVectors.some(([dx, dy], i) => {
           const inside = (x: number, y: number) => x >= token.x && x < token.x + width && y >= token.y && y < token.y + height
-          return (inside(cell.x, cell.y) || inside(cell.x + dx, cell.y + dy)) && reliefAccess(light.ground, cell, dx, dy, i)
+          return (inside(cell.x, cell.y) || inside(cell.x + dx, cell.y + dy)) && reliefAccess(accessGround, cell, dx, dy, i)
         }))) continue
       // Older boards also marked level stone passages at the map edge with
       // snowy stairs. Preserve the editable marker but show a flat threshold.
@@ -491,6 +493,15 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
         && (token.x === 0 || token.x + width === scene.columns) && light.ground.relief?.length
         && !light.ground.relief.some(cell => cell.x >= token.x - 1 && cell.x <= token.x + width &&
           cell.y >= token.y - 1 && cell.y <= token.y + height)
+      if (steps && !levelExit) {
+        const side = token.facing === 'east' || token.facing === 'west' || (!token.facing && width > height)
+        const bottom = (token.y - row) * pitch
+        stairs.push({x:token.x + width / 2, y:token.y + height / 2,
+          dx:side ? flip ? 1 : -1 : 0, dy:side ? 0 : token.facing === 'north' ? -1 : 1,
+          width:(side ? height : width) * .94, run:(side ? width : height) * .88,
+          top:bottom + .34, bottom, wood:scenery === 'stairs'})
+        continue
+      }
       const wet = scenery === 'puddle' || scenery === 'slush' || scenery === 'ruts'
       const span = Math.min(width, steps ? ((height * pitch + 0.1) * w) / h : w)
       plates.push({
@@ -500,7 +511,7 @@ export function furnishings(scene: BattlefieldScene, plates: Plate[]) {
         x,
         y: (row + height / 2) * pitch,
         w: span,
-        h: levelExit ? span * pitch * gmScenery.scree.native[1] / gmScenery.scree.native[0] : ((span * h) / w) * (steps ? 1 : pitch),
+        h: levelExit ? span * pitch * gmScenery.scree.native[1] / gmScenery.scree.native[0] : ((span * h) / w) * pitch,
         ax: 0.5,
         ay: 0.5,
         z: -4,
