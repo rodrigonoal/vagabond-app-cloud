@@ -10,32 +10,187 @@ const capacity = 2048
 const turn = Math.PI * 2
 const axis = new THREE.Vector3(0, 1, 0)
 const fiery = (element: SpellCast['visual']) => element === 'burn' || element === 'frostfire'
-function elementalWall() {
+const airborne = (cast:SpellCast) => cast.spell==='color' || cast.spell==='shade' ||
+  cast.mode!=='damage' && cast.method!=='glyph' && cast.method!=='imbue' && (cast.spell==='fog' || cast.spell==='gas')
+function iceCrystals() {
+  const vertices:number[]=[], colors:number[]=[]
+  const tint=new THREE.Color()
+  const vertex=(side:number,level:number,color:number)=>{
+    const angle=side*turn/5
+    const radius=level===0?1:level===1?.82:0
+    const height=level===0?0:level===1?.56+.13*Math.sin(angle):1
+    vertices.push(radius*Math.cos(angle)+.19*height,height,radius*Math.sin(angle))
+    tint.setHex(color)
+    colors.push(tint.r,tint.g,tint.b)
+  }
+  const faces=[0x458bc3,0xb1f5ff,0x60c6ed,0x3975ac,0x8ddefb]
+  for(let side=0;side<5;side++) {
+    const face=faces[side]
+    vertex(side,0,0x265784); vertex(side,1,face); vertex(side+1,0,face)
+    vertex(side+1,0,face); vertex(side,1,face); vertex(side+1,1,0xe2ffff)
+    vertex(side,1,side%2?0xecffff:face); vertex(side,2,0xffffff); vertex(side+1,1,face)
+  }
+  const geometry=new THREE.BufferGeometry()
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+  const material=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.91,toneMapped:false})
+  const crystals=new THREE.InstancedMesh(geometry,material,256)
+  crystals.count=0
+  crystals.frustumCulled=false
+  crystals.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  crystals.renderOrder=199998
+  return crystals
+}
+
+function frostPatches() {
+  const geometry=new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2)
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      varying vec2 plane;
+      varying float opacity;
+      void main() {
+        opacity=instanceMatrix[1].y;
+        plane=position.xz;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 plane;
+      varying float opacity;
+      vec2 cell(vec2 id) {
+        return fract(sin(vec2(dot(id,vec2(41.73,12.91)),dot(id,vec2(16.19,73.54))))*1548.7);
+      }
+      void main() {
+        float r=length(plane);
+        if(r>1.) discard;
+        vec2 p=plane*3.8;
+        vec2 nearest=vec2(4.);
+        for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) {
+          vec2 offset=vec2(float(x),float(y));
+          vec2 delta=offset+.14+.72*cell(floor(p)+offset)-fract(p);
+          float dist=dot(delta,delta);
+          nearest=vec2(min(nearest.x,dist),min(nearest.y,max(nearest.x,dist)));
+        }
+        float seam=nearest.y-nearest.x;
+        float edge=r+.16*nearest.x+.055*seam;
+        float vein=1.-smoothstep(0.,max(.025,fwidth(seam)),seam);
+        float frost=.61*smoothstep(.59,.98,edge)+.65*vein;
+        float grain=cell(floor(plane*122.)).x;
+        vec3 color=mix(vec3(.20,.49,.72),vec3(.87,.99,1.),min(1.,frost+.22*grain+.36*nearest.x));
+        gl_FragColor=vec4(color,opacity*(1.-smoothstep(.88,1.,edge))*min(.93,.43+.48*frost));
+      }`,
+  })
+  const patches=new THREE.InstancedMesh(geometry,material,64)
+  patches.count=0
+  patches.frustumCulled=false
+  patches.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  patches.renderOrder=199997
+  return patches
+}
+
+function spellMist() {
+  const geometry=new THREE.PlaneGeometry(2,2)
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      varying vec2 plane;
+      varying vec3 vapor;
+      varying float materialKind;
+      void main() {
+        plane=position.xy;
+        vapor=instanceColor;
+        materialKind=instanceMatrix[2].z;
+        vec4 center=modelViewMatrix*instanceMatrix[3];
+        center.xy+=plane*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+        gl_Position=projectionMatrix*center;
+      }`,
+    fragmentShader:`
+      varying vec2 plane;
+      varying vec3 vapor;
+      varying float materialKind;
+      float hash(vec2 cell) {
+        vec3 value=fract(cell.xyx*vec3(.1031,.1030,.0973));
+        value+=dot(value,value.yzx+33.33);
+        return fract((value.x+value.y)*value.z);
+      }
+      float haze(vec2 point) {
+        vec2 cell=floor(point), blend=fract(point);
+        blend=blend*blend*(3.-2.*blend);
+        return mix(mix(hash(cell),hash(cell+vec2(1.,0.)),blend.x),
+          mix(hash(cell+vec2(0.,1.)),hash(cell+1.),blend.x),blend.y);
+      }
+      void main() {
+        vec2 point=plane*2.1+vec2(vapor.x*7.,-vapor.y);
+        point+=vec2(haze(point+vapor.y*.46),haze(point.yx-vapor.y*.38));
+        float curl=.62*haze(point)+.27*haze(point*2.3)+.11*haze(point*5.4);
+        float density=1.-smoothstep(.04,.96,dot(plane,plane)+(.53-curl)*.94);
+        if(materialKind>4.5) {
+          float up=plane.y*.5+.5;
+          float side=abs(plane.x+(curl-.5)*up*.82);
+          float heat=1.-side*.91-up*.82+(curl-.51)*1.6;
+          float foot=smoothstep(.02,.33,up+(curl-.6)*.18-side*.11);
+          float flame=smoothstep(.07,.48,heat)*foot*(1.-smoothstep(.68,1.,up));
+          vec3 base=materialKind>5.5?vec3(.05,.16,.96):vec3(1.,.12,.015);
+          vec3 middle=materialKind>5.5?vec3(.09,.85,1.):vec3(1.,.56,.09);
+          vec3 fire=mix(base,middle,smoothstep(.23,.68,heat));
+          fire=mix(fire,vec3(1.,.99,.88),smoothstep(.51,.9,heat));
+          gl_FragColor=vec4(fire,flame*(1.-smoothstep(.61,1.,abs(plane.x)))*vapor.z);
+          return;
+        }
+        if(materialKind>2.5) {
+          vec3 dim=materialKind>3.5?vec3(.18,.24,.08):vec3(.33,.41,.44);
+          vec3 bright=materialKind>3.5?vec3(.82,.92,.29):vec3(.91,.94,.9);
+          gl_FragColor=vec4(mix(dim,bright,curl),density*vapor.z*.77);
+          return;
+        }
+        if(materialKind>1.5) {
+          float wisp=smoothstep(.42,.89,curl)*(.34+.66*(1.-density));
+          vec3 smoke=mix(vec3(.012,.009,.022),vec3(.27,.26,.32),wisp);
+          gl_FragColor=vec4(smoke,min(1.,density*vapor.z*1.32));
+          return;
+        }
+        float hue=vapor.x+1.9*(curl-.5)+.36*plane.x;
+        vec3 pigment=.54+.46*cos(hue+vec3(0.,-2.094,2.094));
+        vec3 tint=mix(pigment*.54,mix(pigment,vec3(1.),.23),smoothstep(.23,.78,curl));
+        gl_FragColor=vec4(tint,density*vapor.z*(.38+.87*curl));
+      }`,
+  })
+  const mist=new THREE.InstancedMesh(geometry,material,384)
+  mist.count=0
+  mist.frustumCulled=false
+  mist.renderOrder=199998
+  mist.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  mist.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mist.instanceMatrix.count*3),3).setUsage(THREE.DynamicDrawUsage)
+  return mist
+}
+
+function lineSurface() {
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, toneMapped: false,
+    transparent:true, depthWrite:false, toneMapped:false, side:THREE.DoubleSide, forceSinglePass:true,
     uniforms: {
       base: {value:new THREE.Color()}, glow: {value:new THREE.Color()}, hot: {value:new THREE.Color()},
       span: {value:1}, time: {value:0}, opacity: {value:1}, element: {value:0},
     },
     vertexShader: `
       uniform float span, time, element;
-      varying vec3 surface;
+      varying vec2 surface;
       void main() {
         float along = (position.x + .5) * span;
-        float height = position.y + .5;
-        float crest = .86 + .05 * sin(along * 6. + time) + .04 * cos(along * 12. - time);
-        if (element == 1.) crest = .58 + .39 * pow(abs(sin(along * 4. + sin(along * 9. - time))), 3.) + .15 * sin(along*13. + time);
-        if (element == 2.) crest += .22 * abs(fract(along * 2.7) * 2. - 1.);
-        if (element == 3.) crest = .94;
-        if (element == 4.) crest = .48 + .13 * sin(along * 4. + time * 2.) + .07 * sin(along * 8. - time);
-        if (element >= 5.) crest = .45 + .37 * fract(sin(floor(along*3.3)) * 417.);
-        surface = vec3(along, height, position.z);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, height * crest, position.z, 1.);
+        float across=position.y*2.;
+        float taper=smoothstep(0.,.32,min(along,span-along));
+        float crest=1.-across*across;
+        float wave=sin(along*4.6-time*1.6)+.54*cos(along*7.2+time);
+        float lift=.065*crest;
+        if(element==4.) lift=pow(crest,2.)*(.53+.17*wave);
+        if(element==3.) lift=pow(crest,3.)*(.77+.06*wave);
+        if(element==0.) lift=crest*(.13+.045*wave);
+        surface=vec2(along,across);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,lift*taper,-position.y,1.);
       }`,
     fragmentShader: `
       uniform vec3 base, glow, hot;
-      uniform float time, element, opacity;
-      varying vec3 surface;
+      uniform float span, time, element, opacity;
+      varying vec2 surface;
       float hash(vec2 cell) {
         return fract(sin(dot(cell, vec2(41.71, 83.13))) * 4185.13);
       }
@@ -46,61 +201,32 @@ function elementalWall() {
           mix(hash(cell + vec2(0.,1.)), hash(cell + 1.), weight.x), weight.y);
       }
       void main() {
-        float along = surface.x;
-        float height = surface.y;
-        float edge = abs(surface.z) * 2.;
-        vec2 flow = vec2(along * 4., height * 2.6 - time);
-        float swirl = turbulenceAt(flow + turbulenceAt(flow * 1.6));
-        float strand = turbulenceAt(flow * vec2(2.9,1.) + swirl * 2.);
-        float strength = .87 - height * .78 + .6 * (swirl - .5) + .34 * (strand - .5);
-        float light = 1. - smoothstep(.0, .115, height);
-        if (element >= 5.) {
-          vec2 rock = vec2(along * 3.3, height * 3. + swirl * .42);
-          rock.x += floor(rock.y) * .47 + strand * .18;
-          float facet = hash(floor(rock));
-          float seams = smoothstep(.41,.5,max(abs(fract(rock.x)-.5),abs(fract(rock.y)-.5)));
-          strength = .18 + .62 * facet + .12 * fract(rock.y);
-          if (element == 5.) {
-            strength = .08 * facet + seams * .87;
-            light = seams * (.3 + .42 * swirl);
-          } else {
-            strength *= 1. - seams;
-            light = .21 * step(.82,fract(rock.y));
-          }
-        } else if (element == 4.) {
-          strength = .25 + .51 * swirl + .27 * height;
-          light = smoothstep(.68,.99,height + .21 * strand) + .14 * sin(height * 16. + time);
-        } else if (element == 3.) {
-          vec2 grid = vec2(along, height * 1.44) * 2.5;
-          vec2 repeatSize = vec2(1., 1.732);
-          vec2 first = mod(grid,repeatSize) - repeatSize * .5;
-          vec2 second = mod(grid + repeatSize * .5,repeatSize) - repeatSize * .5;
-          vec2 cell = abs(dot(first,first) < dot(second,second) ? first : second);
-          float border = max(cell.x,dot(cell,vec2(.5,.866)));
-          strength = .14 + .42 * swirl;
-          light += .58 * smoothstep(.45,.5,border) + .36 * pow(abs(sin(height * 4. - time)),12.);
-        } else if (element == 2.) {
-          vec2 bevel = vec2(along * 2.7 + height * .6, height * 2. - along * .8);
-          vec2 facet = abs(fract(bevel) - .5);
-          strength = .24 + .42 * hash(floor(bevel)) + .4 * facet.x;
-          light += smoothstep(.44,.5,max(facet.x,facet.y)) * .7;
-        } else if (element == 1.) {
-          strength += .19 * sin(along * 14. + swirl * 6. + height * 4.);
-          light += smoothstep(.81,1.1,strength);
-        }
-        if (element < 5.) light += smoothstep(.94,1.,height) * (.35 + .5 * edge);
-        vec3 ink = mix(base,glow,clamp(strength,0.,1.));
-        float alpha = .54 + .32 * strength + .25 * light;
-        if (element == 1.) alpha *= 1. - smoothstep(.52,1.,height + .36 * (strand-.5));
-        float contact = smoothstep(0.,.11,height + .05 * swirl);
-        gl_FragColor = vec4(mix(ink,hot,clamp(light,0.,1.)),opacity * clamp(alpha,0.,1.) * contact);
+        float along=surface.x;
+        float edge=abs(surface.y);
+        vec2 flow=surface*vec2(3.4,1.7)-vec2(time*.8,0.);
+        float swirl=turbulenceAt(flow+turbulenceAt(flow*1.6));
+        float strand=turbulenceAt(flow*vec2(2.9,2.)+swirl*2.);
+        float margin=min(along,span-along);
+        float body=1.-smoothstep(.27,1.,edge+.35*(swirl-.5));
+        float crest=1.-smoothstep(.02,.26,edge+.18*(strand-.5));
+        float light=crest*smoothstep(.32,.9,swirl+.32*strand);
+        float strength=.22+.43*swirl+.17*strand;
+        if(element==0.) light*=.32;
+        if(element==4.) light=crest*(.56+.44*strand)+.35*pow(strand,4.);
+        if(element==3.) light=crest*.84+.32*pow(abs(sin(9.*edge-time)),6.);
+        if(element==5.) light=smoothstep(.38,.49,abs(strand-.5));
+        if(element==6.) { strength*=.46; light=0.; }
+        vec3 ink=mix(mix(base,glow,strength),hot,light);
+        float alpha=body*smoothstep(.0,.29,margin)*(.42+.38*strand+.2*crest);
+        if(element==0.) alpha*=.65+.28*swirl;
+        gl_FragColor=vec4(ink,opacity*alpha);
       }`,
   })
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(1,1,1,128,1,1),material)
-  wall.renderOrder = 199998
-  wall.frustumCulled = false
-  wall.raycast = () => {}
-  return wall
+  const strip=new THREE.Mesh(new THREE.PlaneGeometry(1,1,96,12),material)
+  strip.renderOrder=199996
+  strip.frustumCulled=false
+  strip.raycast=()=>{}
+  return strip
 }
 
 function noise(seed: number) {
@@ -120,7 +246,6 @@ function socket(scene: BattlefieldScene, point: SpellCast['source'], foot: numbe
 }
 
 export class Spells3D {
-  private colors = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage)
   private material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
     vertexShader: `
@@ -142,13 +267,31 @@ export class Spells3D {
         gl_FragColor = vec4(tint.rgb, tint.a * glow * glow);
       }`,
   })
-  readonly mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), this.material, capacity)
-  private walls: ReturnType<typeof elementalWall>[] = []
+  private strokeBatch(order:number) {
+    const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),this.material,capacity)
+    const colors=new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(THREE.DynamicDrawUsage)
+    mesh.geometry.setAttribute('ink',colors)
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    mesh.raycast=()=>{}
+    mesh.frustumCulled=false
+    mesh.renderOrder=order
+    mesh.visible=false
+    mesh.count=0
+    return {mesh,colors}
+  }
+  private foreground=this.strokeBatch(199999)
+  private ground=this.strokeBatch(0)
+  readonly mesh=this.foreground.mesh
+  get strokeCount() { return this.mesh.count+this.ground.mesh.count }
+  private lines: ReturnType<typeof lineSurface>[] = []
+  private ice=iceCrystals()
+  private frost=frostPatches()
+  private mist=spellMist()
   private crags = new THREE.InstancedMesh(new THREE.CylinderGeometry(.78,1,1,6,1),
     new THREE.MeshStandardMaterial({flatShading:true,roughness:1,emissive:0x382c27,vertexColors:true}),192)
   private slab = new THREE.Object3D()
   private stoneColor = new THREE.Color()
-  private wallCount = 0
+  private lineCount = 0
   private transform = new THREE.Matrix4()
   private midpoint = new THREE.Vector3()
   private orientation = new THREE.Quaternion()
@@ -169,18 +312,13 @@ export class Spells3D {
   private flatEnd=new THREE.Vector3()
   private motifs = new SpellMotifs()
   private paint = this.shape.bind(this)
+  private paintGround = (at:THREE.Vector3,width:number,color:number,alpha:number,end?:THREE.Vector3) =>
+    this.shape(at,width,color,alpha,end,this.ground)
   private strength = 0
   private intensity = 1
   private color = 0
 
   constructor() {
-    this.mesh.raycast = () => {}
-    this.mesh.geometry.setAttribute('ink', this.colors)
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-    this.mesh.frustumCulled = false
-    this.mesh.renderOrder = 199999
-    this.mesh.visible = false
-    this.mesh.count = 0
     this.crags.count = 0
     this.crags.frustumCulled = false
     this.crags.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -192,19 +330,23 @@ export class Spells3D {
       strata.setXYZ(vertex,top?2.5:side,top?2.65:side,top?3.15:side)
     }
     this.crags.geometry.setAttribute('color',strata)
-    this.mesh.add(this.crags)
+    this.mesh.add(this.ground.mesh,this.crags,this.ice,this.frost,this.mist)
   }
 
   begin() {
-    for (let index=0; index<this.wallCount; index++) this.walls[index].visible = false
+    for (let index=0; index<this.lineCount; index++) this.lines[index].visible = false
     this.crags.count = 0
-    this.wallCount = 0
+    this.ice.count = 0
+    this.frost.count = 0
+    this.mist.count = 0
+    this.lineCount = 0
     this.mesh.count = 0
+    this.ground.mesh.count = 0
     this.strength = 0
   }
 
-  private shape(at: THREE.Vector3, width: number, color: number, alpha: number, end?: THREE.Vector3) {
-    if (this.mesh.count >= capacity || width < .001 || alpha <= 0 || !Number.isFinite(at.x + at.y + at.z + width + alpha)) return
+  private shape(at: THREE.Vector3, width: number, color: number, alpha: number, end?: THREE.Vector3, batch=this.foreground) {
+    if (this.strokeCount >= capacity || width < .001 || alpha <= 0 || !Number.isFinite(at.x + at.y + at.z + width + alpha)) return
     if(this.floorLayer!==undefined) {
       const level=this.floorLayer
       at=this.flatStart.set(at.x,level+(at.y-level)*.19,at.z)
@@ -223,9 +365,9 @@ export class Spells3D {
     } else {
       transform.makeScale(width, width, width).setPosition(at)
     }
-    const index = this.mesh.count++
-    this.mesh.setMatrixAt(index, transform)
-    this.colors.setXYZW(index, (color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255, alpha * this.intensity)
+    const index = batch.mesh.count++
+    batch.mesh.setMatrixAt(index, transform)
+    batch.colors.setXYZW(index, (color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255, alpha * this.intensity)
   }
 
   private core(center: THREE.Vector3, radius: number, palette: number[], alpha: number) {
@@ -327,9 +469,10 @@ export class Spells3D {
   }
 
   private flight(cast: SpellCast, progress: number, age: number, wind: number) {
+    if(airborne(cast)) return this.mistTrail(cast,progress,1)
     if(cast.spell==='hymn' || cast.spell==='cure') {
       this.bed.lerpVectors(this.from,this.to,progress)
-      this.bed.y+=.24*Math.sin(progress*Math.PI)-.16
+      this.bed.y+=.24*Math.sin(progress*Math.PI)-.16-(cast.spell==='cure'?.21*progress:0)
       this.motif(cast,this.bed,.36+.18*progress,.62)
       this.illuminate(this.bed,palettes[cast.visual][1],1.1)
       return
@@ -354,7 +497,7 @@ export class Spells3D {
     const palette = palettes[cast.visual]
     const steps = options.quality === 'low' || cast.darts > 8 ? 6 : 13
     const radius = fire ? .175 : cast.darts > 8 ? .055 : .09
-    for (let dart = 0; dart < cast.darts && this.mesh.count < capacity; dart++) {
+    for (let dart = 0; dart < cast.darts && this.strokeCount < capacity; dart++) {
       const angle = turn * dart / cast.darts + .006 * age
       const spread = fire ? .09 : cast.darts > 1 ? .64 : .32
       for (let index = 0; index <= steps; index++) {
@@ -381,7 +524,11 @@ export class Spells3D {
         this.last.copy(this.next)
         if (phase <= 0) break
       }
-      if (cast.visual === 'pierce' || cast.visual === 'cold') {
+      if (cast.spell==='freeze') {
+        this.direction.subVectors(this.to,this.from).normalize()
+        this.last.copy(this.head).addScaledVector(this.direction,-.2)
+        this.flyingIce(this.last,this.direction,.135,.5)
+      } else if (cast.visual === 'pierce' || cast.visual === 'cold') {
         this.direction.subVectors(this.to, this.from).normalize()
         this.next.copy(this.head).addScaledVector(this.direction, .21)
         this.last.copy(this.head).addScaledVector(this.direction, -.21)
@@ -546,10 +693,157 @@ export class Spells3D {
   }
 
   private motif(cast:SpellCast, center:THREE.Vector3, phase:number, size:number) {
+    if(airborne(cast)) {
+      this.mistCloud(cast,center,phase,size)
+      return true
+    }
     const compact = options.quality==='low' || cast.crowded || cast.reduced
-    const visible=this.motifs.draw(cast,center,this.from,phase,size,!!compact,this.paint)
+    const visible=this.motifs.draw(cast,center,this.from,phase,size,!!compact,cast.spell==='portal'?this.paintGround:this.paint)
     if(visible && !cast.reduced) this.illuminate(center,palettes[cast.visual][1],1.46*Math.sin(Math.PI*phase))
     return visible
+  }
+
+  private vapor(cast:SpellCast,at:THREE.Vector3,width:number,height:number,hue:number,time:number,opacity:number) {
+    if(this.mist.count>=this.mist.instanceMatrix.count || opacity<=0 || width<.001) return
+    const index=this.mist.count++
+    const kind=cast.spell==='shade'?2:cast.spell==='fog'?3:cast.spell==='gas'?4:
+      cast.visual==='burn'?5:cast.visual==='frostfire'?6:1
+    this.mist.setMatrixAt(index,this.transform.makeScale(width,height,kind).setPosition(at))
+    this.mist.instanceColor!.setXYZ(index,hue,time,opacity*this.intensity)
+  }
+
+  private mistTrail(cast:SpellCast,progress:number,fade:number) {
+    for(let index=0;index<10;index++) {
+      const tail=index/10
+      const travel=Math.max(0,progress-tail*.33*fade)
+      this.tip.lerpVectors(this.from,this.to,travel)
+      this.tip.y+=Math.sin(travel*Math.PI)*.28
+      const radius=.29-.12*tail
+      this.vapor(cast,this.tip,radius,radius*.86,tail*turn+progress*2,progress*2,.75*(1-tail)*fade)
+    }
+  }
+
+  private mistCloud(cast:SpellCast,center:THREE.Vector3,phase:number,size:number) {
+    const dark=cast.spell==='shade'
+    const toxic=cast.spell==='gas'
+    const flat=cast.method==='imbue'||cast.method==='glyph'||cast.method==='aura'
+    const sphere=cast.field?.shape==='sphere'
+    const area=sphere||cast.field?.shape==='aura'
+    const count=cast.crowded||options.quality==='low'?10:area?36:19
+    const open=sphere?1-(1-Math.min(1,phase/.79))**2.2:1-Math.max(0,1-phase*2.5)**3
+    const fade=1-THREE.MathUtils.smoothstep(phase,.54,1)
+    const time=cast.reduced?0:phase*3.2
+    const extent=area && cast.field?cast.field.extent*.83:size*(cast.method==='cube'?.46:.75)
+    for(let index=0;index<count;index++) {
+      const seed=cast.seed+index*37
+      const angle=index*2.4+time*.29
+      const distance=Math.sqrt((index+.5)/count)*extent*open
+      const across=Math.cos(angle)*distance
+      const side=THREE.MathUtils.smoothstep(Math.abs(across),.14,.67)
+      const lift=flat?.045:(.11+.21*noise(seed)+phase*.19)*open*(.47+.7*side)
+      this.tip.set(across,lift,Math.sin(angle)*distance*(area?1:.67)).add(center)
+      const radius=Math.min(1,extent)*(.56+.39*noise(seed+1))*(.28+.72*open)
+      const hue=angle+time*.35+noise(cast.seed)*turn
+      const thickness=flat?.41:cast.spell==='fog'?.45+.15*side:toxic?.67+.38*side:.54+.29*side
+      this.vapor(cast,this.tip,radius,radius*thickness,hue,time+noise(seed+3)*5,(.43+.34*side)*fade)
+      if(index%3===0) {
+        this.tip.y+=radius*(flat?.11:.38)*phase
+        if(toxic && !flat) {
+          const age=(noise(seed+5)+phase)%1
+          this.tip.y+=age*.45
+          this.shape(this.tip,.054,0x506818,fade*(1-age))
+          this.tip.y+=.021
+          this.shape(this.tip,.033,0xdafa64,fade*(1-age))
+        } else this.shape(this.tip,.027*Math.min(1,size),dark?0x181322:0xfff7cd,.55*fade)
+      }
+    }
+    if(cast.spell==='color') this.illuminate(center,0xf699cf,1.12*fade)
+  }
+
+  private mistStream(cast:SpellCast,field:NonNullable<SpellCast['field']>,phase:number) {
+    const cone=field.shape==='cone'
+    const time=cast.reduced?0:phase*4
+    const open=cone?1-(1-Math.min(1,phase/.74))**1.45:THREE.MathUtils.smoothstep(phase,0,.34)
+    const fade=1-THREE.MathUtils.smoothstep(phase,.6,1)
+    const alongX=Math.cos(field.heading),alongZ=Math.sin(field.heading)
+    const count=Math.min(options.quality==='low'?27:72,Math.ceil(field.extent*14))
+    for(let index=0;index<count;index++) {
+      const seed=cast.seed+37*index
+      const unit=(index+.5)/count
+      const depth=cone?unit**.7*open:unit
+      const reach=depth*field.extent+(cone?0:.43)
+      const lane=noise(seed+2)*2-1
+      const curl=Math.sin(seed+time*2.3)
+      const across=cone?depth*(lane*.83+curl*.09)*field.halfWidth:lane*.14
+      const lift=(.16+.31*noise(seed+1)+curl*.09)*(cone?depth:open)
+      this.tip.lerpVectors(this.from,this.to,cone?depth:1)
+      this.tip.x+=alongX*reach-alongZ*across
+      this.tip.z+=alongZ*reach+alongX*across
+      this.tip.y+=lift
+      const radius=cone?.17+depth*(.47+.25*noise(seed)):.37+.18*noise(seed)
+      const hue=noise(cast.seed)*turn+time*.61+(cone?lane*2.6+depth*2:unit*turn)
+      this.vapor(cast,this.tip,radius,radius*(cone?.81:open),hue,time+noise(seed+4)*4,fade*.68)
+      if(index%4===0) {
+        const ash=cast.spell==='shade'?0x181322:cast.spell==='gas'?0xd2ef60:0xfff6cc
+        this.shape(this.tip,.028,ash,open*fade*.6)
+      }
+    }
+  }
+
+  private patch(base:THREE.Vector3,radius:number,opacity:number) {
+    if(this.frost.count>=this.frost.instanceMatrix.count || radius<.005 || opacity<=0) return
+    this.transform.makeScale(radius,opacity,radius).setPosition(base)
+    this.frost.setMatrixAt(this.frost.count++,this.transform)
+  }
+
+  private flyingIce(at:THREE.Vector3,direction:THREE.Vector3,radius:number,length:number) {
+    if(this.ice.count>=this.ice.instanceMatrix.count || radius<.004) return
+    this.orientation.setFromUnitVectors(axis,direction)
+    this.dimensions.set(radius,length,radius*.82)
+    this.transform.compose(at,this.orientation,this.dimensions)
+    this.ice.setMatrixAt(this.ice.count++,this.transform)
+  }
+
+  private crystal(base:THREE.Vector3,angle:number,distance:number,radius:number,height:number,lean:number) {
+    if(this.ice.count>=this.ice.instanceMatrix.count || height<.004 || radius<.004) return
+    const across=Math.cos(angle),down=Math.sin(angle)
+    const tilt=Math.sin(lean),rise=Math.cos(lean)
+    this.transform.set(
+      across*rise*radius,across*tilt*height,-down*radius*.82,base.x+distance*across,
+      -tilt*radius,rise*height,0,base.y,
+      down*rise*radius,down*tilt*height,across*radius*.82,base.z+distance*down,
+      0,0,0,1,
+    )
+    this.ice.setMatrixAt(this.ice.count++,this.transform)
+  }
+
+  private freeze(cast:SpellCast,base:THREE.Vector3,phase:number,size:number) {
+    const spread=THREE.MathUtils.smoothstep(phase,0,.24)
+    const fade=1-THREE.MathUtils.smoothstep(phase,.63,1)
+    const radius=size*spread*fade
+    if(radius<.005) return
+    this.patch(base,radius*1.19,fade)
+    const count=cast.crowded||options.quality==='low'?7:12
+    for(let index=0;index<count;index++) {
+      const seed=cast.seed+index*17
+      const angle=turn*(index+.35*noise(seed))/count
+      const across=Math.cos(angle),down=Math.sin(angle)
+      const reach=radius*(.62+.36*noise(seed+3))
+      const growth=THREE.MathUtils.smoothstep(phase,.04*noise(seed),.2+.14*noise(seed+1))
+      const peak=down>.32?.26:.79
+      const height=size*peak*(.68+.64*noise(seed+2))*growth*fade
+      this.crystal(base,angle,reach*.71,radius*(.15+.14*noise(seed+5)),height,.14+.31*noise(seed+6))
+      this.last.set(.16*reach*across,.086,.16*reach*down).add(base)
+      for(let segment=1;segment<=3;segment++) {
+        const width=reach*segment/3
+        const offset=radius*.19*(noise(seed+segment)-.5)
+        this.next.set(across*width-down*offset,.085,down*width+across*offset).add(base)
+        this.shape(this.last,.023*size,0xe6ffff,fade,this.next)
+        this.last.copy(this.next)
+      }
+      this.shape(this.last,.043*size,0xffffff,fade)
+    }
+    this.illuminate(base,0x93dcff,1.65*fade)
   }
 
   private stone(at:THREE.Vector3, radius:number, height:number, seed:number, tilt:number) {
@@ -624,8 +918,7 @@ export class Spells3D {
           const angle=phase*5.8+progress*4.4+stream*Math.PI
           const radius=(.42+.52*progress)*open
           const crest=Math.sin(progress*Math.PI)**1.4
-          const up=directed && !cone?1.28+.23*Math.sin(angle*2):
-            (.12+crest*(.84+.34*Math.sin(angle+stream)))*Math.min(1.38,.59+width*.55)*alpha
+          const up=(.12+crest*(.84+.34*Math.sin(angle+stream)))*Math.min(1.38,.59+width*.55)*alpha
           if(directed) place(this.next,progress*open,(cone?(stream-1)*.72:0)+.24*Math.sin(angle*2),up)
           else place(this.next,Math.cos(angle)*radius,Math.sin(angle)*radius,up*(1-.58*Math.max(0,Math.sin(angle))))
           const size=(.035+.17*crest)*Math.min(1.55,.64+width*.62)
@@ -802,7 +1095,8 @@ export class Spells3D {
       out.z += depth * (alongZ * length + alongX * side * breadth)
       out.y += depth * (.42 + lift * size)
     }
-    const jets = low ? 26 : 62
+    const freezing=cast.spell==='freeze'
+    const jets = freezing ? (low ? 13 : 25) : fire ? (low ? 20 : 44) : low ? 26 : 62
     for (let index = 0; index < jets; index++) {
       const seed = cast.seed + 37 * index
       const lane = noise(seed) * 2 - 1
@@ -815,21 +1109,24 @@ export class Spells3D {
       const curl = Math.sin(seed + time * 13) * .21
       point(this.last, start, lane * .62, lift)
       point(this.head, start + (stop - start) * .61, lane + curl, lift + pulse * .29)
-      point(this.next, stop, lane - curl * .52, lift + (fire ? noise(seed + 4) * .78 : .08))
-      const shade = cast.visual === 'burn' && edge > .78 ? 0xad2611 : palette[0]
+      if(fire) {
+        const depth=reach*(.1+.9*Math.sqrt((index+.5)/jets))
+        point(this.tip,depth,lane+curl*.43,lift*.62)
+        const plume=size*(.26+depth*.48)*(.77+.42*noise(seed+5))
+        this.vapor(cast,this.tip,plume*.88,plume,noise(seed)*turn,time*7+seed%5,power*.74)
+        this.shape(this.last,width*1.18,palette[0],power*.42,this.head)
+        this.shape(this.head,width*.86,palette[1],power*.38,this.tip)
+        continue
+      }
+      point(this.next,stop,lane-curl*.52,lift+.08)
+      const shade = palette[0]
       this.shape(this.last, width * 1.62, shade, power * (lightning ? .16 : .46), this.head)
       this.shape(this.head, width * 1.23, shade, power * (lightning ? .18 : .62), this.next)
       if (lightning) continue
       this.shape(this.last, width * .78, palette[1], .85 * power, this.head)
       this.shape(this.head, width * .59, palette[1], .72 * power, this.next)
-      if (fire) {
-        this.tip.copy(this.next)
-        this.tip.y += (.22 + .72 * noise(seed + 5)) * size
-        this.tip.x += (curl + wind * .15) * 1.8
-        this.shape(this.next, width * .65, palette[0], .91 * power, this.tip)
-      }
     }
-    const forks = low ? 6 : 13
+    const forks = freezing || fire ? 4 : low ? 6 : 13
     for (let index = 0; index < forks; index++) {
       const seed = cast.seed + index * 79
       const lane = (noise(seed + 7) * 2 - 1) * (lightning ? 1 : .64)
@@ -867,6 +1164,13 @@ export class Spells3D {
       const width = (.012 + noise(seed + 3) ** 3 * (ice ? .096 : .057)) * size
       point(this.tip, depth, lane, lift)
       point(this.branch, depth * (ice ? .65 : .86), lane + Math.cos(seed) * .09, lift - Math.sin(seed) * .27)
+      if(freezing && index%3===0) {
+        this.direction.subVectors(this.tip,this.branch).normalize()
+        const scale=size*(.06+.13*noise(seed+7))*Math.sin(Math.PI*age)**.28
+        this.branch.lerp(this.tip,.58)
+        this.flyingIce(this.branch,this.direction,scale,Math.min(scale*4,depth*length*.36))
+        continue
+      }
       const debris = index % 7 === 0
       this.shape(this.branch, width, debris ? 0x382e32 : palette[2], alpha, this.tip)
       if (!debris && ice) {
@@ -985,15 +1289,12 @@ export class Spells3D {
         this.branch.copy(this.head)
         const seed = cast.seed + sector * segments + index
         const lift = (.24 + .76 * noise(seed)) * opening * (.81 + .19 * Math.sin(19 * phase + seed))
-        if (flame || ice) {
-          const height = lift * (ice ? .28 : .21)
-          polar(this.fork, azimuth + (flame ? .14 : 0), 1, height)
+        if (ice) {
+          this.crystal(this.to,azimuth,radius*.96,.125*thickness*fade,(.09+lift*.24)*fade,.46)
+        } else if (flame) {
+          polar(this.fork, azimuth + .14, 1, lift*.21)
           this.shape(this.head, .12 * thickness, palette[0], fade, this.fork)
           this.shape(this.head, .059 * thickness, palette[1], fade, this.fork)
-          if (ice) {
-            polar(this.tip, azimuth + .045, .91, height * .22)
-            this.shape(this.tip, .04 * thickness, palette[2], fade, this.fork)
-          }
         }
         if (index % 2 === 0) {
           const age = (phase * 1.4 + noise(-seed)) % 1
@@ -1036,6 +1337,7 @@ export class Spells3D {
     }
     const phase = cast.reduced ? .48 : (elapsed - travel) / (cast.duration - travel)
     if (field.shape === 'cone') {
+      if(airborne(cast)) return this.mistStream(cast,field,phase)
       const distance=field.extent*.68*THREE.MathUtils.smoothstep(phase,0,.49)
       this.bed.set(distance*Math.cos(field.heading),.03,distance*Math.sin(field.heading)).add(this.to)
       if(this.motif(cast,this.bed,phase,Math.min(1.7,field.halfWidth))) {
@@ -1049,7 +1351,7 @@ export class Spells3D {
     }
     if (field.shape === 'aura') {
       this.bed.copy(this.to)
-      this.bed.z+=Math.min(field.extent*.36,.92)
+      if(!airborne(cast)) this.bed.z+=Math.min(field.extent*.36,.92)
       const marked=this.motif(cast,this.bed,phase,Math.min(1.12,field.extent*.43))
       if (!marked && !fire) {
         this.floorLayer=this.to.y
@@ -1075,15 +1377,14 @@ export class Spells3D {
         this.illuminate(this.bed,palette[1],1.26*fade)
         return
       }
+      if(cast.spell==='freeze') {
+        const opening=1-(1-Math.min(1,phase/.39))**3
+        this.patch(this.to,field.extent*opening,.65*(1-THREE.MathUtils.smoothstep(phase,.71,1)))
+      }
       return this.aura(cast, field, phase)
     }
-    if(cast.spell==='shade' && cast.mode!=='damage') {
-      this.floorLayer=this.to.y
-      this.motif(cast,this.to,phase,Math.min(2.1,field.extent))
-      this.floorLayer=undefined
-      this.ring(this.to,field.extent*(1-(1-phase)**3),palette,1-phase,false,phase,1,44)
-      return
-    }
+    if(airborne(cast)) return this.mistCloud(cast,this.to,phase,field.extent)
+    if(cast.spell==='portal' || cast.spell==='cure' || cast.spell==='adhere') this.to.y-=.12
     if (this.motif(cast,this.to,phase,Math.min(1.6,field.extent))) {
       this.ring(this.to,field.extent*(1-(1-phase)**3),palette,1-phase,false,phase,1,44)
       return
@@ -1093,6 +1394,22 @@ export class Spells3D {
     const fade = 1 - THREE.MathUtils.smoothstep(phase, .62, 1)
     const extent = field.extent + .18
     const radius = progress * extent
+    if(cast.spell==='freeze') {
+      this.patch(this.to,radius,fade)
+      const count=options.quality==='low'?18:36
+      for(let index=0;index<count;index++) {
+        const seed=cast.seed+index*13
+        const angle=(index+noise(seed)*.7)*turn/count
+        const distance=.19+.61*noise(seed+1)
+        const growth=THREE.MathUtils.smoothstep(progress,distance,distance+.19)*fade
+        this.crystal(this.to,angle,extent*distance,(.08+.16*noise(seed+3))*growth,(.13+.53*noise(seed+4))*growth,.29)
+        const rim=radius*(.8+.18*noise(seed+6))
+        this.tip.set(rim*Math.cos(angle),.16*noise(seed+5),rim*Math.sin(angle)).add(this.to)
+        this.shape(this.tip,(.016+.032*noise(seed+7))*fade,palette[2],fade)
+      }
+      this.illuminate(this.to,palette[1],2.1*fade)
+      return
+    }
     if (fire) {
       this.floorLayer=this.to.y
       this.explosion(scene, cast, Math.min(1.85, extent * .69), phase, wind)
@@ -1151,6 +1468,57 @@ export class Spells3D {
     this.illuminate(this.to, palette[1], 2.1 * fade)
   }
 
+  private elementalLine(cast:SpellCast,field:NonNullable<SpellCast['field']>,phase:number,rise:number,fade:number) {
+    const flame=fiery(cast.visual),ice=cast.spell==='freeze',earth=cast.visual==='earth'
+    if(!flame && !ice && !earth && cast.visual!=='water') return false
+    const length=field.extent+.05
+    const alongX=Math.cos(field.heading),alongZ=Math.sin(field.heading)
+    const count=Math.min(96,Math.ceil(length*(flame?11:ice?6:earth?4:12)))
+    const palette=palettes[cast.visual]
+    const time=cast.reduced?0:phase*4.8
+    for(let index=0;index<count;index++) {
+      const unit=(index+.5)/count
+      const seed=cast.seed+index*53
+      const along=length*unit
+      const side=(noise(seed)-.5)*.32
+      this.head.set(alongX*along-alongZ*side,0,alongZ*along+alongX*side).add(this.bed)
+      const taper=.55+.45*THREE.MathUtils.smoothstep(Math.min(along,length-along),0,.51)
+      const height=rise*taper*(.52+.55*noise(seed+3))
+      if(flame) {
+        const billow=height*(.81+.19*Math.sin(time*3+seed))
+        this.head.y+=billow*.42
+        this.vapor(cast,this.head,.22+.13*noise(seed+2),billow*.72,noise(seed)*turn,time*1.6+noise(seed+4)*3,fade*rise)
+        const age=(noise(seed+1)+time*.46)%1
+        this.head.y+=age*.91
+        this.head.x+=.22*age*Math.sin(seed+time)
+        this.shape(this.head,.012+.021*noise(seed+5),palette[2],fade*rise*(1-age**3))
+      } else if(ice) {
+        this.crystal(this.head,seed,0,(.21+.12*noise(seed+1))*fade,height*fade,.04+.29*noise(seed+4))
+        this.crystal(this.head,seed+2,.18,.13*fade,height*.39*fade,.44)
+        this.head.y+=height*fade*1.07
+        this.shape(this.head,.029,palette[2],rise*fade)
+      } else if(earth) {
+        const radius=.29+.13*noise(seed+5)
+        this.head.y+=height*.4*fade
+        this.stone(this.head,radius,height*fade,seed,.53*(noise(seed+1)-.5))
+        this.head.y-=height*.33*fade
+        this.head.z+=radius*.59
+        this.stone(this.head,radius*.67,.36*rise*fade,seed+3,.47)
+        this.shape(this.head,.19,0x332123,.5*fade)
+      } else {
+        const wave=Math.sin(along*4.6-time*1.6)+.54*Math.cos(along*7.2+time)
+        const crest=(.53+.17*wave)*THREE.MathUtils.smoothstep(Math.min(along,length-along),0,.32)
+        this.head.y+=crest*(.05+rise*.76)*(.72+.28*fade)
+        this.shape(this.head,.033+.042*noise(seed+2),palette[2],.74*fade*rise)
+        const age=(time*.52+noise(seed+3))%1
+        this.head.y+=Math.sin(age*Math.PI)*.27*rise
+        this.head.z+=.27*age
+        this.shape(this.head,.021+.016*noise(seed),palette[1+index%2],fade*rise*(1-age))
+      }
+    }
+    return true
+  }
+
   private area(scene: BattlefieldScene, cast: SpellCast, field: NonNullable<SpellCast['field']>, elapsed: number) {
     const { shape, tiles, offsetX, offsetY } = field
     if (shape === 'sphere' || shape === 'aura' || shape === 'cone') return this.spread(scene, cast, field, elapsed)
@@ -1166,22 +1534,22 @@ export class Spells3D {
       const rise = THREE.MathUtils.smoothstep(phase, 0, .34)
       const fade = 1 - THREE.MathUtils.smoothstep(phase, .63, 1)
       if (!rise || !fade) return
+      if(airborne(cast)) return this.mistStream(cast,field,phase)
       const length = field.extent + .05
       const alongX = Math.cos(field.heading), alongZ = Math.sin(field.heading)
       const height = (.05 + rise * (cast.visual==='cold'?.58:.76)) * (.72 + .28 * fade)
-      const wall = this.walls[this.wallCount] ?? elementalWall()
-      if (!wall.parent) {
-        this.mesh.add(wall)
-        this.walls.push(wall)
+      const strip = this.lines[this.lineCount] ?? lineSurface()
+      if (!strip.parent) {
+        this.mesh.add(strip)
+        this.lines.push(strip)
       }
-      this.wallCount++
-      wall.visible = true
-      this.last.set(alongX * .43, .02, alongZ * .43).add(this.to)
-      this.next.set(alongX * length, 0, alongZ * length).add(this.last)
-      wall.position.lerpVectors(this.last,this.next,.5)
-      wall.rotation.y = -field.heading
-      wall.scale.set(length,height,.44)
-      const uniforms = wall.material.uniforms
+      this.lineCount++
+      strip.visible = true
+      this.bed.set(alongX*.43,.02,alongZ*.43).add(this.to)
+      strip.position.set(alongX*length*.5,0,alongZ*length*.5).add(this.bed)
+      strip.rotation.y = -field.heading
+      strip.scale.set(length,height,.86)
+      const uniforms = strip.material.uniforms
       uniforms.span.value = length
       uniforms.time.value = cast.seed % 19 + phase * 4.8
       uniforms.opacity.value = fade * (cast.reduced ? .64 : 1)
@@ -1190,25 +1558,31 @@ export class Spells3D {
       uniforms.base.value.setHex(palette[0],THREE.LinearSRGBColorSpace)
       uniforms.glow.value.setHex(palette[1],THREE.LinearSRGBColorSpace)
       uniforms.hot.value.setHex(palette[2],THREE.LinearSRGBColorSpace)
-      this.illuminate(wall.position,palette[1],2.3*fade)
-      this.shape(this.last,.085,palette[0],.55*fade,this.next)
-      this.shape(this.last,.028,palette[1],.8*fade,this.next)
-      this.surface(cast,this.to,phase,length,.25,field.heading)
-      this.bed.copy(wall.position)
-      this.bed.y+=cast.spell==='adhere'?.04:height*.82
-      this.bed.z+=.34
-      this.motif(cast,this.bed,phase,Math.min(1.17,length*.45))
+      this.illuminate(strip.position,palette[1],1.72*fade)
+      if(this.elementalLine(cast,field,phase,rise,fade)) return
+      this.surface(cast,this.bed,phase,length,.25,field.heading)
+      this.bed.copy(strip.position)
+      this.bed.y+=height*.12
+      this.bed.z+=.16
+      this.motif(cast,this.bed,phase,Math.min(.89,length*.4))
       if (cast.reduced) return
-      const count = Math.min(options.quality==='low' ? 28 : 96, Math.ceil(length * 11))
+      const count = Math.min(options.quality==='low' ? 32 : 120, Math.ceil(length * 18))
       for (let index=0; index<count; index++) {
         const seed = cast.seed + index * 17
         const lift = (noise(seed) + phase * 1.7) % 1
-        const along=length*(noise(seed+7)-.5)
-        this.tip.set(alongX*along,0,alongZ*along).add(wall.position)
-        this.tip.y += height * (.72 + .64 * lift)
+        const unit=(index+.5)/count
+        const along=length*(unit-.5)
+        const drift=.19*Math.sin(phase*6+unit*10+noise(seed+4))
+        const pulse=Math.sin(Math.PI*lift)*Math.sin(Math.PI*unit)**.4
+        this.tip.set(alongX*along-alongZ*drift,0,alongZ*along+alongX*drift).add(strip.position)
+        this.tip.y += height * (.07 + lift*noise(seed+2)*.68)
         this.branch.copy(this.tip)
-        this.branch.y += .03 + noise(seed+8) * .12
-        this.shape(this.tip,.012 + noise(seed+4) * .026,palette[1+index%2],fade*(1-lift),this.branch)
+        const sweep=.09+.21*noise(seed+5)
+        this.branch.x+=alongX*sweep
+        this.branch.z+=alongZ*sweep
+        this.branch.y+=.06*Math.sin(unit*12+phase*8)
+        this.shape(this.tip,.055+.12*noise(seed+4),palette[1],fade*pulse*.26,this.branch)
+        if(index%2===0) this.shape(this.tip,.012+.02*noise(seed+6),palette[2],fade*pulse)
       }
       return
     }
@@ -1227,7 +1601,7 @@ export class Spells3D {
       this.bed.copy(this.head)
       const fade = Math.sin(phase * Math.PI)
       if(shape==='cube' || shape==='glyph') {
-        if(shape==='cube') {
+        if(shape==='cube' && cast.spell!=='portal') {
           for (const [sideX,sideZ] of tile.sides) {
             for (let step=0;step<=6;step++) {
               const cross=step/6-.5
@@ -1242,16 +1616,19 @@ export class Spells3D {
             }
           }
         }
-        if(shape==='cube' && (cast.spell==='freeze'||cast.spell==='zap')) {
-          const ice=cast.spell==='freeze'
+        if(shape==='cube' && cast.spell==='freeze') {
+          this.freeze(cast,this.bed,phase,tiles.length===1?.68:.51)
+          continue
+        }
+        if(shape==='cube' && cast.spell==='zap') {
           for(let arm=0;arm<6;arm++) {
             const angle=arm*turn/6+cast.seed
             const height=(.55+noise(arm+cast.seed)*.92)*Math.sqrt(fade)
             this.last.set(.21*Math.cos(angle),0,.21*Math.sin(angle)).add(this.bed)
             for(let step=1;step<=6;step++) {
               const up=step/6
-              const twist=ice?angle:angle+1.8*noise(arm+step*5+Math.floor(phase*9))
-              const width=ice?.153*(1.14-up):.04
+              const twist=angle+1.8*noise(arm+step*5+Math.floor(phase*9))
+              const width=.04
               this.next.set((.21+.36*up)*Math.cos(twist),height*up,(.21+.36*up)*Math.sin(twist)).add(this.bed)
               this.shape(this.last,width*1.43,palette[0],fade,this.next)
               this.shape(this.last,width*.69,palette[2],fade,this.next)
@@ -1263,6 +1640,7 @@ export class Spells3D {
       if (shape === 'glyph') {
         this.ring(this.head,.49,palette,fade,false,phase,1,32)
         this.bed.z+=.78
+        if(cast.spell==='freeze') this.patch(this.bed,.86,fade)
         this.ring(this.bed,.82,palette,.75*fade,false,phase,1,8)
         this.illuminate(this.bed,palette[1],1.35*fade)
       } else if (shape === 'wall') {
@@ -1281,7 +1659,11 @@ export class Spells3D {
         this.head.y += .63 * fade
       }
       const singleCube=shape==='cube' && tiles.length===1
-      if (shape==='cube') this.bed.z+=singleCube?.47:.31
+      if (shape==='cube') {
+        if(cast.spell==='portal'||cast.spell==='cure'||cast.spell==='adhere'||cast.spell==='ward') {
+          this.bed.set(across,lift+.025,(down+lift*slope)/scene.pitch)
+        } else this.bed.z+=singleCube?.47:.31
+      }
       if (shape!=='wall' && (this.motif(cast,this.bed,phase,singleCube?1.14:shape==='glyph'?1.02:.87) || this.surface(cast,this.bed,phase,singleCube?.56:.44))) continue
       const size = shape === 'glyph' ? .96 : .58 + .53 * tile.intensity
       this.shape(this.head, size * (.12 + .12 * fade), palette[1], .56 * fade)
@@ -1335,6 +1717,31 @@ export class Spells3D {
 
   private signature(cast: SpellCast, center: THREE.Vector3, phase: number, gathering: boolean) {
     if (!cast.spell) return
+    if(cast.spell==='zap' && !gathering && !cast.wave) {
+      const fade=1-THREE.MathUtils.smoothstep(phase,.49,1)
+      const pulse=cast.reduced?0:Math.floor(phase*12)
+      for(const side of [-1,1]) {
+        this.last.set(side*.21,-.24,.07).add(center)
+        for(let step=0;step<5;step++) {
+          const seed=cast.seed+step*7+side*13+pulse
+          this.tip.set(side*(.39+.27*noise(seed)),-.32+step*.15,.11+.27*noise(seed+3)).add(center)
+          this.bolt(this.last,this.tip,.028,fade)
+          this.last.copy(this.tip)
+        }
+      }
+      return
+    }
+    if(airborne(cast)) {
+      if(gathering) {
+        for(let index=0;index<6;index++) {
+          const angle=index*turn/6+phase*3
+          const reach=.28-.16*phase
+          this.tip.set(reach*Math.cos(angle),reach*Math.sin(angle),0).add(center)
+          this.vapor(cast,this.tip,.24,.24,angle,phase*2,phase*.85)
+        }
+      }
+      return
+    }
     const [element, gather, finish, count, spin] = signatures[cast.spell]
     const motif = gathering ? gather : finish
     const palette = palettes[element]
@@ -1351,7 +1758,7 @@ export class Spells3D {
       const random = noise(cast.seed + index)
       const across = Math.cos(angle) * radius
       const depth = Math.sin(angle) * radius
-      const color = cast.spell === 'color' ? [0xff6066,0xffb84e,0xffe669,0x77ecaa,0x73cbff,0x8176ef,0xe89bf9][index] : palette[1]
+      const color = palette[1]
       this.last.set(across, depth, 0).add(center)
       this.tip.set(across * .48, depth * .48, 0).add(center)
       switch (motif) {
@@ -1583,25 +1990,50 @@ export class Spells3D {
     return out.set(across,ground+.07,(foot+ground*Math.sqrt(1-scene.pitch**2))/scene.pitch-.12)
   }
 
-  private contact(cast:SpellCast,phase:number) {
-    if(cast.reduced || cast.wave || phase>=.72) return
-    const palette=palettes[cast.visual]
-    const fade=1-THREE.MathUtils.smoothstep(phase,.28,.72)
-    if(cast.method==='touch') {
-      this.head.copy(this.to)
-      this.head.y-=.23
-      this.head.z+=.26
-      const radius=.12+.48*Math.sqrt(phase)
-      for(const side of [-1,1]) {
-        this.ring(this.head,radius,palette,fade,true,side*1.57+phase,.32,12)
-        for(let ray=-1;ray<=1;ray++) {
-          this.tip.set(side*radius,.14*ray,.02).add(this.head)
-          this.next.set(.19*side*fade,.13*ray*fade,0).add(this.tip)
-          this.shape(this.tip,.042,palette[2],fade,this.next)
-        }
+  private zapSparks(cast:SpellCast,phase:number) {
+    const count=cast.crowded || options.quality==='low'?7:17
+    const scale=Math.min(1,cast.size)*(cast.result==='resist'?.68:1)
+    for(let index=0;index<count;index++) {
+      const seed=cast.seed+index*43
+      const age=(phase-.31*noise(seed))/(.23+.18*noise(seed+1))
+      if(age<0 || age>=1) continue
+      const side=index%2?1:-1
+      const lift=.94*noise(seed+2)-.35
+      const reach=.34+.43*noise(seed+3)
+      const fade=(1-age)**.7
+      this.last.set(side*(.36+.16*noise(seed+4)),.41*noise(seed+5)-.29,.21).multiplyScalar(scale).add(this.to)
+      this.tip.set(side*reach,lift-.32*age,noise(seed+6)-.5).multiplyScalar(scale)
+      this.next.copy(this.last).addScaledVector(this.tip,age)
+      if(age<.57 && index%3!==0) {
+        this.branch.lerpVectors(this.last,this.next,.52)
+        this.branch.y+=(noise(seed+7)-.5)*.23*scale
+        this.bolt(this.last,this.branch,.017*scale,fade)
+        this.bolt(this.branch,this.next,.014*scale,fade)
+      } else {
+        this.last.copy(this.next).addScaledVector(this.tip,-Math.min(age,.11+.19*fade))
+        this.bolt(this.last,this.next,.016*scale,fade)
       }
-      this.core(this.head,.093,palette,fade)
-    } else if(cast.method==='remote' && cast.visual!=='zap' && !cast.drain && cast.delay>cast.release) {
+      this.shape(this.next,.077*scale,palettes.zap[1],.46*fade)
+      this.shape(this.next,.032*scale,palettes.zap[2],fade)
+    }
+  }
+
+  private contact(cast:SpellCast,phase:number) {
+    if(cast.reduced || cast.wave || phase>=.72 || cast.spell==='cure') return
+    if(cast.spell==='zap' && (cast.method==='touch'||cast.method==='remote')) return this.zapSparks(cast,phase)
+    if(airborne(cast)) {
+      const dissipate=1-THREE.MathUtils.smoothstep(phase,0,.38)
+      if(cast.method==='remote' && cast.delay>cast.release && dissipate>0) this.mistTrail(cast,1,dissipate)
+      if(cast.method==='touch' && dissipate>0) {
+        this.head.copy(this.to)
+        this.head.y-=.23
+        this.vapor(cast,this.head,.22+phase,.16+phase,phase*turn,phase*3,dissipate)
+      }
+      return
+    }
+    if(cast.method==='remote' && cast.visual!=='zap' && !cast.drain && cast.delay>cast.release) {
+      const palette=palettes[cast.visual]
+      const fade=1-THREE.MathUtils.smoothstep(phase,.28,.72)
       const distance=this.from.distanceTo(this.to)
       if(distance<.4) return
       const reach=Math.min(.85,2.7/distance)*fade
@@ -1628,7 +2060,7 @@ export class Spells3D {
   }
 
   draw(scene: BattlefieldScene, cast: SpellCast, age: number) {
-    if (this.mesh.count >= capacity) return
+    if (this.strokeCount >= capacity) return
     if (cast.wave && age < cast.delay) return
     socket(scene, cast.source, cast.sourceFoot, this.from)
     socket(scene, cast.target, cast.foot, this.to)
@@ -1735,6 +2167,7 @@ export class Spells3D {
         }
         this.last.copy(this.next)
       }
+      if(cast.spell==='freeze') this.patch(this.bed,.74,fade)
       if(!this.motif(cast,this.bed,phase,.82)) {
         for(let index=0;index<8;index++) {
           const angle=index*turn/8+phase*1.2
@@ -1747,11 +2180,39 @@ export class Spells3D {
       this.illuminate(this.to,palette[1],1.24*fade)
       return
     }
+    if (!blocked && cast.spell==='freeze' && !cast.wave) {
+      if(cast.mode==='damage') {
+        const fade=1-THREE.MathUtils.smoothstep(phase,.23,.9)
+        const scale=Math.min(1,cast.size)*fade
+        const count=cast.crowded || options.quality==='low'?6:12
+        for(let index=0;index<count;index++) {
+          const angle=turn*index/count
+          const across=Math.cos(angle)
+          this.next.set(across+(across<0?-.27:.27),.37*Math.sin(angle)-.13,noise(cast.seed+index)-.5).normalize()
+          this.tip.copy(this.to).addScaledVector(this.next,(.11+.79*phase)*cast.size)
+          this.tip.y-=.33+phase*phase*.41
+          this.flyingIce(this.tip,this.next,.078*scale,.27*scale)
+          this.shape(this.tip,.06*scale,0xc7f6ff,fade)
+        }
+        return
+      }
+      this.floorPoint(scene,cast.target.x,cast.foot,this.bed)
+      this.freeze(cast,this.bed,phase,Math.min(.87,cast.size*.69))
+      return
+    }
     if (!blocked && cast.spell && !cast.wave && (cast.mode!=='damage' || cast.visual==='magma' || cast.visual==='earth')) {
       this.floorPoint(scene,cast.target.x,cast.foot,this.bed)
-      this.bed.z+=.29
-      if (this.motif(cast,this.bed,phase,Math.min(.91,cast.size*.85)) && (cast.result==='contact' || restoration || cast.heal)) return
-      this.bed.z-=.29
+      const size=Math.min(.91,cast.size*.85)
+      if(cast.spell==='portal') {
+        this.bed.y-=.045
+        this.bed.z+=.12
+        this.motif(cast,this.bed,phase,size)
+        return
+      }
+      const depth = this.bed.z
+      if(!['cure','life','raise','adhere','ward'].includes(cast.spell)) this.bed.z+=.29
+      if (this.motif(cast,this.bed,phase,size) && (cast.result==='contact' || restoration || cast.heal)) return
+      this.bed.z=depth
       if (this.surface(cast,this.bed,phase,.54*cast.size) && (cast.result==='contact' || !fiery(cast.visual))) return
     }
     if (cast.spell && !blocked && cast.mode !== 'damage' && !['cure','hymn'].includes(cast.spell) &&
@@ -1797,17 +2258,31 @@ export class Spells3D {
   }
 
   finish(light: THREE.PointLight) {
+    for(const pool of [this.ice,this.frost,this.mist]) {
+      pool.visible=pool.count>0
+      if(!pool.visible) continue
+      for(const attribute of [pool.instanceMatrix,pool.instanceColor]) {
+        if(!attribute) continue
+        attribute.clearUpdateRanges()
+        attribute.addUpdateRange(0,pool.count*attribute.itemSize)
+        attribute.needsUpdate=true
+      }
+    }
     if (this.crags.count) {
       this.crags.instanceMatrix.needsUpdate=true
       if(this.crags.instanceColor) this.crags.instanceColor.needsUpdate=true
     }
-    const count = this.mesh.count
-    this.mesh.visible = count > 0 || this.crags.count > 0
+    const count = this.strokeCount
+    this.ground.mesh.visible=this.ground.mesh.count>0
+    this.mesh.visible = count > 0 || this.lineCount > 0 || this.crags.count > 0 || this.ice.visible || this.frost.visible || this.mist.visible
     if (!count) return
-    for (const attribute of [this.mesh.instanceMatrix, this.colors]) {
-      attribute.clearUpdateRanges()
-      attribute.addUpdateRange(0, count * attribute.itemSize)
-      attribute.needsUpdate = true
+    for (const {mesh,colors} of [this.foreground,this.ground]) {
+      if (!mesh.count) continue
+      for (const attribute of [mesh.instanceMatrix,colors]) {
+        attribute.clearUpdateRanges()
+        attribute.addUpdateRange(0,mesh.count * attribute.itemSize)
+        attribute.needsUpdate = true
+      }
     }
     if (this.strength) {
       light.position.copy(this.glow)
@@ -1818,16 +2293,23 @@ export class Spells3D {
   }
 
   destroy() {
+    for(const pool of [this.ice,this.frost,this.mist]) {
+      pool.geometry.dispose()
+      pool.material.dispose()
+      pool.dispose()
+    }
     this.crags.geometry.dispose()
     this.crags.material.dispose()
     this.crags.dispose()
-    for (const wall of this.walls) {
-      wall.geometry.dispose()
-      wall.material.dispose()
+    for (const strip of this.lines) {
+      strip.geometry.dispose()
+      strip.material.dispose()
     }
     this.mesh.removeFromParent()
-    this.mesh.dispose()
-    this.mesh.geometry.dispose()
+    for(const {mesh} of [this.foreground,this.ground]) {
+      mesh.dispose()
+      mesh.geometry.dispose()
+    }
     this.material.dispose()
   }
 }

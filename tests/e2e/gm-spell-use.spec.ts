@@ -4,6 +4,8 @@ import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import {battleFixture} from '../fixtures/gm-battle'
 import {selectChoice} from './selection'
 
+if (process.platform === 'darwin') test.use({launchOptions:{args:['--enable-gpu','--use-angle=metal']}})
+
 test('GM splits three purchased missiles and publishes exactly the two confirmed allocations', async({page,context},info)=>{
   const {table}=battleFixture()
   await page.setViewportSize({width:1550,height:1010})

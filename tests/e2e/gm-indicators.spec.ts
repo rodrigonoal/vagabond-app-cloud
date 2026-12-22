@@ -41,6 +41,40 @@ function fixture(surface: GmEncounter['surface'], ambient: 'dim'|'dark'|'lit') {
   }
   return table
 }
+test('native condition icons stay clear of the miniature in both views', async ({page,context}) => {
+  const table = fixture('wood','lit')
+  table.sessions[0].encounters[0].enemies[0].conditions = ['sickened','suffocating']
+  await page.setViewportSize({width:1550,height:1250})
+  await page.addInitScript(([key,data]) => {
+    localStorage.setItem(key,data)
+    localStorage.setItem('vagabond-gm-map-labels',JSON.stringify({health:true,conditions:true}))
+  },[gmStorageKey,gmBackup(table)])
+  await page.goto('/mesa-local/gm?battlefield=3d')
+  await page.getByRole('button',{name:'Diorama',exact:true}).first().click()
+  const [player] = await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
+  await player.setViewportSize({width:390,height:844})
+  for (const view of [page,player]) {
+    const grid = view.locator('.gm-grid').first()
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const icons = grid.locator('[data-token="51"] .gm-map-conditions')
+    await expect(icons.locator('svg')).toHaveCount(2)
+    await expect.poll(() => icons.evaluate(async row => {
+      const modulePath = '/src/battlefield/scene.ts'
+      const {actorBounds} = await import(modulePath)
+      const board = row.closest<HTMLElement>('.gm-grid')!
+      const actor = actorBounds.get(board)?.get(51)
+      if (!actor) return false
+      const ink = actor.ink ?? actor
+      const cell = parseFloat(board.style.getPropertyValue('--gm-cell'))
+      const origin = board.getBoundingClientRect().left + board.clientLeft
+      const rect = row.getBoundingClientRect()
+      return rect.left >= origin + (ink.x + ink.width)*cell || rect.right <= origin + ink.x*cell
+    })).toBe(true)
+    await icons.tap()
+    await expect(view.getByRole('tooltip').locator('strong')).toHaveCount(2)
+  }
+})
+
 for (const [surface,ambient] of [['grass','lit'],['wood','lit'],['snow','lit'],['stone','lit'],['stone','dim'],['stone','dark']] as const) {
   test('battlefield indicators on '+surface+' in '+ambient, async ({page,context},info)=>{
     const data = gmBackup(fixture(surface,ambient))
@@ -50,7 +84,7 @@ for (const [surface,ambient] of [['grass','lit'],['wood','lit'],['snow','lit'],[
       localStorage.setItem(k,v)
       localStorage.setItem('vagabond-gm-map-labels',JSON.stringify({health:true,conditions:true}))
     },[gmStorageKey,data])
-    await page.goto('/mesa-local/gm')
+    await page.goto('/mesa-local/gm?battlefield=legacy')
     await page.getByRole('button',{name:'Diorama',exact:true}).first().click()
     const grid=page.locator('.gm-grid').first()
     await expect(grid.locator('canvas.pixel-sprite')).toHaveCount(27)

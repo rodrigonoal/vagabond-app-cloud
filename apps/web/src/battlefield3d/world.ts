@@ -366,7 +366,7 @@ export class World3D {
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
       this.spells.finish(this.lighting.flashLight)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
-        const count = this.spells.mesh.count
+        const count = this.spells.strokeCount
         if (count) this.canvas.dataset.spellInstances = String(count)
         else if (this.canvas.dataset.spellInstances) delete this.canvas.dataset.spellInstances
       }

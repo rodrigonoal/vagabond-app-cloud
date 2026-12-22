@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { GmCondition } from '@vagabond/domain/gm-table'
 import { statusRules } from '@vagabond/rulebook/status'
 import { visibleInk } from '../art/map-fit'
+import { actorBounds } from '../battlefield/scene'
 import { StatusPixel } from './StatusPixel'
 import './battle-indicators.css'
 
@@ -28,7 +29,22 @@ export function BattleIndicators({ conditions, hexed, language }: Props) {
     const row = ref.current
     const marker = row?.parentElement
     if (!row || !marker) return
+    const board = marker.closest<HTMLElement>('.gm-grid')
     const position = () => {
+      const actor = board && actorBounds.get(board)?.get(Number(marker.dataset.token))
+      const cell = board && parseFloat(board.style.getPropertyValue('--gm-cell'))
+      if (board && actor && cell && active) {
+        const ink = actor.ink ?? actor
+        const width = row.offsetWidth
+        const right = (ink.x + ink.width) * cell + 4
+        const left = right + width <= board.clientWidth ? right : Math.max(0, ink.x * cell - width - 4)
+        const height = ink.height * cell
+        row.style.left = left + width / 2 - marker.offsetLeft - marker.clientLeft + 'px'
+        row.style.top = ink.y * cell + Math.max(row.offsetHeight, height * .36) - marker.offsetTop - marker.clientTop + 'px'
+        row.style.setProperty('--skull', Math.round(Math.max(12, Math.min(26, height * .23))) + 'px')
+        row.style.setProperty('--head-side', '0px')
+        return
+      }
       const sprite = marker.querySelector<HTMLCanvasElement>('canvas.pixel-sprite')
       const box = marker.getBoundingClientRect()
       const rect = sprite?.getBoundingClientRect() ?? box
@@ -49,6 +65,7 @@ export function BattleIndicators({ conditions, hexed, language }: Props) {
     }
     const observer = new ResizeObserver(position)
     observer.observe(marker)
+    observer.observe(row)
     const ready = () => {
       const sprite = marker.querySelector('canvas.pixel-sprite')
       if (sprite) observer.observe(sprite)
@@ -56,10 +73,12 @@ export function BattleIndicators({ conditions, hexed, language }: Props) {
     }
     ready()
     marker.addEventListener('gm-ink', ready)
+    board?.addEventListener('battlefield-actors', position)
     const frame = requestAnimationFrame(position)
     return () => {
       observer.disconnect()
       marker.removeEventListener('gm-ink', ready)
+      board?.removeEventListener('battlefield-actors', position)
       cancelAnimationFrame(frame)
     }
   }, [active, hexed, fading])

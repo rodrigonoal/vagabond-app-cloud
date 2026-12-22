@@ -1870,6 +1870,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         }}
         onPointerDownCapture={event => {
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target)) || grid.current?.querySelector('[data-context=lost]')) return
+          if (event.target instanceof Element && event.target.closest('.gm-map-conditions')) return
           if (targeting && tool === 'pan') return
           if (!liveMap || !(selectable || targeting) || !event.isPrimary || event.button !== 0) return
           groundPress.current = undefined
@@ -1891,6 +1892,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         onClickCapture={event => {
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target))) return
           if (grid.current?.querySelector('[data-context=lost]')) { event.stopPropagation(); return }
+          if (event.target instanceof Element && event.target.closest('.gm-map-conditions')) return
           if (targeting && event.detail && tool === 'pan') { event.stopPropagation(); return }
           if (onCastPoint && event.detail) {
             event.stopPropagation()
