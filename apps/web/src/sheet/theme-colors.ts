@@ -47,33 +47,31 @@ const dark: SheetPalette = {
 
 export const paletteByMode = { light, dark }
 
-// Night Owl RPG: midnight-blue structure; color is reserved for mechanics, resources, conditions and active effects.
+// Keep the game’s resource and effect colors distinct from the printed page.
 export const nightRpgPalette: SheetPalette = {
   ...paletteByMode.dark,
-  // Surfaces: the original Night Owl midnight blues (canvas < card < header), recessed panels below the card.
-  // The interactive border is a step lighter than #405b71 so fields keep 3:1.
-  background: '#011627', paper: '#0d2132', elevation: '#112638', panel: '#091c2d', recess: '#091c2d',
-  rule: '#31495d', border: '#52708a', input: '#081827', disabledSurface: '#0f2232',
-  ink: '#d6deeb', secondary: '#b6c8d7', muted: '#a3b7c8', disabledInk: '#8196a8',
-  accent: '#b4c8dc', evergreen: '#d6deeb', coverInk: '#d6deeb', cover: '#061b2c', warm: '#12293b',
-  dialogHeader: '#172d42', action: '#1f3c58', actionInk: '#e3eaf4', hover: '#15293b', selection: '#1c3a56',
-  focus: '#9cc4ff', overlay: 'rgba(1, 9, 18, .76)', shadow: 'rgba(0, 6, 14, .38)',
+  background: '#1d2020', paper: '#272b2a', elevation: '#272b2a', panel: '#1e2423', recess: '#1b211f',
+  rule: '#49514d', border: '#838e86', input: '#191f1e', disabledSurface: '#272c2a',
+  ink: '#fff4db', secondary: '#d2cebe', muted: '#bebbb0', disabledInk: '#aaa99e',
+  accent: '#92dfbd', evergreen: '#fff4db', coverInk: '#fff4db', cover: '#141918', warm: '#323531',
+  dialogHeader: '#2c3330', action: '#30463f', actionInk: '#f3f5e9', hover: '#343e39', selection: '#28463c',
+  focus: '#98e4d4', overlay: 'rgba(9, 12, 12, .76)', shadow: 'rgba(0, 0, 0, .29)',
   mapSurface: '#0b2030', mapGrid: '#3b5264',
-  success: '#addb67', warning: '#ecc48d', error: '#f2818b', info: '#82aaff',
+  success: '#92dfbd', warning: '#ecc48d', error: '#f2818b', info: '#82aaff',
   metricHp: '#E38D91', metricMana: '#82AAFF', metricStudy: '#92B5E5',
   markerMagic: '#c792ea', markerFinesse: '#82aaff', markerFire: '#f78c6c', markerAcid: '#c5e478',
   markerShock: '#ecc48d', markerPoison: '#e59cc9', markerHealing: '#7fdbca', markerSocial: '#e8c483',
 }
 
-// Light Night, "overcast daylight": lower-luminance structure to cut glare, same order as dark
-// (canvas < nested < card, header band between). Text stays >= 5:1 on every surface; borders on fields >= 3:1.
+// Warm paper, dark ink and a cool focus ring for the light edition.
 export const nightRpgLightPalette: SheetPalette = {
   ...paletteByMode.light,
-  background: '#c8ced2', paper: '#e2e5e7', elevation: '#e6e8ea', panel: '#d6dbdf', recess: '#d6dbdf',
-  rule: '#adb6bd', border: '#5f6b79', input: '#e8ebed', disabledSurface: '#d3d7da',
-  ink: '#203342', secondary: '#415363', muted: '#415363', disabledInk: '#506070',
-  accent: '#3e566b',
-  evergreen: '#203342', coverInk: '#203342', cover: '#d6dbdf', warm: '#d9dde0',
-  dialogHeader: '#d0d6da', hover: '#d5dade', selection: '#c1cad1',
+  background: '#f6f0e2', paper: '#fffaf0', elevation: '#fffaf0', panel: '#f1ecdf', recess: '#ebe5d7',
+  rule: '#ccc1ac', border: '#807868', input: '#fffcf5', disabledSurface: '#e8e3d8',
+  ink: '#24211d', secondary: '#514d42', muted: '#635c51', disabledInk: '#655f54',
+  accent: '#10604f', success: '#10604f', focus: '#126363',
+  evergreen: '#263d35', coverInk: '#24211d', cover: '#f7f2e7', warm: '#efe8d8',
+  dialogHeader: '#f1ebdc', action: '#dceae1', actionInk: '#193d33', hover: '#e9e5d7', selection: '#d9e8df',
+  shadow: 'rgba(54, 42, 23, .12)', overlay: 'rgba(32, 29, 23, .52)',
   metricHp: '#A72E3A', metricMana: '#1D54B8', metricStudy: '#375D8E',
 }

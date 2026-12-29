@@ -1,3 +1,4 @@
+import { CastingArea } from './CastingArea'
 import type { ItemCastingSource, StoredCasting } from '@vagabond/domain/relic-equipment'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, ChevronRight, Crosshair, Gem, Map as MapIcon, Package, Pencil, Shield, Sword, UserRound, X } from 'lucide-react'
@@ -612,6 +613,12 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
         delivery={delivery} onDelivery={(id) => { if (!fixed && (!restricted || !isPreparationDelivery(id))) select({ delivery: id }) }}
         spellInspection={spell && inspectionButton('spell', t('Descrição do feitiço', 'Spell description'))}
         deliveryInspection={inspectionButton('delivery', t('Diagrama da entrega', 'Delivery diagram'))} />
+      {spell && <figure className="casting-area">
+        <figcaption>{displayName(language, spell.entry)} · {deliveryRule.name}
+          {dimensions !== undefined && <strong> · {dimensions}</strong>}
+        </figcaption>
+        <CastingArea delivery={delivery} steps={number('delivery')} widthSteps={number('width')} heightSteps={number('height')} />
+      </figure>}
       {(spellAdjustments || deliveryAdjustments) && <div className="casting-adjustment-grid">
         {spellAdjustments && <div className="casting-adjustments">{spellAdjustments}</div>}
         {deliveryAdjustments && <div className="casting-adjustments">{deliveryAdjustments}</div>}

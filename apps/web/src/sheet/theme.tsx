@@ -6,7 +6,7 @@ import { createTheme, ThemeProvider } from '@mui/material/styles'
 import { paletteByMode } from './theme-colors'
 import type { ColorMode, SheetPalette } from './theme-colors'
 
-const typeface = '"Source Sans 3", "Segoe UI", system-ui, sans-serif'
+const typeface = '"DM Sans", "Segoe UI", system-ui, sans-serif'
 function globalColors(palette: SheetPalette) {
   return Object.fromEntries(Object.entries(palette).map(([token, value]) => [`--${token}`, value]))
 }
@@ -41,9 +41,9 @@ function makeTheme(mode: ColorMode, c: SheetPalette) {
           minHeight: 40,
           '&.Mui-focusVisible, &:focus-visible': { outline: `2px solid ${c.focus}`, outlineOffset: 3 },
           '&.MuiButton-containedPrimary:not(.Mui-disabled)': {
-            color: c.actionInk, backgroundColor: c.action, boxShadow: `inset 0 0 0 1px ${c.border}`,
-            '&:hover': { backgroundColor: `color-mix(in srgb, ${c.action} 90%, ${c.actionInk})` },
-            '&:active': { backgroundColor: `color-mix(in srgb, ${c.action} 79%, ${c.actionInk})` },
+            color: '#fffaf0', backgroundColor: '#b22f25', boxShadow: 'inset 0 -3px #80231d',
+            '&:hover': { backgroundColor: '#91231a' },
+            '&:active': { backgroundColor: '#91231a' },
           },
           '&.MuiButton-contained.Mui-disabled': { outline: `1px dashed ${c.border}`, outlineOffset: -1 },
           '&.MuiButton-outlinedPrimary:not(.Mui-disabled)': { borderColor: c.border },

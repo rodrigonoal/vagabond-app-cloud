@@ -100,6 +100,25 @@ test('keeps narrow and full-screen dialogs inside a shortened visual viewport', 
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(354)
 })
 
+test('keeps the Draken turn actions clear of the floating dice button', async ({ page }) => {
+  await openSheet(page)
+  const turn = page.getByRole('button', { name: 'Meu turno', exact: true })
+  const dice = page.getByRole('button', { name: 'Rolador de dados', exact: true })
+  await expect(page.locator('.play-turn-actions .play-breath-button')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 360, 390, 412]) {
+    await page.setViewportSize({ width, height: 844 })
+    const action = (await turn.boundingBox())!
+    const launcher = (await dice.boundingBox())!
+    expect(action.x + action.width).toBeLessThanOrEqual(launcher.x)
+  }
+  await turn.tap()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await dice.tap()
+  await expect(page.locator('.quick-dice-roll')).toBeVisible()
+})
+
 test('jumps to gameplay sections and keeps resource, condition and dice controls usable', async ({ page }) => {
   await openSheet(page)
   const jump = page.getByRole('combobox', { name: 'Ir para seção', exact: true })

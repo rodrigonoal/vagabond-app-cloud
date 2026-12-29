@@ -251,8 +251,8 @@ function rageDamage(text: string, resting?: string | null) {
     {bonus && term(' + ' + bonus, bonus !== prior)}</span>
 }
 
-export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, onEquipmentChange, shape }: Pick<SheetProps, 'state' | 'sheet'> & {
-  play?: boolean; hiddenAttacks?: readonly string[]; onHiddenAttacksChange?: (ids: string[]) => void
+export function Combat({ state, sheet, play = false, quickCast, hiddenAttacks, onHiddenAttacksChange, virtuosoValor, tracking, onTrackingChange, onEquipmentChange, shape }: Pick<SheetProps, 'state' | 'sheet'> & {
+  play?: boolean; quickCast?: () => void; hiddenAttacks?: readonly string[]; onHiddenAttacksChange?: (ids: string[]) => void
   virtuosoValor?: boolean
   tracking?: SheetTracking
   onTrackingChange?: (tracking: SheetTracking) => void
@@ -462,9 +462,9 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         const throwable = gear.lines.find(({ key, item }) => key === itemKey && alchemicalWeapon(item))
         const rollAttack = () => {
           if (throwable && onEquipmentChange) setUsingItem(itemKey)
-          else openQuickDice(structuredAttackPool(roll))
+          else openQuickDice(structuredAttackPool(roll), undefined, { title: name, illustration: sheet.heroClass?.id, difficulty: preferredAttackSkill(attack.skills)?.difficulty, note: critical })
         }
-        return <li key={attack.id} data-imbued={!!(imbued || focusedSpells.length || spellsOnWeapon.length) || undefined} data-coated={!!coating || undefined}>
+        return <li key={attack.id} data-weapon={play || undefined} data-imbued={!!(imbued || focusedSpells.length || spellsOnWeapon.length) || undefined} data-coated={!!coating || undefined}>
           <h3><RollTrigger roll={play && rollLabel(name)} onRoll={rollAttack}>
             <span className="marked-title play-attack-title">
               {attack.ritualDagger ? <Sword size={16} className="play-athame-icon" aria-hidden="true" />
@@ -480,14 +480,14 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             onRoll={rollAttack}><strong>{rageDamage(attack.damage, restingAttacks?.get(attack.id)?.damage)}</strong></RollTrigger></span>
           <div className="play-attack-checks"><RollTrigger secondary roll={play && rollLabel(name)}
             onRoll={rollAttack}>
-            <AttackChecks attack={attack} compact />
+            {play && <span className="attack-verb">{t('Atacar', 'Attack')}</span>}<AttackChecks attack={attack} compact />
           </RollTrigger></div>
           {expandAttack(attack.id, name)}
           <div className="play-attack-tags">
             {sneakEligible && <button type="button" className="play-attack-sneak" title={sneakLabel}
               aria-label={t(`Preparar Ataque Furtivo com ${name}: d20 com Vantagem e dano furtivo`,
                 `Prepare Sneak Attack with ${name}: d20 with Favor and sneak damage`)}
-              onClick={() => openQuickDice(structuredAttackPool({ ...roll, exploding: roll.exploding || lethal }, { favor: true, extra: sneakDice }))}>
+              onClick={() => openQuickDice(structuredAttackPool({ ...roll, exploding: roll.exploding || lethal }, { favor: true, extra: sneakDice }), undefined, { title: name, illustration: sheet.heroClass?.id, difficulty: preferredAttackSkill(attack.skills)?.difficulty, note: t('Ataque Furtivo', 'Sneak Attack') + ' · ' + critical })}>
               <Swords size={13} aria-hidden="true" />{t('Furtivo', 'Sneak')} +{sheet.sneakAttackDice}d4
             </button>}
             <span>{critical}</span>
@@ -663,6 +663,9 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         {naturalName && onTrackingChange && <PlayDragonBreathButton prepared={breathPrepared}
           onClick={breathPrepared ? rollBreath : prepareBreath} element={sheet.draconicElement} disabled={conditions?.has('incapacitated')} />}
         <PlayTurn sheet={sheet} state={state} shape={shape} />
+        {quickCast && <button className="play-calculator-button quick-cast" type="button" aria-haspopup="dialog" onClick={quickCast}>
+          <Sparkles size={16} aria-hidden="true" />{t('Grimório', 'Grimoire')}
+        </button>}
       </span>
     </> : ownLead}>
     {changeHands && onEquipmentChange && <PlayHandEquipment state={state} sheet={sheet} change={onEquipmentChange}

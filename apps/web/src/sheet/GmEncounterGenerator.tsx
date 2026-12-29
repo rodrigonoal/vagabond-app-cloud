@@ -593,7 +593,9 @@ export function GmEncounterGenerator({ heroes, source, onClose, onCreate }: {
 
     {preview && board && <section className="gm-generation-preview" aria-label={t('Prévia tática', 'Tactical preview')}
       hidden={step !== 'preview'} aria-busy={running}>
-      <h3 ref={previewHeading} tabIndex={-1} className="sr-only">{t('Prévia tática', 'Tactical preview')}</h3>
+      <h3 ref={previewHeading} tabIndex={-1} className="gm-private-preview">
+        {t('Prévia tática', 'Tactical preview')} · {t('Só o Mestre', 'GM only')}
+      </h3>
       {outOfDate && <p className="gm-generation-notice" role="status">{t('A configuração mudou. Gere uma nova prévia ou regenere a camada ajustada.',
         'Settings changed. Generate a new preview or regenerate the layer you adjusted.')}</p>}
       {preview.status === 'review' && <p className="gm-generation-notice warning" role="alert">{t(

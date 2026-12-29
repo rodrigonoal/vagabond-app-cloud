@@ -19,7 +19,7 @@
 .casting-selection-heading h3 {
   margin: 0;
   color: var(--ink);
-  font: 720 .92rem/1.3 var(--sans);
+  font: 600 1.15rem/1.04 var(--serif);
 }
 .casting-spell-list { display: grid; gap: .18rem; padding: 0; margin: 0; list-style: none; }
 .casting-choice {
@@ -32,9 +32,13 @@
 }
 .casting-choice:hover { background: var(--hover); border-color: var(--border); }
 .casting-choice[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--metricMana) 10%, var(--paper));
-  border-color: color-mix(in srgb, var(--metricMana) 56%, var(--rule));
-  box-shadow: inset 2px 0 var(--metricMana);
+  background: color-mix(in srgb, var(--metricMana) 14%, var(--paper));
+  border-color: var(--metricMana);
+  box-shadow: inset 3px 0 var(--metricMana);
+}
+.casting-choice[aria-pressed='true'] small {
+  color: color-mix(in srgb, var(--metricMana) 60%, var(--ink));
+  font-weight: 750;
 }
 .casting-choice small { color: var(--muted); font-size: .73rem; white-space: nowrap; }
 .casting-spell {
@@ -116,8 +120,8 @@
 .casting-outcomes { display: flex; flex-wrap: wrap; gap: .1rem .7rem; font-size: .83rem; }
 .casting-summary .warning { margin: 0; font-size: .78rem; }
 .casting-pay { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .55rem; }
-.casting-total { font-size: .82rem; }
-.casting-total strong { color: var(--metricMana); font-size: 1.16rem; font-weight: 780; font-variant-numeric: tabular-nums; }
+.casting-total { font-size: .82rem; font-weight: 650; }
+.casting-total strong { color: color-mix(in srgb, var(--metricMana) 82%, var(--ink)); font-size: 1.16rem; font-weight: 780; font-variant-numeric: tabular-nums; }
 .casting-pay .spell-cast-primary { min-block-size: 2.15rem; padding-block: .22rem; }
 @media (min-width: 42.01rem) and (min-height: 33rem) {
   .play-dialog.spell-calculator-dialog[data-compact] .MuiDialog-paper.MuiDialog-paperFullScreen {

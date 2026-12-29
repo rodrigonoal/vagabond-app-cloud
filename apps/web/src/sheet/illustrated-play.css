@@ -1,0 +1,243 @@
+.turn-title, .hero-landscape { display: none; }
+.character-sheet[data-view=play] .section-heading h2 { font: 700 1.42rem/1.2 var(--serif); }
+.character-sheet[data-view=play] .play-board .section-heading { align-items: center; flex-wrap: wrap; gap: .45rem; }
+.character-sheet[data-view=play] .section-heading > span { max-width: 100%; }
+.character-sheet[data-view=play] .sheet-section { margin: 0; min-width: 0; }
+.character-sheet[data-view=play] .play-attack-title { font: 700 1.16rem/1.3 var(--serif); }
+.character-sheet[data-view=play] .play-attacks > li:first-child {
+  background: var(--paper); border: 1px solid var(--rule); padding: .65rem; border-radius: .2rem;
+}
+.play-attacks > li[data-weapon]:first-child .play-attack-checks button.play-attack-roll {
+  color: #fffaf0; background: var(--seal); padding: .55rem .65rem; font-weight: 700; border-radius: .2rem; min-height: 44px; text-align: center;
+  & div { display: inline; }
+  &:hover { color: #fffaf0; background: #93251c; }
+}
+[data-night-rpg] .play-attacks > li[data-weapon]:first-child .play-attack-checks button.play-attack-roll strong { color: inherit; }
+.play-attacks > li[data-weapon] .play-attack-checks .attack-verb { margin-inline-end: .3em; }
+.play-board .play-skill-list > li:has(.skill-roll) { display: flex; align-items: center; gap: .4rem; }
+.play-board .play-skill-list .play-skill-help { flex: 1; min-width: 0; }
+.play-board .play-skill-list .skill-roll {
+  flex: none; min-height: 44px; min-width: 44px; background: transparent; border: 0; color: var(--ink);
+  font: 700 1.1rem/1 var(--serif); padding: .35rem; text-align: center;
+}
+.play-board .play-skill-list li:has(.sheet-skill-star svg) .skill-roll { color: var(--accent); }
+.play-board .play-skill-list .skill-roll:enabled:hover { background: var(--selection); text-decoration: underline; }
+.play-board .play-skill-list .skill-roll:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+@media (min-width: 1100px) {
+  /* Default composition only. A rearranged board follows the player's saved columns. */
+  #ficha[data-view=play]:not([hidden]):has(.play-board[data-illustrated]) {
+    --rail: #142422;
+    --portrait-size: clamp(14.5rem, 34vh, 23rem);
+    width: min(100%, 110rem); margin: 0 auto; display: grid;
+    grid-template-columns: minmax(0, 27fr) minmax(0, 42fr) minmax(0, 31fr);
+    grid-template-rows: auto auto minmax(6rem, auto) auto auto;
+    grid-template-areas:
+      'hero controls controls'
+      'hero stats saves'
+      'hero attacks skills'
+      'resources attacks skills'
+      'conditions traits speeds';
+    align-content: start; align-items: start;
+    min-height: calc(100dvh - 3.75rem);
+    background: linear-gradient(to right, var(--rail) 27%, transparent 27%);
+    /* Share the identity and panel tracks without removing either landmark's box.
+       Each panel can take its own row. Unused rows collapse to zero height. */
+    & > .character-heading, & .play-board {
+      display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid;
+      grid-column: 1 / -1; grid-row-start: 1; align-self: stretch; gap: 0;
+    }
+    & > .character-heading { grid-row-end: 4; pointer-events: none; }
+    & .character-heading-controls, & .character-portrait-display { pointer-events: auto; }
+    & .play-board { grid-row-start: 2; pointer-events: none; }
+    & .play-layout-panel { pointer-events: auto; }
+    & .play-desktop-columns, & .play-desktop-columns > .play-column { display: contents; }
+    & .hero-landscape {
+      grid-area: hero; margin-block-start: -.72rem; display: block; position: relative; align-self: stretch; min-height: var(--portrait-size);
+      & img { position: absolute; inset: 0; width: 100%; height: 100%; }
+      &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, #14242266 54%, var(--rail) 96%); }
+    }
+    & .character-portrait-display {
+      grid-area: hero; align-self: center; justify-self: center; z-index: 1;
+      width: min(67%, calc(var(--portrait-size) * .63)); margin: 0 0 5.2rem;
+    }
+    & .character-portrait-display .pixel-sprite { width: 100%; height: auto; image-rendering: pixelated; }
+    & .character-heading-details {
+      grid-area: hero; position: relative; z-index: 2; align-self: stretch;
+      display: flex; flex-direction: column; justify-content: end; padding: 1.2rem 1.4rem .8rem;
+      background: linear-gradient(transparent 46%,#142422c9 86%); color: #fffaf0; pointer-events: none; --muted: #f6f0e2; --secondary: #f6f0e2;
+    }
+    & .character-heading-details :is(button,a,input) { pointer-events: auto; }
+    & .character-name { padding: 0; }
+    & .character-name h1 { color: inherit; text-shadow: 0 2px 6px #101714; }
+    & .character-identity-line { color: inherit; font-weight: 600; }
+    & .character-progress {
+      position: absolute; top: 0; inset-inline: 1.1rem; margin: 0; display: flex; align-items: start; justify-content: space-between;
+      & > :first-child { color: #fffaf0; background: var(--seal); border: 0; border-radius: 0; min-height: 3.6rem; padding-bottom: .85rem;
+        clip-path: polygon(0 0,100% 0,100% 100%,50% 84%,0 100%); }
+      & > :last-child { margin-top: .65rem; }
+    }
+    & .character-heading-controls {
+      grid-area: controls; width: auto; margin: 0 1.45rem; padding: .38rem 0; border-bottom: 1px solid var(--rule);
+      grid-template-columns: 1fr auto auto auto;
+    }
+    & .turn-title { display: block; justify-self: start; font: 700 1.85rem/1.15 var(--serif); }
+    & .play-layout-panel { min-width: 0; max-width: 100%; padding: 0 1rem; align-self: start; grid-column: 2; }
+    & [data-play-panel=resources], & [data-play-panel=conditions] {
+      --ink: #fff4db; --secondary: #f1e9d8; --muted: #bebbb0; --accent: #92dfbd; --focus: #92dfbd;
+      --paper: var(--rail); --recess: #1d312e; --rule: #435751; --border: #70877d; --input: #1c302c;
+      --hover: #304941; --selection: #304941; --rubric: #ff917b; --disabledInk: #a7b3ae;
+      --res-hp: #ff9486; --res-luck: #92dfbd; --res-mana: #9dcaff; --res-armor: #fff4db;
+      --res-study: #bdd9ff; --res-fatigue: #ffcc91; color: var(--ink);
+      & .sheet-section { padding: .55rem 0; border-top: 1px solid var(--rule); }
+      & .section-heading h2 { font: 700 .96rem/1.1 var(--label); color: var(--accent); text-transform: uppercase; }
+      & .section-heading h2::after, & .section-icon { display: none; }
+    }
+    & [data-play-panel=resources] { grid-area: resources; }
+    & [data-play-panel=conditions] { grid-area: conditions; }
+    & [data-play-panel=attributes] { grid-area: stats; }
+    & [data-play-panel=saves] { grid-area: saves; }
+    & [data-play-panel=skills] { grid-area: skills; }
+    & [data-play-panel=speeds] { grid-area: speeds; }
+    & [data-play-panel=attacks] { grid-area: attacks; }
+    & [data-play-panel=traits] { grid-area: traits; }
+    & [data-play-panel=inventory] { grid-column: 3; }
+    & :is([data-play-panel=skills],[data-play-panel=speeds],[data-play-panel=inventory]) { border-inline-start: 1px solid var(--rule); }
+    & :is([data-play-panel=attributes],[data-play-panel=saves]) {
+      margin: .55rem 0 .45rem;
+      & .sheet-section { padding: 0; border-bottom: 1px solid var(--rule); }
+      & .section-heading, & summary { margin: 0; padding: 0; min-height: 0; }
+      & :is(.section-heading,summary) h2 { font: 700 .85rem/1.2 var(--label); color: var(--secondary); text-transform: uppercase; }
+      & .section-heading h2::after, & .section-icon { display: none; }
+    }
+    & .play-stats { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); margin: 0; padding: .4rem 0; gap: 0; }
+    & .play-stats > div, & .save-grid .tip-trigger {
+      display: flex; flex-direction: column-reverse; gap: .1rem; align-items: center; justify-content: center;
+      padding: .12rem; border: 0; background: transparent; border-radius: 0; min-width: 0;
+      border-left: 1px solid var(--rule); text-align: center;
+    }
+    & .save-grid .tip-trigger { width: 100%; min-height: 3.7rem; }
+    & .play-stats > div:first-child { border: 0; }
+    & .play-stats dt, & .save-grid .tip-trigger span { font: 700 .87rem/1.1 var(--label); text-transform: uppercase; }
+    & .play-stats dd, & .save-grid strong { font: 700 1.5rem/1.1 var(--serif); margin: 0; }
+    & .save-grid strong { color: var(--accent); }
+    & .save-grid .tip-trigger svg { display: none; }
+    & #resistencias-jogo .play-rule-notes { max-height: 1.65em; overflow-y: auto; margin: .15rem 0; scrollbar-width: thin; }
+    & .character-portrait-button .character-portrait-edit { top: 24%; }
+    & .character-identity-icons { filter: brightness(2.1); }
+    & .play-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; }
+    & .play-metric { background: transparent; border: 0; padding: .12rem; }
+    & .play-metric dt { color: var(--tile); font: 700 .95rem/1.05 var(--label); }
+    & .play-metric dd { font: 700 1.28rem/1.2 var(--serif); }
+    & :is(.play-metric-steps, .play-metric-steps button) { min-width: 0; }
+    & .play-metric-steps button { background: var(--recess); border-color: var(--rule); color: var(--ink); }
+    & .play-skill-list { display: block; max-height: clamp(13.9rem, 32vh, 24rem); overflow: auto; scrollbar-width: thin; }
+    & .play-skill-list li { border-bottom: 1px solid var(--rule); }
+    & .sheet-skill-label { font-size: .99rem; }
+    & :is(#combate, #pericias-jogo, #velocidades-jogo, #habilidades-jogo) { padding: .6rem 0; }
+    & #combate .section-heading { justify-content: start; gap: .28rem; margin-bottom: .35rem; }
+    & #combate .section-heading h2 { font-size: 1.28rem; }
+    & .play-metric.metric-study .play-metric-help { font-size: .82rem; }
+    & #combate .play-attack-modifier { margin-block: .2rem .4rem; }
+    & .play-attacks > li[data-weapon] { grid-template-columns: minmax(0,1fr) max-content minmax(0,43%) 2rem; }
+    & #combate .section-heading h2 { min-width: max-content; }
+    & .play-attacks { max-height: clamp(9.4rem, 21vh, 25rem); overflow: auto; scrollbar-width: thin; }
+  }
+}
+
+/* The four quick destinations and the sections menu share a single bottom bar. */
+@media (width < 720px) {
+  #ficha[data-view=play] {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    & .character-heading-play {
+      display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto clamp(4.5rem,11.5dvh,7.5rem);
+      gap: .25rem;
+    }
+    & .character-heading-details { display: contents; }
+    & .character-heading-identity { display: flex; flex-direction: column-reverse; grid-column: 1/-1; grid-row: 1; align-items: start; }
+    & .character-identity-line { font: 700 1rem/1.2 var(--label); text-transform: uppercase; color: var(--rubric); }
+    & .character-progress { grid-column: 1; grid-row: 2; align-self: center; margin: 0; }
+    & .character-heading-controls { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: end; gap: .15rem; }
+    & .character-heading-actions { margin: 0; }
+    & .hero-landscape { display: block; grid-column: 1/-1; grid-row: 3; width: 100%; height: 100%; overflow: hidden; }
+    & .hero-landscape img { width: 100%; height: 100%; object-position: center 43%; }
+    & .character-heading .character-portrait-display { grid-column: 1/-1; grid-row: 3; align-self: center; justify-self: center; width: clamp(4.3rem,10dvh,6.6rem); }
+    & .sheet-section { padding: .5rem 0; }
+    & #recursos-jogo .play-metric { background: transparent; padding: 0; border: 0; }
+    & #recursos-jogo .play-metric[data-editable] { padding-right: 1.3rem; }
+    & .play-metrics { gap: .25rem .4rem; }
+    & .play-metric-steps { margin-top: .1rem; }
+    & .play-metric-steps button { border-color: var(--rule); background: transparent; }
+    & .section-heading { margin: 0 0 .25rem; }
+    & #combate { display: flex; flex-direction: column; }
+    & #combate .play-attack-modifier[data-tone=sneak] { order: 2; }
+    & .play-attacks > li[data-weapon] {
+      grid-template-columns: minmax(0,1fr) max-content 44px;
+      & .play-attack-expand { grid-area: 1/3; }
+      & .play-attack-checks { grid-area: 2/1/auto/-1; }
+    }
+    & .play-attacks > li[data-weapon]:first-child .play-attack-checks button { width: 100%; }
+    & .play-board #recursos-jogo .play-metrics { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    & #recursos-jogo .play-metric { grid-column: span 2; }
+    & #recursos-jogo .play-metrics:has(> :nth-child(5):last-child) .play-metric:is(.metric-study, .metric-fatigue) {
+      grid-column: span 3;
+      & dd { flex-direction: row; align-items: center; gap: .12rem; }
+      & .play-metric-steps { width: min(60%,6rem); }
+    }
+    & .play-board .section-heading h2 { font-size: 1.22rem; }
+    & .play-board .section-heading h2::after { display: none; }
+    & .play-board .section-heading { gap: .25rem; }
+    & .play-board .sheet-section { padding-block: .3rem; }
+    & .play-board #recursos-jogo .metric-study .play-metric-help { font-size: .83rem; }
+    & .play-board .play-attack-title { font-size: 1.02rem; }
+    & .play-board .play-attacks > li:first-child { padding: .45rem; }
+    & .play-metric dt { font: 700 1rem/1.2 var(--label); }
+    & .play-metric dd { font: 700 1.15rem/1.1 var(--serif); }
+    & .play-metric dt svg { width: 14px; }
+    & #combate .section-heading .play-turn-actions:has(.play-breath-button) { margin-inline: 0 auto; }
+    & .play-board { gap: .1rem; }
+    & #combate .section-heading .play-turn-actions { flex-wrap: wrap; gap: .25rem; }
+    & #combate .section-heading .play-turn-actions .quick-cast { color: var(--accent); background: var(--selection); padding-inline: .5rem; }
+    & .character-heading-play .character-name h1 { margin: 0; }
+    & .play-board #recursos-jogo .play-metric { gap: 0; }
+    & .play-board #recursos-jogo .play-metric-steps { margin-top: 0; }
+    & .play-board #recursos-jogo .play-metric dt { line-height: 1.05; }
+    & .play-board .play-attacks > li[data-weapon] h3 { margin: 0; }
+    & .play-board #combate .section-heading { margin-bottom: .15rem; }
+    & .play-section-navigation {
+      display: grid; position: fixed; inset: auto 0 0; z-index: 5; grid-template-columns: repeat(5,minmax(0,1fr));
+      padding: 0 0 env(safe-area-inset-bottom); background: #181b1a; color: #fffaf0; --ink: #fffaf0;
+      & > button { border: 0; background: transparent; color: inherit; display: grid; place-content: center; justify-items: center; gap: .2rem; min-height: 3.85rem; font: 700 .76rem/1.2 var(--sans); }
+      & > button:is(:hover,:focus-visible) { background: #353c38; color: #ff917b; }
+      & .section-jump { grid-column: 4; align-self: center; min-width: 0; }
+      & .choice-control { --choice-height: 3.8rem; }
+      & .MuiOutlinedInput-root { background: transparent; color: inherit; }
+      & fieldset { border: none; }
+      & .MuiSelect-select { display: grid; place-content: center; justify-items: center; padding: 0; color: #fffaf0; font: 700 .76rem/1.2 var(--sans); }
+      & .MuiSelect-select::before { content: '☰'; font-size: 1.1rem; margin-bottom: .2rem; }
+      & .MuiSelect-icon { display: none; }
+    }
+  }
+  body:has(#ficha:not([hidden])[data-view=play]):has(.card-drawer) {
+    & #ficha[data-view=play] .play-section-navigation {
+      grid-template-columns: repeat(6,minmax(0,1fr));
+      & > button, & .MuiSelect-select { font-size: .71rem; }
+    }
+    & .quick-dice { width: calc(100% / 6); }
+    & .quick-dice.card-drawer {
+      right: calc(100% / 6);
+      & .quick-dice-panel { right: calc(-100vw / 6 + .6rem); }
+    }
+  }
+  body:has(#ficha:not([hidden])[data-view=play]) .quick-dice {
+    inset: auto 0 env(safe-area-inset-bottom) auto; width: 20%;
+    & .quick-dice-launcher { border: none; border-radius: 0; color: #fffaf0; background: #181b1a; width: 100%; height: 3.85rem; align-content: center; gap: .2rem; }
+    & .dice-nav-label { display: block; font: 700 .76rem/1.2 var(--sans); }
+    & .quick-dice-panel { right: .6rem; width: calc(100vw - 1.2rem); max-height: calc(100dvh - 5.2rem - env(safe-area-inset-bottom)); }
+  }
+}
+@media (max-width: 359px) {
+  #ficha[data-view=play] .character-heading-controls .sheet-files-label-short { display: none; }
+}
+.play-creature-card .creature-identity .pixel-sprite { float: left; width: 3.75rem; height: auto; margin: 0 .45rem .25rem 0; image-rendering: pixelated; }
+.play-creature-card .creature-command { padding: .5rem; border-inline-start: 3px solid var(--accent); background: var(--selection); }

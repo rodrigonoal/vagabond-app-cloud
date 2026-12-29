@@ -1,0 +1,135 @@
+/* Creation, shopping and play dialogs use the same illustrations and action colors. */
+#ficha .stat-grid .stat-cell {
+  background: var(--paper); border: 1px solid var(--rule); border-radius: .25rem;
+  &:focus-within { border-color: var(--accent); background: var(--selection); }
+  & > strong { font: 700 2rem/1.1 var(--serif); }
+  & .stat-consequence { display: block; text-align: center; grid-column: 1/-1; color: var(--secondary); font-size: .9rem; }
+}
+.training-remaining { margin-inline-end: .45rem; color: var(--accent); font-weight: 700; }
+#ficha .editor-summary .speed-label { font: 700 .94rem/1.1 var(--label); }
+#ficha .editor-column .sheet-section > .section-heading > h2 { font-size: 1.55rem; }
+#ficha .editor-column .sheet-section > .section-heading { flex-wrap: wrap; }
+#ficha .editor-column .sheet-section > .section-heading .quiet { max-width: 100%; }
+#ficha .editor-column .sheet-section > .section-heading .attribute-budget { gap: .1rem; }
+@media (width < 400px) {
+  #ficha .stat-grid .stat-cell .stat-consequence { font-size: .8rem; }
+}
+
+.advance-banner {
+  position: relative; isolation: isolate; display: flex; padding: 1rem; margin: 0;
+  align-items: end; gap: .5rem; min-height: 8rem; background: #162421; color: #fffaf0;
+  font: 700 1.55rem/1.15 var(--serif); overflow-wrap: anywhere;
+  & img, &::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; object-position: center 21%; }
+  &::after { content: ''; background: linear-gradient(transparent 25%,#101817e6); }
+  & strong { position: absolute; top: 0; left: .75rem; background: var(--seal); padding: .6rem; font: 700 1rem/1.15 var(--label); text-transform: uppercase; }
+}
+.advancement-dialog .advance-gains {
+  display: grid; grid-template-columns: 1fr; gap: 0;
+  & > div { background: transparent; padding: .45rem 0; border: 0; border-bottom: 1px solid var(--rule); display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  & dd { white-space: nowrap; margin: 0; font-variant-numeric: tabular-nums; }
+  & strong { color: var(--accent); }
+}
+.recovery-illustration { display: block; width: 100%; height: clamp(5rem,19dvh,13rem); object-position: center 50%; }
+.shop-pack { display: none; }
+.inventory-shop-dialog {
+  & .shop-balance-after { padding: .65rem; background: var(--selection); color: var(--accent); }
+  & .shop-balance-after[data-short] { color: var(--rubric); background: var(--recess); }
+  & .inventory-shop-list > li[data-inspecting] { border-left: 3px solid var(--accent); background: var(--recess); padding-inline: .65rem; }
+  & .inventory-shop-list li[data-inspecting] .inventory-shop-buy:enabled { color: #fffaf0; background: var(--seal); border: 0; }
+  & .inventory-shop-options h3, & .shop-pack h3 { font: 700 1.42rem/1.2 var(--serif); margin: .45rem 0; }
+}
+@media (min-width: 720px) and (min-height: 32rem) {
+  .play-dialog:is(.inventory-shop-dialog, .advancement-dialog) .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
+    max-inline-size: 66rem; inline-size: calc(100vw - 3rem);
+  }
+  .play-dialog.inventory-shop-dialog .MuiDialogContent-root:has(.inventory-shop-list) {
+    display: grid; gap: .75rem 1.25rem; grid-template-columns: minmax(0,30fr) minmax(0,70fr); grid-template-rows: auto minmax(0,1fr);
+    & .shop-pack {
+      display: block; grid-row: 1/-1; overflow: auto; scrollbar-width: thin; padding-bottom: .75rem;
+      & img { width: 100%; height: clamp(7rem,24vh,17rem); }
+      & ul { list-style: none; margin: 0; padding: 0; }
+      & li { padding: .45rem 0; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; gap: .5rem; }
+      & strong { white-space: nowrap; }
+    }
+    & .inventory-shop-list { max-block-size: none; overflow-y: auto; }
+  }
+  .advancement-dialog #advance-form {
+    display: grid; gap: .8rem 1.3rem; grid-template-columns: minmax(0,32fr) minmax(0,68fr);
+    & > * { grid-column: 2; min-width: 0; }
+    & .advance-banner { grid-area: 1/1/span 8; min-height: 18rem; align-self: stretch; }
+  }
+}
+.casting-area {
+  margin: 0; min-width: 0; padding: .65rem; background: var(--recess);
+  & figcaption { font: 700 1.3rem/1.25 var(--serif); }
+  & strong { color: var(--accent); }
+  & .casting-preview { background: #15292c; aspect-ratio: 2; }
+  & :is(.casting-preview,.guide-diagram) { display: block; width: 100%; height: auto; margin: .45rem 0 0; max-height: 28dvh; object-fit: contain; }
+}
+.play-dialog.spell-calculator-dialog .casting-workspace .casting-choice[aria-pressed=true] {
+  background: var(--selection); color: var(--accent); border-color: var(--accent); box-shadow: inset 3px 0 var(--accent);
+}
+@media (min-width: 1100px) {
+  .play-dialog.spell-calculator-dialog .MuiDialog-paper:has(.spell-calculator:not([hidden]) .casting-area) {
+    max-inline-size: 78rem; inline-size: calc(100vw - 3rem);
+    & .casting-workspace {
+      display: grid; grid-template-columns: minmax(0,25fr) minmax(0,41fr) minmax(0,34fr); gap: .9rem 1.15rem; align-items: start;
+      & .casting-selectors { display: contents; }
+      & .casting-spells { grid-column: 1; grid-row: 1/3; }
+      & .casting-deliveries { grid-area: 1/3; }
+      & .casting-area { grid-area: 1/2; }
+      & .casting-adjustment-grid { display: contents; }
+      & .casting-adjustments { min-width: 0; grid-row: 2; }
+      & .casting-adjustments:last-child { grid-column: 3; }
+      & .casting-selection-heading { flex-wrap: wrap; }
+      & > :is(p,label,.casting-modes) { grid-column: 1/-1; }
+    }
+  }
+}
+
+
+/* Search remains in place while the reader is open, including its scroll offset. */
+.library-page.reference-page {
+  & .reference-grid { gap: .45rem 1.15rem; }
+  & .reference-grid .reference-card {
+    border: 0; border-top: 1px solid var(--rule); border-radius: 0; box-shadow: none;
+    background: transparent; padding: 1rem .5rem;
+    &:is(:hover,:focus-within) { background: var(--selection); }
+  }
+  & .reference-card-title:has(.codex-plate) { display: flex; align-items: center; gap: .75rem; }
+  & .codex-plate { width: 4.4rem; height: 4.4rem; border-radius: 50%; }
+}
+.reader-art {
+  position: relative; display: grid; place-items: center; color: #fffaf0; min-height: 10rem;
+  background: radial-gradient(ellipse at 50% 70%, #446354, #142321); margin: 0 0 1rem;
+  & .codex-plate { width: 100%; height: clamp(10rem, 27vh, 18rem); object-position: center 24%; }
+  & .pixel-sprite { width: 9rem; height: auto; image-rendering: pixelated; }
+  &:empty { display: none; }
+}
+.reference-dialog .reference-entry > p:first-child { font: italic 1.05rem/1.6 var(--flavor); }
+.reference-dialog .reference-entry .reference-facts > div {
+  padding: .6rem .25rem; border-radius: 0; background: transparent; border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 1100px) {
+  .library-page.reference-page:has(.reference-toolbar:not([data-mobile-only=true])) {
+    display: grid; grid-template-columns: minmax(15rem, 24%) minmax(0,1fr); gap: .85rem 2rem; align-items: start;
+    & > .library-header { grid-column: 1/-1; }
+    & .reference-toolbar {
+      display: grid; grid-template-columns: minmax(0,1fr); grid-area: 2/1/span 4;
+      position: sticky; top: 5rem; max-height: calc(100dvh - 6rem); overflow: auto; padding: .55rem;
+      & .reference-filters { display: grid; grid-template-columns: 1fr; }
+      & .field { width: 100%; min-width: 0; }
+    }
+    & > :is(.reference-use-hint,.reference-grid,.reference-empty) { grid-column: 2; }
+    & .reference-grid { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; }
+  }
+  .reference-dialog .MuiDialog-paper:has(.reader-art:not(:empty)) {
+    width: min(72vw,65rem); max-width: none;
+    & .MuiDialogContent-root { display: grid; grid-template-columns: 37% minmax(0,1fr); gap: 1rem 1.3rem; align-content: start; }
+    & .reader-art { position: sticky; top: 0; grid-row: 1/span 3; align-self: start; }
+    & .reader-art .codex-plate { height: min(67vh,34rem); }
+    & .reader-art:has(.pixel-sprite) { min-height: 20rem; }
+    & .pixel-sprite { width: 75%; }
+    & :is(.reference-entry,.reference-detail-markers) { grid-column: 2; }
+  }
+}

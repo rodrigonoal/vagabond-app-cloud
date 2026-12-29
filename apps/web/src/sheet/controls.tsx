@@ -178,23 +178,29 @@ export function EditorSection({ issues, blocked, ...props }: Omit<ComponentProps
   return <Section {...props} complete={!blocked && !issues.some(({ area }) => area === props.id)} />
 }
 
-export function SectionJump({ label, links, updateLocation = true, renderLink }: {
-  label: string; links: readonly (readonly string[])[]; updateLocation?: boolean; renderLink?: (id: string, label: string) => ReactNode
+export function jumpToSection(id: string, updateLocation = false) {
+  const section = document.getElementById(id)
+  if (!id || !section) return
+  if (section instanceof HTMLDetailsElement) section.open = true
+  const skills = section.querySelector<HTMLDetailsElement>('.play-skill-toggle')
+  if (skills) skills.open = true
+  const target = section.querySelector<HTMLElement>('h2, :scope > summary') ?? section
+  if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1
+  if (updateLocation) navigateTo(routePath(id))
+  requestAnimationFrame(() => {
+    target.focus({ preventScroll: true })
+    section.scrollIntoView()
+  })
+}
+
+export function SectionJump({ label, links, updateLocation = true, renderLink, placeholder }: {
+  label: string; links: readonly (readonly string[])[]; placeholder?: ReactNode; updateLocation?: boolean; renderLink?: (id: string, label: string) => ReactNode
 }) {
   return <ChoiceField className="field section-jump" label={<span className="sr-only">{label}</span>}>
     <Selection value="" instantMenu={!updateLocation} onChange={(id) => {
-      const section = document.getElementById(id)
-      if (!id || !section) return
-      if (section instanceof HTMLDetailsElement) section.open = true
-      const target = section.querySelector<HTMLElement>('h2, :scope > summary') ?? section
-      if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1
-      if (updateLocation) navigateTo(routePath(id))
-      requestAnimationFrame(() => {
-        target.focus({ preventScroll: true })
-        section.scrollIntoView()
-      })
+      jumpToSection(id, updateLocation)
     }}>
-      <ChoiceOption value="" disabled>{label}…</ChoiceOption>
+      <ChoiceOption value="" disabled>{placeholder ?? label + '…'}</ChoiceOption>
       {links.map(([id, name]) => <ChoiceOption key={id} value={id} label={name}>{renderLink?.(id, name) ?? name}</ChoiceOption>)}
     </Selection>
   </ChoiceField>

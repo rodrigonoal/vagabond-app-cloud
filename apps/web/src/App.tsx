@@ -1,3 +1,4 @@
+import { jumpToSection } from './sheet/controls'
 import { Toast } from './sheet/Toast'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
@@ -14,7 +15,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Bookmark, Cloud, FolderOpen, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
+import { Backpack, ClipboardList, Swords, Bookmark, Cloud, FolderOpen, ImagePlus, Info, LibraryBig, LogIn, LogOut, RotateCcw, UsersRound } from 'lucide-react'
 import { SiteHeader } from './sheet/SiteHeader'
 import { useDialogViewport } from './sheet/dialog-viewport'
 import { gmCompactQuery } from './sheet/gm-compact'
@@ -103,6 +104,8 @@ import type { CloudHero } from './cloud/hero-draft'
 import type { AccountAccess } from './cloud/CloudLibrary'
 import './sheet/play-sheet.css'
 import './sheet/desktop-play.css'
+import './sheet/illustrated-play.css'
+import './sheet/decisions.css'
 
 const CloudLibrary = lazy(() => import('./cloud/CloudLibrary'))
 const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
@@ -636,7 +639,10 @@ function PlaySectionNavigation({ links }: { links: [string, string][] }) {
       id === next[index][0] && title === next[index][1]) ? previous : next)
   })
   return <nav ref={nav} className="play-section-navigation" aria-label={t('Seções da ficha', 'Sheet sections')}>
-    <SectionJump label={t('Ir para seção', 'Jump to section')} links={[...links, ...extraLinks]} updateLocation={false} />
+    <button type="button" onClick={() => { document.getElementById('ficha')?.focus(); window.scrollTo(0, 0) }}><ClipboardList size={20} />{t('Ficha','Sheet')}</button>
+    <button type="button" onClick={() => jumpToSection(playTitleIds.attacks)}><Swords size={20} />{t('Combate','Combat')}</button>
+    <button type="button" onClick={() => jumpToSection(playTitleIds.inventory)}><Backpack size={20} />{t('Itens','Items')}</button>
+    <SectionJump label={t('Ir para seção', 'Jump to section')} links={[...links, ...extraLinks]} placeholder={t('Mais', 'More')} updateLocation={false} />
   </nav>
 }
 
@@ -688,19 +694,21 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
     else delete playLayout[desktopSize]
     change?.({ tracking: { ...state.tracking, playLayout: Object.keys(playLayout).length ? playLayout : undefined } })
   }
+  const illustrated = desktop && !savedColumns && !!change
   const baseSections = {
     resources: desktop ? resources : <div className="play-resource-stack">{resources}{conditions}</div>,
     conditions,
     speeds: <Resources sheet={sheet} tracking={state.tracking} play shape={shape} part="speeds" />,
     saves: <div className="play-saves"><Resources sheet={sheet} tracking={state.tracking} play shape={shape}
       part={desktop ? 'saves' : undefined} /></div>,
-    attacks: <Combat state={state} sheet={sheet} play shape={shape} hiddenAttacks={state.tracking?.hiddenAttacks}
+    attacks: <Combat state={state} sheet={sheet} play shape={shape}
+      quickCast={hasMagic && !calculatorBlocker && openCalculator && !stacked ? () => openCalculator() : undefined} hiddenAttacks={state.tracking?.hiddenAttacks}
       tracking={state.tracking} onEquipmentChange={!stacked ? change : undefined} onTrackingChange={!stacked && change ? (tracking) => change({ tracking }) : undefined}
       virtuosoValor={state.tracking?.virtuoso === 'valor' && sheet.features.some(({ id }) => id === 'virtuoso')}
       onHiddenAttacksChange={!stacked && change ? (hiddenAttacks) => change({ tracking: { ...state.tracking, hiddenAttacks } }) : undefined} />,
-    skills: <PlaySkills sheet={sheet} desktop={desktop} conditions={effects.active} />,
+    skills: <PlaySkills canRoll={!!change && !stacked} sheet={sheet} desktop={desktop} conditions={effects.active} />,
     creatures: !stacked && change && <PlayCreaturesPanel {...props} change={change} />,
-    attributes: <PlayAttributes sheet={sheet} />,
+    attributes: <PlayAttributes sheet={sheet} expanded={illustrated} />,
     inventory: <ManualInventory {...props} desktop={desktop} castItem={castItem} captureItem={captureItem} />,
     formulas: <PlayAlchemy state={state} sheet={sheet} change={enableTransfiguration ? change : undefined} />,
   }
@@ -732,7 +740,8 @@ function PlayBoard({ state, sheet, change, hasMagic, openCalculator, castItem, c
         {!hasSpellStack && focus}{virtuoso}{mark}{traits}
       </div> : traits,
     }
-    return <div className="play-board" data-magic={hasMagic} data-layout={layout}>
+    return <div className="play-board" data-illustrated={illustrated || undefined} data-magic={hasMagic} data-layout={layout}
+      style={illustrated ? { gridRowEnd: `span ${defaultColumns.flat().length}` } : undefined}>
       {layout === 'mobile' && change && <PlaySectionNavigation links={sectionLinks} />}
       {layout === 'solo' && <div className="solo-sheet-resources">{resources}</div>}
       {layout === 'wide' || layout === 'compact' ? <PlayDesktopGrid key={layout} panels={sections} titleIds={playTitleIds}
@@ -1236,7 +1245,7 @@ export default function App() {
     {gm && (gmLibrary || gmLibraryVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a consulta…', 'Loading the reference…')}</p>}>
       <GmLibrary route={gmLibrary} />
     </Suspense>}
-    {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" id="ficha" hidden={!editing} tabIndex={-1}>
+    {(sheetVisited || editing) && !heroesVisible && <main className="character-sheet" data-view={mode} id="ficha" hidden={!editing} tabIndex={-1}>
         <CharacterHeader {...props} sheet={sheet} mode={mode} canPlay={canPlay} switchMode={switchMode} hasAccount={!!cloudAccount} saveSlot={setSheetSaveSlot}
           compactSaveAndPlay={compactSheetHeader && mode === 'create' && backupReady && creationChanged()}
           filesButton={<Button type="button" className="sheet-files-trigger" variant="text" aria-haspopup="dialog" aria-label={filesLabel}

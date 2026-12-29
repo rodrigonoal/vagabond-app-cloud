@@ -612,6 +612,10 @@ summary.play-creature-attack > svg { grid-area: 1 / 3; align-self: center; color
 #combate > .section-heading > span:has(.play-turn-actions) { display: contents; }
 #combate .section-heading .play-heading-actions { margin-inline-start: auto; }
 #combate .section-heading .play-turn-actions { flex-wrap: nowrap; }
+@media (max-width: 26rem) {
+  /* Center the wrapped pair clear of the floating dice launcher. */
+  #combate .section-heading .play-turn-actions:has(.play-breath-button) { margin-inline-end: auto; }
+}
 @media (max-width: 22rem) {
   #combate .section-heading .play-heading-actions { font-size: .75rem; gap: .2rem; }
   :is(#combate, #recursos-jogo) .section-heading h2 .section-icon,

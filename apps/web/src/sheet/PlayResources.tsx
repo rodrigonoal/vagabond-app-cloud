@@ -1,3 +1,4 @@
+import { Plate } from './Plate'
 import { useState } from 'react'
 import { statusRules } from '@vagabond/rulebook/status'
 import { perkTitles } from '@vagabond/rulebook/editorial-names'
@@ -290,6 +291,7 @@ function PlayRecovery(props: ActivityProps) {
             : t('Confirmar fôlego', 'Confirm Breather')
       }
     >
+      <Plate id="hearth" className="recovery-illustration" />
       <ActivityModes
         current={mode}
         select={(id) => {

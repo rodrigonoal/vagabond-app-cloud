@@ -15,6 +15,11 @@
 @media (max-width: 40rem) {
   #root:has(.quick-dice-launcher) > .toast-stack { --toast-offset: 4.75rem; }
 }
+#root:has(.quick-dice-panel) > .toast-stack {
+  top: max(.45rem, env(safe-area-inset-top));
+  bottom: auto;
+  & .app-toast { animation: none; }
+}
 .app-toast {
   --notice-tone: var(--accent);
   display: flex;

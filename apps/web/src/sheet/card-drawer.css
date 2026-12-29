@@ -130,3 +130,10 @@
 .drawn-card[data-card-id='major-19'] { --face-ink: light-dark(#805c0a, #ffcf65); } /* The Sun */
 .drawn-card[data-card-id='major-20'] { --face-ink: light-dark(#835331, #e4ad8e); } /* Judgement */
 .drawn-card[data-card-id='major-21'] { --face-ink: light-dark(#246444, #8bd3a6); } /* The World */
+.card-drawer-recent .card-drawer-results:has(> :only-child):not([data-compact]) .drawn-card {
+  --face-size: clamp(5rem,15dvh,8.5rem);
+  box-shadow: 0 .25rem .4rem #0002;
+  & .drawn-card-symbol { font-size: 2.4rem; }
+  & .drawn-card-symbol svg { width: 2.7rem; height: auto; }
+}
+.card-drawer .quick-dice-panel { max-block-size: min(41rem,calc(100dvh - 5.3rem - env(safe-area-inset-bottom))); }

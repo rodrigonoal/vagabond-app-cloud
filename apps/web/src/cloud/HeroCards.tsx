@@ -1,7 +1,8 @@
+import { plateUrl } from '../sheet/Plate'
 import { useId, useState } from 'react'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
-import { Archive, ArchiveRestore, BookOpen, Copy, Download, Ellipsis, FolderOpen } from 'lucide-react'
+import { Cloud, Archive, ArchiveRestore, BookOpen, Copy, Download, Ellipsis, FolderOpen } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { HeroDirectoryEntry, HeroSummary } from '@vagabond/contracts/heroes'
 import { ancestries, classes } from '@vagabond/rulebook/people'
@@ -44,7 +45,7 @@ export default function HeroCard({ hero, mine, canModerate, disabled, open, mana
 
   return <li className="hero-card">
     <div className="hero-card-main">
-      <HeroPortrait hero={hero} directory={!mine} lazy />
+      <HeroPortrait hero={hero} directory={!mine} lazy fallback={plateUrl(hero.heroClass) ?? plateUrl(hero.ancestry) ?? plateUrl('valley')} />
       <div className="hero-card-identity">
         <div className="hero-card-heading">
           <h2>{hero.name}</h2>
@@ -62,6 +63,7 @@ export default function HeroCard({ hero, mine, canModerate, disabled, open, mana
       </button>}
     </div>
     {(actions.length > 0 || share) && <div className="hero-card-actions">
+      <span className="hero-storage"><Cloud size={16} aria-hidden="true" />{t('Nuvem', 'Cloud')}</span>
       {actions.map(({ action, label, icon: Icon }) =>
         <HelperText key={action} text={label}>
           <button type="button" className="icon-action" disabled={disabled} aria-label={`${label} ${hero.name}`}

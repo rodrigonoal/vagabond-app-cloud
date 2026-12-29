@@ -1,3 +1,5 @@
+import { Sprite } from '../art/Sprite'
+import { Plate } from './Plate'
 import { routeName, subscribeRoute } from '../navigation'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { creatureTypeMarker } from './identity-icons'
@@ -187,7 +189,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
   const [homebrewFilters, setHomebrewFilters] = useState<Partial<Record<ReferenceCatalog, string>>>({})
   const homebrew = homebrewFilters[catalog] ?? ''
   const setHomebrew = (value: string) => setHomebrewFilters((current) => ({ ...current, [catalog]: value }))
-  const [detail, setDetail] = useState<{ title: string; markers: RuleMarker[]; content: ReactNode }>()
+  const [detail, setDetail] = useState<{ title: string; markers: RuleMarker[]; artwork?: ReactNode; content: ReactNode }>()
   const [showFilters, setShowFilters] = useState(false)
   const detailTitle = useId()
   const filtersId = useId()
@@ -423,23 +425,23 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
       {alchemyResults.map(({ entry, name, description }) => <ReferenceCard key={entry.id} title={name} preview={description}
         kind="alchemy" markers={markersFor(entry)} metadata={<FormulaMetadata entry={entry} />} open={(markers) => setDetail({ title: name, markers, content: <FormulaText entry={entry} /> })} />)}
       {classResults.map(({ entry, title, preview }) =>
-        <ReferenceCard key={entry.id} title={title} preview={preview} kind="classes" markers={entry.spellbookPreview ? [...classMarkersFor(entry), spellbookPreviewMarker] : classMarkersFor(entry)}
+        <ReferenceCard key={entry.id} title={title} illustration={<Plate id={entry.id} />} preview={preview} kind="classes" markers={entry.spellbookPreview ? [...classMarkersFor(entry), spellbookPreviewMarker] : classMarkersFor(entry)}
           metadata={<Complexity value={classHelp[entry.id].complexity} />}
-          open={(markers) => setDetail({ title, markers, content: <ClassReference entry={entry} description={preview} /> })} />,
+          open={(markers) => setDetail({ title, artwork: <Plate id={entry.id} />, markers, content: <ClassReference entry={entry} description={preview} /> })} />,
       )}
       {creatureResults.map(({ entry, markers }) => {
         const title = displayName(language, entry)
         const preview = `${creatureType(entry.type, english)} · ${beastSize(entry.size, english)}`
         return <ReferenceCard key={entry.id} title={title} kind={catalog} preview={preview} markers={markers}
           metadata={<CreatureMeasures hd={entry.hd} hp={entry.hp} />}
-          open={(markers) => setDetail({ title, markers, content: <CreatureReference profile={entry} use={creatureUse} /> })} />
+          open={(markers) => setDetail({ title, artwork: <Sprite id={entry.id} />, markers, content: <CreatureReference profile={entry} use={creatureUse} /> })} />
       })}
       {ancestryResults.map(({ entry, title, preview }) => {
         const marker = ancestryMarker(entry, language)
         const markers = marker ? [marker] : []
         if (entry.spellbookPreview) markers.push(spellbookPreviewMarker)
-        return <ReferenceCard key={entry.id} title={title} kind="ancestries" preview={preview} markers={markers} origin={entry.homebrew ? homebrewMarker : undefined}
-          open={(markers) => setDetail({ title, markers: entry.homebrew ? [...markers, homebrewMarker] : markers, content: <AncestryReference entry={entry} /> })} />
+        return <ReferenceCard key={entry.id} title={title} illustration={<Plate id={entry.id} />} kind="ancestries" preview={preview} markers={markers} origin={entry.homebrew ? homebrewMarker : undefined}
+          open={(markers) => setDetail({ title, artwork: <Plate id={entry.id} />, markers: entry.homebrew ? [...markers, homebrewMarker] : markers, content: <AncestryReference entry={entry} /> })} />
       })}
     </ul>}
     <Dialog open={Boolean(detail)} fullScreen={fullScreen} aria-labelledby={detailTitle} style={readerViewport}
@@ -450,6 +452,7 @@ export function RulesReference({ catalog, gender }: { catalog: ReferenceCatalog;
           autoFocus onClick={() => setDetail(undefined)}><X size={21} aria-hidden="true" /></button>
       </DialogTitle>
       <DialogContent dividers>
+        {detail?.artwork && <figure className="reader-art" aria-hidden="true">{detail.artwork}</figure>}
         {detail && <ReferenceDetailMarkers markers={detail.markers.filter(m => m.tone !== 'homebrew')} />}
         {detail?.content}
       </DialogContent>

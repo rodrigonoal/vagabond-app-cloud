@@ -125,3 +125,38 @@ test('exibe ícones de função, de propósito e de identidade com recomendaçõ
   await page.keyboard.press('Escape')
   await expect(packs).toHaveCount(2)
 })
+
+for (const { width, height, section, id, name } of [
+  { width: 1280, height: 720, section: 'ancestry', id: 'draken', name: 'Draconato' },
+  { width: 390, height: 844, section: 'heroClass', id: 'vanguard', name: 'Vanguarda' },
+  { width: 844, height: 390, section: 'ancestry', id: 'goblin', name: 'Goblin' },
+]) {
+  test(`amplia a ilustração de ${name} sem confirmar a escolha em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/ficha')
+    const trigger = page.locator(`#${section} .catalog-chooser-trigger`)
+    const previous = await trigger.textContent()
+    await trigger.click()
+    const card = page.locator(`[data-choice-id="${id}"]`)
+    await card.locator('.reference-card-read').click()
+    const preview = page.getByRole('button', { name: `Ampliar ilustração de ${name}` })
+    await expect(preview).toBeInViewport({ ratio: 0.9 })
+    const picture = preview.locator('img')
+    await expect(picture).toHaveAttribute('data-plate', id)
+    const src = await picture.getAttribute('src')
+    if (!src) throw new Error('Retrato sem imagem')
+    await preview.press('Enter')
+    const enlarged = page.getByRole('dialog', { name, exact: true })
+    const art = enlarged.locator('img')
+    await expect(art).toHaveAttribute('src', src)
+    await expect(art).toHaveCSS('object-fit', 'contain')
+    await expect(art).toBeInViewport({ ratio: 0.99 })
+    await page.keyboard.press('Escape')
+    await expect(enlarged).toBeHidden()
+    await expect(preview).toBeFocused()
+    await expect(page.locator('.catalog-chooser-confirm')).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.catalog-chooser-dialog')).toBeHidden()
+    await expect(trigger).toHaveText(previous ?? '')
+  })
+}

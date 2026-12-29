@@ -4,7 +4,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 import type { PlayColumns, PlayPanelId } from '@vagabond/domain/play-layout'
 import { useT } from './language'
 
-const desktopQuery = '(min-width: 48rem) and (hover: hover)'
+const desktopQuery = '(min-width: 720px) and (min-height: 28rem), (min-width: 1100px)'
 const wideQuery = '(min-width: 90rem)'
 
 export function usePlayViewport() {

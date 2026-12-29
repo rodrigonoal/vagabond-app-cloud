@@ -161,7 +161,8 @@
   }
   .gm-workspace .gm-map-panel:not([data-expanded='true']) .gm-saved-areas[open] { max-block-size: 18dvh; overflow-y: auto; }
   .gm-workspace .gm-map-panel:not([data-expanded='true']) > .gm-marker-tools {
-    min-block-size: 2.2rem;
+    /* Reserve the same row for the turn controls before and after selecting a token. */
+    min-block-size: 3.15rem;
     max-block-size: 7rem;
     overflow-y: auto;
   }

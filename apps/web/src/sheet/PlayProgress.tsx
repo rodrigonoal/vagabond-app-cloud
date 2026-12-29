@@ -1,3 +1,4 @@
+import { Plate } from './Plate'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useMemo, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
@@ -15,7 +16,7 @@ import type { LevelChoices, ProgressState, SessionProgress } from '@vagabond/dom
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { EditorSection, integerOptions, QuantityField, SelectField, TextBlocks } from './controls'
-import { displayName, useLanguage, useT } from './language'
+import { displayName, englishSkills, useLanguage, useT } from './language'
 import { skillOptions, statOptions } from './PeopleSheet'
 import { PlayDialog } from './PlayDialog'
 import { SpellPicker } from './SpellPicker'
@@ -195,7 +196,7 @@ export function AdvanceEditor({ state, sheet, close, save, gate }: {
   const title = t(`Avançar para o nível ${level}`, `Advance to level ${level}`)
   const canAdvance = sheet.ready && preview.ready && (gate?.allowed ?? true)
 
-  return <PlayDialog title={title} open wide onClose={close} footer={<>
+  return <PlayDialog title={title} open wide className="advancement-dialog" onClose={close} footer={<>
     <Button type="button" onClick={close}>{t('Cancelar', 'Cancel')}</Button>
     <Button type="submit" form="advance-form" variant="contained" disabled={!canAdvance}>{t('Confirmar avanço', 'Confirm advancement')}</Button>
   </>}>
@@ -203,7 +204,11 @@ export function AdvanceEditor({ state, sheet, close, save, gate }: {
       event.preventDefault()
       if (canAdvance) save(choices)
     }}>
-      {sheet.heroClass && <p className="quiet">{displayName(language, sheet.heroClass)}</p>}
+      <figure className="advance-banner">
+        <Plate id={sheet.heroClass?.id ?? 'valley'} />
+        <strong>{t('Nível', 'Level')} {level}</strong>
+        <figcaption>{state.name || (sheet.heroClass && displayName(language, sheet.heroClass))}</figcaption>
+      </figure>
       {gate && <p role="status" className={gate.allowed ? 'quiet' : 'warning'}>{gate.explanation}</p>}
       {!sheet.ready ? <p>{t('Complete a ficha em Editar para avançar.', 'Complete the character in Edit before advancing.')}</p>
         : <AdvancementChoices state={state} sheet={sheet} preview={preview} choices={choices} prefix="advance" update={update} />}
@@ -272,14 +277,20 @@ function AdvanceGains({ sheet, preview, state }: { sheet: Character; preview: Ch
   const nextCastMax = trackedStatistics(preview, state.tracking).castMax
   const { sneakAttackDice } = sheet
   const { sneakAttackDice: nextSneakAttackDice } = preview
+  const english = useLanguage() === 'en'
   const gains = [
+    ...statOptions(english).map(({ id, name }) => ({ id, name, before: sheet.attributes[id], after: preview.attributes[id] })),
+    ...preview.skillList.map(skill => ({
+      id: skill.id, name: english ? englishSkills[skill.id] : skill.name,
+      before: sheet.skillList.find(previous => previous.id === skill.id)?.difficulty, after: skill.difficulty,
+    })),
     { id: 'hp', name: t('PV máximos', 'Max HP'), before: resources.maxHp, after: next.maxHp },
     { id: 'mana', name: t('Mana máxima', 'Max Mana'), before: resources.maxMana, after: next.maxMana },
     { id: 'mana', name: t('Limite por feitiço', 'Casting limit'), before: castMax, after: nextCastMax },
     { id: 'load', name: t('Espaços na carga', 'Carrying slots'), before: sheet.gear.capacity, after: preview.gear.capacity },
     { id: 'sneak', name: t('Ataque furtivo', 'Sneak Attack'), before: sneakAttackDice && `${sneakAttackDice}d4`, after: nextSneakAttackDice && `${nextSneakAttackDice}d4` },
   ].filter(({ before, after }) => after != null && before !== after)
-  return gains.length > 0 && <dl className="advance-gains">{gains.map(({ id, name, before, after }) => <div key={name} data-resource={id}>
+  return gains.length > 0 && <dl className="advance-gains" aria-label={t('O que muda', 'Changes')} aria-live="polite">{gains.map(({ id, name, before, after }) => <div key={name} data-resource={id}>
     <dt>{name}</dt><dd>{before ?? '—'} <span aria-hidden="true">→</span><strong>{after}</strong></dd>
   </div>)}</dl>
 }

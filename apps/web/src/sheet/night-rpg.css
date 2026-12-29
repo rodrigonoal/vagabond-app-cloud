@@ -1,6 +1,8 @@
 /* Sheet, reference and GM palettes.
    Permanent structure stays neutral; mechanics, resources and conditions carry colour. */
 [data-night-rpg] {
+  --rubric: #ff917b;
+  --seal: #b22f25;
   --mech-rage: #ff7f8a;
   --mech-brawl: #f78c6c;
   --mech-hex: #e88ad8;
@@ -31,6 +33,7 @@
   --guide-accent: #82aaff;
 }
 [data-night-rpg][data-color-mode='light'] {
+  --rubric: #ac2b21;
   --mech-rage: #b3243a;
   --mech-brawl: #9C3E1D;
   --mech-hex: #962e86;
@@ -61,28 +64,35 @@
 /* ════════════════════════════════════════════════════════════════════════════
    1. SECTION CONTAINERS AND HEADERS
    Consumers: every <Section>/<EditorSection> in Play and Edit (permanent and contextual).
-   Canonical: neutral card, flush tonal header band, neutral identity icon.
-   Variants: [data-active-effect] (dynamic mechanics, takes --night-tone), [data-complete] (green edge for completed creation sections).
-   ════════════════════════════════════════════════════════════════════════════ */
-[data-night-rpg] :is(.play-board, .editor-column) .sheet-section {
-  border-color: var(--rule);
-  box-shadow: 0 1px 2px var(--shadow);
+   The printed rule belongs to the heading. Only active effects receive a frame. */
+[data-night-rpg] :is(.play-board, .editor-column) .sheet-section:not([data-active-effect]) {
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 [data-night-rpg] :is(.play-board, .editor-column) .sheet-section > .section-heading {
-  margin-inline: calc(-1 * var(--play-section-inset));
-  margin-block-start: calc(-1 * var(--play-section-inset));
-  padding-inline: var(--play-section-inset);
-  padding-block-start: calc(var(--play-section-inset) * .8);
-  border-radius: .42rem .42rem 0 0;
-  border-bottom-color: var(--rule);
-  background: var(--dialogHeader);
+  margin: 0 0 .6rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
-[data-night-rpg] .section-heading h2 { gap: .5rem; color: var(--ink); }
-[data-night-rpg] .section-icon { flex: none; color: var(--muted); stroke-width: 2.1; }
+[data-night-rpg] .section-heading h2 {
+  flex: 1;
+  gap: .5rem;
+  color: var(--ink);
+  &::after {
+    content: '';
+    flex: 1 1 1.5rem;
+    height: .4rem;
+    background: linear-gradient(var(--rule),var(--rule)) left center / calc(100% - 3px) 1px no-repeat,
+      linear-gradient(45deg, transparent 26%, var(--rubric) 27% 73%, transparent 74%) right center / 5px 5px no-repeat;
+  }
+}
+[data-night-rpg] .section-icon { flex: none; color: var(--rubric); stroke-width: 2.1; }
 [data-night-rpg] .editor-column .section-heading .section-complete { display: none; }
+[data-night-rpg] .editor-column .sheet-section[data-complete='true'] .section-icon { color: var(--success); }
 /* Keep the current section's title at full contrast while later pending titles recede. */
-[data-night-rpg] .editor-column .sheet-section[data-complete='true'] { border-inline-start: 3px solid color-mix(in srgb, var(--success) 75%, transparent); }
-[data-night-rpg][data-color-mode='light'] .editor-column .sheet-section[data-complete='true'] { border-inline-start-color: var(--success); }
 [data-night-rpg] .editor-column .sheet-section[data-complete='false'] > .section-heading h2 { color: color-mix(in srgb, var(--ink) 78%, var(--secondary)); }
 [data-night-rpg] :is(
   [data-current-area='identidade'] #identidade, [data-current-area='atributos'] #atributos, [data-current-area='treinos'] #treinos,
@@ -213,8 +223,8 @@
 [data-night-rpg] .metric-study { --tile: var(--res-study); }
 [data-night-rpg] :is(.play-board #recursos-jogo .play-metric, .editor-summary-metrics > div) {
   dt { color: color-mix(in srgb, var(--tile) 78%, var(--ink)); font-weight: 700; }
-  dt svg { color: var(--tile); }
-  dd, dd strong { color: var(--ink); font-weight: 750; }
+  dt svg { color: var(--tile); stroke-width: 2.25; }
+  dd, dd strong { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
   :is(.resource-cap, small) { color: var(--secondary); }
 }
 [data-night-rpg] .play-board #recursos-jogo {
@@ -308,13 +318,27 @@
   > svg { color: inherit; }
   &:hover { background: color-mix(in srgb, var(--accent) 86%, var(--tone-lift)); }
 }
-/* Arcane primary actions (calculator Cast, GM recommended action) share the mechanic-action recipe. */
-[data-night-rpg] .spell-cast-primary:not(:disabled) {
-  color: var(--on-tone);
-  background: var(--mech-focus);
-  border-color: var(--mech-focus);
+[data-night-rpg] :is(.spell-cast-primary, .catalog-chooser-confirm, .quick-dice-roll, .codex-action, .MuiButton-contained.MuiButton-colorPrimary):not(:disabled, .Mui-disabled) {
+  color: #fffaf0;
+  background: var(--seal);
+  border-color: var(--seal);
   font-weight: 750;
-  &:hover { background: color-mix(in srgb, var(--mech-focus) 88%, var(--tone-lift)); }
+  box-shadow: inset 0 -3px #80231d;
+  border-radius: 0;
+  clip-path: polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+  &:hover { background: #92261e; }
+  &:focus-visible { outline: 2px solid #fffaf0; outline-offset: -5px; }
+}
+.codex-plate { display: block; max-width: 100%; object-fit: cover; object-position: center 32%; }
+[data-night-rpg] .play-dialog .play-dialog-heading h2 { font: 700 clamp(1.35rem, 2vw, 1.8rem)/1.2 var(--serif); }
+[data-night-rpg] .play-dialog .MuiDialog-paper { border-radius: 2px; }
+[data-night-rpg] .play-dialog .MuiDialog-paperFullScreen { border-radius: 0; }
+[data-night-rpg] .play-dialog .MuiDialogContent-root { border-color: var(--rule); }
+[data-night-rpg] :is(.choice-popup, .MuiMenu-list) { font-family: var(--sans); }
+[data-night-rpg] .MuiTooltip-tooltip { background: #181b1a; color: #fffaf0; font: 500 .94rem/1.45 var(--sans); }
+@media (pointer: coarse) {
+  [data-night-rpg] :is(.MuiMenuItem-root, .MuiButton-root, .icon-action) { min-height: 44px; }
+  [data-night-rpg] .icon-action { min-width: 44px; }
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -446,6 +470,7 @@
   [data-night-rpg] .play-rule-notes > li[data-condition] { padding-inline-start: 1.28rem; text-indent: -1.28rem; }
 }
 @media (max-width: 47.99rem) { [data-night-rpg] .play-rule-notes { line-height: 1.35; } }
+[data-night-rpg] .play-skill-help:has(.sheet-skill-star svg) .skill-difficulty { color: var(--accent); font-weight: 800; }
 [data-night-rpg] .play-skill-notes { margin: 0 0 .55rem; }
 
 [data-night-rpg] .play-board [data-mechanical-delta] {
@@ -538,7 +563,12 @@
   }
   .play-attack-checks { color: var(--secondary); }
   .play-attack-checks strong { color: var(--ink); }
-  .play-attack-damage .play-attack-roll:hover strong { border-color: var(--secondary); background: var(--hover); }
+  .play-attack-damage .play-attack-roll:enabled strong {
+    color: var(--rubric);
+    background: color-mix(in srgb, var(--rubric) 6%, var(--paper));
+    border-color: color-mix(in srgb, var(--rubric) 50%, var(--paper));
+  }
+  .play-attack-damage .play-attack-roll:enabled:hover strong { color: white; background: var(--seal); }
   .play-attack-checks .play-attack-roll:hover { color: var(--ink); }
   > li[data-imbued] {
     margin-inline: -.45rem;
@@ -558,12 +588,18 @@
   [data-roster='hero'] { --roster: var(--roster-hero); }
   [data-roster='enemy'] { --roster: var(--roster-enemy); }
   [data-roster='ally'] { --roster: var(--roster-ally); }
+  .gm-map-tools .gm-button[aria-pressed='true'], .gm-track-turn[aria-pressed='true'] {
+    color: var(--paper);
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .gm-workspace-tabs .gm-button[aria-selected='true'] { box-shadow: inset 0 -2px var(--accent); }
   [data-roster] > .gm-panel-heading h2 > svg { color: var(--roster); }
   [data-roster] .gm-enemy { box-shadow: inset 3px 0 color-mix(in srgb, var(--roster) 38%, var(--paper)); }
   [data-roster] .gm-enemy[data-selected='true'] {
     background: color-mix(in srgb, var(--roster) 10%, var(--paper));
     border-color: color-mix(in srgb, var(--roster) 70%, var(--paper));
-    box-shadow: inset 3px 0 var(--roster);
+    box-shadow: inset 5px 0 var(--roster);
   }
   .gm-panel { border-color: var(--rule); }
   .gm-panel-heading { border-bottom-color: color-mix(in srgb, var(--rule) 80%, var(--paper)); }
@@ -662,8 +698,8 @@
    13. SCREEN-SPECIFIC SURFACES (Edit, Guides, calculator, global navigation)
    ════════════════════════════════════════════════════════════════════════════ */
 [data-night-rpg] .quiet { color: var(--secondary); }
-[data-night-rpg] .masthead { background: var(--cover); border-bottom: 1px solid var(--rule); }
-[data-night-rpg] .main-nav a[aria-current] { color: var(--ink); background: var(--selection); box-shadow: inset 0 -2px var(--accent); }
+
+[data-night-rpg] .main-nav :is(a[aria-current],button[data-active]) { color: var(--ink); background: var(--selection); box-shadow: inset 0 -4px var(--rubric); }
 [data-night-rpg] aside.editor-summary { background: var(--elevation); border-color: var(--rule); }
 [data-night-rpg] .character-sheet .stat-cell {
   background: var(--recess);
@@ -783,7 +819,7 @@
    slate outline for open slots, quieter row dividers and firmer skill values. Hues follow the owner's palette, darkened
    just enough for 3:1 against the light surfaces. */
 [data-night-rpg][data-color-mode='light'] {
-  --skill-fixed: #987635; --skill-free: #38768B; --skill-open: #707D86; --skill-divider: #C5CDD3;
+  --skill-fixed: #896322; --skill-free: var(--accent); --skill-open: var(--border); --skill-divider: var(--rule);
   :is(.skill-training-star, .skill-training-budget) { color: var(--skill-free); }
   .skill-training-star:has(input:checked:disabled) { color: var(--skill-fixed); }
   .skill-training-star input:not(:checked):not(:disabled) + svg { color: var(--skill-open); }
@@ -876,7 +912,8 @@
 [data-night-rpg] .catalog-chooser-grid .reference-card:is([data-catalog='spells'], [data-catalog='alchemy'], [data-catalog='perks'], [data-catalog='packs']) .rule-marker-lead .reference-marker {
   --anchor: 2.25rem; --glyph: 1.375rem; border-radius: .5rem;
 }
-[data-night-rpg] .catalog-detail-icon .rule-marker-lead .reference-marker { --anchor: 2.5rem; --glyph: 1.5rem; border-radius: .5rem; }
+[data-night-rpg] .catalog-detail-icon .rule-marker-lead .reference-marker { --anchor: 2.5rem; --glyph: 1.5rem; border-radius: 50%;
+  outline: 1px solid color-mix(in srgb, currentColor 50%, transparent); outline-offset: -3px; }
 
 [data-night-rpg] :is(.reference-marker-class-identity, .reference-marker-creature-type, .reference-marker-being-type, .reference-marker-ancestry-trait) { color: var(--marker-identity, var(--secondary)); }
 [data-night-rpg] {
