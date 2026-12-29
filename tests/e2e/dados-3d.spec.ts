@@ -50,8 +50,42 @@ test('d6 lands once in the existing player roller', async ({ page }, info) => {
   await button('Rolar').click()
   await expect(button('Pular animação')).toBeVisible()
   await expect(page.locator('.dice-order li')).toHaveText('d6 · 4')
+  await expect(page.locator('.dice-sums')).toHaveCount(0)
   expect(await page.evaluate(() => Reflect.get(window, 'audioProbe').attempts)).toBe(0)
   await page.locator('.quick-dice-panel').screenshot({ path: info.outputPath('d6.png') })
+})
+
+test('3D separates the check and damage sums without adding independent dice', async ({ page }, info) => {
+  const button = await open(page)
+  await button('Dados 3D').click()
+  await expect(page.locator('.dice-felt')).toHaveAttribute('data-ready', 'true', { timeout: 15000 })
+  await page.evaluate(() => {
+    const damage = { fixed: 0, perDie: 0 }
+    const pool = [{ sides: 4, count: 1, damage }, { sides: 4, count: 1, damage }, { sides: 20, count: 1, edge: 'favor' }]
+    window.dispatchEvent(new CustomEvent('vagabond-quick-dice-prefill', { detail: { pool } }))
+    const sequence = [0.01, 0.99, 0.79, 0.99]
+    Math.random = () => sequence.shift() ?? 0
+  })
+  await button('Rolar').click()
+  const sums = page.locator('.dice-sum')
+  await expect(page.locator('.dice-order li')).toHaveText(['d4 · 1', 'd4 · 4', 'd20 · 16', '+d6 · 6'])
+  await expect(sums).toHaveText([/Teste\s*16 \+ 6 = 22/, /Dano\s*1 \+ 4 = 5/])
+  await page.locator('.quick-dice-panel').screenshot({ path: info.outputPath('sums.png') })
+  await page.setViewportSize({ width: 320, height: 740 })
+  await expect.poll(() => page.locator('.dice-output').evaluate(el =>
+    el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
+  await expect(button('Vantagem')).toBeInViewport({ ratio: 1 })
+  await page.locator('.quick-dice-panel').screenshot({ path: info.outputPath('narrow.png') })
+  await button('Desvantagem').click()
+  await button('Rolar').click()
+  await expect(button('Pular animação')).toBeVisible()
+  await expect(sums).toHaveText([/Teste\s*1 − 1 = 0/, /Dano\s*1 \+ 1 = 2/])
+  await button('Limpar dados').click()
+  await expect(sums).toHaveCount(0)
+  await button('d6').click()
+  await button('Rolar').click()
+  await expect(page.locator('.dice-order li')).toHaveText(['d6 · 1', 'd20 · 1'])
+  await expect(sums).toHaveCount(0)
 })
 
 test('a settled mobile roll follows the sheet theme without rerolling', async ({ context, page }, info) => {

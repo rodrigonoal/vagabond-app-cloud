@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { clips, sample, type Actor, type Motion } from '../apps/web/src/marionette/motion'
-import { bind, human, joints, pose, skeletons, sub, type Joint } from '../apps/web/src/marionette/rig'
+import { bind, human, joints, pose, skeletons, sub, type Joint, type Mounts } from '../apps/web/src/marionette/rig'
 
 const original = bind(human)
 const actors = Object.keys(skeletons) as Actor[]
@@ -24,6 +24,20 @@ for (const actor of actors) for (const motion of Object.keys(clips) as Motion[])
     }
   })
 }
+
+test('the captive follows the two-handed swing while the exposed arm follows the unarmed pose', () => {
+  const grip: Mounts = { rightOffset: [-2, -8], span: [38, 4] }
+  for (const time of [0, .28, .52, .8, 1]) {
+    const swing = (mounts?: Mounts) =>
+      pose(skeletons.orc, 'Great axe', 'empty', time, 'snapped', false, 'orc', undefined, mounts)
+    const held = swing({ ...grip, carry: 'front' })
+    const normal = swing(), braced = swing(grip)
+    expect(held.sockets.primary).toEqual(braced.sockets.primary)
+    expect(held.sockets.secondary).toEqual(braced.sockets.secondary)
+    for (const joint of ['offShoulder', 'offElbow', 'offHand'] as const)
+      expect(held.world[joint]).toEqual(normal.world[joint])
+  }
+})
 
 test('Marionette: axe pivots around the lower arm at its idle position', () => {
   for (let frame = 0; frame <= 40; frame++) {

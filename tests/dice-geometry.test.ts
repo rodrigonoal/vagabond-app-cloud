@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { orderedDice, capacity } from '../apps/web/src/dice/ordered'
+import { orderedDice, capacity, diceSums } from '../apps/web/src/dice/ordered'
 import { solid, track } from '../apps/web/src/dice/solids'
 import { rollQuickDice, quickDiceFaces } from '@vagabond/domain/quick-roll'
 
@@ -52,4 +52,29 @@ it('keeps every physical result in the maximum pool including d66 tens and units
   const frozen = JSON.stringify(result)
   dice.forEach(({ sides, value }, index) => check(shapes.find((s) => s.sides === sides)!, value, 847, index))
   expect(JSON.stringify(result)).toBe(frozen)
+})
+
+it('keeps checks separate and includes explosions and signed damage modifiers in 3D totals', () => {
+  expect(diceSums({ capped: false, groups: [
+    { sides: 4, dice: [[4, 2]], damage: { fixed: -1, perDie: 1 } },
+    { sides: 20, dice: [[20, 1], [3]], edge: { kind: 'hinder', faces: [3, 5] } },
+    { sides: 6, dice: [[6]] },
+  ] })).toEqual([
+    { kind: 'check', expression: '20 + 1 − 3', total: 18 },
+    { kind: 'check', expression: '3 − 5', total: -2 },
+    { kind: 'damage', expression: '4 + 2 + 2 − 1', total: 7 },
+  ])
+  expect(diceSums({ capped: false, groups: [
+    { sides: 6, dice: [[3]], damage: { fixed: 2, perDie: 0, healing: true } },
+  ] })).toEqual([{ kind: 'healing', expression: '3 + 2', total: 5 }])
+})
+
+it('only adds related faces and never treats the digits of d66 as an explosion', () => {
+  const result = { capped: false, groups: [
+    { sides: 4 as const, dice: [[2]], damage: { fixed: 0, perDie: 0 } },
+    { sides: 6 as const, dice: [[6, 3], [4]] },
+    { sides: 66 as const, dice: [[4, 5]] },
+  ] }
+  expect(diceSums(result)).toEqual([])
+  expect(orderedDice(result).values.map(item => item.value)).toEqual(['2', '6 + 3 = 9', '4', '45'])
 })

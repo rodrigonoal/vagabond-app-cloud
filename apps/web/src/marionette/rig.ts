@@ -88,11 +88,15 @@ function reach(origin: Point, target: Point, limit: number, minimum = 0): Point 
   return add(origin, [delta[0] * radius / length, delta[1] * radius / length])
 }
 
+function limbTarget(origin: Point, target: Point, upper: number, lower: number) {
+  return reach(origin, target, upper + lower, Math.max(.001, Math.abs(upper - lower)))
+}
+
 function solve(world: World, start: Joint, middle: Joint, end: Joint, target: Point, bend: number) {
   const origin = world[start].position
   const upper = sub(world[middle].position, origin), lower = sub(world[end].position, world[middle].position)
   const first = Math.hypot(...upper), second = Math.hypot(...lower)
-  const tip = reach(origin, target, first + second, Math.max(.001, Math.abs(first - second)))
+  const tip = limbTarget(origin, target, first, second)
   const delta = sub(tip, origin), distance = Math.hypot(...delta)
   const along = (first ** 2 - second ** 2 + distance ** 2) / (2 * distance)
   const across = bend * Math.sqrt(Math.max(0, first ** 2 - along ** 2))
@@ -151,6 +155,7 @@ export function pose(definition: Definition, motion: Motion, gear: Loadout, time
   const adjustment: Point = gear === 'axe' && !mounts?.span ? hafts[axe] : [string, 0]
   const span = mounts?.span ?? grip.second
   const support = span && rotate(add(span, adjustment), angle)
+  let carryPivot: Point | undefined
   if (!setup) {
     const lead: Point = mounts?.rightOffset ?? (actor !== 'human' && grip.second && gear !== 'axe' ? [-3, -3] : grip.lead)
     let target = add(world.hand.position, add(lead, frame.lead))
@@ -168,7 +173,15 @@ export function pose(definition: Definition, motion: Motion, gear: Loadout, time
       }
     }
     solve(world, 'shoulder', 'elbow', 'hand', target, -1)
-    solve(world, 'offShoulder', 'offElbow', 'offHand', support ? add(world.hand.position, support) : other, -1)
+    let offTarget = support && add(world.hand.position, support)
+    // The captive still pivots around the same grip, but the exposed arm
+    // follows the unarmed pose instead of reaching across the torso.
+    if (offTarget && mounts?.carry === 'front') {
+      const upper = Math.hypot(...definition.offElbow.local), lower = Math.hypot(...definition.offHand.local)
+      carryPivot = limbTarget(world.offShoulder.position, offTarget, upper, lower)
+      offTarget = undefined
+    }
+    solve(world, 'offShoulder', 'offElbow', 'offHand', offTarget ?? other, -1)
     solve(world, 'hip', 'knee', 'foot', add(world.foot.position, frame.step), 1)
     solve(world, 'offHip', 'offKnee', 'offFoot', add(world.offFoot.position, frame.trail), -1)
   }
@@ -177,9 +190,10 @@ export function pose(definition: Definition, motion: Motion, gear: Loadout, time
     joint.position = [Math.round(joint.position[0]), Math.round(joint.position[1])]
     joint.angle = Math.round(joint.angle)
   }
+  if (carryPivot && mode !== 'smooth') carryPivot = [Math.round(carryPivot[0]), Math.round(carryPivot[1])]
   const primary = world.hand.position
   const sockets = {
-    primary, secondary: world.offHand.position, shield: world.offHand.position,
+    primary, secondary: carryPivot ?? world.offHand.position, shield: world.offHand.position,
     support: support && add(primary, support), bowstring: gear === 'bow' ? world.offHand.position : undefined,
     emission: add(primary, rotate(grip.emission ?? [0, 0], angle)), cast: primary, release: primary,
   }
