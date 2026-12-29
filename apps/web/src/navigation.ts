@@ -9,6 +9,13 @@ export const routeName = () => location.pathname.slice(base.length).replace(/\/$
 export const routeHref = (href: string) => href.startsWith('#') && pageName.test(href.slice(1)) ? routePath(href.slice(1)) : href
 const change = 'codex:navigate'
 
+export function initialLanguage(): 'pt' | 'en' {
+  const requested = localTable && new URLSearchParams(location.search).get('lang')
+  if (requested === 'pt' || requested === 'en') return requested
+  try { return sessionStorage.getItem('vagabond-language') === 'en' ? 'en' : 'pt' }
+  catch { return 'pt' }
+}
+
 export function subscribeRoute(listener: () => void) {
   window.addEventListener(change, listener)
   return () => window.removeEventListener(change, listener)

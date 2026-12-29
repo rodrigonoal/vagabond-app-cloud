@@ -1,4 +1,4 @@
-import { installNavigation, routeName, subscribeRoute } from './navigation'
+import { initialLanguage, installNavigation, routeName, subscribeRoute } from './navigation'
 import { lazy, StrictMode, Suspense, useLayoutEffect, useSyncExternalStore } from 'react'
 import type { ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -28,6 +28,7 @@ function LocalApplication({ App = DeferredApp, failed }: { App?: ComponentType; 
   const route = useSyncExternalStore(subscribeRoute, routeName)
   const mode = useSyncExternalStore(subscribeColorMode, colorMode)
   const presentation = gmPresentationId(route) ?? (route === 'gm-apresentacao' ? /^vagabond-player-view-([a-f0-9]{24})$/.exec(window.name)?.[1] : undefined)
+  const english = initialLanguage() === 'en'
   const nightRpg = !playerWindow && !isPresentationRoute(route)
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -36,12 +37,14 @@ function LocalApplication({ App = DeferredApp, failed }: { App?: ComponentType; 
   }, [nightRpg])
   const palette = nightRpg ? mode === 'dark' ? nightRpgPalette : nightRpgLightPalette : undefined
   return <SheetTheme mode={mode} palette={palette}>
-    {presentation ? <Suspense fallback={<main className="gm-view-status" role="status">Carregando apresentação…</main>}>
+    {presentation ? <Suspense fallback={<main className="gm-view-status" role="status" lang={english ? 'en' : 'pt-BR'}>{english ? 'Loading player map…' : 'Carregando apresentação…'}</main>}>
       <GmPresentation id={presentation} />
-    </Suspense> : !nightRpg ? <main className="gm-view-status">Abra a apresentação pela Mesa do Mestre.</main>
-      : failed ? <main className="library-page" role="alert">
-        <p>A ficha não pôde ser carregada.</p>
-        <button className="button" type="button" onClick={() => window.location.reload()}>Recarregar</button>
+    </Suspense> : !nightRpg ? <main className="gm-view-status" lang={english ? 'en' : 'pt-BR'}>
+      {english ? 'Open the player map from the GM Table.' : 'Abra a apresentação pela Mesa do Mestre.'}
+    </main>
+      : failed ? <main className="library-page" role="alert" lang={english ? 'en' : 'pt-BR'}>
+        <p>{english ? 'The sheet could not be loaded.' : 'A ficha não pôde ser carregada.'}</p>
+        <button className="button" type="button" onClick={() => window.location.reload()}>{english ? 'Reload' : 'Recarregar'}</button>
       </main> : <Suspense fallback={null}><ToastRegion><App /></ToastRegion></Suspense>}
   </SheetTheme>
 }

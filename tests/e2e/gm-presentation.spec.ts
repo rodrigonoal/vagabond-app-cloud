@@ -15,6 +15,9 @@ test.beforeEach(({ context }) => enableGmAccount(context))
 
 test('the player legend follows the GM language in the open window', async ({ page, context }) => {
   const { table } = presentationFixture()
+  await page.goto('/mesa-local/gm-apresentacao?lang=en')
+  await expect(page.getByRole('main')).toHaveText('Open the player map from the GM Table.')
+  await expect(page.locator('.gm-workspace')).toHaveCount(0)
   await page.goto('/mesa-local/sobre')
   await page.evaluate(([key, save]) => localStorage.setItem(key, save), [gmStorageKey, gmBackup(table)])
   await page.goto('/mesa-local/gm?lang=en')

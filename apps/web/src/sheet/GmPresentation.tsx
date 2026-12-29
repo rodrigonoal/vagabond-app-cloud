@@ -15,7 +15,7 @@ import { useAttachments } from './gm-attachments'
 import { acceptsImpact, impactStamp, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
 import { GmRemains } from './GmRemains'
-import { routePath } from '../navigation'
+import { initialLanguage, routePath } from '../navigation'
 import { DiscoveryPins, PublicFinds } from './GmDiscoveries'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -714,7 +714,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
 
 export default function GmPresentation({ id }: { id: string }) {
   const { scene, drawing, live } = usePublicScene(id)
-  const language = useLanguage()
+  const [language] = useState(initialLanguage)
   const resolvedLanguage = scene?.language ?? language
   const t = translate(resolvedLanguage)
   const [zoom, setZoom] = useState(1)
@@ -722,6 +722,7 @@ export default function GmPresentation({ id }: { id: string }) {
   const [fullScreenIssue, setFullScreenIssue] = useState(false)
   const root = useRef<HTMLElement>(null)
   useEffect(() => {
+    document.documentElement.lang = resolvedLanguage === 'en' ? 'en' : 'pt-BR'
     document.title = resolvedLanguage === 'en' ? 'Player map · Vagabond Codex' : 'Mesa para jogadores · Vagabond Codex'
   }, [resolvedLanguage])
   const fullScreen = async () => {

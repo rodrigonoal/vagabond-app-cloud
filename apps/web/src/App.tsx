@@ -18,7 +18,7 @@ import { Bookmark, Cloud, FolderOpen, ImagePlus, Info, LibraryBig, LogIn, LogOut
 import { SiteHeader } from './sheet/SiteHeader'
 import { useDialogViewport } from './sheet/dialog-viewport'
 import { gmCompactQuery } from './sheet/gm-compact'
-import { localTable, navigateTo, routeName, routePath, subscribeRoute } from './navigation'
+import { initialLanguage, localTable, navigateTo, routeName, routePath, subscribeRoute } from './navigation'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
 import { startingPackLoadout } from '@vagabond/domain/gear-actions'
@@ -776,12 +776,7 @@ function ViewHeroSheet({ state, change, stacked, confirmResourceSteps, showLuckR
 }
 
 export default function App() {
-  const [language, setLanguage] = useState<Language>(() => {
-    const requested = localTable && new URLSearchParams(location.search).get('lang')
-    if (requested === 'pt' || requested === 'en') return requested
-    try { return sessionStorage.getItem('vagabond-language') === 'en' ? 'en' : 'pt' }
-    catch { return 'pt' }
-  })
+  const [language, setLanguage] = useState<Language>(initialLanguage)
   const [requestedPage, setPage] = useState(currentPage)
   const [access, setAccess] = useState<AccountAccess>()
   const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
