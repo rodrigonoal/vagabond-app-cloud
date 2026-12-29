@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.4.6 — Fighter
+### Fixed
+- enlarge combat controls and keep phone confirmation visible
+- localize disconnected player and startup messages
+- clarify selected controls, numeric errors and English portrait labels
+- preserve tab language, offline guides and keyboard focus
+- keep map targeting, roll correction and dice controls reachable
+- preselect the only legal attack target and simplify resolution
+- follow the shared language in player controls
+- cancel interrupted box selection before a late drop
+
 ## v1.4.5 — Fighter
 ### Performance
 - batch cards and shadows with shelf atlas and instanced relief/halos
