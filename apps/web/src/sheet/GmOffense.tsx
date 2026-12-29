@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { benefits, classReports, type ClassReport } from '@vagabond/domain/gm-class-action'
 import { activations, heroActivations, type ActivationReport } from '@vagabond/domain/gm-activations'
 import { ChoiceField, ChoiceGroup, ChoiceOption, Selection } from './Selection'
-import { Check as CheckIcon, Zap } from 'lucide-react'
+import { Check as CheckIcon, X, Zap } from 'lucide-react'
 import { winterArms, winterProtection } from '@vagabond/domain/gm-winter'
 import { gmCountdownFaces, type GmEncounter, type GmHero, type GmToken } from '@vagabond/domain/gm-table'
 import { gmRecipientKey, type GmResolutionRecipient } from '@vagabond/domain/gm-resolution'
@@ -278,7 +278,7 @@ export function GmOffense({
   const removeTarget = (item: StrikeTarget) => {
     const label = t('Remover ', 'Remove ') + item.name
     return <button type="button" className="gm-button gm-strike-remove" aria-label={label} title={label}
-      onClick={() => set({ targets: s.targets.filter((row) => row !== item) })}>×</button>
+      onClick={() => set({ targets: s.targets.filter((row) => row !== item) })}><X size={18} aria-hidden="true" /></button>
   }
   const showAdjustments = !attack || (attacking && !!s.outcome && s.outcome !== 'fail')
   const showDamage = showAdjustments && !s.resourcesOnly && (spell ? !!review?.deals : !!(review?.deals ?? true) || !player)
@@ -299,8 +299,12 @@ export function GmOffense({
     const overflow = bounds.bottom - viewport.bottom + 16
     if (overflow > 0) {
       // On short screens prioritize the chosen target, cost and confirmation.
-      const top = spell ? form.querySelector('.gm-strike-row')?.getBoundingClientRect().top ?? bounds.top : bounds.top
-      body.scrollTop += Math.min(overflow, Math.max(0, top - viewport.top - 72))
+      const identity = body.querySelector<HTMLElement>('.gm-inspector-identity')
+      const inset = identity && getComputedStyle(identity).position === 'sticky' ? identity.offsetHeight : 0
+      const first = spell ? form.querySelector('.gm-strike-row') :
+        !inset && attacking ? form.querySelector('.gm-strike-target') : null
+      const top = first?.getBoundingClientRect().top ?? bounds.top
+      body.scrollTop += Math.min(overflow, Math.max(0, top - viewport.top - inset))
     }
   }, [attack, spell, s.action.id, attacking, s.outcome, s.targets.length, picking])
   const diceMatter =

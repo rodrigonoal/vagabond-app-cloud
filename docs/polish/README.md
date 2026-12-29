@@ -30,7 +30,7 @@ Local evidence paths below start in node_modules/.cache/polish. That directory i
 
 ## Same-table task comparison
 
-Three runs per production build in Chromium at 1280 × 720, alternating baseline first, candidate first, baseline first. The comparison used the same saved fixture with the actor already selected. Selecting the actor took one click on each build. Time is median automation wall time in ms for the action sequence, excluding screenshot capture and human deliberation. It includes Playwright actionability waits. Local logs are run1 through run3 on ports 4291 and 4297. With three observations the small differences are noisy.
+The timings cover the initial hillclimb recorded in 7bbeb6c1, before the button size follow-up. Three runs per production build in Chromium at 1280 × 720, alternating baseline first, candidate first, baseline first. The comparison used the same saved fixture with the actor already selected. Selecting the actor took one click on each build. Time is median automation wall time in ms for the action sequence, excluding screenshot capture and human deliberation. It includes Playwright actionability waits. Local logs are run1 through run3 on ports 4291 and 4297. With three observations the small differences are noisy.
 
 | Task | Clicks before → after | Required page scroll before → after | Dialogs before → after | ms before → after |
 |---|---|---|---|---|
@@ -41,15 +41,17 @@ Three runs per production build in Chromium at 1280 × 720, alternating baseline
 | Sword, sole legal Bat 4, report miss, confirm | 4 → 3 | 0 → 0 | 0 → 0 | 351 → 311 |
 | Advance round | 1 → 1 | 0 → 0 | 0 → 0 | 123 → 72 |
 
-The user needed no manual scroll on these laptop paths. The attack inspector automatically scrolled by 167 → 113 px in the first pair. The attack form shrank from 249 to 195 px. While the map still offers retargeting its prompt consumes 44 px of vertical space. Longer details, rosters and short landscape phone inspectors still have internal scrolling. An illegal path through furniture still requires an explicit override. No general speedup is inferred. The main measurable wins are removing one decision and restoring the usable map.
+The user needed no manual scroll on these laptop paths. The attack inspector automatically scrolled by 167 → 149 px in the current screenshots. The attack form shrank from 249 to 219 px. The option to retarget on the map uses 52 px of vertical space. Longer details, rosters and short landscape phone inspectors still have internal scrolling. An illegal path through furniture still requires an explicit override. No general speedup is inferred. The main measurable wins are removing one decision and restoring the usable map.
 
 | Evidence | Before | After | Observable difference |
 |---|---|---|---|
-| Laptop hit | [1280 × 720](laptop-before.png) | [1280 × 720](laptop-after.png) | Cast strip 125 → 85 px, map 209 → 249 px. Body height 735 → 711 px. |
+| Laptop hit | [1280 × 720](laptop-before.png) | [1280 × 720](laptop-after.png) | Cast strip 125 → 93 px, map 209 → 241 px. Body height 735 → 711 px. |
 | Laptop attack | [Manual target](attack-before.png) | [Preselected target](attack-after.png) | Report controls and confirmation stay above the fold, dice clear of the inspector. |
 | Phone hit | [360 × 740](phone-before.png) | [360 × 740](phone-after.png) | Map 20 → 200 px. The earlier narrow layout could still submit via automated scrolling. |
 | Landscape phone | [Blocked target](landscape-before.png) | [Hit ready](landscape-after.png) | Map 2 → 191 px. The earlier attempt stopped before selecting Bat 1. Body height 459 → 360 px. |
 | Interrupted box | [Late selection](interrupted-selection.png) | [Regression](../../tests/e2e/gm-recovery.spec.ts) | Late release discarded. A new gesture works. |
+
+The after images include the button size follow-up. The first pass at 1280 × 720 left the spell stepper at 28 × 34 px and attack actions at 32 px tall. Moving Mana below the spell name leaves room for 36 × 40 px step buttons and 40 px actions. The laptop casting map gives up 8 px compared with the first pass. The phone map height is unchanged. In [portrait](phone-attack.png) and [landscape](landscape-attack.png) the target picker grew from 31 to 44 px to match its neighbors. The full confirmation button is visible in both views. The gm-cast tests check dimensions, alignment and visibility.
 
 The narrow captures were made while isolating the compact layout, before its fix. These are separate from the paired baseline timings. In the corrected touch sweep the actor, spell, target and outcome were operable, with a miss followed by a five-point hit taking Bat 1 from 25 to 20 HP. The attack form opened on the sole target. At 360, 390, 430 portrait, 740, 844, 932 landscape and 820 tablet widths, hit-state map heights were 200, 296, 384, 191, 221, 261 and 782 px. No page scroll was needed. Short landscape uses a scrollable controls column alongside the board.
 

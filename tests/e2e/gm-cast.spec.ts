@@ -26,6 +26,10 @@ test('a mistyped roll remains editable and only the corrected hit is applied on 
   await marker(2).click()
   const strip = page.locator('.gm-cast')
   await strip.locator('[data-result=pass]').click()
+  const steps = strip.locator('.gm-cast-step button')
+  expect((await steps.last().boundingBox())!.width).toBeGreaterThanOrEqual(36)
+  expect((await strip.locator('[data-result=pass]').boundingBox())!.height).toBeGreaterThanOrEqual(40)
+  expect((await strip.locator('[data-mode=damage]').boundingBox())!.width).toBeGreaterThanOrEqual(64)
   const damage = strip.getByLabel('Dano',{exact:true})
   for (const value of ['1.5','-1','10001']) {
     await damage.fill(value)
@@ -60,6 +64,11 @@ test.describe('Phone targeting', () => {
       const target = page.locator('.gm-grid button[data-token="2"]')
       await target.tap()
       const strip = page.locator('.gm-cast')
+      const buttons = await strip.locator('button').evaluateAll(nodes => nodes.map(node => {
+        const {width, height} = node.getBoundingClientRect()
+        return Math.min(width, height)
+      }))
+      expect(Math.min(...buttons)).toBeGreaterThanOrEqual(44)
       await strip.locator('[data-result=pass]').tap()
       await strip.getByLabel('Dano',{exact:true}).fill('5')
       expect((await map.boundingBox())!.height).toBeGreaterThan(150)
@@ -68,6 +77,20 @@ test.describe('Phone targeting', () => {
       await expect(strip).toHaveCount(0)
       await expect.poll(async () => (await savedGmTable(page))!.sessions[0].encounters[0].enemies[0].hp).toBe(7)
       expect(await page.evaluate(() => scrollY)).toBe(0)
+
+      await page.locator('.gm-grid button[data-token="1"]').tap()
+      await page.locator('.gm-primary-actions').getByText('Atacar').tap()
+      const attack = page.locator('.gm-strike')
+      const targetField = attack.getByLabel('Adicionar alvo')
+      await expect(targetField).toHaveValue('creature-4')
+      const picker = (await targetField.boundingBox())!
+      const remove = (await attack.locator('.gm-strike-remove').boundingBox())!
+      expect(picker.height).toBeGreaterThanOrEqual(44)
+      expect(remove.width).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(picker.y - remove.y)).toBeLessThan(1)
+      await expect(attack.getByRole('button',{name:'Confirmar ataque'})).toBeInViewport({ratio:1})
+      await attack.getByRole('button',{name:'Cancelar',exact:true}).tap()
+      await expect(attack).toHaveCount(0)
     })
   }
 })

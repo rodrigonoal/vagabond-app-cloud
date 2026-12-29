@@ -7,7 +7,11 @@
   gap: 0.25rem;
   font-size: 0.78rem;
 }
+.gm-action-workflow:has(.gm-strike) .choice-control {
+  --choice-height: max(2.5rem, var(--gm-control-height, 2rem));
+}
 .gm-strike {
+  --strike-height: max(2.5rem, var(--gm-control-height, 2rem));
   border-top: 1px solid var(--rule);
   padding: 0.4rem 0;
   gap: 0.4rem;
@@ -33,11 +37,11 @@
 .gm-strike input:not([type='checkbox']),
 .gm-strike select {
   box-sizing: border-box;
-  min-height: 1.95rem;
+  min-height: var(--strike-height);
   min-width: 0;
   width: 100%;
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   color: inherit;
   background: var(--paper, #fff9ec);
   border: 1px solid var(--rule);
@@ -49,9 +53,9 @@
   align-items: center;
   gap: 0.4rem;
 }
-.gm-strike .gm-button {
-  min-height: 1.95rem;
-  font-size: 0.8rem;
+.gm-workspace .gm-strike .gm-button {
+  min-height: var(--strike-height);
+  font-size: 0.9rem;
   padding: 0.3rem 0.6rem;
 }
 .gm-strike summary {
@@ -80,7 +84,7 @@
   overflow-wrap: anywhere;
 }
 .gm-strike-row:empty { display: none; }
-.gm-strike .gm-strike-remove { min-width: 2rem; font-size: 1.1rem; padding: 0; }
+.gm-workspace .gm-strike .gm-strike-remove { min-width: var(--strike-height); padding: 0; }
 .gm-strike-title { font-variant-numeric: tabular-nums; }
 .gm-strike-row output,
 .gm-strike-title strong {
@@ -114,5 +118,4 @@
 .gm-strike .gm-resolution-outcomes > .gm-button[aria-pressed='true'] {
   background: var(--action);
   color: var(--actionInk);
-  box-shadow: inset 0 -3px currentColor;
 }

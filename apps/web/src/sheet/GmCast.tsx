@@ -184,7 +184,10 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
   const feet=en?' ft':' pés'
   const tools=<div className="gm-cast" data-delivery={delivery}>
     <div className="gm-cast-head">
-      <strong>{action.names[en?1:0]}</strong>
+      <div className="gm-cast-summary">
+        <strong>{action.names[en?1:0]}</strong>
+        <span data-mana>{review?.mana??'—'} Mana</span>
+      </div>
       <Selection instantMenu disabled={strike.releaseFocus} aria-label={t('Método de entrega','Delivery method')} value={delivery} onChange={value=>switchDelivery(value as DeliveryId)}>
         {deliveryIds.map(id=><ChoiceOption key={id} value={id}>{en?id[0].toUpperCase()+id.slice(1):gmSpellDeliveries.find(d=>d.id===id)?.name}</ChoiceOption>)}
       </Selection>
@@ -214,7 +217,6 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
       <ChoiceOption value="" disabled>{t('Arma','Weapon')}</ChoiceOption>
       {weapons.map(({hand,name})=><ChoiceOption key={hand} value={hand}>{name}</ChoiceOption>)}
     </Selection> : <span role="alert">{t('Sem arma equipada','No weapon equipped')}</span>)}
-    <strong data-mana>{review?.mana??'—'} Mana</strong>
     {!cast.delayed && !strike.releaseFocus && !cast.portal && <button className="gm-button gm-cast-icon" aria-label={t('Ajustes do feitiço','Spell adjustments')} title={t('Ajustes do feitiço','Spell adjustments')} type="button" onClick={()=>advanced(cast.draft)}><SlidersHorizontal size={16}/></button>}
     </div>
     <div className="gm-cast-resolve">
