@@ -3,7 +3,7 @@ import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-ran
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { projectImpact, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
-import { actionTiming, poseKey, recoilDuration, recoilPixels, takesHit } from '../apps/web/src/battlefield/contact'
+import { actionTiming, lateContact, poseKey, recoilDuration, recoilPixels, takesHit } from '../apps/web/src/battlefield/contact'
 import { gmActionField } from '../apps/web/src/sheet/gm-map-geometry'
 import { confirmedRecipients, effectField, recipientCone, stageArea } from '../apps/web/src/sheet/gm-effect-field'
 import { coneContact, coneFan, spellWave } from '../apps/web/src/sheet/gm-wave'
@@ -32,6 +32,9 @@ it('separates grouped recipients using final loss and strips private recipients 
 })
 
 it('preserves the release frame across refresh rates and never integrates a displacement', () => {
+  expect(lateContact(453,260)).toBe(193)
+  expect(lateContact(285,260)).toBe(0)
+  expect(lateContact(1000,260)).toBe(0)
   for (const hz of [30,60,120,144]) {
     const step = 1000 / hz
     for (const heavy of [false,true]) {

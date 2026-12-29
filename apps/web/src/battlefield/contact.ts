@@ -17,8 +17,16 @@ export function poseKey(age: number, release: number, recovery: number, heavy: b
 export const recoilDuration = 190
 export function recoilPixels(age: number) {
   if (age < 0 || age >= recoilDuration) return 0
-  const t = age / recoilDuration
+  const t = Math.max(0, age - 35) / (recoilDuration - 35)
   return 2.8 * (1 - t) ** 2 * Math.cos(t * Math.PI * 2.7)
+}
+
+// If a slow frame skipped contact, show it once on the next visible draw.
+// Discard stale work after suspension instead of replaying a backlog.
+export const contactGrace = 300
+export function lateContact(age: number, contact: number) {
+  const lag = age - contact
+  return lag > 35 && lag <= contactGrace ? lag : 0
 }
 
 export function takesHit(event: CombatEffect, id: number) {

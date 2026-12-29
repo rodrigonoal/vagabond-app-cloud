@@ -1,4 +1,4 @@
-import { actionTiming, poseKey, recoilDuration, recoilPixels, takesHit } from './contact'
+import { actionTiming, contactGrace, lateContact, poseKey, recoilDuration, recoilPixels, takesHit } from './contact'
 import { ProjectedSprite, SpriteFrame } from './sprites'
 import { narrativeSpells, type CombatEffect, type SpellVisual } from '@vagabond/domain/gm-combat-effect'
 import { options } from './view-options'
@@ -60,6 +60,7 @@ type Animation = {
   start: number
   scale: number
   duration: number
+  contact?: number
   draw: (age: number) => void
   finish?: () => void
   ids: number[]
@@ -160,8 +161,14 @@ export class Effects {
     this.seen.clear()
   }
 
+  attachments(id: number) {
+    return this.marks.get(id)
+  }
+
   contactTime(id: number) {
-    return this.contacts.get(id)
+    const end = this.contacts.get(id)
+    return end && this.jobs.some(job => job.contact !== undefined && job.ids.at(-1) === id)
+      ? end + contactGrace : end
   }
 
   sync(scene: BattlefieldScene) {
@@ -215,9 +222,9 @@ export class Effects {
     }
     const start = performance.now() - elapsed,
       scale = tempo(this.board)
-    const queue = (duration: number, ids: number[], draw: Animation['draw'], finish?: () => void) => {
+    const queue = (duration: number, ids: number[], draw: Animation['draw'], finish?: () => void, contact?: number) => {
       if (this.jobs.length >= 1024) this.jobs.shift()?.finish?.()
-      this.jobs.push({ start, scale, duration, ids, draw, finish })
+      this.jobs.push({ start, scale, duration, ids, draw, finish, contact })
     }
     const benefit = event.cues?.find(cue=>['inspiration','valor','resolve','step-up'].includes(cue))
     if (event.flourish?.sprite || benefit) {
@@ -304,7 +311,7 @@ export class Effects {
             this.offsets.set(id, side * recoilPixels(age - delay) * pixel)
           }
           if (rig && !event.guard) this.actors.animate(this.board, this.pieces, id, rig, motion, Math.floor((age - delay) / duration * 12) / 12)
-        })
+        }, undefined, delay)
       }
     }
     const visual = expression(event)
@@ -469,7 +476,7 @@ export class Effects {
       queue(delay + duration, ids, age => {
         if(respond && age>=delay) this.spellPose(id,respond,(age-delay)/duration)
         this.spatialSpell?.(cast, age)
-      })
+      }, undefined, !reduced && takesHit(event, id) ? delay : undefined)
       lead = false
     }
     this.invalidate()
@@ -525,7 +532,7 @@ export class Effects {
   update() {
     const now = performance.now()
     this.accents.clear()
-    for (const [id, until] of this.contacts) if (until <= now || !this.scene?.appearances.has(id)) this.contacts.delete(id)
+    for (const [id, until] of this.contacts) if (until + contactGrace <= now || !this.scene?.appearances.has(id)) this.contacts.delete(id)
     if (this.jobs.length) this.advance(now)
     this.actors.end(this.pieces)
     for (const [id, x] of this.offsets) this.pieces.recoil(id, x)
@@ -574,7 +581,17 @@ export class Effects {
   private advance(now: number) {
     this.used = 0
     this.jobs = this.jobs.filter((job) => {
-      const age = (now - job.start) / job.scale
+      let age = (now - job.start) / job.scale
+      if (job.contact !== undefined && age >= job.contact) {
+        const late = lateContact(age, job.contact)
+        if (late) {
+          job.start += late * job.scale
+          age -= late
+          const id = job.ids.at(-1)!
+          this.contacts.set(id, Math.max(this.contacts.get(id) ?? 0, now + recoilDuration * job.scale))
+        }
+        job.contact = undefined
+      }
       if (age >= job.duration || job.ids.some((id) => !this.scene?.appearances.has(id))) {
         job.finish?.()
         return false
