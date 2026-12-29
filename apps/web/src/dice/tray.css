@@ -86,6 +86,38 @@
   overflow: auto;
   text-align: center;
 }
+.dice-output:has(.dice-sums) {
+  max-block-size: 7rem;
+}
+.dice-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-block-start: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.dice-sum {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--accent) 12%, var(--elevation));
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+.dice-sum > :first-child {
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+.dice-sum strong {
+  font-size: 1.32rem;
+}
 .dice-failure {
   padding: 0.5rem 0.75rem;
   display: flex;
@@ -98,6 +130,17 @@
 
 .dice-output small {
   display: block;
+}
+/* Size the tray from the controls, so revealing totals never resizes the
+   canvas and interrupts the next throw. */
+@media (pointer: coarse), (max-width: 28rem) {
+  .quick-dice-panel:has(.dice-felt) .quick-dice-options:has(.quick-dice-die:nth-child(3) ~ .quick-dice-edge) {
+    gap: 0.3rem;
+    padding-block: 0.25rem 0.4rem;
+  }
+  .quick-dice-options:has(.quick-dice-die:nth-child(3) ~ .quick-dice-edge) + .dice-display .dice-felt {
+    max-height: max(6.6rem, 100dvh - 40rem);
+  }
 }
 @media (max-height: 34rem) {
   .quick-dice-panel:has(.dice-felt, .dice-failure) {

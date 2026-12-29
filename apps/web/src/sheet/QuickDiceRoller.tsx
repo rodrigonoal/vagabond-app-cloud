@@ -1,5 +1,5 @@
 import { useDiceTray } from '../dice/useDiceTray'
-import { orderedDice, capacity } from '../dice/ordered'
+import { orderedDice, capacity, diceSums } from '../dice/ordered'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
@@ -191,6 +191,7 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
   </div>
 
   const ordered=tray.active && result ? orderedDice(result) : undefined
+  const sums = tray.active && result && !tray.running ? diceSums(result) : []
   const controls = <>
         {tray.modes}
         <div className="quick-dice-options">
@@ -267,7 +268,13 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
             <ol className="dice-order">
             {ordered?.values.map(({label,value},index)=><li key={index}>{label} · <strong>{value}</strong></li>)}
             </ol>
-            {result.groups.map(({damage},i)=>damage && <small key={i}>
+            {sums.length > 0 && <div className="dice-sums">
+              {sums.map(({ kind, expression, total }, index) => <div className="dice-sum" key={index}>
+                <span>{kind === 'check' ? t('Teste', 'Check') : kind === 'healing' ? t('Cura', 'Healing') : t('Dano', 'Damage')}</span>
+                <span>{expression} = <strong>{total}</strong></span>
+              </div>)}
+            </div>}
+            {result.groups.map(({damage},i)=>damage && !!(damage.fixed || damage.perDie || damage.armorIgnored) && <small key={i}>
               {damage.fixed!==0 && t('Fixo ','Fixed ')}{damage.fixed!==0 && damage.fixed}
               {damage.perDie!==0 && t(' Por dado ',' Per die ')}{damage.perDie!==0 && damage.perDie}
               {!!damage.armorIgnored && t(' Ignora Armadura ',' Ignore Armor ')}{!!damage.armorIgnored && damage.armorIgnored}
