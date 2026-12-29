@@ -79,6 +79,7 @@ export class Composition3D {
   private cards = new Map<string, Card>()
   private dynamicCards: Card[] = []
   private atlas = new CardAtlas()
+  get materials() { return this.cardMats.materials.length + this.shadowMats.materials.length }
   private cardMats = new CardMaterialPool()
   private shadowMats = new ShadowMaterialPool()
   private floorBackBatch = new CardBatch(this.cardMats.materials, -10, true)
@@ -454,7 +455,9 @@ export class Composition3D {
     for (const card of this.cards.values()) if (card.sprite.destroyed) this.remove(card)
     for (const plate of plates) {
       const sprite = this.pieces.spriteFor(plate.key)!
-      const original = sprite.texture
+      // Only an immutable source can enter the atlas. A retained plate may
+      // currently display a mutable idle or action canvas.
+      const original = this.pieces.baseFor(plate.key) ?? sprite.texture
       const rawMap = original.map
       const packed = !plate.smooth ? this.atlas.pack(rawMap) : undefined
       let originalMap: THREE.Texture
@@ -550,6 +553,7 @@ export class Composition3D {
       this.accentBase.delete(card)
       card.castShadow = solid && !unlit
       card.receiveShadow = !unlit && !glow
+      card.restShadow = false
       card.activeMap = originalMap
       card.matIdx = this.cardMats.get(card.activeMap, card.alphaTest, card.depthTest, card.solid)
       card.shadowMatIdx = card.castShadow ? this.shadowMats.get(card.activeMap) : -1
@@ -569,6 +573,20 @@ export class Composition3D {
     this.actors.syncIdle(this.board, scene, this.pieces, this.invalidate)
     this.textures.sweep()
     this.dirty = true
+  }
+
+  // League tests sample the same post-pose vertices handed to WebGL.
+  sampleActor(id: number) {
+    const card = this.cards.get('actor' + id)
+    if (!card?.visible) return
+    const mask = this.cards.get('actor' + id + '/rage') ?? this.cards.get('actor' + id + '/hexCaster')
+    return {
+      x: card.lx, y: card.ly, width: card.ltw, pixel: Math.abs(card.lsx),
+      center: (card.corners[0] + card.corners[6]) / 2,
+      root: card.sprite.x, texture: card.activeMap.uuid,
+      glow: mask?.visible ? mask.lx : undefined,
+      marks: this.effects.attachments(id),
+    }
   }
 
   private flushCardBatches() {
@@ -656,11 +674,21 @@ export class Composition3D {
     if (nextMap !== card.activeMap) {
       card.activeMap = nextMap
       card.matIdx = this.cardMats.get(nextMap, card.alphaTest, card.depthTest, card.solid)
-      if (card.castShadow) card.shadowMatIdx = this.shadowMats.get(nextMap)
+      // A blink or two-pixel breath fits the resting shadow. Keep those
+      // casters batched on the atlas across all six faces of each point light.
+      // Moving wings, action poses and cropped waterlines keep their own UVs.
+      const rest = texture.idle && texture.height === card.original.height &&
+        /^(breath|chest|heavy)-/.test((rawMap.image as HTMLCanvasElement).dataset?.idlePose ?? '')
+      card.restShadow = rest
+      const shadowMap = rest ? card.originalMap : nextMap
+      const shadowIndex = card.castShadow ? this.shadowMats.get(shadowMap) : -1
+      const regroup = card.shadowMatIdx !== shadowIndex
+      card.shadowMatIdx = shadowIndex
       this.cardsDirty = true
       if (trackShadow && card.castShadow) {
-        this.shadowsDirty = true
-        if (!isFixtureShadow) this.shadowBatchDirty = true
+        // Keep the new UVs ready for the next shadow pass. A blink alone
+        // does not move the caster or justify redrawing every light's cube.
+        if (!isFixtureShadow && regroup) this.shadowBatchDirty = true
       }
     }
     const nextU0 = sameSource ? card.baseU0 : 0
@@ -676,7 +704,6 @@ export class Composition3D {
       card.vTop = nextVTop
       card.vBot = nextVBot
       slotDirty = true
-      if (trackShadow && card.castShadow) this.shadowsDirty = true
     }
     if (card.renderOrder !== sprite.zIndex) {
       card.renderOrder = sprite.zIndex
@@ -719,7 +746,6 @@ export class Composition3D {
       card.placed = true
       card.lx = sprite.x
       card.ly = sprite.y
-    this.flushCardBatches()
       card.lrot = sprite.rotation
       card.lsx = sx
       card.lsy = sy
@@ -780,7 +806,6 @@ export class Composition3D {
     if (trips.length) this.actors.walk(this.board, this.pieces, trips, tempo(this.board))
     const wakes = this.wakes.update(scene)
     const active = this.effects.update()
-    this.actors.end(this.pieces)
     for (let i = 0; i < this.dynamicCards.length; i++) {
       const card=this.dynamicCards[i]
       const sprite=card.sprite
@@ -798,6 +823,10 @@ export class Composition3D {
       sprite.y=foot
       sprite.scale.set(width,height)
     }
+    this.effects.restore()
+    // Publish one coherent frame, including texture-only changes and the last
+    // transform. A partial flush drops earlier dirty ranges before WebGL reads them.
+    this.flushCardBatches()
     if (fade || wakes || active) this.invalidate()
     const { columns, rows, lines, pitch, hex } = scene
     this.fxGroup.rotation.x = -Math.asin(pitch)

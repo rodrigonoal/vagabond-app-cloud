@@ -44,6 +44,7 @@ export class World3D {
   private lastTime = performance.now()
   private elapsed = 0
   private scene?: BattlefieldScene
+  private changes = new Map<number, { from: Appearance; start: number; ready: boolean; swapped: boolean; span: number }>()
   private falling = new Map<number, { look: Appearance; waitForEvent: number }>()
   private scenery: Plate[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -51,6 +52,7 @@ export class World3D {
   private low = false
   private listening = false
   private resumeTimer = 0
+  private charged = false
   private continuous = false
   private readonly backdropColor = new THREE.Color('rgb(' + landscapeEdge + ')')
   private lastCamPose = ''
@@ -70,10 +72,21 @@ export class World3D {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.08
     this.composition = new Composition3D(this.board, this.invalidate)
+    if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Reflect.set(canvas, 'battlefieldSample', (id: number) => ({
+      actor: this.composition.sampleActor(id), sprite:this.scene?.appearances.get(id)?.sprite, swapped: this.changes.get(id)?.swapped,
+      particles: this.spells.particleCount, form: this.scene?.appearances.get(id)?.form,
+    }))
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
     this.composition.group.add(this.spells.mesh)
     this.composition.effects.stateMark = mark => {
-      if (this.scene) this.spells.mark(this.scene, mark)
+      if (!this.scene) return
+      const { left, right, top, bottom } = this.camera
+      // The ground is projected with positive y down. Leave room for wisps.
+      if (mark.kind === 'breath') {
+        if (mark.at.x < left - 1 || mark.at.x > right + 1 || mark.at.y < -top - 1 || mark.at.y > -bottom + 1) return
+        this.charged = true
+      }
+      this.spells.mark(this.scene, mark, options.motion && !this.reduced.matches)
     }
     this.composition.effects.spatialSpell = (cast, age) => {
       if (this.scene) this.spells.draw(this.scene, cast, age)
@@ -140,6 +153,10 @@ export class World3D {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.composition.effects.cancel()
+        if (this.changes.size && this.scene) {
+          this.changes.clear()
+          this.sync({...this.scene, appearances:new Map(this.scene.appearances)})
+        }
         this.stopFrame()
       }
       this.cameraChanged()
@@ -178,6 +195,7 @@ export class World3D {
     const previous = this.scene
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
+      this.changes.clear()
       this.falling.clear()
       this.aim = undefined
       this.dragOffset = undefined
@@ -189,10 +207,23 @@ export class World3D {
       this.movement = new Movement()
     }
     if (previous && !replaced && previous.appearances !== scene.appearances) {
+      for (const id of this.changes.keys()) {
+        const look = scene.appearances.get(id)
+        if (!look?.sprite || look.remains || look.noTransition || look.health === 0) this.changes.delete(id)
+      }
       for (const id of this.falling.keys()) if (!scene.appearances.get(id)?.remains) this.falling.delete(id)
       if (options.motion && !this.reduced.matches && options.quality !== 'off' && !document.hidden) {
         for (const [id, look] of scene.appearances) {
           const prior = previous.appearances.get(id)
+          if (prior?.sprite && look.sprite && look.health !== 0 && !look.noTransition && !prior.noTransition && prior.form !== look.form) {
+            const pending = this.changes.get(id)
+            const from = pending && !pending.swapped ? pending.from : prior
+            const box = actorBounds.get(this.board)?.get(id)
+            const span = Math.max(1, box?.ink?.width ?? box?.width ?? 0, box?.ink?.height ?? box?.height ?? 0)
+            const change = { from, start: performance.now(), ready: false, swapped: false, span }
+            this.changes.set(id, change)
+            void this.composition.actors.prepare(look, scene.light.surfaces.get(id)).then(() => { change.ready = true })
+          }
           if (look.remains && prior?.sprite && !prior.remains) this.falling.set(id, { look: prior, waitForEvent: performance.now() + 120 })
         }
       }
@@ -233,8 +264,12 @@ export class World3D {
     const floorReady = this.terrain.sync(scene, paintedFloor, stairs)
     this.scenery = plates.filter(plate => plate.glow || /^prop\d+$/.test(plate.key))
     this.syncLighting(scene)
-    if (this.falling.size) {
+    if (this.falling.size || this.changes.size) {
       const appearances = new Map(scene.appearances)
+      for (const [id, change] of this.changes) if (!change.swapped) {
+        const look = appearances.get(id)!
+        appearances.set(id, { ...look, sprite: change.from.sprite, rage: false, hexCaster: false, breathReady: false })
+      }
       for (const [id, pending] of this.falling) appearances.set(id, { ...pending.look, health: 0 })
       scene = { ...scene, appearances }
     }
@@ -324,6 +359,20 @@ export class World3D {
         if (this.falling.size !== count) this.sync({ ...scene, appearances: new Map(scene.appearances) })
         if (this.falling.size) this.invalidate()
       }
+      if (this.changes.size) {
+        let refresh = false
+        for (const [id, change] of this.changes) {
+          const age = now - change.start
+          const skip = !options.motion || this.reduced.matches || options.quality === 'off'
+          if (!change.swapped && (skip || age >= 360 && (change.ready || age >= 1000))) {
+            change.swapped = refresh = true
+            change.start = age >= 840 ? change.start : now - 360
+          }
+          if (skip || now - change.start >= 840) this.changes.delete(id)
+        }
+        if (refresh) this.sync({ ...scene, appearances: new Map(scene.appearances) })
+        if (this.changes.size) this.invalidate()
+      }
       const delta = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000))
       this.lastTime = now
       const motion = options.motion && !this.reduced.matches && !this.atmosphere.style(scene)?.paused
@@ -375,8 +424,16 @@ export class World3D {
         if (end) this.dragOffset = undefined
       }
       const atmosphere = this.atmosphere.update(scene, delta, now, cell, this.lighting.flames, this.composition.pieces, this.camera)
+      this.charged = false
       this.spells.begin()
       const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
+      for (const [id, change] of this.changes) {
+        const sprite = this.composition.pieces.actor(id)
+        if (!sprite?.visible) continue
+        change.span = Math.max(change.span, sprite.height * .83)
+        const age = Math.min(change.swapped ? 840 : 360, now - change.start)
+        this.spells.transformCloud(scene, sprite.x, sprite.y, change.span, age / 840)
+      }
       this.composition.updateFilm(scene, this.elapsed, this.atmosphere.wetness)
       const wind = ((this.atmosphere.style(scene)?.wind ?? 16) / 100) * 1.4
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
@@ -403,7 +460,9 @@ export class World3D {
       this.renderer.render(this.scene3d, this.camera)
       trace?.frame(performance.now(), this.continuous, () => {
         const { memory, programs, render } = this.renderer.info
-        return { ...memory, programs: programs?.length ?? 0, calls: render.calls, targets: this.lighting.shadowTargets,
+        let objects = 0
+        this.scene3d.traverse(() => objects++)
+        return { ...memory, objects, materials:this.composition.materials, particles:this.spells.particleCount, programs: programs?.length ?? 0, calls: render.calls, targets: this.lighting.shadowTargets,
           uploads: this.composition.textures.uploads + this.terrain.textures.uploads }
       })
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
@@ -421,7 +480,7 @@ export class World3D {
       if (this.movement.moving) this.canvas.dataset.moving = [...offsets.keys()].join(',')
       else if (this.canvas.dataset.moving) delete this.canvas.dataset.moving
       this.canvas.dataset.draws = String(++this.draws)
-      this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && this.terrain.hasWater)
+      this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && (this.terrain.hasWater || this.charged && options.quality !== 'off'))
       if (this.continuous) this.invalidate()
     } catch (error) {
       this.failed(error)
@@ -432,6 +491,8 @@ export class World3D {
     if (this.stopped) return
     actorBounds.delete(this.board)
     this.stopped = true
+    if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Reflect.deleteProperty(this.canvas, 'battlefieldSample')
+    this.changes.clear()
     this.stopFrame()
     window.clearTimeout(this.resumeTimer)
     if (trace) {

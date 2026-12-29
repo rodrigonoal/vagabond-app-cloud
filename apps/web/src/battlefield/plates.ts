@@ -30,11 +30,11 @@ export type Plate = {
   cut?: number
 }
 
-export function paint(width: number, height: number) {
+export function paint(width: number, height: number, willReadFrequently = false) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  return canvas.getContext('2d')!
+  return canvas.getContext('2d', { willReadFrequently })!
 }
 
 // SpriteFrame identity includes the source pixel recipe. Unchanged plates
@@ -133,6 +133,10 @@ export class Plates {
     return this.sprites.get('actor' + id)?.sprite
   }
 
+  baseFor(key: string) {
+    return this.sprites.get(key)?.base
+  }
+
   spriteFor(key: string) {
     return this.sprites.get(key)?.sprite
   }
@@ -156,6 +160,22 @@ export class Plates {
   showMask(id: number, name: string | number, visible: boolean) {
     const mask = this.sprites.get(`actor${id}/${name}`)
     if (mask) mask.sprite.visible = visible
+  }
+
+  // Shift only the displayed layers. Revert after batching, before the next
+  // input sample, so the displacement never enters movement or picking.
+  private neutral = new Map<ProjectedSprite, number>()
+  recoil(id: number, x: number) {
+    const layers = this.byActor.get(id)
+    if (layers) for (const { sprite, plate } of layers)
+      if (plate.key.startsWith('actor')) {
+        this.neutral.set(sprite, sprite.x)
+        sprite.x += x
+      }
+  }
+  restoreRecoil() {
+    for (const [sprite, x] of this.neutral) sprite.x = x
+    this.neutral.clear()
   }
 
   hold(id: number, delta: { x: number; y: number; angle: number }) {

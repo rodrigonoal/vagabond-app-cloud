@@ -20,7 +20,7 @@ export class CardAtlas {
     rowH: number
     dirty: boolean
   }[] = []
-  private regions = new Map<THREE.Texture, AtlasRegion>()
+  private regions = new WeakMap<THREE.Texture, AtlasRegion>()
   private readonly size = 2048
 
   pack(map: THREE.Texture): AtlasRegion | undefined {
@@ -91,7 +91,7 @@ export class CardAtlas {
       page.texture.dispose()
     }
     this.pages.length = 0
-    this.regions.clear()
+    this.regions = new WeakMap()
   }
 }
 
@@ -128,6 +128,7 @@ export type Card = {
   emisB: number
   matIdx: number
   shadowMatIdx: number
+  restShadow?: boolean
   overSlot: number
   shadowSlot: number
   corners: Float32Array
@@ -546,6 +547,13 @@ export class ShadowBatch {
   private writeSlot(i: number, c: Card) {
     this.pos.set(c.corners, i * 12)
     const u8 = i * 8
+    if (c.restShadow) {
+      this.uv[u8] = c.baseU0; this.uv[u8 + 1] = c.baseVTop
+      this.uv[u8 + 2] = c.baseU1; this.uv[u8 + 3] = c.baseVTop
+      this.uv[u8 + 4] = c.baseU1; this.uv[u8 + 5] = c.baseVBot
+      this.uv[u8 + 6] = c.baseU0; this.uv[u8 + 7] = c.baseVBot
+      return
+    }
     this.uv[u8] = c.u0; this.uv[u8 + 1] = c.vTop
     this.uv[u8 + 2] = c.u1; this.uv[u8 + 3] = c.vTop
     this.uv[u8 + 4] = c.u1; this.uv[u8 + 5] = c.vBot

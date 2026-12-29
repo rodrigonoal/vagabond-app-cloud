@@ -50,8 +50,10 @@ export class Movement {
     this.active.set(trip.id, trip)
   }
 
+  private offsets = new Map<number, Motion>()
   sample() {
-    const offsets = new Map<number, Motion>()
+    const offsets = this.offsets
+    offsets.clear()
     for (const [id, trip] of this.active) {
       const progress = trip.animation.effect?.getComputedTiming().progress
       if (progress == null || progress >= 1 || trip.animation.playState === 'idle') {

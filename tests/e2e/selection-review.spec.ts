@@ -24,6 +24,8 @@ for (const { layout, width, height, touch, english, mode } of [
       const localized = (pt: string, en: string) => english ? en : pt
       const setEnglish = async () => {
         if (!english) return
+        await page.locator('.masthead-toggle').waitFor()
+        if (await page.getByRole('button', { name: 'Open menu', exact: true }).isVisible()) return
         await page.getByRole('button', { name: 'Abrir menu', exact: true }).click()
         await page.getByRole('button', { name: 'EN — English' }).click()
         await closeNavigation(page)

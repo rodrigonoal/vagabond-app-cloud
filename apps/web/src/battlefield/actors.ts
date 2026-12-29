@@ -7,6 +7,7 @@ import { physicalWings } from '../art/idle-profile'
 import { watchAnatomy, type Anatomy } from '../art/idle-frames'
 import { SpriteFrame } from './sprites'
 import type { PlayerRig } from '../marionette/player'
+import { rotate } from '../marionette/rig'
 import type { Motion } from '../marionette/motion'
 import { clips } from '../marionette/motion'
 import { submergedRemains } from '../sheet/gm-contact'
@@ -44,7 +45,7 @@ type Composition = {
 }
 
 export async function compose(
-  { sprite, remains, east = false, facing, carry, rage, airborne }: Appearance,
+  { sprite, remains, east = false, facing, carry, rage, hexCaster, airborne }: Appearance,
   surface?: HandSurface,
 ): Promise<Composition> {
   if (remains) {
@@ -61,7 +62,7 @@ export async function compose(
     const { portrait } = sprite
     const { imbuements, handLight, litHands } = carry || portrait.airborne ? {} : sprite
     const width = nativeSize(portrait, !!carry)
-    const ctx = paint(width, portraitHeight)
+    const ctx = paint(width, portraitHeight, true)
     const masks = new Map<string | number, HTMLCanvasElement>()
     const left = canGlow(portrait.left) && !portrait.both ? imbuements?.left : undefined
     const right = canGlow(portrait.right) ? imbuements?.right : undefined
@@ -71,7 +72,7 @@ export async function compose(
       masks.set(hand + '-glint', paint(width, portraitHeight).canvas)
     }
     for (const lamp of surface?.sources ?? []) masks.set(lamp.index, paint(width, portraitHeight).canvas)
-    const { bounds, eyes, grip, player, anatomy } = composeHero(ctx, { portrait, east, handLight, litHands, surface, left, right, carry, rage }, masks, true)!
+    const { bounds, eyes, grip, player, anatomy } = composeHero(ctx, { portrait, east, handLight, litHands, surface, left, right, carry, rage: rage || hexCaster }, masks, true)!
     for (const [name, mask] of masks) {
       if (String(name).endsWith('-glint')) continue
       const layer = paint(width, portraitHeight)
@@ -82,10 +83,10 @@ export async function compose(
       layer.drawImage(mask, 0, 0)
       masks.set(name, layer.canvas)
     }
-    if (rage) {
+    if (rage || hexCaster) {
       const aura = paint(width, portraitHeight).canvas
-      paintRage(aura, ctx, eyes)
-      masks.set('rage', aura)
+      paintRage(aura, ctx, eyes, !rage)
+      masks.set(rage ? 'rage' : 'hexCaster', aura)
     }
     return { canvas: ctx.canvas, bounds, grounded: true, masks, grip, player, anatomy }
   }
@@ -101,7 +102,7 @@ export async function compose(
     if (image.naturalWidth) {
       const { naturalWidth: w, naturalHeight: h } = image
       const pad = airborne && physicalWings(id) ? Math.ceil(Math.max(w, h) * .12) : 0
-      const ctx = paint(w + 2 * pad, h + 2 * pad)
+      const ctx = paint(w + 2 * pad, h + 2 * pad, true)
       const mirrored = east && (name === fit.key || name.endsWith('-west'))
       if (mirrored) ctx.setTransform(-1, 0, 0, 1, w + 2 * pad, 0)
       ctx.drawImage(image, pad, pad)
@@ -116,7 +117,7 @@ export async function compose(
   }
   const { creatureCanvas, creature } = await import('../art/creatures')
   const [width, height] = creatureCanvas(id, airborne)
-  const ctx = paint(width, height)
+  const ctx = paint(width, height, true)
   const brush = pixels(ctx)
   const watch = height === portraitHeight ? watchAnatomy(brush, width, height, east, id === 'harpy' && !!airborne) : undefined
   creature(watch?.brush ?? brush, id, airborne)
@@ -124,6 +125,18 @@ export async function compose(
   const bounds = brush.finish(east)
   const masks = finishMaterial(ctx, id)
   return { canvas: ctx.canvas, masks, bounds, fit, grounded: height === portraitHeight, anatomy: watch?.anatomy }
+}
+
+// Landmarks are collected in mirrored, padded pixels. Apply the same bone
+// displacement as the rig, then convert to the current (possibly wider) frame.
+export function headPixel(index: number, from: number, width: number, rig: PlayerRig, pose: PlayerRig['rest']) {
+  const sign = rig.east ? -1 : 1
+  const rest = rig.rest.world.head, head = pose.world.head
+  const x = 48 + sign * (index % from + .5 - from / 2)
+  const y = Math.floor(index / from) + .5 - headroom
+  const [dx, dy] = rotate([x - rest.position[0], y - rest.position[1]], head.angle - rest.angle)
+  return Math.floor(width / 2 + sign * (head.position[0] + dx - 48)) +
+    width * Math.floor(head.position[1] + dy + headroom)
 }
 
 export class Actors {
@@ -161,11 +174,10 @@ export class Actors {
         if (typeof name !== 'string') continue
         pieces.showMask(id, name, false)
         hidden.add(name)
-        if (name === 'rage') {
+        if (name === 'rage' || name === 'hexCaster') {
           frame.aura ??= paint(width, portraitHeight).canvas
-          const eyes = (rageEyes.get(mask) ?? []).map(index => Math.floor(index / mask.width) * width +
-            index % mask.width + (width - mask.width) / 2)
-          paintRage(frame.aura, context, eyes)
+          const eyes = (rageEyes.get(mask) ?? []).map(index => headPixel(index, mask.width, width, rig, pose))
+          paintRage(frame.aura, context, eyes, name === 'hexCaster')
           context.drawImage(frame.aura, 0, 0)
           continue
         }
@@ -198,6 +210,14 @@ export class Actors {
         Math.atan2(rest.secondary[1] - rest.primary[1], rest.secondary[0] - rest.primary[0])
       return { x: sign * pixel * (primary[0] - rest.primary[0]), y: pixel * (primary[1] - rest.primary[1]), angle: sign * angle }
     }
+  }
+  snout(id: number, width: number) {
+    const source = this.art.get(id)
+    const nose = source?.anatomy?.snout
+    if (!source || nose === undefined) return
+    const action = this.active.get(id)
+    if (action?.used) return headPixel(nose, source.canvas.width, width, action.rig, action.pose)
+    return nose - (this.idle.get(id)?.marker.dataset.idlePose?.startsWith('breath-up') ? 2 * width : 0)
   }
   walk(board: HTMLElement, pieces: Plates, trips: Trip[], scale: number) {
     for (const { id, animation } of trips) {
@@ -234,17 +254,30 @@ export class Actors {
       const marker = board.querySelector<HTMLElement>(`[data-token="${id}"]`)
       if (!marker) continue
       const name = 'portrait' in look.sprite ? look.sprite.portrait.ancestry ?? '' : look.sprite.id
-      const ctx = paint(source.canvas.width, source.canvas.height)
+      const ctx = paint(source.canvas.width, source.canvas.height, true)
       ctx.drawImage(source.canvas, 0, 0)
       Object.assign(ctx.canvas.dataset, source.canvas.dataset)
       let texture: SpriteFrame | undefined
+      const accent = look.rage ? 'rage' : 'hexCaster'
+      const mask = source.masks?.get(accent)
+      const glow = mask && paint(mask.width, mask.height).canvas
       const stop = installIdle(ctx, name, source.anatomy, source.pad, source.player, { marker, update: lift => {
         if (ctx.canvas.dataset.idlePose) {
+          if (mask && glow) {
+            const pose = ctx.canvas.dataset.idlePose
+            const eyes = pose.includes('blink') ? [] : (rageEyes.get(mask) ?? []).map(i =>
+              pose.startsWith('breath-up') ? i - mask.width * 2 : i)
+            paintRage(glow, ctx, eyes, accent === 'hexCaster')
+            ctx.drawImage(glow, 0, 0)
+            pieces.showMask(id, accent, false)
+          }
           texture ??= SpriteFrame.from(ctx.canvas)
+          texture.idle = true
           texture.map.needsUpdate = true
           pieces.idle(id, texture, lift)
           marker.dataset.idlePose = ctx.canvas.dataset.idlePose
         } else {
+          if (mask) pieces.showMask(id, accent, true)
           pieces.idle(id, undefined, 0)
           delete marker.dataset.idlePose
         }
@@ -252,6 +285,7 @@ export class Actors {
       } })
       this.idle.set(id, { source, marker, stop: () => {
         stop?.()
+        if (mask) pieces.showMask(id, accent, true)
         if (texture) {
           if (pieces.actor(id)?.texture === texture) pieces.idle(id, undefined, 0)
           pieces.retireTexture(texture)
@@ -272,6 +306,12 @@ export class Actors {
     this.recent.clear()
     for (const frame of this.active.values()) frame.texture.dispose()
     this.active.clear()
+  }
+  private prepared = new WeakMap<Appearance, Promise<Composition>>()
+  prepare(look: Appearance, surface?: HandSurface) {
+    const ready = compose(look, look.carry || look.airborne ? undefined : surface)
+    this.prepared.set(look, ready)
+    return ready.catch(() => { this.prepared.delete(look) })
   }
   private cache = new Map<string, Promise<Composition>>()
   private recent = new Map<string, Composition>()
@@ -298,13 +338,13 @@ export class Actors {
         const surface = look.carry || look.airborne ? undefined : light.surfaces.get(id)
         // The per-pixel hand mask is deterministic for the appearance and facing.
         const drowned = remains && !scene.hex && !scene.background && submergedRemains(t, placement.terrain)
-        const key = drowned ? 'drowned' : JSON.stringify([sprite, remains, east, look.facing, look.carry, look.rage, look.airborne,
+        const key = drowned ? 'drowned' : JSON.stringify([sprite, remains, east, look.facing, look.carry, look.rage, look.hexCaster, look.airborne,
           surface && { ...surface, mask: undefined }])
         used.add(key)
         let pending = this.cache.get(key)
         if (!pending) {
           const prior = this.recent.get(key)
-          pending = prior || drowned ? Promise.resolve(prior ?? drownedTrace()) : compose(look, surface)
+          pending = prior || drowned ? Promise.resolve(prior ?? drownedTrace()) : this.prepared.get(look) ?? compose(look, surface)
           this.cache.set(key, pending)
         }
         const composition = await pending

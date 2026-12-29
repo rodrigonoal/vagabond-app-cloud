@@ -171,7 +171,12 @@ test('resize, hidden document, focus and a failed WebGL draw leave the sheet usa
     }
     window.dispatchEvent(new Event('resize'))
   })
-  await page.getByRole('button', { name: 'Reabrir com menos efeitos' }).click()
+  const retry = page.getByRole('button', { name: 'Reabrir com menos efeitos' })
+  await expect(retry).toBeVisible()
+  expect(await page.evaluate(() => Reflect.get(window, 'gmTrace')().counts)).toMatchObject({
+    contexts: 0, observers: 0, listeners: 0, scheduled: 0,
+  })
+  await retry.click()
   await page.locator(canvas).first().waitFor()
   await marker.press('ArrowRight')
   await expect(marker).toHaveAttribute('data-x', '6')

@@ -42,7 +42,7 @@ export const gmRageBlocked = (states: readonly string[]) =>
   states.some(id => id === 'incapacitated' || id === 'unconscious' || id === 'paralyzed')
 
 export function barbarianRage(hero: GmHero | undefined, states: readonly string[]) {
-  return gmBarbarian(hero) && states.includes('berserk') && !gmRageBlocked(states) && !states.includes('invisible')
+  return hero?.hp !== 0 && gmBarbarian(hero) && states.includes('berserk') && !gmRageBlocked(states) && !states.includes('invisible')
 }
 
 // A null enemy explicitly ends a Hex copied from the sheet for this encounter.
@@ -65,8 +65,9 @@ const key = (name?: string) => name?.trim().toLowerCase()
 
 // The sheet records one free-text Hex target per witch. Never guess which of two
 // identically named creatures it is. The GM can also attach a timed Hex directly.
-export function hexedTokens(board: GmEncounter, heroes: readonly GmHero[], disclose?: (token: GmToken) => boolean) {
+export function hexStatuses(board: GmEncounter, heroes: readonly GmHero[], disclose?: (token: GmToken) => boolean) {
   const result = new Set<number>()
+  const casters = new Set<number>()
   const enemies = new Map(board.enemies.map(enemy => [enemy.id, enemy]))
   const candidates = board.tokens.filter(t => t.enemyId !== undefined && !enemies.get(t.enemyId)?.remains)
   for (const token of candidates) {
@@ -80,7 +81,16 @@ export function hexedTokens(board: GmEncounter, heroes: readonly GmHero[], discl
     if (disclose && (!source || !disclose(source) || hero.conditions.includes('invisible'))) continue
     const matches = local ? candidates.filter(t => t.enemyId === local.enemyId) : candidates.filter(t => key(enemies.get(t.enemyId!)?.name) === target ||
       key(t.name) === target || key(t.publication?.name) === target)
-    if (matches.length === 1) result.add(matches[0].id)
+    if (matches.length !== 1) continue
+    const token = matches[0]
+    const enemy = enemies.get(token.enemyId!)
+    if (!enemy?.hp || (disclose && (!disclose(token) || enemy.conditions.includes('invisible')))) continue
+    result.add(token.id)
+    if (source && hero.hp !== 0 && !hero.conditions.includes('invisible')) casters.add(source.id)
   }
-  return result
+  return { targets: result, casters }
+}
+
+export function hexedTokens(...args: Parameters<typeof hexStatuses>) {
+  return hexStatuses(...args).targets
 }

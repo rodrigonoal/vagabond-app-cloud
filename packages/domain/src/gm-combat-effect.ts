@@ -8,7 +8,7 @@ import type { GmResolutionDraft, gmResolutionPreview } from './gm-resolution'
 
 export const impactResults = ['damage', 'miss', 'resist', 'weak', 'immune', 'absorb', 'contact'] as const
 export type WeaponFlight = { prop:Prop; hand:'left'|'right'; element?:GmDruidDamageType; returning:boolean }
-export type SpatialEffect = { shape:GmOverlay['tool']|'wall'; origin:GmPoint; cells:GmPoint[] }
+export type SpatialEffect = { shape:GmOverlay['tool']|'wall'; origin:GmPoint; cells:GmPoint[]; cone?: { aim:GmPoint; length:number; width:number } }
 export const gestures = ['swing', 'two', 'bash', 'fist', 'bow', 'bolt', 'bullet', 'cast', 'missile', 'throw', 'card', 'bully', 'breath'] as const
 export type Gesture = typeof gestures[number]
 export const spellVisuals = [
@@ -49,6 +49,7 @@ export type CombatEffect = {
   field?:SpatialEffect
   delivery?:'touch'|'remote'|'wave'
   targets: number[]
+  hurt?: number[]
   damageType: GmDruidDamageType | 'untyped'
   result: typeof impactResults[number]
 }
@@ -82,6 +83,10 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
   const targets = [...new Set(effect.targets.filter(id => visible.has(id)))]
   if(!targets.length&&!effect.field)return
   const projected:CombatEffect={attacker,result,damageType,targets}
+  if (effect.hurt !== undefined) {
+    if (!lethal || !Array.isArray(effect.hurt) || effect.hurt.length > effect.targets.length) return
+    projected.hurt = targets.filter(id => effect.hurt!.includes(id))
+  }
   if (effect.flourish!==undefined) {
     const {pattern,tone}=effect.flourish??{}
     if (!targets.length || manual || result!=='contact' || !patterns.includes(pattern) ||
@@ -160,12 +165,18 @@ export function projectImpact(effect: CombatEffect, scene: GmPublicScene): Comba
     projected.delivery=effect.delivery
   }
   if(effect.field){
-    const {shape,origin,cells}=effect.field
+    const {shape,origin,cells,cone}=effect.field
     const {columns,rows,hex}=scene.grid
     const valid=(p:GmPoint)=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<columns&&p.y>=0&&p.y<rows
     if(hex||!['wall','aura','sphere','cone','line','cube','glyph'].includes(shape)||!valid(origin)||
       !Array.isArray(cells)||!cells.length||cells.length>columns*rows||!cells.every(valid))return
     projected.field={shape,origin:{x:origin.x,y:origin.y},cells:cells.map(({x,y})=>({x,y}))}
+    if (cone) {
+      const {aim,length,width} = cone
+      if (shape !== 'cone' || !valid(aim) || !(length > 0 && length <= 1024 && width > 0 && width <= 1024) ||
+        !Number.isFinite(length) || !Number.isFinite(width)) return
+      projected.field.cone = {aim:{x:aim.x,y:aim.y},length,width}
+    }
   }
   if(effect.flight){
     const {hand,prop,element,returning}=effect.flight
@@ -188,6 +199,6 @@ export function acceptsImpact(value: unknown, scene: GmPublicScene, revision: nu
     Array.isArray(event.targets) && (event.targets.length > 0 || !!event.field) && event.targets.length <= scene.tokens.length
   if (!valid) return false
   const projected = projectImpact(event, scene)
-  return !!projected && projected.targets.length === event.targets.length && projected.recovered === event.recovered &&
+  return !!projected && projected.targets.length === event.targets.length && projected.hurt?.length === event.hurt?.length && projected.recovered === event.recovered &&
     projected.cues?.length === event.cues?.length && projected.followup === event.followup
 }

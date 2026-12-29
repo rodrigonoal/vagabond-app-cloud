@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hexedTokens } from '@vagabond/domain/gm-visual-status'
+import { hexStatuses, hexedTokens } from '@vagabond/domain/gm-visual-status'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { initialGmPresentationSettings, projectGmScene } from '@vagabond/domain/gm-presentation'
@@ -29,6 +29,7 @@ describe('battlefield visual cues', () => {
     encounter.enemies[0].effects=[{id:1,name:'Maldição',timing:'scene'}]
     encounter.enemies[1].effects=[{id:1,name:'Hex',timing:'manual'}]
     expect(targets()).toEqual([2,3])
+    expect(hexStatuses(encounter,table.heroes).casters.size).toBe(0)
     encounter.enemies[0].effects=[]
     expect(targets()).toEqual([3])
   })
@@ -40,6 +41,11 @@ describe('battlefield visual cues', () => {
     target.publication={showName:false,visible:true,showConditions:true}
     const scene = (conditions=true) => projectGmScene({encounter,heroes:table.heroes},{...initialGmPresentationSettings,conditions},'pt')
     const visible = () => scene().tokens.filter(t=>t.hexed)
+    const eyes = () => scene().tokens.find(t => t.id === source.id)?.hexCaster
+    expect(eyes()).toBe(true)
+    encounter.hexes = [{heroId: hero.id, enemyId: null, spells: []}]
+    expect(eyes()).toBeUndefined()
+    encounter.hexes = []
     expect(visible()).toHaveLength(1)
     expect(JSON.stringify(visible())).not.toMatch(/hexTarget|Goblin|burn/)
     expect(scene(false).tokens.some(t=>t.hexed)).toBe(false)
@@ -48,6 +54,7 @@ describe('battlefield visual cues', () => {
       for (const flag of ['visible','showEffects','showConditions']) {
         token.publication={...publication,[flag]:false}
         expect(visible()).toHaveLength(0)
+        expect(eyes()).toBeUndefined()
       }
       token.publication=publication
     }
@@ -72,6 +79,30 @@ describe('battlefield visual cues', () => {
     encounter.tokens[0].publication.showConditions = false
     expect(scene().rage).toBeUndefined()
     expect(scene().conditions).toBeUndefined()
+  })
+
+  it('publishes the visible Rage accent without private conditions and requires an opt-in for preparation', () => {
+    const { table, encounter, hero } = battleFixture()
+    const source = encounter.tokens[0]
+    source.publication = {visible:true}
+    const scene = (combatEffects = true) => projectGmScene({encounter,heroes:table.heroes},
+      {...initialGmPresentationSettings, combatEffects},'pt').tokens[0]
+    hero.combat!.classId = 'barbarian'
+    hero.conditions = ['berserk']
+    expect(scene().rage).toBe(true)
+    expect(scene().conditions).toBeUndefined()
+    expect(scene(false).rage).toBeUndefined()
+    hero.combat!.sprite = {ancestry:'draken'}
+    hero.combat!.breathPrepared = true
+    expect(scene().breathReady).toBeUndefined()
+    source.publication.showConditions = true
+    expect(scene().breathReady).toBe(true)
+    source.publication.showEffects = false
+    expect(scene().breathReady).toBeUndefined()
+    source.publication.showEffects = true
+    hero.hp = 0
+    expect(scene().rage).toBeUndefined()
+    expect(scene().breathReady).toBeUndefined()
   })
 
   it('identifies actions without changing the saved equipment or including its keys', () => {

@@ -113,7 +113,10 @@ export function travelFrames(
     const n = Math.max(Math.abs(dx), Math.abs(dy))
     for (let j = 1; j <= n; j++) append(a.x + (dx * j) / n, a.y + (dy * j) / n, Math.hypot(dx, dy) / n)
   }
-  const duration = Math.min(2100, time > 800 ? 800 + (time - 800) * 0.68 : time)
+  // A single step needs enough frames to read even at 30 Hz. Fade out
+  // the lead-in over three cells and retain the existing long-route cap.
+  const lead = time > 0 ? Math.max(0, 100 - time / 4) : 0
+  const duration = Math.min(2100, time > 800 ? 800 + (time - 800) * 0.68 : time + lead)
   return { duration, samples: samples.map((s) => ({ ...s, offset: s.time / Math.max(1, time) })) }
 }
 

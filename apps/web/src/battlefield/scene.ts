@@ -3,6 +3,8 @@ import type { GmFacing } from '@vagabond/domain/gm-facing'
 import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
 
 export type Appearance = {
+  form?: string
+  noTransition?: true
   burning?: boolean
   frostburn?: boolean
   warded?: boolean
@@ -13,12 +15,20 @@ export type Appearance = {
   carry?: 'front' | 'grapple'
   attachment?: PublicToken['attachment']
   rage?: boolean
+  hexCaster?: boolean
+  breathReady?: boolean
   airborne?: boolean
   health?: number | null
   sprite?: PublicToken['sprite']
   remains?: PublicToken['remains']
   east?: boolean
   facing?: GmFacing
+}
+
+// Compare the authorized appearance of the same marker across revisions.
+export function formOf(sprite: Appearance['sprite']) {
+  if (sprite && 'id' in sprite) return sprite.id
+  return sprite?.portrait.harbor === 'whiskers' ? 'whiskers' : undefined
 }
 
 type Bounds = { x: number; y: number; width: number; height: number }
