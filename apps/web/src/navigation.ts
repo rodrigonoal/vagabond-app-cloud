@@ -48,8 +48,12 @@ export function installNavigation() {
     const page = link.pathname.slice(base.length)
     if (!pageName.test(page)) return
     event.preventDefault()
+    if (link.classList.contains('skip-link')) {
+      // The guide has legacy URLs, and deep links must retain their entry and history.
+      document.querySelector<HTMLElement>('main[tabindex]:not([hidden])')?.focus()
+      return
+    }
     navigateTo(link.pathname)
-    if (link.classList.contains('skip-link')) document.getElementById(page)?.focus()
-    else if (page.startsWith('guia-')) requestAnimationFrame(() => document.getElementById(page)?.scrollIntoView())
+    if (page.startsWith('guia-')) requestAnimationFrame(() => document.getElementById(page)?.scrollIntoView())
   })
 }

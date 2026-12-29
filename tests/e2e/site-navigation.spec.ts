@@ -3,6 +3,27 @@ import { advancedPlayClass } from '../fixtures/class-play'
 import { buyer } from '../fixtures/purchases'
 import { enableGmAccount, openNavigation } from './account-navigation'
 
+test('skip links retain the current route and language survives reload', async ({page}) => {
+  for (const [path, id] of [['/', 'ficha'], ['/mesa-local/gm-guia', 'guia']]) {
+    await page.goto(path)
+    const main = page.locator('#' + id)
+    await expect(main).toBeVisible()
+    const before = page.url()
+    await page.locator('.skip-link').focus()
+    await page.keyboard.press('Enter')
+    await expect(main).toBeFocused()
+    expect(page.url()).toBe(before)
+  }
+  await page.goto('/sobre')
+  await page.getByRole('button', {name:'EN — English'}).click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.goto('/mesa-local/sobre?lang=en')
+  await page.getByRole('button', {name:'PT — Português'}).click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
+})
+
 const widths = [320, 375, 430, 768, 1024, 1280, 1440, 1920]
 
 test('clean routes preserve editor state, history, legacy bookmarks and nested reloads', async ({ context, page }) => {

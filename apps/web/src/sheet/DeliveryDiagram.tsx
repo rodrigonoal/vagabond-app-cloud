@@ -11,6 +11,18 @@ import type { DeliveryId } from '@vagabond/domain/spell-calculator'
 import { useT } from './language'
 
 const diagrams = { aura, cone, cube, glyph, imbue, line, remote, sphere, touch }
+
+// Keep the nine diagrams available if a player opens the guide after going
+// offline. Fetch only during play, without eagerly decoding every figure.
+export function prepareDeliveryDiagrams() {
+  for (const src of Object.values(diagrams)) {
+    const image = new Image()
+    image.fetchPriority = 'low'
+    image.decoding = 'async'
+    image.src = src
+  }
+}
+
 const alternatives = {
   touch: ['O conjurador alcança um alvo adjacente.', 'The caster reaches an adjacent Target.'],
   remote: ['O feitiço alcança um alvo à distância.', 'The Spell reaches a distant Target.'],
