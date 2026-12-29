@@ -172,6 +172,9 @@ test('projected movement, occlusion, spell and ruler use the same squares', asyn
   await page.mouse.down()
   await page.mouse.move(to.x,to.y,{steps:10})
   await page.mouse.up()
+  // The straight path crosses the dining table. Only an explicit GM override can move Bran.
+  await expect(hero).toHaveAttribute('data-x','5')
+  await button(page,'Continuar mesmo assim').click()
   await expect(hero).toHaveAttribute('data-x','4')
   await expect(hero).toHaveAttribute('data-y','2')
   await expect(hero).toHaveAttribute('aria-pressed','true')
