@@ -430,6 +430,8 @@
 .gm-cast-target svg { flex:none; }
 .gm-cast-target span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 .gm-cast-notice { flex-basis:100%; font-weight:600; }
+.gm-cast-notice, .gm-target-tools > [role=status] { overflow-wrap:anywhere; }
+.gm-cast-segments [aria-pressed=true] { box-shadow:inset 0 -3px currentColor; }
 .gm-workspace .gm-cast [aria-pressed=true],.gm-workspace .gm-cast [data-confirm] { background:var(--ink); color:var(--paper); }
 .gm-workspace .gm-cast [data-confirm] { min-width:7rem; }
 .gm-workspace .gm-cast [data-confirm] svg { color:inherit; }
@@ -454,6 +456,15 @@
   .gm-workspace .gm-cast-head .choice-control { flex:1 0 7rem; }
   .gm-workspace .gm-cast-head .gm-cast-segments { flex:1 0 12rem; }
   .gm-cast-resolve .gm-cast-segments { flex:1 0 12rem; }
+}
+@container (min-width: 591px) and (max-width: 700px) {
+  @media (pointer: fine) {
+    .gm-cast-head > strong:first-child { flex-basis:5rem; }
+    .gm-workspace .gm-cast-head .choice-control { width:6.25rem; }
+    .gm-cast-head .gm-cast-segments { width:10.5rem; }
+    .gm-cast-head .gm-cast-step button { width:1.75rem; }
+    .gm-cast-head .gm-cast-step span { min-width:2.5rem; }
+  }
 }
 
 

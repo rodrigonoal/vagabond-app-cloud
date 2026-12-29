@@ -312,7 +312,7 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
     }}>
       <button ref={launcher} type="button" className="quick-dice-launcher" aria-label={t('Rolador de dados', 'Dice roller')}
-        aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
+        title={t('Rolador de dados', 'Dice roller')} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => {
           if (open) close()
           else {

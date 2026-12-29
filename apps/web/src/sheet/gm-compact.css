@@ -189,10 +189,10 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
   color: var(--actionInk);
 }
 /* Keep the camera on a single line when projection controls move into the heading. */
-@container stage (width < 23.75rem) {
+@container stage (width < 23rem) {
   .gm-map-actions [data-quick-tool=pan] { display: none; }
 }
-@container stage (width < 21.5rem) {
+@container stage (width < 20rem) {
   .gm-map-actions [data-quick-tool=ruler] { display: none; }
 }
 @container stage (width < 39rem) {
@@ -207,6 +207,55 @@ body:has(.gm-workspace[data-compact]:not([hidden])) { padding-block-end: 0; }
   block-size: auto;
   min-block-size: 0;
   overscroll-behavior: contain;
+}
+/* While aiming, the turn and marker commands are available again on cancel
+   or resolution. Reserve a usable map even with an expanded spell and notice. */
+.gm-workspace[data-compact] .gm-map-panel:has(> .gm-target-tools .gm-cast) > :is(.gm-turn-bar, .gm-marker-tools) {
+  display: none;
+}
+.gm-workspace[data-compact] .gm-target-tools:has(.gm-cast) {
+  max-block-size: 45%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: none;
+}
+@container (width < 29rem) {
+  .gm-workspace[data-compact] .gm-cast-head {
+    padding-inline-end: 0;
+  }
+  .gm-workspace[data-compact] .gm-cast-head > strong:first-child {
+    flex: 1 1 4rem;
+  }
+  .gm-workspace[data-compact] .gm-cast-head > :is([data-mana], .gm-cast-icon:last-child) {
+    order: -1;
+  }
+  .gm-workspace[data-compact] .gm-cast-head > strong:first-child { order: -2; }
+  .gm-workspace[data-compact] .gm-cast-head > .gm-cast-icon:last-child { margin-inline-end: calc(var(--cast-h) + .25rem); }
+  .gm-workspace[data-compact] .gm-cast-head:not(:has(.gm-cast-icon:last-child)) [data-mana] { margin-inline-end: calc(var(--cast-h) + .25rem); }
+  .gm-workspace[data-compact] .gm-cast-head .choice-control { flex: 1 0 6.5rem; }
+  .gm-workspace[data-compact] .gm-cast-head .gm-cast-segments { order: 1; flex: 1 0 100%; }
+}
+@media (min-width: 35rem) and (max-height: 32rem) {
+  .gm-workspace[data-compact] .gm-map-panel:has(> .gm-target-tools .gm-cast) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(48%, 22rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: .25rem;
+  }
+  .gm-workspace[data-compact] .gm-map-panel:has(> .gm-target-tools .gm-cast) > .gm-panel-heading { grid-column: 1 / -1; }
+  .gm-workspace[data-compact] .gm-target-tools:has(.gm-cast) {
+    grid-area: 2 / 2;
+    max-block-size: none;
+    margin: 0;
+    padding: .25rem;
+  }
+  .gm-workspace[data-compact] .gm-map-panel:has(> .gm-target-tools .gm-cast) > .gm-map-scroll {
+    grid-area: 2 / 1;
+    min-inline-size: 0;
+  }
+}
+.gm-workspace[data-compact] .gm-inspector-tactics > .gm-action-workflow:has(.gm-hero-commands, .gm-fast-attacks, .gm-strike, .gm-resolution-target) {
+  order: -1;
 }
 .gm-workspace[data-compact] .gm-map-navigation[hidden] { display: none; }
 .gm-workspace[data-compact] .gm-map-navigation:not([hidden]) {

@@ -9,7 +9,7 @@ import { gmSpellDamageType } from '@vagabond/domain/gm-hero-combat'
 import { reviewStrike, spellOf, type Strike } from '@vagabond/domain/gm-offense'
 import type { CastPlacement } from '@vagabond/domain/gm-presentation'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
-import type { GmEncounter,GmHero,GmToken } from '@vagabond/domain/gm-table'
+import { gmLimits, type GmEncounter, type GmHero, type GmToken } from '@vagabond/domain/gm-table'
 import { deliveryIds, type DeliveryId, type SpellMode } from '@vagabond/domain/spell-calculator'
 import { castAt, pickCast, reportedCast, type CastAim, type CastResult } from './gm-cast'
 import { useLanguage, useT } from './language'
@@ -73,7 +73,15 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
   if (!cast || !strike || !caster || !hero) return {reset}
   const {delivery,action,parts}=strike
   const spell=spellOf(action)!
-  const review=reviewStrike(board,heroes,cast.draft.resourcesOnly ? {...cast.draft,outcome:'pass'} : cast.draft)
+  // Invalid intermediate input must not unmount the field needed to correct it.
+  // Resolve against the original draft, including every reported die.
+  const clean=parts.map(part=>({...part,raw:undefined,weak:undefined}))
+  const review=reviewStrike(board,heroes,{...cast.draft,parts:clean,...(cast.draft.resourcesOnly && {outcome:'pass' as const})})
+  const invalid = (key:'raw'|'weak') => {
+    const n=parts[0][key]
+    return n!==undefined && (!Number.isInteger(n) || n<(key==='raw'?0:1) || n>gmLimits.number)
+  }
+  const invalidField=invalid('raw') ? 'raw' : invalid('weak') ? 'weak' : undefined
   const noCheck=cast.delayed || cast.portal || spell==='raise' || review?.restore || spell==='missile' && strike.mode!=='damage'
   const damage=!!review?.deals && !cast.draft.resourcesOnly
   const entry=spellById.get(spell)
@@ -87,7 +95,6 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
     const name=kit?.attacks.find(attack=>attack.weapon===key)?.names[en?1:0] ?? key.replace(/-\d+$/,'')
     return [{hand,name:`${name} · ${hand==='right'?t('Direita','Right'):t('Esquerda','Left')}`}]
   })
-  const clean=parts.map(part=>({...part,raw:undefined,weak:undefined}))
   const refresh=()=>{setNotice('');setPending(undefined);setChanged(false);setSelected(undefined);setWeak(false)}
   const adjust=(patch:Partial<Strike>)=>{
     refresh()
@@ -124,6 +131,11 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
   }
   const resolve=(result:CastResult,override=false)=>{
     if (committing.current) return
+    if (result!=='fail' && invalidField) {
+      const field=invalidField==='raw'?amount:extra
+      field.current?.focus()
+      return
+    }
     const response=reportedCast(board,heroes,hero,cast,result,blocked,free,override,t)
     if (!response.strike) {
       setNotice(response.message)
@@ -139,8 +151,8 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
     }
   }
   const input=(key:'raw'|'weak',label:string)=><input type="number" step={1} min={key==='raw'?0:1} inputMode="numeric"
-    ref={key==='raw'?amount:extra} aria-label={label} placeholder={key==='weak'?'+':diceLabel??'—'} value={parts[0][key]??''}
-    onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();resolve(selected??'pass')}}}
+    ref={key==='raw'?amount:extra} max={gmLimits.number} aria-invalid={invalid(key)} aria-label={label} placeholder={key==='weak'?'+':diceLabel??'—'} value={parts[0][key]??''}
+    onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();if(!event.repeat)resolve(selected??'pass')}}}
     onChange={event=>{
       setNotice('')
       setPending(undefined)
@@ -223,6 +235,9 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
     {!cast.delayed && !strike.releaseFocus && entry && spellSupportsConcentration(entry,delivery) && <label className="gm-cast-focus"><input type="checkbox" checked={!!strike.concentrate}
       onChange={event=>change({...strike,concentrate:event.target.checked})}/>{t('Concentrar','Concentrate')}</label>}
     </div>
+    {invalidField && <span className="gm-cast-notice" role="alert">
+      {t('Informe um número inteiro de ', 'Enter a whole number from ')}{invalidField==='raw'?0:1}{t(' a ', ' to ')}{gmLimits.number}.
+    </span>}
     {notice && <span className="gm-cast-notice" role="alert">{notice} {pending &&
       <button type="button" className="gm-button" onClick={()=>resolve(pending,true)}>{t('Permitir desta vez','Override once')} · {outcome(pending)}</button>}</span>}
   </div>

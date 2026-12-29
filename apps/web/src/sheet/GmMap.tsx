@@ -191,6 +191,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const pinch = useRef<(Pinch & { start: Pinch; zoom: number })>(undefined)
   const drag = useRef<Drag | undefined>(undefined)
   const suppressClick = useRef(false)
+  const adjustedTouch = useRef<{clientX:number;clientY:number}>(undefined)
   const groundPress = useRef<{x:number;y:number}>(undefined)
   const suppressGridClick = useRef(false)
   const selectionBox = useRef<Marquee & { owner: ReturnType<typeof gesture> }>(undefined)
@@ -226,6 +227,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const compact = useMediaQuery(gmCompactQuery) && sizedParticipants
   const footerSwitch = useMediaQuery('(max-width: 29rem)') && compact
   const shortScreen = useMediaQuery('(max-height: 32rem)') && compact && !previewOnly
+  const inspectInMenu = useMediaQuery('(max-width: 40rem)') && compact && !previewOnly
   const discoveriesInMenu = useMediaQuery('(max-width: 40rem)') && (footerSwitch || shortScreen)
   const [mapToolsOpen, setMapToolsOpen] = useState(false)
   const mapToolsToggle = useRef<HTMLButtonElement>(null)
@@ -1270,7 +1272,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       return
     }
     const target = event.target as HTMLElement
-    if (event.defaultPrevented || target.closest('input, textarea, [role="combobox"], [role="listbox"], [contenteditable], [role="menu"]')) return
+    if (event.defaultPrevented || target.closest('input, textarea, select, [role="combobox"], [role="listbox"], [contenteditable], [role="menu"]')) return
     const dialog = target.closest('[role="dialog"]')
     if (dialog && (!previewOnly || !dialog.contains(event.currentTarget))) return
     if (event.key === 'Escape') {
@@ -1420,6 +1422,14 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       {compact && !expanded && expandLabel}
     </button></HelperText>
   const lockLabel = sceneryLocked ? t('Cenário bloqueado', 'Scenery locked') : t('Editar cenário', 'Edit scenery')
+  const inspectButton = !previewOnly && <HelperText text={t('Inspecionar célula ou elemento', 'Inspect a cell or element')}>
+    <button type="button" className="gm-button" aria-label={t('Inspecionar mapa', 'Inspect map')} aria-pressed={inspectMode}
+      onClick={() => {
+        if (compact) setMapToolsOpen(false)
+        if (inspectMode) { setInspectMode(false); setLightTool(false); setInspection(undefined) }
+        else { changeTool('move'); setInspectMode(true); if (compact) onInspect?.() }
+      }}><Search size={16} aria-hidden="true" />{inspectInMenu && t('Inspecionar mapa', 'Inspect map')}</button>
+  </HelperText>
   const setupControls = <>
     {(!compact || !expanded) && expandButton}
     <HelperText text={backgroundLabel}><button type="button" className="gm-button" aria-haspopup="dialog"
@@ -1712,14 +1722,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         </button>}
         {!footerSwitch && viewSelector}
         {!previewOnly && !compact && setupControls}
-        {!previewOnly && <HelperText text={t('Inspecionar célula ou elemento', 'Inspect a cell or element')}>
-          <button type="button" className="gm-button" aria-label={t('Inspecionar mapa', 'Inspect map')} aria-pressed={inspectMode}
-            onClick={() => {
-              if (compact) setMapToolsOpen(false)
-              if (inspectMode) { setInspectMode(false); setLightTool(false); setInspection(undefined) }
-              else { changeTool('move'); setInspectMode(true); if (compact) onInspect?.() }
-            }}><Search size={16} aria-hidden="true" /></button>
-        </HelperText>}
+        {!inspectInMenu && inspectButton}
         {previewOnly && <HelperText text={label.pan}>
           <button type="button" className="gm-button" aria-label={label.pan} aria-pressed={tool === 'pan'}
             onClick={() => changeTool(tool === 'pan' ? 'move' : 'pan')}><Hand size={16} aria-hidden="true" /></button>
@@ -1814,7 +1817,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       </button></HelperText>
       <output aria-label={t('Frente', 'Facing')}>{gmFacingLabel(gmTokenFacing(orientation), english)}</output>
     </div>}
-    {compact && <div className="gm-map-setup">{setupControls}{discoveriesInMenu && discoveriesButton}
+    {compact && <div className="gm-map-setup">{inspectInMenu && inspectButton}{setupControls}{discoveriesInMenu && discoveriesButton}
       {!previewOnly && environmentMenu}
     </div>}
     {shortScreen && <>{mapScale}{mapLegend}</>}
@@ -1895,7 +1898,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         }}
         onPointerDownCapture={event => {
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target)) || grid.current?.querySelector('[data-context=lost]')) return
-          if (event.target instanceof Element && event.target.closest('.gm-map-conditions')) return
+          if (event.isPrimary) adjustedTouch.current = undefined
+          const badge = event.target instanceof Element && event.target.closest('.gm-map-conditions')
+          if (badge) {
+            // Chromium can retarget both the tap and the subsequent click to an
+            // adjacent badge, even changing the click coordinates. Keep the
+            // original contact point when the finger was actually on the map.
+            if (event.pointerType !== 'touch' || !event.isPrimary ||
+                badge.contains(document.elementFromPoint(event.clientX, event.clientY))) return
+            adjustedTouch.current = { clientX: event.clientX, clientY: event.clientY }
+          }
           if (targeting && tool === 'pan') return
           if (!liveMap || !(selectable || targeting) || !event.isPrimary || event.button !== 0) return
           groundPress.current = undefined
@@ -1917,17 +1929,21 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         onClickCapture={event => {
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target))) return
           if (grid.current?.querySelector('[data-context=lost]')) { event.stopPropagation(); return }
-          if (event.target instanceof Element && event.target.closest('.gm-map-conditions')) return
+          const badge = event.target instanceof Element && event.target.closest('.gm-map-conditions')
+          const touch = adjustedTouch.current
+          adjustedTouch.current = undefined
+          if (badge && (!event.detail || !touch)) return
+          const contact = badge && touch ? touch : event
           if (targeting && event.detail && tool === 'pan') { event.stopPropagation(); return }
           if (onCastPoint && event.detail) {
             event.stopPropagation()
             if (suppressClick.current) return
             const start = groundPress.current
             groundPress.current=undefined
-            if (start && Math.hypot(event.clientX-start.x,event.clientY-start.y) >= 5) return
-            const hit = pickFigure(event.currentTarget,event.clientX,event.clientY)
+            if (start && Math.hypot(contact.clientX-start.x,contact.clientY-start.y) >= 5) return
+            const hit = pickFigure(event.currentTarget,contact.clientX,contact.clientY)
             const object = (event.target as Element).closest<HTMLElement>('[data-token][data-kind=object]')
-            const point = cellAt(event)
+            const point = cellAt(contact)
             const token = hit || object ? markerById.get(Number((hit || object)?.dataset.token)) :
               encounter.tokens.find(t=>t.kind==='object' && !t.terrain && gmFootprintHasCell(t,point,hex))
             const add=event.ctrlKey || event.metaKey
@@ -1937,8 +1953,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           }
           if (event.detail && (measureDestination || areaTool)) {
             event.stopPropagation()
-            const point = cellAt(event)
-            const actor = tool === 'aura' && pickFigure(event.currentTarget,event.clientX,event.clientY)
+            const point = cellAt(contact)
+            const actor = tool === 'aura' && pickFigure(event.currentTarget,contact.clientX,contact.clientY)
             const source = actor && markerById.get(Number(actor.dataset.token))
             selectSquare(source || { x:Math.min(encounter.columns-1,Math.max(0,point.x)), y:Math.min(encounter.rows-1,Math.max(0,point.y)) })
             return
@@ -1948,15 +1964,15 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           // A pan starting on protected scenery must never become a move
           // command for the previously selected participant.
           const start = groundPress.current
-          if (start && Math.hypot(event.clientX-start.x,event.clientY-start.y) >= 5) {
+          if (start && Math.hypot(contact.clientX-start.x,contact.clientY-start.y) >= 5) {
             event.stopPropagation()
             return
           }
-          const hit = pickFigure(event.currentTarget, event.clientX, event.clientY)
+          const hit = pickFigure(event.currentTarget, contact.clientX, contact.clientY)
           if (!hit) {
             if ((event.target as Element).matches('canvas.pixel-sprite')) {
               event.stopPropagation()
-              selectSquare(cellAt(event))
+              selectSquare(cellAt(contact))
             }
             return
           }
